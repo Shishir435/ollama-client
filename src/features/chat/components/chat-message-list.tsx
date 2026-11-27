@@ -107,7 +107,24 @@ export const ChatMessageList = ({
     }
     return filteredMessages
   }, [filteredMessages, isLoading, isStreaming, pendingActivityEvents])
-  const lastVirtualIndex = firstItemIndex + displayMessages.length - 1
+  const highlightedIndex =
+    highlightedMessage?.id === undefined
+      ? -1
+      : displayMessages.findIndex(
+          (message) => message.id === highlightedMessage.id
+        )
+  const [scrollRequest, setScrollRequest] = useState({
+    highlight: highlightedMessage,
+    listKey: 0
+  })
+  // A search jump should be the list's initial scroll. Otherwise the
+  // pending scroll to the newest message can override it on a chat switch.
+  if (highlightedIndex >= 0 && scrollRequest.highlight !== highlightedMessage) {
+    setScrollRequest({
+      highlight: highlightedMessage,
+      listKey: scrollRequest.listKey + 1
+    })
+  }
   const internalMessagesRef = useRef(filteredMessages)
   const showRetrievedChunks =
     embeddingConfig?.showRetrievedChunks ??
@@ -133,25 +150,6 @@ export const ChatMessageList = ({
     internalMessagesRef.current = newMessages
   }, [filteredMessages])
 
-  /**
-   * Bring a message opened from search into view. Virtuoso renders only the
-   * rows near the viewport, so the highlight alone would sit off screen in a
-   * long chat. Each opening sets a new highlight object, so reopening the same
-   * hit scrolls again.
-   */
-  useEffect(() => {
-    const id = highlightedMessage?.id
-    if (id === undefined) return
-    const index = displayMessages.findIndex((msg) => msg.id === id)
-    if (index < 0) return
-    virtuosoRef.current?.scrollToIndex({
-      index: firstItemIndex + index,
-      align: "center"
-    })
-    // Only a new highlight scrolls; later list changes must not pull the view back.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightedMessage])
-
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {
     if (!bottom) {
       setIsAtBottom((prev) => (prev ? false : prev))
@@ -166,6 +164,7 @@ export const ChatMessageList = ({
   return (
     <div className="relative h-full flex-1 px-3 py-2 @lg:px-4">
       <Virtuoso
+        key={scrollRequest.listKey}
         ref={virtuosoRef}
         firstItemIndex={firstItemIndex}
         data={displayMessages}
@@ -177,7 +176,11 @@ export const ChatMessageList = ({
          */
         defaultItemHeight={96}
         increaseViewportBy={{ top: 240, bottom: 240 }}
-        initialTopMostItemIndex={lastVirtualIndex}
+        initialTopMostItemIndex={
+          highlightedIndex >= 0
+            ? { index: highlightedIndex, align: "center" }
+            : { index: "LAST", align: "end" }
+        }
         startReached={() => {
           if (hasMore) {
             onLoadMore()
@@ -275,7 +278,7 @@ export const ChatMessageList = ({
               setUserDetachedFromBottom(false)
               setIsAtBottom(true)
               virtuosoRef.current?.scrollToIndex({
-                index: lastVirtualIndex,
+                index: "LAST",
                 align: "end",
                 behavior: motionSafeScrollBehavior()
               })

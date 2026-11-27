@@ -1,6 +1,11 @@
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import type { Page } from "@playwright/test"
+import JSZip from "jszip"
+import initSqlJs from "sql.js"
+import { CHAT_PAGINATION_LIMIT } from "@/lib/constants/config"
+import { createFixture } from "@/lib/sqlite/benchmark/persistence-benchmark-core"
+import { BACKUP_MANIFEST_VERSION } from "@/lib/storage/backup-storage-policy"
 import {
   type ExtensionSession,
   expect,
@@ -160,6 +165,96 @@ const openSessions = async (panel: Page) => {
   return panel.getByRole("searchbox")
 }
 
+const restoreLongChat = async (
+  extension: ExtensionSession,
+  title: string,
+  targetMessage: string
+) => {
+  const depth = CHAT_PAGINATION_LIMIT * 2 + 12
+  const database = createFixture(await initSqlJs(), {
+    chats: 1,
+    messages: depth,
+    tree: {
+      trunkDepth: depth,
+      branchRoots: [],
+      branchDepth: 0,
+      wideAt: 0,
+      wideChildren: 0
+    }
+  })
+  const zip = new JSZip()
+  try {
+    database.run("UPDATE sessions SET title = ?, titleSource = 'manual'", [
+      title
+    ])
+    database.run("UPDATE messages SET content = 'Journal entry ' || id")
+    database.run("UPDATE messages SET content = ? WHERE id = 7", [
+      targetMessage
+    ])
+    zip.file("database.sqlite", database.export())
+  } finally {
+    database.close()
+  }
+  zip.file(
+    "manifest.json",
+    JSON.stringify({ version: BACKUP_MANIFEST_VERSION })
+  )
+
+  const options = await extension.context.newPage()
+  await options.goto(
+    `chrome-extension://${extension.extensionId}/options.html?tab=privacy`
+  )
+  await options.locator('input[type="file"][accept=".zip"]').setInputFiles({
+    name: "long-history.zip",
+    mimeType: "application/zip",
+    buffer: await zip.generateAsync({ type: "nodebuffer" })
+  })
+  await options.getByRole("button", { name: "Continue Import" }).click()
+  await expect(
+    options.getByRole("button", { name: "Reload extension" })
+  ).toBeVisible()
+  await disableEmbeddings(options)
+  await extension.restart()
+  return `Journal entry ${depth}`
+}
+
+/** Fresh installations select bundled embeddings. Use the empty provider index
+ * in this profile so neither the bundled engine nor a provider model can help. */
+const disableEmbeddings = (panel: Page) =>
+  panel.evaluate(async () => {
+    await chrome.storage.sync.set({
+      "memory-enabled": JSON.stringify(false)
+    })
+    await chrome.storage.local.set({
+      "embeddings-bundled-notice-dismissed": JSON.stringify(true)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("VectorDatabase")
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        if (!db.objectStoreNames.contains("embeddingState")) {
+          db.close()
+          reject(new Error("Missing embedding state store"))
+          return
+        }
+        const transaction = db.transaction("embeddingState", "readwrite")
+        transaction.oncomplete = () => resolve()
+        transaction.onabort = () => reject(transaction.error)
+        transaction.objectStore("embeddingState").put({
+          id: "active",
+          mode: "external",
+          migration: "idle",
+          current: 0,
+          total: 0,
+          lastId: 0,
+          generation: 0
+        })
+        db.close()
+      }
+    })
+  })
+
 test("@critical a chat renames in place from its row and its header, and keeps the name", async ({
   extension
 }) => {
@@ -249,6 +344,54 @@ test("@critical sidebar search finds a message by its words and opens that chat"
     await expect(
       panel.getByTitle("the zanzibar invoice is overdue")
     ).toBeVisible()
+  } finally {
+    await model.close()
+  }
+})
+
+test("@critical sidebar search scrolls an older message into view without embeddings", async ({
+  extension
+}) => {
+  const model = await startModelServer()
+  try {
+    const title = "Field journal"
+    const query = "capybara"
+    const targetMessage = `A ${query} crossed the trail at dawn.`
+    const latestMessage = await restoreLongChat(extension, title, targetMessage)
+    const panel = await openPanel(extension, model.origin)
+
+    const conversation = panel.getByRole("region", { name: "Conversation" })
+    const targetRow = conversation.locator("[data-item-index]").filter({
+      has: panel.getByText(targetMessage, { exact: true })
+    })
+    await expect(
+      conversation.getByText(latestMessage, { exact: true })
+    ).toBeInViewport()
+    await expect(targetRow).toHaveCount(0)
+
+    await openSessions(panel)
+    await panel.getByRole("button", { name: "New chat" }).click()
+    await panel.keyboard.press("Escape")
+    await expect(panel.getByTitle("New Chat")).toBeVisible()
+
+    const search = await openSessions(panel)
+    await search.fill(query)
+    const hit = panel.getByRole("button", {
+      name: `Open You message in ${title}`,
+      exact: true
+    })
+    await expect(hit.locator("mark")).toHaveText(query)
+    await hit.click()
+
+    await expect(panel.getByTitle(title)).toBeVisible()
+    await expect(targetRow).toBeInViewport({ ratio: 0.5 })
+
+    await panel.getByRole("button", { name: "Scroll to bottom" }).click()
+    await expect(targetRow).not.toBeInViewport()
+
+    await (await openSessions(panel)).fill(query)
+    await hit.click()
+    await expect(targetRow).toBeInViewport({ ratio: 0.5 })
   } finally {
     await model.close()
   }
