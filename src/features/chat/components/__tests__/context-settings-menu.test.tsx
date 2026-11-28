@@ -247,6 +247,21 @@ describe("ContextSettingsMenu", () => {
     expect(mocks.refreshTabs).toHaveBeenCalledTimes(1)
   })
 
+  it("re-reads the selected tabs against the list Refresh just read", async () => {
+    const fresh = [{ id: 1, title: "Now", url: "https://example.com/now" }]
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    expect(mocks.refreshSelectedTabContents).not.toHaveBeenCalled()
+
+    mocks.refreshTabs.mockResolvedValueOnce(fresh)
+    fireEvent.click(screen.getByRole("button", { name: "Refresh context now" }))
+
+    expect(mocks.refreshTabs).toHaveBeenCalledTimes(2)
+    await waitFor(() =>
+      expect(mocks.refreshSelectedTabContents).toHaveBeenCalledWith(fresh)
+    )
+  })
+
   it("selects every listed tab from the list header", () => {
     render(<ContextSettingsMenu />)
     fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))

@@ -21,9 +21,11 @@ export const useOpenTabs = (enabled: boolean) => {
     }
   }, [enabled])
 
+  /** Resolves to the list just read, so a caller can act on it before the next render. */
   const fetchTabs = useCallback(async () => {
     const next = await readTabs()
     if (next) setTabs(next)
+    return next
   }, [readTabs])
 
   useEffect(() => {

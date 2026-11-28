@@ -70,6 +70,12 @@ export const ChatMessageList = ({
 }: ChatMessageListProps) => {
   const { t } = useTranslation()
   const [firstItemIndex, setFirstItemIndex] = useState(10000)
+  /**
+   * The same figure, current inside an effect of the commit that prepended:
+   * a search hit's highlight can land with the page that holds it, and the
+   * state value would still name the index from before the prepend.
+   */
+  const firstItemIndexRef = useRef(firstItemIndex)
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const [isAtBottom, setIsAtBottom] = useState(true)
   const [userDetachedFromBottom, setUserDetachedFromBottom] = useState(false)
@@ -126,7 +132,8 @@ export const ChatMessageList = ({
         oldMessages.length > 0 && newMessages[diff] === oldMessages[0]
 
       if (isPrepend) {
-        setFirstItemIndex((prev) => prev - diff)
+        firstItemIndexRef.current -= diff
+        setFirstItemIndex(firstItemIndexRef.current)
       }
     }
 
@@ -136,21 +143,21 @@ export const ChatMessageList = ({
   /**
    * Bring a message opened from search into view. Virtuoso renders only the
    * rows near the viewport, so the highlight alone would sit off screen in a
-   * long chat. Each opening sets a new highlight object, so reopening the same
-   * hit scrolls again.
+   * long chat. Each opening sets a new highlight object, which scrolls once,
+   * as soon as its message is in the list; later list changes must not pull
+   * the view back.
    */
+  const scrolledFor = useRef<ChatMessage | null>(null)
   useEffect(() => {
     const id = highlightedMessage?.id
-    if (id === undefined) return
+    if (!highlightedMessage || id === undefined) return
+    if (scrolledFor.current === highlightedMessage) return
     const index = displayMessages.findIndex((msg) => msg.id === id)
     if (index < 0) return
-    virtuosoRef.current?.scrollToIndex({
-      index: firstItemIndex + index,
-      align: "center"
-    })
-    // Only a new highlight scrolls; later list changes must not pull the view back.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightedMessage])
+    scrolledFor.current = highlightedMessage
+    /** Virtuoso reads this as a position in `data`; `firstItemIndex` offsets only rendered indices. */
+    virtuosoRef.current?.scrollToIndex({ index, align: "center" })
+  }, [highlightedMessage, displayMessages])
 
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {
     if (!bottom) {

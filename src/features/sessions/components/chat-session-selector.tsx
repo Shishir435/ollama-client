@@ -8,10 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useDeferredSessionDelete } from "@/features/sessions/hooks/use-deferred-session-delete"
 import { useKeywordChatSearch } from "@/features/sessions/hooks/use-keyword-chat-search"
-import {
-  chatSessionStore,
-  useChatSessions
-} from "@/features/sessions/stores/chat-session-store"
+import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
+import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
@@ -24,6 +22,9 @@ import { ChatSessionList } from "./chat-session-list"
 import { ChatSessionSidebarHeader } from "./chat-session-sidebar-header"
 import { CurrentChatTitle } from "./current-chat-title"
 
+/** The chat composer's textarea, which the drawer focuses when it opens a chat. */
+const COMPOSER_ID = "chat-input-textarea"
+
 export const ChatSessionSelector = () => {
   const { t } = useTranslation()
   const openSearchDialog = useSearchDialogStore((s) => s.openSearchDialog)
@@ -34,16 +35,14 @@ export const ChatSessionSelector = () => {
     title: string
   } | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const openRequest = useRef(0)
+  const openHit = useOpenMessageHit()
   const createButtonRef = useRef<HTMLButtonElement>(null)
   const {
     sessions: allSessions,
     currentSessionId,
     setCurrentSessionId,
     createSession,
-    deleteSession,
-    ensureMessageLoaded,
-    setHighlightedMessage
+    deleteSession
   } = useChatSessions(false)
 
   const { hiddenIds, schedule: scheduleDelete } =
@@ -71,35 +70,39 @@ export const ChatSessionSelector = () => {
   }
 
   /**
-   * Open the chat a keyword hit is in, scrolled to that message. The chat
-   * loads its newest page, so older pages are read until the hit is in view.
+   * Starting or picking a chat is a step towards typing in it, so the drawer
+   * closes and hands the caret to the composer rather than back to the
+   * drawer's trigger. Other closes (Escape, the scrim) keep the default.
    */
-  const openMessageHit = async (hit: MessageSearchHit) => {
-    const request = ++openRequest.current
-    if (hit.sessionId !== currentSessionId) setCurrentSessionId(hit.sessionId)
+  const focusComposerOnClose = useRef(false)
+  const closeToComposer = () => {
+    focusComposerOnClose.current = true
     handleOpenChange(false)
-    await ensureMessageLoaded(hit.sessionId, hit.timestamp, hit.messageId)
-    /**
-     * Paging loads the open chat, so it stops once the user moves on or opens
-     * another hit, and once a page adds nothing.
-     */
-    const stillOpen = () =>
-      openRequest.current === request &&
-      chatSessionStore.getState().currentSessionId === hit.sessionId
-    const loadedPath = () =>
-      chatSessionStore
-        .getState()
-        .sessions.find((session) => session.id === hit.sessionId)?.messages ??
-      []
-    while (stillOpen() && chatSessionStore.getState().hasMoreMessages) {
-      const before = loadedPath()
-      if (before.some((message) => message.id === hit.messageId)) break
-      await chatSessionStore.getState().loadMoreMessages()
-      if (loadedPath().length === before.length) break
-    }
-    if (!stillOpen()) return
-    setHighlightedMessage({
-      id: hit.messageId,
+  }
+  /**
+   * The drawer stays open until the new chat is stored and current: a message
+   * typed before then would land in the chat the user just left.
+   */
+  const startNewChat = () => {
+    void createSession().then(closeToComposer)
+  }
+  const openChat = (sessionId: string) => {
+    setCurrentSessionId(sessionId)
+    closeToComposer()
+  }
+  const finalFocus = () => {
+    if (!focusComposerOnClose.current) return true
+    focusComposerOnClose.current = false
+    return document.getElementById(COMPOSER_ID) ?? true
+  }
+
+  /** Open the chat a keyword hit is in, scrolled to that message. */
+  const openMessageHit = async (hit: MessageSearchHit) => {
+    handleOpenChange(false)
+    await openHit({
+      sessionId: hit.sessionId,
+      messageId: hit.messageId,
+      timestamp: hit.timestamp,
       role: hit.role,
       content: hit.snippet.map((part) => part.text).join("")
     })
@@ -155,6 +158,7 @@ export const ChatSessionSelector = () => {
          * opens its tooltip, and the first Escape then only closes the tooltip.
          */
         initialFocus={() => searchInputRef.current ?? createButtonRef.current}
+        finalFocus={finalFocus}
         className="w-80 border-r border-sidebar-border bg-surface-sidebar p-0 text-sidebar-foreground">
         <div className="flex h-full flex-col">
           <ChatSessionSidebarHeader />
@@ -162,7 +166,7 @@ export const ChatSessionSelector = () => {
           <div className="space-y-2 p-2">
             <Button
               ref={createButtonRef}
-              onClick={createSession}
+              onClick={startNewChat}
               className="flex h-9 w-full items-center justify-start rounded-control bg-sidebar-primary text-sidebar-primary-foreground transition-colors duration-200 hover:opacity-90">
               {t("sessions.selector.create_new")}
             </Button>
@@ -225,14 +229,14 @@ export const ChatSessionSelector = () => {
                 sessions={sessions}
                 query={sessionQuery}
                 currentSessionId={currentSessionId}
-                onSelect={setCurrentSessionId}
+                onSelect={openChat}
                 onDelete={(id) =>
                   setPendingDelete({
                     id,
                     title: sessions.find((s) => s.id === id)?.title ?? ""
                   })
                 }
-                onCreate={createSession}
+                onCreate={startNewChat}
                 suppressEmptySearch={
                   messageRows.length > 0 || keyword.searching
                 }

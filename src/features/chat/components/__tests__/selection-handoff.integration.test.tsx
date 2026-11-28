@@ -143,7 +143,9 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 vi.mock("@/features/chat/hooks/use-chat-input-attachments", () => ({
   useChatInputAttachments: () => ({
     processingStates: [],
+    readyStates: [],
     successfulFiles: [],
+    pendingFiles: [],
     images: [],
     visionUnsupported: true,
     clearImages: boundary.clearImages,

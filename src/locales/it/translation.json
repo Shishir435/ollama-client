@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "Lettura di {{count}} scheda ancora in corso. Invia di nuovo tra poco.",
       "reading_tabs_body_other": "Lettura di {{count}} schede ancora in corso. Invia di nuovo tra poco.",
       "reading_tabs_button": "Lettura delle schede…",
+      "processing_files_title": "Elaborazione dei file",
+      "processing_files_body_one": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando è pronto.",
+      "processing_files_body_other": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando sono pronti.",
+      "processing_files_button": "Elaborazione dei file…",
+      "pending_files_label": "File in elaborazione",
       "attachments_one": "{{count}} allegato",
       "attachments_other": "{{count}} allegati",
       "web_search_requires_tools_open": "Seleziona per aprire quell'impostazione."
@@ -2088,6 +2093,8 @@
       "bridge": {
         "step_config": "1. Configurazione del bridge",
         "empty_plan": "Aggiungi server da Popolari, Incolla configurazione o dal MCP Registry e si raccolgono qui come un unico mcp.json.",
+        "reveal_config": "Mostra configurazione",
+        "hide_config": "Nascondi configurazione",
         "download": "Scarica mcp.json",
         "copy_config": "Copia configurazione",
         "copied": "Copiato",

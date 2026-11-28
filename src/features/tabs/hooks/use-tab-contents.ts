@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react"
+import type { Tabs } from "webextension-polyfill"
 import { create } from "zustand"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import {
@@ -422,15 +423,23 @@ export const useTabContents = () => {
     return subscribeAutoRefresh()
   }, [autoRefreshTabContext])
 
-  const refreshSelectedTabContents = async () => {
+  /**
+   * `freshTabs` is a tab list read just now. A page that was restricted when
+   * this hook last listed tabs may since have navigated somewhere readable,
+   * and the URL guard must check the page the tab shows now.
+   */
+  const refreshSelectedTabContents = async (
+    freshTabs?: readonly Tabs.Tab[] | null
+  ) => {
     await Promise.all(
       selectedTabIds.map(async (id) => {
         const tabId = parseInt(id, 10)
+        const fresh = freshTabs?.find((tab) => tab.id === tabId)
         clearUpdatedFlag(tabId)
         await fetchTabContent(
           tabId,
-          getTabTitle(tabId),
-          getTabUrl(tabId),
+          fresh ? fresh.title || "" : getTabTitle(tabId),
+          fresh ? fresh.url : getTabUrl(tabId),
           setErrors,
           true
         )

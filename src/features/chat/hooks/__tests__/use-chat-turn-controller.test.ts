@@ -135,6 +135,84 @@ describe("useChatTurnController", () => {
     })
   })
 
+  describe("composer attachments", () => {
+    const render = (config: any = baseConfig, addMessage?: any) =>
+      renderHook(() =>
+        useChatTurnController({
+          config,
+          input: "summarise this",
+          setInput: vi.fn(),
+          selectedTabIds: [],
+          contextText: "",
+          tabDocuments: [],
+          messages: [] as ChatMessage[],
+          setIsLoading: vi.fn(),
+          setIsStreaming: vi.fn(),
+          ensureSessionId: vi.fn().mockResolvedValue("session-1"),
+          autoRenameSession: vi.fn().mockResolvedValue(undefined),
+          addMessage: addMessage ?? vi.fn().mockResolvedValue(1),
+          generateResponse: vi.fn().mockResolvedValue(true),
+          claimResponseStream,
+          releaseResponseStreamClaim,
+          toast: vi.fn()
+        })
+      )
+
+    it("releases them once the user message is stored", async () => {
+      const persisted = vi.fn()
+      const { result } = render()
+      await act(async () => {
+        await result.current.sendMessage(
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          persisted
+        )
+      })
+      expect(persisted).toHaveBeenCalledTimes(1)
+    })
+
+    it("keeps them when no model is selected", async () => {
+      const persisted = vi.fn()
+      const { result } = render({
+        ...baseConfig,
+        selectedModel: "",
+        selectedModelRef: null
+      })
+      let accepted = true
+      await act(async () => {
+        accepted = await result.current.sendMessage(
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          persisted
+        )
+      })
+      expect(accepted).toBe(false)
+      expect(persisted).not.toHaveBeenCalled()
+    })
+
+    it("keeps them when the message could not be stored", async () => {
+      const persisted = vi.fn()
+      const { result } = render(
+        baseConfig,
+        vi.fn().mockRejectedValue(new Error("disk full"))
+      )
+      await act(async () => {
+        await result.current.sendMessage(
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          persisted
+        )
+      })
+      expect(persisted).not.toHaveBeenCalled()
+    })
+  })
+
   it("persists an inline notice instead of submitting a doomed turn", async () => {
     permissionMocks.findOptionalPermissionNotice.mockResolvedValue({
       capabilityId: "bookmarks",

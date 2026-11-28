@@ -260,7 +260,8 @@ const budgets: Budget[] = [
     /** PDF citations and onboarding disclosures measure Chrome at 49,626,288 and Firefox at 51,056,253 bytes. */
     /** First-run endpoint binding and attachment recovery measure 49,627,518 and 51,057,421 bytes. */
     /** OpenRouter key checks, Ollama thinking values and the nine-locale key and sign-in notices measure Chrome at 49,639,602 and Firefox at 51,069,392 bytes. */
-    max: isFirefox ? 51_070_400 : 49_640_600
+    /** Composer attachment holds, the bridge reveal toggle, shared hit navigation and provider-scoped recovery links (nine locales) measure Chrome at 49,647,732 and Firefox at 51,077,511 bytes. */
+    max: isFirefox ? 51_078_500 : 49_648_700
   },
   {
     metric: "zip",
@@ -292,7 +293,8 @@ const budgets: Budget[] = [
     /** PDF citations and first-run disclosures measure Chrome at 23,809,954 and Firefox at 24,538,314 packaged bytes. */
     /** The endpoint and recovery review fixes measure 23,810,452 packaged bytes on Chrome. */
     /** The same provider-key and thinking work measures Chrome at 23,813,691 and Firefox at 24,542,092 packaged bytes. */
-    max: isFirefox ? 24_543_100 : 23_814_700
+    /** The same UX fixes measure Chrome at 23,815,539 and Firefox at 24,543,814 packaged bytes. */
+    max: isFirefox ? 24_544_800 : 23_816_500
   },
   {
     metric: "background",

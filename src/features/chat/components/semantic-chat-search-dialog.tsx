@@ -12,6 +12,7 @@ import {
   type ChatSearchResult,
   useSemanticChatSearch
 } from "@/features/chat/hooks/use-semantic-chat-search"
+import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
@@ -60,12 +61,8 @@ export const SemanticChatSearchDialog = ({
       ? searchResult.results
       : EMPTY_SEARCH_RESULTS
   const { search, isSearching, error } = useSemanticChatSearch()
-  const {
-    sessions,
-    setCurrentSessionId,
-    setHighlightedMessage,
-    ensureMessageLoaded
-  } = useChatSessions(false)
+  const { sessions, setCurrentSessionId } = useChatSessions(false)
+  const openHit = useOpenMessageHit()
   // Track current search to cancel if query changes
   const currentSearchRef = useRef<Promise<ChatSearchResult[]> | null>(null)
 
@@ -162,37 +159,17 @@ export const SemanticChatSearchDialog = ({
 
   const handleSelectResult = useCallback(
     (result: ChatSearchResult) => {
-      // Switch to the session if it's not the current one
-      if (result.sessionId !== currentSessionId) {
-        setCurrentSessionId(result.sessionId)
-      }
-
-      // Ensure the message is loaded in the view
-      ensureMessageLoaded(
-        result.sessionId,
-        result.timestamp,
-        result.messageId
-      ).then(() => {
-        setHighlightedMessage({
-          role: result.role,
-          content: result.messageContent
-        })
+      void openHit({
+        sessionId: result.sessionId,
+        messageId: result.messageId,
+        timestamp: result.timestamp,
+        role: result.role,
+        content: result.messageContent
       })
-
-      if (onSelectResult) {
-        onSelectResult(result)
-      }
-
+      onSelectResult?.(result)
       onClose()
     },
-    [
-      currentSessionId,
-      onSelectResult,
-      onClose,
-      setCurrentSessionId,
-      setHighlightedMessage,
-      ensureMessageLoaded
-    ]
+    [openHit, onSelectResult, onClose]
   )
 
   return (

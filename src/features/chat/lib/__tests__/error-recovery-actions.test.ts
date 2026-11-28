@@ -118,6 +118,27 @@ describe("failed-turn recovery actions", () => {
     ).toEqual(["retry-turn", "open-settings"])
   })
 
+  it("opens the connection test on the provider that failed, not the default", async () => {
+    const openSettings = vi.fn()
+    const value = context({
+      error: {
+        recoveryAction: "test-connection",
+        providerId: "custom:openai:lab"
+      },
+      openSettings
+    })
+    const action = resolveErrorRecoveryActions(value).find(
+      (candidate) => candidate.id === "open-settings"
+    )
+
+    await action?.run(value)
+
+    expect(openSettings).toHaveBeenCalledWith(
+      "provider-test-connection",
+      "custom:openai:lab"
+    )
+  })
+
   it("still expires the in-place provider enable, which changes configuration", () => {
     const failure = {
       recoveryAction: "enable-provider",

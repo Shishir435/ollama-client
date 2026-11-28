@@ -13,10 +13,40 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Per-chat connectors: switch an MCP connector off for one chat from the
+  Context sheet, and the choice stays with that chat.
+- Answers from a PDF cite the page they came from, and PDF tabs can be read
+  as context. A scanned, locked, damaged or oversized PDF says why it was
+  not read.
+- Type `/` at the start of a line to insert a prompt template. Cmd+/ opens
+  the prompt library, like Ctrl+/.
+- Search chat history by the words in its messages from the history drawer;
+  a hit opens scrolled to that message. Chats can be renamed and exported as
+  Markdown.
+- Add selected page text to the next message as a removable quote, from the
+  selection toolbar or the context menu.
+- Ollama thinking models can turn thinking off.
 - Keenable as an opt-in web search provider (API key required).
 
 ### Fixed
 
+- A file still processing shows in the composer, and Enter and Send wait for
+  it. Attachments are cleared only once the message is saved, so a failed
+  send (no model selected, for example) keeps them.
+- The local bridge config no longer shows tokens on screen until you reveal
+  it; Copy and Download still work.
+- Refresh in the tab list re-reads the selected tabs, so a tab that failed to
+  read can be retried after reloading it.
+- Semantic chat search scrolls to the message it found, every time it is
+  opened.
+- "Open settings" on a provider error opens the provider that failed and its
+  connection test, not the default provider.
+- New chat, or picking a chat, closes the history drawer and puts the caret
+  in the composer.
+- The OpenRouter connection test checks the API key, and a missing key is
+  named as missing rather than rejected.
+- First-run setup checks a local-network or hosted provider only when asked,
+  and says where the check goes.
 - Safe search is no longer offered for Tavily, which never sent it.
 - CI browser jobs run on Ubuntu 24.04; Playwright 1.60 has no Chromium build
   for Ubuntu 26.04.

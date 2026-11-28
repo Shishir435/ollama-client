@@ -149,6 +149,28 @@ describe("useTabContents read issues", () => {
     expect(result.current.tabContents[tabId]?.html).toBe("text")
   })
 
+  it("re-reads against a freshly listed URL once a restricted tab navigates away", async () => {
+    const tabId = freshTabId()
+    select(tabId, { url: "chrome://extensions" })
+    const { result } = renderHook(() => useTabContents())
+    await waitFor(() => expect(result.current.issues[tabId]).toBe("restricted"))
+
+    mocks.request.mockResolvedValueOnce({
+      success: true,
+      html: "readable",
+      title: "Docs"
+    })
+    await act(async () => {
+      await result.current.refreshSelectedTabContents([
+        { id: tabId, title: "Docs", url: "https://example.com/docs" }
+      ] as never)
+    })
+
+    expect(mocks.request).toHaveBeenCalledTimes(1)
+    expect(result.current.issues[tabId]).toBeUndefined()
+    expect(result.current.tabContents[tabId]?.html).toBe("readable")
+  })
+
   it("explains a restricted page without reading it", async () => {
     const tabId = freshTabId()
     select(tabId, { url: "chrome://settings" })

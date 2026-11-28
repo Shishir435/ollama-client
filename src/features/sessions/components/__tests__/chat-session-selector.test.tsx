@@ -9,6 +9,8 @@ vi.mock("react-i18next", () => ({
 const sessionState = vi.hoisted(() => ({
   sessions: [{ id: "a", title: "First", updatedAt: 1 }] as unknown[],
   deleteSession: vi.fn(),
+  createSession: vi.fn(),
+  setCurrentSessionId: vi.fn(),
   openSearchDialog: vi.fn(),
   ensureMessageLoaded: vi.fn(async () => undefined),
   setHighlightedMessage: vi.fn(),
@@ -33,8 +35,8 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
     setHighlightedMessage: sessionState.setHighlightedMessage,
     sessions: sessionState.sessions,
     currentSessionId: null,
-    setCurrentSessionId: vi.fn(),
-    createSession: vi.fn(),
+    setCurrentSessionId: sessionState.setCurrentSessionId,
+    createSession: sessionState.createSession,
     deleteSession: sessionState.deleteSession
   })
 }))
@@ -50,15 +52,22 @@ vi.mock("@/hooks/use-keyboard-shortcuts", () => ({
 vi.mock("../chat-session-list", () => ({
   ChatSessionList: ({
     sessions,
-    onDelete
+    onDelete,
+    onSelect
   }: {
     sessions: unknown[]
     onDelete: (id: string) => void
+    onSelect: (id: string) => void
   }) =>
     sessions.length > 0 ? (
-      <button type="button" onClick={() => onDelete("a")}>
-        delete-a
-      </button>
+      <>
+        <button type="button" onClick={() => onSelect("a")}>
+          open-a
+        </button>
+        <button type="button" onClick={() => onDelete("a")}>
+          delete-a
+        </button>
+      </>
     ) : null
 }))
 vi.mock("../chat-session-footer", () => ({ ChatSessionFooter: () => null }))
@@ -87,6 +96,60 @@ describe("ChatSessionSelector focus", () => {
       expect(document.activeElement?.textContent).toBe(
         "sessions.selector.create_new"
       )
+    )
+  })
+})
+
+describe("ChatSessionSelector closing to the composer", () => {
+  const renderWithComposer = () =>
+    render(
+      <>
+        <ChatSessionSelector />
+        <textarea id="chat-input-textarea" aria-label="composer" />
+      </>
+    )
+
+  it("closes and focuses the composer after New chat", async () => {
+    sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+    sessionState.createSession.mockReset()
+    let created: (id: string) => void = () => undefined
+    sessionState.createSession.mockReturnValue(
+      new Promise<string>((resolve) => {
+        created = resolve
+      })
+    )
+    renderWithComposer()
+    open()
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "sessions.selector.create_new"
+      })
+    )
+
+    expect(sessionState.createSession).toHaveBeenCalledTimes(1)
+    /** Until the chat is stored, the composer would still send to the old one. */
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByRole("dialog")).not.toBeNull()
+    expect(document.activeElement).not.toBe(screen.getByLabelText("composer"))
+
+    created("new")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("composer"))
+    )
+  })
+
+  it("closes and focuses the composer after picking a chat", async () => {
+    sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+    sessionState.setCurrentSessionId.mockClear()
+    renderWithComposer()
+    open()
+    fireEvent.click(await screen.findByText("open-a"))
+
+    expect(sessionState.setCurrentSessionId).toHaveBeenCalledWith("a")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("composer"))
     )
   })
 })

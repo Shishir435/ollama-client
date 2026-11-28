@@ -30,6 +30,17 @@ import {
 import { deriveProviderSettingsView } from "./provider-settings-view"
 import { useProviderHealth } from "./use-provider-health"
 
+/**
+ * The provider a link opened the page on (`?provider=`), as a recovery chip
+ * sends it so the connection test it focuses is the failed provider's.
+ */
+const linkedProviderId = (): string | undefined => {
+  if (typeof window === "undefined") return undefined
+  return (
+    new URLSearchParams(window.location.search).get("provider") ?? undefined
+  )
+}
+
 export const useProviderSettingsState = () => {
   const { t } = useTranslation()
   const [state, dispatch] = useReducer(
@@ -59,7 +70,8 @@ export const useProviderSettingsState = () => {
       const drafts = await loadProviderDrafts()
       dispatch({
         type: "load-succeeded",
-        providers: drafts
+        providers: drafts,
+        selectedId: linkedProviderId()
       })
     } catch (error) {
       logger.error("Failed to load providers", "ProviderSettings", { error })

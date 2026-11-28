@@ -51,6 +51,7 @@ import {
   fileListFromFiles,
   splitDropFiles
 } from "./chat-input/drop-file-policy"
+import { PendingFileChips } from "./chat-input/pending-file-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
@@ -62,7 +63,8 @@ export const ChatInputBox = ({
     customInput?: string,
     customModel?: string,
     files?: ProcessedFile[],
-    images?: ImageAttachment[]
+    images?: ImageAttachment[],
+    onUserMessagePersisted?: () => void
   ) => void
   stopGeneration: () => void
 }) => {
@@ -103,7 +105,9 @@ export const ChatInputBox = ({
   const {
     processFiles,
     processingStates,
+    readyStates,
     successfulFiles,
+    pendingFiles,
     clearProcessingState,
     clearAllProcessingStates,
     images,
@@ -114,6 +118,7 @@ export const ChatInputBox = ({
     removeImage,
     clearImages
   } = useChatInputAttachments()
+  const pendingFileCount = pendingFiles.length
 
   const [autoScreenshotOnVision] = useSetting(
     SETTINGS.AUTO_SCREENSHOT_ON_VISION
@@ -298,6 +303,17 @@ export const ChatInputBox = ({
         return
       }
 
+      /** A file still being read would be dropped from the turn, so the send waits for it. */
+      if (pendingFileCount > 0) {
+        toast({
+          title: t("chat.input.processing_files_title"),
+          description: t("chat.input.processing_files_body", {
+            count: pendingFileCount
+          })
+        })
+        return
+      }
+
       /**
        * Auto-attach a fresh screenshot when enabled for a vision model — but
        * never override an image the user staged manually.
@@ -308,14 +324,29 @@ export const ChatInputBox = ({
         if (shot) outgoingImages = [shot]
       }
 
+      /**
+       * Only what this send took is cleared, and only once the message is
+       * stored: a refused send (no model, busy) keeps every attachment, and
+       * a file or image added meanwhile stays staged for the next message.
+       * Uploads that failed (already reported) go with it, as they always did.
+       */
+      const submittedFiles = [
+        ...readyStates.map((state) => state.file),
+        ...processingStates
+          .filter((state) => state.status === "error")
+          .map((state) => state.file)
+      ]
+      const submittedImageIds = images.map((image) => image.imageId)
       onSend(
         undefined,
         undefined,
         successfulFiles.length > 0 ? successfulFiles : undefined,
-        outgoingImages.length > 0 ? outgoingImages : undefined
+        outgoingImages.length > 0 ? outgoingImages : undefined,
+        () => {
+          for (const file of submittedFiles) clearProcessingState(file)
+          for (const imageId of submittedImageIds) removeImage(imageId)
+        }
       )
-      clearAllProcessingStates()
-      clearImages()
     } finally {
       sendingRef.current = false
     }
@@ -435,6 +466,7 @@ export const ChatInputBox = ({
     (tabId) => loadingIds?.[tabId]
   ).length
   const isPreparingTabContext = tabAccess && pendingTabCount > 0
+  const isProcessingFiles = pendingFileCount > 0
   return (
     <div className="relative">
       {promptLibraryOpen && (
@@ -467,6 +499,10 @@ export const ChatInputBox = ({
         onDrop={handleDrop}>
         <ChatInputDragOverlay isDragging={isDragging} />
         <SelectionContextChips />
+        <PendingFileChips
+          states={pendingFiles}
+          onRemove={clearProcessingState}
+        />
         <Textarea
           id="chat-input-textarea"
           ref={textareaRef}
@@ -525,7 +561,7 @@ export const ChatInputBox = ({
           <SendOrStopButton
             onSend={handleSend}
             stopGeneration={stopGeneration}
-            disabledSend={isPreparingTabContext}
+            disabledSend={isPreparingTabContext || isProcessingFiles}
             hasContent={
               input.trim().length > 0 ||
               selectionContext.length > 0 ||
@@ -535,7 +571,9 @@ export const ChatInputBox = ({
             sendLabel={
               isPreparingTabContext
                 ? t("chat.input.reading_tabs_button")
-                : undefined
+                : isProcessingFiles
+                  ? t("chat.input.processing_files_button")
+                  : undefined
             }
           />
         </div>

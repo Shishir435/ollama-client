@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "仍在读取 {{count}} 个标签页。请稍后再发送。",
       "reading_tabs_body_other": "仍在读取 {{count}} 个标签页。请稍后再发送。",
       "reading_tabs_button": "正在读取标签页…",
+      "processing_files_title": "正在处理文件",
+      "processing_files_body_one": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
+      "processing_files_body_other": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
+      "processing_files_button": "正在处理文件…",
+      "pending_files_label": "正在处理的文件",
       "attachments_one": "{{count}} 个附件",
       "attachments_other": "{{count}} 个附件",
       "web_search_requires_tools_open": "选择以打开该设置。"
@@ -2088,6 +2093,8 @@
       "bridge": {
         "step_config": "1. 桥接配置",
         "empty_plan": "从热门、粘贴配置或 MCP Registry 添加服务器,它们会汇集到这里,成为一个 mcp.json。",
+        "reveal_config": "显示配置",
+        "hide_config": "隐藏配置",
         "download": "下载 mcp.json",
         "copy_config": "复制配置",
         "copied": "已复制",

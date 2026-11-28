@@ -119,17 +119,22 @@ export const useChatInputAttachments = () => {
       }
     }, [visionUnsupported, fileToAttachment])
 
-  const successfulFiles = processingStates
-    .filter(
-      (state): state is typeof state & { result: ProcessedFile } =>
-        state.status === "success" && state.result !== undefined
-    )
-    .map((state) => state.result)
+  const readyStates = processingStates.filter(
+    (state): state is typeof state & { result: ProcessedFile } =>
+      state.status === "success" && state.result !== undefined
+  )
+  const successfulFiles = readyStates.map((state) => state.result)
+  /** Files still on their way to ready; a send has to wait for them. */
+  const pendingFiles = processingStates.filter(
+    (state) => state.status === "queued" || state.status === "processing"
+  )
 
   return {
     processFiles,
     processingStates,
+    readyStates,
     successfulFiles,
+    pendingFiles,
     clearProcessingState,
     clearAllProcessingStates,
     images,

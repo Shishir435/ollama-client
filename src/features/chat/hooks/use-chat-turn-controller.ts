@@ -282,7 +282,13 @@ export const useChatTurnController = ({
     customInput?: string,
     customModel?: string,
     files?: ProcessedFile[],
-    images?: ImageAttachment[]
+    images?: ImageAttachment[],
+    /**
+     * Runs once the user message is stored, so the composer clears exactly
+     * what this turn took. A send refused or failed before then keeps the
+     * attachments where they were, as staged page text already does.
+     */
+    onUserMessagePersisted?: () => void
   ) => {
     const live = loadStreamStore.getState()
     /**
@@ -362,6 +368,7 @@ export const useChatTurnController = ({
         .getState()
         .clear(stagedSelections.map((item) => item.id))
     }
+    onUserMessagePersisted?.()
 
     await renameSession(
       sessionId,
