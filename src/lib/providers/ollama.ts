@@ -24,17 +24,24 @@ import type {
   OllamaChatRequest,
   OllamaShowRequest,
   OllamaShowResponse,
-  ProviderModel
+  ProviderModel,
+  ProviderModelDetails
 } from "@/types"
 import { resolveProviderBaseUrl } from "./base-url"
 import { PROVIDER_CAPABILITIES } from "./capabilities"
+import { withLookupDeadline } from "./effective-context"
 import { decodeOllamaEmbedding } from "./embedding-response"
 import { generatedImageFromBase64 } from "./generated-image"
 import {
   lifecycleRequestFailed,
   normalizeOllamaLoadedModel
 } from "./model-lifecycle"
-import { toOllamaThink } from "./reasoning-effort"
+import {
+  resolveOllamaReasoningSupport,
+  toOllamaThink,
+  type ReasoningEffort,
+  type ReasoningEffortSupport
+} from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
 import {
   type ChatRequest,
@@ -200,6 +207,13 @@ const OllamaCloudRecommendationsSchema = z
  * cannot go stale rather than expiring on a guessed timer.
  */
 const detailBackfillCache = new Map<string, ProviderModel["details"]>()
+const reasoningSupportCache = new Map<
+  string,
+  { support: ReasoningEffortSupport | undefined; expiresAt: number }
+>()
+const REASONING_SUPPORT_TTL_MS = 60_000
+const REASONING_SUPPORT_CACHE_LIMIT = 512
+
 const cloudRecommendationCache = new Map<
   string,
   { expiresAt: number; models: ProviderModel[] }
@@ -209,11 +223,12 @@ const backfillCacheKey = (baseUrl: string, model: ProviderModel): string =>
   `${baseUrl}::${model.model}::${model.digest}`
 
 /**
- * Drops every cached backfill. Called when provider configuration changes, since
+ * Drops cached Ollama metadata when provider configuration changes, since
  * a re-pointed base URL should not answer from the previous server's metadata.
  */
 export const clearOllamaDetailBackfillCache = (): void => {
   detailBackfillCache.clear()
+  reasoningSupportCache.clear()
   cloudRecommendationCache.clear()
 }
 
@@ -754,7 +769,7 @@ export class OllamaProvider implements LLMProvider {
       model,
       messages: ollamaMessages,
       stream: true,
-      think: think ?? toOllamaThink(reasoningEffort),
+      think: think ?? (await this.resolveThink(model, reasoningEffort, signal)),
       keep_alive,
       /**
        * Ollama has no `tool_choice` param; express "none" by omitting tools.
@@ -1033,10 +1048,32 @@ export class OllamaProvider implements LLMProvider {
     }
   }
 
+  private async resolveThink(
+    model: string,
+    effort: ReasoningEffort | undefined,
+    signal?: AbortSignal
+  ): Promise<OllamaChatRequest["think"]> {
+    if (!effort || effort === "auto") return undefined
+    signal?.throwIfAborted()
+
+    /** Reuse /api/show evidence gathered for context length and tool support. */
+    const key = JSON.stringify([resolveProviderBaseUrl(this.config), model])
+    const cached = reasoningSupportCache.get(key)
+    if (cached && cached.expiresAt > Date.now()) {
+      return toOllamaThink(effort, cached.support)
+    }
+    const details = await withLookupDeadline(
+      (lookupSignal) => this.getModelDetails(model, lookupSignal),
+      signal
+    ).catch(() => undefined)
+    signal?.throwIfAborted()
+    return toOllamaThink(effort, details?.capabilityHints?.reasoning)
+  }
+
   async getModelDetails(
     model: string,
     signal?: AbortSignal
-  ): Promise<OllamaShowResponse | null> {
+  ): Promise<ProviderModelDetails | null> {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const requestBody: OllamaShowRequest = { name: model }
 
@@ -1059,7 +1096,25 @@ export class OllamaProvider implements LLMProvider {
           }
         )
       }
-      return await res.json()
+      const data: OllamaShowResponse | null = await res.json()
+      signal?.throwIfAborted()
+      if (!data) return null
+
+      const reasoning = resolveOllamaReasoningSupport(data)
+      const key = JSON.stringify([baseUrl, model])
+      reasoningSupportCache.delete(key)
+      reasoningSupportCache.set(key, {
+        support: reasoning,
+        expiresAt: Date.now() + REASONING_SUPPORT_TTL_MS
+      })
+      if (reasoningSupportCache.size > REASONING_SUPPORT_CACHE_LIMIT) {
+        const oldest = reasoningSupportCache.keys().next()
+        if (!oldest.done) reasoningSupportCache.delete(oldest.value)
+      }
+      return {
+        ...data,
+        capabilityHints: reasoning ? { reasoning } : undefined
+      }
     } catch (e) {
       logger.error("Failed to fetch model details", "OllamaProvider", {
         error: e

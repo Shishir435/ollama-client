@@ -1,5 +1,6 @@
 import type {
   ProviderModel,
+  OllamaShowResponse,
   ReasoningEffort,
   ReasoningEffortLevel,
   ReasoningEffortSupport
@@ -412,20 +413,42 @@ export const isReasoningEffortActive = (
   )
 }
 
+export const resolveOllamaReasoningSupport = (
+  metadata: Pick<OllamaShowResponse, "capabilities" | "details" | "model_info">
+): ReasoningEffortSupport | undefined => {
+  if (
+    !Array.isArray(metadata.capabilities) ||
+    !metadata.capabilities.includes("thinking")
+  )
+    return undefined
+
+  const family =
+    metadata.details?.family || metadata.model_info?.["general.architecture"]
+  const hasLevels = family === "gptoss" || family === "gpt-oss"
+  return {
+    supportedEfforts: hasLevels ? STANDARD_EFFORTS : [],
+    canEnable: !hasLevels,
+    canDisable: !hasLevels,
+    ...(hasLevels && { mandatory: true }),
+    source: "model-metadata"
+  }
+}
+
 export const toOllamaThink = (
-  effort: ReasoningEffort | undefined
-): boolean | "low" | "medium" | "high" | "max" | undefined => {
+  effort: ReasoningEffort | undefined,
+  support: ReasoningEffortSupport | undefined
+): boolean | "low" | "medium" | "high" | undefined => {
+  if (!support || !effort || effort === "auto") return undefined
+  if (support.canEnable) return effort !== "none"
+
   switch (effort) {
-    case undefined:
-    case "auto":
-      return undefined
     case "enabled":
-      return true
+      return undefined
     case "none":
-      return false
     case "minimal":
       return "low"
     case "xhigh":
+    case "max":
       return "high"
     default:
       return effort

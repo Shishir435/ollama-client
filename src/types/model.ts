@@ -228,7 +228,13 @@ export interface OllamaErrorResponse {
 
 export type DefaultProviderErrorResponse = OllamaErrorResponse
 
-export type ProviderModelDetails = DefaultProviderShowResponse
+export type ProviderModelDetails = DefaultProviderShowResponse & {
+  /** Controls resolved by the provider from its model details. */
+  capabilityHints?: Pick<
+    NonNullable<ProviderModel["capabilityHints"]>,
+    "reasoning"
+  >
+}
 export type ProviderModelListResponse = DefaultProviderTagsResponse
 
 export interface ModelCheckResponse extends ChromeResponse {

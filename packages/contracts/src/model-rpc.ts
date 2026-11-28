@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ReasoningEffortSupportSchema } from "./provider-rpc"
 
 const EmbeddingVectorSchema = z.array(z.number().finite()).min(1).max(100_000)
 
@@ -77,7 +78,11 @@ const ModelDetailsSchema = z
      * consumers must not assume a fixed shape.
      */
     model_info: z.record(z.string(), z.unknown()).optional(),
-    capabilities: z.array(z.string().max(100)).max(50).optional()
+    capabilities: z.array(z.string().max(100)).max(50).optional(),
+    capabilityHints: z
+      .object({ reasoning: ReasoningEffortSupportSchema.optional() })
+      .strict()
+      .optional()
   })
   .strict()
 
