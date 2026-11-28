@@ -111,7 +111,13 @@ describe("ChatSessionSelector closing to the composer", () => {
 
   it("closes and focuses the composer after New chat", async () => {
     sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
-    sessionState.createSession.mockClear()
+    sessionState.createSession.mockReset()
+    let created: (id: string) => void = () => undefined
+    sessionState.createSession.mockReturnValue(
+      new Promise<string>((resolve) => {
+        created = resolve
+      })
+    )
     renderWithComposer()
     open()
     fireEvent.click(
@@ -121,6 +127,12 @@ describe("ChatSessionSelector closing to the composer", () => {
     )
 
     expect(sessionState.createSession).toHaveBeenCalledTimes(1)
+    /** Until the chat is stored, the composer would still send to the old one. */
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByRole("dialog")).not.toBeNull()
+    expect(document.activeElement).not.toBe(screen.getByLabelText("composer"))
+
+    created("new")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText("composer"))

@@ -79,9 +79,12 @@ export const ChatSessionSelector = () => {
     focusComposerOnClose.current = true
     handleOpenChange(false)
   }
+  /**
+   * The drawer stays open until the new chat is stored and current: a message
+   * typed before then would land in the chat the user just left.
+   */
   const startNewChat = () => {
-    void createSession()
-    closeToComposer()
+    void createSession().then(closeToComposer)
   }
   const openChat = (sessionId: string) => {
     setCurrentSessionId(sessionId)
