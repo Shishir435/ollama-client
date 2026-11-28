@@ -226,8 +226,9 @@ test("@critical sidebar search finds a message by its words and opens that chat"
 
     await openSessions(panel)
     await panel.getByRole("button", { name: "New chat" }).click()
-    /** Creating a chat leaves the sidebar open, and it is modal. */
-    await panel.keyboard.press("Escape")
+    /** Creating a chat closes the sidebar and hands the caret to the composer. */
+    await expect(panel.getByRole("dialog")).toHaveCount(0)
+    await expect(panel.locator("#chat-input-textarea")).toBeFocused()
     await send(panel, "something unrelated entirely", 1)
 
     const search = await openSessions(panel)
@@ -299,8 +300,8 @@ test("@critical a connector switched off for a chat is not offered to the model,
     /** A new chat starts with everything on again. */
     await openSessions(panel)
     await panel.getByRole("button", { name: "New chat" }).click()
-    await panel.keyboard.press("Escape")
     await expect(panel.getByRole("dialog")).toHaveCount(0)
+    await expect(panel.locator("#chat-input-textarea")).toBeFocused()
     await send(panel, "fresh chat question", 1)
     expect(toolNames(model.chats.at(-1))).toEqual(
       expect.arrayContaining(["mail_send", "notes_append"])

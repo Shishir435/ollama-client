@@ -22,6 +22,9 @@ import { ChatSessionList } from "./chat-session-list"
 import { ChatSessionSidebarHeader } from "./chat-session-sidebar-header"
 import { CurrentChatTitle } from "./current-chat-title"
 
+/** The chat composer's textarea, which the drawer focuses when it opens a chat. */
+const COMPOSER_ID = "chat-input-textarea"
+
 export const ChatSessionSelector = () => {
   const { t } = useTranslation()
   const openSearchDialog = useSearchDialogStore((s) => s.openSearchDialog)
@@ -64,6 +67,30 @@ export const ChatSessionSelector = () => {
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
     if (!open) setSessionQuery("")
+  }
+
+  /**
+   * Starting or picking a chat is a step towards typing in it, so the drawer
+   * closes and hands the caret to the composer rather than back to the
+   * drawer's trigger. Other closes (Escape, the scrim) keep the default.
+   */
+  const focusComposerOnClose = useRef(false)
+  const closeToComposer = () => {
+    focusComposerOnClose.current = true
+    handleOpenChange(false)
+  }
+  const startNewChat = () => {
+    void createSession()
+    closeToComposer()
+  }
+  const openChat = (sessionId: string) => {
+    setCurrentSessionId(sessionId)
+    closeToComposer()
+  }
+  const finalFocus = () => {
+    if (!focusComposerOnClose.current) return true
+    focusComposerOnClose.current = false
+    return document.getElementById(COMPOSER_ID) ?? true
   }
 
   /** Open the chat a keyword hit is in, scrolled to that message. */
@@ -128,6 +155,7 @@ export const ChatSessionSelector = () => {
          * opens its tooltip, and the first Escape then only closes the tooltip.
          */
         initialFocus={() => searchInputRef.current ?? createButtonRef.current}
+        finalFocus={finalFocus}
         className="w-80 border-r border-sidebar-border bg-surface-sidebar p-0 text-sidebar-foreground">
         <div className="flex h-full flex-col">
           <ChatSessionSidebarHeader />
@@ -135,7 +163,7 @@ export const ChatSessionSelector = () => {
           <div className="space-y-2 p-2">
             <Button
               ref={createButtonRef}
-              onClick={createSession}
+              onClick={startNewChat}
               className="flex h-9 w-full items-center justify-start rounded-control bg-sidebar-primary text-sidebar-primary-foreground transition-colors duration-200 hover:opacity-90">
               {t("sessions.selector.create_new")}
             </Button>
@@ -198,14 +226,14 @@ export const ChatSessionSelector = () => {
                 sessions={sessions}
                 query={sessionQuery}
                 currentSessionId={currentSessionId}
-                onSelect={setCurrentSessionId}
+                onSelect={openChat}
                 onDelete={(id) =>
                   setPendingDelete({
                     id,
                     title: sessions.find((s) => s.id === id)?.title ?? ""
                   })
                 }
-                onCreate={createSession}
+                onCreate={startNewChat}
                 suppressEmptySearch={
                   messageRows.length > 0 || keyword.searching
                 }
