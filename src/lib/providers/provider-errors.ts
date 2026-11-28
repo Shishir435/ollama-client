@@ -53,6 +53,8 @@ export interface ProviderFailureKeyInput {
   baseUrl?: string
 }
 
+export const MISSING_API_KEY_MESSAGE_KEY = "chat.errors.provider_auth_missing"
+
 /**
  * The localized key for a classified failure. Every key reads `{{provider}}`
  * and `{{model}}` (and `{{setupGuideUrl}}` for the origins fix), which the
@@ -766,6 +768,13 @@ export const throwProviderResponseError = async (
     baseUrl?: string
     providerName?: string
     model?: string
+    /**
+     * No API key was sent. A 401 then means the key is missing, not wrong —
+     * keys are device-local, so a provider synced from another browser
+     * arrives without one, and "rejected the API key" sends the user looking
+     * for a typo in a key that is not there.
+     */
+    apiKeyMissing?: boolean
   }
 ): Promise<never> => {
   const detail = await response.text()
@@ -783,6 +792,11 @@ export const throwProviderResponseError = async (
   ) {
     classification.code = "OLC-CORS-BLOCKED"
   }
+  const keyMissing =
+    options.apiKeyMissing === true &&
+    response.status === 401 &&
+    classification.code === "OLC-AUTH-FAILED" &&
+    !isLocalProviderBaseUrl(options.baseUrl)
   throw createAppError(`${options.label} (${response.status}): ${detail}`, {
     kind: "provider",
     status: response.status,
@@ -793,27 +807,60 @@ export const throwProviderResponseError = async (
     retryable: isRetryableProviderStatus(response.status),
     retryAfterMs,
     code: classification.code,
-    messageKey:
-      classification.messageKey ??
-      providerFailureMessageKey({
-        code: classification.code,
-        status: response.status,
-        model: options.model,
-        providerId: options.providerId,
-        baseUrl: options.baseUrl
-      }),
+    messageKey: keyMissing
+      ? MISSING_API_KEY_MESSAGE_KEY
+      : (classification.messageKey ??
+        providerFailureMessageKey({
+          code: classification.code,
+          status: response.status,
+          model: options.model,
+          providerId: options.providerId,
+          baseUrl: options.baseUrl
+        })),
     phase: "response",
     recoveryAction: classification.recoveryAction,
-    userMessage: providerErrorUserMessage(response.status, {
-      baseUrl: options.baseUrl,
-      retryAfterMs,
-      providerName: options.providerName,
-      model: options.model,
-      reason: classification.reason
-    }),
+    userMessage: keyMissing
+      ? missingApiKeyUserMessage(options.providerName)
+      : providerErrorUserMessage(response.status, {
+          baseUrl: options.baseUrl,
+          retryAfterMs,
+          providerName: options.providerName,
+          model: options.model,
+          reason: classification.reason
+        }),
     debug: detail
   })
 }
+
+/**
+ * A provider that requires an API key has none saved on this device. Raised
+ * before any request when the adapter can tell, and for a 401 answered to a
+ * request that carried no key.
+ */
+export const missingApiKeyError = (options: {
+  providerId: string
+  providerName?: string
+  baseUrl?: string
+  model?: string
+}) => {
+  return createAppError("No API key is configured for this provider", {
+    kind: "provider",
+    status: 401,
+    providerId: options.providerId,
+    providerName: options.providerName,
+    model: options.model,
+    baseUrl: sanitizeProviderBaseUrl(options.baseUrl),
+    retryable: false,
+    code: "OLC-AUTH-FAILED",
+    messageKey: MISSING_API_KEY_MESSAGE_KEY,
+    phase: "response",
+    recoveryAction: "test-connection",
+    userMessage: missingApiKeyUserMessage(options.providerName)
+  })
+}
+
+const missingApiKeyUserMessage = (providerName?: string) =>
+  `${providerName?.trim() || "The provider"} needs an API key, and none is saved in this browser. API keys stay on the device they were entered on, so add it in provider settings.`
 
 /** Explicit wire refusals carry no raw model text and are never transient faults. */
 export const throwProviderRefusal = (context: ProviderErrorContext): never => {

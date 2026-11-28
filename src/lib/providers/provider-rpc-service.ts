@@ -531,6 +531,14 @@ export const ProviderRpcService = {
         )
       }
 
+      /*
+       * A catalog that answers proves the base URL, not the key: OpenRouter
+       * serves its model list to anyone, so a missing or revoked key passed
+       * this test and failed every chat with a 401. The adapter knows whether
+       * its catalog is public and checks the key itself.
+       */
+      if (catalog === "present") await provider.verifyCredentials?.(signal)
+
       const merged = config ? mergeProviderModels(models, config) : models
       /*
        * Declared model ids count toward what this endpoint can be used with,

@@ -866,6 +866,7 @@
       "context_retrieval_warning_description": "Une partie du contexte enregistré n’a pas pu être recherchée. Des informations pertinentes peuvent manquer dans la réponse.",
       "interrupted": "Réponse interrompue",
       "provider_auth": "{{provider}} a refusé la clé API. Vérifiez-la dans les paramètres du fournisseur.",
+      "provider_auth_missing": "{{provider}} nécessite une clé API, mais aucune n’est enregistrée dans ce navigateur. Les clés API restent sur l’appareil où elles ont été saisies : ajoutez-la dans les paramètres du fournisseur.",
       "provider_cors": "{{provider}} a bloqué cette extension. Redémarrez-le avec OLLAMA_ORIGINS défini — voir le [guide d’installation]({{setupGuideUrl}}).",
       "provider_refused": "Le modèle a refusé cette demande. Adaptez la tâche ou choisissez un autre modèle.",
       "unknown_error_generic": "La requête a échoué : {{message}}. Réessayez dans un instant.",

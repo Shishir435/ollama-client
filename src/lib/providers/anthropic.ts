@@ -272,7 +272,8 @@ export class AnthropicProvider implements LLMProvider {
       providerId: this.id,
       baseUrl: this.baseUrl,
       providerName: this.config.name,
-      model
+      model,
+      apiKeyMissing: !this.config.apiKey?.trim()
     })
   }
 

@@ -14,10 +14,15 @@ import {
   classifyProviderError,
   isLocalProviderBaseUrl,
   isOllamaCloudModel,
+  MISSING_API_KEY_MESSAGE_KEY,
   providerErrorUserMessage,
   providerFailureMessageKey
 } from "../provider-errors"
-import { type ProviderConfig, ProviderType } from "../types"
+import {
+  type ProviderConfig,
+  ProviderServiceProfile,
+  ProviderType
+} from "../types"
 
 describe("providerErrorUserMessage", () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -952,5 +957,101 @@ describe("oversized requests", () => {
         baseUrl: config.baseUrl
       }).userMessage
     ).toContain("smaller image or a shorter message")
+  })
+})
+
+describe("missing API keys", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const openRouter = (apiKey?: string) =>
+    new OpenAICompatibleProvider({
+      id: "custom:openai:openrouter",
+      type: ProviderType.OPENAI,
+      enabled: true,
+      baseUrl: "https://openrouter.ai/api/v1",
+      name: "OpenRouter",
+      serviceProfile: ProviderServiceProfile.OPENROUTER,
+      ...(apiKey !== undefined && { apiKey })
+    })
+
+  const refusal = () =>
+    new Response('{"error":{"message":"No auth credentials found"}}', {
+      status: 401
+    })
+
+  it("says no key is saved when a keyless request is refused", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+
+    await expect(
+      openRouter().streamChat({ model: "m", messages: [] }, () => {})
+    ).rejects.toMatchObject({
+      code: "OLC-AUTH-FAILED",
+      status: 401,
+      messageKey: MISSING_API_KEY_MESSAGE_KEY
+    })
+  })
+
+  it("still says the key was rejected when one was sent", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+
+    await expect(
+      openRouter("sk-or-bad").streamChat({ model: "m", messages: [] }, () => {})
+    ).rejects.toMatchObject({
+      code: "OLC-AUTH-FAILED",
+      messageKey: "chat.errors.provider_auth"
+    })
+  })
+
+  it("verifies an OpenRouter key against /key", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+
+    await expect(
+      openRouter("sk-or-revoked").verifyCredentials()
+    ).rejects.toMatchObject({
+      code: "OLC-AUTH-FAILED",
+      messageKey: "chat.errors.provider_auth"
+    })
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe("https://openrouter.ai/api/v1/key")
+    const headers = (init?.headers ?? {}) as Record<string, string>
+    expect(headers.Authorization).toBe("Bearer sk-or-revoked")
+  })
+
+  it("accepts a good key and treats other refusals as inconclusive", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response('{"data":{}}', { status: 200 }))
+      .mockResolvedValueOnce(new Response("", { status: 404 }))
+
+    await expect(openRouter("sk-or-good").verifyCredentials()).resolves.toBe(
+      undefined
+    )
+    await expect(openRouter("sk-or-good").verifyCredentials()).resolves.toBe(
+      undefined
+    )
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it("reports a missing OpenRouter key without a request", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    await expect(openRouter().verifyCredentials()).rejects.toMatchObject({
+      messageKey: MISSING_API_KEY_MESSAGE_KEY
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("skips the check for providers whose catalog needs the key", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const provider = new OpenAICompatibleProvider({
+      id: "custom:openai:hosted",
+      type: ProviderType.OPENAI,
+      enabled: true,
+      baseUrl: "https://api.example.com/v1",
+      name: "Hosted"
+    })
+
+    await expect(provider.verifyCredentials()).resolves.toBe(undefined)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
