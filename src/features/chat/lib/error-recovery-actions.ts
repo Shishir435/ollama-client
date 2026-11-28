@@ -35,8 +35,11 @@ export interface ErrorRecoveryContext {
    * after it, which anywhere earlier would land in the middle of a conversation.
    */
   continueTurn?: () => void
-  /** Open the options page focused on a settings control. */
-  openSettings: (focusId: string) => void
+  /**
+   * Open the options page focused on a settings control, on the provider that
+   * failed when the error names one.
+   */
+  openSettings: (focusId: string, providerId?: string) => void
   /**
    * Age of the failed message in ms. `0` for a message with no timestamp, which
    * only happens for a turn that has not been persisted yet — i.e. a live one.
@@ -103,6 +106,18 @@ export const settingsFocusForRecovery = (
   action?: AppErrorRecoveryAction
 ): string | undefined => (action ? SETTINGS_FOCUS_BY_ACTION[action] : undefined)
 
+const openFailedProviderSettings = ({
+  error,
+  openSettings
+}: ErrorRecoveryContext): void => {
+  const focusId = settingsFocusForRecovery(error.recoveryAction)
+  if (!focusId) return
+  openSettings(
+    focusId,
+    error.providerId === undefined ? undefined : String(error.providerId)
+  )
+}
+
 export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
   {
     id: "enable-provider-inline",
@@ -136,10 +151,7 @@ export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
     isAvailable: ({ error }) =>
       error.recoveryAction === "choose-model" &&
       Boolean(settingsFocusForRecovery(error.recoveryAction)),
-    run: ({ error, openSettings }) => {
-      const focusId = settingsFocusForRecovery(error.recoveryAction)
-      if (focusId) openSettings(focusId)
-    }
+    run: openFailedProviderSettings
   },
   {
     /**
@@ -176,10 +188,7 @@ export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
     isAvailable: ({ error }) =>
       error.recoveryAction !== "choose-model" &&
       Boolean(settingsFocusForRecovery(error.recoveryAction)),
-    run: ({ error, openSettings }) => {
-      const focusId = settingsFocusForRecovery(error.recoveryAction)
-      if (focusId) openSettings(focusId)
-    }
+    run: openFailedProviderSettings
   }
 ]
 

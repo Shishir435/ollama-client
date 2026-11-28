@@ -250,7 +250,8 @@ export const ChatErrorReportAction = ({
     retry: onRetry,
     continueTurn: onContinue,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
-    openSettings: (focusId) => void openSettingsFocus(focusId)
+    openSettings: (focusId, providerId) =>
+      void openSettingsFocus(focusId, { providerId })
   }
   const recoveries = resolveErrorRecoveryActions(recoveryContext)
   const cooldownRemainingMs = useRecoveryCooldown(

@@ -565,4 +565,25 @@ describe("useProviderSettingsState", () => {
       description: "settings.providers.save_failed_description"
     })
   })
+
+  it("selects the provider a recovery link names among several", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/options.html?tab=models&focus=provider-test-connection&provider=${encodeURIComponent(custom.id)}`
+    )
+    vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
+      if (method === RpcMethod.ProvidersList)
+        return { providers: [ollama, custom] } as never
+      throw new Error(`Unexpected method: ${method}`)
+    })
+    try {
+      const { result } = renderHook(() => useProviderSettingsState())
+      await waitFor(() => expect(result.current.providers).toHaveLength(2))
+      expect(result.current.selectedId).toBe(custom.id)
+      expect(result.current.activeConfig?.id).toBe(custom.id)
+    } finally {
+      window.history.replaceState({}, "", "/")
+    }
+  })
 })

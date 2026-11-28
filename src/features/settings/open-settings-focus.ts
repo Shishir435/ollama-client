@@ -16,10 +16,18 @@ const settingsTabForFocusId = async (
  * Open the options page on one setting. The tab comes from the registry, so
  * moving a control between tabs cannot silently break the deep link; a lookup
  * that fails still opens the page and lets it resolve the focus id itself.
+ * `providerId` names which provider a provider control belongs to: without
+ * it the providers tab opens on its default, which is the wrong one to test
+ * when another provider failed.
  */
-export const openSettingsFocus = async (focusId: string): Promise<void> => {
+export const openSettingsFocus = async (
+  focusId: string,
+  options: { providerId?: string } = {}
+): Promise<void> => {
   const tab = await settingsTabForFocusId(focusId).catch(() => undefined)
-  await openOptionsInTab(
-    runtime.getURL(`options.html${tab ? `?tab=${tab}&` : "?"}focus=${focusId}`)
-  )
+  const params = new URLSearchParams()
+  if (tab) params.set("tab", tab)
+  params.set("focus", focusId)
+  if (options.providerId) params.set("provider", options.providerId)
+  await openOptionsInTab(runtime.getURL(`options.html?${params.toString()}`))
 }
