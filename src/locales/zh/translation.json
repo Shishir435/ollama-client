@@ -2093,6 +2093,8 @@
       "bridge": {
         "step_config": "1. 桥接配置",
         "empty_plan": "从热门、粘贴配置或 MCP Registry 添加服务器,它们会汇集到这里,成为一个 mcp.json。",
+        "reveal_config": "显示配置",
+        "hide_config": "隐藏配置",
         "download": "下载 mcp.json",
         "copy_config": "复制配置",
         "copied": "已复制",

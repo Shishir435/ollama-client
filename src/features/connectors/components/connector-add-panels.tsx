@@ -3,6 +3,8 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileInput,
   Loader2,
   Plug,
@@ -485,6 +487,12 @@ export const BridgePanel = ({
     `http://127.0.0.1:${OLC_MCP_DEFAULT_PORT}`
   )
   const [token, setToken] = useState("")
+  /**
+   * The config carries whatever secrets the catalog forms took (a GitHub
+   * token, say), so it is not drawn until asked for. Copy and Download read
+   * the same text either way.
+   */
+  const [configRevealed, setConfigRevealed] = useState(false)
   const config = buildBridgeConfig(plan.entries)
 
   const copy = async (text: string) => {
@@ -530,10 +538,32 @@ export const BridgePanel = ({
                 </span>
               ))}
             </div>
-            <pre className="max-h-64 overflow-auto rounded-control border border-border bg-surface-sunken p-3 font-mono text-xs">
-              {config}
-            </pre>
+            {configRevealed && (
+              <pre
+                id="connector-bridge-config"
+                className="max-h-64 overflow-auto rounded-control border border-border bg-surface-sunken p-3 font-mono text-xs">
+                {config}
+              </pre>
+            )}
             <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={configRevealed}
+                aria-controls={
+                  configRevealed ? "connector-bridge-config" : undefined
+                }
+                onClick={() => setConfigRevealed((shown) => !shown)}>
+                {configRevealed ? (
+                  <EyeOff className="icon-sm" />
+                ) : (
+                  <Eye className="icon-sm" />
+                )}
+                {configRevealed
+                  ? t("settings.connectors.bridge.hide_config")
+                  : t("settings.connectors.bridge.reveal_config")}
+              </Button>
               <Button
                 type="button"
                 variant="outline"

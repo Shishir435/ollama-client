@@ -2093,6 +2093,8 @@
       "bridge": {
         "step_config": "1. Configuración del puente",
         "empty_plan": "Añade servidores desde Populares, Pegar configuración o el MCP Registry y se reunirán aquí como un único mcp.json.",
+        "reveal_config": "Mostrar configuración",
+        "hide_config": "Ocultar configuración",
         "download": "Descargar mcp.json",
         "copy_config": "Copiar configuración",
         "copied": "Copiado",

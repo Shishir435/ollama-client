@@ -2253,6 +2253,8 @@
       "bridge": {
         "step_config": "1. Bridge config",
         "empty_plan": "Add servers from Popular, Paste config or the MCP Registry, and they collect here as one mcp.json.",
+        "reveal_config": "Reveal configuration",
+        "hide_config": "Hide configuration",
         "download": "Download mcp.json",
         "copy_config": "Copy config",
         "copied": "Copied",

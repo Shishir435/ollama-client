@@ -2093,6 +2093,8 @@
       "bridge": {
         "step_config": "1. ブリッジの設定",
         "empty_plan": "人気、設定を貼り付け、MCP Registry からサーバーを追加すると、ここに 1 つの mcp.json としてまとまります。",
+        "reveal_config": "設定を表示",
+        "hide_config": "設定を隠す",
         "download": "mcp.json をダウンロード",
         "copy_config": "設定をコピー",
         "copied": "コピーしました",

@@ -2093,6 +2093,8 @@
       "bridge": {
         "step_config": "1. Bridge-Konfiguration",
         "empty_plan": "Füge Server unter Beliebt, Konfig einfügen oder MCP Registry hinzu, und sie sammeln sich hier als eine mcp.json.",
+        "reveal_config": "Konfiguration anzeigen",
+        "hide_config": "Konfiguration ausblenden",
         "download": "mcp.json herunterladen",
         "copy_config": "Konfiguration kopieren",
         "copied": "Kopiert",
