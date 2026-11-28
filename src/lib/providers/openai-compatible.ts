@@ -495,6 +495,9 @@ const streamErrorRetryAfter = (error: unknown): number | undefined => {
   return value === undefined ? undefined : parseRetryAfter(String(value))
 }
 
+/** Statuses that mean a route is not implemented, not that a request failed. */
+const ROUTE_ABSENT_STATUSES = new Set([404, 405, 501])
+
 export class OpenAICompatibleProvider implements LLMProvider {
   id: string = ProviderId.OPENAI
   capabilities = { ...OPENAI_COMPATIBLE_PROVIDER_CAPABILITIES }
@@ -552,14 +555,29 @@ export class OpenAICompatibleProvider implements LLMProvider {
         baseUrl
       })
     }
-    const response = await fetch(`${baseUrl}/key`, {
-      headers: this.headers(),
-      ...(signal ? { signal } : {})
-    })
-    if (response.status === 401 || response.status === 403) {
-      await this.responseError(response, "API key check failed", baseUrl)
+    let response: Response
+    try {
+      response = await fetch(`${baseUrl}/key`, {
+        headers: this.headers(),
+        ...(signal ? { signal } : {})
+      })
+    } catch (error) {
+      return throwProviderConnectionError(error, {
+        providerId: this.id,
+        providerName: this.config.name,
+        baseUrl
+      })
     }
-    await response.body?.cancel().catch(() => undefined)
+    /**
+     * A route this gateway does not have says nothing about the key; leave
+     * that to the chat request. A rate limit or a server error says nothing
+     * either, but a test that passed on it would claim a key nobody checked.
+     */
+    if (response.ok || ROUTE_ABSENT_STATUSES.has(response.status)) {
+      await response.body?.cancel().catch(() => undefined)
+      return
+    }
+    await this.responseError(response, "API key check failed", baseUrl)
   }
 
   private embeddingContext(baseUrl: string) {

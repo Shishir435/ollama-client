@@ -682,6 +682,11 @@ export const applyProviderErrorContext = (
   const ollama =
     error.providerId === OLLAMA_PROVIDER_ID ||
     context.providerId === OLLAMA_PROVIDER_ID
+  /**
+   * The adapter knew no key was sent; the status alone cannot say so, and
+   * re-deriving the key from it would turn "no key" back into "rejected".
+   */
+  const keyMissing = error.messageKey === MISSING_API_KEY_MESSAGE_KEY
   if (error.code === "OLC-UNKNOWN") error.code = classification.code
   if (!error.recoveryAction)
     error.recoveryAction = classification.recoveryAction
@@ -747,9 +752,27 @@ export const applyProviderErrorContext = (
     const provider = error.providerName || "The provider"
     error.userMessage = `${provider} couldn't finish the answer. Check its server log, then retry.`
   }
+  if (keyMissing) {
+    error.messageKey = MISSING_API_KEY_MESSAGE_KEY
+    error.userMessage = missingApiKeyUserMessage(error.providerName)
+  }
+  error.messageParams = withProviderParam(error.messageParams, error)
 
   return error
 }
+
+/**
+ * Every provider failure key reads `{{provider}}`. The chat bubble supplies it
+ * itself, but settings and onboarding translate the key with the error's own
+ * params, and without this the user reads a literal `{{provider}}`.
+ */
+const withProviderParam = (
+  params: AppError["messageParams"],
+  error: { providerName?: string }
+): AppError["messageParams"] =>
+  error.providerName?.trim() && params?.provider === undefined
+    ? { ...params, provider: error.providerName.trim() }
+    : params
 
 /**
  * Shape a failed provider HTTP response into an `AppError` and throw it.
@@ -817,6 +840,7 @@ export const throwProviderResponseError = async (
           providerId: options.providerId,
           baseUrl: options.baseUrl
         })),
+    messageParams: withProviderParam(undefined, options),
     phase: "response",
     recoveryAction: classification.recoveryAction,
     userMessage: keyMissing
@@ -853,7 +877,8 @@ export const missingApiKeyError = (options: {
     retryable: false,
     code: "OLC-AUTH-FAILED",
     messageKey: MISSING_API_KEY_MESSAGE_KEY,
-    phase: "response",
+    messageParams: withProviderParam(undefined, options),
+    phase: "configuration",
     recoveryAction: "test-connection",
     userMessage: missingApiKeyUserMessage(options.providerName)
   })

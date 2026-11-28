@@ -113,7 +113,7 @@ export interface OllamaChatRequest {
   model: string
   messages: ChatMessage[]
   stream?: boolean
-  think?: boolean | "low" | "medium" | "high" | "max"
+  think?: boolean | ReasoningEffortLevel
   format?: string
   keep_alive?: string | number
   options?: {
@@ -212,6 +212,11 @@ export interface OllamaShowResponse {
   // "embedding", "thinking". Present on recent Ollama versions; absent on older
   // ones (treat missing as "unknown", never as "false").
   capabilities?: string[]
+  /**
+   * The `think` values the model accepts and its default, on current Ollama.
+   * Unvalidated server data: read it through `resolveOllamaReasoningSupport`.
+   */
+  thinking?: { values?: unknown[]; default?: unknown }
 }
 
 export type DefaultProviderShowResponse = OllamaShowResponse

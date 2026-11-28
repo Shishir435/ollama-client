@@ -1041,6 +1041,56 @@ describe("missing API keys", () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
+  it("keeps the missing-key diagnosis through chat error enrichment", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+    const error = await openRouter()
+      .streamChat({ model: "m", messages: [] }, () => {})
+      .catch((caught: unknown) => caught)
+    expect(isAppError(error)).toBe(true)
+    if (!isAppError(error)) return
+
+    applyProviderErrorContext(error, {
+      providerId: "custom:openai:openrouter",
+      providerName: "OpenRouter",
+      model: "m",
+      baseUrl: "https://openrouter.ai/api/v1"
+    })
+    expect(error.messageKey).toBe(MISSING_API_KEY_MESSAGE_KEY)
+    expect(error.userMessage).toContain("requires an API key")
+  })
+
+  it("names the provider in the params settings translate with", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+    await expect(
+      openRouter("sk-or-bad").verifyCredentials()
+    ).rejects.toMatchObject({ messageParams: { provider: "OpenRouter" } })
+    await expect(openRouter().verifyCredentials()).rejects.toMatchObject({
+      messageParams: { provider: "OpenRouter" }
+    })
+  })
+
+  it("fails the key check on a rate limit or server error instead of passing it", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("", { status: 429 }))
+      .mockResolvedValueOnce(new Response("", { status: 500 }))
+
+    await expect(
+      openRouter("sk-or-good").verifyCredentials()
+    ).rejects.toMatchObject({ status: 429 })
+    await expect(
+      openRouter("sk-or-good").verifyCredentials()
+    ).rejects.toMatchObject({ status: 500 })
+  })
+
+  it("reports an unreachable key endpoint as unreachable", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("Failed to fetch")
+    )
+    await expect(
+      openRouter("sk-or-good").verifyCredentials()
+    ).rejects.toMatchObject({ code: "OLC-PROVIDER-UNREACHABLE" })
+  })
+
   it("leaves keyless local servers on their own refusal copy", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
     const bridge = new OpenAICompatibleProvider({

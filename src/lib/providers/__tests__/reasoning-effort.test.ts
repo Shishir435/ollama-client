@@ -233,11 +233,68 @@ describe("reasoning effort request mapping", () => {
     expect(toOllamaThink("none", boolean)).toBe(false)
     expect(toOllamaThink("enabled", boolean)).toBe(true)
     expect(toOllamaThink("high", boolean)).toBe(true)
-    expect(toOllamaThink("none", levels)).toBe("low")
+    expect(toOllamaThink("none", levels)).toBeUndefined()
     expect(toOllamaThink("minimal", levels)).toBe("low")
     expect(toOllamaThink("medium", levels)).toBe("medium")
     expect(toOllamaThink("xhigh", levels)).toBe("high")
     expect(toOllamaThink("max", levels)).toBe("high")
+  })
+
+  it("takes the values a current Ollama reports over the family guess", () => {
+    const mixed = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      thinking: { values: [false, "low", "medium", "xhigh"], default: "medium" }
+    })
+    expect(mixed).toMatchObject({
+      supportedEfforts: ["low", "medium", "xhigh"],
+      canEnable: false,
+      canDisable: true,
+      defaultEffort: "medium"
+    })
+    expect(mixed?.mandatory).toBeUndefined()
+    expect(toOllamaThink("none", mixed)).toBe(false)
+    expect(toOllamaThink("xhigh", mixed)).toBe("xhigh")
+    expect(toOllamaThink("high", mixed)).toBe("medium")
+    expect(toOllamaThink("max", mixed)).toBe("xhigh")
+    expect(toOllamaThink("enabled", mixed)).toBeUndefined()
+
+    const boolean = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      details: {
+        parent_model: "",
+        format: "gguf",
+        family: "gptoss",
+        families: [],
+        parameter_size: "",
+        quantization_level: ""
+      },
+      thinking: { values: [false, true], default: true }
+    })
+    expect(boolean).toMatchObject({
+      supportedEfforts: [],
+      canEnable: true,
+      canDisable: true,
+      defaultEnabled: true
+    })
+
+    const levelsOnly = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      thinking: { values: ["low", "medium", "high"] }
+    })
+    expect(levelsOnly).toMatchObject({ mandatory: true, canDisable: false })
+    expect(toOllamaThink("none", levelsOnly)).toBeUndefined()
+  })
+
+  it("offers no control when Ollama reports only values it cannot name", () => {
+    expect(
+      resolveOllamaReasoningSupport({
+        capabilities: ["thinking"],
+        thinking: { values: [false, "turbo"] }
+      })
+    ).toBeUndefined()
+    expect(
+      resolveOllamaReasoningSupport({ thinking: { values: [false, true] } })
+    ).toBeUndefined()
   })
 
   it("uses documented defaults to identify active Auto reasoning", () => {
