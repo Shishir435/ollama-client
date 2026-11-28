@@ -260,7 +260,7 @@ export const ContextSettingsMenu = ({
                   selectedTabIds={tabs.selectedTabIds}
                   tabSearch={tabs.tabSearch}
                   setTabSearch={tabs.setTabSearch}
-                  refreshTabs={tabs.refreshTabs}
+                  refreshTabs={() => void tabs.refreshNow()}
                   toggleTab={tabs.toggleTab}
                   openPreview={tabs.openPreview}
                   remoteProvider={remoteProvider}
