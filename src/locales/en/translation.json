@@ -900,6 +900,7 @@
       "interrupted": "Response interrupted",
       "provider_auth": "{{provider}} rejected the API key. Check it in provider settings.",
       "provider_auth_missing": "{{provider}} requires an API key, and none is set for it in this browser. Add it in provider settings. API keys are stored per browser and don't sync between devices.",
+      "provider_upstream_signin": "{{provider}} is not signed in to the service it relays to. Sign it in on the machine running it, then retry.",
       "provider_cors": "{{provider}} blocked this extension. Restart it with OLLAMA_ORIGINS set — see the [setup guide]({{setupGuideUrl}}).",
       "provider_refused": "The model refused this request. Adjust the task or choose a different model.",
       "unknown_error_generic": "The request failed: {{message}}. Retry in a moment.",

@@ -254,6 +254,7 @@ describe("Codex failures", () => {
         errorInfo
       })
       expect(error.status).toBe(502)
+      expect(error.code).toBe("upstream_auth_required")
       expect(error.message).toContain("codex login")
       expect(error.message).toContain("token expired")
     }

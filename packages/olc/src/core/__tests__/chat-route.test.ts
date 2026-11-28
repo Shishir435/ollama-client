@@ -1285,6 +1285,32 @@ describe("usage, sources and classified failures", () => {
       }
     })
   })
+
+  it("carries a failure's machine-readable code to the client", async () => {
+    harness = await startHarness({
+      mode: "fail",
+      failure: {
+        message: "Codex is not signed in",
+        type: "CodexError",
+        status: 502,
+        code: "upstream_auth_required"
+      }
+    })
+    const response = await fetch(`${harness.url}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "fake/model-a", messages: askedForTabs })
+    })
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({
+      error: {
+        message: "Codex is not signed in",
+        type: "CodexError",
+        code: "upstream_auth_required"
+      }
+    })
+  })
 })
 
 describe("a client that never resumes its turns", () => {

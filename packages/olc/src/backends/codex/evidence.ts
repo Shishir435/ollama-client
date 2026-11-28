@@ -168,6 +168,7 @@ export const collectCodexSources = (
  * machine running the proxy, which the message says.
  */
 const UPSTREAM_SIGN_IN_STATUS = 502
+const UPSTREAM_AUTH_REQUIRED = "upstream_auth_required"
 
 const CODEX_SIGN_IN_HINT =
   "Codex is not signed in, or its session expired. Run 'codex login' on the machine running olc, then retry."
@@ -258,6 +259,7 @@ export const classifyCodexError = ({
       ))
   return {
     message: signInFailed ? `${CODEX_SIGN_IN_HINT} (${message})` : message,
+    ...(signInFailed ? { code: UPSTREAM_AUTH_REQUIRED } : {}),
     type:
       errorInfo === "contextWindowExceeded" ? "context_length_exceeded" : type,
     ...(status !== undefined ? { status } : {}),

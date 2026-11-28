@@ -1059,6 +1059,45 @@ describe("missing API keys", () => {
     expect(error.userMessage).toContain("requires an API key")
   })
 
+  it("names an unsigned upstream in our words, not the key's", () => {
+    const body = JSON.stringify({
+      error: {
+        message: "Codex is not signed in. Run 'codex login'.",
+        type: "CodexError",
+        code: "upstream_auth_required"
+      }
+    })
+    expect(classifyProviderError(502, body)).toMatchObject({
+      messageKey: "chat.errors.provider_upstream_signin",
+      recoveryAction: "retry"
+    })
+    expect(classifyProviderError(502, body).reason).not.toContain("codex")
+  })
+
+  it("shows an unsigned upstream from a chat response in our own words", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            message: "Run 'codex login'",
+            type: "CodexError",
+            code: "upstream_auth_required"
+          }
+        }),
+        { status: 502 }
+      )
+    )
+    const error = await openRouter("sk-or-good")
+      .streamChat({ model: "m", messages: [] }, () => {})
+      .catch((caught: unknown) => caught)
+    expect(isAppError(error)).toBe(true)
+    if (!isAppError(error)) return
+    expect(error.messageKey).toBe("chat.errors.provider_upstream_signin")
+    expect(error.userMessage).not.toContain("codex")
+    applyProviderErrorContext(error, { providerName: "Bridge", model: "m" })
+    expect(error.messageKey).toBe("chat.errors.provider_upstream_signin")
+  })
+
   it("names the provider in the params settings translate with", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
     await expect(
@@ -1091,8 +1130,7 @@ describe("missing API keys", () => {
     ).rejects.toMatchObject({ code: "OLC-PROVIDER-UNREACHABLE" })
   })
 
-  it("leaves keyless local servers on their own refusal copy", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+  it("tells a keyless local server's 401 apart from an origin block", async () => {
     const bridge = new OpenAICompatibleProvider({
       id: "custom:openai:bridge",
       type: ProviderType.OPENAI,
@@ -1100,15 +1138,35 @@ describe("missing API keys", () => {
       baseUrl: "http://127.0.0.1:8083/v1",
       name: "Local bridge"
     })
+    const fail = () =>
+      bridge
+        .streamChat({ model: "m", messages: [] }, () => {})
+        .catch((caught: unknown) => caught)
 
-    const error = await bridge
-      .streamChat({ model: "m", messages: [] }, () => {})
-      .catch((caught: unknown) => caught)
-    expect(isAppError(error)).toBe(true)
-    if (isAppError(error)) {
-      expect(error.status).toBe(401)
-      expect(error.messageKey).not.toBe(MISSING_API_KEY_MESSAGE_KEY)
-    }
+    // No origin guard: a local 401 is most likely the server refusing our
+    // Origin, and the key is not what to look at.
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+    const blocked = await fail()
+    expect(isAppError(blocked) && blocked.code).toBe("OLC-CORS-BLOCKED")
+    expect(isAppError(blocked) && blocked.messageKey).not.toBe(
+      MISSING_API_KEY_MESSAGE_KEY
+    )
+
+    // With the guard the Origin never arrives, so the server asked for a key.
+    vi.stubGlobal("chrome", {
+      ...globalThis.chrome,
+      declarativeNetRequest: { updateDynamicRules: vi.fn() }
+    })
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+    const asked = await fail()
+    expect(isAppError(asked) && asked.messageKey).toBe(
+      MISSING_API_KEY_MESSAGE_KEY
+    )
+    vi.unstubAllGlobals()
+  })
+
+  it("treats a bracketed IPv6 loopback as local", () => {
+    expect(isLocalProviderBaseUrl("http://[::1]:8080/v1")).toBe(true)
   })
 
   it("never checks a key for a keyless local server", async () => {

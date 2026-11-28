@@ -190,6 +190,9 @@ const INPUT_UNSUPPORTED_REASON =
 const includesAny = (value: string, patterns: RegExp[]) =>
   patterns.some((pattern) => pattern.test(value))
 
+const UPSTREAM_SIGN_IN_REASON =
+  "The server is not signed in to the service it relays to. Sign it in on the machine running it, then retry."
+
 /**
  * Convert known provider messages into a small, safe vocabulary. Never return
  * provider text itself: it may contain prompts, filesystem paths, or secrets.
@@ -203,6 +206,21 @@ export const classifyProviderError = (
   baseUrl?: string
 ): ProviderErrorClassification => {
   const value = detail?.slice(0, 8_000) ?? ""
+
+  /**
+   * A gateway saying the service behind it is not signed in. Matched on the
+   * machine-readable `code`, never on wording, and answered in our own words:
+   * the server's message is not shown. A 401 would read as this extension's
+   * key being refused, which nothing in provider settings can fix.
+   */
+  if (/"code"\s*:\s*"upstream_auth_required"/.test(value)) {
+    return {
+      code: "OLC-AUTH-FAILED",
+      reason: UPSTREAM_SIGN_IN_REASON,
+      recoveryAction: "retry",
+      messageKey: "chat.errors.provider_upstream_signin"
+    }
+  }
 
   if (
     includesAny(value, [
@@ -469,6 +487,7 @@ export const isLocalProviderBaseUrl = (baseUrl?: string): boolean => {
       hostname === "localhost" ||
       hostname === "127.0.0.1" ||
       hostname === "::1" ||
+      hostname === "[::1]" ||
       hostname.endsWith(".localhost")
     )
   } catch {
@@ -815,11 +834,15 @@ export const throwProviderResponseError = async (
   ) {
     classification.code = "OLC-CORS-BLOCKED"
   }
+  /**
+   * Local servers included: an origin rejection was already re-classified
+   * above, so a 401 still classed as auth is the server asking for a key —
+   * true of a LAN gateway or an olc proxy started with `--api-key` alike.
+   */
   const keyMissing =
     options.apiKeyMissing === true &&
     response.status === 401 &&
-    classification.code === "OLC-AUTH-FAILED" &&
-    !isLocalProviderBaseUrl(options.baseUrl)
+    classification.code === "OLC-AUTH-FAILED"
   throw createAppError(`${options.label} (${response.status}): ${detail}`, {
     kind: "provider",
     status: response.status,

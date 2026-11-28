@@ -132,7 +132,10 @@ side channel, no client-side special cases.
 Requires Node ≥ 22.12 and an existing [Ollama installation](https://ollama.com/download) for native mode. macOS/Linux also need `lsof` for safe listener inspection. The OpenCode backend needs the `opencode` binary on
 `PATH` (or `--opencode`). The Codex backend needs the `codex` binary on `PATH`
 (or `--codex`) and an existing `codex login`; olc never reads, stores, or proxies
-the user's OpenAI credentials.
+the user's OpenAI credentials. If that sign-in is missing or expires, a turn
+fails with `502` and `"code": "upstream_auth_required"` in the error body —
+not `401`, which would tell the client its own key was refused. Run
+`codex login` again on the machine running olc.
 
 Docker backends are optional and require Docker Engine or Docker Desktop; the
 SearXNG backend also requires the Docker Compose v2 plugin. `olc -b laya`

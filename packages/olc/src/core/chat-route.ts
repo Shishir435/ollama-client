@@ -181,11 +181,13 @@ export interface TurnFailure {
   type: string
   status: number
   retryAfterSeconds?: number
+  code?: string
 }
 
 const failureBody = (failure: TurnFailure) => ({
   message: failure.message,
   type: failure.type,
+  ...(failure.code !== undefined ? { code: failure.code } : {}),
   ...(failure.retryAfterSeconds !== undefined
     ? { retry_after: failure.retryAfterSeconds }
     : {})
@@ -910,6 +912,9 @@ export const registerChatRoutes = (
             message: result.error.message,
             type: result.error.type,
             status: result.error.status ?? 502,
+            ...(result.error.code !== undefined
+              ? { code: result.error.code }
+              : {}),
             ...(result.error.retryAfterSeconds !== undefined
               ? { retryAfterSeconds: result.error.retryAfterSeconds }
               : {})
