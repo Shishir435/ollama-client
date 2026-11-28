@@ -195,6 +195,33 @@ describe("provider tool calling — request mapping", () => {
     expect(bodies[2]).not.toHaveProperty("think")
   })
 
+  it("keeps a saved Off when the model details lookup fails", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(streamResponse([]))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(streamResponse([]))
+
+    const provider = new OllamaProvider(ollamaConfig)
+    const model = "lookup-fails:latest"
+    await provider.streamChat(
+      { model, messages: [], reasoningEffort: "none" },
+      () => {}
+    )
+    await provider.streamChat(
+      { model, messages: [], reasoningEffort: "high" },
+      () => {}
+    )
+
+    const chats = fetchMock.mock.calls
+      .filter(([url]) => new URL(String(url)).pathname === "/api/chat")
+      .map(([, init]) => JSON.parse(String(init?.body)))
+    expect(chats[0].think).toBe(false)
+    // A level is never guessed for a model nobody has described.
+    expect(chats[1]).not.toHaveProperty("think")
+  })
+
   it("uses the reported gpt-oss family for an effort on a cold cache", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

@@ -214,7 +214,10 @@ export const ChatErrorReportAction = ({
              */
             checks.providerReachable =
               isAppError(error) &&
-              Boolean(error.messageKey?.startsWith("chat.errors.provider_auth"))
+              (Boolean(
+                error.messageKey?.startsWith("chat.errors.provider_auth")
+              ) ||
+                error.messageKey === "chat.errors.provider_forbidden")
           }
           if (msg.error?.model) {
             checks.selectedModelFound = result.models.some(

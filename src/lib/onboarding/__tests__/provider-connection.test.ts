@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createAppError } from "@/lib/error-utils"
+import { MISSING_API_KEY_MESSAGE_KEY } from "@/lib/providers/provider-errors"
 import { ProviderType } from "@/lib/providers/types"
 import {
   classifyProviderConnectionFailure,
@@ -102,6 +103,33 @@ describe("providerConnectionError", () => {
       "Can't reach Ollama. Start it, then retry. If it's running, check the base URL."
     )
     expect(error.userMessage).not.toContain("secret")
+  })
+
+  it("keeps a missing key as missing, not rejected", () => {
+    const error = providerConnectionError(
+      createAppError("Model list failed (401)", {
+        kind: "provider",
+        status: 401,
+        code: "OLC-AUTH-FAILED",
+        messageKey: MISSING_API_KEY_MESSAGE_KEY,
+        userMessage: "Anthropic requires an API key, and none is set for it."
+      }),
+      {
+        id: "custom:anthropic",
+        type: ProviderType.OPENAI,
+        enabled: true,
+        name: "Anthropic",
+        baseUrl: "https://api.anthropic.com/v1"
+      },
+      "custom:anthropic"
+    )
+
+    expect(error).toMatchObject({
+      code: "OLC-AUTH-FAILED",
+      messageKey: MISSING_API_KEY_MESSAGE_KEY,
+      messageParams: { provider: "Anthropic" },
+      userMessage: "Anthropic requires an API key, and none is set for it."
+    })
   })
 })
 

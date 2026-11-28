@@ -249,7 +249,8 @@ export const useProviderModels = () => {
   useEffect(() => {
     if (seenEndpoints.current === endpointSignature) return
     seenEndpoints.current = endpointSignature
-    void queryClientInstance.invalidateQueries({
+    /** Reset, not invalidate: invalidation keeps showing the old answer. */
+    void queryClientInstance.resetQueries({
       queryKey: queryKeys.model.infoAll()
     })
   }, [endpointSignature, queryClientInstance])

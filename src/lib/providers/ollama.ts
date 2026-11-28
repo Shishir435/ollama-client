@@ -1067,7 +1067,17 @@ export class OllamaProvider implements LLMProvider {
       signal
     ).catch(() => undefined)
     signal?.throwIfAborted()
-    return toOllamaThink(effort, details?.capabilityHints?.reasoning)
+    if (details)
+      return toOllamaThink(effort, details.capabilityHints?.reasoning)
+    /**
+     * The lookup failed or ran out of time, which is not the model saying it
+     * has no control. An expired answer still describes it; without one, an
+     * explicit Off or On is sent as asked rather than dropped to Auto — the
+     * user chose it from a control that only appears for a thinking model. A
+     * level is not guessed: the model may not take it.
+     */
+    if (cached) return toOllamaThink(effort, cached.support)
+    return effort === "none" ? false : effort === "enabled" ? true : undefined
   }
 
   async getModelDetails(

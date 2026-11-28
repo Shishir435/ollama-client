@@ -891,7 +891,9 @@ describe("useProviderModels", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } }
     })
-    const invalidate = vi.spyOn(queryClient, "invalidateQueries")
+    const staleInfo = ["model", "info", "qwen3", "ollama"]
+    queryClient.setQueryData(staleInfo, { capabilities: ["thinking"] })
+    const invalidate = vi.spyOn(queryClient, "resetQueries")
     const infoInvalidated = () =>
       invalidate.mock.calls.some(
         ([filters]) =>
@@ -911,5 +913,6 @@ describe("useProviderModels", () => {
     stored = [{ ...stored[0], baseUrl: "http://other-host:11434" }]
     rerender()
     await waitFor(() => expect(infoInvalidated()).toBe(true))
+    expect(queryClient.getQueryData(staleInfo)).toBeUndefined()
   })
 })
