@@ -219,8 +219,10 @@ describe("ChatInputBox attachments on send", () => {
   })
 
   it("keeps ready attachments until the turn has stored the message", async () => {
+    const broken = new File(["?"], "broken.pdf", { type: "application/pdf" })
     attachments.processingStates = [
-      { file: notes, status: "success", result: processed(notes) }
+      { file: notes, status: "success", result: processed(notes) },
+      { file: broken, status: "error", error: "unreadable" }
     ]
     attachments.images = [image]
     const onSend = vi.fn()
@@ -244,8 +246,9 @@ describe("ChatInputBox attachments on send", () => {
 
     act(() => onPersisted())
 
-    expect(attachments.clearProcessingState).toHaveBeenCalledTimes(1)
+    expect(attachments.clearProcessingState).toHaveBeenCalledTimes(2)
     expect(attachments.clearProcessingState).toHaveBeenCalledWith(notes)
+    expect(attachments.clearProcessingState).toHaveBeenCalledWith(broken)
     expect(attachments.removeImage).toHaveBeenCalledWith("img-1")
   })
 })

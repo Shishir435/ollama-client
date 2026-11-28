@@ -328,8 +328,14 @@ export const ChatInputBox = ({
        * Only what this send took is cleared, and only once the message is
        * stored: a refused send (no model, busy) keeps every attachment, and
        * a file or image added meanwhile stays staged for the next message.
+       * Uploads that failed (already reported) go with it, as they always did.
        */
-      const submittedFiles = readyStates.map((state) => state.file)
+      const submittedFiles = [
+        ...readyStates.map((state) => state.file),
+        ...processingStates
+          .filter((state) => state.status === "error")
+          .map((state) => state.file)
+      ]
       const submittedImageIds = images.map((image) => image.imageId)
       onSend(
         undefined,
