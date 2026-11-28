@@ -8,10 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useDeferredSessionDelete } from "@/features/sessions/hooks/use-deferred-session-delete"
 import { useKeywordChatSearch } from "@/features/sessions/hooks/use-keyword-chat-search"
-import {
-  chatSessionStore,
-  useChatSessions
-} from "@/features/sessions/stores/chat-session-store"
+import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
+import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
@@ -34,16 +32,14 @@ export const ChatSessionSelector = () => {
     title: string
   } | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const openRequest = useRef(0)
+  const openHit = useOpenMessageHit()
   const createButtonRef = useRef<HTMLButtonElement>(null)
   const {
     sessions: allSessions,
     currentSessionId,
     setCurrentSessionId,
     createSession,
-    deleteSession,
-    ensureMessageLoaded,
-    setHighlightedMessage
+    deleteSession
   } = useChatSessions(false)
 
   const { hiddenIds, schedule: scheduleDelete } =
@@ -70,36 +66,13 @@ export const ChatSessionSelector = () => {
     if (!open) setSessionQuery("")
   }
 
-  /**
-   * Open the chat a keyword hit is in, scrolled to that message. The chat
-   * loads its newest page, so older pages are read until the hit is in view.
-   */
+  /** Open the chat a keyword hit is in, scrolled to that message. */
   const openMessageHit = async (hit: MessageSearchHit) => {
-    const request = ++openRequest.current
-    if (hit.sessionId !== currentSessionId) setCurrentSessionId(hit.sessionId)
     handleOpenChange(false)
-    await ensureMessageLoaded(hit.sessionId, hit.timestamp, hit.messageId)
-    /**
-     * Paging loads the open chat, so it stops once the user moves on or opens
-     * another hit, and once a page adds nothing.
-     */
-    const stillOpen = () =>
-      openRequest.current === request &&
-      chatSessionStore.getState().currentSessionId === hit.sessionId
-    const loadedPath = () =>
-      chatSessionStore
-        .getState()
-        .sessions.find((session) => session.id === hit.sessionId)?.messages ??
-      []
-    while (stillOpen() && chatSessionStore.getState().hasMoreMessages) {
-      const before = loadedPath()
-      if (before.some((message) => message.id === hit.messageId)) break
-      await chatSessionStore.getState().loadMoreMessages()
-      if (loadedPath().length === before.length) break
-    }
-    if (!stillOpen()) return
-    setHighlightedMessage({
-      id: hit.messageId,
+    await openHit({
+      sessionId: hit.sessionId,
+      messageId: hit.messageId,
+      timestamp: hit.timestamp,
       role: hit.role,
       content: hit.snippet.map((part) => part.text).join("")
     })
