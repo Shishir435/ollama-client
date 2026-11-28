@@ -866,6 +866,8 @@
       "context_retrieval_warning_description": "Non è stato possibile cercare in parte del contesto salvato. Nella risposta potrebbero mancare informazioni rilevanti.",
       "interrupted": "Risposta interrotta",
       "provider_auth": "{{provider}} ha rifiutato la chiave API. Controllala nelle impostazioni del provider.",
+      "provider_auth_missing": "{{provider}} richiede una chiave API, ma in questo browser non ne è impostata nessuna. Aggiungila nelle impostazioni del provider. Le chiavi API sono salvate per browser e non si sincronizzano tra dispositivi.",
+      "provider_upstream_signin": "{{provider}} non ha effettuato l’accesso al servizio a cui inoltra le richieste. Esegui l’accesso sulla macchina in cui è in esecuzione, poi riprova.",
       "provider_cors": "{{provider}} ha bloccato questa estensione. Riavvialo con OLLAMA_ORIGINS impostato: vedi la [guida all'installazione]({{setupGuideUrl}}).",
       "provider_refused": "Il modello ha rifiutato questa richiesta. Modifica l’attività o scegli un altro modello.",
       "unknown_error_generic": "La richiesta non è riuscita: {{message}}. Riprova tra poco.",

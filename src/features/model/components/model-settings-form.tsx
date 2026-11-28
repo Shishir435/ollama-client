@@ -282,7 +282,10 @@ export const ModelSettingsForm = () => {
         <SettingsLevelGate settingId="temperature">
           <ModelParametersCard
             reasoningEffort={config.reasoning_effort}
-            reasoningSupport={selectedModelInfo?.capabilityHints?.reasoning}
+            reasoningSupport={
+              modelInfo?.capabilityHints?.reasoning ??
+              selectedModelInfo?.capabilityHints?.reasoning
+            }
             onReasoningEffortChange={(reasoning_effort) =>
               updateConfig({ reasoning_effort })
             }

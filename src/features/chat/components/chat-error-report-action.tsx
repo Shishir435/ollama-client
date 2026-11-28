@@ -19,6 +19,7 @@ import {
   buildChatMessageErrorReportUrl,
   type SafeErrorChecks
 } from "@/lib/error-report"
+import { isAppError } from "@/lib/error-utils"
 import { sanitizeProviderBaseUrl } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -206,8 +207,17 @@ export const ChatErrorReportAction = ({
               { target: "stored", providerId }
             )
             checks.providerReachable = connection.reachable ? true : undefined
-          } catch {
-            checks.providerReachable = false
+          } catch (error) {
+            /**
+             * A refused key is an answer: the provider was reached, and the
+             * report's error line already says what it refused.
+             */
+            checks.providerReachable =
+              isAppError(error) &&
+              (Boolean(
+                error.messageKey?.startsWith("chat.errors.provider_auth")
+              ) ||
+                error.messageKey === "chat.errors.provider_forbidden")
           }
           if (msg.error?.model) {
             checks.selectedModelFound = result.models.some(

@@ -8,6 +8,7 @@ import { toDataUrl } from "@/lib/image-utils"
 import { logger } from "@/lib/logger"
 import {
   classifyProviderError,
+  missingApiKeyError,
   providerErrorUserMessage,
   readProviderStreamChunk,
   throwProviderConnectionError,
@@ -494,6 +495,9 @@ const streamErrorRetryAfter = (error: unknown): number | undefined => {
   return value === undefined ? undefined : parseRetryAfter(String(value))
 }
 
+/** Statuses that mean a route is not implemented, not that a request failed. */
+const ROUTE_ABSENT_STATUSES = new Set([404, 405, 501])
+
 export class OpenAICompatibleProvider implements LLMProvider {
   id: string = ProviderId.OPENAI
   capabilities = { ...OPENAI_COMPATIBLE_PROVIDER_CAPABILITIES }
@@ -524,8 +528,56 @@ export class OpenAICompatibleProvider implements LLMProvider {
       providerId: this.id,
       baseUrl,
       providerName: this.config.name,
-      model
+      model,
+      apiKeyMissing: !this.config.apiKey?.trim()
     })
+  }
+
+  /**
+   * OpenRouter publishes its model list without authentication, so a catalog
+   * that answers says nothing about the key. `GET /key` does: it needs the
+   * key, spends nothing, and answers 401 for a missing, revoked or mistyped
+   * one. Any other refusal is inconclusive and left to the chat request —
+   * an OpenRouter-profile gateway that lacks the route is not a bad key.
+   */
+  async verifyCredentials(signal?: AbortSignal): Promise<void> {
+    if (
+      resolveProviderServiceProfile(this.config) !==
+      ProviderServiceProfile.OPENROUTER
+    ) {
+      return
+    }
+    const baseUrl = resolveProviderBaseUrl(this.config)
+    if (!this.config.apiKey?.trim()) {
+      throw missingApiKeyError({
+        providerId: this.id,
+        providerName: this.config.name,
+        baseUrl
+      })
+    }
+    let response: Response
+    try {
+      response = await fetch(`${baseUrl}/key`, {
+        headers: this.headers(),
+        ...(signal ? { signal } : {})
+      })
+    } catch (error) {
+      return throwProviderConnectionError(error, {
+        providerId: this.id,
+        providerName: this.config.name,
+        baseUrl
+      })
+    }
+    /**
+     * A route this gateway does not have says nothing about the key; leave
+     * that to the chat request. A rate limit or a server error says nothing
+     * either, but a test that passed on it would claim a key nobody checked.
+     */
+    if (response.ok || ROUTE_ABSENT_STATUSES.has(response.status)) {
+      await response.body?.cancel().catch(() => undefined)
+      return
+    }
+    await this.responseError(response, "API key check failed", baseUrl)
   }
 
   private embeddingContext(baseUrl: string) {

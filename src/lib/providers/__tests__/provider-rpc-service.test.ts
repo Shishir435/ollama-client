@@ -225,6 +225,45 @@ describe("ProviderRpcService", () => {
     expect(result).not.toHaveProperty("apiKey")
   })
 
+  it("asks the adapter to verify credentials once a public catalog answers", async () => {
+    const refused = createAppError("API key check failed (401)", {
+      kind: "provider",
+      status: 401,
+      code: "OLC-AUTH-FAILED"
+    })
+    const verifyCredentials = vi.fn().mockRejectedValue(refused)
+    mocks.getProvider.mockImplementation(async (id: string) => ({
+      id,
+      getModels: async () => [model(`${id}-model`)],
+      verifyCredentials
+    }))
+
+    await expect(
+      ProviderRpcService.testConnection({
+        target: "stored",
+        providerId: "custom:openai:remote"
+      })
+    ).rejects.toBe(refused)
+    expect(verifyCredentials).toHaveBeenCalledOnce()
+  })
+
+  it("does not verify credentials when the catalog is absent", async () => {
+    const verifyCredentials = vi.fn()
+    mocks.getProvider.mockImplementation(async (id: string) => ({
+      id,
+      getModels: async () => {
+        throw catalogAbsent()
+      },
+      verifyCredentials
+    }))
+
+    await ProviderRpcService.testConnection({
+      target: "stored",
+      providerId: "custom:openai:remote"
+    })
+    expect(verifyCredentials).not.toHaveBeenCalled()
+  })
+
   describe("a draft test's Origin rule", () => {
     let installed: chrome.declarativeNetRequest.Rule[] = []
     const filters = () => installed.map((rule) => rule.condition.urlFilter)

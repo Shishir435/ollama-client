@@ -259,7 +259,8 @@ const budgets: Budget[] = [
     /** Its review rounds (CommonMark export check, strict connector read, CJK scan) measure Chrome at 49,618,845 and Firefox at 51,048,844 bytes. */
     /** PDF citations and onboarding disclosures measure Chrome at 49,626,288 and Firefox at 51,056,253 bytes. */
     /** First-run endpoint binding and attachment recovery measure 49,627,518 and 51,057,421 bytes. */
-    max: isFirefox ? 51_058_000 : 49_628_000
+    /** OpenRouter key checks, Ollama thinking values and the nine-locale key and sign-in notices measure Chrome at 49,639,602 and Firefox at 51,069,392 bytes. */
+    max: isFirefox ? 51_070_400 : 49_640_600
   },
   {
     metric: "zip",
@@ -290,7 +291,8 @@ const budgets: Budget[] = [
     /** The same work measures the Chrome zip at 23,806,755 and the Firefox zip at 24,535,013 bytes. */
     /** PDF citations and first-run disclosures measure Chrome at 23,809,954 and Firefox at 24,538,314 packaged bytes. */
     /** The endpoint and recovery review fixes measure 23,810,452 packaged bytes on Chrome. */
-    max: isFirefox ? 24_538_800 : 23_810_900
+    /** The same provider-key and thinking work measures Chrome at 23,813,691 and Firefox at 24,542,092 packaged bytes. */
+    max: isFirefox ? 24_543_100 : 23_814_700
   },
   {
     metric: "background",
@@ -350,7 +352,8 @@ const budgets: Budget[] = [
     /** Its review rounds measure Chrome at 425,597 and Firefox at 263,567 gzip bytes. */
     /** Page-aware ingestion and citation replay measure Chrome at 426,369 and Firefox at 264,400 gzip bytes. */
     /** Stored destination checks measure 426,529 and 264,517 gzip bytes. */
-    max: isFirefox ? 264_650 : 426_650
+    /** The credential check, missing-key copy and Ollama thinking resolution measure Chrome at 427,458 and Firefox at 265,565 gzip bytes. */
+    max: isFirefox ? 265_700 : 427_600
   }
 ]
 

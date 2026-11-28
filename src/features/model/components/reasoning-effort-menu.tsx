@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
 import { useModelConfig } from "@/features/model/hooks/use-model-config"
+import { useModelInfo } from "@/features/model/hooks/use-model-info"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import type { ReasoningEffort, ReasoningEffortSupport } from "@/types/model"
@@ -24,17 +25,27 @@ import {
  * reasoning options behind a second trip through the catalog.
  */
 export const ReasoningEffortMenu = () => {
-  const { models, selectedModel, selectedModelRef } = useProviderModels()
-  const selectedProviderId =
-    selectedModelRef?.providerId ||
-    models.find((model) => model.name === selectedModel)?.providerId ||
-    DEFAULT_PROVIDER_ID
+  const {
+    models,
+    selectedModel,
+    selectedProviderId,
+    selectedProviderCapabilities,
+    canProbeSelectedProvider
+  } = useProviderModels()
   const selectedModelData = models.find(
     (model) =>
       model.name === selectedModel &&
       (model.providerId || DEFAULT_PROVIDER_ID) === selectedProviderId
   )
-  const support = selectedModelData?.capabilityHints?.reasoning
+  const { modelInfo } = useModelInfo(
+    canProbeSelectedProvider && selectedProviderCapabilities?.modelDetails
+      ? selectedModel
+      : "",
+    selectedProviderId
+  )
+  const support =
+    modelInfo?.capabilityHints?.reasoning ??
+    selectedModelData?.capabilityHints?.reasoning
 
   if (!selectedModel || !support) return null
 

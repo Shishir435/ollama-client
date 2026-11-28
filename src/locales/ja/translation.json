@@ -866,6 +866,8 @@
       "context_retrieval_warning_description": "保存済みのコンテキストの一部を検索できませんでした。回答に関連情報が含まれない可能性があります。",
       "interrupted": "応答が中断されました",
       "provider_auth": "{{provider}} が API キーを拒否しました。プロバイダー設定で確認してください。",
+      "provider_auth_missing": "{{provider}} には API キーが必要ですが、このブラウザーでは設定されていません。プロバイダー設定で追加してください。API キーはブラウザーごとに保存され、デバイス間で同期されません。",
+      "provider_upstream_signin": "{{provider}} は中継先のサービスにサインインしていません。実行しているマシンでサインインしてから、もう一度お試しください。",
       "provider_cors": "{{provider}} がこの拡張機能をブロックしました。OLLAMA_ORIGINS を設定して再起動してください。詳しくは[セットアップガイド]({{setupGuideUrl}})を参照してください。",
       "provider_refused": "モデルがこのリクエストを拒否しました。タスクを変更するか、別のモデルを選んでください。",
       "unknown_error_generic": "リクエストに失敗しました: {{message}}。しばらくしてから再試行してください。",

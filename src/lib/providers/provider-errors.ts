@@ -53,6 +53,8 @@ export interface ProviderFailureKeyInput {
   baseUrl?: string
 }
 
+export const MISSING_API_KEY_MESSAGE_KEY = "chat.errors.provider_auth_missing"
+
 /**
  * The localized key for a classified failure. Every key reads `{{provider}}`
  * and `{{model}}` (and `{{setupGuideUrl}}` for the origins fix), which the
@@ -188,6 +190,9 @@ const INPUT_UNSUPPORTED_REASON =
 const includesAny = (value: string, patterns: RegExp[]) =>
   patterns.some((pattern) => pattern.test(value))
 
+const UPSTREAM_SIGN_IN_REASON =
+  "The server is not signed in to the service it relays to. Sign it in on the machine running it, then retry."
+
 /**
  * Convert known provider messages into a small, safe vocabulary. Never return
  * provider text itself: it may contain prompts, filesystem paths, or secrets.
@@ -201,6 +206,21 @@ export const classifyProviderError = (
   baseUrl?: string
 ): ProviderErrorClassification => {
   const value = detail?.slice(0, 8_000) ?? ""
+
+  /**
+   * A gateway saying the service behind it is not signed in. Matched on the
+   * machine-readable `code`, never on wording, and answered in our own words:
+   * the server's message is not shown. A 401 would read as this extension's
+   * key being refused, which nothing in provider settings can fix.
+   */
+  if (/"code"\s*:\s*"upstream_auth_required"/.test(value)) {
+    return {
+      code: "OLC-AUTH-FAILED",
+      reason: UPSTREAM_SIGN_IN_REASON,
+      recoveryAction: "retry",
+      messageKey: "chat.errors.provider_upstream_signin"
+    }
+  }
 
   if (
     includesAny(value, [
@@ -467,6 +487,7 @@ export const isLocalProviderBaseUrl = (baseUrl?: string): boolean => {
       hostname === "localhost" ||
       hostname === "127.0.0.1" ||
       hostname === "::1" ||
+      hostname === "[::1]" ||
       hostname.endsWith(".localhost")
     )
   } catch {
@@ -680,6 +701,11 @@ export const applyProviderErrorContext = (
   const ollama =
     error.providerId === OLLAMA_PROVIDER_ID ||
     context.providerId === OLLAMA_PROVIDER_ID
+  /**
+   * The adapter knew no key was sent; the status alone cannot say so, and
+   * re-deriving the key from it would turn "no key" back into "rejected".
+   */
+  const keyMissing = error.messageKey === MISSING_API_KEY_MESSAGE_KEY
   if (error.code === "OLC-UNKNOWN") error.code = classification.code
   if (!error.recoveryAction)
     error.recoveryAction = classification.recoveryAction
@@ -745,9 +771,27 @@ export const applyProviderErrorContext = (
     const provider = error.providerName || "The provider"
     error.userMessage = `${provider} couldn't finish the answer. Check its server log, then retry.`
   }
+  if (keyMissing) {
+    error.messageKey = MISSING_API_KEY_MESSAGE_KEY
+    error.userMessage = missingApiKeyUserMessage(error.providerName)
+  }
+  error.messageParams = withProviderParam(error.messageParams, error)
 
   return error
 }
+
+/**
+ * Every provider failure key reads `{{provider}}`. The chat bubble supplies it
+ * itself, but settings and onboarding translate the key with the error's own
+ * params, and without this the user reads a literal `{{provider}}`.
+ */
+const withProviderParam = (
+  params: AppError["messageParams"],
+  error: { providerName?: string }
+): AppError["messageParams"] =>
+  error.providerName?.trim() && params?.provider === undefined
+    ? { ...params, provider: error.providerName.trim() }
+    : params
 
 /**
  * Shape a failed provider HTTP response into an `AppError` and throw it.
@@ -766,6 +810,13 @@ export const throwProviderResponseError = async (
     baseUrl?: string
     providerName?: string
     model?: string
+    /**
+     * No API key was sent. A 401 then means the key is missing, not wrong —
+     * keys are device-local, so a provider synced from another browser
+     * arrives without one, and "rejected the API key" sends the user looking
+     * for a typo in a key that is not there.
+     */
+    apiKeyMissing?: boolean
   }
 ): Promise<never> => {
   const detail = await response.text()
@@ -783,6 +834,15 @@ export const throwProviderResponseError = async (
   ) {
     classification.code = "OLC-CORS-BLOCKED"
   }
+  /**
+   * Local servers included: an origin rejection was already re-classified
+   * above, so a 401 still classed as auth is the server asking for a key —
+   * true of a LAN gateway or an olc proxy started with `--api-key` alike.
+   */
+  const keyMissing =
+    options.apiKeyMissing === true &&
+    response.status === 401 &&
+    classification.code === "OLC-AUTH-FAILED"
   throw createAppError(`${options.label} (${response.status}): ${detail}`, {
     kind: "provider",
     status: response.status,
@@ -793,27 +853,62 @@ export const throwProviderResponseError = async (
     retryable: isRetryableProviderStatus(response.status),
     retryAfterMs,
     code: classification.code,
-    messageKey:
-      classification.messageKey ??
-      providerFailureMessageKey({
-        code: classification.code,
-        status: response.status,
-        model: options.model,
-        providerId: options.providerId,
-        baseUrl: options.baseUrl
-      }),
+    messageKey: keyMissing
+      ? MISSING_API_KEY_MESSAGE_KEY
+      : (classification.messageKey ??
+        providerFailureMessageKey({
+          code: classification.code,
+          status: response.status,
+          model: options.model,
+          providerId: options.providerId,
+          baseUrl: options.baseUrl
+        })),
+    messageParams: withProviderParam(undefined, options),
     phase: "response",
     recoveryAction: classification.recoveryAction,
-    userMessage: providerErrorUserMessage(response.status, {
-      baseUrl: options.baseUrl,
-      retryAfterMs,
-      providerName: options.providerName,
-      model: options.model,
-      reason: classification.reason
-    }),
+    userMessage: keyMissing
+      ? missingApiKeyUserMessage(options.providerName)
+      : providerErrorUserMessage(response.status, {
+          baseUrl: options.baseUrl,
+          retryAfterMs,
+          providerName: options.providerName,
+          model: options.model,
+          reason: classification.reason
+        }),
     debug: detail
   })
 }
+
+/**
+ * A provider that requires an API key has none saved on this device. Raised
+ * before any request when the adapter can tell, and for a 401 answered to a
+ * request that carried no key.
+ */
+export const missingApiKeyError = (options: {
+  providerId: string
+  providerName?: string
+  baseUrl?: string
+  model?: string
+}) => {
+  return createAppError("No API key is configured for this provider", {
+    kind: "provider",
+    status: 401,
+    providerId: options.providerId,
+    providerName: options.providerName,
+    model: options.model,
+    baseUrl: sanitizeProviderBaseUrl(options.baseUrl),
+    retryable: false,
+    code: "OLC-AUTH-FAILED",
+    messageKey: MISSING_API_KEY_MESSAGE_KEY,
+    messageParams: withProviderParam(undefined, options),
+    phase: "configuration",
+    recoveryAction: "test-connection",
+    userMessage: missingApiKeyUserMessage(options.providerName)
+  })
+}
+
+const missingApiKeyUserMessage = (providerName?: string) =>
+  `${providerName?.trim() || "The provider"} requires an API key, and none is set for it in this browser. Add it in provider settings. API keys are stored per browser and don't sync between devices.`
 
 /** Explicit wire refusals carry no raw model text and are never transient faults. */
 export const throwProviderRefusal = (context: ProviderErrorContext): never => {

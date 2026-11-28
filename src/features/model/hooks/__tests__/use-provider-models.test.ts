@@ -874,4 +874,45 @@ describe("useProviderModels", () => {
       expect(queryClient.getQueryState(modelInfoKey)?.isInvalidated).toBe(true)
     })
   })
+  it("drops cached model details when a provider is re-pointed", async () => {
+    mockRpc({ models: [], failures: [] })
+    let stored = [{ ...mockProviderConfig[0] }]
+    vi.mocked(useStorage).mockImplementation(((
+      config: any,
+      initialValue: any
+    ) =>
+      config.key === "llm_providers_config_v1"
+        ? [stored, vi.fn().mockResolvedValue(undefined), { isLoading: false }]
+        : [
+            initialValue,
+            vi.fn().mockResolvedValue(undefined),
+            { isLoading: false }
+          ]) as any)
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    })
+    const staleInfo = ["model", "info", "qwen3", "ollama"]
+    queryClient.setQueryData(staleInfo, { capabilities: ["thinking"] })
+    const invalidate = vi.spyOn(queryClient, "resetQueries")
+    const infoInvalidated = () =>
+      invalidate.mock.calls.some(
+        ([filters]) =>
+          JSON.stringify(filters?.queryKey) ===
+          JSON.stringify(queryKeys.model.infoAll())
+      )
+
+    const { rerender } = renderHook(() => useProviderModels(), {
+      wrapper: createWrapper(queryClient)
+    })
+    expect(infoInvalidated()).toBe(false)
+
+    stored = [{ ...stored[0], name: "Renamed" }]
+    rerender()
+    expect(infoInvalidated()).toBe(false)
+
+    stored = [{ ...stored[0], baseUrl: "http://other-host:11434" }]
+    rerender()
+    await waitFor(() => expect(infoInvalidated()).toBe(true))
+    expect(queryClient.getQueryData(staleInfo)).toBeUndefined()
+  })
 })

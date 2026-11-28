@@ -10,7 +10,7 @@ import {
   useQuery,
   useQueryClient
 } from "@tanstack/react-query"
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { useOnboardingState } from "@/hooks/use-onboarding-state"
 import { useSetting } from "@/hooks/use-setting"
@@ -237,6 +237,23 @@ export const useProviderModels = () => {
     { key: ProviderStorageKey.CONFIG, instance: plasmoSyncStorage },
     []
   )
+  /**
+   * Model details are keyed by model and provider, not by where the provider
+   * points. Re-pointing one at another server must not leave the previous
+   * server's thinking controls on screen while chat talks to the new one.
+   */
+  const endpointSignature = (providerConfig ?? [])
+    .map((provider) => `${provider.id}=${provider.baseUrl ?? ""}`)
+    .join("\n")
+  const seenEndpoints = useRef(endpointSignature)
+  useEffect(() => {
+    if (seenEndpoints.current === endpointSignature) return
+    seenEndpoints.current = endpointSignature
+    /** Reset, not invalidate: invalidation keeps showing the old answer. */
+    void queryClientInstance.resetQueries({
+      queryKey: queryKeys.model.infoAll()
+    })
+  }, [endpointSignature, queryClientInstance])
   const [storedCatalogRefreshMs] = useSetting(
     SETTINGS.PROVIDER_CATALOG_REFRESH_MS
   )

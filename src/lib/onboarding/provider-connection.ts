@@ -8,7 +8,8 @@ import {
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
 import {
   forbiddenMayBeOriginBlock,
-  isLocalProviderBaseUrl
+  isLocalProviderBaseUrl,
+  MISSING_API_KEY_MESSAGE_KEY
 } from "@/lib/providers/provider-errors"
 import type { ProviderConfig } from "@/lib/providers/types"
 import { ProviderType } from "@/lib/providers/types"
@@ -251,13 +252,20 @@ export const providerConnectionError = (
   const kind = classifyProviderConnectionFailure(error, config, evidence)
   const provider = config?.name?.trim() || "The provider"
   const status = statusOf(error)
+  /**
+   * The adapter knew no key was sent. "Check the key" would send the user
+   * looking for one that was never entered, so its diagnosis is kept.
+   */
+  const keyMissing =
+    isAppError(error) && error.messageKey === MISSING_API_KEY_MESSAGE_KEY
   return createAppError(`Provider connection test failed (${kind})`, {
     kind: "provider",
     ...(status !== undefined && status > 0 && { status }),
     providerId,
     providerName: config?.name,
-    code:
-      kind === "cors" || kind === "blocked"
+    code: keyMissing
+      ? "OLC-AUTH-FAILED"
+      : kind === "cors" || kind === "blocked"
         ? "OLC-CORS-BLOCKED"
         : kind === "auth" || kind === "refused"
           ? "OLC-AUTH-FAILED"
@@ -276,9 +284,14 @@ export const providerConnectionError = (
     recoveryAction: "test-connection",
     retryable:
       kind === "unavailable" || kind === "timeout" || kind === "rate-limited",
-    messageKey: providerConnectionFailureMessageKey(kind, config?.type),
+    messageKey: keyMissing
+      ? MISSING_API_KEY_MESSAGE_KEY
+      : providerConnectionFailureMessageKey(kind, config?.type),
     messageParams: { provider },
-    userMessage: FALLBACK_TEXT[kind](provider),
+    userMessage:
+      keyMissing && isAppError(error) && error.userMessage
+        ? error.userMessage
+        : FALLBACK_TEXT[kind](provider),
     debug: isAppError(error) ? error.message : String(error),
     cause: error
   })

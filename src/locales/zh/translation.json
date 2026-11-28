@@ -866,6 +866,8 @@
       "context_retrieval_warning_description": "无法搜索部分已保存的上下文。回答可能缺少相关信息。",
       "interrupted": "响应已中断",
       "provider_auth": "{{provider}} 拒绝了 API 密钥。请在提供商设置中检查。",
+      "provider_auth_missing": "{{provider}} 需要 API 密钥，但此浏览器中尚未为其设置。请在提供商设置中添加。API 密钥按浏览器分别保存，不会在设备之间同步。",
+      "provider_upstream_signin": "{{provider}} 未登录其转发到的服务。请在运行它的机器上登录，然后重试。",
       "provider_cors": "{{provider}} 阻止了此扩展。请设置 OLLAMA_ORIGINS 后重启它，详见[设置指南]({{setupGuideUrl}})。",
       "provider_refused": "模型拒绝了此请求。请调整任务或选择其他模型。",
       "unknown_error_generic": "请求失败：{{message}}。请稍后重试。",
