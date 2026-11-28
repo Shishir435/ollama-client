@@ -155,10 +155,8 @@ export const ChatMessageList = ({
     const index = displayMessages.findIndex((msg) => msg.id === id)
     if (index < 0) return
     scrolledFor.current = highlightedMessage
-    virtuosoRef.current?.scrollToIndex({
-      index: firstItemIndexRef.current + index,
-      align: "center"
-    })
+    /** Virtuoso reads this as a position in `data`; `firstItemIndex` offsets only rendered indices. */
+    virtuosoRef.current?.scrollToIndex({ index, align: "center" })
   }, [highlightedMessage, displayMessages])
 
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {

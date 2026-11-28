@@ -1,34 +1,23 @@
 import { act, render } from "@testing-library/react"
-import { forwardRef, useEffect, useImperativeHandle } from "react"
+import { forwardRef, useImperativeHandle } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ChatMessage } from "@/types"
 import { ChatMessageList } from "../chat-message-list"
 
-const virtuoso = vi.hoisted(() => {
-  const shown = { firstItemIndex: 0, data: [] as ChatMessage[] }
-  return {
-    scrollToIndex: vi.fn(),
-    shown,
-    record: (firstItemIndex: number, data: ChatMessage[]) => {
-      shown.firstItemIndex = firstItemIndex
-      shown.data = data
-    }
-  }
-})
+const virtuoso = vi.hoisted(() => ({ scrollToIndex: vi.fn() }))
 
+/**
+ * Each call records the row at the given data index in the props Virtuoso
+ * holds at that moment, as the real list resolves it: a position in `data`,
+ * not offset by `firstItemIndex`.
+ */
 vi.mock("react-virtuoso", () => ({
   Virtuoso: forwardRef(
-    (
-      props: { firstItemIndex: number; data: ChatMessage[] },
-      ref: React.Ref<unknown>
-    ) => {
+    (props: { data: ChatMessage[] }, ref: React.Ref<unknown>) => {
       useImperativeHandle(ref, () => ({
-        scrollToIndex: virtuoso.scrollToIndex
+        scrollToIndex: (location: { index: number }) =>
+          virtuoso.scrollToIndex(location, props.data[location.index]?.id)
       }))
-      /** Recorded after each commit, as the rows Virtuoso is showing. */
-      useEffect(() => {
-        virtuoso.record(props.firstItemIndex, props.data)
-      })
       return null
     }
   )
@@ -66,11 +55,8 @@ const props = {
   onLoadMore: vi.fn()
 }
 
-/** The row Virtuoso would scroll to, read back through the index it was given. */
-const scrolledTo = () => {
-  const { index } = virtuoso.scrollToIndex.mock.calls.at(-1)![0]
-  return virtuoso.shown.data[index - virtuoso.shown.firstItemIndex]?.id
-}
+/** The row Virtuoso scrolled to, resolved when the call was made. */
+const scrolledTo = () => virtuoso.scrollToIndex.mock.calls.at(-1)![1]
 
 describe("ChatMessageList search highlight", () => {
   beforeEach(() => {
