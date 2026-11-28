@@ -6,6 +6,8 @@ import { SemanticChatSearchDialog } from "../semantic-chat-search-dialog"
 
 const state = vi.hoisted(() => ({
   results: [] as unknown[],
+  /** One function for every render: the dialog searches again whenever it changes. */
+  search: vi.fn(async (): Promise<unknown[]> => state.results),
   ensureMessageLoaded: vi.fn(),
   setHighlightedMessage: vi.fn(),
   store: {
@@ -44,7 +46,7 @@ vi.mock("@/stores/search-dialog-store", () => ({
 
 vi.mock("@/features/chat/hooks/use-semantic-chat-search", () => ({
   useSemanticChatSearch: () => ({
-    search: async () => state.results,
+    search: state.search,
     isSearching: false,
     error: null
   })
