@@ -36,6 +36,7 @@ import {
   modelTagsKey,
   useModelCapabilityTags
 } from "@/features/model/hooks/use-model-capability-tags"
+import { useModelInfo } from "@/features/model/hooks/use-model-info"
 import { useProviderIcons } from "@/features/model/hooks/use-provider-icons"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { UNVERIFIED_PROVIDER_CODE } from "@/features/model/lib/provider-catalog-codes"
@@ -43,7 +44,10 @@ import { useSetting } from "@/hooks/use-setting"
 import { cn } from "@/lib/class-names"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { logger } from "@/lib/logger"
-import { getModelCapabilities } from "@/lib/providers/capabilities"
+import {
+  getModelCapabilities,
+  getProviderCapabilities
+} from "@/lib/providers/capabilities"
 import {
   type ProviderBrandId,
   resolveModelBrand
@@ -230,6 +234,13 @@ export const ModelMenu = ({
 
   // Keep the selected sheet's evidence live after its menu closes.
   const capabilityTags = useModelCapabilityTags(models, open, capabilityTarget)
+  const { modelInfo: targetModelInfo } = useModelInfo(
+    capabilityTarget &&
+      getProviderCapabilities(capabilityTarget.providerId)?.modelDetails
+      ? capabilityTarget.model
+      : "",
+    capabilityTarget?.providerId
+  )
 
   const openCapabilitySheet = (model: string, providerId: string) => {
     setOpen(false)
@@ -1062,7 +1073,10 @@ export const ModelMenu = ({
           modelName={capabilityTarget.model}
           current={targetCurrent}
           detected={targetDetected}
-          reasoningSupport={targetModelData?.capabilityHints?.reasoning}
+          reasoningSupport={
+            targetModelInfo?.capabilityHints?.reasoning ??
+            targetModelData?.capabilityHints?.reasoning
+          }
           hasOverride={Boolean(
             getOverride(capabilityTarget.providerId, capabilityTarget.model)
           )}

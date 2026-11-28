@@ -1,5 +1,8 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { OllamaProvider } from "@/lib/providers/ollama"
+import { ProviderId, ProviderType } from "@/lib/providers/types"
 import { ReasoningEffortMenu } from "../reasoning-effort-menu"
 
 const { useProviderModelsMock, useModelConfigMock, updateModelConfigMock } =
@@ -21,7 +24,31 @@ vi.mock("@/features/model/hooks/use-model-config", () => ({
   useModelConfig: useModelConfigMock
 }))
 
+vi.mock("@/lib/providers/factory", () => ({
+  ProviderFactory: {
+    getProviderForModel: async () =>
+      new OllamaProvider({
+        id: ProviderId.OLLAMA,
+        type: ProviderType.OLLAMA,
+        enabled: true,
+        name: "Ollama",
+        baseUrl: "http://localhost:11434"
+      })
+  }
+}))
+
+const renderMenu = () => {
+  const client = new QueryClient()
+  return render(
+    <QueryClientProvider client={client}>
+      <ReasoningEffortMenu />
+    </QueryClientProvider>
+  )
+}
+
 describe("ReasoningEffortMenu", () => {
+  afterEach(() => vi.restoreAllMocks())
+
   beforeEach(() => {
     useModelConfigMock.mockReturnValue([
       { reasoning_effort: "auto" },
@@ -44,12 +71,12 @@ describe("ReasoningEffortMenu", () => {
         }
       ],
       selectedModel: "gpt-5.6-sol",
-      selectedModelRef: { providerId: "openai", modelId: "gpt-5.6-sol" }
+      selectedProviderId: "openai"
     })
   })
 
   it("moves the selected model's effort along its own scale", async () => {
-    render(<ReasoningEffortMenu />)
+    renderMenu()
 
     const trigger = screen.getByRole("button", {
       name: "settings.model.parameters.reasoning_effort.label"
@@ -79,7 +106,7 @@ describe("ReasoningEffortMenu", () => {
   })
 
   it("draws one stop per level the model offers", async () => {
-    render(<ReasoningEffortMenu />)
+    renderMenu()
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -103,7 +130,7 @@ describe("ReasoningEffortMenu", () => {
       { reasoning_effort: "medium" },
       updateModelConfigMock
     ])
-    render(<ReasoningEffortMenu />)
+    renderMenu()
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -130,7 +157,7 @@ describe("ReasoningEffortMenu", () => {
       { reasoning_effort: "high" },
       updateModelConfigMock
     ])
-    render(<ReasoningEffortMenu />)
+    renderMenu()
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -148,14 +175,45 @@ describe("ReasoningEffortMenu", () => {
     })
   })
 
+  it("offers Off and On for a selected Ollama model that reports thinking", async () => {
+    useProviderModelsMock.mockReturnValue({
+      models: [{ name: "gemma4:12b", providerId: "ollama" }],
+      selectedModel: "gemma4:12b",
+      selectedProviderId: "ollama",
+      selectedProviderCapabilities: { modelDetails: true },
+      canProbeSelectedProvider: true
+    })
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        Response.json({ capabilities: ["completion", "thinking"] })
+      )
+    renderMenu()
+
+    const label = "settings.model.parameters.reasoning_effort.label"
+    fireEvent.click(await screen.findByRole("button", { name: label }))
+    const slider = await screen.findByLabelText(label, { selector: "input" })
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "settings.model.parameters.reasoning_effort.options.auto"
+    )
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(slider).toHaveAttribute("max", "2")
+
+    fireEvent.change(slider, { target: { value: "0" } })
+    expect(updateModelConfigMock).toHaveBeenCalledWith({
+      reasoning_effort: "none"
+    })
+  })
+
   it("stays hidden when the selected model has no reliable effort control", () => {
     useProviderModelsMock.mockReturnValue({
       models: [{ name: "babbage-002", providerId: "openai" }],
       selectedModel: "babbage-002",
-      selectedModelRef: { providerId: "openai", modelId: "babbage-002" }
+      selectedProviderId: "openai"
     })
 
-    render(<ReasoningEffortMenu />)
+    renderMenu()
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
   })

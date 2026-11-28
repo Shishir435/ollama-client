@@ -164,6 +164,65 @@ describe("provider tool calling — request mapping", () => {
     })
   })
 
+  it("uses existing Ollama model details to serialize a saved thinking setting", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        Response.json({ capabilities: ["completion", "thinking"] })
+      )
+      .mockResolvedValueOnce(streamResponse([]))
+      .mockResolvedValueOnce(streamResponse([]))
+      .mockResolvedValueOnce(streamResponse([]))
+
+    const model = "gemma4:12b"
+    await new OllamaProvider(ollamaConfig).getModelDetails(model)
+    const provider = new OllamaProvider(ollamaConfig)
+    for (const reasoningEffort of ["none", "high", "auto"] as const) {
+      await provider.streamChat(
+        { model, messages: [], reasoningEffort },
+        () => {}
+      )
+    }
+
+    expect(
+      fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)
+    ).toEqual(["/api/show", "/api/chat", "/api/chat", "/api/chat"])
+    const bodies = fetchMock.mock.calls
+      .slice(1)
+      .map(([, init]) => JSON.parse(String(init?.body)))
+    expect(bodies[0].think).toBe(false)
+    expect(bodies[1].think).toBe(true)
+    expect(bodies[2]).not.toHaveProperty("think")
+  })
+
+  it("uses the reported gpt-oss family for an effort on a cold cache", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        Response.json({
+          capabilities: ["thinking"],
+          details: { family: "gptoss" }
+        })
+      )
+      .mockResolvedValueOnce(streamResponse([]))
+
+    await new OllamaProvider(ollamaConfig).streamChat(
+      {
+        model: "renamed-model:latest",
+        messages: [],
+        reasoningEffort: "medium"
+      },
+      () => {}
+    )
+
+    expect(
+      fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)
+    ).toEqual(["/api/show", "/api/chat"])
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).think).toBe(
+      "medium"
+    )
+  })
+
   it("omits the Auto num_predict sentinel from Ollama requests", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

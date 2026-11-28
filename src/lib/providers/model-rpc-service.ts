@@ -51,7 +51,7 @@ const providerRequestFailed = (
 
 /**
  * `/api/show` may include large license, tensor, template, and Modelfile
- * fields. Only these three are consumed; keeping the rest out keeps the RPC
+ * fields. Select the fields consumers need to keep the RPC
  * payload small and consistently serializable.
  */
 const compactModelDetails = (
@@ -61,7 +61,8 @@ const compactModelDetails = (
   return {
     ...(data.details && { details: data.details }),
     ...(data.model_info && { model_info: data.model_info }),
-    ...(data.capabilities && { capabilities: data.capabilities })
+    ...(data.capabilities && { capabilities: data.capabilities }),
+    ...(data.capabilityHints && { capabilityHints: data.capabilityHints })
   }
 }
 

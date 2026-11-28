@@ -47,6 +47,10 @@ vi.mock("@/features/model/hooks/use-provider-icons", () => ({
   useProviderIcons: () => ({})
 }))
 
+vi.mock("@/features/model/hooks/use-model-info", () => ({
+  useModelInfo: () => ({ modelInfo: null })
+}))
+
 vi.mock("@/features/model/hooks/use-model-capability-overrides", () => ({
   useModelCapabilityOverrides: () => ({
     resolve: () => ({}),
