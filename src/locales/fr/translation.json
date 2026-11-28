@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "Lecture de {{count}} onglet en cours. Renvoyez dans un instant.",
       "reading_tabs_body_other": "Lecture de {{count}} onglets en cours. Renvoyez dans un instant.",
       "reading_tabs_button": "Lecture des onglets…",
+      "processing_files_title": "Traitement des fichiers",
+      "processing_files_body_one": "Traitement de {{count}} fichier en cours. Renvoyez quand il sera prêt.",
+      "processing_files_body_other": "Traitement de {{count}} fichiers en cours. Renvoyez quand ils seront prêts.",
+      "processing_files_button": "Traitement des fichiers…",
+      "pending_files_label": "Fichiers en cours de traitement",
       "attachments_one": "{{count}} pièce jointe",
       "attachments_other": "{{count}} pièces jointes",
       "web_search_requires_tools_open": "Sélectionnez pour ouvrir ce réglage."

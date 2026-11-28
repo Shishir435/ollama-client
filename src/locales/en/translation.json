@@ -615,6 +615,11 @@
       "reading_tabs_body_one": "Still reading {{count}} tab. Send again in a moment.",
       "reading_tabs_body_other": "Still reading {{count}} tabs. Send again in a moment.",
       "reading_tabs_button": "Reading tabs…",
+      "processing_files_title": "Processing files",
+      "processing_files_body_one": "Still processing {{count}} file. Send again when it's ready.",
+      "processing_files_body_other": "Still processing {{count}} files. Send again when they're ready.",
+      "processing_files_button": "Processing files…",
+      "pending_files_label": "Files being processed",
       "attachments_one": "{{count}} attachment",
       "attachments_other": "{{count}} attachments",
       "web_search_requires_tools_open": "Select to open that setting."

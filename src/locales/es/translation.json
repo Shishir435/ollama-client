@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "Todavía se está leyendo {{count}} pestaña. Vuelve a enviar en un momento.",
       "reading_tabs_body_other": "Todavía se están leyendo {{count}} pestañas. Vuelve a enviar en un momento.",
       "reading_tabs_button": "Leyendo pestañas…",
+      "processing_files_title": "Procesando archivos",
+      "processing_files_body_one": "Todavía se está procesando {{count}} archivo. Vuelve a enviar cuando esté listo.",
+      "processing_files_body_other": "Todavía se están procesando {{count}} archivos. Vuelve a enviar cuando estén listos.",
+      "processing_files_button": "Procesando archivos…",
+      "pending_files_label": "Archivos en proceso",
       "attachments_one": "{{count}} adjunto",
       "attachments_other": "{{count}} adjuntos",
       "web_search_requires_tools_open": "Selecciónalo para abrir ese ajuste."

@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "{{count}} Tab wird noch gelesen. Sende gleich noch einmal.",
       "reading_tabs_body_other": "{{count}} Tabs werden noch gelesen. Sende gleich noch einmal.",
       "reading_tabs_button": "Tabs werden gelesen…",
+      "processing_files_title": "Dateien werden verarbeitet",
+      "processing_files_body_one": "{{count}} Datei wird noch verarbeitet. Sende erneut, sobald sie bereit ist.",
+      "processing_files_body_other": "{{count}} Dateien werden noch verarbeitet. Sende erneut, sobald sie bereit sind.",
+      "processing_files_button": "Dateien werden verarbeitet…",
+      "pending_files_label": "Dateien in Verarbeitung",
       "attachments_one": "{{count}} Anhang",
       "attachments_other": "{{count}} Anhänge",
       "web_search_requires_tools_open": "Auswählen, um diese Einstellung zu öffnen."

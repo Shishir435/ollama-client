@@ -582,6 +582,11 @@
       "reading_tabs_body_one": "{{count}} टैब अभी भी पढ़ा जा रहा है। थोड़ी देर में फिर से भेजें।",
       "reading_tabs_body_other": "{{count}} टैब अभी भी पढ़े जा रहे हैं। थोड़ी देर में फिर से भेजें।",
       "reading_tabs_button": "टैब पढ़े जा रहे हैं…",
+      "processing_files_title": "फ़ाइलें प्रोसेस हो रही हैं",
+      "processing_files_body_one": "{{count}} फ़ाइल अभी भी प्रोसेस हो रही है। तैयार होने पर फिर से भेजें।",
+      "processing_files_body_other": "{{count}} फ़ाइलें अभी भी प्रोसेस हो रही हैं। तैयार होने पर फिर से भेजें।",
+      "processing_files_button": "फ़ाइलें प्रोसेस हो रही हैं…",
+      "pending_files_label": "प्रोसेस हो रही फ़ाइलें",
       "attachments_one": "{{count}} अनुलग्नक",
       "attachments_other": "{{count}} अनुलग्नक",
       "web_search_requires_tools_open": "वह सेटिंग खोलने के लिए चुनें।"
