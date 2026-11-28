@@ -1041,6 +1041,40 @@ describe("missing API keys", () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
+  it("leaves keyless local servers on their own refusal copy", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(refusal())
+    const bridge = new OpenAICompatibleProvider({
+      id: "custom:openai:bridge",
+      type: ProviderType.OPENAI,
+      enabled: true,
+      baseUrl: "http://127.0.0.1:8083/v1",
+      name: "Local bridge"
+    })
+
+    const error = await bridge
+      .streamChat({ model: "m", messages: [] }, () => {})
+      .catch((caught: unknown) => caught)
+    expect(isAppError(error)).toBe(true)
+    if (isAppError(error)) {
+      expect(error.status).toBe(401)
+      expect(error.messageKey).not.toBe(MISSING_API_KEY_MESSAGE_KEY)
+    }
+  })
+
+  it("never checks a key for a keyless local server", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const bridge = new OpenAICompatibleProvider({
+      id: "custom:openai:bridge",
+      type: ProviderType.OPENAI,
+      enabled: true,
+      baseUrl: "http://127.0.0.1:8083/v1",
+      name: "Local bridge"
+    })
+
+    await expect(bridge.verifyCredentials()).resolves.toBe(undefined)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
   it("skips the check for providers whose catalog needs the key", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
     const provider = new OpenAICompatibleProvider({

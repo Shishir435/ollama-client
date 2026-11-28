@@ -243,6 +243,22 @@ describe("Codex failures", () => {
     ).toBe(503)
   })
 
+  it("reports Codex's own sign-in failure as a gateway error, not a 401", () => {
+    for (const errorInfo of [
+      "unauthorized",
+      { responseStreamConnectionFailed: { httpStatusCode: 401 } }
+    ]) {
+      const error = classifyCodexError({
+        message: "token expired",
+        type: "CodexError",
+        errorInfo
+      })
+      expect(error.status).toBe(502)
+      expect(error.message).toContain("codex login")
+      expect(error.message).toContain("token expired")
+    }
+  })
+
   it("names an oversized prompt the way OpenAI does", () => {
     expect(
       classifyCodexError({

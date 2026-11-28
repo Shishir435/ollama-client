@@ -866,7 +866,7 @@
       "context_retrieval_warning_description": "No se pudo buscar en parte del contexto guardado. La respuesta podría omitir información relevante.",
       "interrupted": "Respuesta interrumpida",
       "provider_auth": "{{provider}} rechazó la clave API. Revísala en la configuración del proveedor.",
-      "provider_auth_missing": "{{provider}} necesita una clave API y no hay ninguna guardada en este navegador. Las claves API se quedan en el dispositivo donde se introdujeron; añádela en la configuración del proveedor.",
+      "provider_auth_missing": "{{provider}} requiere una clave API y no hay ninguna configurada en este navegador. Añádela en la configuración del proveedor. Las claves API se guardan por navegador y no se sincronizan entre dispositivos.",
       "provider_cors": "{{provider}} bloqueó esta extensión. Reinícialo con OLLAMA_ORIGINS configurado; consulta la [guía de configuración]({{setupGuideUrl}}).",
       "provider_refused": "El modelo rechazó esta solicitud. Ajusta la tarea o elige otro modelo.",
       "unknown_error_generic": "La solicitud falló: {{message}}. Vuelve a intentarlo en un momento.",

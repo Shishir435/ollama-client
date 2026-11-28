@@ -161,7 +161,17 @@ export const collectCodexSources = (
  * Codex forwards the upstream status on its transport variants; the named ones
  * are mapped to the status a client already knows how to act on. Anything
  * unrecognised stays a gateway failure rather than being guessed at.
+ *
+ * Codex's own sign-in failing is a gateway failure too, never a 401: a 401
+ * says the client's credential was refused, so a client tells its user to
+ * check an API key the proxy never asked for. The fix is `codex login` on the
+ * machine running the proxy, which the message says.
  */
+const UPSTREAM_SIGN_IN_STATUS = 502
+
+const CODEX_SIGN_IN_HINT =
+  "Codex is not signed in, or its session expired. Run 'codex login' on the machine running olc, then retry."
+
 const statusForErrorInfo = (info: unknown): number | undefined => {
   if (typeof info === "string") {
     switch (info) {
@@ -172,7 +182,7 @@ const statusForErrorInfo = (info: unknown): number | undefined => {
       case "flexUnavailable":
         return 503
       case "unauthorized":
-        return 401
+        return UPSTREAM_SIGN_IN_STATUS
       case "contextWindowExceeded":
       case "badRequest":
         return 400
@@ -190,7 +200,7 @@ const statusForErrorInfo = (info: unknown): number | undefined => {
       status >= 400 &&
       status <= 599
     ) {
-      return status
+      return status === 401 ? UPSTREAM_SIGN_IN_STATUS : status
     }
   }
   return undefined
@@ -240,8 +250,14 @@ export const classifyCodexError = ({
   const status = statusForErrorInfo(errorInfo)
   const retryAfterSeconds =
     status === 429 ? retryAfterFromRateLimits(rateLimits, nowMs) : undefined
+  const signInFailed =
+    errorInfo === "unauthorized" ||
+    (isRecord(errorInfo) &&
+      Object.values(errorInfo).some(
+        (value) => isRecord(value) && value.httpStatusCode === 401
+      ))
   return {
-    message,
+    message: signInFailed ? `${CODEX_SIGN_IN_HINT} (${message})` : message,
     type:
       errorInfo === "contextWindowExceeded" ? "context_length_exceeded" : type,
     ...(status !== undefined ? { status } : {}),

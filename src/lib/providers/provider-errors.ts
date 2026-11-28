@@ -860,7 +860,7 @@ export const missingApiKeyError = (options: {
 }
 
 const missingApiKeyUserMessage = (providerName?: string) =>
-  `${providerName?.trim() || "The provider"} needs an API key, and none is saved in this browser. API keys stay on the device they were entered on, so add it in provider settings.`
+  `${providerName?.trim() || "The provider"} requires an API key, and none is set for it in this browser. Add it in provider settings. API keys are stored per browser and don't sync between devices.`
 
 /** Explicit wire refusals carry no raw model text and are never transient faults. */
 export const throwProviderRefusal = (context: ProviderErrorContext): never => {

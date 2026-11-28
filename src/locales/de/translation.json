@@ -866,7 +866,7 @@
       "context_retrieval_warning_description": "Ein Teil des gespeicherten Kontexts konnte nicht durchsucht werden. Der Antwort könnten relevante Informationen fehlen.",
       "interrupted": "Antwort unterbrochen",
       "provider_auth": "{{provider}} hat den API-Schlüssel abgelehnt. Prüfen Sie ihn in den Anbietereinstellungen.",
-      "provider_auth_missing": "{{provider}} benötigt einen API-Schlüssel, aber in diesem Browser ist keiner gespeichert. API-Schlüssel bleiben auf dem Gerät, auf dem sie eingegeben wurden. Fügen Sie ihn in den Anbietereinstellungen hinzu.",
+      "provider_auth_missing": "{{provider}} erfordert einen API-Schlüssel, aber in diesem Browser ist keiner dafür hinterlegt. Fügen Sie ihn in den Anbietereinstellungen hinzu. API-Schlüssel werden pro Browser gespeichert und nicht zwischen Geräten synchronisiert.",
       "provider_cors": "{{provider}} hat diese Erweiterung blockiert. Starten Sie ihn mit gesetztem OLLAMA_ORIGINS neu – siehe [Einrichtungsanleitung]({{setupGuideUrl}}).",
       "provider_refused": "Das Modell hat diese Anfrage abgelehnt. Passe die Aufgabe an oder wähle ein anderes Modell.",
       "unknown_error_generic": "Die Anfrage ist fehlgeschlagen: {{message}}. Versuche es gleich noch einmal.",
