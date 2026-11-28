@@ -172,7 +172,7 @@ export const useContextTabOptions = ({
    * auto-refresh off nothing else would ever read it again.
    */
   const refreshNow = async () => {
-    await Promise.all([refreshTabs(), refreshSelectedTabContents()])
+    await refreshSelectedTabContents(await refreshTabs())
   }
 
   return {
