@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import {
+  plasmoDeviceStorage,
+  plasmoSyncStorage
+} from "@/lib/plasmo-global-storage"
+import { ProviderStorageKey, ProviderType } from "@/lib/providers/types"
+import {
   importPortableStorageTransaction,
   recoverBackupImport
 } from "@/lib/storage/backup-import-transaction"
@@ -65,6 +70,112 @@ describe("portable storage import transaction", () => {
     storageState.local.clear()
     storageState.providerSync.clear()
     installWorkingSyncStorage()
+    const local: Record<string, unknown> = {}
+    vi.mocked(browser.storage.local.set).mockImplementation(async (values) => {
+      Object.assign(local, values)
+    })
+    vi.mocked(browser.storage.local.get).mockImplementation(async (keys) =>
+      Object.fromEntries(
+        (Array.isArray(keys) ? keys : [keys])
+          .filter(
+            (key): key is string =>
+              typeof key === "string" && Object.hasOwn(local, key)
+          )
+          .map((key) => [key, local[key]])
+      )
+    )
+    vi.mocked(browser.storage.local.remove).mockImplementation(async (keys) => {
+      for (const key of Array.isArray(keys) ? keys : [keys]) delete local[key]
+    })
+  })
+
+  it.each(["legacy snapshot", "provider journal"])(
+    "recovers the entire import when %s cleanup fails after the provider write",
+    async (failure) => {
+      const previous = {
+        id: "ollama",
+        type: ProviderType.OLLAMA,
+        enabled: true,
+        name: "Previous"
+      }
+      const next = {
+        ...previous,
+        name: failure === "legacy snapshot" ? "x".repeat(9000) : "Imported"
+      }
+      const key = ProviderStorageKey.CONFIG
+      syncState.set(STORAGE_KEYS.THEME.PREFERENCE, "light")
+      storageState.providerSync.set(key, [{ ...previous, apiKey: "old" }])
+      storageState.local.set(STORAGE_KEYS.PROVIDER.SECRETS, { ollama: "old" })
+      const cleanup =
+        failure === "legacy snapshot"
+          ? vi.mocked(plasmoSyncStorage.set)
+          : vi.mocked(plasmoDeviceStorage.remove)
+      const error = new Error("storage unavailable")
+      cleanup.mockRejectedValueOnce(error).mockRejectedValueOnce(error)
+
+      await expect(
+        importPortableStorageTransaction(
+          { [STORAGE_KEYS.THEME.PREFERENCE]: "dark" },
+          [next]
+        )
+      ).rejects.toThrow()
+      expect(
+        storageState.local.get(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)
+      ).toMatchObject({ phase: "settings-applied" })
+      expect(
+        storageState.local.has(STORAGE_KEYS.PROVIDER.PERSISTENCE_JOURNAL)
+      ).toBe(true)
+
+      await recoverBackupImport()
+
+      expect(syncState.get(STORAGE_KEYS.THEME.PREFERENCE)).toBe("dark")
+      expect(storageState.local.get(STORAGE_KEYS.PROVIDER.SECRETS)).toEqual({})
+      if (failure === "legacy snapshot") {
+        const localKey = overflowKey(key)
+        const stored = await browser.storage.local.get(localKey)
+        expect(JSON.parse(stored[localKey] as string)).toEqual([next])
+        expect(storageState.providerSync.get(key)).toEqual([previous])
+      } else expect(storageState.providerSync.get(key)).toEqual([next])
+      expect(
+        storageState.local.has(STORAGE_KEYS.PROVIDER.PERSISTENCE_JOURNAL)
+      ).toBe(false)
+      expect(storageState.local.has(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)).toBe(
+        false
+      )
+    }
+  )
+
+  it("rolls back settings and credentials when the public provider write fails", async () => {
+    const previous = {
+      id: "ollama",
+      type: ProviderType.OLLAMA,
+      enabled: true,
+      name: "Previous"
+    }
+    syncState.set(STORAGE_KEYS.THEME.PREFERENCE, "light")
+    storageState.providerSync.set(ProviderStorageKey.CONFIG, [previous])
+    storageState.local.set(STORAGE_KEYS.PROVIDER.SECRETS, { ollama: "old" })
+    vi.mocked(plasmoSyncStorage.set).mockRejectedValueOnce(
+      new Error("provider write failed")
+    )
+
+    await expect(
+      importPortableStorageTransaction(
+        { [STORAGE_KEYS.THEME.PREFERENCE]: "dark" },
+        [{ ...previous, name: "Imported" }]
+      )
+    ).rejects.toThrow("provider write failed")
+
+    expect(syncState.get(STORAGE_KEYS.THEME.PREFERENCE)).toBe("light")
+    expect(storageState.providerSync.get(ProviderStorageKey.CONFIG)).toEqual([
+      previous
+    ])
+    expect(storageState.local.get(STORAGE_KEYS.PROVIDER.SECRETS)).toEqual({
+      ollama: "old"
+    })
+    expect(storageState.local.has(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)).toBe(
+      false
+    )
   })
 
   it("keeps existing settings when replacement values exceed quota", async () => {

@@ -261,7 +261,11 @@ export const FirstRunPermissionsDialog = () => {
   useEffect(() => {
     let active = true
     const generation = loadGeneration.current
-    const isActive = () => active && generation === loadGeneration.current
+    const revision = providerRevision.current
+    const isActive = () =>
+      active &&
+      generation === loadGeneration.current &&
+      revision === providerRevision.current
     const load = async () => {
       try {
         const state = await getOnboardingState()

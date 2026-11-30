@@ -18,7 +18,6 @@ import {
   exceedsSyncItemLimit
 } from "@/lib/storage/sync-quota"
 import {
-  OverflowCleanupError,
   overflowKey,
   portableOverflowKeys,
   withPortableSettingsLock
@@ -127,21 +126,21 @@ const providerCommitMatches = async (
   )
 }
 
-/** Caller must hold the provider-persistence lock. */
+/** Returns true when recovery confirms the import committed. Caller holds both storage locks. */
 export const recoverBackupImportUnlocked = async (
   signal?: AbortSignal
-): Promise<void> => {
+): Promise<boolean> => {
   signal?.throwIfAborted()
   const storedJournal = await plasmoDeviceStorage.get<unknown>(
     STORAGE_KEYS.BACKUP.IMPORT_JOURNAL
   )
   signal?.throwIfAborted()
-  if (storedJournal === undefined || storedJournal === null) return
+  if (storedJournal === undefined || storedJournal === null) return false
   const parsedJournal = BackupImportJournalSchema.safeParse(storedJournal)
   if (!parsedJournal.success) {
     logger.warn("Discarding invalid backup import journal", "Backup")
     await plasmoDeviceStorage.remove(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)
-    return
+    return false
   }
   const journal: BackupImportJournal = parsedJournal.data
 
@@ -160,6 +159,7 @@ export const recoverBackupImportUnlocked = async (
   }
   signal?.throwIfAborted()
   await plasmoDeviceStorage.remove(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)
+  return canFinalize
 }
 
 export const recoverBackupImport = async (
@@ -223,10 +223,15 @@ export const importPortableStorageTransaction = async (
           await persistProviderConfigsUnlocked(providerConfigs)
         }
       } catch (importError) {
-        if (importError instanceof OverflowCleanupError) throw importError
         try {
-          await restorePreviousSyncState(previousSync, previousLocal)
-          await plasmoDeviceStorage.remove(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)
+          // The provider write may have committed before its cleanup failed.
+          // Settle its journal before deciding the outcome for the other settings.
+          if (
+            providerConfigs !== undefined &&
+            journal.phase === "settings-applied"
+          )
+            await recoverProviderPersistenceUnlocked()
+          if (await recoverBackupImportUnlocked()) return
         } catch (rollbackError) {
           throw new AggregateError(
             [importError, rollbackError],
