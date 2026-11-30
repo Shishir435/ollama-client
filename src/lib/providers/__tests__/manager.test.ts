@@ -320,6 +320,36 @@ describe("ProviderManager", () => {
     )
   })
 
+  it("recovers a committed small provider list when clearing its overflow failed", async () => {
+    const provider = { ...DEFAULT_PROVIDERS[0], apiKey: "replacement-key" }
+    const localKey = STORAGE_KEYS.PORTABLE_OVERFLOW[ProviderStorageKey.CONFIG]
+    const oldValue = JSON.stringify([
+      { ...provider, apiKey: undefined, name: "Old config" }
+    ])
+    const nativeGet = vi.mocked(chrome.storage.local.get)
+    nativeGet.mockResolvedValueOnce({ [localKey]: oldValue } as never)
+    vi.mocked(chrome.storage.local.remove).mockRejectedValueOnce(
+      new Error("interrupted cleanup")
+    )
+    await expect(ProviderManager.saveProviders([provider])).rejects.toThrow(
+      "device-local setting"
+    )
+    expect(localBacking.get(STORAGE_KEYS.PROVIDER.SECRETS)).toEqual({
+      [provider.id]: "replacement-key"
+    })
+    expect(localBacking.has(STORAGE_KEYS.PROVIDER.PERSISTENCE_JOURNAL)).toBe(
+      true
+    )
+    nativeGet.mockResolvedValueOnce({ [localKey]: oldValue } as never)
+    await expect(
+      ProviderManager.getProviderConfig(String(provider.id))
+    ).resolves.toMatchObject({ name: provider.name, apiKey: "replacement-key" })
+    expect(stores.local.remove).toHaveBeenCalledWith(localKey)
+    expect(localBacking.has(STORAGE_KEYS.PROVIDER.PERSISTENCE_JOURNAL)).toBe(
+      false
+    )
+  })
+
   it("repairs an interrupted rollback from the durable journal", async () => {
     const provider = {
       id: "custom:openai:recover-rollback",

@@ -7,6 +7,10 @@ import {
   removePlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
 import { type ProviderConfig, ProviderStorageKey } from "@/lib/providers/types"
+import {
+  overflowKey,
+  OverflowCleanupError
+} from "@/lib/storage/portable-overflow"
 import { portableSettings } from "@/lib/storage/portable-settings"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 import { exceedsSyncItemLimit } from "@/lib/storage/sync-quota"
@@ -202,7 +206,20 @@ export const recoverProviderPersistenceUnlocked = async (
     ProviderStorageKey.CONFIG
   )
   signal?.throwIfAborted()
-  const committed = configsMatch(currentConfig, journal.nextPublicConfigs)
+  let committed = configsMatch(currentConfig, journal.nextPublicConfigs)
+  const key = ProviderStorageKey.CONFIG
+  if (
+    !committed &&
+    !exceedsSyncItemLimit(key, JSON.stringify(journal.nextPublicConfigs))
+  ) {
+    const synced = await plasmoSyncStorage.get<unknown>(key)
+    signal?.throwIfAborted()
+    if (configsMatch(synced, journal.nextPublicConfigs)) {
+      await plasmoDeviceStorage.remove(overflowKey(key))
+      signal?.throwIfAborted()
+      committed = true
+    }
+  }
   const recoveredSecrets = committed
     ? journal.nextSecrets
     : journal.previousSecrets
@@ -248,6 +265,7 @@ export const persistProviderConfigsUnlocked = async (
       snapshot.publicConfigs
     )
   } catch (syncError) {
+    if (syncError instanceof OverflowCleanupError) throw syncError
     try {
       await plasmoDeviceStorage.set(
         STORAGE_KEYS.PROVIDER.SECRETS,

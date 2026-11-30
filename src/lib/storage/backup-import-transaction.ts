@@ -18,6 +18,7 @@ import {
   exceedsSyncItemLimit
 } from "@/lib/storage/sync-quota"
 import {
+  OverflowCleanupError,
   overflowKey,
   portableOverflowKeys,
   withPortableSettingsLock
@@ -222,6 +223,7 @@ export const importPortableStorageTransaction = async (
           await persistProviderConfigsUnlocked(providerConfigs)
         }
       } catch (importError) {
+        if (importError instanceof OverflowCleanupError) throw importError
         try {
           await restorePreviousSyncState(previousSync, previousLocal)
           await plasmoDeviceStorage.remove(STORAGE_KEYS.BACKUP.IMPORT_JOURNAL)

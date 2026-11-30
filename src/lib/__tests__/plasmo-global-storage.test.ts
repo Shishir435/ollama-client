@@ -59,6 +59,17 @@ describe("plasmoSyncStorage", () => {
     }
   )
 
+  it("checks for a local override before committing a smaller sync value", async () => {
+    const { setPlasmoStoredValue } = await import("../plasmo-global-storage")
+    vi.mocked(browser.storage.local.get).mockRejectedValueOnce(
+      new Error("Local storage unavailable")
+    )
+    await expect(
+      setPlasmoStoredValue(STORAGE_KEYS.BROWSER.PER_SITE_PROFILES, [])
+    ).rejects.toThrow("Local storage unavailable")
+    expect(browser.storage.sync.set).not.toHaveBeenCalled()
+  })
+
   it("routes sync-safe keys to sync storage", async () => {
     const {
       getPlasmoStorageForKey,

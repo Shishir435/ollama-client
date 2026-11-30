@@ -16,7 +16,8 @@ import { PromptTemplateSchema } from "@/types/ui-state.schemas"
 type RowValue = string | number | null | Uint8Array
 type Row = Record<string, RowValue>
 
-const MIGRATION_MARKER = "prompt_templates.storage_sync_migrated.v1"
+const PREVIOUS_MARKER = "prompt_templates.storage_sync_migrated.v1"
+const MIGRATION_MARKER = "prompt_templates.storage_sync_migrated.v2"
 const LEGACY_PROMPT_KEY = "ollama-prompt-templates"
 
 const listeners = new Set<() => void>()
@@ -91,11 +92,11 @@ interface LegacyTemplates {
   dropped: number
 }
 
-const readLegacyTemplates = async (): Promise<LegacyTemplates> => {
+const readLegacyTemplates = async (
+  keys: string[]
+): Promise<LegacyTemplates> => {
   const sources = await Promise.all(
-    [STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES, LEGACY_PROMPT_KEY].map((key) =>
-      plasmoSyncStorage.get<unknown>(key)
-    )
+    keys.map((key) => plasmoSyncStorage.get<unknown>(key))
   )
   const templates: PromptTemplate[] = []
   let dropped = 0
@@ -137,7 +138,15 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
     )
     if (existingMarker.length > 0) return
 
-    const legacy = await readLegacyTemplates()
+    const previous = await query(
+      "SELECT value FROM kv_store WHERE key = ? LIMIT 1",
+      [PREVIOUS_MARKER]
+    )
+    const upgraded = previous.length > 0
+    const keys = upgraded
+      ? [LEGACY_PROMPT_KEY]
+      : [STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES, LEGACY_PROMPT_KEY]
+    const legacy = await readLegacyTemplates(keys)
     let migrated = false
 
     await withTransaction(async (transaction) => {
@@ -153,7 +162,10 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       const known = new Map(
         existing.map((row) => {
           const template = fromRow(row)
-          return [String(row.id), template ? promptContent(template) : null]
+          return [
+            String(row.id),
+            new Set(template ? [promptContent(template)] : [])
+          ]
         })
       )
       let order =
@@ -162,15 +174,17 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
           -1
         ) + 1
       const seed =
-        existing.length || legacy.templates.length
+        upgraded || existing.length || legacy.templates.length
           ? legacy.templates
           : DEFAULT_PROMPT_TEMPLATES
       for (const template of seed) {
         const content = promptContent(template)
-        if (known.get(template.id) === content) continue
-        const id = known.has(template.id) ? crypto.randomUUID() : template.id
+        const versions = known.get(template.id)
+        if (versions?.has(content)) continue
+        const id = versions ? crypto.randomUUID() : template.id
         await insert({ ...template, id }, order++, transaction)
-        known.set(id, content)
+        if (versions) versions.add(content)
+        else known.set(template.id, new Set([content]))
       }
       await transaction.run(
         "INSERT OR REPLACE INTO kv_store (key, value) VALUES (?, ?)",
@@ -205,10 +219,7 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       return
     }
 
-    await Promise.allSettled([
-      plasmoSyncStorage.remove(STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES),
-      plasmoSyncStorage.remove(LEGACY_PROMPT_KEY)
-    ])
+    await Promise.allSettled(keys.map((key) => plasmoSyncStorage.remove(key)))
   })().catch((error) => {
     migrationPromise = null
     throw error

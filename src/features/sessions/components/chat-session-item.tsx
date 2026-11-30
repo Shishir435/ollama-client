@@ -89,7 +89,8 @@ export const ChatSessionItem = ({
         "group relative mb-0.5 flex w-full items-center overflow-hidden rounded-control transition-all duration-200",
         isActive
           ? "bg-app-primary-soft text-sidebar-accent-foreground ring-1 ring-sidebar-ring/25"
-          : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+        isKeyboardActive && "ring-2 ring-primary ring-inset"
       )}>
       {isActive && (
         <div className="absolute bottom-1 left-0 top-1 w-0.5 rounded-chip bg-sidebar-primary" />
@@ -110,10 +111,7 @@ export const ChatSessionItem = ({
       ) : (
         <button
           type="button"
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-1 rounded-control p-1.5 text-left select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
-            isKeyboardActive && "ring-2 ring-primary ring-inset"
-          )}
+          className="flex min-w-0 flex-1 items-center gap-1 rounded-control p-1.5 text-left select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
           aria-labelledby={`${titleId} ${detailId}`}
           onClick={() => onClick(session.id)}
           ref={(button) => {

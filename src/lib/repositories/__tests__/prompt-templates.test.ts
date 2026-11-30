@@ -117,6 +117,44 @@ describe("prompt template migration", () => {
     expect(new Set(ids).size).toBe(4)
   })
 
+  it("imports the same conflicting version only once across both legacy libraries", async () => {
+    mocks.query.mockImplementation(async (sql: string) =>
+      sql.includes("FROM prompt_templates")
+        ? [
+            {
+              ...legacyTemplate("shared", { title: "SQLite version" }),
+              sortOrder: 0
+            }
+          ]
+        : []
+    )
+    mocks.syncGet
+      .mockResolvedValueOnce([legacyTemplate("shared")])
+      .mockResolvedValueOnce([legacyTemplate("shared")])
+    await (await load()).ensurePromptTemplatesMigrated()
+    expect(insertedTitles()).toEqual(["Template shared"])
+  })
+
+  it("recovers a retained older library on a v1 profile without replaying the previously imported library", async () => {
+    mocks.query.mockImplementation(async (_sql: string, params?: string[]) =>
+      params?.[0] === "prompt_templates.storage_sync_migrated.v1"
+        ? [{ value: "complete" }]
+        : []
+    )
+    mocks.syncGet.mockImplementation(async (key: string) =>
+      key === LEGACY_PROMPT_KEY
+        ? [legacyTemplate("retained")]
+        : [legacyTemplate("deleted")]
+    )
+    await (await load()).ensurePromptTemplatesMigrated()
+    expect(insertedTitles()).toEqual(["Template retained"])
+    expect(mocks.syncRemove.mock.calls).toEqual([[LEGACY_PROMPT_KEY]])
+    expect(mocks.run).toHaveBeenCalledWith(
+      expect.stringContaining("INTO kv_store"),
+      ["prompt_templates.storage_sync_migrated.v2", "complete"]
+    )
+  })
+
   it("keeps the legacy keys when any entry failed validation", async () => {
     mocks.syncGet.mockResolvedValueOnce([
       legacyTemplate("good"),

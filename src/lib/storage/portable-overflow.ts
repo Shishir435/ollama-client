@@ -28,6 +28,9 @@ export const readPortableValue = async <T>(
   return raw === undefined ? readSync() : JSON.parse(raw as string)
 }
 
+/** The synced value committed, but a previous device-local override still needs removal. */
+export class OverflowCleanupError extends Error {}
+
 export const writePortableValue = (
   key: string,
   value: unknown,
@@ -44,9 +47,18 @@ export const writePortableValue = (
         await browser.storage.local.set({ [localKey]: nativeValue })
         return
       }
+      const hadOverflow = (await readOverflowValue(key)) !== undefined
       await writeSync()
-      if ((await readOverflowValue(key)) !== undefined)
-        await browser.storage.local.remove(localKey)
+      if (hadOverflow) {
+        try {
+          await browser.storage.local.remove(localKey)
+        } catch (cause) {
+          throw new OverflowCleanupError(
+            "Could not clear the previous device-local setting",
+            { cause }
+          )
+        }
+      }
     }
   )
 

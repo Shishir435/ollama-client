@@ -202,6 +202,7 @@ export const FirstRunPermissionsDialog = () => {
    * dialog the user already closed.
    */
   const loadGeneration = useRef(0)
+  const providerRevision = useRef(0)
   /**
    * Set once the user moves off the first screen. Detection that answers
    * after that would swap the flow they are in for the one-screen shortcut.
@@ -316,21 +317,23 @@ export const FirstRunPermissionsDialog = () => {
 
   useEffect(() => {
     if (!open) return
-    let revision = 0
+    const invalidate = () => ++providerRevision.current
     const refresh = async () => {
-      const pending = ++revision
+      const pending = invalidate()
+      setConnectionVerified(false)
+      setModels([])
+      setModelId("")
+      setDetected(null)
       try {
         const result = await extensionRpcClient.call(
           RpcMethod.ProvidersList,
           {}
         )
-        if (pending === revision) {
+        if (pending === providerRevision.current) {
           setProviders(result.providers)
-          setDetected(null)
-          setConnectionVerified(false)
         }
       } catch {
-        if (pending === revision) setLoadError(true)
+        if (pending === providerRevision.current) setLoadError(true)
       }
     }
     const watch = { [ProviderStorageKey.CONFIG]: refresh }
@@ -340,7 +343,7 @@ export const FirstRunPermissionsDialog = () => {
       refresh
     )
     return () => {
-      revision++
+      invalidate()
       stopOverflowWatch()
       plasmoSyncStorage.unwatch(watch)
     }
@@ -368,6 +371,7 @@ export const FirstRunPermissionsDialog = () => {
 
   const testConnection = async (config = selectedProvider) => {
     if (!config || providerScope(config) === "invalid") return
+    const revision = providerRevision.current
     const target = config.id
     const expectedEndpoint = configuredEndpoint(config)
     setBusy(true)
@@ -383,10 +387,12 @@ export const FirstRunPermissionsDialog = () => {
           expectedEndpoint
         }
       )
+      if (revision !== providerRevision.current) return
       const result = await extensionRpcClient.call(
         RpcMethod.ProvidersListModels,
         { providerId: target, expectedEndpoint }
       )
+      if (revision !== providerRevision.current) return
       const available = chatModelsOnly(result.models)
       setModels(available)
       setModelId((current) =>
@@ -399,6 +405,7 @@ export const FirstRunPermissionsDialog = () => {
       setConnectionVerified(verdict.reachable)
       await persistStage("model-choice")
     } catch (error) {
+      if (revision !== providerRevision.current) return
       setModels([])
       setModelId("")
       const safeError = error as {

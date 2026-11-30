@@ -262,7 +262,8 @@ const budgets: Budget[] = [
     /** OpenRouter key checks, Ollama thinking values and the nine-locale key and sign-in notices measure Chrome at 49,639,602 and Firefox at 51,069,392 bytes. */
     /** Composer attachment holds, the bridge reveal toggle, shared hit navigation and provider-scoped recovery links (nine locales) measure Chrome at 49,647,732 and Firefox at 51,077,511 bytes. */
     /** Portable setting overflow and the chat UX changes measure 51,081,582 bytes on Firefox and 49,642,536 on Chrome. */
-    max: isFirefox ? 51_082_500 : 49_648_700
+    /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
+    max: isFirefox ? 51_083_700 : 49_648_700
   },
   {
     metric: "zip",
