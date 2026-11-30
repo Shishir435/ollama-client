@@ -729,6 +729,7 @@
       "unified_aria": "Voir {{count}} sources",
       "unified_title": "Sources ({{count}})",
       "page_number": "Page {{page}}",
+      "copy_citation": "Copier la référence de {{title}}",
       "unified_page": "Page et onglets ({{count}})",
       "unified_knowledge": "Connaissances ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "Essayez un autre titre.",
       "session_count": "{{count}} session",
       "session_count_plural": "{{count}} sessions",
-      "search_messages": "Recherche sémantique de « {{query}} »"
+      "search_by_meaning": "Rechercher par sens",
+      "search_keyboard_hint": "Utilisez les flèches pour choisir un résultat et appuyez sur Entrée pour l’ouvrir.",
+      "search_active_result": "{{result}}, résultat {{position}} sur {{total}}"
     },
     "delete": {
       "aria_label": "Supprimer la session de chat : {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "Sélectionner les onglets ouverts",
       "search_placeholder": "Rechercher des onglets...",
-      "ready": "{{selected}}/{{total}} onglets prêts",
+      "ready": "{{ready}}/{{selected}} onglets sélectionnés prêts",
+      "unreadable": "Lecture impossible : {{count}}",
       "updated": "Mis à jour",
       "view_content": "Voir le contenu extrait",
       "refresh_now": "Actualiser le contexte maintenant",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "Impossible d’enregistrer ce réglage. La valeur précédente reste utilisée.",
     "disclosure": {
       "title": "Niveau de configuration",
       "description": "Choisissez le niveau de configuration à afficher. La recherche ouvre automatiquement les réglages masqués.",

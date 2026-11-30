@@ -22,6 +22,7 @@ import { SessionTagsDialog } from "./session-tags-dialog"
 export interface ChatSessionItemProps {
   session: ChatSession
   isActive: boolean
+  isKeyboardActive: boolean
   onClick: (id: string) => void
   onDelete: (id: string) => void
 }
@@ -29,6 +30,7 @@ export interface ChatSessionItemProps {
 export const ChatSessionItem = ({
   session,
   isActive,
+  isKeyboardActive,
   onClick,
   onDelete
 }: ChatSessionItemProps) => {
@@ -108,7 +110,10 @@ export const ChatSessionItem = ({
       ) : (
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-1 rounded-control p-1.5 text-left select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-1 rounded-control p-1.5 text-left select-none outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+            isKeyboardActive && "ring-2 ring-primary ring-inset"
+          )}
           aria-labelledby={`${titleId} ${detailId}`}
           onClick={() => onClick(session.id)}
           ref={(button) => {

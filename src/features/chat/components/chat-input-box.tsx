@@ -1,5 +1,6 @@
 import {
   createElement,
+  type Ref,
   useCallback,
   useEffect,
   useMemo,
@@ -21,6 +22,7 @@ import {
 } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
+import { FilePickerInput } from "@/features/file-upload/components/file-upload-button"
 import { PromptSelectorSheet } from "@/features/prompt/components/prompt-selector-sheet"
 import {
   SLASH_MENU_ID,
@@ -56,9 +58,11 @@ import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
 export const ChatInputBox = ({
+  filePickerRef,
   onSend,
   stopGeneration
 }: {
+  filePickerRef?: Ref<HTMLInputElement>
   onSend: (
     customInput?: string,
     customModel?: string,
@@ -209,9 +213,11 @@ export const ChatInputBox = ({
   const applySlashTemplate = async (template: PromptTemplate | undefined) => {
     if (!template || !slash) return
     const token = slash
+    const sessionId = chatInputStore.getState().draftSessionId
     const prompt = await resolveTemplatePrompt(template)
     /** The clipboard read can outlast keystrokes; replace only the token as it was chosen. */
-    const latest = chatInputStore.getState().input
+    const { input: latest, draftSessionId } = chatInputStore.getState()
+    if (draftSessionId !== sessionId) return
     const end = token.start + 1 + token.query.length
     if (
       latest.slice(token.start, end) !== `/${token.query}` ||
@@ -469,6 +475,16 @@ export const ChatInputBox = ({
   const isProcessingFiles = pendingFileCount > 0
   return (
     <div className="relative">
+      {filePickerRef && (
+        <FilePickerInput
+          ref={filePickerRef}
+          acceptImages={!visionUnsupported}
+          onFilesSelected={(files) => {
+            handleFilesSelected(files)
+            textareaRef.current?.focus()
+          }}
+        />
+      )}
       {promptLibraryOpen && (
         <PromptSelectorSheet
           open={promptLibraryOpen}

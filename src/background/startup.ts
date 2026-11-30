@@ -23,6 +23,7 @@ import { ProviderStorageKey } from "@/lib/providers/types"
 import { pruneStaleToolLoopRuns } from "@/lib/repositories/tool-loop-runs"
 import { pruneTerminalTurnRuns } from "@/lib/repositories/turn-runs"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
+import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
 import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
@@ -181,7 +182,10 @@ const registerToolRegistryInvalidation = () => {
     ) {
       getToolRegistry().invalidate()
     }
-    if (ProviderStorageKey.CONFIG in changes) {
+    if (
+      ProviderStorageKey.CONFIG in changes ||
+      overflowKey(ProviderStorageKey.CONFIG) in changes
+    ) {
       clearModelToolCapabilityCache()
       clearOllamaDetailBackfillCache()
       void updateDNRRules()

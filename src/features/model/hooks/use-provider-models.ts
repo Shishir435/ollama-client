@@ -3,7 +3,6 @@ import {
   type ProvidersListModelsResult
 } from "@ollama-client/contracts/provider-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { useStorage } from "@plasmohq/storage/hook"
 import {
   useMutation,
   useQueries,
@@ -17,7 +16,6 @@ import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { createAppError, isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
-import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
 import {
   configuredEndpoint,
@@ -32,12 +30,7 @@ import {
   resolveModelRefFromModels,
   saveSelectedModelRef
 } from "@/lib/providers/selected-model"
-import {
-  type ProviderCapabilities,
-  type ProviderConfig,
-  ProviderId,
-  ProviderStorageKey
-} from "@/lib/providers/types"
+import { type ProviderCapabilities, ProviderId } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
 import { SETTINGS } from "@/lib/storage/settings"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -47,6 +40,7 @@ import {
 } from "../lib/catalog-refresh"
 import { isEmbeddingModel } from "../lib/model-utils"
 import { UNVERIFIED_PROVIDER_CODE } from "../lib/provider-catalog-codes"
+import { useStoredProviderConfig } from "./use-stored-provider-config"
 
 /**
  * Stable identities: a fresh literal on every render would restart the effects
@@ -233,10 +227,7 @@ export const useProviderModels = () => {
   const onboarding = useOnboardingState()
   const onboardingStage = onboarding?.stage
   const onboardingProviderId = onboarding?.providerId
-  const [providerConfig] = useStorage<ProviderConfig[]>(
-    { key: ProviderStorageKey.CONFIG, instance: plasmoSyncStorage },
-    []
-  )
+  const providerConfig = useStoredProviderConfig()
   /**
    * Model details are keyed by model and provider, not by where the provider
    * points. Re-pointing one at another server must not leave the previous

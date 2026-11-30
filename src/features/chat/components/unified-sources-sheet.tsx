@@ -194,24 +194,56 @@ const SourceRowActions = ({
   item: SourceItem
   expanded: boolean
   onToggle: () => void
-}) => (
-  <div className="flex shrink-0 items-center gap-1">
-    {item.score > 0 && (
-      <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
-        {item.score.toFixed(2)}
-      </span>
-    )}
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={expanded}
-      className="flex size-6 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground">
-      <ChevronDown
-        className={cn("icon-xs transition-transform", expanded && "rotate-180")}
-      />
-    </button>
-  </div>
-)
+}) => {
+  const { t } = useTranslation()
+  const documentTitle = item.citationId
+    ? `[doc-${item.citationId}] ${item.title}`
+    : item.title
+  const attribution = [
+    [
+      documentTitle,
+      item.page === undefined
+        ? null
+        : t("chat.sources.page_number", { page: item.page })
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    item.url !== item.title ? item.url : null
+  ]
+    .filter(Boolean)
+    .join("\n")
+  const citation = item.content.trim()
+    ? `${item.content}\n\n${attribution}`
+    : attribution
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {item.score > 0 && (
+        <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
+          {item.score.toFixed(2)}
+        </span>
+      )}
+      {expanded && (
+        <CopyButton
+          text={citation}
+          label={t("chat.sources.copy_citation", { title: item.title })}
+        />
+      )}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex size-6 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground">
+        <ChevronDown
+          className={cn(
+            "icon-xs transition-transform",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+    </div>
+  )
+}
 
 const SourceRow = ({
   item,

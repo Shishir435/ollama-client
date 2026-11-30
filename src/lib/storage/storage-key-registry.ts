@@ -12,6 +12,18 @@ const DEVELOPMENT = process.env.NODE_ENV !== "production"
 
 /** Descriptor explanations are development documentation; only scopes ship to users. */
 export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
+  ...Object.fromEntries(
+    Object.values(STORAGE_KEYS.PORTABLE_OVERFLOW).map((key) => [
+      key,
+      {
+        key,
+        scope: "device-local" as const,
+        reason: DEVELOPMENT
+          ? "This portable setting exceeds the browser sync item limit. Backups carry it under its logical key."
+          : ""
+      }
+    ])
+  ),
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",

@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import type { ChatSessionListProps } from "../chat-session-list"
 import { ChatSessionSelector } from "../chat-session-selector"
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key })
+  useTranslation: () => ({
+    t: (key: string, options?: { result?: string }) => options?.result ?? key
+  })
 }))
 
 const sessionState = vi.hoisted(() => ({
@@ -51,24 +54,26 @@ vi.mock("@/hooks/use-keyboard-shortcuts", () => ({
 
 vi.mock("../chat-session-list", () => ({
   ChatSessionList: ({
-    sessions,
+    rows,
+    activeResultId,
     onDelete,
     onSelect
-  }: {
-    sessions: unknown[]
-    onDelete: (id: string) => void
-    onSelect: (id: string) => void
-  }) =>
-    sessions.length > 0 ? (
-      <>
-        <button type="button" onClick={() => onSelect("a")}>
-          open-a
-        </button>
-        <button type="button" onClick={() => onDelete("a")}>
-          delete-a
-        </button>
-      </>
-    ) : null
+  }: ChatSessionListProps) =>
+    rows.map((row) =>
+      row.type === "group" ? null : (
+        <div key={row.session.id}>
+          <button
+            type="button"
+            data-active={row.session.id === activeResultId}
+            onClick={() => onSelect(row.session.id)}>
+            open-{row.session.id}
+          </button>
+          <button type="button" onClick={() => onDelete(row.session.id)}>
+            delete-{row.session.id}
+          </button>
+        </div>
+      )
+    )
 }))
 vi.mock("../chat-session-footer", () => ({ ChatSessionFooter: () => null }))
 
@@ -174,7 +179,7 @@ describe("ChatSessionSelector actions", () => {
     await waitFor(() => expect(screen.queryByText("delete-a")).toBeNull())
   })
 
-  it("shows a visible message-search row for a non-empty filter", async () => {
+  it("keeps search by meaning available as a separate action", async () => {
     sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
     sessionState.openSearchDialog.mockClear()
     render(<ChatSessionSelector />)
@@ -183,14 +188,20 @@ describe("ChatSessionSelector actions", () => {
       name: "sessions.selector.search_placeholder"
     })
     expect(
-      screen.queryByText("sessions.selector.search_messages")
+      screen.queryByText("sessions.selector.search_by_meaning")
     ).not.toBeInTheDocument()
     fireEvent.change(search, { target: { value: "hello" } })
-    fireEvent.click(screen.getByText("sessions.selector.search_messages"))
+    fireEvent.keyDown(search, { key: "Enter" })
+    expect(sessionState.openSearchDialog).not.toHaveBeenCalled()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "sessions.selector.search_by_meaning"
+      })
+    )
     expect(sessionState.openSearchDialog).toHaveBeenCalledWith("hello")
   })
 
-  it("pages back to an older message hit before highlighting it", async () => {
+  it("opens a keyword hit with Enter, paging back before highlighting it", async () => {
     sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
     sessionState.keyword = {
       hits: [
@@ -217,9 +228,18 @@ describe("ChatSessionSelector actions", () => {
     }
     render(<ChatSessionSelector />)
     open()
-    fireEvent.click(
-      await screen.findByRole("button", { name: "sessions.search.open_result" })
-    )
+    const search = await screen.findByRole("searchbox")
+    await waitFor(() => expect(search).toHaveFocus())
+    fireEvent.change(search, { target: { value: "old words" } })
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    expect(screen.getByRole("status")).toHaveTextContent("First. old words")
+    expect(
+      screen.getByRole("button", { name: "sessions.search.open_result" })
+    ).toHaveClass("ring-primary")
+    expect(search).toHaveFocus()
+    fireEvent.keyDown(search, { key: "Enter" })
+
+    expect(sessionState.ensureMessageLoaded).toHaveBeenCalledWith("a", 1, 7)
 
     await waitFor(() =>
       expect(sessionState.setHighlightedMessage).toHaveBeenCalledWith(
@@ -228,6 +248,67 @@ describe("ChatSessionSelector actions", () => {
     )
     expect(loadMoreMessages).toHaveBeenCalledTimes(1)
     sessionState.keyword = { hits: [], searching: false }
+  })
+
+  it("moves through title, tag and message matches in drawer order", async () => {
+    sessionState.sessions = [
+      { id: "a", title: "Billing plans", updatedAt: 1 },
+      {
+        id: "b",
+        title: "Pinned chat",
+        tags: ["billing"],
+        pinned: true,
+        updatedAt: 1
+      },
+      { id: "c", title: "Other chat", updatedAt: 1 }
+    ]
+    sessionState.keyword = {
+      hits: [
+        {
+          sessionId: "c",
+          messageId: 7,
+          role: "assistant",
+          timestamp: 1,
+          snippet: [{ text: "billing notes", match: true }]
+        }
+      ],
+      searching: false
+    }
+    sessionState.setCurrentSessionId.mockClear()
+    render(<ChatSessionSelector />)
+    open()
+    const search = await screen.findByRole("searchbox")
+    fireEvent.change(search, { target: { value: "billing" } })
+    fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true })
+    expect(screen.getByRole("status")).toBeEmptyDOMElement()
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    expect(screen.getByText("open-b")).toHaveAttribute("data-active", "true")
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    expect(screen.getByText("open-a")).toHaveAttribute("data-active", "true")
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Other chat. billing notes"
+    )
+    fireEvent.keyDown(search, { key: "ArrowUp" })
+    expect(screen.getByText("open-a")).toHaveAttribute("data-active", "true")
+    fireEvent.keyDown(search, { key: "Enter" })
+    expect(sessionState.setCurrentSessionId).toHaveBeenCalledWith("a")
+    sessionState.keyword = { hits: [], searching: false }
+  })
+
+  it("clears the selected result when the query changes", async () => {
+    sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+    sessionState.setCurrentSessionId.mockClear()
+    render(<ChatSessionSelector />)
+    open()
+    const search = await screen.findByRole("searchbox")
+    fireEvent.change(search, { target: { value: "fir" } })
+    fireEvent.keyDown(search, { key: "ArrowDown" })
+    expect(screen.getByText("open-a")).toHaveAttribute("data-active", "true")
+    fireEvent.change(search, { target: { value: "first" } })
+    expect(screen.getByText("open-a")).toHaveAttribute("data-active", "false")
+    fireEvent.keyDown(search, { key: "Enter" })
+    expect(sessionState.setCurrentSessionId).not.toHaveBeenCalled()
   })
 
   it("stops paging and highlights nothing once another chat is open", async () => {

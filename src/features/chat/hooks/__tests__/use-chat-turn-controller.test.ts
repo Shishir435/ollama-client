@@ -47,7 +47,7 @@ describe("useChatTurnController", () => {
         useChatTurnController({
           config: baseConfig as any,
           input,
-          setInput: vi.fn(),
+          clearSentDraft: vi.fn(),
           selectedTabIds: [],
           contextText: "",
           tabDocuments: [],
@@ -141,7 +141,7 @@ describe("useChatTurnController", () => {
         useChatTurnController({
           config,
           input: "summarise this",
-          setInput: vi.fn(),
+          clearSentDraft: vi.fn(),
           selectedTabIds: [],
           contextText: "",
           tabDocuments: [],
@@ -223,12 +223,12 @@ describe("useChatTurnController", () => {
     const addMessage = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2)
     const generateResponse = vi.fn()
     const toast = vi.fn()
-    const setInput = vi.fn()
+    const clearSentDraft = vi.fn()
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
         input: "Search my bookmarks",
-        setInput,
+        clearSentDraft,
         selectedTabIds: ["tab-1"],
         contextText: "selected page body",
         tabDocuments: [
@@ -308,7 +308,10 @@ describe("useChatTurnController", () => {
     )
     expect(generateResponse).not.toHaveBeenCalled()
     expect(releaseResponseStreamClaim).toHaveBeenCalledWith(expect.any(Symbol))
-    expect(setInput).toHaveBeenCalledWith("")
+    expect(clearSentDraft).toHaveBeenCalledWith(
+      "session-1",
+      "Search my bookmarks"
+    )
     expect(toast).not.toHaveBeenCalled()
   })
 
@@ -321,7 +324,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],
@@ -381,7 +384,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],
@@ -417,7 +420,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],
@@ -453,7 +456,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],
@@ -495,7 +498,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],
@@ -540,7 +543,7 @@ describe("useChatTurnController", () => {
       useChatTurnController({
         config: baseConfig as any,
         input: "question",
-        setInput: vi.fn(),
+        clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
         tabDocuments: [],

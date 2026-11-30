@@ -121,6 +121,22 @@ beforeEach(() => {
 
 describe("model preferences", () => {
   it(
+    "round-trips a model override larger than a sync item through SQLite",
+    async () => {
+      const repo = await boot()
+      const system = "日本語".repeat(1_000)
+      await repo.updateModelConfig("qwen", "ollama", { system })
+      expect(
+        await repo.getStoredModelConfigFor("qwen", "ollama")
+      ).toMatchObject({
+        system
+      })
+      expect(sync.size).toBe(0)
+    },
+    TIMEOUT
+  )
+
+  it(
     "imports sparse settings without changing the synced source",
     async () => {
       sync.set(

@@ -7,7 +7,11 @@ import { ProviderStatusCard } from "./provider-status-card"
 const PROMPT_KEYS = ["summarize", "explain", "file", "brainstorm"] as const
 
 /** What an empty chat shows above the composer: the product, and any blocker. */
-export const ChatEmptyState = () => {
+export const ChatEmptyState = ({
+  onAskAboutFile
+}: {
+  onAskAboutFile: () => void
+}) => {
   const { t } = useTranslation()
   const { status } = useProviderModels()
 
@@ -38,7 +42,11 @@ export const ChatEmptyState = () => {
                 variant="outline"
                 size="sm"
                 className="rounded-chip"
-                onClick={() => fillComposer(t(`welcome.prompts.${key}.text`))}>
+                onClick={
+                  key === "file"
+                    ? onAskAboutFile
+                    : () => fillComposer(t(`welcome.prompts.${key}.text`))
+                }>
                 {t(`welcome.prompts.${key}.label`)}
               </Button>
             ))}

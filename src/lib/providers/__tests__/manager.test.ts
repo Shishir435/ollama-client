@@ -173,6 +173,42 @@ describe("ProviderManager", () => {
     ).resolves.toMatchObject({ apiKey: "sk-local-only" })
   })
 
+  it("keeps a large custom catalog on-device and sanitizes the older synced snapshot", async () => {
+    const provider = {
+      id: "custom:openai:large",
+      name: "Large",
+      type: ProviderType.OPENAI,
+      enabled: true,
+      baseUrl: "https://example.com/v1",
+      apiKey: "previous-key"
+    }
+    syncBacking.set(ProviderStorageKey.CONFIG, [provider])
+    const models = ["model".repeat(2000)]
+    await ProviderManager.saveProviders([
+      { ...provider, customModels: models, apiKey: "current-key" }
+    ])
+    const key = STORAGE_KEYS.PORTABLE_OVERFLOW[ProviderStorageKey.CONFIG]
+    const stored = vi
+      .mocked(chrome.storage.local.set)
+      .mock.calls.find(([items]) => items[key])?.[0][key]
+    expect(JSON.parse(stored)).toEqual([
+      expect.objectContaining({ customModels: models })
+    ])
+    expect(stored).not.toContain("current-key")
+    expect(localBacking.get(STORAGE_KEYS.PROVIDER.SECRETS)).toEqual({
+      [provider.id]: "current-key"
+    })
+    expect(syncBacking.get(ProviderStorageKey.CONFIG)).toEqual([
+      {
+        id: provider.id,
+        name: provider.name,
+        type: provider.type,
+        enabled: true,
+        baseUrl: provider.baseUrl
+      }
+    ])
+  })
+
   it("migrates legacy synced API keys to local storage before purging them", async () => {
     syncBacking.set(ProviderStorageKey.CONFIG, [
       ...DEFAULT_PROVIDERS,

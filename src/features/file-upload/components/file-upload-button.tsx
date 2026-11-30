@@ -14,21 +14,14 @@ export interface FileUploadButtonProps {
   acceptImages?: boolean
 }
 
-export const FileUploadButton = ({
+export const FilePickerInput = ({
+  ref,
   onFilesSelected,
-  disabled = false,
-  className,
-  acceptImages = false
-}: FileUploadButtonProps) => {
-  const { t } = useTranslation()
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-
-  const handleClick = () => {
-    if (!disabled) {
-      fileInputRef.current?.click()
-    }
-  }
-
+  disabled,
+  acceptImages
+}: Omit<FileUploadButtonProps, "className"> & {
+  ref?: React.Ref<HTMLInputElement>
+}) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files && files.length > 0) {
@@ -51,15 +44,40 @@ export const FileUploadButton = ({
   ].join(",")
 
   return (
+    <input
+      type="file"
+      ref={ref}
+      accept={accept}
+      multiple
+      className="hidden"
+      onChange={handleFileChange}
+      disabled={disabled}
+    />
+  )
+}
+
+export const FileUploadButton = ({
+  onFilesSelected,
+  disabled = false,
+  className,
+  acceptImages = false
+}: FileUploadButtonProps) => {
+  const { t } = useTranslation()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleClick = () => {
+    if (!disabled) {
+      fileInputRef.current?.click()
+    }
+  }
+
+  return (
     <>
-      <input
-        type="file"
+      <FilePickerInput
         ref={fileInputRef}
-        accept={accept}
-        multiple
-        className="hidden"
-        onChange={handleFileChange}
+        acceptImages={acceptImages}
         disabled={disabled}
+        onFilesSelected={onFilesSelected}
       />
       <TooltipActionButton
         type="button"

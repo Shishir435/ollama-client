@@ -4,7 +4,10 @@ import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
 import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-lifecycle"
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
 import { useChatTurnController } from "@/features/chat/hooks/use-chat-turn-controller"
-import { useChatInput } from "@/features/chat/stores/chat-input-store"
+import {
+  clearSentDraft,
+  useChatInput
+} from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
@@ -26,7 +29,7 @@ export const useChat = () => {
   const config = useChatConfig()
   const { toast } = useToast()
 
-  const { input, setInput } = useChatInput()
+  const { input } = useChatInput()
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
   const { builtContent: contextText, documents: tabDocuments } = useTabContent()
   const [tabAccess] = useSetting(SETTINGS.TABS_ACCESS)
@@ -122,7 +125,7 @@ export const useChat = () => {
   const { pendingActivityEvents, sendMessage } = useChatTurnController({
     config: effectiveConfig,
     input,
-    setInput,
+    clearSentDraft,
     selectedTabIds,
     contextText,
     tabDocuments,

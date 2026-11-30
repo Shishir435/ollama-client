@@ -83,6 +83,7 @@ vi.mock("@plasmohq/storage/hook", () => ({
 
 // Mock dependencies
 vi.mock("@/lib/plasmo-global-storage", () => ({
+  plasmoDeviceStorage: {},
   plasmoSyncStorage: {
     get: vi.fn().mockResolvedValue(undefined),
     set: vi.fn().mockResolvedValue(undefined),

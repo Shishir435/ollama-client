@@ -1,43 +1,47 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect } from "react"
 import type { Tabs } from "webextension-polyfill"
+import { create } from "zustand"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { sendRuntimeMessage } from "@/lib/retained-runtime-messages"
 
+/** The picker, extractor and chat context must use the same refreshed tab list. */
+const emptyTabs: Tabs.Tab[] = []
+const useTabList = create(() => ({ tabs: emptyTabs }))
+let subscribers = 0
+let lastRequest = 0
+
+const refreshTabList = async () => {
+  const request = ++lastRequest
+  try {
+    const response = await sendRuntimeMessage(MESSAGE_KEYS.BROWSER.OPEN_TAB)
+    if (request !== lastRequest) return null
+    if (!Array.isArray(response?.tabs)) return null
+    useTabList.setState({ tabs: response.tabs })
+    return response.tabs
+  } catch (error) {
+    logger.error("Failed to fetch tabs", "useOpenTab", { error })
+    return null
+  }
+}
+
 export const useOpenTabs = (enabled: boolean) => {
-  const [tabs, setTabs] = useState<Tabs.Tab[]>([])
-
-  const readTabs = useCallback(async () => {
-    if (!enabled) return null
-    try {
-      const response = await sendRuntimeMessage(MESSAGE_KEYS.BROWSER.OPEN_TAB)
-      if (response?.tabs && Array.isArray(response.tabs)) {
-        return response.tabs
-      }
-      return null
-    } catch (error) {
-      logger.error("Failed to fetch tabs", "useOpenTab", { error })
-      return null
-    }
-  }, [enabled])
-
-  /** Resolves to the list just read, so a caller can act on it before the next render. */
-  const fetchTabs = useCallback(async () => {
-    const next = await readTabs()
-    if (next) setTabs(next)
-    return next
-  }, [readTabs])
+  const tabs = useTabList((state) => (enabled ? state.tabs : emptyTabs))
+  const refreshTabs = useCallback(
+    async () => (enabled ? refreshTabList() : null),
+    [enabled]
+  )
 
   useEffect(() => {
     if (!enabled) return
-    let active = true
-    void readTabs().then((next) => {
-      if (active && next) setTabs(next)
-    })
+    if (++subscribers === 1) void refreshTabList()
     return () => {
-      active = false
+      if (--subscribers === 0) {
+        ++lastRequest
+        useTabList.setState({ tabs: emptyTabs })
+      }
     }
-  }, [enabled, readTabs])
+  }, [enabled])
 
-  return { tabs, refreshTabs: fetchTabs }
+  return { tabs, refreshTabs }
 }

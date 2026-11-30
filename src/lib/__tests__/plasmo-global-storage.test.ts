@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import browser from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
+import {
+  portableOverflowKeys,
+  overflowKey
+} from "@/lib/storage/portable-overflow"
 
 vi.unmock("@/lib/plasmo-global-storage")
 
@@ -28,6 +32,33 @@ describe("plasmoSyncStorage", () => {
     ).toBe(plasmoDeviceStorage)
   })
 
+  it.each([...portableOverflowKeys])(
+    "keeps large %s edits on this device and resumes sync when they shrink",
+    async (key) => {
+      const { getPlasmoStoredValue, setPlasmoStoredValue } =
+        await import("../plasmo-global-storage")
+      const localKey = overflowKey(key)
+      const large = "日".repeat(3_000)
+      await setPlasmoStoredValue(key, large)
+      expect(browser.storage.sync.set).not.toHaveBeenCalled()
+      expect(browser.storage.local.set).toHaveBeenCalledWith({
+        [localKey]: JSON.stringify(large)
+      })
+      vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+        [localKey]: JSON.stringify(large)
+      })
+      expect(await getPlasmoStoredValue(key)).toBe(large)
+      vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+        [localKey]: JSON.stringify(large)
+      })
+      await setPlasmoStoredValue(key, "small")
+      expect(browser.storage.sync.set).toHaveBeenCalledWith({
+        [key]: JSON.stringify("small")
+      })
+      expect(browser.storage.local.remove).toHaveBeenCalledWith(localKey)
+    }
+  )
+
   it("routes sync-safe keys to sync storage", async () => {
     const {
       getPlasmoStorageForKey,
@@ -41,16 +72,10 @@ describe("plasmoSyncStorage", () => {
     )
   })
 
-  /*
-   * The guard used to sit in `setPlasmoStoredValue`, so the 34 direct writes
-   * through the raw alias and every `useStorage({ instance })` setter wrote
-   * past it — including provider configs and model/tool overrides, the records
-   * most likely to overflow. These pin the guard to the instance instead.
-   */
   describe("sync quota enforcement", () => {
     const oversized = "x".repeat(9_000)
 
-    it("rejects an over-quota write made through the deprecated alias", async () => {
+    it("rejects an over-quota write made through set", async () => {
       const { plasmoSyncStorage } = await import("../plasmo-global-storage")
 
       await expect(
@@ -67,6 +92,50 @@ describe("plasmoSyncStorage", () => {
       await expect(
         plasmoSyncStorage.setMany({ [STORAGE_KEYS.LANGUAGE]: oversized })
       ).rejects.toMatchObject({ key: STORAGE_KEYS.LANGUAGE, kind: "item" })
+    })
+
+    it("rejects a batch whose items fit separately but exceed total quota together", async () => {
+      const { plasmoSyncStorage } = await import("../plasmo-global-storage")
+      const sync = browser.storage.sync
+      const getBytesInUse = vi.fn(async (keys: string | string[] | null) =>
+        keys === null ? 102_385 : 0
+      )
+      sync.getBytesInUse = getBytesInUse
+
+      try {
+        await expect(
+          plasmoSyncStorage.setMany({ a: "x", b: "x" })
+        ).rejects.toMatchObject({ kind: "total", predictedBytes: 102_401 })
+        expect(getBytesInUse.mock.calls).toEqual([[null], [["a", "b"]]])
+        expect(sync.set).not.toHaveBeenCalled()
+      } finally {
+        delete (sync as { getBytesInUse?: unknown }).getBytesInUse
+      }
+    })
+
+    it("measures the actual namespaced key and once-serialized Plasmo value", async () => {
+      const { plasmoSyncStorage } = await import("../plasmo-global-storage")
+      const key = "a"
+      const nativeKey = "é:a"
+      const content = "x".repeat(8_192 - 4 - 6)
+      const toJSON = vi.fn(() => content)
+      plasmoSyncStorage.setNamespace("é:")
+
+      try {
+        await expect(plasmoSyncStorage.set(key, { toJSON })).resolves.toBeNull()
+        expect(toJSON).toHaveBeenCalledOnce()
+        expect(browser.storage.sync.set).toHaveBeenCalledExactlyOnceWith({
+          [nativeKey]: JSON.stringify(content)
+        })
+        await expect(
+          plasmoSyncStorage.set(key, `${content}x`)
+        ).rejects.toMatchObject({
+          key: nativeKey,
+          predictedBytes: 8_193
+        })
+      } finally {
+        plasmoSyncStorage.setNamespace("")
+      }
     })
 
     it("leaves local storage unguarded — it has no per-item ceiling", async () => {
@@ -100,12 +169,6 @@ describe("plasmoSyncStorage", () => {
     })
   })
 
-  /*
-   * The alias does not route by registry scope, so a device-local key written
-   * through it lands in sync — for credentials, the difference between one
-   * profile and every profile. Nothing writes such a key today; these keep it
-   * that way without first migrating ~95 call sites to descriptors.
-   */
   describe("device-local scope enforcement", () => {
     it("refuses a device-local key written through the sync handle", async () => {
       const { plasmoSyncStorage } = await import("../plasmo-global-storage")

@@ -58,6 +58,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const filePickerRef = useRef<HTMLInputElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
 
   /** Publishes the composer's real height for the message list's footer. */
@@ -265,7 +266,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           }}
         />
       ) : (
-        <ChatEmptyState />
+        <ChatEmptyState onAskAboutFile={() => filePickerRef.current?.click()} />
       )}
 
       <div
@@ -273,7 +274,11 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         className="sticky bottom-0 z-10 w-full border-t border-border-subtle bg-surface-chat/95 pb-2 pt-3 backdrop-blur">
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
-          <ChatInputBox onSend={sendMessage} stopGeneration={stopGeneration} />
+          <ChatInputBox
+            filePickerRef={showMessages ? undefined : filePickerRef}
+            onSend={sendMessage}
+            stopGeneration={stopGeneration}
+          />
         </div>
       </div>
       <SemanticChatSearchDialog

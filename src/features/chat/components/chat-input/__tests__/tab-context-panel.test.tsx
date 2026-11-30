@@ -1,11 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react"
+import type { ComponentProps } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { TabContextPanel } from "../tab-context-panel"
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { count?: number }) =>
-      values?.count === undefined ? key : `${key}:${values.count}`
+    t: (
+      key: string,
+      values?: { count?: number; ready?: number; selected?: number }
+    ) => {
+      if (key === "tabs.select.ready") {
+        return `${values?.ready}/${values?.selected} selected tabs ready`
+      }
+      return values?.count === undefined ? key : `${key}:${values.count}`
+    }
   })
 }))
 
@@ -15,10 +23,9 @@ const options = [
   { value: "3", label: "Three" }
 ]
 
-const renderPanel = (props: {
-  remoteProvider?: boolean
-  selectedTabIds?: string[]
-}) => {
+const renderPanel = (
+  props: Partial<ComponentProps<typeof TabContextPanel>>
+) => {
   const toggleAllVisible = vi.fn()
   render(
     <TabContextPanel
@@ -27,13 +34,13 @@ const renderPanel = (props: {
       toggleAllVisible={toggleAllVisible}
       tabContents={{}}
       getTabStatus={() => ({ loading: false })}
-      selectedTabIds={props.selectedTabIds ?? []}
+      selectedTabIds={[]}
       tabSearch=""
       setTabSearch={vi.fn()}
       refreshTabs={vi.fn()}
       toggleTab={vi.fn()}
       openPreview={vi.fn()}
-      remoteProvider={props.remoteProvider}
+      {...props}
     />
   )
   return toggleAllVisible
@@ -74,6 +81,34 @@ describe("TabContextPanel select all", () => {
     })
     fireEvent.click(screen.getByLabelText("tabs.select.select_all"))
     expect(toggleAllVisible).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("TabContextPanel readiness", () => {
+  it("counts usable reads, including partial ones, and excludes loading, failed and empty reads", () => {
+    renderPanel({
+      filteredTabOptions: [...options, { value: "4", label: "Four" }],
+      selectedTabIds: ["1", "2", "3", "4"],
+      tabContents: {
+        1: { html: "Video page text" },
+        2: { html: "Reading a newer copy" },
+        3: { html: "Stale text after an error" },
+        4: { html: " " }
+      },
+      getTabStatus: (id) => ({
+        loading: id === "2",
+        error: id === "3" ? "Read failed" : null,
+        issue: id === "1" ? "transcript_no_captions" : null
+      })
+    })
+
+    expect(screen.getByText("1/4 selected tabs ready")).toHaveTextContent(
+      "tabs.select.unreadable:1"
+    )
+    expect(screen.getByRole("button", { name: "Three" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
   })
 })
 

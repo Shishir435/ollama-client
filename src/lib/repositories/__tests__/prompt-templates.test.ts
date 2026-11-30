@@ -95,6 +95,28 @@ describe("prompt template migration", () => {
     expect(mocks.syncRemove).toHaveBeenCalledWith(LEGACY_PROMPT_KEY)
   })
 
+  it("combines both libraries and keeps differing prompts with the same id", async () => {
+    mocks.syncGet
+      .mockResolvedValueOnce([legacyTemplate("shared"), legacyTemplate("same")])
+      .mockResolvedValueOnce([
+        legacyTemplate("old"),
+        legacyTemplate("same"),
+        legacyTemplate("shared", { title: "Earlier version" })
+      ])
+    const { ensurePromptTemplatesMigrated } = await load()
+    await ensurePromptTemplatesMigrated()
+    expect(insertedTitles()).toEqual([
+      "Template shared",
+      "Template same",
+      "Template old",
+      "Earlier version"
+    ])
+    const ids = mocks.run.mock.calls
+      .filter(([sql]) => String(sql).includes("INTO prompt_templates"))
+      .map(([, bind]) => bind[0])
+    expect(new Set(ids).size).toBe(4)
+  })
+
   it("keeps the legacy keys when any entry failed validation", async () => {
     mocks.syncGet.mockResolvedValueOnce([
       legacyTemplate("good"),
@@ -144,7 +166,7 @@ describe("prompt template migration", () => {
     expect(mocks.warn).not.toHaveBeenCalled()
   })
 
-  it("falls back to the pre-provider key only when the current one is unset", async () => {
+  it("reads a library saved only under the pre-provider key", async () => {
     mocks.syncGet.mockImplementation(async (key: string) =>
       key === LEGACY_PROMPT_KEY ? [legacyTemplate("old")] : undefined
     )

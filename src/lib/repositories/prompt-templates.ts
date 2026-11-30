@@ -91,21 +91,39 @@ interface LegacyTemplates {
   dropped: number
 }
 
-const readLegacyTemplates = async (): Promise<LegacyTemplates | null> => {
-  const current = await plasmoSyncStorage.get<unknown>(
-    STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES
+const readLegacyTemplates = async (): Promise<LegacyTemplates> => {
+  const sources = await Promise.all(
+    [STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES, LEGACY_PROMPT_KEY].map((key) =>
+      plasmoSyncStorage.get<unknown>(key)
+    )
   )
-  const legacy =
-    current === undefined
-      ? await plasmoSyncStorage.get<unknown>(LEGACY_PROMPT_KEY)
-      : undefined
-  const raw = current ?? legacy
-  if (!Array.isArray(raw)) return null
-  const templates = raw
-    .map(parseLegacyPromptTemplate)
-    .filter((template): template is PromptTemplate => template !== null)
-  return { templates, dropped: raw.length - templates.length }
+  const templates: PromptTemplate[] = []
+  let dropped = 0
+  for (const source of sources) {
+    if (source === undefined) continue
+    if (!Array.isArray(source)) {
+      dropped++
+      continue
+    }
+    for (const [index, value] of source.entries()) {
+      const template = parseLegacyPromptTemplate(value, index)
+      if (template) templates.push(template)
+      else dropped++
+    }
+  }
+  return { templates, dropped }
 }
+
+/** Two snapshots of the same prompt may have different usage counts and dates. */
+const promptContent = (template: PromptTemplate): string =>
+  JSON.stringify([
+    template.title,
+    template.description,
+    template.category,
+    template.systemPrompt,
+    template.userPrompt,
+    template.tags ?? []
+  ])
 
 let migrationPromise: Promise<void> | null = null
 
@@ -130,16 +148,29 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       if (marker.length > 0) return
 
       const existing = await transaction.query(
-        "SELECT COUNT(*) AS count FROM prompt_templates"
+        "SELECT * FROM prompt_templates ORDER BY sortOrder"
       )
-      if (Number(existing[0]?.count ?? 0) === 0) {
-        const seed =
-          legacy && legacy.templates.length > 0
-            ? legacy.templates
-            : DEFAULT_PROMPT_TEMPLATES
-        for (const [index, template] of seed.entries()) {
-          await insert(template, index, transaction)
-        }
+      const known = new Map(
+        existing.map((row) => {
+          const template = fromRow(row)
+          return [String(row.id), template ? promptContent(template) : null]
+        })
+      )
+      let order =
+        existing.reduce(
+          (max, row) => Math.max(max, Number(row.sortOrder)),
+          -1
+        ) + 1
+      const seed =
+        existing.length || legacy.templates.length
+          ? legacy.templates
+          : DEFAULT_PROMPT_TEMPLATES
+      for (const template of seed) {
+        const content = promptContent(template)
+        if (known.get(template.id) === content) continue
+        const id = known.has(template.id) ? crypto.randomUUID() : template.id
+        await insert({ ...template, id }, order++, transaction)
+        known.set(id, content)
       }
       await transaction.run(
         "INSERT OR REPLACE INTO kv_store (key, value) VALUES (?, ?)",
@@ -165,7 +196,7 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
      * seeds the built-in defaults above, so deleting here would silently
      * replace the user's library with stock content and leave nothing behind.
      */
-    if (legacy && legacy.dropped > 0) {
+    if (legacy.dropped > 0) {
       logger.warn(
         "Kept legacy prompt-template storage: some entries failed validation",
         "PromptTemplates",

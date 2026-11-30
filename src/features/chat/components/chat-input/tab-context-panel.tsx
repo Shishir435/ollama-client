@@ -120,6 +120,7 @@ interface TabContextPanelProps {
   tabContents: Record<number, { html?: string; title?: string } | undefined>
   getTabStatus: (id: string) => {
     loading: boolean
+    error?: string | null
     issue?: TabReadIssue | null
   }
   selectedTabIds: string[]
@@ -149,8 +150,14 @@ export const TabContextPanel = ({
 }: TabContextPanelProps) => {
   const { t } = useTranslation()
   const [confirmingAll, setConfirmingAll] = useState(false)
-  const visibleIds = new Set(filteredTabOptions.map((option) => option.value))
-  const selectedCount = selectedTabIds.filter((id) => visibleIds.has(id)).length
+  let readyCount = 0
+  let failedCount = 0
+  for (const id of selectedTabIds) {
+    const { loading, error } = getTabStatus(id)
+    if (loading) continue
+    if (error) failedCount++
+    else if (tabContents[Number(id)]?.html?.trim()) readyCount++
+  }
   const addedCount = filteredTabOptions.filter(
     (option) => !selectedTabIds.includes(option.value)
   ).length
@@ -166,16 +173,20 @@ export const TabContextPanel = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border pt-1.5">
       <div className="flex shrink-0 items-center justify-between gap-2 pl-2.5 pr-1 text-2xs font-medium text-muted-foreground">
-        {/* How many tabs are actually going into the prompt, rather than a static
-            "Select open tabs" instruction — the count is the thing that changes
-            and the thing worth checking before sending. */}
+        {/* Search only filters the list. Hidden selections still feed the next turn. */}
         <output className="min-w-0 truncate" aria-live="polite">
-          {filteredTabOptions.length > 0
+          {selectedTabIds.length > 0
             ? t("tabs.select.ready", {
-                selected: selectedCount,
-                total: filteredTabOptions.length
+                ready: readyCount,
+                selected: selectedTabIds.length
               })
             : t("tabs.select.placeholder")}
+          {failedCount > 0 && (
+            <span>
+              {" "}
+              · {t("tabs.select.unreadable", { count: failedCount })}
+            </span>
+          )}
         </output>
         <div className="flex shrink-0 items-center">
           {filteredTabOptions.length > 1 && (

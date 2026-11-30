@@ -1,14 +1,12 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { useStorage } from "@plasmohq/storage/hook"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useOnboardingState } from "@/hooks/use-onboarding-state"
 import { useSetting } from "@/hooks/use-setting"
-import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
-import { type ProviderConfig, ProviderStorageKey } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
 import { SETTINGS } from "@/lib/storage/settings"
 import { extensionRpcClient } from "@/protocol/extension-client"
+import { useStoredProviderConfig } from "./use-stored-provider-config"
 
 const EMPTY_ICONS: Record<string, string> = {}
 
@@ -31,10 +29,7 @@ export const useProviderIcons = (): Record<string, string> => {
    * looked up now, not after the hour-long stale window on a result that was
    * computed before it existed.
    */
-  const [providerConfig] = useStorage<ProviderConfig[]>(
-    { key: ProviderStorageKey.CONFIG, instance: plasmoSyncStorage },
-    []
-  )
+  const providerConfig = useStoredProviderConfig()
 
   const { data } = useQuery({
     queryKey: [...queryKeys.model.providerIcons(), providerConfig],

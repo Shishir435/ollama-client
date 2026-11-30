@@ -1,6 +1,6 @@
-import { useMemo } from "react"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { Virtuoso } from "react-virtuoso"
+import { Virtuoso, type VirtuosoHandle } from "react-virtuoso"
 import {
   SCROLL_REGION_FOCUS_CLASS,
   scrollRegionProps
@@ -8,17 +8,13 @@ import {
 import { ChatSessionEmpty } from "@/features/sessions/components/chat-session-empty"
 import { ChatSessionGroupLabel } from "@/features/sessions/components/chat-session-group-label"
 import { ChatSessionItem } from "@/features/sessions/components/chat-session-item"
-import { groupChatSessions } from "@/features/sessions/lib/group-chat-sessions"
-import type { ChatSession } from "@/types"
-
-type SessionListRow =
-  | { type: "group"; id: ReturnType<typeof groupChatSessions>[number]["id"] }
-  | { type: "session"; session: ChatSession }
+import type { SessionListRow } from "@/features/sessions/lib/group-chat-sessions"
 
 export interface ChatSessionListProps {
-  sessions: ChatSession[]
-  query?: string
+  rows: SessionListRow[]
+  hasSessions: boolean
   currentSessionId: string | null
+  activeResultId?: string
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onCreate?: () => void
@@ -27,46 +23,38 @@ export interface ChatSessionListProps {
 }
 
 export const ChatSessionList = ({
-  sessions,
-  query = "",
+  rows,
+  hasSessions,
   currentSessionId,
+  activeResultId,
   onSelect,
   onDelete,
   onCreate,
   suppressEmptySearch = false
 }: ChatSessionListProps) => {
   const { t } = useTranslation()
-  const filteredSessions = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase()
-    if (!normalizedQuery) return sessions
-    return sessions.filter(
-      (session) =>
-        session.title.toLocaleLowerCase().includes(normalizedQuery) ||
-        (session.tags ?? []).some((tag) =>
-          tag.toLocaleLowerCase().includes(normalizedQuery)
-        )
-    )
-  }, [query, sessions])
-  const rows = useMemo<SessionListRow[]>(
-    () =>
-      groupChatSessions(filteredSessions).flatMap((group) => [
-        { type: "group", id: group.id },
-        ...group.sessions.map((session): SessionListRow => ({
-          type: "session",
-          session
-        }))
-      ]),
-    [filteredSessions]
-  )
+  const listRef = useRef<VirtuosoHandle>(null)
 
-  if (sessions.length === 0) return <ChatSessionEmpty onCreate={onCreate} />
-  if (filteredSessions.length === 0) {
+  useEffect(() => {
+    if (activeResultId === undefined) return
+    const index = rows.findIndex(
+      (row) => row.type === "session" && row.session.id === activeResultId
+    )
+    if (index !== -1) listRef.current?.scrollIntoView({ index })
+  }, [activeResultId, rows])
+
+  if (!hasSessions) return <ChatSessionEmpty onCreate={onCreate} />
+  if (rows.length === 0) {
     return suppressEmptySearch ? null : <ChatSessionEmpty variant="search" />
   }
 
   return (
     <Virtuoso
+      ref={listRef}
       data={rows}
+      computeItemKey={(_index, row) =>
+        row.type === "group" ? `group-${row.id}` : `session-${row.session.id}`
+      }
       {...scrollRegionProps(t("sessions.selector.title"))}
       className={`scrollbar-none ${SCROLL_REGION_FOCUS_CLASS}`}
       itemContent={(_index, row) =>
@@ -76,6 +64,7 @@ export const ChatSessionList = ({
           <ChatSessionItem
             session={row.session}
             isActive={row.session.id === currentSessionId}
+            isKeyboardActive={row.session.id === activeResultId}
             onClick={onSelect}
             onDelete={onDelete}
           />

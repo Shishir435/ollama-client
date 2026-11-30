@@ -22,6 +22,7 @@ import {
   STORAGE_KEYS
 } from "@/lib/constants"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import {
   SELECTION_OVERLAY_READY_EVENT,
   SELECTION_OVERLAY_REQUEST_ID_GLOBAL,
@@ -345,6 +346,12 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         }
       }
       plasmoSyncStorage.watch(storageWatchCallbacks)
+      const stopOverflowWatch = watchPortableOverflow(
+        STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+        () => {
+          void configRefresh.run()
+        }
+      )
 
       // ── DOM event listeners ──────────────────────────────────────────
       document.addEventListener("selectionchange", queueSelectionCheck, true)
@@ -372,6 +379,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         window.removeEventListener("scroll", handleScroll, true)
         chrome.storage.onChanged.removeListener(handleThemeChange)
         unwatchSystemTheme()
+        stopOverflowWatch()
         plasmoSyncStorage.unwatch(storageWatchCallbacks)
         root?.unmount()
         ui.remove()

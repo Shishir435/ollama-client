@@ -113,12 +113,8 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         force
       })
 
-      /**
-       * A read that failed with a reason a person can act on (a scanned PDF, a
-       * local file the browser will not open) is a failed tab, not a tab whose
-       * content happens to be that sentence.
-       */
-      if (response?.success === false && response.issue) {
+      /** Failed reads may include a model-facing explanation in place of page text. */
+      if (response?.success === false) {
         const { issue } = response
         const model =
           response.html ||
@@ -128,12 +124,13 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
           const { [tabId]: _removed, ...tabContents } = s.tabContents
           return {
             tabContents,
-            issues: { ...s.issues, [tabId]: issue },
+            issues: withIssue(s.issues, tabId, issue),
             loadingIds: { ...s.loadingIds, [tabId]: false },
             /** A permanent failure stays fetched, so it is not re-downloaded. */
-            fetchedIds: PERMANENT_ISSUES.has(issue)
-              ? s.fetchedIds
-              : s.fetchedIds.filter((id) => id !== tabId)
+            fetchedIds:
+              issue && PERMANENT_ISSUES.has(issue)
+                ? s.fetchedIds
+                : s.fetchedIds.filter((id) => id !== tabId)
           }
         })
         return

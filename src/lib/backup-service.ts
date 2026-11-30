@@ -31,6 +31,7 @@ import {
 import { KNOWLEDGE_SETTINGS } from "./storage/knowledge-settings"
 import { LegacyPromptTemplatesSchema } from "./storage/legacy-prompt-templates"
 import { withModelPreferenceImportLock } from "./storage/model-preference-import-lock"
+import { overflowKey, portableOverflowKeys } from "./storage/portable-overflow"
 import { getSettingDescriptor } from "./storage/setting-registry"
 
 const BackupManifestSchema = z.object({
@@ -200,7 +201,9 @@ const validatePortableSetting = (key: string, value: unknown): unknown => {
       kind: "validation"
     })
   }
-  return encoded ? JSON.stringify(parsed.data) : parsed.data
+  return encoded || portableOverflowKeys.has(key)
+    ? JSON.stringify(parsed.data)
+    : parsed.data
 }
 
 /**
@@ -527,12 +530,17 @@ export const backupService = {
     logger.info("Exporting sync storage...", "Backup")
     const rawSyncData = await browser.storage.sync.get(null)
     const { data: syncData } = selectPortableStorageData(rawSyncData)
-    zip.file("sync-storage.json", JSON.stringify(syncData, null, 2))
-
-    // Local Storage
-    logger.info("Exporting local storage...", "Backup")
     const rawLocalData = await browser.storage.local.get(null)
-    const { data: localPortableData } = selectPortableStorageData(rawLocalData)
+    const localValues = { ...rawLocalData }
+    for (const key of portableOverflowKeys) {
+      const localKey = overflowKey(key)
+      if (Object.hasOwn(localValues, localKey)) {
+        localValues[key] = localValues[localKey]
+        delete syncData[key]
+      }
+    }
+    const { data: localPortableData } = selectPortableStorageData(localValues)
+    zip.file("sync-storage.json", JSON.stringify(syncData, null, 2))
     zip.file("local-storage.json", JSON.stringify(localPortableData, null, 2))
 
     // SQLite Database

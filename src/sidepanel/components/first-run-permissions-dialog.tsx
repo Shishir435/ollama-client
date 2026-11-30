@@ -56,6 +56,7 @@ import {
 import type { EndpointScope } from "@/lib/providers/endpoint-scope"
 import { saveSelectedModelRef } from "@/lib/providers/selected-model"
 import { ProviderId, ProviderStorageKey } from "@/lib/providers/types"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
 const STAGES: OnboardingStage[] = [
@@ -334,8 +335,13 @@ export const FirstRunPermissionsDialog = () => {
     }
     const watch = { [ProviderStorageKey.CONFIG]: refresh }
     plasmoSyncStorage.watch(watch)
+    const stopOverflowWatch = watchPortableOverflow(
+      ProviderStorageKey.CONFIG,
+      refresh
+    )
     return () => {
       revision++
+      stopOverflowWatch()
       plasmoSyncStorage.unwatch(watch)
     }
   }, [open])

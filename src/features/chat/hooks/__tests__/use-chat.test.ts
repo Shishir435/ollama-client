@@ -152,6 +152,7 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  clearSentDraft: vi.fn(),
   useChatInput: vi.fn(() => ({
     input: "",
     setInput: vi.fn()

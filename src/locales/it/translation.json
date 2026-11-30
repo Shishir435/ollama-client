@@ -729,6 +729,7 @@
       "unified_aria": "Visualizza {{count}} fonti",
       "unified_title": "Fonti ({{count}})",
       "page_number": "Pagina {{page}}",
+      "copy_citation": "Copia citazione per {{title}}",
       "unified_page": "Pagina e schede ({{count}})",
       "unified_knowledge": "Conoscenza ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "Prova un titolo diverso.",
       "session_count": "{{count}} sessione",
       "session_count_plural": "{{count}} sessioni",
-      "search_messages": "Ricerca semantica di «{{query}}»"
+      "search_by_meaning": "Cerca per significato",
+      "search_keyboard_hint": "Usa le frecce per scegliere un risultato e premi Invio per aprirlo.",
+      "search_active_result": "{{result}}, risultato {{position}} di {{total}}"
     },
     "delete": {
       "aria_label": "Elimina sessione di chat: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "Seleziona schede aperte",
       "search_placeholder": "Cerca schede...",
-      "ready": "{{selected}}/{{total}} schede pronte",
+      "ready": "{{ready}}/{{selected}} schede selezionate pronte",
+      "unreadable": "Illeggibili: {{count}}",
       "updated": "Aggiornato",
       "view_content": "Visualizza contenuto estratto",
       "refresh_now": "Aggiorna contesto ora",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "Impossibile salvare questa impostazione. Il valore precedente resta in uso.",
     "disclosure": {
       "title": "Livello di configurazione",
       "description": "Scegli quanta configurazione mostrare. La ricerca apre automaticamente le impostazioni nascoste.",

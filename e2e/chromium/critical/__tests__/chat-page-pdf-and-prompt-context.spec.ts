@@ -124,28 +124,30 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
       })
     })
     await panel.reload()
+    const composer = panel.locator("#chat-input-textarea")
+    await composer.fill("Compare these reports.")
+    const choosing = panel.waitForEvent("filechooser")
+    await panel.getByRole("button", { name: "Ask about a file" }).click()
+    const picker = await choosing
+    await picker.setFiles([
+      {
+        name: "Report.pdf",
+        mimeType: "application/pdf",
+        buffer: withProtocol("marble")
+      },
+      {
+        name: "Report (1).pdf",
+        mimeType: "application/pdf",
+        buffer: withProtocol("cobalt")
+      }
+    ])
+    await expect(composer).toBeFocused()
+    await expect(composer).toHaveValue("Compare these reports.")
     await openTabList(panel)
-    await panel
-      .locator('input[type="file"][accept*="application/pdf"]')
-      .setInputFiles([
-        {
-          name: "Report.pdf",
-          mimeType: "application/pdf",
-          buffer: withProtocol("marble")
-        },
-        {
-          name: "Report (1).pdf",
-          mimeType: "application/pdf",
-          buffer: withProtocol("cobalt")
-        }
-      ])
     await expect(
       panel.getByRole("button", { name: "2 attachments" })
     ).toBeVisible({ timeout: 30_000 })
     await panel.keyboard.press("Escape")
-
-    const composer = panel.locator("#chat-input-textarea")
-    await composer.fill("Compare these reports.")
     await composer.press("Enter")
     const citationName = "[doc-4] Report (1).pdf · Page 2"
     await expect(panel.getByText(/The revised report identifies/)).toBeVisible({

@@ -33,6 +33,7 @@ const api = vi.hoisted(() => ({
   getURL: vi.fn((path: string) => `chrome-extension://test/${path}`)
 }))
 vi.mock("@/lib/browser-api", () => ({
+  browser: { storage: chrome.storage },
   openOptionsInTab: api.openOptionsInTab,
   runtime: { getURL: api.getURL }
 }))

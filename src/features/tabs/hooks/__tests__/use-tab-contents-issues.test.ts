@@ -60,6 +60,30 @@ describe("useTabContents read issues", () => {
     expect(result.current.loadingIds[tabId]).toBe(false)
   })
 
+  it("removes previously ready text when the extractor returns an empty read", async () => {
+    const tabId = freshTabId()
+    select(tabId)
+    mocks.request.mockResolvedValueOnce({ success: true, html: "Old text" })
+    const { result } = renderHook(() => useTabContents())
+    await waitFor(() =>
+      expect(result.current.tabContents[tabId]?.html).toBe("Old text")
+    )
+
+    const message = "No readable content was found in this tab."
+    mocks.request.mockResolvedValueOnce({
+      success: false,
+      reason: "empty",
+      html: message
+    })
+    await act(async () => {
+      await result.current.refreshSelectedTabContents()
+    })
+
+    expect(result.current.tabContents[tabId]).toBeUndefined()
+    expect(result.current.errors[tabId]).toBe(message)
+    expect(result.current.loadingIds[tabId]).toBe(false)
+  })
+
   it("does not download a scanned PDF again just because the tab list changed", async () => {
     const tabId = freshTabId()
     select(tabId)

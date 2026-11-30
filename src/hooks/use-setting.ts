@@ -6,14 +6,18 @@ import {
   useRef,
   useState
 } from "react"
+import { useTranslation } from "react-i18next"
+import { toast } from "@/hooks/use-toast"
 import { logger } from "@/lib/logger"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import type { RequiredSettingDescriptor } from "@/lib/storage/setting-descriptor"
 
 export const useSetting = <T>(
   descriptor: RequiredSettingDescriptor<T>
 ): [T, Dispatch<SetStateAction<T>>, { isLoading: boolean }] => {
+  const { t } = useTranslation()
   const [value, setValue] = useState<T>(descriptor.defaultValue)
   const valueRef = useRef(value)
   /**
@@ -61,10 +65,12 @@ export const useSetting = <T>(
 
     refresh()
     storage.watch(watch)
+    const stopOverflowWatch = watchPortableOverflow(descriptor.key, refresh)
     return () => {
       active = false
       refreshRef.current = () => {}
       storage.unwatch(watch)
+      stopOverflowWatch()
     }
   }, [descriptor])
 
@@ -80,6 +86,7 @@ export const useSetting = <T>(
       writeGenerationRef.current += 1
       void writeSetting(descriptor, resolved)
         .catch((error) => {
+          toast({ title: t("settings.write_failed"), variant: "destructive" })
           logger.error("Setting write failed", "useSetting", {
             key: descriptor.key,
             error
@@ -90,7 +97,7 @@ export const useSetting = <T>(
           if (pendingWritesRef.current === 0) refreshRef.current()
         })
     },
-    [descriptor]
+    [descriptor, t]
   )
 
   return [value, setAndPersist, { isLoading }]

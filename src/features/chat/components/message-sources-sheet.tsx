@@ -16,6 +16,7 @@ import { PreviewSheet } from "./preview-sheet"
 
 export interface SourceItem {
   partial?: boolean
+  citationId?: number
   id: string | number
   /** Real chunk vector id for feedback — `id` may be a compound React key. */
   chunkId?: string | number
