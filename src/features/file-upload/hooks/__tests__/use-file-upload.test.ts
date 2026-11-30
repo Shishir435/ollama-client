@@ -367,4 +367,59 @@ describe("useFileUpload", () => {
       ]
     )
   })
+
+  it("exposes the file as ready while indexing runs, then records the outcome", async () => {
+    fileUploadConfig.autoEmbedFiles = true
+    const onFileProcessed = vi.fn()
+    let report!: (
+      indexing: "pending" | "done" | "failed",
+      failure?: string
+    ) => void
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      async (_file, options) => {
+        report = options.onIndexing as typeof report
+        report("pending")
+        return processedFile
+      }
+    )
+    const { result } = renderHook(() => useFileUpload({ onFileProcessed }))
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(onFileProcessed).toHaveBeenCalledOnce()
+    expect(result.current.processingStates[0]).toMatchObject({
+      status: "success",
+      result: processedFile,
+      indexing: "pending"
+    })
+
+    act(() => report("failed", "provider down"))
+    expect(result.current.processingStates[0]).toMatchObject({
+      status: "success",
+      result: processedFile,
+      indexing: "failed"
+    })
+  })
+
+  it("cancels in-flight indexing when the ready file is removed", async () => {
+    fileUploadConfig.autoEmbedFiles = true
+    let cancelSignal: AbortSignal | undefined
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      async (_file, options) => {
+        cancelSignal = options.cancelSignal
+        options.onIndexing?.("pending")
+        return processedFile
+      }
+    )
+    const { result } = renderHook(() => useFileUpload())
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(cancelSignal?.aborted).toBe(false)
+    act(() => result.current.clearProcessingState(file))
+    expect(cancelSignal?.aborted).toBe(true)
+    expect(result.current.processingStates).toHaveLength(0)
+  })
 })

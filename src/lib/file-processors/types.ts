@@ -35,4 +35,10 @@ export interface FileProcessingState {
   result?: ProcessedFile
   error?: string
   progress?: number
+  /**
+   * Search indexing, once the file is usable (`status: "success"`). Absent
+   * when the file is not being indexed. A `"failed"` file still sends; its
+   * text just is not searchable later.
+   */
+  indexing?: "pending" | "done" | "failed"
 }

@@ -140,12 +140,40 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         observation.current.signal,
         controller.signal
       ])
+      /**
+       * The file is sendable once extracted; indexing for search carries on
+       * in the background and reports here. The controller stays registered
+       * while it runs so removing the chip cancels it and its vectors.
+       */
+      let indexing: FileProcessingState["indexing"]
+      let ready: ProcessedFile | undefined
+      let indexingInFlight = false
+      const progress = safeConfig.showEmbeddingProgress ? 100 : undefined
       try {
         signal.throwIfAborted()
         setFileState(file, { status: "processing" })
         const result = await IngestionClient.submitFile(file, {
           autoEmbed: safeConfig.autoEmbedFiles,
           signal,
+          cancelSignal: controller.signal,
+          onIndexing: (next, failure) => {
+            indexing = next
+            indexingInFlight = next === "pending"
+            if (next === "failed")
+              logger.warn("File indexing failed", "useFileUpload", { failure })
+            if (
+              !indexingInFlight &&
+              controllers.current.get(file) === controller
+            )
+              controllers.current.delete(file)
+            if (ready && !signal.aborted)
+              setFileState(file, {
+                status: "success",
+                progress,
+                result: ready,
+                indexing
+              })
+          },
           onStatus: () => {
             if (signal.aborted || !safeConfig.showEmbeddingProgress) return
             /** No percentage is reported yet, so none is claimed: the bar stays indeterminate. */
@@ -154,10 +182,12 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         })
 
         if (signal.aborted || removed.current.has(file)) return
+        ready = result
         setFileState(file, {
           status: "success",
-          progress: safeConfig.showEmbeddingProgress ? 100 : undefined,
-          result
+          progress,
+          result,
+          ...(indexing && { indexing })
         })
         onFileProcessed?.(result)
       } catch (error) {
@@ -167,7 +197,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         setFileState(file, { status: "error", error: errorMessage })
         onError?.(new Error(errorMessage))
       } finally {
-        if (controllers.current.get(file) === controller) {
+        if (!indexingInFlight && controllers.current.get(file) === controller) {
           controllers.current.delete(file)
         }
       }
