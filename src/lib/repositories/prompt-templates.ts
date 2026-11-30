@@ -92,32 +92,19 @@ interface LegacyTemplates {
   dropped: number
 }
 
-const readLegacyTemplates = async (
-  keys: string[]
-): Promise<LegacyTemplates> => {
-  const sources = await Promise.all(
-    keys.map((key) => plasmoSyncStorage.get<unknown>(key))
-  )
-  const templates: PromptTemplate[] = []
-  let dropped = 0
-  for (const source of sources) {
-    if (source === undefined) continue
-    if (!Array.isArray(source)) {
-      dropped++
-      continue
-    }
-    for (const [index, value] of source.entries()) {
-      const template = parseLegacyPromptTemplate(value, index)
-      if (template) templates.push(template)
-      else dropped++
-    }
-  }
-  return { templates, dropped }
+const parseLibrary = (source: unknown): LegacyTemplates => {
+  if (!Array.isArray(source))
+    return { templates: [], dropped: source === undefined ? 0 : 1 }
+  const templates = source
+    .map(parseLegacyPromptTemplate)
+    .filter((template) => template !== null)
+  return { templates, dropped: source.length - templates.length }
 }
 
 /** Two snapshots of the same prompt may have different usage counts and dates. */
-const promptContent = (template: PromptTemplate): string =>
+const promptVersion = (template: PromptTemplate): string =>
   JSON.stringify([
+    template.id,
     template.title,
     template.description,
     template.category,
@@ -125,6 +112,35 @@ const promptContent = (template: PromptTemplate): string =>
     template.userPrompt,
     template.tags ?? []
   ])
+
+const readLegacyTemplates = async (upgraded: boolean) => {
+  const providerKey = STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES
+  const preferred = await plasmoSyncStorage.get<unknown>(providerKey)
+  // v1 used the pre-provider key only when the preferred key was absent.
+  // A retained copy of its source cannot tell us which rows were later deleted.
+  if (upgraded && preferred === undefined)
+    return { templates: [], dropped: 0, keys: [] }
+
+  const provider = parseLibrary(preferred)
+  const older = parseLibrary(
+    await plasmoSyncStorage.get<unknown>(LEGACY_PROMPT_KEY)
+  )
+  if (upgraded) {
+    const processed = new Set(provider.templates.map(promptVersion))
+    return {
+      templates: older.templates.filter(
+        (entry) => !processed.has(promptVersion(entry))
+      ),
+      dropped: older.dropped,
+      keys: [LEGACY_PROMPT_KEY]
+    }
+  }
+  return {
+    templates: [...provider.templates, ...older.templates],
+    dropped: provider.dropped + older.dropped,
+    keys: [providerKey, LEGACY_PROMPT_KEY]
+  }
+}
 
 let migrationPromise: Promise<void> | null = null
 
@@ -143,10 +159,7 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       [PREVIOUS_MARKER]
     )
     const upgraded = previous.length > 0
-    const keys = upgraded
-      ? [LEGACY_PROMPT_KEY]
-      : [STORAGE_KEYS.PROVIDER.PROMPT_TEMPLATES, LEGACY_PROMPT_KEY]
-    const legacy = await readLegacyTemplates(keys)
+    const legacy = await readLegacyTemplates(upgraded)
     let migrated = false
 
     await withTransaction(async (transaction) => {
@@ -159,15 +172,12 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       const existing = await transaction.query(
         "SELECT * FROM prompt_templates ORDER BY sortOrder"
       )
-      const known = new Map(
-        existing.map((row) => {
-          const template = fromRow(row)
-          return [
-            String(row.id),
-            new Set(template ? [promptContent(template)] : [])
-          ]
-        })
-      )
+      const ids = new Set(existing.map((row) => String(row.id)))
+      const versions = new Set<string>()
+      for (const row of existing) {
+        const template = fromRow(row)
+        if (template) versions.add(promptVersion(template))
+      }
       let order =
         existing.reduce(
           (max, row) => Math.max(max, Number(row.sortOrder)),
@@ -178,13 +188,12 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
           ? legacy.templates
           : DEFAULT_PROMPT_TEMPLATES
       for (const template of seed) {
-        const content = promptContent(template)
-        const versions = known.get(template.id)
-        if (versions?.has(content)) continue
-        const id = versions ? crypto.randomUUID() : template.id
+        const version = promptVersion(template)
+        if (versions.has(version)) continue
+        const id = ids.has(template.id) ? crypto.randomUUID() : template.id
         await insert({ ...template, id }, order++, transaction)
-        if (versions) versions.add(content)
-        else known.set(template.id, new Set([content]))
+        ids.add(id)
+        versions.add(version)
       }
       await transaction.run(
         "INSERT OR REPLACE INTO kv_store (key, value) VALUES (?, ?)",
@@ -219,7 +228,9 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
       return
     }
 
-    await Promise.allSettled(keys.map((key) => plasmoSyncStorage.remove(key)))
+    await Promise.allSettled(
+      legacy.keys.map((key) => plasmoSyncStorage.remove(key))
+    )
   })().catch((error) => {
     migrationPromise = null
     throw error

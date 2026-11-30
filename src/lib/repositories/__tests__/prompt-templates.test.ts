@@ -135,7 +135,7 @@ describe("prompt template migration", () => {
     expect(insertedTitles()).toEqual(["Template shared"])
   })
 
-  it("recovers a retained older library on a v1 profile without replaying the previously imported library", async () => {
+  it("recovers only previously unseen versions when v1 retained both libraries", async () => {
     mocks.query.mockImplementation(async (_sql: string, params?: string[]) =>
       params?.[0] === "prompt_templates.storage_sync_migrated.v1"
         ? [{ value: "complete" }]
@@ -143,12 +143,42 @@ describe("prompt template migration", () => {
     )
     mocks.syncGet.mockImplementation(async (key: string) =>
       key === LEGACY_PROMPT_KEY
-        ? [legacyTemplate("retained")]
-        : [legacyTemplate("deleted")]
+        ? [
+            legacyTemplate("retained"),
+            legacyTemplate("deleted", { usageCount: 7 }),
+            legacyTemplate("shared", { title: "Earlier version" })
+          ]
+        : [
+            legacyTemplate("deleted"),
+            legacyTemplate("shared"),
+            legacyTemplate("invalid", { title: "" })
+          ]
     )
     await (await load()).ensurePromptTemplatesMigrated()
-    expect(insertedTitles()).toEqual(["Template retained"])
+    expect(insertedTitles()).toEqual(["Template retained", "Earlier version"])
     expect(mocks.syncRemove.mock.calls).toEqual([[LEGACY_PROMPT_KEY]])
+    expect(mocks.run).toHaveBeenCalledWith(
+      expect.stringContaining("INTO kv_store"),
+      ["prompt_templates.storage_sync_migrated.v2", "complete"]
+    )
+  })
+
+  it("preserves deletions when v1 imported and retained the pre-provider library", async () => {
+    mocks.query.mockImplementation(async (_sql: string, params?: string[]) =>
+      params?.[0] === "prompt_templates.storage_sync_migrated.v1"
+        ? [{ value: "complete" }]
+        : []
+    )
+    mocks.syncGet.mockImplementation(async (key: string) =>
+      key === LEGACY_PROMPT_KEY
+        ? [legacyTemplate("deleted"), legacyTemplate("invalid", { title: "" })]
+        : undefined
+    )
+
+    await (await load()).ensurePromptTemplatesMigrated()
+
+    expect(insertedTitles()).toEqual([])
+    expect(mocks.syncRemove).not.toHaveBeenCalled()
     expect(mocks.run).toHaveBeenCalledWith(
       expect.stringContaining("INTO kv_store"),
       ["prompt_templates.storage_sync_migrated.v2", "complete"]
