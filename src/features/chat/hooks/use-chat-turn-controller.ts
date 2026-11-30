@@ -34,7 +34,7 @@ type ToastFn = (input: {
 interface UseChatTurnControllerOptions {
   config: ReturnType<typeof useChatConfig>
   input: string
-  setInput: (value: string) => void
+  clearSentDraft: (sessionId: string, submitted: string) => void
   selectedTabIds: string[]
   contextText: string | undefined
   tabDocuments: Array<{ id: string; title: string; content: string }>
@@ -93,7 +93,7 @@ const panelTabId = async (): Promise<number | undefined> => {
 export const useChatTurnController = ({
   config,
   input,
-  setInput,
+  clearSentDraft,
   selectedTabIds,
   contextText,
   tabDocuments,
@@ -160,18 +160,14 @@ export const useChatTurnController = ({
   const persistUserMessage = async ({
     sessionId,
     userMessage,
-    customInput,
     streamClaim
   }: {
     sessionId: string
     userMessage: ChatMessage
-    customInput?: string
     streamClaim: ChatStreamClaim
   }): Promise<number | null> => {
     try {
-      const messageId = await addMessage(sessionId, userMessage)
-      if (!customInput) setInput("")
-      return messageId
+      return await addMessage(sessionId, userMessage)
     } catch (error) {
       logger.error("Failed to persist user message", "useChat", { error })
       releasePreparation(streamClaim)
@@ -359,10 +355,13 @@ export const useChatTurnController = ({
     const userMessageId = await persistUserMessage({
       sessionId,
       userMessage,
-      customInput,
       streamClaim
     })
     if (userMessageId === null) return false
+    const agentFollowUpRunId = chatInputStore
+      .getState()
+      .takeAgentFollowUpRunId(userContent, sessionId)
+    if (customInput === undefined) clearSentDraft(sessionId, input)
     if (stagedSelections.length > 0) {
       selectionContextStore
         .getState()
@@ -379,9 +378,6 @@ export const useChatTurnController = ({
       globalThis.crypto?.randomUUID?.() ??
       `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`
     const browserTabId = await panelTabId()
-    const agentFollowUpRunId = chatInputStore
-      .getState()
-      .takeAgentFollowUpRunId(userContent, sessionId)
     const durableTurn = prepareTurnSubmission({
       id: turnId,
       sessionId,

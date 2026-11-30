@@ -729,6 +729,7 @@
       "unified_aria": "查看 {{count}} 个来源",
       "unified_title": "来源 ({{count}})",
       "page_number": "第 {{page}} 页",
+      "copy_citation": "复制「{{title}}」的引用",
       "unified_page": "页面和标签页 ({{count}})",
       "unified_knowledge": "知识 ({{count}})",
       "unified_web": "网页 ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "请尝试其他标题。",
       "session_count": "{{count}} 个会话",
       "session_count_plural": "{{count}} 个会话",
-      "search_messages": "语义搜索“{{query}}”"
+      "search_by_meaning": "按含义搜索",
+      "search_keyboard_hint": "用方向键选择结果，按 Enter 键打开。",
+      "search_active_result": "{{result}}，第 {{position}} 条结果，共 {{total}} 条"
     },
     "delete": {
       "aria_label": "删除聊天会话: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "选择打开的标签页",
       "search_placeholder": "搜索标签页...",
-      "ready": "{{selected}}/{{total}} 个标签页就绪",
+      "ready": "已选 {{selected}} 个标签页，{{ready}} 个已就绪",
+      "unreadable": "{{count}} 个无法读取",
       "updated": "已更新",
       "view_content": "查看提取的内容",
       "refresh_now": "立即刷新上下文",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "无法保存此设置。仍使用原来的值。",
     "disclosure": {
       "title": "配置级别",
       "description": "选择要显示的配置数量。搜索会自动打开隐藏设置。",

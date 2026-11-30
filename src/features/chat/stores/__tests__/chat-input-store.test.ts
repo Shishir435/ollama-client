@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { chatInputStore } from "../chat-input-store"
+import {
+  chatInputStore,
+  clearSentDraft,
+  discardComposerDraft,
+  selectComposerDraft
+} from "../chat-input-store"
 
 describe("chatInputStore", () => {
   beforeEach(() => {
@@ -115,4 +120,45 @@ describe("a drafted follow-up", () => {
         .takeAgentFollowUpRunId("Continue the browser task.", "chat-2")
     ).toBeUndefined()
   })
+})
+
+describe("per-chat text drafts", () => {
+  it("keeps large unsent drafts in this panel and clears only the saved version", () => {
+    const largeDraft = "文".repeat(10_000)
+    const composer = chatInputStore.getState()
+    selectComposerDraft(null)
+    composer.setInput(largeDraft)
+    selectComposerDraft("first")
+    expect(chatInputStore.getState().input).toBe(largeDraft)
+    selectComposerDraft("second")
+    expect(chatInputStore.getState().input).toBe("")
+    composer.setInput("other question")
+    selectComposerDraft("first")
+    expect(chatInputStore.getState().input).toBe(largeDraft)
+    composer.appendInput("?")
+    clearSentDraft("first", largeDraft)
+    expect(chatInputStore.getState().input).toBe(largeDraft + "?")
+    selectComposerDraft("second")
+    clearSentDraft("first", largeDraft + "?")
+    expect(chatInputStore.getState().input).toBe("other question")
+    selectComposerDraft("first")
+    expect(chatInputStore.getState().input).toBe("")
+    discardComposerDraft("second")
+    selectComposerDraft("second")
+    expect(chatInputStore.getState().input).toBe("")
+    selectComposerDraft(null)
+  })
+})
+
+it("keeps each chat's pending follow-up with its draft", () => {
+  selectComposerDraft("a")
+  const store = chatInputStore.getState()
+  store.draftFollowUp("Continue", "run-a", "a")
+  selectComposerDraft("b")
+  store.draftFollowUp("Continue", "run-b", "b")
+  expect(store.takeAgentFollowUpRunId("Continue", "a")).toBe("run-a")
+  clearSentDraft("a", "Continue")
+  expect(store.takeAgentFollowUpRunId("Continue", "b")).toBe("run-b")
+  store.setInput("")
+  selectComposerDraft(null)
 })

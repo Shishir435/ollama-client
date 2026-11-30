@@ -223,12 +223,14 @@ test("@critical sidebar search finds a message by its words and opens that chat"
   try {
     const panel = await openPanel(extension, model.origin)
     await send(panel, "the zanzibar invoice is overdue", 1)
-
+    const composer = panel.locator("#chat-input-textarea")
+    const draft = "Draft for Zanzibar — ".repeat(600)
+    await composer.fill(draft)
     await openSessions(panel)
     await panel.getByRole("button", { name: "New chat" }).click()
-    /** Creating a chat closes the sidebar and hands the caret to the composer. */
     await expect(panel.getByRole("dialog")).toHaveCount(0)
-    await expect(panel.locator("#chat-input-textarea")).toBeFocused()
+    await expect(composer).toBeFocused()
+    await expect(composer).toHaveValue("")
     await send(panel, "something unrelated entirely", 1)
 
     const search = await openSessions(panel)
@@ -243,7 +245,14 @@ test("@critical sidebar search finds a message by its words and opens that chat"
       panel.getByRole("button", { name: /Open .* message in something/ })
     ).toHaveCount(0)
 
-    await hit.click()
+    await search.press("ArrowUp")
+    await search.press("Enter")
+    await expect(composer).toHaveValue(draft)
+    expect(
+      await panel.evaluate(async () =>
+        JSON.stringify(await chrome.storage.sync.get(null))
+      )
+    ).not.toContain("Draft for Zanzibar")
     await expect(
       panel.getByText("the zanzibar invoice is overdue").first()
     ).toBeVisible({ timeout: 15_000 })

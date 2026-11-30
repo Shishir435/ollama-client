@@ -1,4 +1,11 @@
 import { Storage } from "@plasmohq/storage"
+import {
+  overflowKey,
+  portableOverflowKeys,
+  readPortableValue,
+  writePortableValue,
+  withPortableSettingsLock
+} from "@/lib/storage/portable-overflow"
 import { getStorageKeyMetadata } from "@/lib/storage/storage-key-registry"
 import { assertSyncStorageQuota } from "@/lib/storage/sync-quota"
 
@@ -16,56 +23,27 @@ export class DeviceLocalKeyInSyncError extends Error {
   }
 }
 
-/**
- * Enforce sync invariants on the storage instance rather than at each call site.
- *
- * The quota check used to live in `setPlasmoStoredValue`, which meant every
- * caller holding the raw handle — 34 direct writes plus every
- * `useStorage({ instance })` setter — wrote past it. Those are exactly the
- * records most likely to overflow (provider configs, model and tool overrides,
- * knowledge sets), so the one path that was checked was the one least at risk.
- *
- * The scope check is here for the same reason. `plasmoSyncStorage` does not
- * route by registry scope, so a device-local key written through it lands in
- * sync — for credentials that is the difference between one profile and every
- * profile. No such key is written through it today; this is what keeps that
- * true without migrating every remaining call site to a descriptor first, and
- * it fails loudly on the write rather than quietly on someone else's machine.
- *
- * Reads and removes stay open: `getPlasmoStoredValue` deliberately reads a
- * legacy sync value and removes it as part of moving a key to local.
- *
- * Wrapped imperatively because Plasmo declares `set`/`setMany` as instance
- * fields, not prototype methods: a subclass override is assigned first and then
- * shadowed by the base class's own field, so it would silently never run.
- */
-const guardSyncWrites = (storage: Storage): Storage => {
-  const rawSet = storage.set.bind(storage)
-  const rawSetMany = storage.setMany.bind(storage)
+class GuardedSyncStorage extends Storage {
+  constructor() {
+    super({ area: "sync" })
 
-  // `isDeviceLocalStorageKey` is declared below; these closures only run after
-  // module initialization, so the forward reference is resolved by then.
-  const assertWritable = async (key: string, rawValue: unknown) => {
-    if (isDeviceLocalStorageKey(key)) throw new DeviceLocalKeyInSyncError(key)
-    await assertSyncStorageQuota(key, rawValue)
-  }
-
-  storage.set = async (key, rawValue) => {
-    await assertWritable(key, rawValue)
-    return rawSet(key, rawValue)
-  }
-  storage.setMany = async (items) => {
-    // Per item: the browser applies the item limit to each key, and failing on
-    // the offending key is more useful than failing on the batch.
-    for (const [key, rawValue] of Object.entries(items)) {
-      await assertWritable(key, rawValue)
+    // Plasmo's setters converge on this instance field after serializing the
+    // values and namespacing the keys. Check the native batch before writing it.
+    const rawSetMany = this.rawSetMany.bind(this)
+    this.rawSetMany = async (items) => {
+      for (const nativeKey of Object.keys(items)) {
+        const key = this.getUnnamespacedKey(nativeKey)
+        if (isDeviceLocalStorageKey(key)) {
+          throw new DeviceLocalKeyInSyncError(key)
+        }
+      }
+      await assertSyncStorageQuota(items)
+      return rawSetMany(items)
     }
-    return rawSetMany(items)
   }
-  return storage
 }
 
-export const plasmoSyncStorage = guardSyncWrites(new Storage({ area: "sync" }))
+export const plasmoSyncStorage: Storage = new GuardedSyncStorage()
 export const plasmoDeviceStorage = new Storage({ area: "local" })
 
 const EXTRA_DEVICE_LOCAL_KEYS = new Set([
@@ -84,6 +62,8 @@ export const getPlasmoStorageForKey = (key: string) => {
 export const getPlasmoStoredValue = async <T>(
   key: string
 ): Promise<T | undefined> => {
+  if (portableOverflowKeys.has(key))
+    return readPortableValue(key, () => plasmoSyncStorage.get<T>(key))
   if (!isDeviceLocalStorageKey(key)) {
     return plasmoSyncStorage.get<T>(key)
   }
@@ -103,11 +83,20 @@ export const setPlasmoStoredValue = async <T>(
   key: string,
   value: T
 ): Promise<void> => {
+  if (portableOverflowKeys.has(key))
+    return writePortableValue(key, value, () =>
+      plasmoSyncStorage.set(key, value)
+    )
   // The quota check lives on the sync instance, so routing is all this owes:
   // device-local keys go to an area with no per-item ceiling.
   await getPlasmoStorageForKey(key).set(key, value)
 }
 
 export const removePlasmoStoredValue = async (key: string): Promise<void> => {
+  if (portableOverflowKeys.has(key))
+    return withPortableSettingsLock(async () => {
+      await plasmoSyncStorage.remove(key)
+      await plasmoDeviceStorage.remove(overflowKey(key))
+    })
   await getPlasmoStorageForKey(key).remove(key)
 }

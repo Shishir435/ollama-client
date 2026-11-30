@@ -22,6 +22,7 @@ import { SessionTagsDialog } from "./session-tags-dialog"
 export interface ChatSessionItemProps {
   session: ChatSession
   isActive: boolean
+  isKeyboardActive: boolean
   onClick: (id: string) => void
   onDelete: (id: string) => void
 }
@@ -29,6 +30,7 @@ export interface ChatSessionItemProps {
 export const ChatSessionItem = ({
   session,
   isActive,
+  isKeyboardActive,
   onClick,
   onDelete
 }: ChatSessionItemProps) => {
@@ -87,7 +89,8 @@ export const ChatSessionItem = ({
         "group relative mb-0.5 flex w-full items-center overflow-hidden rounded-control transition-all duration-200",
         isActive
           ? "bg-app-primary-soft text-sidebar-accent-foreground ring-1 ring-sidebar-ring/25"
-          : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+        isKeyboardActive && "ring-2 ring-primary ring-inset"
       )}>
       {isActive && (
         <div className="absolute bottom-1 left-0 top-1 w-0.5 rounded-chip bg-sidebar-primary" />

@@ -30,9 +30,12 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
   // Composer text as it was when dictation started; spoken text is appended
   // to this snapshot on every live update rather than to the moving input.
   const baseInputRef = useRef("")
+  const draftSessionRef = useRef<string | null>(null)
 
   const handleLiveTranscript = useCallback(
     (finalText: string, interimText: string) => {
+      if (draftSessionRef.current !== chatInputStore.getState().draftSessionId)
+        return
       const spoken = [finalText, interimText].filter(Boolean).join(" ")
       chatInputStore
         .getState()
@@ -42,6 +45,8 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
   )
 
   const handleFinalTranscript = useCallback((text: string) => {
+    if (draftSessionRef.current !== chatInputStore.getState().draftSessionId)
+      return
     // Drop any dangling interim hypothesis; keep only committed speech.
     chatInputStore
       .getState()
@@ -109,7 +114,9 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
 
   const handleClick = () => {
     if (!listening) {
-      baseInputRef.current = chatInputStore.getState().input
+      const { input, draftSessionId } = chatInputStore.getState()
+      baseInputRef.current = input
+      draftSessionRef.current = draftSessionId
     }
     toggle()
   }

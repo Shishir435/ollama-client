@@ -17,7 +17,8 @@ const RESULT_LIMIT = 30
  * newer one; a failure leaves the title matches as they were.
  */
 export const useKeywordChatSearch = (query: string) => {
-  const debounced = useDebounce(query.trim(), DEBOUNCE_MS)
+  const trimmed = query.trim()
+  const debounced = useDebounce(trimmed, DEBOUNCE_MS)
   const active = debounced.length >= MIN_SEARCH_CHARS
   const [answer, setAnswer] = useState<{
     query: string
@@ -43,13 +44,14 @@ export const useKeywordChatSearch = (query: string) => {
     }
   }, [active, debounced])
 
-  const current = active && answer?.query === debounced ? answer.hits : null
+  const current =
+    active && trimmed === debounced && answer?.query === debounced
+      ? answer.hits
+      : null
   return {
     /** Hits for the settled query; empty while a newer one is pending. */
     hits: current ?? [],
     /** Typed but not yet answered: the debounce or the query is in flight. */
-    searching:
-      query.trim().length >= MIN_SEARCH_CHARS &&
-      (query.trim() !== debounced || current === null)
+    searching: trimmed.length >= MIN_SEARCH_CHARS && current === null
   }
 }

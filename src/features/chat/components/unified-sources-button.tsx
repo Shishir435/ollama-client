@@ -1,28 +1,15 @@
 import { useTranslation } from "react-i18next"
-import type { RagSource, ToolRun, WebCitation } from "@/types"
+import type { RagSource, ToolRun, UsedContextChunk, WebCitation } from "@/types"
 import type { SourceItem } from "./message-sources-sheet"
 import {
   type UnifiedSection,
   UnifiedSourcesSheet
 } from "./unified-sources-sheet"
 
-type UsedChunk = {
-  partial?: boolean
-  id: string | number
-  title: string
-  titleKey?: string
-  excerpt: string
-  score: number
-  sectionPath?: string
-  source?: string
-  chunkIndex?: number
-  page?: number
-}
-
 export interface UnifiedSourcesButtonProps {
   ragSources?: RagSource[] | null
   ragQuery?: string
-  usedContextChunks?: UsedChunk[]
+  usedContextChunks?: UsedContextChunk[]
   toolRuns?: ToolRun[]
   /** Pages the provider's own web search cited for this answer. */
   webCitations?: WebCitation[]
@@ -49,7 +36,7 @@ export function UnifiedSourcesButton({
    * App-generated chunk titles (the tab fallback) persist a `titleKey`; titles
    * read from user content have none and render as stored.
    */
-  const chunkTitle = (chunk: UsedChunk) =>
+  const chunkTitle = (chunk: UsedContextChunk) =>
     chunk.titleKey ? t(chunk.titleKey) : chunk.title
   const pageItems: SourceItem[] = usedContextChunks
     .filter((chunk) => chunk.source !== "rag")
@@ -57,6 +44,7 @@ export function UnifiedSourcesButton({
       id: `page-${chunk.id}-${index}`,
       title: chunkTitle(chunk),
       partial: chunk.partial,
+      citationId: chunk.citationId,
       content: chunk.excerpt,
       score: chunk.score,
       sectionPath: chunk.sectionPath,
@@ -81,6 +69,7 @@ export function UnifiedSourcesButton({
             chunkId: chunk.id,
             title: chunkTitle(chunk),
             partial: chunk.partial,
+            citationId: chunk.citationId,
             content: chunk.excerpt,
             score: chunk.score,
             sectionPath: chunk.sectionPath,

@@ -1,5 +1,5 @@
 import { PanelLeftOpen, Search, X } from "lucide-react"
-import { useMemo, useRef, useState } from "react"
+import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
@@ -9,6 +9,10 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useDeferredSessionDelete } from "@/features/sessions/hooks/use-deferred-session-delete"
 import { useKeywordChatSearch } from "@/features/sessions/hooks/use-keyword-chat-search"
 import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
+import {
+  buildSessionListRows,
+  type SessionListRow
+} from "@/features/sessions/lib/group-chat-sessions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
@@ -25,11 +29,22 @@ import { CurrentChatTitle } from "./current-chat-title"
 /** The chat composer's textarea, which the drawer focuses when it opens a chat. */
 const COMPOSER_ID = "chat-input-textarea"
 
+type HistoryResult =
+  | Extract<SessionListRow, { type: "session" }>
+  | { type: "message"; row: MessageSearchRow }
+
+const resultKey = (result: HistoryResult) =>
+  result.type === "session"
+    ? `session-${result.session.id}`
+    : `message-${result.row.hit.messageId}`
+
 export const ChatSessionSelector = () => {
   const { t } = useTranslation()
   const openSearchDialog = useSearchDialogStore((s) => s.openSearchDialog)
   const [isOpen, setIsOpen] = useState(false)
   const [sessionQuery, setSessionQuery] = useState("")
+  const [activeResultKey, setActiveResultKey] = useState<string | null>(null)
+  const keyboardHintId = useId()
   const [pendingDelete, setPendingDelete] = useState<{
     id: string
     title: string
@@ -52,6 +67,10 @@ export const ChatSessionSelector = () => {
     () => allSessions.filter((session) => !hiddenIds.has(session.id)),
     [allSessions, hiddenIds]
   )
+  const sessionRows = useMemo(
+    () => buildSessionListRows(sessions, sessionQuery),
+    [sessions, sessionQuery]
+  )
 
   const keyword = useKeywordChatSearch(sessionQuery)
   const messageRows = useMemo<MessageSearchRow[]>(() => {
@@ -63,10 +82,26 @@ export const ChatSessionSelector = () => {
       return sessionTitle === undefined ? [] : [{ hit, sessionTitle }]
     })
   }, [keyword.hits, sessions])
+  const results = useMemo<HistoryResult[]>(
+    () => [
+      ...sessionRows.filter((row) => row.type === "session"),
+      ...messageRows.map((row): HistoryResult => ({ type: "message", row }))
+    ],
+    [sessionRows, messageRows]
+  )
+  const activeResultIndex = results.findIndex(
+    (result) => resultKey(result) === activeResultKey
+  )
+  const activeResult = results[activeResultIndex]
+
+  const updateQuery = (query: string) => {
+    setSessionQuery(query)
+    setActiveResultKey(null)
+  }
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
-    if (!open) setSessionQuery("")
+    if (!open) updateQuery("")
   }
 
   /**
@@ -108,12 +143,43 @@ export const ChatSessionSelector = () => {
     })
   }
 
+  const handleSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return
+    }
+
+    if (event.key === "Enter" && activeResult) {
+      event.preventDefault()
+      if (activeResult.type === "session") openChat(activeResult.session.id)
+      else void openMessageHit(activeResult.row.hit)
+      return
+    }
+
+    if (
+      results.length === 0 ||
+      (event.key !== "ArrowDown" && event.key !== "ArrowUp")
+    ) {
+      return
+    }
+    event.preventDefault()
+    const nextIndex =
+      event.key === "ArrowDown"
+        ? (activeResultIndex + 1) % results.length
+        : (activeResultIndex <= 0 ? results.length : activeResultIndex) - 1
+    setActiveResultKey(resultKey(results[nextIndex]))
+  }
+
   const currentTitle = sessions.find(
     (session) => session.id === currentSessionId
   )?.title
 
-  /** Escalate the title filter to semantic search over message content. */
-  const searchMessages = () => {
+  const searchByMeaning = () => {
     const query = sessionQuery.trim()
     if (!query) return
     openSearchDialog(query)
@@ -177,14 +243,11 @@ export const ChatSessionSelector = () => {
                   ref={searchInputRef}
                   type="search"
                   value={sessionQuery}
-                  onChange={(event) => setSessionQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return
-                    event.preventDefault()
-                    searchMessages()
-                  }}
+                  onChange={(event) => updateQuery(event.target.value)}
+                  onKeyDown={handleSearchKey}
                   placeholder={t("sessions.selector.search_placeholder")}
                   aria-label={t("sessions.selector.search_placeholder")}
+                  aria-describedby={keyboardHintId}
                   className="h-9 bg-surface-sunken pl-8 pr-8 [&::-webkit-search-cancel-button]:appearance-none"
                 />
                 {sessionQuery && (
@@ -193,7 +256,7 @@ export const ChatSessionSelector = () => {
                     variant="ghost"
                     size="icon-sm"
                     label={t("sessions.selector.clear_search")}
-                    onClick={() => setSessionQuery("")}
+                    onClick={() => updateQuery("")}
                     className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground"
                     icon={X}
                     iconClassName="icon-xs"
@@ -201,19 +264,31 @@ export const ChatSessionSelector = () => {
                 )}
               </div>
             )}
+            <p id={keyboardHintId} className="sr-only">
+              {t("sessions.selector.search_keyboard_hint")}
+            </p>
+            <output className="sr-only">
+              {activeResult &&
+                t("sessions.selector.search_active_result", {
+                  result:
+                    activeResult.type === "session"
+                      ? activeResult.session.title
+                      : `${activeResult.row.sessionTitle}. ${activeResult.row.hit.snippet
+                          .map((part) => part.text)
+                          .join("")}`,
+                  position: activeResultIndex + 1,
+                  total: results.length
+                })}
+            </output>
             {sessionQuery.trim() && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={searchMessages}
+                onClick={searchByMeaning}
                 className="h-8 w-full justify-start gap-2 rounded-control px-2 text-xs text-muted-foreground">
                 <Search className="icon-xs shrink-0" />
-                <span className="min-w-0 truncate">
-                  {t("sessions.selector.search_messages", {
-                    query: sessionQuery.trim()
-                  })}
-                </span>
+                {t("sessions.selector.search_by_meaning")}
               </Button>
             )}
           </div>
@@ -226,9 +301,14 @@ export const ChatSessionSelector = () => {
                   : "min-h-0 flex-1"
               }>
               <ChatSessionList
-                sessions={sessions}
-                query={sessionQuery}
+                rows={sessionRows}
+                hasSessions={sessions.length > 0}
                 currentSessionId={currentSessionId}
+                activeResultId={
+                  activeResult?.type === "session"
+                    ? activeResult.session.id
+                    : undefined
+                }
                 onSelect={openChat}
                 onDelete={(id) =>
                   setPendingDelete({
@@ -247,6 +327,11 @@ export const ChatSessionSelector = () => {
                 <ChatMessageSearchResults
                   rows={messageRows}
                   searching={keyword.searching}
+                  activeResultId={
+                    activeResult?.type === "message"
+                      ? activeResult.row.hit.messageId
+                      : undefined
+                  }
                   onOpen={(hit) => void openMessageHit(hit)}
                 />
               </div>

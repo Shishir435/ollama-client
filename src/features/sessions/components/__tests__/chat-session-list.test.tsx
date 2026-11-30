@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import type React from "react"
 import { describe, expect, it, vi } from "vitest"
 import { ChatSessionList } from "@/features/sessions/components/chat-session-list"
+import { buildSessionListRows } from "@/features/sessions/lib/group-chat-sessions"
 import type { ChatSession } from "@/types"
 
 vi.mock("react-i18next", () => ({
@@ -71,6 +72,24 @@ const session = (id: string, updatedAt: number): ChatSession => ({
   messages: []
 })
 
+const FilteredList = ({
+  sessions,
+  query = "",
+  ...props
+}: Omit<
+  React.ComponentProps<typeof ChatSessionList>,
+  "rows" | "hasSessions"
+> & {
+  sessions: ChatSession[]
+  query?: string
+}) => (
+  <ChatSessionList
+    {...props}
+    rows={buildSessionListRows(sessions, query)}
+    hasSessions={sessions.length > 0}
+  />
+)
+
 describe("ChatSessionList", () => {
   it("renders grouped sessions and delegates active row actions", () => {
     vi.useFakeTimers({ now })
@@ -78,7 +97,7 @@ describe("ChatSessionList", () => {
     const onDelete = vi.fn()
 
     render(
-      <ChatSessionList
+      <FilteredList
         sessions={[session("today", now), session("older", now - 8 * day)]}
         currentSessionId="today"
         onSelect={onSelect}
@@ -113,12 +132,12 @@ describe("ChatSessionList", () => {
       onSelect: vi.fn(),
       onDelete: vi.fn()
     }
-    const { rerender } = render(<ChatSessionList {...props} query="provider" />)
+    const { rerender } = render(<FilteredList {...props} query="provider" />)
 
     expect(screen.getByText("Provider setup")).toBeInTheDocument()
     expect(screen.queryByText("Release notes")).not.toBeInTheDocument()
 
-    rerender(<ChatSessionList {...props} query="missing" />)
+    rerender(<FilteredList {...props} query="missing" />)
     expect(screen.getByText("sessions.selector.no_matches")).toBeInTheDocument()
     vi.useRealTimers()
   })
@@ -126,7 +145,7 @@ describe("ChatSessionList", () => {
   it("matches the filter against session tags too", () => {
     vi.useFakeTimers({ now })
     render(
-      <ChatSessionList
+      <FilteredList
         sessions={[
           { ...session("Alpha", now), tags: ["Billing"] },
           session("Beta", now - day)
@@ -145,7 +164,7 @@ describe("ChatSessionList", () => {
   it("invites creating a chat when there are none", () => {
     const onCreate = vi.fn()
     render(
-      <ChatSessionList
+      <FilteredList
         sessions={[]}
         currentSessionId={null}
         onSelect={vi.fn()}

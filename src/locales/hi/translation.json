@@ -729,6 +729,7 @@
       "unified_aria": "{{count}} स्रोत देखें",
       "unified_title": "स्रोत ({{count}})",
       "page_number": "पृष्ठ {{page}}",
+      "copy_citation": "{{title}} का उद्धरण कॉपी करें",
       "unified_page": "पेज और टैब ({{count}})",
       "unified_knowledge": "ज्ञान ({{count}})",
       "unified_web": "वेब ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "कोई दूसरा शीर्षक आज़माएँ।",
       "session_count": "{{count}} सेशन",
       "session_count_plural": "{{count}} सेशन",
-      "search_messages": "\"{{query}}\" के लिए सिमेंटिक खोज"
+      "search_by_meaning": "अर्थ के आधार पर खोजें",
+      "search_keyboard_hint": "नतीजा चुनने के लिए तीर कुंजियाँ और उसे खोलने के लिए Enter दबाएँ।",
+      "search_active_result": "{{result}}, नतीजा {{position}} / {{total}}"
     },
     "delete": {
       "aria_label": "चैट सेशन हटाएँ: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "खुले टैब चुनें",
       "search_placeholder": "टैब खोजें...",
-      "ready": "{{selected}}/{{total}} टैब तैयार",
+      "ready": "{{selected}} में से {{ready}} चुने गए टैब तैयार हैं",
+      "unreadable": "{{count}} पढ़े नहीं जा सके",
       "updated": "अपडेट किया",
       "view_content": "निकाली गई सामग्री देखें",
       "refresh_now": "अभी संदर्भ रीफ्रेश करें",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "यह सेटिंग सेव नहीं हो सकी। पिछला मान अभी भी लागू है।",
     "disclosure": {
       "title": "कॉन्फ़िगरेशन स्तर",
       "description": "चुनें कि कितनी कॉन्फ़िगरेशन दिखानी है। खोज छिपी सेटिंग अपने आप खोलती है।",

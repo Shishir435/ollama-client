@@ -1,3 +1,5 @@
+import { ProviderStorageKey } from "@/lib/providers/types"
+
 /**
  * Runtime messages the background still accepts.
  *
@@ -75,7 +77,7 @@ export const LEGACY_STORAGE_KEYS = {
   }
 }
 
-export const STORAGE_KEYS = {
+const BASE_STORAGE_KEYS = {
   AGENT: {
     /** Browser-session nonce; session-only, never persisted or synced. */
     UNATTENDED_BROWSER_SESSION: "agent-unattended-browser-session",
@@ -287,4 +289,22 @@ export const STORAGE_KEYS = {
     REMINDERS: "background-reminders"
   },
   SHORTCUTS: "keyboard-shortcuts"
+}
+
+/** Only these portable values can be stored locally when one sync item is too small. */
+const overflowSources = [
+  ProviderStorageKey.CONFIG,
+  ProviderStorageKey.MODEL_MAPPINGS_V2,
+  BASE_STORAGE_KEYS.BROWSER.EXCLUDE_URL_PATTERNS,
+  BASE_STORAGE_KEYS.BROWSER.PER_SITE_PROFILES,
+  BASE_STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+  BASE_STORAGE_KEYS.KNOWLEDGE.SYSTEM_PROMPT,
+  BASE_STORAGE_KEYS.KNOWLEDGE.QUESTION_PROMPT
+]
+
+export const STORAGE_KEYS = {
+  ...BASE_STORAGE_KEYS,
+  PORTABLE_OVERFLOW: Object.fromEntries(
+    overflowSources.map((key) => [key, `portable-overflow:${key}`])
+  )
 }

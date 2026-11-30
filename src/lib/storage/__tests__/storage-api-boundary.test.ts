@@ -40,7 +40,7 @@ const VALIDATED_STRUCTURED_CONSUMERS = [
 ]
 
 describe("storage API boundary", () => {
-  it("limits raw React storage to legacy provider-config observers", () => {
+  it("limits raw React storage to the shared provider-config observer", () => {
     const offenders = walk(SOURCE_ROOT)
       .filter(
         (file) =>
@@ -55,8 +55,7 @@ describe("storage API boundary", () => {
       .sort()
 
     expect(offenders).toEqual([
-      "src/features/model/hooks/use-provider-icons.ts",
-      "src/features/model/hooks/use-provider-models.ts"
+      "src/features/model/hooks/use-stored-provider-config.ts"
     ])
   })
 

@@ -729,6 +729,7 @@
       "unified_aria": "Ver {{count}} fuentes",
       "unified_title": "Fuentes ({{count}})",
       "page_number": "Página {{page}}",
+      "copy_citation": "Copiar cita de {{title}}",
       "unified_page": "Página y pestañas ({{count}})",
       "unified_knowledge": "Conocimiento ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "Prueba con otro título.",
       "session_count": "{{count}} sesión",
       "session_count_plural": "{{count}} sesiones",
-      "search_messages": "Búsqueda semántica de «{{query}}»"
+      "search_by_meaning": "Buscar por significado",
+      "search_keyboard_hint": "Usa las teclas de flecha para elegir un resultado y pulsa Intro para abrirlo.",
+      "search_active_result": "{{result}}, resultado {{position}} de {{total}}"
     },
     "delete": {
       "aria_label": "Eliminar sesión de chat: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "Seleccionar pestañas abiertas",
       "search_placeholder": "Buscar pestañas...",
-      "ready": "{{selected}}/{{total}} pestañas listas",
+      "ready": "{{ready}}/{{selected}} pestañas seleccionadas listas",
+      "unreadable": "Sin leer: {{count}}",
       "updated": "Actualizado",
       "view_content": "Ver contenido extraído",
       "refresh_now": "Actualizar contexto ahora",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "No se pudo guardar este ajuste. Se sigue usando el valor anterior.",
     "disclosure": {
       "title": "Nivel de configuración",
       "description": "Elige cuánta configuración mostrar. La búsqueda abre automáticamente los ajustes ocultos.",

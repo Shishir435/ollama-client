@@ -762,6 +762,7 @@
       "unified_aria": "View {{count}} sources",
       "unified_title": "Sources ({{count}})",
       "page_number": "Page {{page}}",
+      "copy_citation": "Copy citation for {{title}}",
       "unified_page": "Page & tabs ({{count}})",
       "unified_knowledge": "Knowledge ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "Try a different title.",
       "session_count": "{{count}} session",
       "session_count_plural": "{{count}} sessions",
-      "search_messages": "Semantic search for “{{query}}”"
+      "search_by_meaning": "Search by meaning",
+      "search_keyboard_hint": "Use the arrow keys to choose a result and Enter to open it.",
+      "search_active_result": "{{result}}, result {{position}} of {{total}}"
     },
     "delete": {
       "aria_label": "Delete chat session: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "Select open tabs",
       "search_placeholder": "Search tabs...",
-      "ready": "{{selected}}/{{total}} tabs ready",
+      "ready": "{{ready}}/{{selected}} selected tabs ready",
+      "unreadable": "{{count}} couldn’t be read",
       "updated": "Updated",
       "view_content": "View extracted content",
       "refresh_now": "Refresh context now",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "Couldn’t save this setting. Your previous value is still in use.",
     "disclosure": {
       "title": "Configuration level",
       "description": "Choose how much configuration to show. Search opens hidden settings automatically.",

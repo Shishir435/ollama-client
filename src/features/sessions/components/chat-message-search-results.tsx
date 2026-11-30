@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import { useId } from "react"
+import { useEffect, useId, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/class-names"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
@@ -27,14 +27,22 @@ const snippetParts = (hit: MessageSearchHit) => {
 export const ChatMessageSearchResults = ({
   rows,
   searching,
+  activeResultId,
   onOpen
 }: {
   rows: MessageSearchRow[]
   searching: boolean
+  activeResultId?: number
   onOpen: (hit: MessageSearchHit) => void
 }) => {
   const { t } = useTranslation()
   const excerptId = useId()
+  const activeRowRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    activeRowRef.current?.scrollIntoView?.({ block: "nearest" })
+  }, [activeResultId])
+
   if (rows.length === 0 && !searching) return null
 
   return (
@@ -55,6 +63,7 @@ export const ChatMessageSearchResults = ({
       {rows.map(({ hit, sessionTitle }) => (
         <button
           key={hit.messageId}
+          ref={hit.messageId === activeResultId ? activeRowRef : undefined}
           type="button"
           onClick={() => onOpen(hit)}
           aria-label={t("sessions.search.open_result", {
@@ -68,7 +77,8 @@ export const ChatMessageSearchResults = ({
           className={cn(
             "flex w-full flex-col gap-0.5 rounded-control p-1.5 text-left transition-colors",
             "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
-            "outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+            "outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+            hit.messageId === activeResultId && "ring-2 ring-primary ring-inset"
           )}>
           <span className="truncate text-xs font-medium text-sidebar-foreground">
             {sessionTitle}

@@ -61,7 +61,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (
       key: string,
-      values?: { count?: number; selected?: number; total?: number }
+      values?: { count?: number; ready?: number; selected?: number }
     ) =>
       ({
         "tabs.context": "Context",
@@ -76,7 +76,7 @@ vi.mock("react-i18next", () => ({
         "tabs.inspector.chars": `${values?.count ?? 0} chars`,
         "chat.context.rows.knowledge": "Search uploaded files",
         "chat.context.rows.web": "Web search",
-        "tabs.select.ready": `${values?.selected ?? 0}/${values?.total ?? 0} tabs ready`,
+        "tabs.select.ready": `${values?.ready ?? 0}/${values?.selected ?? 0} selected tabs ready`,
         "tabs.select.select_all": "Select all",
         "tabs.select.clear_selection": "Clear selection",
         "chat.context.none": "No extra context",
@@ -266,7 +266,7 @@ describe("ContextSettingsMenu", () => {
     render(<ContextSettingsMenu />)
     fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
 
-    expect(screen.getByText("1/2 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("1/1 selected tabs ready")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Select all" }))
 
     expect(mocks.setSelectedTabIds).toHaveBeenCalledWith(["7", "9"])
@@ -277,7 +277,7 @@ describe("ContextSettingsMenu", () => {
     render(<ContextSettingsMenu />)
     fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
 
-    expect(screen.getByText("2/2 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("2/2 selected tabs ready")).toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Select all" })
     ).not.toBeInTheDocument()
@@ -298,7 +298,20 @@ describe("ContextSettingsMenu", () => {
     expect(
       screen.queryByRole("button", { name: "Select all" })
     ).not.toBeInTheDocument()
-    expect(screen.getByText("0/1 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("Select open tabs")).toBeInTheDocument()
+  })
+
+  it("includes selected tabs hidden by the filter in readiness", () => {
+    mocks.selectedTabIds = ["7", "9"]
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+
+    fireEvent.change(screen.getByLabelText("Search tabs..."), {
+      target: { value: "current" }
+    })
+
+    expect(screen.queryByText("Private page")).not.toBeInTheDocument()
+    expect(screen.getByText("2/2 selected tabs ready")).toBeInTheDocument()
   })
 
   it("hides and clears tabs matched by a never-read profile", () => {

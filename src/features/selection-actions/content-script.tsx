@@ -22,6 +22,7 @@ import {
   STORAGE_KEYS
 } from "@/lib/constants"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import {
   SELECTION_OVERLAY_READY_EVENT,
   SELECTION_OVERLAY_REQUEST_ID_GLOBAL,
@@ -304,25 +305,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         }
       }
 
-      // ── Bootstrap ────────────────────────────────────────────────────
-      await Promise.all([
-        configRefresh.run(),
-        syncPanelModel(),
-        syncSelectionLanguage()
-      ])
-      ui.mount()
-      void applyTheme()
-      renderApp()
-      document.dispatchEvent(
-        new CustomEvent<SelectionOverlayReadyDetail>(
-          SELECTION_OVERLAY_READY_EVENT,
-          { detail: { requestId } }
-        )
-      )
-
-      // ── Storage watchers ─────────────────────────────────────────────
-      chrome.storage.onChanged.addListener(handleThemeChange)
-      const unwatchSystemTheme = watchSystemTheme(() => void applyTheme())
       const storageWatchCallbacks = {
         [STORAGE_KEYS.LANGUAGE]: (change: { newValue?: unknown }) => {
           const lng = change.newValue as string | undefined
@@ -345,7 +327,44 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         }
       }
       plasmoSyncStorage.watch(storageWatchCallbacks)
+      const stopOverflowWatch = watchPortableOverflow(
+        STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+        () => {
+          void configRefresh.run()
+        }
+      )
 
+      const stopConfigWatch = () => {
+        configRefresh.invalidate()
+        stopOverflowWatch()
+        plasmoSyncStorage.unwatch(storageWatchCallbacks)
+      }
+      ctx.onInvalidated(stopConfigWatch)
+      // ── Bootstrap ────────────────────────────────────────────────────
+      try {
+        await Promise.all([
+          configRefresh.run(),
+          syncPanelModel(),
+          syncSelectionLanguage()
+        ])
+      } catch (error) {
+        stopConfigWatch()
+        throw error
+      }
+      if (ctx.isInvalid) return
+      ui.mount()
+      void applyTheme()
+      renderApp()
+      document.dispatchEvent(
+        new CustomEvent<SelectionOverlayReadyDetail>(
+          SELECTION_OVERLAY_READY_EVENT,
+          { detail: { requestId } }
+        )
+      )
+
+      // ── Storage watchers ─────────────────────────────────────────────
+      chrome.storage.onChanged.addListener(handleThemeChange)
+      const unwatchSystemTheme = watchSystemTheme(() => void applyTheme())
       // ── DOM event listeners ──────────────────────────────────────────
       document.addEventListener("selectionchange", queueSelectionCheck, true)
       document.addEventListener("pointerup", queueSelectionCheck, true)
@@ -359,7 +378,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       queueSelectionCheck()
 
       ctx.onInvalidated(() => {
-        configRefresh.invalidate()
         document.removeEventListener(
           "selectionchange",
           queueSelectionCheck,
@@ -372,7 +390,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         window.removeEventListener("scroll", handleScroll, true)
         chrome.storage.onChanged.removeListener(handleThemeChange)
         unwatchSystemTheme()
-        plasmoSyncStorage.unwatch(storageWatchCallbacks)
         root?.unmount()
         ui.remove()
       })

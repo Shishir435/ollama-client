@@ -261,7 +261,9 @@ const budgets: Budget[] = [
     /** First-run endpoint binding and attachment recovery measure 49,627,518 and 51,057,421 bytes. */
     /** OpenRouter key checks, Ollama thinking values and the nine-locale key and sign-in notices measure Chrome at 49,639,602 and Firefox at 51,069,392 bytes. */
     /** Composer attachment holds, the bridge reveal toggle, shared hit navigation and provider-scoped recovery links (nine locales) measure Chrome at 49,647,732 and Firefox at 51,077,511 bytes. */
-    max: isFirefox ? 51_078_500 : 49_648_700
+    /** Portable setting overflow and the chat UX changes measure 51,081,582 bytes on Firefox and 49,642,536 on Chrome. */
+    /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
+    max: isFirefox ? 51_083_700 : 49_648_700
   },
   {
     metric: "zip",
@@ -294,7 +296,8 @@ const budgets: Budget[] = [
     /** The endpoint and recovery review fixes measure 23,810,452 packaged bytes on Chrome. */
     /** The same provider-key and thinking work measures Chrome at 23,813,691 and Firefox at 24,542,092 packaged bytes. */
     /** The same UX fixes measure Chrome at 23,815,539 and Firefox at 24,543,814 packaged bytes. */
-    max: isFirefox ? 24_544_800 : 23_816_500
+    /** The Firefox package measures 24,547,620 bytes with these changes. */
+    max: isFirefox ? 24_548_600 : 23_816_500
   },
   {
     metric: "background",
@@ -355,7 +358,8 @@ const budgets: Budget[] = [
     /** Page-aware ingestion and citation replay measure Chrome at 426,369 and Firefox at 264,400 gzip bytes. */
     /** Stored destination checks measure 426,529 and 264,517 gzip bytes. */
     /** The credential check, missing-key copy and Ollama thinking resolution measure Chrome at 427,458 and Firefox at 265,565 gzip bytes. */
-    max: isFirefox ? 265_700 : 427_600
+    /** Local overflow, quota checks and backup recovery measure 266,285 gzip bytes on Firefox and 428,229 on Chrome. */
+    max: isFirefox ? 266_400 : 428_350
   }
 ]
 

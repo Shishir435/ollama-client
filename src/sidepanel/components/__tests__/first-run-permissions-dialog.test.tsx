@@ -33,6 +33,7 @@ const api = vi.hoisted(() => ({
   getURL: vi.fn((path: string) => `chrome-extension://test/${path}`)
 }))
 vi.mock("@/lib/browser-api", () => ({
+  browser: { storage: chrome.storage },
   openOptionsInTab: api.openOptionsInTab,
   runtime: { getURL: api.getURL }
 }))
@@ -322,6 +323,101 @@ describe("FirstRunPermissionsDialog", () => {
       )
     ).toBe(true)
   })
+
+  it.each([RpcMethod.ProvidersTestConnection, RpcMethod.ProvidersListModels])(
+    "discards a pending %s response if the endpoint changes",
+    async (pendingMethod) => {
+      const delayed = deferred<unknown>()
+      const original = rpc.call.getMockImplementation()!
+      let baseUrl = "https://first.example"
+      rpc.call.mockImplementation(async (method, ...args) => {
+        if (method === RpcMethod.ProvidersList)
+          return {
+            providers: [
+              {
+                id: "ollama",
+                name: "Ollama",
+                type: "ollama",
+                baseUrl,
+                enabled: true
+              }
+            ]
+          }
+        if (method === pendingMethod) return delayed.promise
+        return original(method, ...args)
+      })
+      render(<FirstRunPermissionsDialog />)
+      fireEvent.click(await screen.findByText("onboarding.continue"))
+      fireEvent.click(await screen.findByText("Ollama"))
+      fireEvent.click(
+        await screen.findByRole("button", { name: "settings.providers.test" })
+      )
+      await waitFor(() =>
+        expect(rpc.call).toHaveBeenCalledWith(pendingMethod, expect.anything())
+      )
+      baseUrl = "https://second.example"
+      const [watch] = providerStorage.watch.mock.lastCall!
+      await act(() => watch.llm_providers_config_v1())
+      await act(async () => delayed.resolve(await original(pendingMethod)))
+      expect(onboarding.update).not.toHaveBeenCalledWith({
+        stage: "model-choice"
+      })
+      expect(screen.getByText(/second.example/)).toBeVisible()
+      expect(
+        screen.getByRole("button", { name: "settings.providers.test" })
+      ).toBeEnabled()
+    }
+  )
+
+  it.each([
+    ["provider-choice", RpcMethod.ProvidersList],
+    ["privacy", RpcMethod.ProvidersListModels],
+    ["model-choice", RpcMethod.ProvidersListModels]
+  ] as const)(
+    "ignores an obsolete initial response on %s",
+    async (stage, method) => {
+      onboarding.get.mockResolvedValue({
+        version: 2,
+        stage,
+        providerId: stage === "model-choice" ? "ollama" : undefined
+      })
+      const old = deferred<unknown>()
+      const original = rpc.call.getMockImplementation()!
+      let changed = false
+      rpc.call.mockImplementation(async (requested, ...args) => {
+        if (!changed && requested === method) return old.promise
+        if (changed && requested === RpcMethod.ProvidersList)
+          return {
+            providers: [
+              {
+                id: "ollama",
+                name: "Replacement",
+                type: "ollama",
+                baseUrl: "https://replacement.example"
+              }
+            ]
+          }
+        return original(requested, ...args)
+      })
+      render(<FirstRunPermissionsDialog />)
+      await waitFor(() => {
+        expect(rpc.call).toHaveBeenCalledWith(method, expect.anything())
+        expect(providerStorage.watch).toHaveBeenCalled()
+      })
+      changed = true
+      const [watch] = providerStorage.watch.mock.lastCall!
+      await act(() => watch.llm_providers_config_v1())
+      await act(async () => old.resolve(await original(method)))
+
+      if (stage === "provider-choice") {
+        expect(screen.getByText("Replacement")).toBeVisible()
+      } else if (stage === "privacy") {
+        expect(screen.queryByText("onboarding.auto.start")).toBeNull()
+      } else {
+        expect(screen.queryByRole("option", { name: "qwen3" })).toBeNull()
+      }
+    }
+  )
 
   it("stays hidden for completed onboarding", async () => {
     onboarding.get.mockResolvedValue({

@@ -1,54 +1,38 @@
 import { z } from "zod"
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
-import { ModelConfigMapSchema } from "@/lib/model-config-utils"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
 import { ProviderStorageKey } from "@/lib/providers/types"
+import { portableSettings } from "@/lib/storage/portable-settings"
 import { SelectedModelRefSchema } from "@/lib/storage/setting-schemas"
 
-type StorageLike = typeof plasmoSyncStorage
-
-const LEGACY_PROVIDER_MAPPINGS = [
-  {
-    legacyKey: LEGACY_STORAGE_KEYS.OLLAMA.SELECTED_MODEL,
-    newKey: STORAGE_KEYS.PROVIDER.SELECTED_MODEL,
-    schema: z.string().min(1)
-  },
-  {
-    legacyKey: LEGACY_STORAGE_KEYS.OLLAMA.MODEL_CONFIGS,
-    newKey: STORAGE_KEYS.PROVIDER.MODEL_CONFIGS,
-    schema: ModelConfigMapSchema
-  }
-]
-
-/**
- * Prompt templates are intentionally absent here. Their SQLite repository
- * owns legacy decoding and the one-shot migration marker in one ordered path;
- * an asynchronous UI migration could otherwise write after that marker.
- */
+type StorageLike = Pick<typeof portableSettings, "get" | "set"> &
+  Pick<typeof plasmoSyncStorage, "remove">
 
 const ProviderMappingsSchema = z.record(z.string().min(1), z.string().min(1))
 
+/** Bulk prompt and per-model settings are imported directly by their SQLite
+ * repositories. Copying a legacy map into another sync key during startup
+ * can exhaust the sync quota before SQLite gets a chance to read it. */
 export const migrateLegacyProviderStorage = async (
-  storage: StorageLike = plasmoSyncStorage,
+  storage: StorageLike = {
+    ...portableSettings,
+    remove: (key) => plasmoSyncStorage.remove(key)
+  },
   signal?: AbortSignal
 ): Promise<{ migrated: boolean; migratedKeys: string[] }> => {
   const migratedKeys: string[] = []
 
-  for (const mapping of LEGACY_PROVIDER_MAPPINGS) {
+  signal?.throwIfAborted()
+  const selectedKey = STORAGE_KEYS.PROVIDER.SELECTED_MODEL
+  const currentSelection = await storage.get(selectedKey)
+  if (!z.string().min(1).safeParse(currentSelection).success) {
     signal?.throwIfAborted()
-    const currentValue = await storage.get(mapping.newKey)
-    signal?.throwIfAborted()
-    if (mapping.schema.safeParse(currentValue).success) {
-      continue
-    }
-
-    const legacyValue = await storage.get(mapping.legacyKey)
-    signal?.throwIfAborted()
-    const parsedLegacyValue = mapping.schema.safeParse(legacyValue)
-    if (parsedLegacyValue.success) {
-      await storage.set(mapping.newKey, parsedLegacyValue.data)
-      migratedKeys.push(mapping.newKey)
+    const legacy = await storage.get(LEGACY_STORAGE_KEYS.OLLAMA.SELECTED_MODEL)
+    if (typeof legacy === "string" && legacy.length > 0) {
+      signal?.throwIfAborted()
+      await storage.set(selectedKey, legacy)
+      migratedKeys.push(selectedKey)
     }
   }
 

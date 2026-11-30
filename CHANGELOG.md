@@ -13,6 +13,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Copy one source excerpt with its document title and page or its web address.
+- In chat history, use the arrow keys to choose a result and Enter to open it.
+- Unsent text stays with its chat while the panel is open.
+
 - Per-chat connectors: switch an MCP connector off for one chat from the
   Context sheet, and the choice stays with that chat.
 - Answers from a PDF cite the page they came from, and PDF tabs can be read
@@ -29,6 +33,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Keenable as an opt-in web search provider (API key required).
 
 ### Fixed
+
+- The tab picker shows how many selected tabs finished reading, including
+  selections hidden by the current search.
+- “Ask about a file” opens the file picker and keeps the question already typed.
+- Settings writes and backup restores check browser sync storage limits for the
+  whole batch. Oversized site rules, provider lists, model routing maps and global
+  knowledge prompts stay on this device and travel in backups. Smaller edits sync again.
+- Upgrading reads legacy model presets directly into SQLite and preserves prompts
+  from both legacy template libraries, including conflicting versions.
 
 - A file still processing shows in the composer, and Enter and Send wait for
   it. Attachments are cleared only once the message is saved, so a failed

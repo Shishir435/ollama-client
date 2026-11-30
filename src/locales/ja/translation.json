@@ -729,6 +729,7 @@
       "unified_aria": "{{count}} 件のソースを表示",
       "unified_title": "ソース ({{count}})",
       "page_number": "{{page}} ページ",
+      "copy_citation": "「{{title}}」の引用をコピー",
       "unified_page": "ページとタブ ({{count}})",
       "unified_knowledge": "ナレッジ ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "別のタイトルを試してください。",
       "session_count": "{{count}} セッション",
       "session_count_plural": "{{count}} セッション",
-      "search_messages": "「{{query}}」をセマンティック検索"
+      "search_by_meaning": "意味で検索",
+      "search_keyboard_hint": "矢印キーで結果を選び、Enter キーで開きます。",
+      "search_active_result": "{{result}}、{{total}} 件中 {{position}} 件目"
     },
     "delete": {
       "aria_label": "チャットセッションを削除: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "開いているタブを選択",
       "search_placeholder": "タブを検索...",
-      "ready": "{{selected}}/{{total}} タブ準備完了",
+      "ready": "選択したタブ {{selected}} 件中 {{ready}} 件の準備が完了",
+      "unreadable": "読み取り失敗 {{count}} 件",
       "updated": "更新済み",
       "view_content": "抽出されたコンテンツを表示",
       "refresh_now": "コンテキストを今すぐ更新",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "設定を保存できませんでした。以前の値が引き続き使用されます。",
     "disclosure": {
       "title": "設定レベル",
       "description": "表示する設定の量を選びます。検索すると非表示の設定も自動的に開きます。",

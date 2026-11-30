@@ -753,6 +753,7 @@
       "unified_aria": "Показать {{count}} источников",
       "unified_title": "Источники ({{count}})",
       "page_number": "Страница {{page}}",
+      "copy_citation": "Скопировать ссылку на источник «{{title}}»",
       "unified_page": "Страница и вкладки ({{count}})",
       "unified_knowledge": "Знания ({{count}})",
       "unified_web": "Веб ({{count}})",
@@ -1352,7 +1353,9 @@
       "no_matches_hint": "Попробуйте другое название.",
       "session_count": "{{count}} сессия",
       "session_count_plural": "{{count}} сессий",
-      "search_messages": "Семантический поиск «{{query}}»"
+      "search_by_meaning": "Поиск по смыслу",
+      "search_keyboard_hint": "Выберите результат клавишами со стрелками и нажмите Enter, чтобы открыть его.",
+      "search_active_result": "{{result}}, результат {{position}} из {{total}}"
     },
     "delete": {
       "aria_label": "Удалить сессию чата: {{title}}",
@@ -1420,7 +1423,8 @@
     "select": {
       "placeholder": "Выберите открытые вкладки",
       "search_placeholder": "Искать вкладки...",
-      "ready": "{{selected}}/{{total}} вкладок готово",
+      "ready": "Готово вкладок: {{ready}} из {{selected}} выбранных",
+      "unreadable": "Не удалось прочитать: {{count}}",
       "updated": "Обновлено",
       "view_content": "Просмотреть извлечённый контент",
       "refresh_now": "Обновить контекст сейчас",
@@ -1455,6 +1459,7 @@
     }
   },
   "settings": {
+    "write_failed": "Не удалось сохранить настройку. Продолжает действовать прежнее значение.",
     "disclosure": {
       "title": "Уровень конфигурации",
       "description": "Выберите объём отображаемых настроек. Поиск автоматически открывает скрытые параметры.",

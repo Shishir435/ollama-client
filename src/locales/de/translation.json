@@ -729,6 +729,7 @@
       "unified_aria": "{{count}} Quellen anzeigen",
       "unified_title": "Quellen ({{count}})",
       "page_number": "Seite {{page}}",
+      "copy_citation": "Quellenangabe für „{{title}}“ kopieren",
       "unified_page": "Seite & Tabs ({{count}})",
       "unified_knowledge": "Wissen ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -1328,7 +1329,9 @@
       "no_matches_hint": "Versuchen Sie einen anderen Titel.",
       "session_count": "{{count}} Sitzung",
       "session_count_plural": "{{count}} Sitzungen",
-      "search_messages": "Semantische Suche nach „{{query}}“"
+      "search_by_meaning": "Nach Bedeutung suchen",
+      "search_keyboard_hint": "Mit den Pfeiltasten ein Ergebnis auswählen und mit der Eingabetaste öffnen.",
+      "search_active_result": "{{result}}, Ergebnis {{position}} von {{total}}"
     },
     "delete": {
       "aria_label": "Chat-Sitzung löschen: {{title}}",
@@ -1396,7 +1399,8 @@
     "select": {
       "placeholder": "Offene Tabs auswählen",
       "search_placeholder": "Tabs suchen",
-      "ready": "{{selected}}/{{total}} Tabs bereit",
+      "ready": "{{ready}}/{{selected}} ausgewählte Tabs bereit",
+      "unreadable": "{{count}} nicht lesbar",
       "updated": "Aktualisiert",
       "view_content": "Extrahierten Inhalt anzeigen",
       "refresh_now": "Kontext jetzt aktualisieren",
@@ -1431,6 +1435,7 @@
     }
   },
   "settings": {
+    "write_failed": "Die Einstellung konnte nicht gespeichert werden. Der bisherige Wert gilt weiterhin.",
     "disclosure": {
       "title": "Konfigurationsebene",
       "description": "Wähle, wie viele Optionen angezeigt werden. Die Suche öffnet ausgeblendete Einstellungen automatisch.",
