@@ -1114,8 +1114,7 @@
       "cancel_button": "ダウンロードをキャンセル"
     },
     "menu": {
-      "choose_embedding_model": "埋め込みモデルを選択",
-      "choose_chat_models": "チャットモデルを選択",
+      "search_model_settings": "検索モデルの設定…",
       "select_placeholder": "モデルを選択...",
       "models_label": "モデル",
       "refresh_aria_label": "モデルを更新",

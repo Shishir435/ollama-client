@@ -10,6 +10,14 @@ import {
 import { SETTINGS } from "@/lib/storage/settings"
 import { ModelMenu } from "../model-menu"
 
+const { openSettingsFocusMock } = vi.hoisted(() => ({
+  openSettingsFocusMock: vi.fn(async () => undefined)
+}))
+
+vi.mock("@/features/settings/open-settings-focus", () => ({
+  openSettingsFocus: openSettingsFocusMock
+}))
+
 const { useProviderModelsMock } = vi.hoisted(() => ({
   useProviderModelsMock: vi.fn()
 }))
@@ -64,10 +72,6 @@ vi.mock("@/features/model/hooks/use-model-capability-overrides", () => ({
 vi.mock("@/features/model/hooks/use-model-capability-tags", () => ({
   modelTagsKey: (providerId: string, model: string) => `${providerId}:${model}`,
   useModelCapabilityTags: () => ({})
-}))
-
-vi.mock("../model-capabilities/capability-badges", () => ({
-  ModelCapabilityBadges: () => null
 }))
 
 vi.mock("../model-pull-inline", () => ({
@@ -649,5 +653,38 @@ describe("ModelMenu", () => {
     render(<ModelMenu tooltipTextContent="Choose model" />)
     fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     expect(await screen.findByTitle("gemma-local")).toBeInTheDocument()
+  })
+
+  it("keeps embedding choice out of the picker and links to its settings", async () => {
+    render(<ModelMenu tooltipTextContent="Choose model" />)
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
+    await screen.findByRole("combobox")
+    expect(screen.queryByTestId("model-menu-view-switch")).toBeNull()
+
+    fireEvent.click(screen.getByTestId("model-menu-search-model-settings"))
+
+    expect(openSettingsFocusMock).toHaveBeenCalledWith(
+      "embeddings-model-select"
+    )
+  })
+
+  it("shows one quiet size line per row and no quantization chip", async () => {
+    useProviderModelsMock.mockReturnValue({
+      ...useProviderModelsMock(),
+      models: [
+        {
+          name: "gemma-local",
+          model: "gemma-local",
+          size: 0,
+          providerId: "ollama",
+          providerName: "Ollama",
+          details: { parameter_size: "8B", quantization_level: "Q4_K_M" }
+        }
+      ]
+    })
+    render(<ModelMenu tooltipTextContent="Choose model" />)
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
+    expect(await screen.findByText("8B")).toBeInTheDocument()
+    expect(screen.queryByText("Q4_K_M")).toBeNull()
   })
 })

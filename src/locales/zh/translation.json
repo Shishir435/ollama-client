@@ -1114,8 +1114,7 @@
       "cancel_button": "取消下载"
     },
     "menu": {
-      "choose_embedding_model": "选择嵌入模型",
-      "choose_chat_models": "选择聊天模型",
+      "search_model_settings": "搜索模型设置…",
       "select_placeholder": "选择模型...",
       "models_label": "模型",
       "refresh_aria_label": "刷新模型",
