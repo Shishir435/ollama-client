@@ -287,6 +287,9 @@ export const SiteSpecificOverrides = ({
                       size="sm"
                       variant="ghost"
                       className="size-8 p-0"
+                      aria-label={t("model.site_overrides.remove_site", {
+                        pattern: selectedSiteOverride
+                      })}
                       onClick={() => {
                         onRemoveSiteOverride(selectedSiteOverride)
                         const remaining = Object.keys(

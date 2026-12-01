@@ -47,6 +47,13 @@ export const PRIVACY_SETTINGS = [
     aliases: ["reset settings", "clear data"]
   },
   {
+    id: "reset-app-settings",
+    sectionId: "reset-modules",
+    labelKey: "settings.reset.modules.app_settings.title",
+    descriptionKey: "settings.reset.modules.app_settings.description",
+    aliases: ["app settings", "preferences", "defaults", "language"]
+  },
+  {
     id: "reset-provider",
     sectionId: "reset-modules",
     labelKey: "settings.reset.modules.provider.title",
@@ -75,11 +82,33 @@ export const PRIVACY_SETTINGS = [
     aliases: ["text to speech", "tts", "speech"]
   },
   {
+    id: "reset-web-search",
+    sectionId: "reset-modules",
+    labelKey: "settings.reset.modules.web_search.title",
+    descriptionKey: "settings.reset.modules.web_search.description",
+    aliases: ["web search", "search api key"]
+  },
+  {
+    id: "reset-connectors",
+    sectionId: "reset-modules",
+    labelKey: "settings.reset.modules.connectors.title",
+    descriptionKey: "settings.reset.modules.connectors.description",
+    aliases: ["connectors", "mcp", "integrations"]
+  },
+  {
+    id: "reset-tools",
+    sectionId: "reset-modules",
+    labelKey: "settings.reset.modules.tools.title",
+    descriptionKey: "settings.reset.modules.tools.description",
+    aliases: ["tool permissions", "always allow", "approvals"]
+  },
+  {
     id: "reset-chat-sessions",
     sectionId: "reset-modules",
     labelKey: "settings.reset.modules.chat_sessions.title",
     descriptionKey: "settings.reset.modules.chat_sessions.description",
-    aliases: ["chat history", "conversation history"]
+    aliases: ["chat history", "conversation history", "delete all chats"],
+    searchKeys: ["settings.reset.chat_dialog.button"]
   },
   {
     id: "reset-feedback",

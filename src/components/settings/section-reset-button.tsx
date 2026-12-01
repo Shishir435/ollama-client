@@ -41,10 +41,7 @@ export const SectionResetButton = ({
     } catch (error) {
       toast({
         variant: "destructive",
-        title: t(
-          "settings.reset_section.error_title",
-          "Failed to reset section"
-        ),
+        title: t("settings.reset_section.error_title"),
         description: error instanceof Error ? error.message : String(error)
       })
     } finally {

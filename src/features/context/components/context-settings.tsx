@@ -78,22 +78,24 @@ export const ContextSettings = () => {
         </SettingsCard>
       </SettingsLevelGate>
 
-      <SettingsLevelGate settingId="web-search-enabled">
-        <TwoColumnGrid>
+      <TwoColumnGrid>
+        <SettingsLevelGate settingId="web-search-enabled">
           <SettingsCard
             icon={Globe}
             title={t("settings.web_search.title")}
             description={t("settings.web_search.description")}>
             <WebSearchSettings />
           </SettingsCard>
+        </SettingsLevelGate>
+        <SettingsLevelGate settingId="rag-enabled">
           <SettingsCard
             icon={BookOpen}
             title={t("model.embedding_config.rag_settings_title")}
             description={t("model.embedding_config.rag_settings_description")}>
             <RAGSettings />
           </SettingsCard>
-        </TwoColumnGrid>
-      </SettingsLevelGate>
+        </SettingsLevelGate>
+      </TwoColumnGrid>
 
       <SettingsLevelGate settingId="connectors">
         <SettingsCard
@@ -107,12 +109,14 @@ export const ContextSettings = () => {
       </SettingsLevelGate>
 
       <TwoColumnGrid>
-        <SettingsCard
-          icon={Upload}
-          title={t("settings.context.file_upload.title")}
-          description={t("settings.context.file_upload.description")}>
-          <FileUploadSettings />
-        </SettingsCard>
+        <SettingsLevelGate settingId="max-file-size-mb">
+          <SettingsCard
+            icon={Upload}
+            title={t("settings.context.file_upload.title")}
+            description={t("settings.context.file_upload.description")}>
+            <FileUploadSettings />
+          </SettingsCard>
+        </SettingsLevelGate>
 
         <SettingsLevelGate settingId="chunk-size">
           <SettingsCard

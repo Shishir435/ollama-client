@@ -1,11 +1,11 @@
 import type React from "react"
 import { useTranslation } from "react-i18next"
 import {
+  CommittedNumberField,
   SettingsFormField,
   SettingsSelectField,
   SettingsSliderField
 } from "@/components/settings"
-import { Input } from "@/components/ui/input"
 import { SelectItem } from "@/components/ui/select"
 import {
   SCROLL_STRATEGY_OPTIONS,
@@ -47,18 +47,15 @@ export const TimeoutInputField = ({
       </>
     }
     labelClassName={labelClassName}>
-    <Input
+    <CommittedNumberField
       id={id}
-      type="number"
       min={field.min}
       max={field.max}
       step={field.step}
+      unit="ms"
       value={value}
-      onChange={(event) => {
-        const parsed = Number.parseInt(event.target.value, 10) || field.min
-        onValueChange(Math.max(field.min, Math.min(field.max, parsed)))
-      }}
-      className={inputClassName ?? "text-center"}
+      onCommit={onValueChange}
+      className={inputClassName}
     />
   </SettingsFormField>
 )

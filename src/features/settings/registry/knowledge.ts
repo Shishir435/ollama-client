@@ -19,7 +19,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "conversation-context",
     labelKey: "settings.memory.enable.label",
     descriptionKey: "settings.memory.enable.description",
-    level: "power",
     storageKey: STORAGE_KEYS.MEMORY.ENABLED,
     keywords: ["memory", "remember", "recall"]
   },
@@ -100,7 +99,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "connectors",
     labelKey: "settings.connectors.title",
     descriptionKey: "settings.connectors.description",
-    level: "power",
     storageKey: STORAGE_KEYS.CONNECTORS.LIST,
     searchKeys: [
       "agent.experimental_badge",
@@ -129,7 +127,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "web-search",
     labelKey: "settings.web_search.enable.label",
     descriptionKey: "settings.web_search.enable.description",
-    level: "power",
     keywords: ["web search", "internet", "online", "search"]
   },
   {
@@ -137,7 +134,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "web-search",
     labelKey: "settings.web_search.provider.label",
     descriptionKey: "settings.web_search.provider.description",
-    level: "power",
     keywords: [
       "web search",
       "provider",
@@ -151,9 +147,9 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "web-search-safe-search",
     sectionId: "web-search",
+    level: "power",
     labelKey: "settings.web_search.safe_search.label",
     descriptionKey: "settings.web_search.safe_search.description",
-    level: "power",
     keywords: ["safe search", "filter"]
   },
   {
@@ -161,7 +157,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "web-search",
     labelKey: "settings.web_search.endpoint.label",
     descriptionKey: "settings.web_search.endpoint.description",
-    level: "power",
     keywords: ["endpoint", "url", "searxng"]
   },
   {
@@ -170,15 +165,14 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "settings.web_search.api_key.label",
     searchKeys: ["settings.web_search.ollama_description"],
     descriptionKey: "settings.web_search.api_key.description",
-    level: "power",
     keywords: ["api key", "token", "brave", "tavily", "ollama", "keenable"]
   },
   {
     id: "web-search-result-count",
     sectionId: "web-search",
+    level: "power",
     labelKey: "settings.web_search.result_count.label",
     descriptionKey: "settings.web_search.result_count.description",
-    level: "power",
     keywords: ["result count", "results"]
   },
 
@@ -188,7 +182,6 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "retrieval",
     labelKey: "model.embedding_config.rag_enable_label",
     descriptionKey: "model.embedding_config.rag_enable_description",
-    level: "power",
     keywords: ["rag", "retrieval", "knowledge"],
     aliases: ["document search", "search my documents", "knowledge base"]
   },
@@ -229,6 +222,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "max-file-size-mb",
     sectionId: "files",
+    level: "power",
     labelKey: "file_upload.settings.max_file_size_label",
     descriptionKey: "file_upload.settings.max_file_size_description",
     keywords: ["file size", "upload", "limit"]
@@ -236,6 +230,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "max-image-size-mb",
     sectionId: "files",
+    level: "power",
     labelKey: "file_upload.settings.max_image_size_label",
     descriptionKey: "file_upload.settings.max_image_size_description",
     keywords: ["image size", "vision", "upload", "limit"]
@@ -373,6 +368,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-batch-size",
     sectionId: "embeddings-generation",
+    level: "advanced",
     labelKey: "model.embedding_config.batch_size_label",
     descriptionKey: "model.embedding_config.batch_size_description",
     keywords: ["batch size", "generation"]
@@ -380,6 +376,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-enable-caching",
     sectionId: "embeddings-generation",
+    level: "advanced",
     labelKey: "model.embedding_config.enable_caching_label",
     descriptionKey: "model.embedding_config.enable_caching_description",
     keywords: ["cache", "caching"]
@@ -389,6 +386,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-feedback-enabled",
     sectionId: "embeddings-feedback",
+    level: "power",
     labelKey: "model.embedding_config.feedback_enable_label",
     descriptionKey: "model.embedding_config.feedback_enable_description",
     keywords: ["feedback", "learning"]
@@ -396,6 +394,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-show-retrieved-chunks",
     sectionId: "embeddings-feedback",
+    level: "power",
     labelKey: "model.embedding_config.feedback_show_chunks_label",
     descriptionKey: "model.embedding_config.feedback_show_chunks_description",
     keywords: ["chunks", "retrieved", "feedback"]
@@ -403,6 +402,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-feedback-clear",
     sectionId: "embeddings-feedback",
+    level: "power",
     labelKey: "model.embedding_config.feedback_clear_button",
     destructive: true,
     keywords: ["clear", "feedback", "delete"]
@@ -412,6 +412,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-test-generation",
     sectionId: "embeddings-test",
+    level: "power",
     labelKey: "settings.embeddings.test_generation.button",
     descriptionKey: "settings.embeddings.test_generation.description",
     keywords: ["test", "generation", "diagnostic"]
@@ -419,6 +420,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-test-search",
     sectionId: "embeddings-test",
+    level: "power",
     labelKey: "settings.embeddings.test_search.title",
     descriptionKey: "settings.embeddings.test_search.description",
     searchKeys: ["settings.embeddings.test_search.placeholder"],

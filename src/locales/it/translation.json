@@ -1160,23 +1160,26 @@
       "no_overrides_hint": "Aggiungi pattern per personalizzare le impostazioni di estrazione per siti specifici",
       "scroll_strategy_label": "Strategia di scorrimento",
       "scroll_depth_label": "Profondità di scorrimento",
-      "add_button": "Aggiungi"
+      "add_button": "Aggiungi",
+      "remove_site": "Rimuovi la regola per {{pattern}}"
     },
     "exclude_urls": {
       "title": "URL Esclusi",
-      "description": "Blocca l'accesso all'estensione da pagine sensibili utilizzando pattern regex",
-      "add_pattern_label": "Aggiungi pattern URL",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "Tieni l'assistente lontano dalle pagine sensibili. Le pagine corrispondenti non vengono mai lette.",
+      "add_pattern_label": "Aggiungi un sito o un indirizzo",
+      "pattern_placeholder": "banca.it",
       "pattern_empty_error": "Il pattern non può essere vuoto",
       "pattern_exists_error": "Il pattern esiste già",
-      "pattern_invalid_error": "Pattern di espressione regolare non valido",
-      "examples": "Usa espressioni regolari per abbinare gli URL. Esempi: <0>^https://bank\\.</0> o <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "Non valido. Usa un sito come bank.com, un jolly come *.example.com o un'espressione regolare valida.",
+      "examples": "Scrivi un sito come <code>bank.com</code> (sottodomini inclusi) oppure usa * come jolly, ad esempio <code>*.example.com</code> o <code>example.com/private/*</code>. Avanzato: funzionano anche le espressioni regolari.",
       "active_patterns": "Pattern attivi",
       "pattern_count": "{{count}} pattern",
       "pattern_count_plural": "{{count}} pattern",
       "no_patterns": "Nessun pattern URL configurato",
       "default_badge": "predefinito",
-      "add_button": "Aggiungi"
+      "add_button": "Aggiungi",
+      "pattern_too_broad_error": "Un * da solo escluderebbe ogni pagina. Aggiungi anche il nome di un sito.",
+      "remove_pattern": "Rimuovi {{pattern}} dai siti esclusi"
     },
     "embedding_config": {
       "title": "Modello di embedding, suddivisione, ricerca e archiviazione",
@@ -1195,13 +1198,13 @@
       "clear_all_button": "Cancella tutti gli embedding",
       "clear_all_description": "Elimina tutti gli embeddings (chat, file, pagine web). Questa azione non può essere annullata",
       "database_management": {
-        "remove_duplicates_confirm": "Rimuovere gli embedding duplicati? Verrà mantenuta solo la prima occorrenza di ogni messaggio univoco.",
+        "remove_duplicates_confirm": "Viene mantenuta solo la prima copia di ogni messaggio salvato; le altre vengono rimosse.",
         "remove_duplicates_success": "Rimossi {{deleted}} duplicati. Mantenuti {{kept}} embedding univoci.",
         "remove_duplicates_error": "I duplicati non sono stati rimossi. Ricarica l'estensione e riprova.",
-        "clear_chat_confirm": "Cancellare tutti gli embedding della chat? Questo eliminerà tutti i dati di ricerca semantica per le chat. Puoi eseguire il backfill in seguito.",
+        "clear_chat_confirm": "Elimina i dati di ricerca di tutte le tue chat. Le chat restano e potrai rigenerare i dati in seguito con il backfill.",
         "clear_chat_success": "Cancellati {{count}} embedding della chat.",
         "clear_chat_error": "I dati di ricerca delle chat non sono stati cancellati. Ricarica l'estensione e riprova.",
-        "clear_all_confirm": "Cancellare tutti gli embedding? Verranno eliminati tutti i dati di ricerca semantica (chat, file, pagine web) e non si potrà annullare.",
+        "clear_all_confirm": "Elimina i dati di ricerca di chat, file caricati e pagine web salvate. Dovrai aggiungere di nuovo i file per cercarvi. Non si può annullare.",
         "clear_all_success": "Tutti gli embedding sono stati cancellati.",
         "clear_all_error": "I dati di ricerca non sono stati cancellati. Ricarica l'estensione e riprova."
       },
@@ -1237,7 +1240,7 @@
       "search_limit_label": "Limite di ricerca predefinito",
       "search_limit_description": "Numero predefinito di risultati da restituire dalla ricerca semantica",
       "min_similarity_label": "Soglia minima di somiglianza",
-      "min_similarity_description": "Punteggio minimo di somiglianza del coseno (0-1). Per la ricerca semantica, è raccomandato 0,4-0,6. Valori più alti restituiscono risultati più pertinenti ma meno numerosi.",
+      "min_similarity_description": "Quanto un passaggio deve corrispondere alla domanda per essere usato, da 0 a 1. 0,4–0,6 funziona bene. Valori più alti danno meno risultati ma più pertinenti.",
       "cache_ttl_label": "TTL cache di ricerca (minuti)",
       "cache_ttl_description": "Per quanto tempo memorizzare nella cache i risultati di ricerca (1-60 minuti). Le query memorizzate nella cache vengono restituite istantaneamente.",
       "cache_max_size_label": "Max query in cache",
@@ -1245,10 +1248,10 @@
       "enhanced_chunking_label": "Suddivisione avanzata",
       "enhanced_chunking_description": "Usa la suddivisione ricorsiva avanzata dei caratteri per un migliore contesto",
       "enhanced_chunking_info": "Il chunking avanzato divide il testo in modo gerarchico (paragrafi → frasi → parole) per preservare il significato semantico. Raccomandato per RAG.",
-      "rag_settings_title": "RAG (generazione aumentata dal recupero)",
+      "rag_settings_title": "Cerca nei file caricati",
       "rag_settings_description": "Configura come i file vengono utilizzati per rispondere alle domande con il contesto recuperato",
-      "rag_enable_label": "Abilita RAG",
-      "rag_enable_description": "Usa il contesto recuperato per rispondere alle domande sui tuoi file",
+      "rag_enable_label": "Cerca nei miei file caricati",
+      "rag_enable_description": "Usa i passaggi pertinenti dei tuoi file per rispondere alle domande su di essi",
       "reranking_label": "Ricalcolo della rilevanza",
       "reranking_description": "Riassegna un punteggio ai risultati recuperati in base alla similarità degli embedding con la query. Migliora l'ordinamento a costo trascurabile.",
       "embedding_source_label": "Origine generazione embedding",
@@ -1274,7 +1277,8 @@
       "feedback_clear_confirm_title": "Cancellare tutto il feedback?",
       "feedback_clear_confirm_description": "Questo rimuoverà tutto il feedback salvato. L’azione non può essere annullata.",
       "feedback_clear_success": "Dati feedback cancellati",
-      "feedback_clear_error": "Impossibile cancellare il feedback. Riprova."
+      "feedback_clear_error": "Impossibile cancellare il feedback. Riprova.",
+      "search_limit_value": "Fino a {{limit}} risultati"
     },
     "provider_status": {
       "checking": "Verifica dei provider…",
@@ -1498,8 +1502,9 @@
         "power": "Più opzioni",
         "advanced": "Tutto"
       },
-      "hidden_count": "{{count}} altre impostazioni nascoste a questo livello.",
-      "show_all": "Mostra tutto"
+      "hidden_count": "In questa pagina, a questo livello, {{count}} impostazioni in più sono nascoste.",
+      "show_all": "Mostra tutto",
+      "promoted": "Passato a «{{level}}» per mostrare l'impostazione aperta."
     },
     "privacy_spine": {
       "local_chip": "Locale",
@@ -1531,12 +1536,12 @@
     },
     "prompt_context_limits": {
       "title": "Limiti di contesto del prompt",
-      "description": "Controlla quanto contesto di scheda e RAG viene iniettato in ogni richiesta.",
-      "max_tab_context_chars": "Max caratteri contesto scheda",
-      "max_rag_context_chars": "Max caratteri contesto RAG",
+      "description": "Controlla quanto testo di pagine, file e strumenti viene inviato al modello con ogni messaggio. Meno è più veloce; più conserva più dettagli.",
+      "max_tab_context_chars": "Quanto di ogni pagina legge il modello (caratteri)",
+      "max_rag_context_chars": "Quanto testo dai tuoi file legge il modello (caratteri)",
       "auto_refresh_label": "Aggiorna automaticamente contesto scheda selezionata",
       "auto_refresh_description": "Quando abilitato, le schede selezionate vengono verificate periodicamente per eventuali modifiche.",
-      "max_tool_result_chars": "Caratteri massimi del risultato dello strumento",
+      "max_tool_result_chars": "Quanto di ogni risultato di strumento legge il modello (caratteri)",
       "max_tool_result_chars_hint": "Ogni risultato dello strumento (testo della pagina, trascrizioni, ricerca documenti) viene troncato a questo numero di caratteri prima che il modello lo legga. Un valore più basso è più veloce su un laptop; aumentalo se le risposte tralasciano dettagli."
     },
     "grounding_mode": {
@@ -1560,7 +1565,7 @@
       "open_settings_desc": "Apri la pagina delle impostazioni",
       "toggle_theme": "Cambia tema",
       "toggle_theme_desc": "Passa tra modalità chiara e scura",
-      "toggle_rag": "Attiva/Disattiva RAG",
+      "toggle_rag": "Attiva/disattiva ricerca nei file",
       "toggle_rag_desc": "Abilita o disabilita il recupero del contesto",
       "toggle_speech": "Attiva/disattiva voce",
       "toggle_speech_desc": "Avvia o ferma la lettura dell'ultima risposta dell'IA",
@@ -1591,7 +1596,8 @@
       },
       "search_placeholder": "Cerca scorciatoie",
       "conflict": "Già usato da \"{{label}}\". Scegli un altro tasto.",
-      "reset_to_default": "Ripristina predefinito"
+      "reset_to_default": "Ripristina predefinito",
+      "needs_modifier": "Aggiungi Ctrl/Cmd o Alt. Un tasto singolo si attiverebbe mentre scrivi in chat."
     },
     "content_extraction": {
       "title": "Estrazione contenuto",
@@ -1604,18 +1610,18 @@
         "label": "Scraper dei contenuti",
         "auto": {
           "label": "Automatico",
-          "description": "Fallback intelligente: Defuddle poi Readability",
-          "detail": "Buono per la maggior parte dei siti. Utilizza prima Defuddle per un formato Markdown e codice migliorato, ricade su Readability se necessario."
+          "description": "Sceglie il metodo migliore per ogni pagina (consigliato)",
+          "detail": "Funziona sulla maggior parte dei siti. Prova un metodo che conserva codice e formattazione, poi un secondo se la pagina non restituisce nulla."
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "Contenuti tecnici e altamente codificati",
-          "detail": "Ideale per GitHub, documentazione, Stack Overflow e blog di sviluppatori. Preserva i blocchi di codice e la struttura Markdown."
+          "label": "Adatto al codice (Defuddle)",
+          "description": "Per documentazione, GitHub e siti per sviluppatori",
+          "detail": "Mantiene intatti blocchi di codice e formattazione."
         },
         "readability": {
-          "label": "Readability",
-          "description": "Articoli e post di blog",
-          "detail": "Adatto per articoli di notizie, post di Medium e contenuti di blog tradizionali."
+          "label": "Pensato per articoli (Readability)",
+          "description": "Per notizie e post di blog",
+          "detail": "Estrae il testo principale dell'articolo e scarta menu e pubblicità."
         }
       },
       "scroll_strategy": {
@@ -1642,10 +1648,10 @@
         "description": "Percentuale di pagina da scorrere (più alto = più contenuto, più lento)"
       },
       "timeout": {
-        "scroll_delay": "Ritardo di scorrimento in millisecondi",
-        "mutation_timeout": "Timeout del Mutation Observer in millisecondi",
-        "network_timeout": "Timeout di inattività della rete in millisecondi",
-        "max_wait": "Tempo massimo di attesa (millisecondi)",
+        "scroll_delay": "Pausa tra gli scorrimenti",
+        "mutation_timeout": "Attendi che la pagina smetta di cambiare",
+        "network_timeout": "Attendi il termine del caricamento della pagina",
+        "max_wait": "Attesa massima per pagina",
         "section_title": "Timeout di caricamento pagina (avanzate)"
       },
       "badges": {
@@ -1854,7 +1860,7 @@
         "memory_disabled": "La memoria è disattivata, quindi gli embedding della chat non sono stati ricostruiti.",
         "action": "Ricostruisci embedding",
         "action_rebuilding": "Ricostruzione...",
-        "confirm": "Ricostruire gli embedding? Questo cancellerà tutti gli embedding e reindicizzerà la cronologia chat. I file caricati dovranno essere caricati di nuovo per ripristinare la conoscenza.",
+        "confirm": "Ricostruire gli embedding?",
         "progress": "Ricostruzione embedding chat ({{current}}/{{total}})",
         "success": "Embedding ricostruiti correttamente.",
         "error": "Impossibile ricostruire gli embedding. Verifica che il modello di embedding sia raggiungibile, poi riprova."
@@ -1919,7 +1925,8 @@
       },
       "api_key": {
         "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "description": "Stored locally on this device and masked in the UI.",
+        "remove_pending": "La chiave verrà rimossa tra pochi secondi."
       },
       "safe_search": {
         "label": "Safe search",
@@ -2321,7 +2328,9 @@
         "not_indexed_help": "Nessun embedding salvato usa ancora questo modello, quindi la ricerca nei file non trova nulla con esso. Ricostruisci per indicizzare i tuoi file con esso.",
         "switch_to": "Passa a {{model}}",
         "switch_note": "Ricrea gli embedding salvati. La configurazione attuale resta attiva fino al termine."
-      }
+      },
+      "group_title": "Indice di ricerca e archiviazione",
+      "group_summary": "Come vengono indicizzati file e chat per la ricerca, quanto spazio occupano e come ricostruirli o cancellarli."
     },
     "prompts": {
       "title": "Modelli di prompt",
@@ -2401,8 +2410,8 @@
           "description": "La preferenza chiaro/scuro torna al valore predefinito. Nient'altro cambia."
         },
         "browser": {
-          "title": "Impostazioni browser",
-          "description": "Accesso alle schede e pattern URL"
+          "title": "Accesso a pagine e schede",
+          "description": "Le pagine che l'assistente può leggere, i siti esclusi, le regole per sito e le opzioni di lettura delle pagine tornano ai valori predefiniti."
         },
         "tts": {
           "title": "Sintesi vocale",
@@ -2412,20 +2421,31 @@
           "title": "Cronologia chat",
           "description": "Elimina tutte le chat e la loro memoria dei messaggi su questo dispositivo. Impostazioni e provider restano."
         },
-        "default": {
-          "description": "Impostazioni modulo"
-        },
         "provider": {
           "title": "Impostazioni provider",
           "description": "Rimuove ogni connessione ai provider (anche personalizzati), le chiavi API salvate, l'associazione modello-provider, il modello selezionato e i parametri per modello. Le chat restano."
         },
         "feedback": {
-          "title": "Feedback utente",
-          "description": "Cancella tutti i feedback di apprendimento e dei frammenti recuperati"
+          "title": "Valutazioni delle fonti",
+          "description": "Elimina i pollici su e giù dati ai passaggi trovati, che aiutano a ordinare i risultati futuri."
+        },
+        "app_settings": {
+          "title": "Preferenze di chat e app",
+          "description": "Lingua, visualizzazione della chat, limiti di contesto e di caricamento e interruttore della memoria tornano ai valori predefiniti. Chat, provider e conoscenza restano."
+        },
+        "web_search": {
+          "title": "Ricerca web",
+          "description": "Provider di ricerca, indirizzo e chiave API vengono rimossi e la ricerca web torna disattivata."
+        },
+        "connectors": {
+          "title": "Connettori",
+          "description": "Rimuove tutti i connettori aggiunti, con il token di accesso salvato. Gli strumenti che offrivano non saranno più disponibili."
+        },
+        "tools": {
+          "title": "Autorizzazioni degli strumenti",
+          "description": "Dimentica gli strumenti che hai sempre consentito e le scelte per modello. Ti verrà chiesto di nuovo la prossima volta."
         }
       },
-      "item_count": "{{count}} elemento",
-      "item_count_plural": "{{count}} elementi",
       "reset_button": "Ripristina",
       "failure_notice": {
         "title": "L'ultimo ripristino non è stato completato",
@@ -2434,7 +2454,9 @@
       "chat_dialog": {
         "title": "Eliminare tutte le chat?",
         "description": "Elimina tutte le chat su questo dispositivo e non si può annullare. L'estensione si riavvia per un attimo perché le chat stanno in un database che le sue pagine aperte tengono bloccato; deve chiuderle per sostituirlo in sicurezza, poi riapre questa pagina.",
-        "confirm": "Elimina chat"
+        "confirm": "Elimina tutte le chat",
+        "button": "Elimina tutte le chat",
+        "confirm_word": "ELIMINA"
       },
       "module_dialog": {
         "title": "Ripristinare {{module}}?",
@@ -2442,7 +2464,8 @@
         "confirm": "Ripristina"
       },
       "done": "Ripristinato.",
-      "dismiss": "Chiudi"
+      "dismiss": "Chiudi",
+      "reset_named": "Reimposta {{module}}"
     },
     "providers": {
       "default": "Predefinito",
@@ -2599,10 +2622,11 @@
         "button": "Importa backup"
       },
       "import_confirm": {
-        "title": "Sei assolutamente sicuro?",
+        "title": "Sostituire i tuoi dati con questo backup?",
         "description": "Questa azione sovrascriverà impostazioni portabili, cronologia chat e database. Le chiavi API dei provider non vengono ripristinate e potrebbero dover essere reinserite. Questa azione non può essere annullata.",
         "file_description": "Importare «{{name}}»? Questo sovrascrive le preferenze portabili, la cronologia chat e i database attuali e non può essere annullato. Le chiavi API dei provider non vengono ripristinate e potrebbe essere necessario reinserirle.",
-        "export_first": "Esporta prima i dati attuali"
+        "export_first": "Esporta prima i dati attuali",
+        "confirm": "Sostituisci i miei dati"
       },
       "import_result": {
         "title": "Risultati dell'importazione",
@@ -2908,6 +2932,10 @@
       "backup_description": "Sposta i tuoi dati in un altro browser o conserva una copia, e scegli cosa includono le esportazioni.",
       "reset": "Ripristina e cancella",
       "reset_description": "Riporta un'area ai valori predefiniti o cancella tutto su questo dispositivo. Queste azioni non si possono annullare."
+    },
+    "number_field": {
+      "range": "Consentito: da {{min}} a {{max}}{{unit}}",
+      "out_of_range": "Inserisci un numero da {{min}} a {{max}}{{unit}}. Non è stato salvato nulla."
     }
   },
   "guides": {
@@ -2916,7 +2944,7 @@
     "support": {
       "title": "Sostieni il progetto",
       "description": "Aiutaci a crescere presentando Ollama Client su Product Hunt",
-      "image_alt": "Ollama Client - Chatta con LLM locali — direttamente nel tuo browser | Product Hunt"
+      "link": "Sostienici su Product Hunt"
     },
     "items": {
       "setup": {
@@ -2978,11 +3006,11 @@
     "delete_description": "Elimina il set attivo e la mappatura dei file (le embedding restano).",
     "delete_button": "Elimina",
     "delete_confirm": "Eliminare \"{{name}}\"? Questa azione non può essere annullata.",
-    "prompt_label": "Prompt di istruzioni RAG",
+    "prompt_label": "Istruzioni per rispondere dai file",
     "prompt_description": "Istruzioni inserite prima del contesto recuperato per questo set.",
     "question_prompt_label": "Prompt di riformulazione delle domande",
     "question_prompt_description": "Prompt per riscrivere le domande di follow‑up in query autonome per questo set.",
-    "topk_label": "Top‑K di recupero",
+    "topk_label": "Passaggi usati per risposta",
     "topk_description": "Quanti chunk recuperare per questo set.",
     "min_similarity_label": "Somiglianza minima",
     "min_similarity_description": "Soglia minima di somiglianza per i chunk di questo set.",

@@ -1,12 +1,12 @@
 import { Settings } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import {
+  CommittedNumberField,
   SectionResetButton,
   SettingsFormField,
   SettingsSection,
   SettingsSwitch
 } from "@/components/settings"
-import { Input } from "@/components/ui/input"
 import type { EmbeddingConfig } from "@/lib/constants"
 
 export interface EmbeddingLimitsConfigProps {
@@ -31,19 +31,12 @@ export const EmbeddingLimitsConfig = ({
           focusId="max-embeddings-per-file"
           label={t("model.embedding_config.max_embeddings_label")}
           description={t("model.embedding_config.max_embeddings_description")}>
-          <Input
+          <CommittedNumberField
             id="maxEmbeddingsPerFile"
-            type="number"
-            value={config.maxEmbeddingsPerFile}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10)
-              if (!Number.isNaN(val) && val >= 0) {
-                updateConfig({
-                  maxEmbeddingsPerFile: val
-                })
-              }
-            }}
             min={0}
+            max={1000000}
+            value={config.maxEmbeddingsPerFile}
+            onCommit={(value) => updateConfig({ maxEmbeddingsPerFile: value })}
           />
         </SettingsFormField>
 
@@ -52,19 +45,12 @@ export const EmbeddingLimitsConfig = ({
           focusId="max-storage-size"
           label={t("model.embedding_config.max_storage_label")}
           description={t("model.embedding_config.max_storage_description")}>
-          <Input
+          <CommittedNumberField
             id="maxStorageSize"
-            type="number"
-            value={config.maxStorageSize}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10)
-              if (!Number.isNaN(val) && val >= 0) {
-                updateConfig({
-                  maxStorageSize: val
-                })
-              }
-            }}
             min={0}
+            max={1000000}
+            value={config.maxStorageSize}
+            onCommit={(value) => updateConfig({ maxStorageSize: value })}
           />
         </SettingsFormField>
 
@@ -82,19 +68,12 @@ export const EmbeddingLimitsConfig = ({
             focusId="cleanup-days-old"
             label={t("model.embedding_config.cleanup_age_label")}
             description={t("model.embedding_config.cleanup_age_description")}>
-            <Input
+            <CommittedNumberField
               id="cleanupDaysOld"
-              type="number"
-              value={config.cleanupDaysOld}
-              onChange={(e) => {
-                const val = parseInt(e.target.value, 10)
-                if (!Number.isNaN(val) && val >= 1) {
-                  updateConfig({
-                    cleanupDaysOld: val
-                  })
-                }
-              }}
               min={1}
+              max={3650}
+              value={config.cleanupDaysOld}
+              onCommit={(value) => updateConfig({ cleanupDaysOld: value })}
             />
           </SettingsFormField>
         )}
