@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ChatInputBox } from "@/features/chat/components/chat-input-box"
@@ -12,6 +12,7 @@ const composer = vi.hoisted(() => ({
 const attachments = vi.hoisted(() => ({
   processingStates: [] as Array<Record<string, unknown>>,
   images: [] as Array<Record<string, unknown>>,
+  processFiles: vi.fn(),
   clearProcessingState: vi.fn(),
   releaseProcessingState: vi.fn(),
   clearAllProcessingStates: vi.fn(),
@@ -83,6 +84,7 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  useComposerScope: () => "chat",
   useChatInput: () => ({
     input: composer.input,
     setInput: composer.setInput,
@@ -110,7 +112,7 @@ vi.mock("@/features/chat/stores/load-stream-store", () => ({
 
 vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
   useFileUpload: () => ({
-    processFiles: vi.fn(),
+    processFiles: attachments.processFiles,
     processingStates: attachments.processingStates,
     clearProcessingState: attachments.clearProcessingState,
     releaseProcessingState: attachments.releaseProcessingState,
@@ -221,10 +223,8 @@ describe("ChatInputBox attachments on send", () => {
   })
 
   it("keeps ready attachments until the turn has stored the message", async () => {
-    const broken = new File(["?"], "broken.pdf", { type: "application/pdf" })
     attachments.processingStates = [
-      { file: notes, status: "success", result: processed(notes) },
-      { file: broken, status: "error", error: "unreadable" }
+      { file: notes, status: "success", result: processed(notes) }
     ]
     attachments.images = [image]
     const onSend = vi.fn()
@@ -250,9 +250,51 @@ describe("ChatInputBox attachments on send", () => {
 
     /** Sent files are released, never cancelled: the stored message still needs their index. */
     expect(attachments.clearProcessingState).not.toHaveBeenCalled()
-    expect(attachments.releaseProcessingState).toHaveBeenCalledTimes(2)
+    expect(attachments.releaseProcessingState).toHaveBeenCalledTimes(1)
     expect(attachments.releaseProcessingState).toHaveBeenCalledWith(notes)
-    expect(attachments.releaseProcessingState).toHaveBeenCalledWith(broken)
     expect(attachments.removeImage).toHaveBeenCalledWith("img-1")
+  })
+
+  it("stages every file as a chip, and a failed one blocks Send until it is retried or removed", async () => {
+    const broken = new File(["?"], "broken.pdf", { type: "application/pdf" })
+    attachments.processingStates = [
+      { file: notes, status: "success", result: processed(notes) },
+      { file: broken, status: "error", error: "unreadable" }
+    ]
+    attachments.images = [image]
+    const onSend = vi.fn()
+    render(<ChatInputBox onSend={onSend} stopGeneration={vi.fn()} />)
+
+    expect(
+      screen.getByRole("listitem", {
+        name: "notes.txt, file_upload.preview.status.success"
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "chat.input.images.remove" })
+    ).toBeInTheDocument()
+    const failed = screen.getByRole("listitem", {
+      name: "file_upload.preview.aria_label_error"
+    })
+    expect(failed).toHaveAttribute("title", "unreadable")
+    expect(
+      screen.getByRole("button", { name: "chat.input.failed_files_button" })
+    ).toBeDisabled()
+
+    await act(async () => {
+      fireEvent.keyDown(screen.getByPlaceholderText("chat.input.placeholder"), {
+        key: "Enter"
+      })
+    })
+    expect(onSend).not.toHaveBeenCalled()
+    expect(attachments.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "chat.input.failed_files_title" })
+    )
+
+    const [retry, remove] = within(failed).getAllByRole("button")
+    fireEvent.click(retry)
+    expect(attachments.processFiles).toHaveBeenCalledWith([broken])
+    fireEvent.click(remove)
+    expect(attachments.clearProcessingState).toHaveBeenCalledWith(broken)
   })
 })

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import { useImageAttachments } from "../use-image-attachments"
 
 const file = (name: string, type: string, contents = "abc"): File =>
@@ -99,6 +100,59 @@ describe("useImageAttachments", () => {
     ])
 
     act(() => result.current.clear())
+    expect(result.current.images).toEqual([])
+  })
+})
+
+describe("useImageAttachments per chat", () => {
+  const png = (name: string) => file(name, "image/png")
+
+  it("hides a chat's images while another is open and restores them on return", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope }) => useImageAttachments({ maxSizeBytes: 100, scope }),
+      { initialProps: { scope: "chat-a" } }
+    )
+    await act(() => result.current.addFiles([png("a.png")]))
+    expect(result.current.images.map((i) => i.fileName)).toEqual(["a.png"])
+
+    rerender({ scope: "chat-b" })
+    expect(result.current.images).toEqual([])
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.images.map((i) => i.fileName)).toEqual(["a.png"])
+  })
+
+  it("lands an image still being read in the chat it was added in", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope }) => useImageAttachments({ maxSizeBytes: 100, scope }),
+      { initialProps: { scope: "chat-a" } }
+    )
+    let adding!: Promise<void>
+    act(() => {
+      adding = result.current.addFiles([png("a.png")])
+      rerender({ scope: "chat-b" })
+    })
+    await act(() => adding)
+    expect(result.current.images).toEqual([])
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.images).toHaveLength(1)
+  })
+
+  it("starts a chat created from the draft with what was staged before it, and removes a sent image from any chat", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope }) => useImageAttachments({ maxSizeBytes: 100, scope }),
+      { initialProps: { scope: DRAFT_SCOPE } }
+    )
+    await act(() => result.current.addFiles([png("a.png")]))
+    const [{ imageId }] = result.current.images
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.images).toHaveLength(1)
+
+    rerender({ scope: "chat-b" })
+    act(() => result.current.remove(imageId))
+    rerender({ scope: "chat-a" })
     expect(result.current.images).toEqual([])
   })
 })

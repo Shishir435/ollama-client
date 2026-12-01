@@ -600,6 +600,7 @@
     },
     "input": {
       "placeholder": "Ask anything, or type / for prompts",
+      "message_label": "Message",
       "images": {
         "remove": "Remove {{name}}",
         "too_large": "{{name}} is larger than the {{max}}MB image limit.",
@@ -626,7 +627,10 @@
       "processing_files_body_one": "Still processing {{count}} file. Send again when it's ready.",
       "processing_files_body_other": "Still processing {{count}} files. Send again when they're ready.",
       "processing_files_button": "Processing files…",
-      "pending_files_label": "Files being processed",
+      "staged_attachments_label": "Attachments for this message",
+      "failed_files_title": "A file failed",
+      "failed_files_body": "Remove or retry failed files before sending.",
+      "failed_files_button": "Remove or retry the failed file to send",
       "attachments_one": "{{count}} attachment",
       "attachments_other": "{{count}} attachments",
       "web_search_requires_tools_open": "Select to open that setting."
@@ -952,17 +956,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "No extra context",
-      "page": "Page",
+      "none": "Nothing attached",
       "tabs": "{{count}} tabs",
       "files": "{{count}} files",
-      "knowledge": "Knowledge",
       "images": "{{count}} images",
-      "web": "Web",
       "rows": {
         "tabs": "Page & tab context",
         "knowledge": "Search uploaded files",
         "web": "Web search",
+        "web_setup": "Set up web search",
+        "web_unsupported": "This model can't search the web",
         "agent": "Browser agent (experimental)"
       },
       "button_label": "Context: {{count}}",
@@ -1038,6 +1041,8 @@
     },
     "preview": {
       "remove_aria_label": "Remove file",
+      "remove_named": "Remove {{name}}",
+      "retry_named": "Retry {{name}}",
       "generating_embeddings": "Generating embeddings...",
       "extracting_pdf": "Extracting text from PDF...",
       "processing_docx": "Processing DOCX document...",

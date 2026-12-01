@@ -567,6 +567,7 @@
     "scroll_to_bottom": "滚动到底部",
     "input": {
       "placeholder": "随便问点什么,或输入 / 选择提示词",
+      "message_label": "消息",
       "switch_model": "切换模型",
       "chars": "字符",
       "enter_to_send": "发送",
@@ -593,7 +594,10 @@
       "processing_files_body_one": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
       "processing_files_body_other": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
       "processing_files_button": "正在处理文件…",
-      "pending_files_label": "正在处理的文件",
+      "staged_attachments_label": "此消息的附件",
+      "failed_files_title": "文件处理失败",
+      "failed_files_body": "发送前请移除失败的文件或重试。",
+      "failed_files_button": "请移除或重试失败的文件后再发送",
       "attachments_one": "{{count}} 个附件",
       "attachments_other": "{{count}} 个附件",
       "web_search_requires_tools_open": "选择以打开该设置。"
@@ -919,17 +923,16 @@
       "web": "网页"
     },
     "context": {
-      "none": "无额外上下文",
-      "page": "页面",
+      "none": "未附加任何内容",
       "tabs": "{{count}} 个标签页",
       "files": "{{count}} 个文件",
-      "knowledge": "知识",
       "images": "{{count}} 张图片",
-      "web": "网页",
       "rows": {
         "tabs": "页面和标签页上下文",
         "knowledge": "搜索已上传的文件",
         "web": "网页搜索",
+        "web_setup": "设置网页搜索",
+        "web_unsupported": "此模型无法搜索网页",
         "agent": "浏览器代理（实验性）"
       },
       "button_label": "上下文：{{count}}",
@@ -1038,6 +1041,8 @@
     },
     "preview": {
       "remove_aria_label": "移除文件",
+      "remove_named": "移除 {{name}}",
+      "retry_named": "重试 {{name}}",
       "generating_embeddings": "正在生成嵌入...",
       "extracting_pdf": "正在从 PDF 提取文本...",
       "processing_docx": "正在处理 DOCX 文档...",

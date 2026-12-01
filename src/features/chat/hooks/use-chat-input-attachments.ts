@@ -5,6 +5,7 @@ import {
   useImageAttachments
 } from "@/features/chat/hooks/use-image-attachments"
 import { captureVisibleTabImage } from "@/features/chat/lib/capture-screenshot"
+import { useComposerScope } from "@/features/chat/stores/chat-input-store"
 import { useFileUpload } from "@/features/file-upload/hooks/use-file-upload"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useSetting } from "@/hooks/use-setting"
@@ -18,6 +19,7 @@ import type { ImageAttachment } from "@/types"
 export const useChatInputAttachments = () => {
   const { t } = useTranslation()
   const { toast } = useToast()
+  const scope = useComposerScope()
 
   const {
     processFiles,
@@ -26,6 +28,7 @@ export const useChatInputAttachments = () => {
     releaseProcessingState,
     clearAllProcessingStates
   } = useFileUpload({
+    scope,
     onError: (error) => {
       logger.error("File processing error", "ChatInputBox", { error })
       toast({
@@ -67,7 +70,8 @@ export const useChatInputAttachments = () => {
     clear: clearImages
   } = useImageAttachments({
     maxSizeBytes: (maxImageSizeMb || DEFAULT_MAX_IMAGE_SIZE_MB) * 1024 * 1024,
-    onReject: handleImageReject
+    onReject: handleImageReject,
+    scope
   })
 
   const handleImageFiles = useCallback(
@@ -130,12 +134,18 @@ export const useChatInputAttachments = () => {
     (state) => state.status === "queued" || state.status === "processing"
   )
 
+  /** Files that failed; they stay staged, and a send waits until each is removed or retried. */
+  const failedFiles = processingStates.filter(
+    (state) => state.status === "error"
+  )
+
   return {
     processFiles,
     processingStates,
     readyStates,
     successfulFiles,
     pendingFiles,
+    failedFiles,
     clearProcessingState,
     releaseProcessingState,
     clearAllProcessingStates,

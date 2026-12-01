@@ -54,6 +54,7 @@ vi.mock("@/features/chat/stores/chat-input-store", async () => {
   const { useSyncExternalStore } = await import("react")
   return {
     chatInputStore: { getState: () => ({ input: store.input }) },
+    useComposerScope: () => "chat",
     useChatInput: () => ({
       input: useSyncExternalStore(store.subscribe, () => store.input),
       setInput: store.set,

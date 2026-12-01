@@ -1,7 +1,11 @@
+import { SquarePen } from "lucide-react"
 import { memo, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import { SettingsButton } from "@/components/settings-button"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
 import { ChatSessionSelector } from "@/features/sessions/components/chat-session-selector"
+import { useStartNewChat } from "@/features/sessions/hooks/use-start-new-chat"
 import {
   chatSessionStore,
   useChatSessions
@@ -44,6 +48,8 @@ const CurrentSessionMetrics = () => {
 export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
   const { currentSessionId } = useChatSessions(false)
   const [showSessionMetrics] = useSessionMetricsPreference()
+  const { t } = useTranslation()
+  const startNewChat = useStartNewChat()
 
   return (
     <div className="sticky top-0 z-30 px-2 pt-2">
@@ -56,6 +62,15 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
           {currentSessionId && showSessionMetrics && <CurrentSessionMetrics />}
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <TooltipActionButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={() => void startNewChat()}
+            label={t("sessions.selector.create_new")}
+            icon={<SquarePen className="icon-xs" />}
+          />
           <SettingsButton
             showText={false}
             variant="ghost"

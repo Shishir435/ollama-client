@@ -579,6 +579,7 @@
     "scroll_to_bottom": "Прокрутить вниз",
     "input": {
       "placeholder": "Спросите что угодно или введите / для промптов",
+      "message_label": "Сообщение",
       "switch_model": "Сменить модель",
       "chars": "Символов",
       "enter_to_send": "Отправить",
@@ -609,7 +610,10 @@
       "processing_files_body_many": "Ещё обрабатываются {{count}} файлов. Отправьте снова, когда они будут готовы.",
       "processing_files_body_other": "Ещё обрабатываются {{count}} файла. Отправьте снова, когда они будут готовы.",
       "processing_files_button": "Обработка файлов…",
-      "pending_files_label": "Файлы в обработке",
+      "staged_attachments_label": "Вложения этого сообщения",
+      "failed_files_title": "Не удалось обработать файл",
+      "failed_files_body": "Удалите файлы с ошибкой или повторите попытку перед отправкой.",
+      "failed_files_button": "Удалите файл с ошибкой или повторите попытку, чтобы отправить",
       "attachments_one": "{{count}} вложение",
       "attachments_few": "{{count}} вложения",
       "attachments_many": "{{count}} вложений",
@@ -945,17 +949,16 @@
       "web": "Веб"
     },
     "context": {
-      "none": "Без дополнительного контекста",
-      "page": "Страница",
+      "none": "Ничего не прикреплено",
       "tabs": "{{count}} вкладок",
       "files": "{{count}} файлов",
-      "knowledge": "Знания",
       "images": "{{count}} изображений",
-      "web": "Веб",
       "rows": {
         "tabs": "Контекст страницы и вкладок",
         "knowledge": "Искать в загруженных файлах",
         "web": "Веб-поиск",
+        "web_setup": "Настроить веб-поиск",
+        "web_unsupported": "Эта модель не может искать в интернете",
         "agent": "Браузерный агент (экспериментально)"
       },
       "button_label": "Контекст: {{count}}",
@@ -1064,6 +1067,8 @@
     },
     "preview": {
       "remove_aria_label": "Удалить файл",
+      "remove_named": "Удалить {{name}}",
+      "retry_named": "Повторить для {{name}}",
       "generating_embeddings": "Генерация эмбеддингов...",
       "extracting_pdf": "Извлечение текста из PDF...",
       "processing_docx": "Обработка документа DOCX...",

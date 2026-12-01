@@ -242,7 +242,7 @@ export const SETTINGS = {
   }),
   SHOW_SESSION_METRICS: defineSetting<boolean>(
     STORAGE_KEYS.CHAT.SHOW_SESSION_METRICS,
-    { defaultValue: true }
+    { defaultValue: false }
   ),
   MAX_TAB_CONTEXT_CHARS: defineSetting<number>(
     STORAGE_KEYS.CHAT.MAX_TAB_CONTEXT_CHARS,

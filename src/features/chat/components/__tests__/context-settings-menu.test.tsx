@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   updateWebSearchConfig: vi.fn(),
   setWebSearchActive: vi.fn(),
   webSearchActive: true,
+  webSearchEnabled: true,
+  toolCalling: true,
+  openSettingsFocus: vi.fn(),
   selectedTabIds: ["7"] as string[],
   perSiteProfiles: { profiles: [] as unknown[] }
 }))
@@ -30,9 +33,8 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   })
 }))
 
-/** The sheet also hosts voice, which has its own tests. */
-vi.mock("../chat-input/voice-input-button", () => ({
-  VoiceInputButton: () => null
+vi.mock("@/features/settings/open-settings-focus", () => ({
+  openSettingsFocus: mocks.openSettingsFocus
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
@@ -147,14 +149,14 @@ vi.mock("@/features/tabs/hooks/use-tab-status-map", () => ({
 
 vi.mock("@/features/model/hooks/use-selected-model-capabilities", () => ({
   useSelectedModelCapabilities: () => ({
-    capabilities: { toolCalling: true, vision: false },
+    capabilities: { toolCalling: mocks.toolCalling, vision: false },
     isResolving: false
   })
 }))
 
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   useWebSearchConfig: () => ({
-    config: { enabled: true },
+    config: { enabled: mocks.webSearchEnabled },
     updateConfig: mocks.updateWebSearchConfig
   }),
   useWebSearchActive: () => ({
@@ -175,6 +177,8 @@ describe("ContextSettingsMenu", () => {
     vi.clearAllMocks()
     mocks.selectedTabIds = ["7"]
     mocks.perSiteProfiles = { profiles: [] }
+    mocks.webSearchEnabled = true
+    mocks.toolCalling = true
   })
 
   it("keeps controls searchable and opens page preview in bounded dialog", () => {
@@ -188,7 +192,15 @@ describe("ContextSettingsMenu", () => {
     expect(screen.getByText("Web search")).toBeInTheDocument()
     // The context summary is the sheet's subtitle now, not a labelled card in
     // the main view — so it also survives into the sub-views.
-    expect(screen.getByText("1 tabs · Knowledge · Web")).toBeInTheDocument()
+    expect(screen.getByText("1 tabs")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Page & tab context" })
+    ).toHaveAttribute("aria-pressed", "true")
+    expect(
+      screen.getByRole("button", {
+        name: "Answer only from selected page context"
+      })
+    ).toHaveAttribute("aria-pressed", "false")
     // Permissions opens another sheet, so it is a navigation row rather than a
     // toggle sharing the switch stack above it.
     expect(
@@ -224,6 +236,33 @@ describe("ContextSettingsMenu", () => {
     // (config.enabled) is never written from the chat tray.
     expect(mocks.setWebSearchActive).toHaveBeenCalledWith(false)
     expect(mocks.updateWebSearchConfig).not.toHaveBeenCalled()
+  })
+
+  it("offers to set web search up, and opens its setting, when it is not enabled", () => {
+    mocks.webSearchEnabled = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+
+    const row = screen.getByRole("button", {
+      name: "chat.context.rows.web_setup"
+    })
+    expect(row).not.toHaveAttribute("aria-pressed")
+    fireEvent.click(row)
+
+    expect(mocks.openSettingsFocus).toHaveBeenCalledWith("web-search-enabled")
+    expect(mocks.setWebSearchActive).not.toHaveBeenCalled()
+  })
+
+  it("keeps the web search row, disabled and explained, for a model without tool calling", () => {
+    mocks.toolCalling = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+
+    const row = screen.getByRole("button", { name: /Web search/ })
+    expect(row).toBeDisabled()
+    expect(
+      screen.getByText("chat.context.rows.web_unsupported")
+    ).toBeInTheDocument()
   })
 
   it("fades permission rows at the bounded sub-view edges", () => {
