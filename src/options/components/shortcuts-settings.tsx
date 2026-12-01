@@ -141,14 +141,22 @@ export const ShortcutsSettings = () => {
 
       if (MODIFIER_KEYS.includes(event.key)) return
       if (isPlainEscape(event)) {
+        setConflictWarning(null)
         setRecordingAction(null)
         return
       }
 
-      const newShortcut = [
-        ...getShortcutModifiers(event, isMac),
-        normalizeShortcutKey(event)
-      ].join("+")
+      const modifiers = getShortcutModifiers(event, isMac)
+      /**
+       * A bare letter would fire while the user types in the chat box, and
+       * Shift only changes the letter. Stay in recording so they can retry.
+       */
+      if (!modifiers.some((modifier) => modifier !== "Shift")) {
+        setConflictWarning(t("settings.shortcuts.needs_modifier"))
+        return
+      }
+
+      const newShortcut = [...modifiers, normalizeShortcutKey(event)].join("+")
       const conflictAction = hasConflict(newShortcut, recordingAction)
       if (conflictAction) {
         setConflictWarning(
@@ -156,11 +164,10 @@ export const ShortcutsSettings = () => {
             label: t(shortcuts[conflictAction].label)
           })
         )
-        setTimeout(() => setConflictWarning(null), 2000)
-        setRecordingAction(null)
         return
       }
 
+      setConflictWarning(null)
       updateShortcut(recordingAction, newShortcut)
       setRecordingAction(null)
     }
@@ -237,8 +244,10 @@ export const ShortcutsSettings = () => {
       </div>
 
       {/* Conflict warning */}
-      {conflictWarning && (
-        <div className="rounded-control bg-tint-danger px-3 py-2 text-sm text-destructive">
+      {recordingAction && conflictWarning && (
+        <div
+          role="alert"
+          className="rounded-control bg-tint-danger px-3 py-2 text-sm text-destructive">
           {conflictWarning}
         </div>
       )}
@@ -275,6 +284,7 @@ export const ShortcutsSettings = () => {
                         className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         onClick={() => {
                           if (!isRecording) {
+                            setConflictWarning(null)
                             setRecordingAction(shortcut.id)
                           }
                         }}>

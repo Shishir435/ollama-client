@@ -4,6 +4,7 @@ import { SELECTION_ACTIONS } from "@/application/selection-actions/actions"
 import { FormGrid, SectionStack } from "@/components/layout"
 import {
   AdvancedSection,
+  CommittedNumberField,
   SettingsCard,
   SettingsFormField,
   SettingsSwitch
@@ -11,7 +12,6 @@ import {
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import {
   ScrollDepthField,
@@ -319,31 +319,27 @@ const ContentExtractionSettingsForm = ({
             })
           }
         />
+      </SettingsLevelGate>
 
+      <SettingsLevelGate settingId="selection-actions-min-chars">
         <SettingsFormField
           focusId="selection-actions-min-chars"
+          htmlFor="selection-actions-min-chars-input"
           label={t(
             "settings.content_extraction.selection_actions_min_chars.label"
           )}
           description={t(
             "settings.content_extraction.selection_actions_min_chars.description"
           )}>
-          <Input
-            type="number"
+          <CommittedNumberField
+            id="selection-actions-min-chars-input"
             min={1}
             max={500}
             value={
               config.selectionActionsMinChars ??
               DEFAULT_CONTENT_EXTRACTION_CONFIG.selectionActionsMinChars
             }
-            onChange={(event) =>
-              onUpdate({
-                selectionActionsMinChars: Math.max(
-                  1,
-                  Number(event.target.value) || 1
-                )
-              })
-            }
+            onCommit={(value) => onUpdate({ selectionActionsMinChars: value })}
           />
         </SettingsFormField>
 
@@ -375,7 +371,9 @@ const ContentExtractionSettingsForm = ({
                       })
                     }}
                   />
-                  <span>{action.label}</span>
+                  <span>
+                    {t(`selection_button.actions.${action.id}.label`)}
+                  </span>
                 </label>
               )
             })}
@@ -425,7 +423,8 @@ const ContentExtractionSettingsForm = ({
         <AdvancedSection
           title={t("settings.content_extraction.timeout.section_title")}
           summary={TIMEOUT_FIELDS.map(
-            (field) => `${field.label}: ${config[field.name]}`
+            (field) =>
+              `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`
           ).join(" · ")}>
           <FormGrid>
             {TIMEOUT_FIELDS.map((field) => (

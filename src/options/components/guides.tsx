@@ -85,17 +85,11 @@ export const Guides = () => {
             </div>
             <div className="shrink-0">
               <a
-                href="https://www.producthunt.com/products/ollama-client?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-ollama&#0045;client"
+                href="https://www.producthunt.com/products/ollama-client"
                 target="_blank"
                 rel="noreferrer"
-                className="block transition-opacity hover:opacity-80">
-                <img
-                  src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=975260&theme=light&t=1749479481982"
-                  alt={t("guides.support.image_alt")}
-                  className="h-12 w-55 rounded border"
-                  width="220"
-                  height="48"
-                />
+                className="text-sm font-medium underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus">
+                {t("guides.support.link")}
               </a>
             </div>
           </div>

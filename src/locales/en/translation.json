@@ -1156,23 +1156,26 @@
       "no_overrides_hint": "Add patterns to customize extraction settings for specific sites",
       "scroll_strategy_label": "Scroll strategy",
       "scroll_depth_label": "Scroll depth",
-      "add_button": "Add"
+      "add_button": "Add",
+      "remove_site": "Remove the override for {{pattern}}"
     },
     "exclude_urls": {
       "title": "Excluded URLs",
-      "description": "Block extension access from sensitive pages using regex patterns",
-      "add_pattern_label": "Add URL pattern",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "Keep the assistant away from sensitive pages. Matching pages are never read.",
+      "add_pattern_label": "Add a site or address",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "Pattern cannot be empty",
       "pattern_exists_error": "Pattern already exists",
-      "pattern_invalid_error": "Invalid regular expression pattern",
-      "examples": "Use regular expressions to match URLs. Examples: <0>^https://bank\\.</0> or <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "That isn't valid. Use a site like bank.com, a wildcard like *.example.com, or a valid regular expression.",
+      "examples": "Type a site such as <code>bank.com</code> (its subdomains are included), or use * as a wildcard, like <code>*.example.com</code> or <code>example.com/private/*</code>. Advanced: regular expressions also work.",
       "active_patterns": "Active patterns",
       "pattern_count": "{{count}} pattern",
       "pattern_count_plural": "{{count}} patterns",
       "no_patterns": "No URL patterns configured",
       "default_badge": "default",
-      "add_button": "Add"
+      "add_button": "Add",
+      "pattern_too_broad_error": "A lone * would exclude every page. Add a site name too.",
+      "remove_pattern": "Remove {{pattern}} from excluded sites"
     },
     "embedding_config": {
       "title": "Embedding model, chunking, search and storage",
@@ -1191,13 +1194,13 @@
       "clear_all_button": "Clear all embeddings",
       "clear_all_description": "Delete all embeddings (chats, files, webpages). This action cannot be undone",
       "database_management": {
-        "remove_duplicates_confirm": "Remove duplicate embeddings? This will keep only the first occurrence of each unique message.",
+        "remove_duplicates_confirm": "Only the first copy of each saved message is kept; the other copies are removed.",
         "remove_duplicates_success": "Removed {{deleted}} duplicate(s). Kept {{kept}} unique embedding(s).",
         "remove_duplicates_error": "Duplicates weren't removed. Reload the extension and try again.",
-        "clear_chat_confirm": "Clear all chat embeddings? This will delete all semantic search data for chats. You can backfill later.",
+        "clear_chat_confirm": "This deletes the search data for all your chats. The chats themselves are kept, and you can regenerate the data later with Backfill.",
         "clear_chat_success": "Cleared {{count}} chat embedding(s).",
         "clear_chat_error": "Chat search data wasn't cleared. Reload the extension and try again.",
-        "clear_all_confirm": "Clear all embeddings? This deletes all semantic search data (chats, files, webpages) and can't be undone.",
+        "clear_all_confirm": "This deletes the search data for your chats, uploaded files and saved web pages. You will need to add files again to search them. This can't be undone.",
         "clear_all_success": "All embeddings cleared.",
         "clear_all_error": "Search data wasn't cleared. Reload the extension and try again."
       },
@@ -1233,7 +1236,7 @@
       "search_limit_label": "Default search limit",
       "search_limit_description": "Default number of results to return from semantic search",
       "min_similarity_label": "Minimum similarity threshold",
-      "min_similarity_description": "Minimum cosine similarity score (0-1). For semantic search, 0.4-0.6 is recommended. Higher values return more relevant but fewer results.",
+      "min_similarity_description": "How closely a passage must match your question to be used, from 0 to 1. 0.4–0.6 works well. Higher gives fewer but more relevant results.",
       "cache_ttl_label": "Search cache TTL (minutes)",
       "cache_ttl_description": "How long to cache search results (1-60 minutes). Cached queries return instantly.",
       "cache_max_size_label": "Max cached queries",
@@ -1241,10 +1244,10 @@
       "enhanced_chunking_label": "Enhanced chunking",
       "enhanced_chunking_description": "Use advanced recursive character splitting for better context",
       "enhanced_chunking_info": "Enhanced chunking splits text hierarchically (paragraphs → sentences → words) to preserve semantic meaning. This is recommended for RAG.",
-      "rag_settings_title": "RAG (retrieval-augmented generation)",
+      "rag_settings_title": "Search your uploaded files",
       "rag_settings_description": "Configure how files are used to answer questions with retrieved context",
-      "rag_enable_label": "Enable RAG",
-      "rag_enable_description": "Use retrieved context to answer questions about your files",
+      "rag_enable_label": "Search my uploaded files",
+      "rag_enable_description": "Use matching passages from your files to answer questions about them",
       "reranking_label": "Relevance re-scoring",
       "reranking_description": "Re-scores retrieved results by embedding similarity to your query. Improves ordering at negligible cost.",
       "embedding_source_label": "Embedding generation source",
@@ -1270,7 +1273,8 @@
       "feedback_clear_confirm_title": "Clear feedback?",
       "feedback_clear_confirm_description": "This will permanently delete all feedback. This cannot be undone.",
       "feedback_clear_success": "Feedback cleared",
-      "feedback_clear_error": "Couldn't clear feedback. Try again."
+      "feedback_clear_error": "Couldn't clear feedback. Try again.",
+      "search_limit_value": "Up to {{limit}} results"
     },
     "provider_status": {
       "checking": "Checking providers…",
@@ -1444,8 +1448,9 @@
         "power": "More options",
         "advanced": "Everything"
       },
-      "hidden_count": "{{count}} more settings hidden at this level.",
-      "show_all": "Show all"
+      "hidden_count": "{{count}} more settings are hidden on this page at this level.",
+      "show_all": "Show all",
+      "promoted": "Switched to “{{level}}” so the setting you opened is visible."
     },
     "privacy_spine": {
       "local_chip": "Local",
@@ -1477,10 +1482,10 @@
     },
     "prompt_context_limits": {
       "title": "Prompt context limits",
-      "description": "Control how much tab and RAG context is injected into each request.",
-      "max_tab_context_chars": "Max tab context chars",
-      "max_rag_context_chars": "Max RAG context chars",
-      "max_tool_result_chars": "Max tool result chars",
+      "description": "Control how much page, file and tool text is sent to the model with each message. Smaller is faster; larger keeps more detail.",
+      "max_tab_context_chars": "How much of each page the model reads (characters)",
+      "max_rag_context_chars": "How much text from your files the model reads (characters)",
+      "max_tool_result_chars": "How much of each tool result the model reads (characters)",
       "max_tool_result_chars_hint": "Each tool result (page text, transcripts, document search) is trimmed to this many characters before the model reads it. Lower is faster on a laptop; raise it if answers miss detail.",
       "auto_refresh_label": "Auto-refresh selected tab context",
       "auto_refresh_description": "When enabled, selected tabs are re-checked periodically for changes."
@@ -1518,7 +1523,7 @@
       "open_settings_desc": "Open the settings page",
       "toggle_theme": "Toggle theme",
       "toggle_theme_desc": "Switch between light and dark mode",
-      "toggle_rag": "Toggle RAG",
+      "toggle_rag": "Toggle file search",
       "toggle_rag_desc": "Enable or disable context retrieval",
       "toggle_speech": "Toggle speech",
       "toggle_speech_desc": "Start or stop speaking the last AI response",
@@ -1543,7 +1548,8 @@
         "toggles": "Toggles"
       },
       "search_placeholder": "Search shortcuts",
-      "conflict": "Already used by \"{{label}}\". Pick another key."
+      "conflict": "Already used by \"{{label}}\". Pick another key.",
+      "needs_modifier": "Add Ctrl/Cmd or Alt. A single key would trigger while you type in the chat."
     },
     "content_extraction": {
       "title": "Content extraction",
@@ -1568,18 +1574,18 @@
         "label": "Content scraper",
         "auto": {
           "label": "Auto",
-          "description": "Smart fallback: Defuddle then Readability",
-          "detail": "Good for most sites. Uses Defuddle first for improved markdown and code formatting, falls back to Readability if necessary."
+          "description": "Picks the best method for each page (recommended)",
+          "detail": "Works on most sites. It tries a method that keeps code and formatting, then a second one if the page gives nothing."
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "Technical and highly coded content",
-          "detail": "Best for GitHub, documentation, Stack Overflow, and developer blogs. Preserves code blocks and markdown structure."
+          "label": "Code-friendly (Defuddle)",
+          "description": "For documentation, GitHub and developer sites",
+          "detail": "Keeps code blocks and formatting intact."
         },
         "readability": {
-          "label": "Readability",
-          "description": "Articles and blog posts",
-          "detail": "Suitable for news articles, Medium posts, and traditional blog content."
+          "label": "Article-focused (Readability)",
+          "description": "For news and blog posts",
+          "detail": "Pulls out the main article text and drops menus and ads."
         }
       },
       "scroll_strategy": {
@@ -1607,10 +1613,10 @@
       },
       "timeout": {
         "section_title": "Page-load timeouts (advanced)",
-        "scroll_delay": "Scroll delay in milliseconds",
-        "mutation_timeout": "Mutation observer timeout in milliseconds",
-        "network_timeout": "Network idle timeout in milliseconds",
-        "max_wait": "Maximum wait time (milliseconds)"
+        "scroll_delay": "Pause between scrolls",
+        "mutation_timeout": "Wait for page changes to settle",
+        "network_timeout": "Wait for the page to finish loading",
+        "max_wait": "Longest wait for a page"
       },
       "badges": {
         "recommended": "Recommended",
@@ -1972,7 +1978,7 @@
         "memory_disabled": "Memory is off, so chat embeddings were not rebuilt.",
         "action": "Rebuild embeddings",
         "action_rebuilding": "Rebuilding...",
-        "confirm": "Rebuild embeddings? This will clear all embeddings and re-embed chat history. File uploads will need to be re-uploaded to restore knowledge.",
+        "confirm": "Rebuild embeddings?",
         "progress": "Rebuilding chat embeddings ({{current}}/{{total}})",
         "success": "Embeddings rebuilt successfully.",
         "error": "Couldn't rebuild embeddings. Check that the embedding model is reachable, then try again."
@@ -2025,7 +2031,8 @@
       },
       "api_key": {
         "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "description": "Stored locally on this device and masked in the UI.",
+        "remove_pending": "The key will be removed in a few seconds."
       },
       "safe_search": {
         "label": "Safe search",
@@ -2486,7 +2493,9 @@
         "not_indexed_help": "No saved embeddings use this model yet, so file search finds nothing with it. Rebuild to index your files with it.",
         "switch_to": "Switch to {{model}}",
         "switch_note": "Rebuilds saved embeddings. Current setup stays active until done."
-      }
+      },
+      "group_title": "Search index and storage",
+      "group_summary": "How your files and chats are indexed for search, how much space they use, and how to rebuild or clear them."
     },
     "prompts": {
       "title": "Prompt templates",
@@ -2564,8 +2573,8 @@
           "description": "The light/dark preference returns to its default. Nothing else changes."
         },
         "browser": {
-          "title": "Browser settings",
-          "description": "Tab access & URL patterns"
+          "title": "Page & tab access",
+          "description": "Which pages the assistant may read, excluded sites, per-site rules and page-reading options return to their defaults."
         },
         "tts": {
           "title": "Text to speech",
@@ -2575,20 +2584,31 @@
           "title": "Chat history",
           "description": "Deletes every chat and its message memory on this device. Settings and providers are kept."
         },
-        "default": {
-          "description": "Module settings"
-        },
         "provider": {
           "title": "Provider settings",
           "description": "Removes every provider connection (custom providers included), saved API keys, model-to-provider choices, the selected model and per-model parameters. Chats are kept."
         },
         "feedback": {
-          "title": "User feedback",
-          "description": "Clear all learning and retrieved chunk feedback"
+          "title": "Source ratings",
+          "description": "Deletes the thumbs-up and thumbs-down ratings you gave to retrieved passages, which help rank future results."
+        },
+        "app_settings": {
+          "title": "Chat & app preferences",
+          "description": "Language, chat display, context and upload limits, and the memory switch go back to their defaults. Chats, providers and knowledge are kept."
+        },
+        "web_search": {
+          "title": "Web search",
+          "description": "The search provider, address and API key are removed and web search is switched off again."
+        },
+        "connectors": {
+          "title": "Connectors",
+          "description": "Removes every connector you added, with its saved access token. The tools they provided stop being available."
+        },
+        "tools": {
+          "title": "Tool permissions",
+          "description": "Forgets which tools you have always allowed and any per-model tool choices. You will be asked again next time."
         }
       },
-      "item_count": "{{count}} item",
-      "item_count_plural": "{{count}} items",
       "reset_button": "Reset",
       "failure_notice": {
         "title": "Last reset didn't finish",
@@ -2597,7 +2617,9 @@
       "chat_dialog": {
         "title": "Delete all chats?",
         "description": "This deletes every chat on this device and can't be undone. The extension restarts briefly because chats live in a database that its open pages keep locked; it has to close them to replace it safely, then it reopens this page.",
-        "confirm": "Delete chats"
+        "confirm": "Delete all chats",
+        "button": "Delete all chats",
+        "confirm_word": "DELETE"
       },
       "module_dialog": {
         "title": "Reset {{module}}?",
@@ -2605,7 +2627,8 @@
         "confirm": "Reset"
       },
       "done": "Reset done.",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reset_named": "Reset {{module}}"
     },
     "providers": {
       "default": "Default",
@@ -2769,10 +2792,11 @@
         "button": "Import backup"
       },
       "import_confirm": {
-        "title": "Are you absolutely sure?",
+        "title": "Replace your data with this backup?",
         "description": "This action will overwrite portable preferences, chat history, and databases. Provider API keys are not restored and may need to be entered again. This action cannot be undone.",
         "file_description": "Import “{{name}}”? This overwrites your current portable preferences, chat history, and databases, and cannot be undone. Provider API keys are not restored and may need to be entered again.",
-        "export_first": "Export current data first"
+        "export_first": "Export current data first",
+        "confirm": "Replace my data"
       },
       "import_result": {
         "title": "Import results",
@@ -2859,6 +2883,10 @@
       "backup_description": "Move your data to another browser or keep a copy, and control what exports include.",
       "reset": "Reset & erase",
       "reset_description": "Return one area to its defaults or erase everything on this device. These actions can't be undone."
+    },
+    "number_field": {
+      "range": "Allowed: {{min}} to {{max}}{{unit}}",
+      "out_of_range": "Enter a number from {{min}} to {{max}}{{unit}}. Nothing was saved."
     }
   },
   "guides": {
@@ -2867,7 +2895,7 @@
     "support": {
       "title": "Support the project",
       "description": "Help us grow by featuring Ollama Client on Product Hunt",
-      "image_alt": "Ollama Client - Chat with local LLMs — right inside your browser | Product Hunt"
+      "link": "Feature us on Product Hunt"
     },
     "items": {
       "setup": {
@@ -2929,11 +2957,11 @@
     "delete_description": "Delete the active knowledge set and its file mapping (embeddings remain).",
     "delete_button": "Delete",
     "delete_confirm": "Delete \"{{name}}\"? This cannot be undone.",
-    "prompt_label": "RAG instruction prompt",
+    "prompt_label": "Instructions for answering from files",
     "prompt_description": "Instructions that will be injected before retrieved context for this knowledge set.",
     "question_prompt_label": "Question reformulation prompt",
     "question_prompt_description": "Prompt used to rewrite follow-up questions into standalone queries for this knowledge set.",
-    "topk_label": "Retrieval top-K",
+    "topk_label": "Passages used per answer",
     "topk_description": "How many chunks to retrieve for this knowledge set.",
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",

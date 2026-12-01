@@ -1109,23 +1109,26 @@
       "no_overrides_hint": "パターンを追加して、特定のサイトの抽出設定をカスタマイズします",
       "scroll_strategy_label": "スクロール方法",
       "scroll_depth_label": "スクロール深度",
-      "add_button": "追加"
+      "add_button": "追加",
+      "remove_site": "{{pattern}} の上書きを削除"
     },
     "exclude_urls": {
       "title": "除外URL",
-      "description": "正規表現パターンを使用して、機密ページからの拡張機能アクセスをブロックします",
-      "add_pattern_label": "URL パターンを追加",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "機密性の高いページをアシスタントから遠ざけます。一致したページは読み取られません。",
+      "add_pattern_label": "サイトまたはアドレスを追加",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "パターンを空にすることはできません",
       "pattern_exists_error": "パターンは既に存在します",
-      "pattern_invalid_error": "無効な正規表現パターンです",
-      "examples": "正規表現を使用してURLを一致させます。例: <0>^https://bank\\.</0> または <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "無効な入力です。bank.com のようなサイト、*.example.com のようなワイルドカード、または有効な正規表現を使ってください。",
+      "examples": "<code>bank.com</code> のようなサイトを入力します（サブドメインも対象）。* をワイルドカードとして <code>*.example.com</code> や <code>example.com/private/*</code> のようにも使えます。上級者向け：正規表現も使えます。",
       "active_patterns": "有効なパターン",
       "pattern_count": "{{count}} パターン",
       "pattern_count_plural": "{{count}} パターン",
       "no_patterns": "URLパターンが構成されていません",
       "default_badge": "デフォルト",
-      "add_button": "追加"
+      "add_button": "追加",
+      "pattern_too_broad_error": "* だけではすべてのページが除外されます。サイト名も追加してください。",
+      "remove_pattern": "除外サイトから {{pattern}} を削除"
     },
     "embedding_config": {
       "title": "埋め込みモデル、チャンク分割、検索、ストレージ",
@@ -1144,13 +1147,13 @@
       "clear_all_button": "すべてのエンベディングを消去",
       "clear_all_description": "すべてのエンベディング（チャット、ファイル、Webページ）を削除します。この操作は取り消せません",
       "database_management": {
-        "remove_duplicates_confirm": "重複した埋め込みを削除しますか？各ユニークなメッセージの最初の出現のみが保持されます。",
+        "remove_duplicates_confirm": "保存済みの各メッセージの最初の1件だけを残し、残りの重複を削除します。",
         "remove_duplicates_success": "{{deleted}}個の重複を削除しました。{{kept}}個のユニークな埋め込みを保持しました。",
         "remove_duplicates_error": "重複を削除できませんでした。拡張機能を再読み込みして、もう一度お試しください。",
-        "clear_chat_confirm": "すべてのチャットの埋め込みを消去しますか？これにより、チャットのすべてのセマンティック検索データが削除されます。後でバックフィルが可能です。",
+        "clear_chat_confirm": "すべてのチャットの検索データを削除します。チャット自体は残り、後からバックフィルでデータを再生成できます。",
         "clear_chat_success": "{{count}}個のチャットの埋め込みを消去しました。",
         "clear_chat_error": "チャットの検索データを消去できませんでした。拡張機能を再読み込みして、もう一度お試しください。",
-        "clear_all_confirm": "すべてのエンベディングを消去しますか？セマンティック検索データ（チャット、ファイル、ウェブページ）がすべて削除され、元に戻せません。",
+        "clear_all_confirm": "チャット、アップロード済みファイル、保存したウェブページの検索データを削除します。ファイルを検索するには再度追加が必要です。元に戻せません。",
         "clear_all_success": "すべての埋め込みを消去しました。",
         "clear_all_error": "検索データを消去できませんでした。拡張機能を再読み込みして、もう一度お試しください。"
       },
@@ -1186,7 +1189,7 @@
       "search_limit_label": "デフォルトの検索件数",
       "search_limit_description": "セマンティック検索から返す結果のデフォルト数",
       "min_similarity_label": "類似度の最小しきい値",
-      "min_similarity_description": "最小コサイン類似度スコア (0-1)。セマンティック検索の場合、0.4-0.6が推奨されます。値が高いほど関連性は高くなりますが、結果は少なくなります。",
+      "min_similarity_description": "質問とどれだけ近い文章を使うかを0〜1で指定します。0.4〜0.6が目安です。高くすると件数は減りますが、より関連性の高い結果になります。",
       "cache_ttl_label": "検索キャッシュの TTL (分)",
       "cache_ttl_description": "検索結果をキャッシュする時間（1-60分）。キャッシュされたクエリは即座に返されます。",
       "cache_max_size_label": "キャッシュするクエリの最大数",
@@ -1194,10 +1197,10 @@
       "enhanced_chunking_label": "拡張チャンク分割",
       "enhanced_chunking_description": "高度な再帰的文字分割を使用して、より良いコンテキストを維持します",
       "enhanced_chunking_info": "拡張チャンキングは、テキストを階層的に分割（段落→文→単語）し、セマンティックな意味を保持します。RAGに推奨されます。",
-      "rag_settings_title": "RAG（検索拡張生成）",
+      "rag_settings_title": "アップロードしたファイルを検索",
       "rag_settings_description": "取得されたコンテキストを使用して、ファイルに関する質問に答える方法を設定します",
-      "rag_enable_label": "RAGを有効にする",
-      "rag_enable_description": "取得されたコンテキストを使用して、ファイルに関する質問に答えます",
+      "rag_enable_label": "アップロードしたファイルを検索する",
+      "rag_enable_description": "ファイルに関する質問に、ファイル内の該当箇所を使って答えます",
       "reranking_label": "関連度の再スコアリング",
       "reranking_description": "クエリとの埋め込み類似度に基づいて検索結果を再スコアリングします。ごくわずかなコストで並び順を改善します。",
       "embedding_source_label": "エンベディングの生成元",
@@ -1223,7 +1226,8 @@
       "feedback_clear_confirm_title": "すべてのフィードバックを削除しますか？",
       "feedback_clear_confirm_description": "保存済みのフィードバックデータがすべて削除されます。この操作は元に戻せません。",
       "feedback_clear_success": "フィードバックデータを削除しました",
-      "feedback_clear_error": "フィードバックを消去できませんでした。もう一度お試しください。"
+      "feedback_clear_error": "フィードバックを消去できませんでした。もう一度お試しください。",
+      "search_limit_value": "最大{{limit}}件"
     },
     "provider_status": {
       "checking": "プロバイダーを確認中…",
@@ -1444,8 +1448,9 @@
         "power": "詳細",
         "advanced": "すべて"
       },
-      "hidden_count": "このレベルでは {{count}} 件の設定が非表示です。",
-      "show_all": "すべて表示"
+      "hidden_count": "このレベルでは、このページの設定があと{{count}}件非表示になっています。",
+      "show_all": "すべて表示",
+      "promoted": "開いた設定を表示するため、「{{level}}」に切り替えました。"
     },
     "privacy_spine": {
       "local_chip": "ローカル",
@@ -1477,12 +1482,12 @@
     },
     "prompt_context_limits": {
       "title": "プロンプトのコンテキスト上限",
-      "description": "各リクエストに挿入されるタブとRAGコンテキストの量を制御します。",
-      "max_tab_context_chars": "最大タブコンテキスト文字数",
-      "max_rag_context_chars": "最大RAGコンテキスト文字数",
+      "description": "メッセージごとにモデルへ送るページ・ファイル・ツールのテキスト量を設定します。少ないほど高速、多いほど詳細が残ります。",
+      "max_tab_context_chars": "モデルが各ページから読み取る量（文字数）",
+      "max_rag_context_chars": "モデルがファイルから読み取るテキスト量（文字数）",
       "auto_refresh_label": "選択したタブコンテキストを自動更新",
       "auto_refresh_description": "有効にすると、選択したタブが定期的に変更されていないか確認されます。",
-      "max_tool_result_chars": "ツール結果の最大文字数",
+      "max_tool_result_chars": "モデルが各ツール結果から読み取る量（文字数）",
       "max_tool_result_chars_hint": "各ツール結果（ページテキスト、文字起こし、ドキュメント検索）は、モデルが読み取る前にこの文字数まで切り詰められます。値を下げるとノートパソコンでは高速になります。回答に詳細が欠ける場合は値を上げてください。"
     },
     "grounding_mode": {
@@ -1506,7 +1511,7 @@
       "open_settings_desc": "設定ページを開く",
       "toggle_theme": "テーマの切り替え",
       "toggle_theme_desc": "ライト/ダークモードを切り替え",
-      "toggle_rag": "RAG切り替え",
+      "toggle_rag": "ファイル検索を切り替え",
       "toggle_rag_desc": "コンテキスト取得を有効/無効にする",
       "toggle_speech": "読み上げの切り替え",
       "toggle_speech_desc": "最後のAI応答の読み上げを開始/停止",
@@ -1537,7 +1542,8 @@
         "toggles": "切り替え"
       },
       "search_placeholder": "ショートカットを検索",
-      "conflict": "\"{{label}}\" で使用中です。別のキーを選んでください。"
+      "conflict": "\"{{label}}\" で使用中です。別のキーを選んでください。",
+      "needs_modifier": "Ctrl/Cmd または Alt を加えてください。単独のキーはチャット入力中に反応してしまいます。"
     },
     "content_extraction": {
       "title": "コンテンツ抽出",
@@ -1550,18 +1556,18 @@
         "label": "コンテンツスクレイパー",
         "auto": {
           "label": "自動",
-          "description": "スマートフォールバック: Defuddle、次にReadability",
-          "detail": "ほとんどのサイトに適しています。最初にDefuddleを使用してMarkdownとコードのフォーマットを改善し、必要に応じてReadabilityにフォールバックします。"
+          "description": "ページごとに最適な方法を選びます（推奨）",
+          "detail": "ほとんどのサイトで機能します。まずコードと書式を保つ方法を試し、何も取れなければ2つ目の方法を試します。"
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "技術的で高度にコード化されたコンテンツ",
-          "detail": "GitHub、ドキュメント、Stack Overflow、開発者ブログに最適です。コードブロックとMarkdown構造を保持します。"
+          "label": "コード向け（Defuddle）",
+          "description": "ドキュメント、GitHub、開発者向けサイト用",
+          "detail": "コードブロックと書式をそのまま保ちます。"
         },
         "readability": {
-          "label": "Readability",
-          "description": "記事とブログ投稿",
-          "detail": "ニュース記事、Mediumの投稿、従来のブログコンテンツに適しています。"
+          "label": "記事向け（Readability）",
+          "description": "ニュースやブログ記事用",
+          "detail": "記事の本文を抜き出し、メニューや広告を除きます。"
         }
       },
       "scroll_strategy": {
@@ -1588,10 +1594,10 @@
         "description": "スクロールするページの割合（高い＝より多くのコンテンツ、低速）"
       },
       "timeout": {
-        "scroll_delay": "スクロール遅延（ミリ秒）",
-        "mutation_timeout": "Mutation Observer のタイムアウト（ミリ秒）",
-        "network_timeout": "ネットワークアイドルタイムアウト（ミリ秒）",
-        "max_wait": "最大待機時間（ミリ秒）",
+        "scroll_delay": "スクロール間の待ち時間",
+        "mutation_timeout": "ページの変化が落ち着くまで待つ",
+        "network_timeout": "ページの読み込み完了まで待つ",
+        "max_wait": "1ページあたりの最長待ち時間",
         "section_title": "ページ読み込みのタイムアウト（詳細設定）"
       },
       "badges": {
@@ -1800,7 +1806,7 @@
         "memory_disabled": "メモリがオフのため、チャット Embedding は再構築されませんでした。",
         "action": "Embedding を再構築",
         "action_rebuilding": "再構築中...",
-        "confirm": "Embedding を再構築しますか？すべての Embedding が削除され、チャット履歴が再度 Embedding 化されます。知識を復元するにはファイルを再アップロードする必要があります。",
+        "confirm": "Embedding を再構築しますか？",
         "progress": "チャット Embedding を再構築中（{{current}}/{{total}}）",
         "success": "Embedding を正常に再構築しました。",
         "error": "エンベディングを再構築できませんでした。エンベディングモデルに接続できるか確認して、もう一度お試しください。"
@@ -1865,7 +1871,8 @@
       },
       "api_key": {
         "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "description": "Stored locally on this device and masked in the UI.",
+        "remove_pending": "キーは数秒後に削除されます。"
       },
       "safe_search": {
         "label": "Safe search",
@@ -2267,7 +2274,9 @@
         "not_indexed_help": "このモデルを使う保存済みの埋め込みはまだないため、ファイル検索では何も見つかりません。このモデルでファイルをインデックスするには再構築してください。",
         "switch_to": "{{model}} に切り替え",
         "switch_note": "保存済みの埋め込みを再構築します。完了するまで現在の設定が有効です。"
-      }
+      },
+      "group_title": "検索インデックスと保存領域",
+      "group_summary": "ファイルやチャットが検索用にどう索引化されるか、使用容量、再構築や削除の方法を確認できます。"
     },
     "prompts": {
       "title": "プロンプトテンプレート",
@@ -2345,8 +2354,8 @@
           "description": "ライト/ダークの設定が既定に戻ります。他は変わりません。"
         },
         "browser": {
-          "title": "ブラウザ設定",
-          "description": "タブアクセスとURLパターン"
+          "title": "ページとタブへのアクセス",
+          "description": "アシスタントが読めるページ、除外サイト、サイトごとのルール、ページ読み取りの設定が初期値に戻ります。"
         },
         "tts": {
           "title": "音声読み上げ",
@@ -2356,20 +2365,31 @@
           "title": "チャット履歴",
           "description": "このデバイス上のすべてのチャットとメッセージの記憶を削除します。設定とプロバイダーは残ります。"
         },
-        "default": {
-          "description": "モジュール設定"
-        },
         "provider": {
           "title": "プロバイダー設定",
           "description": "すべてのプロバイダー接続（カスタム含む）、保存済みの API キー、モデルとプロバイダーの対応、選択中のモデル、モデルごとのパラメーターを削除します。チャットは残ります。"
         },
         "feedback": {
-          "title": "ユーザーフィードバック",
-          "description": "すべての学習および取得されたチャックのフィードバックをクリアする"
+          "title": "ソースの評価",
+          "description": "取得した文章に付けた高評価・低評価を削除します。これらは今後の結果の並べ替えに使われます。"
+        },
+        "app_settings": {
+          "title": "チャットとアプリの設定",
+          "description": "言語、チャット表示、コンテキストとアップロードの上限、メモリのスイッチが初期値に戻ります。チャット、プロバイダー、ナレッジは残ります。"
+        },
+        "web_search": {
+          "title": "ウェブ検索",
+          "description": "検索プロバイダー、アドレス、APIキーが削除され、ウェブ検索は再びオフになります。"
+        },
+        "connectors": {
+          "title": "コネクタ",
+          "description": "追加したすべてのコネクタと保存済みのアクセストークンを削除します。それらが提供していたツールは使えなくなります。"
+        },
+        "tools": {
+          "title": "ツールの権限",
+          "description": "「常に許可」したツールとモデルごとのツール設定を忘れます。次回は再び確認されます。"
         }
       },
-      "item_count": "{{count}} 項目",
-      "item_count_plural": "{{count}} 項目",
       "reset_button": "リセット",
       "failure_notice": {
         "title": "前回のリセットが完了しませんでした",
@@ -2378,7 +2398,9 @@
       "chat_dialog": {
         "title": "すべてのチャットを削除しますか？",
         "description": "このデバイス上のすべてのチャットを削除します。元に戻せません。チャットは開いているページがロックしているデータベースにあるため、安全に置き換えるには拡張機能が一度それらを閉じて再起動し、このページを開き直します。",
-        "confirm": "チャットを削除"
+        "confirm": "すべてのチャットを削除",
+        "button": "すべてのチャットを削除",
+        "confirm_word": "削除"
       },
       "module_dialog": {
         "title": "{{module}} をリセットしますか？",
@@ -2386,7 +2408,8 @@
         "confirm": "リセット"
       },
       "done": "リセットしました。",
-      "dismiss": "閉じる"
+      "dismiss": "閉じる",
+      "reset_named": "{{module}}をリセット"
     },
     "providers": {
       "default": "デフォルト",
@@ -2550,10 +2573,11 @@
         "button": "バックアップをインポート"
       },
       "import_confirm": {
-        "title": "本当によろしいですか？",
+        "title": "このバックアップでデータを置き換えますか？",
         "description": "この操作により、移行可能な設定、チャット履歴、データベースが上書きされます。プロバイダーのAPIキーは復元されず、再入力が必要な場合があります。この操作は元に戻せません。",
         "file_description": "「{{name}}」をインポートしますか？ 現在のポータブル設定、チャット履歴、データベースが上書きされ、元に戻せません。プロバイダーのAPIキーは復元されないため、再入力が必要になる場合があります。",
-        "export_first": "先に現在のデータをエクスポート"
+        "export_first": "先に現在のデータをエクスポート",
+        "confirm": "データを置き換える"
       },
       "import_result": {
         "title": "インポート結果",
@@ -2859,6 +2883,10 @@
       "backup_description": "データを別のブラウザーへ移したりコピーを保管したりし、エクスポートに含める内容を決めます。",
       "reset": "リセットと消去",
       "reset_description": "1つの領域を既定に戻すか、このデバイスのすべてを消去します。元に戻せません。"
+    },
+    "number_field": {
+      "range": "入力できる範囲: {{min}}〜{{max}}{{unit}}",
+      "out_of_range": "{{min}}〜{{max}}{{unit}}の数値を入力してください。何も保存されていません。"
     }
   },
   "guides": {
@@ -2867,7 +2895,7 @@
     "support": {
       "title": "プロジェクトを支援",
       "description": "Product HuntでOllama Clientを取り上げて、成長を支援してください",
-      "image_alt": "Ollama Client - ローカルLLMとチャット — ブラウザ内で完結 | Product Hunt"
+      "link": "Product Hunt で応援する"
     },
     "items": {
       "setup": {
@@ -2929,11 +2957,11 @@
     "delete_description": "アクティブなナレッジセットとファイル関連付けを削除します（埋め込みは残ります）。",
     "delete_button": "削除",
     "delete_confirm": "「{{name}}」を削除しますか？元に戻せません。",
-    "prompt_label": "RAG 指示プロンプト",
+    "prompt_label": "ファイルから回答するための指示",
     "prompt_description": "このセットの取得コンテキストの前に挿入される指示。",
     "question_prompt_label": "質問の再定式化プロンプト",
     "question_prompt_description": "フォローアップ質問を独立した質問に書き換えるためのプロンプト。",
-    "topk_label": "取得 Top‑K",
+    "topk_label": "回答ごとに使う文章数",
     "topk_description": "このセットで取得するチャンク数。",
     "min_similarity_label": "最小類似度",
     "min_similarity_description": "このセットのチャンクに対する最小類似度しきい値。",

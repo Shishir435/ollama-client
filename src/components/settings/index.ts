@@ -1,4 +1,5 @@
 export * from "./advanced-section"
+export * from "./committed-number-field"
 export * from "./confirm-action-dialog"
 export * from "./preset-picker"
 export * from "./section-reset-button"

@@ -4,7 +4,7 @@ import { TIMEOUT_FIELDS } from "@/features/model/components/content-extraction-c
 import { TimeoutInputField } from "@/features/model/components/content-extraction-fields"
 
 describe("content extraction fields", () => {
-  it("clamps timeout input to its field bounds", () => {
+  it("commits a timeout only on blur and refuses out-of-range values", () => {
     const onValueChange = vi.fn()
     const field = TIMEOUT_FIELDS[0]
 
@@ -16,11 +16,16 @@ describe("content extraction fields", () => {
         label="Timeout"
       />
     )
+    const input = screen.getByRole("spinbutton", { name: "Timeout" })
 
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Timeout" }), {
-      target: { value: String(field.max + 1) }
-    })
+    fireEvent.change(input, { target: { value: String(field.max + 1) } })
+    expect(onValueChange).not.toHaveBeenCalled()
+    fireEvent.blur(input)
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(screen.getByRole("alert")).toBeInTheDocument()
 
+    fireEvent.change(input, { target: { value: String(field.max) } })
+    fireEvent.blur(input)
     expect(onValueChange).toHaveBeenCalledWith(field.max)
   })
 })

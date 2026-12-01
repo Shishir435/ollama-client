@@ -1109,23 +1109,26 @@
       "no_overrides_hint": "Ajoutez des motifs pour personnaliser les paramètres d'extraction pour des sites spécifiques",
       "scroll_strategy_label": "Stratégie de défilement",
       "scroll_depth_label": "Profondeur de défilement",
-      "add_button": "Ajouter"
+      "add_button": "Ajouter",
+      "remove_site": "Supprimer la règle pour {{pattern}}"
     },
     "exclude_urls": {
       "title": "URL Exclues",
-      "description": "Bloquer l'accès à l'extension depuis des pages sensibles à l'aide de motifs regex",
-      "add_pattern_label": "Ajouter un motif d’URL",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "Tenez l'assistant à l'écart des pages sensibles. Les pages correspondantes ne sont jamais lues.",
+      "add_pattern_label": "Ajouter un site ou une adresse",
+      "pattern_placeholder": "banque.fr",
       "pattern_empty_error": "Le motif ne peut pas être vide",
       "pattern_exists_error": "Le motif existe déjà",
-      "pattern_invalid_error": "Motif d'expression régulière non valide",
-      "examples": "Utilisez des expressions régulières pour faire correspondre les URLs. Exemples : <0>^https://bank\\.</0> ou <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "Ce motif n'est pas valide. Utilisez un site comme bank.com, un joker comme *.example.com ou une expression régulière valide.",
+      "examples": "Saisissez un site comme <code>bank.com</code> (sous-domaines inclus) ou utilisez * comme joker, par exemple <code>*.example.com</code> ou <code>example.com/private/*</code>. Avancé : les expressions régulières fonctionnent aussi.",
       "active_patterns": "Motifs actifs",
       "pattern_count": "{{count}} motif",
       "pattern_count_plural": "{{count}} motifs",
       "no_patterns": "Aucun motif d'URL configuré",
       "default_badge": "par défaut",
-      "add_button": "Ajouter"
+      "add_button": "Ajouter",
+      "pattern_too_broad_error": "Un * seul exclurait toutes les pages. Ajoutez aussi un nom de site.",
+      "remove_pattern": "Retirer {{pattern}} des sites exclus"
     },
     "embedding_config": {
       "title": "Modèle d'embedding, découpage, recherche et stockage",
@@ -1144,13 +1147,13 @@
       "clear_all_button": "Effacer tous les embeddings",
       "clear_all_description": "Supprime toutes les incrustations (chats, fichiers, pages web). Cette action est irréversible",
       "database_management": {
-        "remove_duplicates_confirm": "Supprimer les embeddings en double ? Cela ne conservera que la première occurrence de chaque message unique.",
+        "remove_duplicates_confirm": "Seule la première copie de chaque message enregistré est conservée ; les autres copies sont supprimées.",
         "remove_duplicates_success": "{{deleted}} doublon(s) supprimé(s). {{kept}} embedding(s) unique(s) conservé(s).",
         "remove_duplicates_error": "Les doublons n’ont pas été supprimés. Rechargez l’extension et réessayez.",
-        "clear_chat_confirm": "Effacer tous les embeddings de chat ? Cela supprimera toutes les données de recherche sémantique pour les chats. Vous pourrez effectuer un remplissage ultérieurement.",
+        "clear_chat_confirm": "Cela supprime les données de recherche de tous vos chats. Les chats eux-mêmes sont conservés et vous pourrez régénérer ces données plus tard avec le remplissage.",
         "clear_chat_success": "{{count}} embedding(s) de chat effacé(s).",
         "clear_chat_error": "Les données de recherche des chats n’ont pas été effacées. Rechargez l’extension et réessayez.",
-        "clear_all_confirm": "Effacer tous les embeddings ? Toutes les données de recherche sémantique (chats, fichiers, pages web) seront supprimées. Cette action est irréversible.",
+        "clear_all_confirm": "Cela supprime les données de recherche de vos chats, fichiers importés et pages web enregistrées. Vous devrez rajouter les fichiers pour y chercher à nouveau. Cette action est irréversible.",
         "clear_all_success": "Tous les embeddings ont été effacés.",
         "clear_all_error": "Les données de recherche n’ont pas été effacées. Rechargez l’extension et réessayez."
       },
@@ -1186,7 +1189,7 @@
       "search_limit_label": "Limite de recherche par défaut",
       "search_limit_description": "Nombre par défaut de résultats à renvoyer par la recherche sémantique",
       "min_similarity_label": "Seuil de similarité minimal",
-      "min_similarity_description": "Score minimal de similarité cosinus (0-1). Pour la recherche sémantique, 0.4-0.6 est recommandé. Les valeurs plus élevées renvoient des résultats plus pertinents mais moins nombreux.",
+      "min_similarity_description": "À quel point un passage doit correspondre à votre question pour être utilisé, de 0 à 1. 0,4 à 0,6 fonctionne bien. Plus élevé donne moins de résultats, mais plus pertinents.",
       "cache_ttl_label": "Durée du cache de recherche (minutes)",
       "cache_ttl_description": "Durée de mise en cache des résultats de recherche (1-60 minutes). Les requêtes mises en cache sont renvoyées instantanément.",
       "cache_max_size_label": "Requêtes en cache max.",
@@ -1194,10 +1197,10 @@
       "enhanced_chunking_label": "Découpage amélioré",
       "enhanced_chunking_description": "Utiliser le découpage récursif avancé des caractères pour un meilleur contexte",
       "enhanced_chunking_info": "Le découpage amélioré divise le texte de manière hiérarchique (paragraphes → phrases → mots) pour préserver la signification sémantique. Ceci est recommandé pour le RAG.",
-      "rag_settings_title": "RAG (génération augmentée par récupération)",
+      "rag_settings_title": "Rechercher dans vos fichiers importés",
       "rag_settings_description": "Configurez la manière dont les fichiers sont utilisés pour répondre aux questions avec le contexte récupéré",
-      "rag_enable_label": "Activer le RAG",
-      "rag_enable_description": "Utiliser le contexte récupéré pour répondre aux questions sur vos fichiers",
+      "rag_enable_label": "Rechercher dans mes fichiers importés",
+      "rag_enable_description": "Utilise les passages pertinents de vos fichiers pour répondre aux questions à leur sujet",
       "reranking_label": "Re-notation de la pertinence",
       "reranking_description": "Réévalue les résultats récupérés selon la similarité d'embedding avec votre requête. Améliore l'ordre pour un coût négligeable.",
       "embedding_source_label": "Source de génération des embeddings",
@@ -1223,7 +1226,8 @@
       "feedback_clear_confirm_title": "Effacer tous les retours ?",
       "feedback_clear_confirm_description": "Cela supprimera tous les retours enregistrés. Cette action est irréversible.",
       "feedback_clear_success": "Données de retour effacées",
-      "feedback_clear_error": "Impossible d’effacer les retours. Réessayez."
+      "feedback_clear_error": "Impossible d’effacer les retours. Réessayez.",
+      "search_limit_value": "Jusqu'à {{limit}} résultats"
     },
     "provider_status": {
       "checking": "Vérification des fournisseurs…",
@@ -1444,8 +1448,9 @@
         "power": "Plus d'options",
         "advanced": "Tout"
       },
-      "hidden_count": "{{count}} réglages de plus sont masqués à ce niveau.",
-      "show_all": "Tout afficher"
+      "hidden_count": "{{count}} réglages supplémentaires sont masqués sur cette page à ce niveau.",
+      "show_all": "Tout afficher",
+      "promoted": "Passé à « {{level}} » pour afficher le réglage demandé."
     },
     "privacy_spine": {
       "local_chip": "Local",
@@ -1477,12 +1482,12 @@
     },
     "prompt_context_limits": {
       "title": "Limites de contexte du prompt",
-      "description": "Contrôlez la quantité de contexte d'onglet et RAG injectée dans chaque requête.",
-      "max_tab_context_chars": "Caractères max de contexte d'onglet",
-      "max_rag_context_chars": "Caractères max de contexte RAG",
+      "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé.",
+      "max_tab_context_chars": "Quantité de chaque page lue par le modèle (caractères)",
+      "max_rag_context_chars": "Quantité de texte de vos fichiers lue par le modèle (caractères)",
       "auto_refresh_label": "Actualiser automatiquement le contexte d'onglet sélectionné",
       "auto_refresh_description": "Lorsqu'activé, les onglets sélectionnés sont vérifiés périodiquement pour les changements.",
-      "max_tool_result_chars": "Caractères max. par résultat d'outil",
+      "max_tool_result_chars": "Quantité de chaque résultat d'outil lue par le modèle (caractères)",
       "max_tool_result_chars_hint": "Chaque résultat d'outil (texte de page, transcriptions, recherche de documents) est tronqué à ce nombre de caractères avant que le modèle ne le lise. Une valeur plus basse est plus rapide sur un ordinateur portable ; augmentez-la si les réponses manquent de détails."
     },
     "grounding_mode": {
@@ -1506,7 +1511,7 @@
       "open_settings_desc": "Ouvrir la page des paramètres",
       "toggle_theme": "Changer de thème",
       "toggle_theme_desc": "Basculer entre le mode clair et sombre",
-      "toggle_rag": "Basculer RAG",
+      "toggle_rag": "Activer/désactiver la recherche dans les fichiers",
       "toggle_rag_desc": "Activer ou désactiver la récupération de contexte",
       "toggle_speech": "Activer/désactiver la lecture vocale",
       "toggle_speech_desc": "Démarrer ou arrêter la lecture de la dernière réponse de l'IA",
@@ -1537,7 +1542,8 @@
       },
       "search_placeholder": "Rechercher des raccourcis",
       "conflict": "Déjà utilisé par \"{{label}}\". Choisissez une autre touche.",
-      "reset_to_default": "Rétablir la valeur par défaut"
+      "reset_to_default": "Rétablir la valeur par défaut",
+      "needs_modifier": "Ajoutez Ctrl/Cmd ou Alt. Une seule touche se déclencherait pendant que vous écrivez dans le chat."
     },
     "content_extraction": {
       "title": "Extraction de contenu",
@@ -1550,18 +1556,18 @@
         "label": "Extracteur de contenu",
         "auto": {
           "label": "Automatique",
-          "description": "Fallback intelligent : Defuddle puis Readability",
-          "detail": "Bon pour la plupart des sites. Utilise Defuddle d'abord pour un formatage Markdown et de code amélioré, passe à Readability si nécessaire."
+          "description": "Choisit la meilleure méthode pour chaque page (recommandé)",
+          "detail": "Fonctionne sur la plupart des sites. Essaie d'abord une méthode qui conserve le code et la mise en forme, puis une seconde si la page ne donne rien."
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "Contenu technique et hautement codé",
-          "detail": "Idéal pour GitHub, la documentation, Stack Overflow et les blogs de développeurs. Préserve les blocs de code et la structure Markdown."
+          "label": "Adapté au code (Defuddle)",
+          "description": "Pour la documentation, GitHub et les sites de développeurs",
+          "detail": "Conserve intacts les blocs de code et la mise en forme."
         },
         "readability": {
-          "label": "Readability",
-          "description": "Articles et billets de blog",
-          "detail": "Convient aux articles de presse, aux publications Medium et au contenu de blog traditionnel."
+          "label": "Axé sur les articles (Readability)",
+          "description": "Pour les actualités et les articles de blog",
+          "detail": "Extrait le texte principal de l'article et écarte menus et publicités."
         }
       },
       "scroll_strategy": {
@@ -1588,10 +1594,10 @@
         "description": "Pourcentage de page à faire défiler (plus élevé = plus de contenu, plus lent)"
       },
       "timeout": {
-        "scroll_delay": "Délai de défilement en millisecondes",
-        "mutation_timeout": "Délai du Mutation Observer en millisecondes",
-        "network_timeout": "Délai d'inactivité du réseau en millisecondes",
-        "max_wait": "Temps d'attente maximum (millisecondes)",
+        "scroll_delay": "Pause entre les défilements",
+        "mutation_timeout": "Attendre que la page cesse de changer",
+        "network_timeout": "Attendre la fin du chargement de la page",
+        "max_wait": "Attente maximale par page",
         "section_title": "Délais d'expiration du chargement des pages (avancé)"
       },
       "badges": {
@@ -1800,7 +1806,7 @@
         "memory_disabled": "La mémoire est désactivée, les embeddings du chat n’ont donc pas été reconstruits.",
         "action": "Reconstruire les embeddings",
         "action_rebuilding": "Reconstruction...",
-        "confirm": "Reconstruire les embeddings ? Cela effacera tous les embeddings et réintégrera l’historique du chat. Les fichiers devront être téléversés à nouveau pour restaurer les connaissances.",
+        "confirm": "Reconstruire les embeddings ?",
         "progress": "Reconstruction des embeddings du chat ({{current}}/{{total}})",
         "success": "Embeddings reconstruits avec succès.",
         "error": "Impossible de reconstruire les embeddings. Vérifiez que le modèle d’embedding est joignable, puis réessayez."
@@ -1865,7 +1871,8 @@
       },
       "api_key": {
         "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "description": "Stored locally on this device and masked in the UI.",
+        "remove_pending": "La clé sera supprimée dans quelques secondes."
       },
       "safe_search": {
         "label": "Safe search",
@@ -2267,7 +2274,9 @@
         "not_indexed_help": "Aucun embedding enregistré n’utilise encore ce modèle : la recherche dans les fichiers ne trouve donc rien avec lui. Reconstruisez pour indexer vos fichiers avec lui.",
         "switch_to": "Passer à {{model}}",
         "switch_note": "Reconstruit les embeddings enregistrés. La configuration actuelle reste active jusqu’à la fin."
-      }
+      },
+      "group_title": "Index de recherche et stockage",
+      "group_summary": "Comment vos fichiers et conversations sont indexés pour la recherche, l'espace qu'ils occupent et comment les reconstruire ou les effacer."
     },
     "prompts": {
       "title": "Modèles de prompts",
@@ -2345,8 +2354,8 @@
           "description": "La préférence clair/sombre revient à sa valeur par défaut. Rien d'autre ne change."
         },
         "browser": {
-          "title": "Paramètres du navigateur",
-          "description": "Accès aux onglets et motifs d'URL"
+          "title": "Accès aux pages et onglets",
+          "description": "Les pages que l'assistant peut lire, les sites exclus, les règles par site et les options de lecture des pages reviennent aux valeurs par défaut."
         },
         "tts": {
           "title": "Synthèse vocale",
@@ -2356,20 +2365,31 @@
           "title": "Historique des chats",
           "description": "Supprime tous les chats et leur mémoire de messages sur cet appareil. Les réglages et les fournisseurs sont conservés."
         },
-        "default": {
-          "description": "Paramètres du module"
-        },
         "provider": {
           "title": "Paramètres des fournisseurs",
           "description": "Supprime toutes les connexions aux fournisseurs (personnalisés inclus), les clés API enregistrées, l'association modèle-fournisseur, le modèle sélectionné et les paramètres par modèle. Les chats sont conservés."
         },
         "feedback": {
-          "title": "Retours utilisateur",
-          "description": "Effacer tous les commentaires d'apprentissage et les fragments récupérés"
+          "title": "Évaluations des sources",
+          "description": "Supprime les pouces levés et baissés que vous avez donnés aux passages retrouvés, qui aident à classer les résultats futurs."
+        },
+        "app_settings": {
+          "title": "Préférences du chat et de l'app",
+          "description": "La langue, l'affichage du chat, les limites de contexte et d'import et l'interrupteur de mémoire reviennent aux valeurs par défaut. Chats, fournisseurs et connaissances sont conservés."
+        },
+        "web_search": {
+          "title": "Recherche web",
+          "description": "Le fournisseur de recherche, l'adresse et la clé API sont supprimés et la recherche web est de nouveau désactivée."
+        },
+        "connectors": {
+          "title": "Connecteurs",
+          "description": "Supprime tous les connecteurs ajoutés, avec leur jeton d'accès enregistré. Les outils qu'ils fournissaient ne sont plus disponibles."
+        },
+        "tools": {
+          "title": "Autorisations des outils",
+          "description": "Oublie les outils que vous avez toujours autorisés et les choix d'outils par modèle. Vous serez interrogé à nouveau la prochaine fois."
         }
       },
-      "item_count": "{{count}} élément",
-      "item_count_plural": "{{count}} éléments",
       "reset_button": "Réinitialiser",
       "failure_notice": {
         "title": "La dernière réinitialisation n’a pas abouti",
@@ -2378,7 +2398,9 @@
       "chat_dialog": {
         "title": "Supprimer tous les chats ?",
         "description": "Cela supprime tous les chats de cet appareil et est irréversible. L'extension redémarre brièvement car les chats sont dans une base de données que ses pages ouvertes gardent verrouillée ; elle doit les fermer pour la remplacer en toute sécurité, puis rouvre cette page.",
-        "confirm": "Supprimer les chats"
+        "confirm": "Supprimer tous les chats",
+        "button": "Supprimer tous les chats",
+        "confirm_word": "SUPPRIMER"
       },
       "module_dialog": {
         "title": "Réinitialiser {{module}} ?",
@@ -2386,7 +2408,8 @@
         "confirm": "Réinitialiser"
       },
       "done": "Réinitialisé.",
-      "dismiss": "Fermer"
+      "dismiss": "Fermer",
+      "reset_named": "Réinitialiser {{module}}"
     },
     "providers": {
       "default": "Par défaut",
@@ -2550,10 +2573,11 @@
         "button": "Importer la sauvegarde"
       },
       "import_confirm": {
-        "title": "Êtes-vous absolument sûr ?",
+        "title": "Remplacer vos données par cette sauvegarde ?",
         "description": "Cette action écrasera les réglages portables, l’historique des discussions et les bases de données. Les clés API des fournisseurs ne sont pas restaurées et devront peut-être être saisies à nouveau. Cette action est irréversible.",
         "file_description": "Importer « {{name}} » ? Cela écrase vos préférences portables, l’historique des chats et les bases de données actuels, et ne peut pas être annulé. Les clés d’API des fournisseurs ne sont pas restaurées et devront peut-être être saisies à nouveau.",
-        "export_first": "Exporter d’abord les données actuelles"
+        "export_first": "Exporter d’abord les données actuelles",
+        "confirm": "Remplacer mes données"
       },
       "import_result": {
         "title": "Résultats de l’import",
@@ -2859,6 +2883,10 @@
       "backup_description": "Déplacez vos données vers un autre navigateur ou gardez une copie, et choisissez ce que contiennent les exports.",
       "reset": "Réinitialiser et effacer",
       "reset_description": "Remettez un domaine par défaut ou effacez tout sur cet appareil. Ces actions sont irréversibles."
+    },
+    "number_field": {
+      "range": "Valeurs autorisées : de {{min}} à {{max}}{{unit}}",
+      "out_of_range": "Saisissez un nombre de {{min}} à {{max}}{{unit}}. Rien n'a été enregistré."
     }
   },
   "guides": {
@@ -2867,7 +2895,7 @@
     "support": {
       "title": "Soutenir le projet",
       "description": "Aidez-nous à grandir en présentant Ollama Client sur Product Hunt",
-      "image_alt": "Ollama Client - Chatez avec des LLM locaux — directement dans votre navigateur | Product Hunt"
+      "link": "Soutenez-nous sur Product Hunt"
     },
     "items": {
       "setup": {
@@ -2929,11 +2957,11 @@
     "delete_description": "Supprime l’ensemble actif et son lien de fichiers (les embeddings restent).",
     "delete_button": "Supprimer",
     "delete_confirm": "Supprimer « {{name}} » ? Cette action est irréversible.",
-    "prompt_label": "Invite d’instructions RAG",
+    "prompt_label": "Instructions pour répondre à partir des fichiers",
     "prompt_description": "Instructions insérées avant le contexte récupéré pour cet ensemble.",
     "question_prompt_label": "Invite de reformulation des questions",
     "question_prompt_description": "Invite pour reformuler les questions de suivi en requêtes autonomes pour cet ensemble.",
-    "topk_label": "Top‑K de récupération",
+    "topk_label": "Passages utilisés par réponse",
     "topk_description": "Nombre de segments à récupérer pour cet ensemble.",
     "min_similarity_label": "Similarité minimale",
     "min_similarity_description": "Seuil minimal de similarité pour les segments de cet ensemble.",

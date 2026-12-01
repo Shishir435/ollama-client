@@ -57,6 +57,7 @@ import {
   useHasUnsavedSettings,
   useUnsavedChangesStore
 } from "@/features/settings/stores/unsaved-changes-store"
+import { useToast } from "@/hooks/use-toast"
 import { HIGHLIGHT_FOCUS_DELAY_MS } from "@/lib/constants"
 import { SOCIAL_LINKS } from "@/lib/constants-ui"
 import { isAppError } from "@/lib/error-utils"
@@ -114,6 +115,7 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
 
 export const SettingsPage = () => {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const mobileSearchRef = useRef<HTMLInputElement>(null)
   const highlightTimersRef = useRef<Set<number>>(new Set())
@@ -204,6 +206,11 @@ export const SettingsPage = () => {
       const required = getSettingsEntryLevel(getSettingsEntry(focusId))
       if (!settingsLevelIncludes(settingsLevel, required)) {
         const promoted = maxSettingsLevel(settingsLevel, required)
+        toast({
+          title: t("settings.disclosure.promoted", {
+            level: t(`settings.disclosure.levels.${promoted}`)
+          })
+        })
         promotedLevelRef.current = maxSettingsLevel(
           promotedLevelRef.current,
           promoted
@@ -214,7 +221,7 @@ export const SettingsPage = () => {
         }
       }
     },
-    [settingsLevel]
+    [settingsLevel, t, toast]
   )
 
   useEffect(() => {
@@ -586,6 +593,7 @@ export const SettingsPage = () => {
               <PageBody className="space-y-6">
                 <SettingsDisclosureControl
                   level={settingsLevel}
+                  tab={activeTab}
                   onLevelChange={updateSettingsLevel}
                 />
                 <Suspense
