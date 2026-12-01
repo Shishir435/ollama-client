@@ -282,7 +282,7 @@ test("@critical a connector switched off for a chat is not offered to the model,
       expect.arrayContaining(["mail_send", "notes_append"])
     )
 
-    await panel.getByRole("button", { name: /^More/ }).click()
+    await panel.getByRole("button", { name: /^More: / }).click()
     const mail = panel.getByRole("button", { name: "Mail", exact: true })
     const notes = panel.getByRole("button", { name: "Notes", exact: true })
     await expect(mail).toHaveAttribute("aria-pressed", "true")
@@ -299,7 +299,7 @@ test("@critical a connector switched off for a chat is not offered to the model,
 
     /** The choice belongs to the chat and survives a reload. */
     await reload(panel)
-    await panel.getByRole("button", { name: /^More/ }).click()
+    await panel.getByRole("button", { name: /^More: / }).click()
     await expect(
       panel.getByRole("button", { name: "Mail", exact: true })
     ).toHaveAttribute("aria-pressed", "false", { timeout: 15_000 })
@@ -327,7 +327,7 @@ test("@critical the connector picker is absent when no connector is enabled", as
   try {
     const panel = await openPanel(extension, model.origin)
     await send(panel, "hello", 1)
-    await panel.getByRole("button", { name: /^More/ }).click()
+    await panel.getByRole("button", { name: /^More: / }).click()
     await expect(panel.getByText("Chat instructions")).toBeVisible()
     await expect(
       panel.getByRole("heading", { name: "Connectors" })
