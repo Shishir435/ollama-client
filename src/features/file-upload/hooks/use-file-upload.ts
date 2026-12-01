@@ -34,6 +34,8 @@ export interface UseFileUploadOptions {
    * file still being read finishes into the scope it was added in.
    */
   scope?: string
+  /** True when `scope` was just created from the no-chat composer and takes over its files. */
+  adoptDraft?: boolean
 }
 
 type ScopedStates = Map<File, FileProcessingState>
@@ -111,14 +113,15 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
     onFileProcessed,
     onError,
     maxFileSize = safeConfig.maxFileSize,
-    scope = DRAFT_SCOPE
+    scope = DRAFT_SCOPE,
+    adoptDraft = false
   } = options
 
   const {
     scoped,
     setByScope: setStatesByScope,
     resolveScope
-  } = useScopedState<ScopedStates>(scope)
+  } = useScopedState<ScopedStates>(scope, adoptDraft)
   const processingStates = scoped ?? NO_STATES
 
   /**

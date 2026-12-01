@@ -141,18 +141,32 @@ describe("useImageAttachments per chat", () => {
 
   it("starts a chat created from the draft with what was staged before it, and removes a sent image from any chat", async () => {
     const { result, rerender } = renderHook(
-      ({ scope }) => useImageAttachments({ maxSizeBytes: 100, scope }),
-      { initialProps: { scope: DRAFT_SCOPE } }
+      ({ scope, adoptDraft }) =>
+        useImageAttachments({ maxSizeBytes: 100, scope, adoptDraft }),
+      { initialProps: { scope: DRAFT_SCOPE, adoptDraft: false } }
     )
     await act(() => result.current.addFiles([png("a.png")]))
     const [{ imageId }] = result.current.images
 
-    rerender({ scope: "chat-a" })
+    rerender({ scope: "chat-a", adoptDraft: true })
     expect(result.current.images).toHaveLength(1)
 
-    rerender({ scope: "chat-b" })
+    rerender({ scope: "chat-b", adoptDraft: false })
     act(() => result.current.remove(imageId))
-    rerender({ scope: "chat-a" })
+    rerender({ scope: "chat-a", adoptDraft: false })
     expect(result.current.images).toEqual([])
+  })
+
+  it("keeps images staged for a new chat out of an existing chat the user opens", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope }) => useImageAttachments({ maxSizeBytes: 100, scope }),
+      { initialProps: { scope: DRAFT_SCOPE } }
+    )
+    await act(() => result.current.addFiles([png("a.png")]))
+
+    rerender({ scope: "existing-chat" })
+    expect(result.current.images).toEqual([])
+    rerender({ scope: DRAFT_SCOPE })
+    expect(result.current.images).toHaveLength(1)
   })
 })

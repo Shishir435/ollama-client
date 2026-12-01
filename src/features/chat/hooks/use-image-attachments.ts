@@ -15,6 +15,8 @@ interface UseImageAttachmentsOptions {
   onReject?: (reason: ImageRejectReason, file: File) => void
   /** The chat the staged images belong to; each chat keeps its own. */
   scope?: string
+  /** True when `scope` was just created from the no-chat composer and takes over its images. */
+  adoptDraft?: boolean
 }
 
 const NO_IMAGES: ImageAttachment[] = []
@@ -41,10 +43,12 @@ const readFileAsBase64 = (file: File): Promise<string> =>
 export const useImageAttachments = ({
   maxSizeBytes,
   onReject,
-  scope = DRAFT_SCOPE
+  scope = DRAFT_SCOPE,
+  adoptDraft = false
 }: UseImageAttachmentsOptions) => {
-  const { scoped, setByScope, resolveScope } =
-    useScopedState<ImageAttachment[]>(scope)
+  const { scoped, setByScope, resolveScope } = useScopedState<
+    ImageAttachment[]
+  >(scope, adoptDraft)
   const images = scoped ?? NO_IMAGES
 
   // Validate + read one file into an ImageAttachment, or null. Does NOT stage it

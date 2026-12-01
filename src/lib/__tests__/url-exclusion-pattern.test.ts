@@ -12,14 +12,19 @@ describe("matchesExclusionPattern", () => {
     ["https://www.bank.com/", "bank.com", true],
     ["https://secure.accounts.bank.com/x", "bank.com", true],
     ["https://BANK.com/", "Bank.COM", true],
-    ["https://notbank.com/", "bank.com", false],
-    ["https://bank.com.evil.org/", "bank.com", false],
-    ["https://example.org/?next=bank.com", "bank.com", false],
+    ["https://notbank.com/", "bank.com", true],
+    ["https://bank.com.evil.org/", "bank.com", true],
+    ["https://example.org/?next=bank.com", "bank.com", true],
     ["https://bank.com/", "https://bank.com", true],
     ["http://localhost:3000/app", "localhost:3000", true],
     ["http://localhost:4000/app", "localhost:3000", false],
     ["http://192.168.1.5/admin", "192.168.1.5", true]
   ])("plain domain: %s vs %s -> %s", (url, pattern, expected) => {
+    /**
+     * The last three `true` rows over-match on purpose: a plain pattern still
+     * matches anywhere, as it did before domains were understood, so no
+     * stored exclusion ever starts letting a page through.
+     */
     expect(matchesExclusionPattern(url, pattern)).toBe(expected)
   })
 
@@ -30,7 +35,7 @@ describe("matchesExclusionPattern", () => {
     ["https://example.org/", "*.example.com", false],
     ["https://myexample.com/", "*.example.com", false],
     ["https://example.com/private/a", "example.com/private/*", true],
-    ["https://example.com/private", "example.com/private/*", false],
+    ["https://example.com/private", "example.com/private/*", true],
     ["https://example.com/public/a", "example.com/private/*", false],
     ["https://www.example.com/private/a?x=1", "example.com/private/*", true],
     ["https://example.com/private-notes", "example.com/private", true],
@@ -40,6 +45,18 @@ describe("matchesExclusionPattern", () => {
   ])("wildcard: %s vs %s -> %s", (url, pattern, expected) => {
     expect(matchesExclusionPattern(url, pattern)).toBe(expected)
   })
+
+  it.each(["/login", "192.168.", "bank.co"])(
+    "still excludes what the old match-anywhere reading of %s did",
+    (pattern) => {
+      expect(
+        matchesExclusionPattern(
+          "https://www.bank.com/login?from=192.168.1.5",
+          pattern
+        )
+      ).toBe(true)
+    }
+  )
 
   it("matches a bare word anywhere, as plain entries always did", () => {
     expect(matchesExclusionPattern("https://x.test/admin/panel", "admin")).toBe(
@@ -78,7 +95,7 @@ describe("matchesExclusionPattern", () => {
     expect(matchesExclusionPattern("https://example.com/", "")).toBe(false)
     expect(matchesExclusionPattern("https://example.com/", "   ")).toBe(false)
     expect(
-      matchesExclusionPattern("https://example.com/a", "e*x*a*m*p*l*e*.com")
+      matchesExclusionPattern("https://example.org/a", "e*x*a*m*p*l*e*.com")
     ).toBe(false)
   })
 })

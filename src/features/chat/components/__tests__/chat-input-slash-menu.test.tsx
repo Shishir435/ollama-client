@@ -55,6 +55,7 @@ vi.mock("@/features/chat/stores/chat-input-store", async () => {
   return {
     chatInputStore: { getState: () => ({ input: store.input }) },
     useComposerScope: () => "chat",
+    useComposerAdoptsDraft: () => false,
     useChatInput: () => ({
       input: useSyncExternalStore(store.subscribe, () => store.input),
       setInput: store.set,

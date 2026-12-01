@@ -5,6 +5,12 @@ import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
   draftSessionId: string | null
+  /**
+   * The chat created out of the no-chat composer, which inherits what was
+   * staged there. Opening an existing chat inherits nothing: attachments
+   * staged for a new conversation must never be sent into an old one.
+   */
+  draftAdoptedBy: string | null
   promptLibraryOpen: boolean
   focused: boolean
   pendingChatSend?: string
@@ -43,6 +49,7 @@ interface ComposerState extends ChatInput {
 export const chatInputStore = create<ComposerState>((set, get) => ({
   input: "",
   draftSessionId: null,
+  draftAdoptedBy: null,
   setInput: (text) => set({ input: text }),
   appendInput: (text) => set((state) => ({ input: state.input + text })),
   promptLibraryOpen: false,
@@ -101,7 +108,10 @@ const inactiveDrafts = new Map<
   Pick<ComposerState, "input" | "agentFollowUp">
 >()
 
-export const selectComposerDraft = (sessionId: string | null) => {
+export const selectComposerDraft = (
+  sessionId: string | null,
+  created = false
+) => {
   const { draftSessionId, input, agentFollowUp } = chatInputStore.getState()
   if (sessionId === draftSessionId) return
   if (draftSessionId && input)
@@ -111,6 +121,8 @@ export const selectComposerDraft = (sessionId: string | null) => {
   // Adopt text typed before the first session exists into that session.
   chatInputStore.setState({
     draftSessionId: sessionId,
+    draftAdoptedBy:
+      draftSessionId === null && created && sessionId ? sessionId : null,
     input: next?.input ?? (draftSessionId === null ? input : ""),
     agentFollowUp:
       next?.agentFollowUp ??
@@ -165,3 +177,11 @@ export const usePendingChatSend = () =>
 /** The chat staged attachments belong to: the one whose draft the composer holds. */
 export const useComposerScope = () =>
   chatInputStore((state) => state.draftSessionId ?? DRAFT_SCOPE)
+
+/** Whether the chat on screen was just created from the no-chat composer and inherits its attachments. */
+export const useComposerAdoptsDraft = () =>
+  chatInputStore(
+    (state) =>
+      state.draftSessionId !== null &&
+      state.draftAdoptedBy === state.draftSessionId
+  )

@@ -62,6 +62,7 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
   useComposerScope: () => "chat",
+  useComposerAdoptsDraft: () => false,
   useChatInput: () => ({
     input: composer.input,
     setInput: composer.setInput,

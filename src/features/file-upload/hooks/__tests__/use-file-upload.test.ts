@@ -157,10 +157,10 @@ describe("useFileUpload", () => {
     ])
   })
 
-  it("adopts files staged before any chat existed into the first chat, and clears a sent file wherever it is", async () => {
+  it("adopts files staged before any chat existed into the chat created from them, and clears a sent file wherever it is", async () => {
     const { result, rerender } = renderHook(
-      ({ scope }) => useFileUpload({ scope }),
-      { initialProps: { scope: DRAFT_SCOPE } }
+      ({ scope, adoptDraft }) => useFileUpload({ scope, adoptDraft }),
+      { initialProps: { scope: DRAFT_SCOPE, adoptDraft: false } }
     )
     const file = createFile()
     await act(async () => {
@@ -168,12 +168,12 @@ describe("useFileUpload", () => {
     })
     expect(result.current.processingStates).toHaveLength(1)
 
-    rerender({ scope: "chat-a" })
+    rerender({ scope: "chat-a", adoptDraft: true })
     expect(result.current.processingStates).toHaveLength(1)
 
-    rerender({ scope: "chat-b" })
+    rerender({ scope: "chat-b", adoptDraft: false })
     act(() => result.current.clearProcessingState(file))
-    rerender({ scope: "chat-a" })
+    rerender({ scope: "chat-a", adoptDraft: false })
     expect(result.current.processingStates).toEqual([])
   })
 

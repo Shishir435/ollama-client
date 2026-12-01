@@ -5,7 +5,10 @@ import {
   useImageAttachments
 } from "@/features/chat/hooks/use-image-attachments"
 import { captureVisibleTabImage } from "@/features/chat/lib/capture-screenshot"
-import { useComposerScope } from "@/features/chat/stores/chat-input-store"
+import {
+  useComposerAdoptsDraft,
+  useComposerScope
+} from "@/features/chat/stores/chat-input-store"
 import { useFileUpload } from "@/features/file-upload/hooks/use-file-upload"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useSetting } from "@/hooks/use-setting"
@@ -20,6 +23,7 @@ export const useChatInputAttachments = () => {
   const { t } = useTranslation()
   const { toast } = useToast()
   const scope = useComposerScope()
+  const adoptDraft = useComposerAdoptsDraft()
 
   const {
     processFiles,
@@ -29,6 +33,7 @@ export const useChatInputAttachments = () => {
     clearAllProcessingStates
   } = useFileUpload({
     scope,
+    adoptDraft,
     onError: (error) => {
       logger.error("File processing error", "ChatInputBox", { error })
       toast({
@@ -71,7 +76,8 @@ export const useChatInputAttachments = () => {
   } = useImageAttachments({
     maxSizeBytes: (maxImageSizeMb || DEFAULT_MAX_IMAGE_SIZE_MB) * 1024 * 1024,
     onReject: handleImageReject,
-    scope
+    scope,
+    adoptDraft
   })
 
   const handleImageFiles = useCallback(

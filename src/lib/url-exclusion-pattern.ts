@@ -15,8 +15,9 @@ import { compileSafePattern, matchesUserPattern } from "@/lib/url-pattern"
  *
  * Patterns that already are regular expressions (a leading `^`, backslashes,
  * groups, classes, `.*`) keep running as regular expressions, through the
- * guarded matcher, so stored values and `DEFAULT_EXCLUDE_URLS` mean what they
- * always meant. Nothing here rewrites a stored pattern.
+ * guarded matcher, so `DEFAULT_EXCLUDE_URLS` means what it always meant. A
+ * plain pattern is matched both ways, so it never excludes less than it did.
+ * Nothing here rewrites a stored pattern.
  */
 
 const MAX_WILDCARDS = 6
@@ -105,7 +106,9 @@ const matchesSimplePattern = (url: string, pattern: string): boolean => {
 /**
  * Whether `url` is excluded by one pattern. Regular expressions keep their
  * original guarded, match-anywhere behaviour; everything else is read as a
- * domain or wildcard address.
+ * domain or wildcard address and also still matched the old way, so the new
+ * reading can only add exclusions: a stored `/login`, `192.168.` or
+ * `bank.co` keeps excluding everything it excluded before.
  */
 export const matchesExclusionPattern = (
   url: string,
@@ -113,7 +116,8 @@ export const matchesExclusionPattern = (
 ): boolean =>
   isRegexUrlPattern(pattern)
     ? matchesUserPattern(url, pattern)
-    : matchesSimplePattern(url, pattern)
+    : matchesSimplePattern(url, pattern) ||
+      (pattern.trim() !== "" && matchesUserPattern(url, pattern))
 
 export type UrlPatternProblem = "empty" | "invalid" | "too_broad"
 

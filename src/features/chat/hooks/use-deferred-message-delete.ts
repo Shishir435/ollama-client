@@ -16,8 +16,7 @@ type MessageId = number | string
  * Whatever is still pending commits when the panel unloads, so a hidden
  * message never reappears on the next open; that runs inside `pagehide`, so
  * `deleteMessage` must hand its delete to the background before it first
- * yields. `flush` commits early, for a new turn that would otherwise attach to
- * a hidden message.
+ * yields. `flush` commits early, and every new turn awaits it first.
  */
 export const useDeferredMessageDelete = (
   deleteMessage: (id: number) => Promise<void> | void
@@ -46,14 +45,16 @@ export const useDeferredMessageDelete = (
   }, [])
 
   const commit = useCallback(
-    (id: number) => {
+    async (id: number): Promise<void> => {
       const entry = pending.current.get(id)
       if (!entry) return
       clearTimeout(entry.timer)
       pending.current.delete(id)
-      void Promise.resolve(deleteRef.current(id)).finally(() =>
+      try {
+        await deleteRef.current(id)
+      } finally {
         unhide(entry.hide)
-      )
+      }
     },
     [unhide]
   )
@@ -83,21 +84,33 @@ export const useDeferredMessageDelete = (
       })
       pending.current.set(id, {
         hide,
-        timer: setTimeout(() => commit(id), MESSAGE_DELETE_UNDO_MS)
+        timer: setTimeout(() => void commit(id), MESSAGE_DELETE_UNDO_MS)
       })
     },
     [commit, t, unhide]
   )
 
-  const flush = useCallback(() => {
-    for (const id of Array.from(pending.current.keys())) commit(id)
-  }, [commit])
+  /**
+   * Commits every pending delete and resolves once they are stored. A new turn
+   * must await this before it starts: the hidden messages are still in the
+   * tree, and the session's leaf still points into them until the delete
+   * repairs it, so a turn started first would attach under them and be
+   * deleted with them.
+   */
+  const flush = useCallback(
+    () =>
+      Promise.all(
+        Array.from(pending.current.keys()).map((id) => commit(id))
+      ).then(() => undefined),
+    [commit]
+  )
 
   useEffect(() => {
-    window.addEventListener("pagehide", flush)
+    const onPageHide = () => void flush()
+    window.addEventListener("pagehide", onPageHide)
     return () => {
-      window.removeEventListener("pagehide", flush)
-      flush()
+      window.removeEventListener("pagehide", onPageHide)
+      void flush()
     }
   }, [flush])
 

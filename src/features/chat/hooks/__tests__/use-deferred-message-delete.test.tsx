@@ -52,16 +52,16 @@ describe("useDeferredMessageDelete", () => {
     expect(deleteMessage).not.toHaveBeenCalled()
   })
 
-  it("commits early on flush and on pagehide, once each", () => {
+  it("commits early on flush and on pagehide, once each", async () => {
     const deleteMessage = vi.fn().mockResolvedValue(undefined)
     const { result } = renderHook(() => useDeferredMessageDelete(deleteMessage))
 
     act(() => result.current.schedule(2, [2]))
-    act(() => result.current.flush())
+    await act(() => result.current.flush())
     expect(deleteMessage).toHaveBeenCalledWith(2)
 
     act(() => result.current.schedule(5, [5]))
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event("pagehide"))
     })
     expect(deleteMessage).toHaveBeenCalledWith(5)
@@ -69,5 +69,33 @@ describe("useDeferredMessageDelete", () => {
       vi.advanceTimersByTime(MESSAGE_DELETE_UNDO_MS * 2)
     })
     expect(deleteMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it("resolves flush only once the delete is stored, so a new turn cannot attach under it", async () => {
+    let finish!: () => void
+    const deleteMessage = vi.fn(
+      () => new Promise<void>((resolve) => (finish = resolve))
+    )
+    const { result } = renderHook(() => useDeferredMessageDelete(deleteMessage))
+    act(() => result.current.schedule(2, [2, 3]))
+
+    let flushed = false
+    let flushing!: Promise<void>
+    act(() => {
+      flushing = result.current.flush().then(() => {
+        flushed = true
+      })
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(deleteMessage).toHaveBeenCalledWith(2)
+    expect(flushed).toBe(false)
+
+    await act(async () => {
+      finish()
+      await flushing
+    })
+    expect(flushed).toBe(true)
   })
 })

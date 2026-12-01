@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
@@ -79,10 +79,14 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           ),
     [messages, hiddenIds]
   )
-  /** A new turn would attach to a message that is about to be deleted. */
-  useEffect(() => {
-    if (isLoading || isStreaming) flushDeletes()
-  }, [flushDeletes, isLoading, isStreaming])
+  /** Every new turn goes through here, so none can attach under a message still waiting to be deleted. */
+  const sendAfterDeletes = useCallback(
+    async (...args: Parameters<typeof sendMessage>) => {
+      await flushDeletes()
+      return sendMessage(...args)
+    },
+    [flushDeletes, sendMessage]
+  )
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -107,7 +111,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
    * Omnibox quick-ask ("olc <query>") plumbing lives in its own hook to keep
    * the chat UI decoupled from address-bar integration.
    */
-  useOmniboxQuery({ sendMessage, isModelReady })
+  useOmniboxQuery({ sendMessage: sendAfterDeletes, isModelReady })
 
   useEffect(() => {
     if (
@@ -121,7 +125,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       return
     }
     pendingSendInFlightRef.current = true
-    void sendMessage(pendingChatSend)
+    void sendAfterDeletes(pendingChatSend)
       .then((accepted) => {
         if (accepted) clearPendingChatSend()
       })
@@ -136,7 +140,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
     isLoading,
     isStreaming,
     pendingChatSend,
-    sendMessage
+    sendAfterDeletes
   ])
 
   // Handle all keyboard shortcuts
@@ -148,11 +152,12 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       deleteSession
     })
 
-  const handleRegenerate = (
+  const handleRegenerate = async (
     message: (typeof messages)[number],
     model?: string
-  ) =>
-    regenerateTurn({
+  ) => {
+    await flushDeletes()
+    return regenerateTurn({
       message,
       messages,
       sessionId: currentSessionId,
@@ -162,6 +167,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       navigateToNode,
       generateResponse
     })
+  }
 
   const handleUpdateMessage = async (message: ChatMessage, content: string) => {
     if (!message.id) return
@@ -182,8 +188,9 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   const handleResolvePermission = async (
     message: ChatMessage,
     enable = true
-  ): Promise<PermissionResumeResult> =>
-    resumePermissionTurn({
+  ): Promise<PermissionResumeResult> => {
+    await flushDeletes()
+    return resumePermissionTurn({
       message,
       messages,
       sessionId: currentSessionId,
@@ -200,6 +207,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       navigateToNode,
       generateResponse
     })
+  }
 
   const handleForkMessage = async (message: ChatMessage, content: string) => {
     if (
@@ -212,6 +220,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       return
     }
 
+    await flushDeletes()
     const streamClaim = claimResponseStream()
     if (!streamClaim) return
     let submitted = false
@@ -319,7 +328,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           onLoadMore={onLoadMore}
           onNavigate={handleNavigateBranch}
           onContinue={() => {
-            void sendMessage(t("chat.errors.continue_prompt"))
+            void sendAfterDeletes(t("chat.errors.continue_prompt"))
           }}
         />
       ) : (
@@ -333,7 +342,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
-            onSend={sendMessage}
+            onSend={sendAfterDeletes}
             stopGeneration={stopGeneration}
           />
         </div>

@@ -8,43 +8,45 @@ export const DRAFT_SCOPE = "__draft__"
  *
  * Staged attachments belong to the chat they were added in: leaving a chat
  * hides them, coming back shows them again. Whatever was staged before any
- * chat existed is adopted by the first chat to become current, the way the
- * text draft is, so a send that creates the chat does not strand it.
+ * chat existed is adopted by the chat created from it (`adoptDraft`), so a
+ * send that creates the chat does not strand it. Opening an existing chat
+ * adopts nothing. Work still running in the draft lands where the draft went.
  *
  * The setter takes the whole map because async work finishes after the
  * scope has changed and has to find its own entry, not the visible one.
  */
-export const useScopedState = <V>(scope: string) => {
+export const useScopedState = <V>(scope: string, adoptDraft = false) => {
   const [byScope, setByScope] = useState<ReadonlyMap<string, V>>(
     () => new Map()
   )
   const [seenScope, setSeenScope] = useState(scope)
+  const [adoptedInto, setAdoptedInto] = useState<string | null>(null)
   let visible = byScope
   if (seenScope !== scope) {
     setSeenScope(scope)
-    const parked = byScope.get(DRAFT_SCOPE)
-    if (
-      seenScope === DRAFT_SCOPE &&
-      parked !== undefined &&
-      !byScope.has(scope)
-    ) {
-      const next = new Map(byScope)
-      next.delete(DRAFT_SCOPE)
-      next.set(scope, parked)
-      visible = next
-      setByScope(next)
+    if (scope === DRAFT_SCOPE) setAdoptedInto(null)
+    else if (seenScope === DRAFT_SCOPE && adoptDraft) {
+      setAdoptedInto(scope)
+      const parked = byScope.get(DRAFT_SCOPE)
+      if (parked !== undefined && !byScope.has(scope)) {
+        const next = new Map(byScope)
+        next.delete(DRAFT_SCOPE)
+        next.set(scope, parked)
+        visible = next
+        setByScope(next)
+      }
     }
   }
-  const latestScope = useRef(scope)
+  const adopted = useRef(adoptedInto)
   useEffect(() => {
-    latestScope.current = scope
-  }, [scope])
+    adopted.current = adoptedInto
+  }, [adoptedInto])
 
-  /** Where work started in `scope` should land now that adoption may have moved it. */
+  /** Where work started in `started` should land: the adopting chat, if the draft was adopted. */
   const resolveScope = useCallback(
     (started: string) =>
-      started === DRAFT_SCOPE && latestScope.current !== DRAFT_SCOPE
-        ? latestScope.current
+      started === DRAFT_SCOPE && adopted.current !== null
+        ? adopted.current
         : started,
     []
   )
