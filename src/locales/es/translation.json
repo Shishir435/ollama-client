@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Aviso de rendimiento",
-      "message": "Las respuestas del chat provienen del proveedor elegido. Los embeddings integrados se generan en este dispositivo. La velocidad depende del modelo y del hardware que lo ejecuta."
+      "message": "Las respuestas del chat vienen de tu proveedor elegido. La búsqueda en archivos y chats se ejecuta en este dispositivo. La velocidad depende del modelo y del hardware."
     },
     "prompts": {
       "label": "Sugerencias",
@@ -713,8 +713,8 @@
         "page_context": "Leyendo el contexto de la página seleccionada",
         "searching_memory": "Buscando en la memoria",
         "searching_context": "Buscando contexto",
-        "no_matching_page_chunks": "No hay fragmentos de página coincidentes",
-        "no_matching_file_chunks": "No hay fragmentos de archivo coincidentes",
+        "no_matching_page_chunks": "No hay pasajes de página coincidentes",
+        "no_matching_file_chunks": "No hay pasajes de archivo coincidentes",
         "recalled_past_conversation": "Se recuperó contexto de conversaciones anteriores",
         "no_matching_memory": "No hay recuerdos coincidentes",
         "previous_conversation": "Conversación anterior",
@@ -737,8 +737,8 @@
       "was_this_helpful": "¿Fue útil?",
       "helpful_aria": "Útil",
       "not_helpful_aria": "No útil",
-      "rag_source_one": "{{count}} fuente RAG",
-      "rag_source_other": "{{count}} fuentes RAG",
+      "rag_source_one": "{{count}} fuente de archivos",
+      "rag_source_other": "{{count}} fuentes de archivos",
       "view_retrieved_one": "Ver {{count}} fuente recuperada",
       "view_retrieved_other": "Ver {{count}} fuentes recuperadas",
       "retrieved_title": "Fuentes Recuperadas ({{count}})",
@@ -748,8 +748,8 @@
       "used_context_title": "Contexto Utilizado ({{count}})",
       "tab_context_label": "Contexto de pestaña ({{count}})",
       "tab_context": "Contexto de la pestaña seleccionada",
-      "rag_context_label": "Contexto RAG ({{count}})",
-      "char_counts": "caracts. pestaña: {{tab}} | caracts. RAG: {{rag}}",
+      "rag_context_label": "De tus archivos ({{count}})",
+      "char_counts": "caracteres de página: {{tab}} | caracteres de archivos: {{rag}}",
       "trimmed": "recortado",
       "web_engine": "vía {{engine}}",
       "web_published": "Publicado: {{date}}",
@@ -803,7 +803,7 @@
     },
     "backfill": {
       "title": "Rellenar Historial de Chat",
-      "description": "Generar incrustaciones para todos los mensajes de chat existentes para habilitar la búsqueda semántica",
+      "description": "Preparar todos los mensajes de chat existentes para buscarlos por significado",
       "error_label": "Error",
       "completed_label": "¡Completado!",
       "completed_message": "Se incrustaron con éxito {{current}} mensajes en {{count}} sesiones.",
@@ -1057,7 +1057,7 @@
       "remove_aria_label": "Eliminar archivo",
       "remove_named": "Quitar {{name}}",
       "retry_named": "Reintentar {{name}}",
-      "generating_embeddings": "Generando incrustaciones...",
+      "generating_embeddings": "Preparando para la búsqueda...",
       "extracting_pdf": "Extrayendo texto de PDF...",
       "processing_docx": "Procesando documento DOCX...",
       "processing_file": "Procesando archivo...",
@@ -1100,11 +1100,11 @@
     "embedding_status": {
       "checking": "Comprobando estado...",
       "downloading": "Descargando {{model}}... {{progress}}",
-      "ready": "Modelo de incrustación para RAG/búsqueda listo: {{model}}",
-      "missing": "Falta el modelo de incrustación para RAG/búsqueda: {{model}}",
-      "checking_model": "Comprobando modelo de incrustación para RAG/búsqueda...",
+      "ready": "Modelo de búsqueda de archivos listo: {{model}}",
+      "missing": "Falta el modelo de búsqueda de archivos: {{model}}",
+      "checking_model": "Comprobando el modelo de búsqueda de archivos...",
       "error": "No se pudo comprobar el estado. Haz clic para reintentar.",
-      "required_for_rag": "El modelo de incrustación es necesario para las funciones RAG.",
+      "required_for_rag": "Se necesita un modelo de búsqueda para buscar en tus archivos.",
       "download_button": "Descargar modelo",
       "unavailable": "Proveedor de embeddings no disponible. Comprueba la conexión y vuelve a intentarlo.",
       "unverified": "Modelo de embeddings sin verificar: este proveedor no tiene una lista de modelos.",
@@ -1207,16 +1207,16 @@
         "clear_all_success": "Se borraron todas las incrustaciones.",
         "clear_all_error": "No se borraron los datos de búsqueda. Recarga la extensión y vuelve a intentarlo."
       },
-      "chunking_title": "Ajustes de fragmentación",
-      "chunking_description": "Configura cómo se divide el texto en fragmentos para la incrustación",
+      "chunking_title": "Cómo se dividen los archivos",
+      "chunking_description": "Elige cómo se corta el texto en fragmentos antes de buscar",
       "chunk_size_label": "Tamaño del fragmento (tokens)",
-      "chunk_size_description": "Número de tokens por fragmento. Los fragmentos más grandes conservan más contexto, pero pueden ser menos enfocados.",
-      "chunk_overlap_label": "Superposición de fragmentos (tokens)",
-      "chunk_overlap_description": "Superposición entre fragmentos. Ayuda a preservar el contexto a través de los límites de los fragmentos.",
-      "chunking_strategy_label": "Estrategia de fragmentación",
+      "chunk_size_description": "Cuánto mide cada fragmento de texto. Los más largos conservan más contexto pero pueden ser menos precisos.",
+      "chunk_overlap_label": "Superposición entre fragmentos (tokens)",
+      "chunk_overlap_description": "Cuánto comparten los fragmentos vecinos. Ayuda a mantener el contexto entre cortes.",
+      "chunking_strategy_label": "Cómo dividir el texto",
       "strategy_fixed": "Tamaño fijo",
-      "strategy_semantic": "Límites semánticos",
-      "strategy_hybrid": "Híbrido",
+      "strategy_semantic": "Cortes naturales",
+      "strategy_hybrid": "Mixto",
       "strategy_markdown": "Estructura Markdown",
       "embedding_gen_title": "Generación de embeddings",
       "embedding_gen_description": "Configura el rendimiento de la generación de incrustaciones",
@@ -1226,49 +1226,49 @@
       "enable_caching_description": "Almacena en caché las incrustaciones para contenido idéntico para evitar regenerarlas",
       "limits_title": "Límites y almacenamiento",
       "limits_description": "Configura los límites de almacenamiento y las políticas de limpieza",
-      "max_embeddings_label": "Máx. de embeddings por archivo",
-      "max_embeddings_description": "Máximo de incrustaciones por archivo (0 = ilimitado). Ayuda a prevenir problemas de memoria con archivos muy grandes.",
+      "max_embeddings_label": "Máx. de fragmentos por archivo",
+      "max_embeddings_description": "Máximo de fragmentos por archivo (0 = sin límite). Evita problemas de memoria con archivos muy grandes.",
       "max_storage_label": "Tamaño máx. de almacenamiento (MB)",
       "max_storage_description": "Tamaño máximo de almacenamiento en MB (0 = ilimitado). Al alcanzar el límite, los archivos nuevos no se indexan y no se elimina nada.",
       "auto_cleanup_label": "Limpieza automática",
-      "auto_cleanup_description": "Eliminar automáticamente incrustaciones antiguas",
+      "auto_cleanup_description": "Eliminar automáticamente los datos de búsqueda antiguos",
       "cleanup_age_label": "Antigüedad para limpiar (días)",
-      "cleanup_age_description": "Eliminar incrustaciones con más de esta cantidad de días",
+      "cleanup_age_description": "Eliminar datos de búsqueda guardados con más de estos días",
       "search_settings_title": "Ajustes de búsqueda",
-      "search_settings_description": "Parámetros predeterminados para la búsqueda semántica",
-      "search_limit_label": "Límite de búsqueda predeterminado",
-      "search_limit_description": "Número predeterminado de resultados a devolver de la búsqueda semántica",
+      "search_settings_description": "Ajustes predeterminados para buscar en tus archivos y chats",
+      "search_limit_label": "Resultados a usar",
+      "search_limit_description": "Número predeterminado de pasajes coincidentes que se incluyen en una respuesta",
       "min_similarity_label": "Umbral mínimo de similitud",
       "min_similarity_description": "Cuánto debe coincidir un pasaje con tu pregunta para usarse, de 0 a 1. De 0,4 a 0,6 funciona bien. Un valor mayor da menos resultados, pero más relevantes.",
       "cache_ttl_label": "TTL de la caché de búsqueda (minutos)",
       "cache_ttl_description": "Tiempo que se almacenan en caché los resultados de búsqueda (1-60 minutos). Las consultas en caché se devuelven instantáneamente.",
       "cache_max_size_label": "Máx. de consultas en caché",
       "cache_max_size_description": "Número máximo de consultas de búsqueda para almacenar en caché (10-200). Las entradas más antiguas se eliminan automáticamente cuando se alcanza el límite.",
-      "enhanced_chunking_label": "Fragmentación mejorada",
-      "enhanced_chunking_description": "Usar división de caracteres recursiva avanzada para un mejor contexto",
-      "enhanced_chunking_info": "El chunking mejorado divide el texto de forma jerárquica (párrafos → oraciones → palabras) para preservar el significado semántico. Se recomienda para RAG.",
+      "enhanced_chunking_label": "División más inteligente",
+      "enhanced_chunking_description": "Dividir en saltos de párrafo y frase para mantener mejor el contexto",
+      "enhanced_chunking_info": "Divide el texto primero por párrafos, luego por frases y luego por palabras, para que cada fragmento conserve sentido. Recomendado para buscar en archivos.",
       "rag_settings_title": "Buscar en tus archivos subidos",
       "rag_settings_description": "Configurar cómo se utilizan los archivos para responder preguntas con el contexto recuperado",
       "rag_enable_label": "Buscar en mis archivos subidos",
       "rag_enable_description": "Usa los pasajes relevantes de tus archivos para responder preguntas sobre ellos",
       "reranking_label": "Repuntuación de relevancia",
-      "reranking_description": "Vuelve a puntuar los resultados recuperados según la similitud de embeddings con tu consulta. Mejora el orden con un coste insignificante.",
+      "reranking_description": "Reordena los pasajes encontrados según lo bien que coinciden con tu pregunta. Mejora el orden con un coste mínimo.",
       "embedding_source_label": "Fuente de generación de embeddings",
       "embedding_source_description": "Las incrustaciones se generan usando tu proveedor local (Ollama por defecto)",
       "embedding_source_default_provider": "Proveedor predeterminado (Ollama)",
       "feedback_learning_title": "Aprendizaje con comentarios del usuario",
       "feedback_learning_description": "Mejora la calidad de búsqueda aprendiendo de tus comentarios.",
       "feedback_enable_label": "Activar recopilación de comentarios",
-      "feedback_enable_description": "Recordar qué fragmentos fueron útiles para mejorar futuras recuperaciones.",
-      "feedback_show_chunks_label": "Mostrar fragmentos recuperados",
-      "feedback_show_chunks_description": "Muestra los fragmentos fuente en el chat con botones de comentarios.",
+      "feedback_enable_description": "Recordar qué pasajes fueron útiles para mejorar resultados futuros",
+      "feedback_show_chunks_label": "Mostrar pasajes de origen",
+      "feedback_show_chunks_description": "Mostrar en el chat los pasajes usados, con botones de opinión",
       "feedback_export_button": "Exportar datos de comentarios",
       "feedback_clear_button": "Borrar todos los comentarios",
       "feedback_privacy_note": "Todos los comentarios se almacenan localmente. Las consultas se hashean por privacidad. Ningún dato sale de tu dispositivo.",
       "feedback_stats_title": "Estadísticas de comentarios",
       "feedback_stats_total": "Comentarios totales",
       "feedback_stats_helpful": "Tasa de utilidad",
-      "feedback_stats_chunks": "Fragmentos con comentarios",
+      "feedback_stats_chunks": "Pasajes únicos",
       "feedback_stats_queries": "Consultas con comentarios",
       "feedback_privacy_title": "Privacidad de los comentarios",
       "feedback_export_success": "Datos de comentarios exportados",
@@ -1613,13 +1613,13 @@
           "detail": "Funciona en la mayoría de sitios. Prueba un método que conserva código y formato y, si la página no da nada, un segundo."
         },
         "defuddle": {
-          "label": "Apto para código (Defuddle)",
-          "description": "Para documentación, GitHub y sitios de desarrollo",
+          "label": "Apto para código",
+          "description": "Para documentación, GitHub y sitios de desarrollo (usa Defuddle)",
           "detail": "Mantiene intactos los bloques de código y el formato."
         },
         "readability": {
-          "label": "Orientado a artículos (Readability)",
-          "description": "Para noticias y entradas de blog",
+          "label": "Centrado en artículos",
+          "description": "Para noticias y entradas de blog (usa Readability)",
           "detail": "Extrae el texto principal del artículo y descarta menús y anuncios."
         }
       },
@@ -1735,7 +1735,7 @@
           "diverse": "Diverso"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "Opciones de palabras (top-k)",
           "validation_min": "Debe ser al menos {{min}}"
         },
         "min_p": {
@@ -2000,7 +2000,7 @@
           "placeholder": "Correo"
         },
         "url": {
-          "label": "URL del endpoint",
+          "label": "URL del servidor",
           "description": "El endpoint MCP del servidor, por ejemplo http://127.0.0.1:8000/mcp.",
           "description_local": "http://127.0.0.1:8086/mcp/ seguido del nombre del servidor en tu configuración de olc mcp."
         },
@@ -2031,7 +2031,8 @@
         "edit": "Editar conector",
         "remove": "Quitar conector",
         "show_tools": "Mostrar herramientas",
-        "hide_tools": "Ocultar herramientas"
+        "hide_tools": "Ocultar herramientas",
+        "discard": "Descartar cambios"
       },
       "remove_dialog": {
         "title": "¿Quitar {{name}}?",
@@ -2180,7 +2181,8 @@
         "open": "Abrir configuración del puente",
         "skipped_one": "{{count}} servidor no cupo: se alcanzó el límite de 20 conectores",
         "skipped_other": "{{count}} servidores no cupieron: se alcanzó el límite de 20 conectores"
-      }
+      },
+      "other_ways": "Otras formas de añadir"
     },
     "memory": {
       "title": "Memoria contextual",
@@ -2246,7 +2248,7 @@
     },
     "embeddings": {
       "title": "Conocimiento guardado",
-      "description": "Las incrustaciones permiten la búsqueda semántica, la generación aumentada por recuperación (RAG) y funciones conscientes del contexto para la carga de archivos y el historial de chat.",
+      "description": "Los embeddings (huellas numéricas del texto) permiten que la extensión encuentre archivos y chats por significado y los use al responderte.",
       "test_generation": {
         "title": "Probar generación de embeddings",
         "description": "Genera una incrustación de prueba para verificar que el modelo de incrustación está funcionando correctamente.",
@@ -2272,9 +2274,9 @@
       },
       "what_are_embeddings": {
         "title": "¿Qué son los embeddings?",
-        "point_1": "Convierten texto en vectores numéricos que capturan el significado semántico",
+        "point_1": "Convierten el texto en números que capturan su significado",
         "point_2": "Permiten la búsqueda semántica en tu historial de chat y archivos subidos",
-        "point_3": "Potencian RAG para respuestas conscientes del contexto",
+        "point_3": "Permiten que las respuestas usen tus archivos y chats",
         "point_4": "Proporcionan contexto relevante de tus archivos para mejorar las respuestas de la IA"
       },
       "model_select": {
@@ -2669,7 +2671,7 @@
       "fields": {
         "auto_embed_chat": "Incorporar automáticamente el historial de chat para la memoria",
         "auto_refresh_tab": "Actualizar automáticamente el contexto desde la pestaña abierta",
-        "chunk_overlap": "Solapamiento entre fragmentos adyacentes",
+        "chunk_overlap": "Superposición entre fragmentos vecinos",
         "chunk_size": "Caracteres por fragmento al dividir el texto",
         "chunking_strategy": "Cómo se dividen los documentos para la recuperación",
         "enhanced_chunking": "División de texto más inteligente y consciente de la estructura",
@@ -2679,7 +2681,7 @@
         "max_tab_chars": "Presupuesto de caracteres para el contexto de la pestaña en el prompt",
         "max_tool_chars": "Límite de caracteres por resultado de herramienta enviado al modelo",
         "min_rerank": "Puntuación mínima que un resultado debe superar para conservarse",
-        "search_limit": "Cuántos resultados devuelve la recuperación (top-K)",
+        "search_limit": "Cuántos resultados se usan en una respuesta",
         "tab_access": "Permitir que los modelos lean tus otras pestañas abiertas",
         "use_reranking": "Volver a puntuar los resultados recuperados para mejorar la relevancia",
         "web_search": "Permitir que los modelos con herramientas busquen en la web en vivo",
@@ -3010,11 +3012,11 @@
     "question_prompt_label": "Prompt de reformulación de preguntas",
     "question_prompt_description": "Prompt para reescribir preguntas de seguimiento como consultas independientes para este conjunto.",
     "topk_label": "Pasajes usados por respuesta",
-    "topk_description": "Cuántos fragmentos recuperar para este conjunto.",
+    "topk_description": "Cuántos pasajes usar para este conjunto.",
     "min_similarity_label": "Similitud mínima",
     "min_similarity_description": "Umbral mínimo de similitud para fragmentos en este conjunto.",
-    "min_rerank_label": "Puntuación mínima de rerank",
-    "min_rerank_description": "Confianza mínima del reranker para fragmentos en este conjunto."
+    "min_rerank_label": "Puntuación mínima de relevancia",
+    "min_rerank_description": "Relevancia mínima que necesita un pasaje de este conjunto para usarse (reevaluación)."
   },
   "knowledge": {
     "embedding_source": {

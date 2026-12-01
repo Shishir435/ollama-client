@@ -1,4 +1,4 @@
-import { Check, Settings, TriangleAlert } from "lucide-react"
+import { Check, Settings, TriangleAlert, Undo2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -6,6 +6,7 @@ import { StatusCallout } from "@/components/feedback"
 import { SectionStack } from "@/components/layout"
 import { SettingsCard } from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
+import { Button } from "@/components/ui/button"
 import { LoadedModelsInfo } from "@/features/model/components/loaded-models-info"
 import { ModelInfo } from "@/features/model/components/model-info"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -22,6 +23,7 @@ import {
   fieldValidations,
   LARGE_NUM_CTX
 } from "@/features/model/lib/model-form-config"
+import { useReportUnsavedChanges } from "@/features/settings/stores/unsaved-changes-store"
 import { useDebounce } from "@/hooks/use-debounce"
 import { DEFAULT_MODEL_CONFIG } from "@/lib/constants"
 import {
@@ -213,6 +215,27 @@ export const ModelSettingsForm = () => {
     [saveFormChanges]
   )
 
+  /**
+   * Valid edits are written on their own, so the only edits a tab switch could
+   * lose are the ones refused for being out of bounds. Those count as unsaved,
+   * the same way a provider draft does.
+   */
+  const hasRefusedEdits = MODEL_CONFIG_FORM_KEYS.some((key) => {
+    const value = debouncedValues[key]
+    const validation = fieldValidations[key]
+    return (
+      value !== config[key as keyof typeof config] &&
+      validation !== undefined &&
+      !validation(value)
+    )
+  })
+  useReportUnsavedChanges("model-parameters", hasRefusedEdits)
+
+  const handleDiscardRefusedEdits = useCallback(() => {
+    reset({ ...config } as FormValues)
+    setSaveStatus({ kind: "idle" })
+  }, [config, reset])
+
   const handleResetSystemPrompt = useCallback(() => {
     methods.setValue("system", DEFAULT_MODEL_CONFIG.system, {
       shouldDirty: true,
@@ -269,7 +292,10 @@ export const ModelSettingsForm = () => {
             <LoadedModelsInfo />
           </div>
         </SettingsCard>
-        <ParameterSaveNotice status={saveStatus} />
+        <ParameterSaveNotice
+          status={saveStatus}
+          onDiscard={hasRefusedEdits ? handleDiscardRefusedEdits : undefined}
+        />
         <ModelSystemCard
           config={config}
           updateConfig={updateConfig}
@@ -311,7 +337,14 @@ export const ModelSettingsForm = () => {
   )
 }
 
-const ParameterSaveNotice = ({ status }: { status: ParameterSaveStatus }) => {
+const ParameterSaveNotice = ({
+  status,
+  onDiscard
+}: {
+  status: ParameterSaveStatus
+  /** Present while refused edits are pending: puts the stored values back. */
+  onDiscard?: () => void
+}) => {
   const { t } = useTranslation()
   if (status.kind === "idle") return null
   return (
@@ -331,6 +364,12 @@ const ParameterSaveNotice = ({ status }: { status: ParameterSaveStatus }) => {
               .map((field) => t(`settings.model.parameters.${field}.label`))
               .join(", ")
           })}
+          {onDiscard && (
+            <Button variant="ghost" size="sm" onClick={onDiscard}>
+              <Undo2 className="icon-sm mr-1" />
+              {t("settings.providers.discard")}
+            </Button>
+          )}
         </>
       )}
     </output>

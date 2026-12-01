@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "性能提示",
-      "message": "聊天回答由您选择的提供商生成。内置嵌入在此设备上运行。速度取决于模型及其运行硬件。"
+      "message": "聊天回答来自你选择的提供商。文件和聊天搜索在本设备上运行。速度取决于模型和运行它的硬件。"
     },
     "prompts": {
       "label": "建议提示",
@@ -713,8 +713,8 @@
         "page_context": "读取所选页面上下文",
         "searching_memory": "搜索记忆",
         "searching_context": "搜索上下文",
-        "no_matching_page_chunks": "没有匹配的页面片段",
-        "no_matching_file_chunks": "没有匹配的文件片段",
+        "no_matching_page_chunks": "没有匹配的页面段落",
+        "no_matching_file_chunks": "没有匹配的文件段落",
         "recalled_past_conversation": "已找回过去的对话上下文",
         "no_matching_memory": "没有匹配的记忆",
         "previous_conversation": "之前的对话",
@@ -737,8 +737,8 @@
       "was_this_helpful": "这有帮助吗？",
       "helpful_aria": "有帮助",
       "not_helpful_aria": "没有帮助",
-      "rag_source_one": "{{count}}个RAG来源",
-      "rag_source_other": "{{count}}个RAG来源",
+      "rag_source_one": "{{count}}个文件来源",
+      "rag_source_other": "{{count}}个文件来源",
       "view_retrieved_one": "查看{{count}}个检索来源",
       "view_retrieved_other": "查看{{count}}个检索来源",
       "retrieved_title": "检索来源 ({{count}})",
@@ -748,8 +748,8 @@
       "used_context_title": "使用的上下文 ({{count}})",
       "tab_context_label": "标签页上下文 ({{count}})",
       "tab_context": "所选标签页上下文",
-      "rag_context_label": "RAG上下文 ({{count}})",
-      "char_counts": "标签字符: {{tab}} | RAG字符: {{rag}}",
+      "rag_context_label": "来自你的文件 ({{count}})",
+      "char_counts": "页面字符: {{tab}} | 文件字符: {{rag}}",
       "trimmed": "已截断",
       "web_engine": "来自 {{engine}}",
       "web_published": "发布于：{{date}}",
@@ -803,7 +803,7 @@
     },
     "backfill": {
       "title": "回填聊天记录",
-      "description": "为所有现有聊天消息生成嵌入，以启用语义搜索",
+      "description": "准备所有现有聊天消息，以便按含义搜索",
       "error_label": "错误",
       "completed_label": "完成！",
       "completed_message": "成功为 {{count}} 个会话中的 {{current}} 条消息生成了嵌入。",
@@ -1057,7 +1057,7 @@
       "remove_aria_label": "移除文件",
       "remove_named": "移除 {{name}}",
       "retry_named": "重试 {{name}}",
-      "generating_embeddings": "正在生成嵌入...",
+      "generating_embeddings": "正在准备搜索...",
       "extracting_pdf": "正在从 PDF 提取文本...",
       "processing_docx": "正在处理 DOCX 文档...",
       "processing_file": "正在处理文件...",
@@ -1100,11 +1100,11 @@
     "embedding_status": {
       "checking": "正在检查状态...",
       "downloading": "正在下载 {{model}}... {{progress}}",
-      "ready": "RAG/搜索嵌入模型就绪: {{model}}",
-      "missing": "缺少 RAG/搜索嵌入模型: {{model}}",
-      "checking_model": "正在检查 RAG/搜索嵌入模型...",
+      "ready": "文件搜索模型就绪: {{model}}",
+      "missing": "缺少文件搜索模型: {{model}}",
+      "checking_model": "正在检查文件搜索模型...",
       "error": "无法检查状态。点击重试。",
-      "required_for_rag": "RAG 功能需要嵌入模型。",
+      "required_for_rag": "搜索你的文件需要一个搜索模型。",
       "download_button": "下载模型",
       "unavailable": "嵌入提供商不可用。请检查连接后重试。",
       "unverified": "嵌入模型尚未验证：此提供商没有模型列表。",
@@ -1207,15 +1207,15 @@
         "clear_all_success": "所有嵌入已清除。",
         "clear_all_error": "未能清除搜索数据。请重新加载扩展后重试。"
       },
-      "chunking_title": "分块设置",
-      "chunking_description": "配置如何将文本拆分成块以进行嵌入",
-      "chunk_size_label": "块大小 (tokens)",
-      "chunk_size_description": "每个块的 token 数量。较大的块保留更多上下文，但可能不那么集中。",
-      "chunk_overlap_label": "块重叠 (tokens)",
-      "chunk_overlap_description": "块之间的重叠。有助于在块边界之间保留上下文。",
-      "chunking_strategy_label": "分块策略",
+      "chunking_title": "文件的拆分方式",
+      "chunking_description": "选择搜索前如何把文本切分成片段",
+      "chunk_size_label": "片段大小 (tokens)",
+      "chunk_size_description": "每个文本片段的长度。片段越长保留的上下文越多，但针对性可能越弱。",
+      "chunk_overlap_label": "片段重叠 (tokens)",
+      "chunk_overlap_description": "相邻片段共享的内容量，有助于跨切分处保留上下文。",
+      "chunking_strategy_label": "文本拆分方式",
       "strategy_fixed": "固定大小",
-      "strategy_semantic": "语义边界",
+      "strategy_semantic": "自然断句",
       "strategy_hybrid": "混合",
       "strategy_markdown": "Markdown 结构",
       "embedding_gen_title": "嵌入生成",
@@ -1226,49 +1226,49 @@
       "enable_caching_description": "缓存相同内容的嵌入以避免重复生成",
       "limits_title": "限制与存储",
       "limits_description": "配置存储限制和清理策略",
-      "max_embeddings_label": "每个文件最大嵌入数",
-      "max_embeddings_description": "每个文件最大嵌入数 (0 = 无限制)。有助于防止超大文件导致内存问题。",
+      "max_embeddings_label": "每个文件最大片段数",
+      "max_embeddings_description": "每个文件保留的最大片段数 (0 = 不限)。可避免超大文件造成内存问题。",
       "max_storage_label": "最大存储大小 (MB)",
       "max_storage_description": "最大存储大小（MB）(0 = 无限制)。达到限制后，新文件不会被索引，也不会删除任何内容。",
       "auto_cleanup_label": "自动清理",
-      "auto_cleanup_description": "自动删除旧的嵌入",
+      "auto_cleanup_description": "自动删除旧的已保存搜索数据",
       "cleanup_age_label": "清理期限 (天)",
-      "cleanup_age_description": "删除超过此天数的嵌入",
+      "cleanup_age_description": "删除超过此天数的已保存搜索数据",
       "search_settings_title": "搜索设置",
-      "search_settings_description": "语义搜索的默认参数",
-      "search_limit_label": "默认搜索数量上限",
-      "search_limit_description": "语义搜索返回结果的默认数量",
+      "search_settings_description": "搜索文件和聊天时的默认设置",
+      "search_limit_label": "使用的结果数",
+      "search_limit_description": "默认带入回答的匹配段落数",
       "min_similarity_label": "最小相似度阈值",
       "min_similarity_description": "段落与问题的匹配程度需达到多少才会被使用，范围 0 至 1。0.4–0.6 效果较好。数值越高，结果越少但越相关。",
       "cache_ttl_label": "搜索缓存 TTL (分钟)",
       "cache_ttl_description": "缓存搜索结果的时间 (1-60 分钟)。缓存的查询会立即返回。",
       "cache_max_size_label": "最大缓存查询数",
       "cache_max_size_description": "最大缓存搜索查询数 (10-200)。达到限制时会自动移除较旧的条目。",
-      "enhanced_chunking_label": "增强分块",
-      "enhanced_chunking_description": "使用高级递归字符分割以获得更好的上下文",
-      "enhanced_chunking_info": "增强分块以分层方式分割文本（段落 → 句子 → 单词）以保留语义。建议用于 RAG。",
+      "enhanced_chunking_label": "更智能的拆分",
+      "enhanced_chunking_description": "按段落和句子切分，以保留更好的上下文",
+      "enhanced_chunking_info": "先按段落、再按句子、最后按词语切分，让每个片段保持完整含义。推荐用于文件搜索。",
       "rag_settings_title": "搜索您上传的文件",
       "rag_settings_description": "配置如何使用文件以检索上下文来回答问题",
       "rag_enable_label": "搜索我上传的文件",
       "rag_enable_description": "使用文件中匹配的段落来回答与文件相关的问题",
       "reranking_label": "相关性重评分",
-      "reranking_description": "根据与查询的嵌入相似度对检索结果重新评分。以极小的开销改善排序。",
+      "reranking_description": "按与你的问题的匹配程度重新排列找到的段落，几乎没有额外开销，能改善排序。",
       "embedding_source_label": "嵌入生成来源",
       "embedding_source_description": "嵌入由本地提供方生成（默认 Ollama）",
       "embedding_source_default_provider": "默认提供方（Ollama）",
       "feedback_learning_title": "用户反馈学习",
       "feedback_learning_description": "通过学习你的反馈来提升搜索质量。",
       "feedback_enable_label": "启用反馈收集",
-      "feedback_enable_description": "记住哪些片段有帮助，以改进之后的检索。",
-      "feedback_show_chunks_label": "显示检索到的片段",
-      "feedback_show_chunks_description": "在聊天中显示来源片段和反馈按钮。",
+      "feedback_enable_description": "记住哪些段落有帮助，以改进之后的结果",
+      "feedback_show_chunks_label": "显示来源段落",
+      "feedback_show_chunks_description": "在聊天中显示所用段落，并附反馈按钮",
       "feedback_export_button": "导出反馈数据",
       "feedback_clear_button": "清除所有反馈",
       "feedback_privacy_note": "所有反馈都存储在本地。查询会被哈希以保护隐私。没有数据会离开你的设备。",
       "feedback_stats_title": "反馈统计",
       "feedback_stats_total": "反馈总数",
       "feedback_stats_helpful": "有帮助比例",
-      "feedback_stats_chunks": "带反馈的片段",
+      "feedback_stats_chunks": "不重复段落",
       "feedback_stats_queries": "带反馈的查询",
       "feedback_privacy_title": "反馈隐私",
       "feedback_export_success": "反馈数据已导出",
@@ -1613,13 +1613,13 @@
           "detail": "适用于大多数网站。先尝试保留代码和格式的方式，页面无结果时再用第二种。"
         },
         "defuddle": {
-          "label": "适合代码（Defuddle）",
-          "description": "适用于文档、GitHub 和开发者网站",
+          "label": "适合代码",
+          "description": "适用于文档、GitHub 和开发者网站（使用 Defuddle）",
           "detail": "保留代码块和格式。"
         },
         "readability": {
-          "label": "适合文章（Readability）",
-          "description": "适用于新闻和博客文章",
+          "label": "适合文章",
+          "description": "适用于新闻和博客文章（使用 Readability）",
           "detail": "提取文章正文，去掉菜单和广告。"
         }
       },
@@ -1735,7 +1735,7 @@
           "diverse": "多样"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "候选词数量 (top-k)",
           "validation_min": "必须至少为 {{min}}"
         },
         "min_p": {
@@ -2000,7 +2000,7 @@
           "placeholder": "邮件"
         },
         "url": {
-          "label": "端点 URL",
+          "label": "服务器 URL",
           "description": "服务器的 MCP 端点,例如 http://127.0.0.1:8000/mcp。",
           "description_local": "http://127.0.0.1:8086/mcp/ 后接你的 olc mcp 配置中的服务器名称。"
         },
@@ -2031,7 +2031,8 @@
         "edit": "编辑连接器",
         "remove": "移除连接器",
         "show_tools": "显示工具",
-        "hide_tools": "隐藏工具"
+        "hide_tools": "隐藏工具",
+        "discard": "放弃更改"
       },
       "remove_dialog": {
         "title": "移除 {{name}}?",
@@ -2180,7 +2181,8 @@
         "open": "打开桥接设置",
         "skipped_one": "有 {{count}} 个服务器未能添加：已达到 20 个连接器的上限",
         "skipped_other": "有 {{count}} 个服务器未能添加：已达到 20 个连接器的上限"
-      }
+      },
+      "other_ways": "其他添加方式"
     },
     "memory": {
       "title": "上下文记忆",
@@ -2246,7 +2248,7 @@
     },
     "embeddings": {
       "title": "已保存的知识",
-      "description": "嵌入功能支持语义搜索、检索增强生成和文件上传与聊天记录的上下文感知功能。",
+      "description": "嵌入（文本的数字指纹）让扩展能按含义查找文件和聊天，并在回答时使用它们。",
       "test_generation": {
         "title": "测试嵌入生成",
         "description": "生成一个测试嵌入以验证嵌入模型是否正常工作。",
@@ -2272,9 +2274,9 @@
       },
       "what_are_embeddings": {
         "title": "什么是嵌入？",
-        "point_1": "将文本转换为捕获语义意义的数值向量",
+        "point_1": "把文本转换为体现其含义的数字",
         "point_2": "实现在您的聊天记录和上传文件中的语义搜索",
-        "point_3": "为上下文感知响应提供 RAG 能力",
+        "point_3": "让回答能够利用你的文件和聊天",
         "point_4": "从您的文件中提供相关上下文以改善 AI 响应"
       },
       "model_select": {
@@ -2669,8 +2671,8 @@
       "fields": {
         "auto_embed_chat": "自动嵌入聊天记录以用作记忆",
         "auto_refresh_tab": "自动从打开的标签页刷新上下文",
-        "chunk_overlap": "相邻分块之间的重叠",
-        "chunk_size": "拆分文本时每个分块的字符数",
+        "chunk_overlap": "相邻片段之间的重叠",
+        "chunk_size": "拆分文本时每个片段的字符数",
         "chunking_strategy": "文档如何拆分以供检索",
         "enhanced_chunking": "更智能、感知结构的文本拆分",
         "global_auto_embed": "在所有聊天中自动嵌入内容",
@@ -2679,7 +2681,7 @@
         "max_tab_chars": "提示词中标签页上下文的字符预算",
         "max_tool_chars": "每个反馈给模型的工具结果的字符上限",
         "min_rerank": "结果必须超过才能保留的最低评分",
-        "search_limit": "检索返回的结果数量（Top-K）",
+        "search_limit": "每次回答使用的结果数",
         "tab_access": "允许模型读取你其他打开的标签页",
         "use_reranking": "对检索结果重新评分以提升相关性",
         "web_search": "让具备工具能力的模型搜索实时网络",
@@ -3010,11 +3012,11 @@
     "question_prompt_label": "问题改写提示词",
     "question_prompt_description": "用于将追问改写为独立问题的提示词。",
     "topk_label": "每次回答使用的段落数",
-    "topk_description": "该知识集检索的分块数量。",
+    "topk_description": "该知识集使用的段落数量。",
     "min_similarity_label": "最小相似度",
     "min_similarity_description": "该知识集分块的最小相似度阈值。",
-    "min_rerank_label": "最小重排分数",
-    "min_rerank_description": "该知识集分块的最小重排置信度。"
+    "min_rerank_label": "最低相关性分数",
+    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。"
   },
   "knowledge": {
     "embedding_source": {

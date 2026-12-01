@@ -7,7 +7,7 @@ import type {
 } from "@ollama-client/contracts/connector-rpc"
 import { ConnectorDraftSchema } from "@ollama-client/contracts/connector-rpc"
 import { Loader2, Save } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SecretKeyField } from "@/components/forms"
 import { SettingsFormField } from "@/components/settings"
@@ -21,10 +21,12 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
+import { useReportUnsavedChanges } from "@/features/settings/stores/unsaved-changes-store"
 import {
   CONNECTOR_TYPES,
   getConnectorType
 } from "@/lib/connectors/connector-types"
+import { useConnectorAddStore } from "../stores/connector-add-store"
 
 interface ConnectorEditorProps {
   /** Absent for a new connector. */
@@ -44,27 +46,53 @@ export const ConnectorEditor = ({
 }: ConnectorEditorProps) => {
   const { t } = useTranslation()
   const idPrefix = connector ? `connector-${connector.id}` : "connector-new"
-  const [type, setType] = useState<ConnectorType>(
-    connector?.type ?? "mcp-local"
-  )
-  const [name, setName] = useState(connector?.name ?? "")
-  const [url, setUrl] = useState(
-    connector?.url ?? getConnectorType("mcp-local").defaultUrl
-  )
-  const [authKind, setAuthKind] = useState<ConnectorAuthKind>(
-    connector?.auth.kind ?? getConnectorType("mcp-local").defaultAuth
-  )
-  const [headerName, setHeaderName] = useState(connector?.auth.headerName ?? "")
+  /**
+   * A new connector resumes from the add-flow store so a tab switch keeps the
+   * half-filled form; an edit starts from the stored connector.
+   */
+  const initial = connector
+    ? {
+        type: connector.type,
+        name: connector.name,
+        url: connector.url,
+        authKind: connector.auth.kind,
+        headerName: connector.auth.headerName ?? ""
+      }
+    : useConnectorAddStore.getState().draft
+  const [type, setType] = useState<ConnectorType>(initial.type)
+  const [name, setName] = useState(initial.name)
+  const [url, setUrl] = useState(initial.url)
+  const [authKind, setAuthKind] = useState<ConnectorAuthKind>(initial.authKind)
+  const [headerName, setHeaderName] = useState(initial.headerName)
   const [secretValue, setSecretValue] = useState("")
   const [secretCleared, setSecretCleared] = useState(false)
   const [saving, setSaving] = useState(false)
+  const setDraft = useConnectorAddStore((state) => state.setDraft)
+
+  useEffect(() => {
+    if (!connector) setDraft({ type, name, url, authKind, headerName })
+  }, [connector, type, name, url, authKind, headerName, setDraft])
+
+  /** An edit holds changes worth guarding; a new draft is kept, not lost. */
+  const dirty =
+    Boolean(connector) &&
+    (type !== initial.type ||
+      name !== initial.name ||
+      url !== initial.url ||
+      authKind !== initial.authKind ||
+      headerName !== initial.headerName ||
+      secretValue !== "" ||
+      secretCleared)
+  useReportUnsavedChanges(`connector-${connector?.id ?? "new"}`, dirty)
 
   const definition = getConnectorType(type)
 
   const changeType = (next: ConnectorType) => {
     const nextDefinition = getConnectorType(next)
     setType(next)
-    if (!connector) setUrl(nextDefinition.defaultUrl)
+    /** Only the bridge preset arrives with a URL; a remote one starts empty. */
+    if (!connector)
+      setUrl(next === "mcp-local" ? nextDefinition.defaultUrl : "")
     if (!nextDefinition.authKinds.includes(authKind)) {
       setAuthKind(nextDefinition.defaultAuth)
     }
@@ -157,6 +185,7 @@ export const ConnectorEditor = ({
           id={`${idPrefix}-url`}
           type="url"
           value={url}
+          placeholder="https://example.com/mcp"
           aria-invalid={url.trim() !== "" && !urlValid}
           onChange={(event) => setUrl(event.target.value)}
         />
@@ -239,8 +268,23 @@ export const ConnectorEditor = ({
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {dirty && (
+          <output
+            aria-live="polite"
+            className="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className="icon-xs shrink-0 rounded-full bg-status-warning-text"
+            />
+            {t("settings.providers.unsaved")}
+          </output>
+        )}
         <Button type="button" variant="outline" onClick={onCancel}>
-          {t("settings.connectors.actions.cancel")}
+          {t(
+            connector
+              ? "settings.connectors.actions.discard"
+              : "settings.connectors.actions.cancel"
+          )}
         </Button>
         <Button type="submit" disabled={!valid || saving}>
           {saving ? (

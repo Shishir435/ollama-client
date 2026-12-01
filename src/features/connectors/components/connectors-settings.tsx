@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Trash2
 } from "lucide-react"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import {
@@ -33,11 +33,12 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
 import { getConnectorType } from "@/lib/connectors/connector-types"
-import {
-  addToBridgePlan,
-  type LocalServerEntry
-} from "@/lib/connectors/mcp-config"
+import { addToBridgePlan } from "@/lib/connectors/mcp-config"
 import { useConnectors } from "../hooks/use-connectors"
+import {
+  type AddMode,
+  useConnectorAddStore
+} from "../stores/connector-add-store"
 import {
   BridgePanel,
   type BridgePlan,
@@ -303,14 +304,8 @@ const ConnectorRow = ({
   )
 }
 
-type AddMode = "popular" | "import" | "registry" | "manual" | "bridge"
-const ADD_MODES: AddMode[] = [
-  "popular",
-  "import",
-  "registry",
-  "manual",
-  "bridge"
-]
+const PRIMARY_MODES: AddMode[] = ["popular", "manual"]
+const OTHER_MODES: AddMode[] = ["import", "registry", "bridge"]
 
 /**
  * Connectors card: MCP servers the chat model may call through. Every call
@@ -324,28 +319,32 @@ const ADD_MODES: AddMode[] = [
 export const ConnectorsSettings = () => {
   const { t } = useTranslation()
   const actions = useConnectors()
-  const [mode, setMode] = useState<AddMode>("popular")
-  const [planEntries, setPlanEntries] = useState<LocalServerEntry[]>([])
-  /**
-   * Updated synchronously: one import adds several entries in a loop, and
-   * each must see the ones before it, not the last render's list.
-   */
-  const planRef = useRef<LocalServerEntry[]>([])
+  const { mode, othersOpen, planEntries } = useConnectorAddStore()
+  const { setMode, setOthersOpen, setPlanEntries, resetDraft } =
+    useConnectorAddStore.getState()
+  const showOthers = othersOpen || OTHER_MODES.includes(mode)
   const { toast } = useToast()
 
   const plan: BridgePlan = {
     entries: planEntries,
     add: (entry, mode = "replace") => {
-      const { entries, name } = addToBridgePlan(planRef.current, entry, mode)
-      planRef.current = entries
+      /** Read synchronously: one import adds several entries in a loop. */
+      const { entries, name } = addToBridgePlan(
+        useConnectorAddStore.getState().planEntries,
+        entry,
+        mode
+      )
       setPlanEntries(entries)
       toast({
         title: t("settings.connectors.bridge.added_to_plan", { name })
       })
     },
     remove: (name) => {
-      planRef.current = planRef.current.filter((item) => item.name !== name)
-      setPlanEntries(planRef.current)
+      setPlanEntries(
+        useConnectorAddStore
+          .getState()
+          .planEntries.filter((item) => item.name !== name)
+      )
     }
   }
 
@@ -377,16 +376,22 @@ export const ConnectorsSettings = () => {
         </h3>
         <Tabs value={mode} onValueChange={(value) => setMode(value as AddMode)}>
           <TabsList className="flex h-auto w-full flex-wrap">
-            {ADD_MODES.map((value) => (
+            {PRIMARY_MODES.map((value) => (
               <TabsTrigger key={value} value={value} className="text-xs">
                 {t(`settings.connectors.modes.${value}`)}
-                {value === "bridge" && planEntries.length > 0 && (
-                  <Badge variant="secondary" className="ml-1">
-                    {planEntries.length}
-                  </Badge>
-                )}
               </TabsTrigger>
             ))}
+            {showOthers &&
+              OTHER_MODES.map((value) => (
+                <TabsTrigger key={value} value={value} className="text-xs">
+                  {t(`settings.connectors.modes.${value}`)}
+                  {value === "bridge" && planEntries.length > 0 && (
+                    <Badge variant="secondary" className="ml-1">
+                      {planEntries.length}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+              ))}
           </TabsList>
           <TabsContent value="popular" className="pt-3">
             <CatalogPanel plan={plan} />
@@ -399,9 +404,15 @@ export const ConnectorsSettings = () => {
           </TabsContent>
           <TabsContent value="manual" className="pt-3">
             <ConnectorEditor
-              onCancel={() => setMode("popular")}
+              onCancel={() => {
+                resetDraft()
+                setMode("popular")
+              }}
               onSave={async (draft) => {
-                if (await actions.save(draft)) setMode("popular")
+                if (await actions.save(draft)) {
+                  resetDraft()
+                  setMode("popular")
+                }
               }}
             />
           </TabsContent>
@@ -413,6 +424,23 @@ export const ConnectorsSettings = () => {
             />
           </TabsContent>
         </Tabs>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          aria-expanded={showOthers}
+          onClick={() => {
+            if (showOthers && OTHER_MODES.includes(mode)) setMode("popular")
+            setOthersOpen(!showOthers)
+          }}>
+          {showOthers ? (
+            <ChevronDown className="icon-sm" />
+          ) : (
+            <ChevronRight className="icon-sm" />
+          )}
+          {t("settings.connectors.other_ways")}
+        </Button>
         {mode !== "bridge" && planEntries.length > 0 && (
           <StatusAlert
             variant="info"
