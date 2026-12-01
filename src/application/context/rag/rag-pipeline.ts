@@ -606,6 +606,11 @@ export function formatEnhancedResults(
     page: r.document.metadata.page,
     fileId: r.document.metadata.fileId,
     type: r.isMemory ? "memory" : r.document.metadata.type,
+    role:
+      r.document.metadata.role === "user" ||
+      r.document.metadata.role === "assistant"
+        ? r.document.metadata.role
+        : undefined,
     isMemory: r.isMemory
   }))
 

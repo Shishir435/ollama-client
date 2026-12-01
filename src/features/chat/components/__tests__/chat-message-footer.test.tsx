@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { ChatMessageFooter } from "@/features/chat/components/chat-message-footer"
 
@@ -71,5 +71,73 @@ describe("ChatMessageFooter", () => {
     expect(
       screen.queryByRole("link", { name: "chat.errors.report_issue" })
     ).not.toBeInTheDocument()
+  })
+
+  it("shows Edit on a user message without opening any menu", () => {
+    const onEdit = vi.fn()
+    render(
+      <ChatMessageFooter
+        msg={{ role: "user", content: "question", timestamp: 1 }}
+        isUser
+        onEdit={onEdit}
+        onDelete={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "chat.actions.edit" }))
+    expect(onEdit).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByRole("button", { name: /Fork/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it("names the versions of an edited turn and moves between them", () => {
+    const onNavigate = vi.fn()
+    render(
+      <ChatMessageFooter
+        msg={{
+          id: 2,
+          role: "user",
+          content: "question",
+          timestamp: 1,
+          siblingIds: [1, 2, 3]
+        }}
+        isUser
+        onNavigate={onNavigate}
+      />
+    )
+
+    expect(
+      screen.getByRole("group", { name: "chat.actions.version_position" })
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.actions.next_version" })
+    )
+    expect(onNavigate).toHaveBeenCalledWith(3)
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.actions.previous_version" })
+    )
+    expect(onNavigate).toHaveBeenCalledWith(1)
+  })
+
+  it("lists overflow actions with their names, not icons alone", async () => {
+    render(
+      <ChatMessageFooter
+        msg={{ role: "assistant", content: "answer", timestamp: 1, done: true }}
+        isUser={false}
+        onExport={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /More/i }))
+    expect(
+      await screen.findByRole("menuitem", {
+        name: "sessions.export.format_pdf"
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("menuitem", { name: "Delete Message" })
+    ).toBeInTheDocument()
   })
 })

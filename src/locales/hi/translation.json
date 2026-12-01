@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "संदेश संपादित करें...",
-      "label": "संदेश संपादित करें"
+      "label": "संदेश संपादित करें",
+      "send": "भेजें",
+      "save_without_resending": "दोबारा भेजे बिना सहेजें"
     },
     "actions": {
       "copy": "कॉपी करें",
       "copied": "कॉपी किया गया",
       "switch_model_tooltip": "मॉडल बदलें",
-      "fork": "वार्तालाप शाखा",
       "edit": "संपादित करें",
       "more": "और",
       "delete": "संदेश हटाएं",
       "export": "निर्यात करें",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "पिछली शाखा",
-      "next_branch": "अगली शाखा",
+      "previous_version": "पिछला संस्करण",
+      "next_version": "अगला संस्करण",
+      "version_position": "संस्करण {{current}} / {{total}}",
       "preview": "पूर्वावलोकन",
       "download": "डाउनलोड",
       "delete_confirm_title": "इस संदेश को हटाएं?",
       "delete_confirm_description": "यह इसे बातचीत से स्थायी रूप से हटा देता है।",
+      "delete_confirm_description_unknown": "यह इसे और इसके बाद के हर उत्तर को स्थायी रूप से हटा देगा।",
+      "delete_confirm_description_later_one": "यह इसे और इसके बाद के {{count}} संदेश को स्थायी रूप से हटा देगा।",
+      "delete_confirm_description_later_other": "यह इसे और इसके बाद के {{count}} संदेशों को स्थायी रूप से हटा देगा।",
+      "deleted": "संदेश हटाया गया",
       "regenerate": "फिर से बनाएँ",
       "regenerate_with_model": "किसी दूसरे मॉडल से फिर बनाएँ"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "चैट इतिहास खोजें (सिमेंटिक खोज)",
       "button_label": "चैट खोजें",
-      "dialog_title": "सिमेंटिक चैट खोज",
+      "dialog_title": "विषय के आधार पर खोजें",
       "dialog_description": "केवल कीवर्ड द्वारा नहीं, बल्कि अर्थ द्वारा अपना चैट इतिहास खोजें",
       "placeholder": "अर्थ के अनुसार बातचीत खोजें...",
       "scope_all": "सभी चैट",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "मूल स्रोत उपलब्ध नहीं हैं या बदल गए हैं। क्या आप वर्तमान संदर्भ के साथ नया संदेश भेजना चाहेंगे?",
       "continue": "जारी रखें",
       "continue_prompt": "जहाँ रुके थे, वहीं से जारी रखें।",
-      "provider_server_error_quick": "{{model}} शुरू करने के तुरंत बाद {{provider}} ने त्रुटि लौटाई। हो सकता है मॉडल मेमोरी में न समा रहा हो, हालाँकि यह निश्चित नहीं है: मॉडल सेटिंग में छोटा मॉडल या छोटा कॉन्टेक्स्ट साइज़ आज़माएँ, फिर दोबारा कोशिश करें।"
+      "provider_server_error_quick": "{{model}} शुरू करने के तुरंत बाद {{provider}} ने त्रुटि लौटाई। हो सकता है मॉडल मेमोरी में न समा रहा हो, हालाँकि यह निश्चित नहीं है: मॉडल सेटिंग में छोटा मॉडल या छोटा कॉन्टेक्स्ट साइज़ आज़माएँ, फिर दोबारा कोशिश करें।",
+      "more_help": "और मदद"
     },
     "composer": {
       "rag": "फ़ाइलें",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "कनेक्टर",
       "description": "चुनें कि यह चैट कौन-से कनेक्टर उपयोग कर सकती है। यह आपके अगले संदेश से लागू होगा।"
+    },
+    "live": {
+      "generating": "उत्तर तैयार हो रहा है",
+      "finished": "उत्तर पूरा हुआ",
+      "failed": "उत्तर विफल रहा",
+      "stopped": "रोका गया"
+    },
+    "match": {
+      "strong": "मजबूत मिलान",
+      "good": "अच्छा मिलान",
+      "weak": "कमजोर मिलान"
+    },
+    "artifact": {
+      "characters": "{{chars}} वर्ण"
+    },
+    "attachment": {
+      "load_failed": "सामग्री लोड करने में त्रुटि। कृपया फिर से प्रयास करें।",
+      "processed_at": "प्रोसेस किया गया {{date}}"
     }
   },
   "file_upload": {

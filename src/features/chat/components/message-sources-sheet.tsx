@@ -31,6 +31,8 @@ export interface SourceItem {
   url?: string
   engine?: string
   publishedAt?: string
+  /** Who wrote a remembered chat message; older records lack it. */
+  role?: "user" | "assistant"
 }
 
 export interface MessageSourcesSheetProps {

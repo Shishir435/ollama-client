@@ -77,7 +77,7 @@ function FileViewerSheet({ file }: FileViewerSheetProps) {
         })
         setLoadedText({
           sourceKey,
-          text: file.textPreview || "Error loading content. Please try again."
+          text: file.textPreview || t("chat.attachment.load_failed")
         })
       } finally {
         setLoadingSourceKey((current) =>
@@ -93,7 +93,13 @@ function FileViewerSheet({ file }: FileViewerSheetProps) {
     <>
       {file.fileType} • {formatFileSize(file.fileSize)}
       {file.processedAt && (
-        <> • Processed {new Date(file.processedAt).toLocaleString()}</>
+        <>
+          {" "}
+          •{" "}
+          {t("chat.attachment.processed_at", {
+            date: new Date(file.processedAt).toLocaleString()
+          })}
+        </>
       )}
     </>
   )

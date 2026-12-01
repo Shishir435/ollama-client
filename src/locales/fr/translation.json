@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "Modifier le message...",
-      "label": "Modifier le message"
+      "label": "Modifier le message",
+      "send": "Envoyer",
+      "save_without_resending": "Enregistrer sans renvoyer"
     },
     "actions": {
       "copy": "Copier",
       "copied": "Copié",
       "switch_model_tooltip": "Changer de modèle",
-      "fork": "Fork Conversation",
       "edit": "Modifier",
       "more": "Plus",
       "delete": "Supprimer le message",
       "export": "Exporter",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Branche précédente",
-      "next_branch": "Branche suivante",
+      "previous_version": "Version précédente",
+      "next_version": "Version suivante",
+      "version_position": "Version {{current}} sur {{total}}",
       "preview": "Aperçu",
       "download": "Télécharger",
       "delete_confirm_title": "Supprimer ce message ?",
       "delete_confirm_description": "Il sera définitivement supprimé de la conversation.",
+      "delete_confirm_description_unknown": "Cela le supprime définitivement, ainsi que toutes les réponses qui suivent.",
+      "delete_confirm_description_later_one": "Cela le supprime définitivement, ainsi que le {{count}} message qui suit.",
+      "delete_confirm_description_later_other": "Cela le supprime définitivement, ainsi que les {{count}} messages qui suivent.",
+      "deleted": "Message supprimé",
       "regenerate": "Régénérer",
       "regenerate_with_model": "Régénérer avec un autre modèle"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "Rechercher l'historique de chat (recherche sémantique)",
       "button_label": "Rechercher des Chats",
-      "dialog_title": "Recherche Sémantique de Chat",
+      "dialog_title": "Rechercher par sujet",
       "dialog_description": "Recherchez votre historique de chat par signification, pas seulement par mots-clés",
       "placeholder": "Rechercher des conversations par signification...",
       "scope_all": "Tous les Chats",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "Les sources originales sont indisponibles ou ont changé. Voulez-vous envoyer un nouveau message avec le contexte actuel ?",
       "continue": "Continuer",
       "continue_prompt": "Continue là où tu t'es arrêté.",
-      "provider_server_error_quick": "{{provider}} a renvoyé une erreur juste après le démarrage de {{model}}. Le modèle ne tient peut-être pas en mémoire, sans certitude : essayez un modèle plus petit ou une taille de contexte plus petite dans les réglages du modèle, puis réessayez."
+      "provider_server_error_quick": "{{provider}} a renvoyé une erreur juste après le démarrage de {{model}}. Le modèle ne tient peut-être pas en mémoire, sans certitude : essayez un modèle plus petit ou une taille de contexte plus petite dans les réglages du modèle, puis réessayez.",
+      "more_help": "Plus d'aide"
     },
     "composer": {
       "rag": "Fichiers",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "Connecteurs",
       "description": "Choisissez les connecteurs que ce chat peut utiliser. S'applique à votre prochain message."
+    },
+    "live": {
+      "generating": "Génération de la réponse",
+      "finished": "Réponse terminée",
+      "failed": "Échec de la réponse",
+      "stopped": "Arrêté"
+    },
+    "match": {
+      "strong": "Correspondance forte",
+      "good": "Bonne correspondance",
+      "weak": "Correspondance faible"
+    },
+    "artifact": {
+      "characters": "{{chars}} caractères"
+    },
+    "attachment": {
+      "load_failed": "Erreur de chargement du contenu. Veuillez réessayer.",
+      "processed_at": "Traité le {{date}}"
     }
   },
   "file_upload": {

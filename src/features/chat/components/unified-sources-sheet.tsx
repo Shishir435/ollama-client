@@ -17,6 +17,10 @@ import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
+import {
+  MATCH_STRENGTH_LABEL_KEYS,
+  matchStrength
+} from "@/features/chat/lib/match-strength"
 import { cn } from "@/lib/class-names"
 import { ChunkFeedbackButton } from "./chunk-feedback-button"
 import { CopyButton } from "./copy-button"
@@ -76,8 +80,19 @@ const getSourceRowMeta = (
 ): SourceRowMeta => {
   const isWeb = group === "web"
   const isChatSource = group === "knowledge" && item.source === "chat"
-  const isUserMessage = isChatSource && item.title === "User message"
-  const isAssistantMessage = isChatSource && item.title === "Assistant response"
+  /**
+   * `role` is recorded with the source. Records written before it existed
+   * carry only the title the indexer stored, so those are still read by it.
+   */
+  const role =
+    item.role ??
+    (item.title === "User message"
+      ? "user"
+      : item.title === "Assistant response"
+        ? "assistant"
+        : undefined)
+  const isUserMessage = isChatSource && role === "user"
+  const isAssistantMessage = isChatSource && role === "assistant"
   return {
     isWeb,
     isChatMessage: isUserMessage || isAssistantMessage,
@@ -220,7 +235,7 @@ const SourceRowActions = ({
     <div className="flex shrink-0 items-center gap-1">
       {item.score > 0 && (
         <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
-          {item.score.toFixed(2)}
+          {t(MATCH_STRENGTH_LABEL_KEYS[matchStrength(item.score, "source")])}
         </span>
       )}
       {expanded && (

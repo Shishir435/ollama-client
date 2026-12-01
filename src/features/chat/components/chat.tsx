@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChat } from "@/features/chat/hooks/use-chat"
 import { useChatKeyboardShortcuts } from "@/features/chat/hooks/use-chat-keyboard-shortcuts"
+import { useDeferredMessageDelete } from "@/features/chat/hooks/use-deferred-message-delete"
 import { useOmniboxQuery } from "@/features/chat/hooks/use-omnibox-query"
 import { regenerateTurn } from "@/features/chat/lib/regenerate-turn"
 import {
@@ -13,6 +14,7 @@ import {
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { cn } from "@/lib/class-names"
 import { requestPermissions } from "@/lib/permissions"
@@ -55,7 +57,32 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
   const { embedMessage } = useAutoEmbedMessages()
-  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
+  /**
+   * `later` is the count of messages the delete takes with it: undefined while
+   * it is being read, null when it could not be.
+   */
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: number
+    later: number | null | undefined
+  } | null>(null)
+  const {
+    hiddenIds,
+    schedule: scheduleDelete,
+    flush: flushDeletes
+  } = useDeferredMessageDelete(deleteMessage)
+  const visibleMessages = useMemo(
+    () =>
+      hiddenIds.size === 0
+        ? messages
+        : messages.filter(
+            (message) => message.id === undefined || !hiddenIds.has(message.id)
+          ),
+    [messages, hiddenIds]
+  )
+  /** A new turn would attach to a message that is about to be deleted. */
+  useEffect(() => {
+    if (isLoading || isStreaming) flushDeletes()
+  }, [flushDeletes, isLoading, isStreaming])
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -216,15 +243,44 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
    * so route deletes through the shared in-app confirm dialog instead.
    */
   const handleDeleteMessage = (message: ChatMessage) => {
-    if (typeof message.id !== "number") return
-    setPendingDeleteId(message.id)
+    const id = message.id
+    if (typeof id !== "number") return
+    setPendingDelete({ id, later: undefined })
+    if (!currentSessionId) return
+    void countMessageDescendants(currentSessionId, id).then((later) =>
+      setPendingDelete((current) =>
+        current?.id === id ? { id, later } : current
+      )
+    )
   }
 
-  const confirmDeleteMessage = async () => {
-    if (pendingDeleteId === null) return
-    await deleteMessage(pendingDeleteId)
-    setPendingDeleteId(null)
+  /**
+   * Hidden at once and removed when the Undo window closes. The hidden rows
+   * are the message and every loaded message after it on this branch.
+   */
+  const confirmDeleteMessage = () => {
+    if (!pendingDelete) return
+    const index = messages.findIndex(
+      (message) => message.id === pendingDelete.id
+    )
+    const hide = (index === -1 ? [] : messages.slice(index))
+      .map((message) => message.id)
+      .filter((id): id is number | string => id !== undefined)
+    scheduleDelete(
+      pendingDelete.id,
+      hide.length > 0 ? hide : [pendingDelete.id]
+    )
+    setPendingDelete(null)
   }
+
+  const deleteDescription =
+    pendingDelete?.later === undefined || pendingDelete.later === 0
+      ? t("chat.actions.delete_confirm_description")
+      : pendingDelete.later === null
+        ? t("chat.actions.delete_confirm_description_unknown")
+        : t("chat.actions.delete_confirm_description_later", {
+            count: pendingDelete.later
+          })
 
   const handleNavigateBranch = async (nodeId: number | string) => {
     if (currentSessionId) {
@@ -234,7 +290,8 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
 
   /** A new chat, or none yet, shows the empty state until its first turn starts. */
   const showMessages =
-    !!currentSessionId && (messages.length > 0 || isLoading || isStreaming)
+    !!currentSessionId &&
+    (visibleMessages.length > 0 || isLoading || isStreaming)
 
   return (
     <div
@@ -247,7 +304,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
 
       {showMessages ? (
         <ChatMessageList
-          messages={messages}
+          messages={visibleMessages}
           sessionId={currentSessionId ?? undefined}
           pendingActivityEvents={pendingActivityEvents}
           isLoading={isLoading}
@@ -295,12 +352,12 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         onConfirm={confirmClearChat}
       />
       <ConfirmActionDialog
-        open={pendingDeleteId !== null}
+        open={pendingDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingDeleteId(null)
+          if (!open) setPendingDelete(null)
         }}
         title={t("chat.actions.delete_confirm_title")}
-        description={t("chat.actions.delete_confirm_description")}
+        description={deleteDescription}
         confirmLabel={t("chat.actions.delete")}
         destructive
         onConfirm={confirmDeleteMessage}

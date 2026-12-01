@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "Editar mensaje...",
-      "label": "Editar mensaje"
+      "label": "Editar mensaje",
+      "send": "Enviar",
+      "save_without_resending": "Guardar sin reenviar"
     },
     "actions": {
       "copy": "Copiar",
       "copied": "Copiado",
       "switch_model_tooltip": "Cambiar modelo",
-      "fork": "Bifurcar Conversación",
       "edit": "Editar",
       "more": "Más",
       "delete": "Eliminar Mensaje",
       "export": "Exportar",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Rama Anterior",
-      "next_branch": "Rama Siguiente",
+      "previous_version": "Versión anterior",
+      "next_version": "Versión siguiente",
+      "version_position": "Versión {{current}} de {{total}}",
       "preview": "Vista previa",
       "download": "Descargar",
       "delete_confirm_title": "¿Eliminar este mensaje?",
       "delete_confirm_description": "Se eliminará permanentemente de la conversación.",
+      "delete_confirm_description_unknown": "Esto lo elimina de forma permanente junto con todas las respuestas posteriores.",
+      "delete_confirm_description_later_one": "Esto lo elimina de forma permanente junto con el {{count}} mensaje posterior.",
+      "delete_confirm_description_later_other": "Esto lo elimina de forma permanente junto con los {{count}} mensajes posteriores.",
+      "deleted": "Mensaje eliminado",
       "regenerate": "Regenerar",
       "regenerate_with_model": "Regenerar con otro modelo"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "Buscar historial de chat (búsqueda semántica)",
       "button_label": "Buscar Chats",
-      "dialog_title": "Búsqueda Semántica de Chat",
+      "dialog_title": "Buscar por tema",
       "dialog_description": "Busca en tu historial de chat por significado, no solo por palabras clave",
       "placeholder": "Buscar conversaciones por significado...",
       "scope_all": "Todos los Chats",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "Las fuentes originales no están disponibles o han cambiado. ¿Quieres enviar un nuevo mensaje con el contexto actual?",
       "continue": "Continuar",
       "continue_prompt": "Continúa desde donde te quedaste.",
-      "provider_server_error_quick": "{{provider}} devolvió un error justo después de iniciar {{model}}. Puede que el modelo no quepa en la memoria, aunque no es seguro: prueba con un modelo más pequeño o un tamaño de contexto menor en los ajustes del modelo y vuelve a intentarlo."
+      "provider_server_error_quick": "{{provider}} devolvió un error justo después de iniciar {{model}}. Puede que el modelo no quepa en la memoria, aunque no es seguro: prueba con un modelo más pequeño o un tamaño de contexto menor en los ajustes del modelo y vuelve a intentarlo.",
+      "more_help": "Más ayuda"
     },
     "composer": {
       "rag": "Archivos",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "Conectores",
       "description": "Elige qué conectores puede usar este chat. Se aplica a tu próximo mensaje."
+    },
+    "live": {
+      "generating": "Generando respuesta",
+      "finished": "Respuesta terminada",
+      "failed": "La respuesta falló",
+      "stopped": "Detenido"
+    },
+    "match": {
+      "strong": "Coincidencia alta",
+      "good": "Buena coincidencia",
+      "weak": "Coincidencia baja"
+    },
+    "artifact": {
+      "characters": "{{chars}} caracteres"
+    },
+    "attachment": {
+      "load_failed": "Error al cargar el contenido. Inténtalo de nuevo.",
+      "processed_at": "Procesado {{date}}"
     }
   },
   "file_upload": {

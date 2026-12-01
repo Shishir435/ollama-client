@@ -1,6 +1,6 @@
 import type { DiagnosticsGetBundleResult } from "@ollama-client/contracts/diagnostics-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { Bug, Check, Copy, Loader2 } from "lucide-react"
+import { Bug, Check, ChevronDown, Copy, Loader2 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -82,13 +82,20 @@ export const ChatErrorReportAction = ({
   msg,
   sessionId,
   onRetry,
-  onContinue
+  onContinue,
+  showSupportTools = true
 }: {
   msg: ChatMessage
   sessionId?: string
   onRetry?: () => void
   /** Present only when the answer kept partial text and is the latest turn. */
   onContinue?: () => void
+  /**
+   * Diagnostics, issue drafting and the incident code. Only the latest failed
+   * reply carries them: older failures are history, and each repeating the
+   * tooling turned a long chat into a wall of bug-report buttons.
+   */
+  showSupportTools?: boolean
 }) => {
   const { t } = useTranslation()
   const now = useNow(1_000)
@@ -97,6 +104,7 @@ export const ChatErrorReportAction = ({
   const [diagnosticsPreparing, setDiagnosticsPreparing] = useState(false)
   const [copied, setCopied] = useState(false)
   const [recoveryBusy, setRecoveryBusy] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const diagnosticsPromise = useRef<
     Promise<DiagnosticsGetBundleResult["bundle"] | undefined> | undefined
   >(undefined)
@@ -348,50 +356,76 @@ export const ChatErrorReportAction = ({
             </Button>
           )
         })}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={supportChipCls}
-          disabled={diagnosticsPreparing}
-          onPointerEnter={prefetchDiagnostics}
-          onFocus={prefetchDiagnostics}
-          onClick={() => void copyDiagnostics()}>
-          {diagnosticsPreparing ? (
-            <Loader2 className="icon-xs shrink-0 animate-spin" />
-          ) : copied ? (
-            <Check className="icon-xs shrink-0 text-status-success-text" />
-          ) : (
-            <Copy className="icon-xs shrink-0" />
-          )}
-          <span className="truncate">
-            {copied
-              ? t("chat.errors.diagnostics_copied")
-              : t("chat.errors.copy_diagnostics")}
-          </span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(
-            supportChipCls,
-            "border-border-subtle bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
-          )}
-          disabled={preparing}
-          onPointerEnter={prefetchDiagnostics}
-          onFocus={prefetchDiagnostics}
-          onClick={() => void openIssue()}>
-          {preparing ? (
-            <Loader2 className="icon-xs shrink-0 animate-spin" />
-          ) : (
-            <Bug className="icon-xs shrink-0" />
-          )}
-          <span className="truncate">
-            {preparing
-              ? t("chat.errors.preparing_issue")
-              : t("chat.errors.open_issue")}
-          </span>
-        </Button>
+        {showSupportTools && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              supportChipCls,
+              "border-transparent bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            )}
+            aria-expanded={helpOpen}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => setHelpOpen((open) => !open)}>
+            <ChevronDown
+              className={cn(
+                "icon-xs shrink-0 transition-transform",
+                helpOpen && "rotate-180"
+              )}
+            />
+            <span className="truncate">{t("chat.errors.more_help")}</span>
+          </Button>
+        )}
       </div>
+
+      {showSupportTools && helpOpen && (
+        <div className="mt-1 flex w-full flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={supportChipCls}
+            disabled={diagnosticsPreparing}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => void copyDiagnostics()}>
+            {diagnosticsPreparing ? (
+              <Loader2 className="icon-xs shrink-0 animate-spin" />
+            ) : copied ? (
+              <Check className="icon-xs shrink-0 text-status-success-text" />
+            ) : (
+              <Copy className="icon-xs shrink-0" />
+            )}
+            <span className="truncate">
+              {copied
+                ? t("chat.errors.diagnostics_copied")
+                : t("chat.errors.copy_diagnostics")}
+            </span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              supportChipCls,
+              "border-border-subtle bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            )}
+            disabled={preparing}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => void openIssue()}>
+            {preparing ? (
+              <Loader2 className="icon-xs shrink-0 animate-spin" />
+            ) : (
+              <Bug className="icon-xs shrink-0" />
+            )}
+            <span className="truncate">
+              {preparing
+                ? t("chat.errors.preparing_issue")
+                : t("chat.errors.open_issue")}
+            </span>
+          </Button>
+        </div>
+      )}
 
       {/* The copied state is otherwise only an icon swap, which announces
           nothing to a screen reader. */}
@@ -399,15 +433,17 @@ export const ChatErrorReportAction = ({
         {copied ? t("chat.errors.diagnostics_copied") : ""}
       </span>
 
-      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-foreground-tertiary">
-        <span>{t("chat.errors.issue_draft_notice")}</span>
-        {msg.error?.code && (
-          <code className="select-all font-mono text-micro tracking-tight text-foreground-tertiary">
-            {msg.error.code}
-            {msg.error.incidentId ? ` · ${msg.error.incidentId}` : ""}
-          </code>
-        )}
-      </div>
+      {showSupportTools && helpOpen && (
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-foreground-tertiary">
+          <span>{t("chat.errors.issue_draft_notice")}</span>
+          {msg.error?.code && (
+            <code className="select-all font-mono text-micro tracking-tight text-foreground-tertiary">
+              {msg.error.code}
+              {msg.error.incidentId ? ` · ${msg.error.incidentId}` : ""}
+            </code>
+          )}
+        </div>
+      )}
     </div>
   )
 }

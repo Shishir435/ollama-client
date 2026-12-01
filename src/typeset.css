@@ -197,6 +197,11 @@
     tab-size: 2;
   }
 
+  /* Room for the language label the code block draws in its corner. */
+  .typeset :where(pre[data-code-language]) {
+    padding-block-start: 1.9em;
+  }
+
   .typeset :where(pre code) {
     border: 0;
     border-radius: 0;
@@ -276,13 +281,20 @@
     overflow-x: auto;
     border-collapse: collapse;
     font-size: 0.92em;
-    white-space: nowrap;
   }
 
+  /*
+   * Cells wrap, so a typical table fits the ~400px panel. The floor keeps a
+   * column from collapsing to a sliver; a table with more columns than the
+   * floors allow still scrolls sideways inside the block above.
+   */
   .typeset :where(th, td) {
     border: 1px solid var(--border);
+    min-width: 5.5em;
     padding: 0.5em 0.7em;
     text-align: start;
+    vertical-align: top;
+    white-space: normal;
   }
 
   .typeset :where(th) {

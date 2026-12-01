@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "编辑消息...",
-      "label": "编辑消息"
+      "label": "编辑消息",
+      "send": "发送",
+      "save_without_resending": "仅保存，不重新发送"
     },
     "actions": {
       "copy": "复制",
       "copied": "已复制",
       "switch_model_tooltip": "切换模型",
-      "fork": "分叉",
       "edit": "编辑",
       "more": "更多",
       "delete": "删除消息",
       "export": "导出",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "上一个分支",
-      "next_branch": "下一个分支",
+      "previous_version": "上一版本",
+      "next_version": "下一版本",
+      "version_position": "第 {{current}} 版，共 {{total}} 版",
       "preview": "预览",
       "download": "下载",
       "delete_confirm_title": "删除此消息？",
       "delete_confirm_description": "这将从对话中永久删除它。",
+      "delete_confirm_description_unknown": "这将永久删除它以及其后的所有回复。",
+      "delete_confirm_description_later_one": "这将永久删除它以及其后的 {{count}} 条消息。",
+      "delete_confirm_description_later_other": "这将永久删除它以及其后的 {{count}} 条消息。",
+      "deleted": "消息已删除",
       "regenerate": "重新生成",
       "regenerate_with_model": "用其他模型重新生成"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "搜索聊天记录 (语义搜索)",
       "button_label": "搜索聊天",
-      "dialog_title": "语义聊天搜索",
+      "dialog_title": "按主题搜索",
       "dialog_description": "通过语义搜索您的聊天记录，而不仅仅是关键词",
       "placeholder": "通过语义搜索对话...",
       "scope_all": "所有聊天",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "原始来源不可用或已发生变化。是否要使用当前上下文发送新消息？",
       "continue": "继续",
       "continue_prompt": "请从中断的地方继续。",
-      "provider_server_error_quick": "启动 {{model}} 后，{{provider}} 立即返回了错误。模型可能无法放入内存，但这并不确定：请在模型设置中尝试更小的模型或更小的上下文大小，然后重试。"
+      "provider_server_error_quick": "启动 {{model}} 后，{{provider}} 立即返回了错误。模型可能无法放入内存，但这并不确定：请在模型设置中尝试更小的模型或更小的上下文大小，然后重试。",
+      "more_help": "更多帮助"
     },
     "composer": {
       "rag": "文件",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "连接器",
       "description": "选择此聊天可使用的连接器。下一条消息起生效。"
+    },
+    "live": {
+      "generating": "正在生成回复",
+      "finished": "回复已完成",
+      "failed": "回复失败",
+      "stopped": "已停止"
+    },
+    "match": {
+      "strong": "高度匹配",
+      "good": "良好匹配",
+      "weak": "较弱匹配"
+    },
+    "artifact": {
+      "characters": "{{chars}} 个字符"
+    },
+    "attachment": {
+      "load_failed": "加载内容出错。请重试。",
+      "processed_at": "处理于 {{date}}"
     }
   },
   "file_upload": {
