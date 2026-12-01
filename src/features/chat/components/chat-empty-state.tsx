@@ -17,7 +17,9 @@ export const ChatEmptyState = ({
 }) => {
   const { t } = useTranslation()
   const { status } = useProviderModels()
-  const [config, setConfig] = useSetting(SETTINGS.CONTENT_EXTRACTION_CONFIG)
+  const [config, setConfig, { isLoading: configLoading }] = useSetting(
+    SETTINGS.CONTENT_EXTRACTION_CONFIG
+  )
 
   /** A chip fills the composer and focuses it; it never sends on its own. */
   const fillComposer = (text: string) => {
@@ -62,6 +64,8 @@ export const ChatEmptyState = ({
             <Switch
               size="sm"
               checked={config.selectionActionsEnabled}
+              /** A write before the stored config loads would replace it with defaults. */
+              disabled={configLoading}
               onCheckedChange={(checked) =>
                 setConfig((prev) => ({
                   ...prev,

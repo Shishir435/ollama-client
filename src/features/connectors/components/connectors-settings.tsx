@@ -409,10 +409,12 @@ export const ConnectorsSettings = () => {
                 setMode("popular")
               }}
               onSave={async (draft) => {
-                if (await actions.save(draft)) {
-                  resetDraft()
-                  setMode("popular")
-                }
+                const submitted = useConnectorAddStore.getState().draft
+                if (!(await actions.save(draft))) return
+                /** A draft edited while the save ran is the user's next one. */
+                if (useConnectorAddStore.getState().draft !== submitted) return
+                resetDraft()
+                setMode("popular")
               }}
             />
           </TabsContent>

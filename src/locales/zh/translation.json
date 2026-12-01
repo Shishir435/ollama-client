@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "性能提示",
-      "message": "聊天回答来自你选择的提供商。文件和聊天搜索在本设备上运行。速度取决于模型和运行它的硬件。"
+      "message": "聊天回答来自你选择的提供商。除非你在设置中选择了其他模型，文件搜索会使用这台设备上的内置搜索模型。速度取决于模型和运行它的硬件。"
     },
     "prompts": {
       "label": "建议提示",
@@ -961,7 +961,7 @@
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
       "trimmed_action": "上下文大小设置",
-      "per_chat_note": "这些开关只对当前聊天生效。新聊天会按你的设置开始。"
+      "per_chat_note": "页面、文件搜索和网页搜索只对当前聊天生效。新聊天会按你的设置开始。"
     },
     "artifacts": {
       "empty": "没有工件内容"
@@ -2732,7 +2732,7 @@
         "auto_embed_chat": "自动嵌入聊天记录以用作记忆",
         "auto_refresh_tab": "自动从打开的标签页刷新上下文",
         "chunk_overlap": "相邻片段之间的重叠",
-        "chunk_size": "拆分文本时每个片段的字符数",
+        "chunk_size": "拆分文本时每段的词元数",
         "chunking_strategy": "文档如何拆分以供检索",
         "enhanced_chunking": "更智能、感知结构的文本拆分",
         "global_auto_embed": "在所有聊天中自动嵌入内容",

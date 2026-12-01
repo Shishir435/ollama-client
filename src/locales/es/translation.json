@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Aviso de rendimiento",
-      "message": "Las respuestas del chat vienen de tu proveedor elegido. La búsqueda en archivos y chats se ejecuta en este dispositivo. La velocidad depende del modelo y del hardware."
+      "message": "Las respuestas del chat vienen del proveedor que elegiste. La búsqueda en tus archivos usa el modelo de búsqueda integrado en este dispositivo, salvo que elijas otro en la configuración. La velocidad depende del modelo y del hardware que lo ejecuta."
     },
     "prompts": {
       "label": "Sugerencias",
@@ -961,7 +961,7 @@
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
       "trimmed": "Página recortada para ajustarse al contexto del modelo.",
       "trimmed_action": "Ajuste de tamaño de contexto",
-      "per_chat_note": "Estos interruptores solo afectan a este chat. Los chats nuevos empiezan con tu configuración."
+      "per_chat_note": "Página, búsqueda en archivos y búsqueda web solo afectan a este chat. Los chats nuevos empiezan con tu configuración."
     },
     "artifacts": {
       "empty": "Sin contenido de artefacto"
@@ -2732,7 +2732,7 @@
         "auto_embed_chat": "Incorporar automáticamente el historial de chat para la memoria",
         "auto_refresh_tab": "Actualizar automáticamente el contexto desde la pestaña abierta",
         "chunk_overlap": "Superposición entre fragmentos vecinos",
-        "chunk_size": "Caracteres por fragmento al dividir el texto",
+        "chunk_size": "Tokens por fragmento al dividir el texto",
         "chunking_strategy": "Cómo se dividen los documentos para la recuperación",
         "enhanced_chunking": "División de texto más inteligente y consciente de la estructura",
         "global_auto_embed": "Incorporación automática de contenido en todos los chats",

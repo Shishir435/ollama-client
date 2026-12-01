@@ -8,19 +8,25 @@ import { resolvePromptDestination } from "@/lib/providers/destination"
  * A quiet glyph in the composer saying where the next prompt goes: this
  * device, or another machine named by host. It is not a control; it takes
  * focus only so the keyboard can reach the explanation. Nothing shows until a
- * model is selected and its address is readable.
+ * model is selected, its provider is known and its address is readable.
  */
 export const DestinationIndicator = () => {
   const { t } = useTranslation()
-  const { selectedModel, selectedProviderId, selectedProviderBaseUrl } =
-    useProviderModels()
+  const {
+    selectedModel,
+    selectedProviderId,
+    selectedProviderBaseUrl,
+    selectedProviderKnown
+  } = useProviderModels()
 
-  const destination = selectedModel
-    ? resolvePromptDestination({
-        id: selectedProviderId,
-        baseUrl: selectedProviderBaseUrl
-      })
-    : null
+  /** An unresolved provider would read as the Ollama fallback: say nothing. */
+  const destination =
+    selectedModel && selectedProviderKnown
+      ? resolvePromptDestination({
+          id: selectedProviderId,
+          baseUrl: selectedProviderBaseUrl
+        })
+      : null
   if (!destination) return null
 
   const isRemote = destination.kind === "remote"

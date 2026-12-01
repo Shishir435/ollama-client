@@ -227,13 +227,25 @@ export const createChatSessionListActions = (
   },
 
   setSessionContextSwitch: async (id, key, value) => {
-    /** Merged in the database, not from this panel's copy, which may be stale. */
-    const contextOverrides = await repo.setContextSwitch(id, key, value)
-    set((state) => ({
-      sessions: state.sessions.map((s) =>
-        s.id === id ? { ...s, contextOverrides } : s
-      )
-    }))
+    const apply = (contextOverrides: ChatSession["contextOverrides"]) =>
+      set((state) => ({
+        sessions: state.sessions.map((s) =>
+          s.id === id ? { ...s, contextOverrides } : s
+        )
+      }))
+    const previous = get().sessions.find((s) => s.id === id)?.contextOverrides
+    /**
+     * Shown at once, so a second press reads the value the first one chose
+     * instead of the one still being saved.
+     */
+    apply({ ...previous, [key]: value })
+    try {
+      /** Merged in the database, not from this panel's copy, which may be stale. */
+      apply(await repo.setContextSwitch(id, key, value))
+    } catch (error) {
+      apply(previous)
+      throw error
+    }
   },
 
   togglePinSession: async (id: string) => {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { browser } from "@/lib/browser-api"
 import { vectorDb } from "@/lib/embeddings/db"
 import {
+  getContextOverrides,
   getFileMetadataByMessageIds,
   getMessage
 } from "@/lib/repositories/chat-history"
@@ -17,6 +18,7 @@ vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   getKnowledgeSetFileIds: vi.fn(async () => ["set-file"])
 }))
 vi.mock("@/lib/repositories/chat-history", () => ({
+  getContextOverrides: vi.fn(async () => ({})),
   getMessage: vi.fn(),
   getFileMetadataByMessageIds: vi.fn(async () => [])
 }))
@@ -90,6 +92,27 @@ describe("replaying recorded evidence", () => {
     })
     expect(JSON.stringify(selection)).not.toContain("https://example.com")
   })
+  it.each([
+    ["Page", { tabs: false }],
+    ["knowledge, on a receipt that never named its chat", { knowledge: false }]
+  ])(
+    "does not restore what the chat has since switched off: %s",
+    async (_name, overrides) => {
+      const selection = await captureContextSelection(options, policy)
+      expect(selection.policy.sessionId).toBeUndefined()
+      vi.mocked(getContextReceiptForMessage).mockResolvedValue({
+        selection,
+        sources: []
+      } as never)
+      vi.mocked(getContextOverrides).mockResolvedValue(overrides)
+      await expect(
+        restoreReplayContext({ ...options, replayOfUserMessageId: 1 }, "chat-1")
+      ).rejects.toThrow()
+      expect(readTabContent).not.toHaveBeenCalled()
+      vi.mocked(getContextOverrides).mockResolvedValue({})
+    }
+  )
+
   const legacyReceipt = (overrides: Record<string, unknown> = {}) =>
     ({
       sources: [],

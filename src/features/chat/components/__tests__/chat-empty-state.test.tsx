@@ -14,7 +14,11 @@ const selectionConfig = vi.hoisted(() => ({
   set: vi.fn()
 }))
 vi.mock("@/hooks/use-setting", () => ({
-  useSetting: () => [selectionConfig.value, selectionConfig.set]
+  useSetting: () => [
+    selectionConfig.value,
+    selectionConfig.set,
+    { isLoading: false }
+  ]
 }))
 vi.mock("@/lib/browser-api", () => ({ openExternalUrl: vi.fn() }))
 

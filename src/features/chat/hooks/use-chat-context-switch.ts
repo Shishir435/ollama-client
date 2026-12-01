@@ -1,10 +1,12 @@
 import { useCallback } from "react"
+import { useTranslation } from "react-i18next"
 import {
   chatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
 import { createDraftSession } from "@/features/sessions/stores/draft-session"
 import { useSetting } from "@/hooks/use-setting"
+import { toast } from "@/hooks/use-toast"
 import { logger } from "@/lib/logger"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ChatContextSwitch } from "@/types/chat"
@@ -31,7 +33,8 @@ export const contextSwitchesSaved = (): Promise<void> => queue
  */
 export const setChatContextSwitch = (
   key: ChatContextSwitch,
-  value: boolean
+  value: boolean,
+  onFailure?: () => void
 ): Promise<void> => {
   const target =
     chatSessionStore.getState().currentSessionId ?? createDraftSession()
@@ -47,6 +50,7 @@ export const setChatContextSwitch = (
         key,
         name: error instanceof Error ? error.name : typeof error
       })
+      onFailure?.()
     })
   return queue
 }
@@ -66,9 +70,13 @@ export const useChatContextSwitch = (
   const { sessions, currentSessionId } = useChatSessions(false)
   const chosen = sessions.find((session) => session.id === currentSessionId)
     ?.contextOverrides?.[key]
+  const { t } = useTranslation()
   const set = useCallback(
-    (value: boolean) => setChatContextSwitch(key, value),
-    [key]
+    (value: boolean) =>
+      setChatContextSwitch(key, value, () =>
+        toast({ title: t("settings.write_failed"), variant: "destructive" })
+      ),
+    [key, t]
   )
   const value = key === "tabs" && !device ? false : (chosen ?? device)
   return [value, set, device] as const

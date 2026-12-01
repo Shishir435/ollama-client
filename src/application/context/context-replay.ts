@@ -13,6 +13,7 @@ import {
 import { getContextReceiptForMessage } from "@/lib/repositories/turn-runs"
 import { readTabContent } from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "./build-context"
+import { readChatContextSwitch } from "./chat-context-switches"
 import { currentRetrievalPolicy } from "./retrieval-policy"
 
 const pageRevision = (content: string, url: string) =>
@@ -97,7 +98,9 @@ const textOnlyReplay = async (
 
 /** Restore the recorded scope from canonical rows, or ask before changing evidence. */
 export const restoreReplayContext = async (
-  options: BuildRagContextOptions
+  options: BuildRagContextOptions,
+  /** The chat being replayed, whose switches decide what may be restored. */
+  sessionId?: string
 ): Promise<BuildRagContextOptions> => {
   if (options.replayOfUserMessageId === undefined) return options
   options.signal?.throwIfAborted()
@@ -106,12 +109,22 @@ export const restoreReplayContext = async (
   )
   const selection = receipt?.selection
   if (!selection) return textOnlyReplay(options, receipt)
-  const policy = await currentRetrievalPolicy(selection.policy, options.signal)
+  const policy = await currentRetrievalPolicy(
+    selection.policy,
+    options.signal,
+    sessionId
+  )
   if (
     !policy ||
     (selection.policy.memoryEnabled && !policy.memoryEnabled) ||
     (selection.policy.ragEnabled && !policy.ragEnabled) ||
     policy.fileIds.length !== selection.policy.fileIds.length
+  )
+    return unavailable()
+  /** Pages are read again only while the chat still allows page access. */
+  if (
+    (selection.hasTabContext || selection.tabs.length > 0) &&
+    !(await readChatContextSwitch(sessionId, "tabs"))
   )
     return unavailable()
   const tabDocuments: BuildRagContextOptions["tabDocuments"] = []

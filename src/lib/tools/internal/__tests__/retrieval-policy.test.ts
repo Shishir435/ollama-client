@@ -80,6 +80,12 @@ describe("turn-scoped retrieval tools", () => {
       (await currentRetrievalPolicy(resolved))?.ragEnabled,
       "a chat that switches knowledge off mid-turn stops retrieval"
     ).toBe(false)
+
+    const { sessionId: _unbound, ...legacy } = resolved
+    expect(
+      (await currentRetrievalPolicy(legacy, undefined, "chat-1"))?.ragEnabled,
+      "a policy stored before it named its chat answers to the chat given"
+    ).toBe(false)
   })
 
   it("refuses memory when disabled while allowing scoped file search", async () => {

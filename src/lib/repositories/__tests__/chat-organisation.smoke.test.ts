@@ -432,7 +432,10 @@ describe("session fields", () => {
           "s1"
         ])
         await expect(repo.getContextOverrides("s1")).rejects.toThrow()
-        expect((await repo.getSession("s1"))?.contextOverrides).toBeUndefined()
+        expect(
+          (await repo.getSession("s1"))?.contextOverrides,
+          "shown off, the way the background treats it"
+        ).toEqual({ tabs: false, knowledge: false, web: false })
       }
     },
     TIMEOUT

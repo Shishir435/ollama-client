@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Avviso sulle prestazioni",
-      "message": "Le risposte della chat arrivano dal provider scelto. La ricerca in file e chat funziona su questo dispositivo. La velocità dipende dal modello e dall'hardware."
+      "message": "Le risposte arrivano dal fornitore che hai scelto. La ricerca nei tuoi file usa il modello di ricerca integrato su questo dispositivo, a meno che tu non ne scelga un altro nelle impostazioni. La velocità dipende dal modello e dall’hardware che lo esegue."
     },
     "prompts": {
       "label": "Suggerimenti",
@@ -961,7 +961,7 @@
       "button_tooltip": "Altre opzioni: schede, file, ricerca web e altro",
       "trimmed": "Pagina ridotta per rientrare nel contesto del modello.",
       "trimmed_action": "Impostazione dimensione contesto",
-      "per_chat_note": "Questi interruttori valgono solo per questa chat. Le nuove chat partono dalle tue impostazioni."
+      "per_chat_note": "Pagina, ricerca nei file e ricerca web valgono solo per questa chat. Le nuove chat partono dalle tue impostazioni."
     },
     "artifacts": {
       "empty": "Nessun contenuto dell'artefatto"
@@ -2732,7 +2732,7 @@
         "auto_embed_chat": "Incorpora automaticamente la cronologia delle chat per la memoria",
         "auto_refresh_tab": "Aggiorna automaticamente il contesto dalla scheda aperta",
         "chunk_overlap": "Sovrapposizione tra frammenti vicini",
-        "chunk_size": "Caratteri per frammento quando si divide il testo",
+        "chunk_size": "Token per porzione quando il testo viene diviso",
         "chunking_strategy": "Come vengono suddivisi i documenti per il recupero",
         "enhanced_chunking": "Suddivisione del testo più intelligente e consapevole della struttura",
         "global_auto_embed": "Incorpora automaticamente i contenuti in tutte le chat",

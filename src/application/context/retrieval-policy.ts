@@ -53,13 +53,18 @@ export const resolveRetrievalPolicy = async (input: {
 /** Re-check opt-outs and set membership at execution; later settings cannot widen scope. */
 export const currentRetrievalPolicy = async (
   policy: RetrievalPolicy | undefined,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /**
+   * The chat a policy without its own binding belongs to: a receipt stored
+   * before policies named their chat must still answer to that chat's switch.
+   */
+  sessionId?: string
 ): Promise<RetrievalPolicy | undefined> => {
   signal?.throwIfAborted()
   if (!policy) return undefined
   const ragEnabled =
     policy.ragEnabled &&
-    (await readChatContextSwitch(policy.sessionId, "knowledge"))
+    (await readChatContextSwitch(policy.sessionId ?? sessionId, "knowledge"))
   const memoryEnabled =
     policy.memoryEnabled && (await readSetting(SETTINGS.MEMORY_ENABLED))
   const members = policy.knowledgeSetId

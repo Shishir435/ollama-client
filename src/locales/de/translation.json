@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Hinweis zur Leistung",
-      "message": "Chat-Antworten kommen von Ihrem gewählten Anbieter. Die Datei- und Chat-Suche läuft auf diesem Gerät. Die Geschwindigkeit hängt vom Modell und der Hardware ab."
+      "message": "Chat-Antworten kommen von deinem gewählten Anbieter. Die Suche in deinen Dateien nutzt das eingebaute Suchmodell auf diesem Gerät, sofern du in den Einstellungen kein anderes wählst. Die Geschwindigkeit hängt vom Modell und der Hardware ab, auf der es läuft."
     },
     "prompts": {
       "label": "Vorschläge",
@@ -961,7 +961,7 @@
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
       "trimmed_action": "Einstellung Kontextgröße",
-      "per_chat_note": "Diese Schalter gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
+      "per_chat_note": "Seite, Dateisuche und Websuche gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
     },
     "artifacts": {
       "empty": "Kein Artefakt-Inhalt"
@@ -2732,7 +2732,7 @@
         "auto_embed_chat": "Chatverlauf automatisch für das Gedächtnis einbetten",
         "auto_refresh_tab": "Kontext automatisch aus dem geöffneten Tab aktualisieren",
         "chunk_overlap": "Überlappung benachbarter Abschnitte",
-        "chunk_size": "Zeichen pro Abschnitt beim Teilen von Text",
+        "chunk_size": "Tokens pro Abschnitt beim Teilen von Text",
         "chunking_strategy": "Wie Dokumente für den Abruf aufgeteilt werden",
         "enhanced_chunking": "Intelligentere, strukturbewusste Textaufteilung",
         "global_auto_embed": "Inhalte automatisch über alle Chats hinweg einbetten",

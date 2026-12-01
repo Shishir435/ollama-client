@@ -148,7 +148,8 @@ const sessionFromRow = (row: Row): ChatSession => {
   try {
     contextOverrides = parseContextOverrides(row.contextOverrides)
   } catch {
-    contextOverrides = {}
+    /** Shown the way the background treats it: every source off for this chat. */
+    contextOverrides = { tabs: false, knowledge: false, web: false }
   }
   return {
     id: row.id as string,

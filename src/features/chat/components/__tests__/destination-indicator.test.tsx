@@ -21,7 +21,8 @@ const select = (providerId: string, baseUrl: string, model = "llama3") =>
   useProviderModelsMock.mockReturnValue({
     selectedModel: model,
     selectedProviderId: providerId,
-    selectedProviderBaseUrl: baseUrl
+    selectedProviderBaseUrl: baseUrl,
+    selectedProviderKnown: true
   })
 
 describe("DestinationIndicator", () => {
@@ -69,7 +70,17 @@ describe("DestinationIndicator", () => {
       {
         selectedModel: "m",
         selectedProviderId: "custom:a",
-        selectedProviderBaseUrl: "not a url"
+        selectedProviderBaseUrl: "not a url",
+        selectedProviderKnown: true
+      }
+    ],
+    [
+      "the provider is only the Ollama fallback while catalogs load",
+      {
+        selectedModel: "m",
+        selectedProviderId: "ollama",
+        selectedProviderBaseUrl: "",
+        selectedProviderKnown: false
       }
     ]
   ])("renders nothing when %s", (_name, value) => {

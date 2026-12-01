@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Performance notice",
-      "message": "Chat answers come from your chosen provider. File and chat search runs on this device. Speed depends on the model and the hardware running it."
+      "message": "Chat answers come from your chosen provider. Search over your files uses the built-in search model on this device unless you pick another one in settings. Speed depends on the model and the hardware running it."
     },
     "prompts": {
       "label": "Suggested prompts",
@@ -994,7 +994,7 @@
       "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
       "trimmed_action": "Context size setting",
-      "per_chat_note": "These switches apply to this chat only. New chats start from your settings."
+      "per_chat_note": "Page, file search and web search apply to this chat only. New chats start from your settings."
     },
     "artifacts": {
       "empty": "No artifact content"
@@ -2457,7 +2457,7 @@
         "search_limit": "How many results to use in an answer",
         "min_rerank": "Minimum score a result must beat to be kept",
         "enhanced_chunking": "Smarter, structure-aware text splitting",
-        "chunk_size": "Characters per piece when splitting text",
+        "chunk_size": "Tokens per piece when splitting text",
         "chunk_overlap": "Overlap between neighbouring pieces",
         "chunking_strategy": "How documents are split for retrieval"
       },

@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Remarque sur les performances",
-      "message": "Les réponses viennent du fournisseur choisi. La recherche dans les fichiers et conversations s'exécute sur cet appareil. La vitesse dépend du modèle et du matériel."
+      "message": "Les réponses viennent du fournisseur que vous avez choisi. La recherche dans vos fichiers utilise le modèle de recherche intégré sur cet appareil, sauf si vous en choisissez un autre dans les réglages. La vitesse dépend du modèle et du matériel qui l’exécute."
     },
     "prompts": {
       "label": "Suggestions",
@@ -961,7 +961,7 @@
       "button_tooltip": "Plus d'options : onglets, fichiers, recherche web et plus",
       "trimmed": "Page tronquée pour tenir dans le contexte du modèle.",
       "trimmed_action": "Réglage de la taille du contexte",
-      "per_chat_note": "Ces options ne s’appliquent qu’à cette discussion. Les nouvelles discussions partent de vos réglages."
+      "per_chat_note": "Page, recherche dans les fichiers et recherche web ne s’appliquent qu’à cette discussion. Les nouvelles discussions partent de vos réglages."
     },
     "artifacts": {
       "empty": "Aucun contenu d'artefact"
@@ -2732,7 +2732,7 @@
         "auto_embed_chat": "Intégrer automatiquement l'historique des discussions pour la mémoire",
         "auto_refresh_tab": "Actualiser automatiquement le contexte depuis l'onglet ouvert",
         "chunk_overlap": "Chevauchement entre extraits voisins",
-        "chunk_size": "Caractères par extrait lors du découpage",
+        "chunk_size": "Jetons par morceau lors du découpage du texte",
         "chunking_strategy": "Comment les documents sont découpés pour la récupération",
         "enhanced_chunking": "Découpage du texte plus intelligent, tenant compte de la structure",
         "global_auto_embed": "Intégration automatique du contenu dans toutes les discussions",

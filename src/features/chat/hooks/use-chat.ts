@@ -25,6 +25,8 @@ import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
+const NO_TAB_IDS: string[] = []
+const NO_TAB_DOCUMENTS: ReturnType<typeof useTabContent>["documents"] = []
 
 export const useChat = () => {
   const config = useChatConfig()
@@ -127,9 +129,10 @@ export const useChat = () => {
     config: effectiveConfig,
     input,
     clearSentDraft,
-    selectedTabIds,
-    contextText,
-    tabDocuments,
+    /** A chat with Page off sends no page text, whatever is still selected. */
+    selectedTabIds: tabAccess ? selectedTabIds : NO_TAB_IDS,
+    contextText: tabAccess ? contextText : "",
+    tabDocuments: tabAccess ? tabDocuments : NO_TAB_DOCUMENTS,
     messages,
     setIsLoading,
     setIsStreaming,
