@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useChatConfig } from "@/features/chat/hooks/use-chat-config"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
 import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-lifecycle"
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
@@ -32,7 +33,7 @@ export const useChat = () => {
   const { input } = useChatInput()
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
   const { builtContent: contextText, documents: tabDocuments } = useTabContent()
-  const [tabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [tabAccess] = useChatContextSwitch("tabs")
   const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
   const { tabs: openTabs } = useOpenTabs(Boolean(tabAccess))
   const perSiteProfileList =

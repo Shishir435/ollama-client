@@ -8,12 +8,10 @@ import {
   ShieldCheck
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
-import {
-  useWebSearchActive,
-  useWebSearchConfig
-} from "@/features/web-search/stores/web-search-config-store"
+import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
 import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
@@ -50,8 +48,8 @@ export interface ContextToggleAction {
 export const useContextSettings = () => {
   const { t } = useTranslation()
 
-  const [useRAG, setUseRAG] = useSetting(SETTINGS.USE_RAG)
-  const [tabAccess, setTabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
+  const [tabAccess, setTabAccess] = useChatContextSwitch("tabs")
   const [groundedOnlyMode, setGroundedOnlyMode] = useSetting(
     SETTINGS.GROUNDED_ONLY_MODE
   )
@@ -65,8 +63,7 @@ export const useContextSettings = () => {
 
   const { capabilities, isResolving } = useSelectedModelCapabilities()
   const { config: webSearchConfig } = useWebSearchConfig()
-  const { active: webSearchActive, setActive: setWebSearchActive } =
-    useWebSearchActive()
+  const [webSearchActive, setWebSearchActive] = useChatContextSwitch("web")
 
   const showAutoScreenshot = capabilities?.vision ?? false
   /**
@@ -95,14 +92,14 @@ export const useContextSettings = () => {
     {
       key: "page",
       checked: Boolean(tabAccess),
-      onClick: () => setTabAccess(!tabAccess),
+      onClick: () => void setTabAccess(!tabAccess),
       icon: AppWindow,
       label: t("chat.context.rows.tabs")
     },
     {
       key: "rag",
       checked: Boolean(useRAG),
-      onClick: () => setUseRAG(!useRAG),
+      onClick: () => void setUseRAG(!useRAG),
       icon: BrainCircuit,
       label: t("chat.context.rows.knowledge")
     },
@@ -126,7 +123,7 @@ export const useContextSettings = () => {
         : {
             key: "web",
             checked: webSearchActive,
-            onClick: () => setWebSearchActive(!webSearchActive),
+            onClick: () => void setWebSearchActive(!webSearchActive),
             icon: Search,
             label: t("chat.context.rows.web")
           },

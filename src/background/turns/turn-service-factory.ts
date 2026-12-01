@@ -45,7 +45,11 @@ export const withRetrievalToolState = async (
   const retrievalPolicy =
     submission.contextReceipt?.selection?.policy ??
     options.retrievalPolicy ??
-    (await resolveRetrievalPolicy({ ...options, signal }))
+    (await resolveRetrievalPolicy({
+      ...options,
+      sessionId: submission.sessionId,
+      signal
+    }))
   const model =
     context.customModel ||
     context.selectedModelRef?.modelId ||

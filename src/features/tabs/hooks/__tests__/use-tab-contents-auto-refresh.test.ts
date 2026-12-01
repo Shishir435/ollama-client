@@ -1,6 +1,13 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+/** Tab access is per chat; these tests keep reading the device setting. */
+vi.mock("@/features/chat/hooks/use-chat-context-switch", async () => {
+  const { useSetting } = await import("@/hooks/use-setting")
+  const { SETTINGS } = await import("@/lib/storage/settings")
+  return { useChatContextSwitch: () => useSetting(SETTINGS.TABS_ACCESS) }
+})
+
 vi.mock("@/features/tabs/hooks/use-open-tab", () => ({
   useOpenTabs: vi.fn(() => ({ tabs: [], refreshTabs: vi.fn() }))
 }))

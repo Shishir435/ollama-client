@@ -4,17 +4,24 @@ import {
   retrieveContextEnhanced,
   formatEnhancedResults
 } from "@/application/context/rag/rag-pipeline"
-import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
+import {
+  currentRetrievalPolicy,
+  resolveRetrievalPolicy
+} from "@/application/context/retrieval-policy"
 import {
   getActiveKnowledgeSet,
   getKnowledgeSetFileIds
 } from "@/lib/knowledge/knowledge-sets"
+import { getContextOverrides } from "@/lib/repositories/chat-history"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import { runFileSearch } from "../file-search-tool"
 import { runRagSearch } from "../rag-search-tool"
 
 vi.mock("@/lib/storage/setting-access", () => ({ readSetting: vi.fn() }))
+vi.mock("@/lib/repositories/chat-history", () => ({
+  getContextOverrides: vi.fn(async () => ({}))
+}))
 vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   DEFAULT_KNOWLEDGE_SET_ID: "default",
   getActiveKnowledgeSet: vi.fn(),
@@ -51,6 +58,28 @@ describe("turn-scoped retrieval tools", () => {
     expect(resolved.fileIds).toEqual([])
     expect(resolved.knowledgeSetId).toBeUndefined()
     expect(getKnowledgeSetFileIds).not.toHaveBeenCalled()
+  })
+
+  it("follows the chat's own knowledge switch over the device default", async () => {
+    vi.mocked(getActiveKnowledgeSet).mockResolvedValue({
+      id: "default"
+    } as never)
+    vi.mocked(readSetting).mockImplementation(async (setting) =>
+      setting === SETTINGS.USE_RAG ? false : (true as never)
+    )
+    vi.mocked(getContextOverrides).mockResolvedValue({ knowledge: true })
+    const resolved = await resolveRetrievalPolicy({
+      sessionId: "chat-1",
+      memoryEnabled: true,
+      groundedOnlyMode: false
+    })
+    expect(resolved).toMatchObject({ ragEnabled: true, sessionId: "chat-1" })
+
+    vi.mocked(getContextOverrides).mockResolvedValue({ knowledge: false })
+    expect(
+      (await currentRetrievalPolicy(resolved))?.ragEnabled,
+      "a chat that switches knowledge off mid-turn stops retrieval"
+    ).toBe(false)
   })
 
   it("refuses memory when disabled while allowing scoped file search", async () => {

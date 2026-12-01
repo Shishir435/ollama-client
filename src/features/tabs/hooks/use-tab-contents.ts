@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react"
 import type { Tabs } from "webextension-polyfill"
 import { create } from "zustand"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import {
   useSelectedTabs,
@@ -366,7 +367,7 @@ export const useTabContents = () => {
     cleanupRemovedTabs
   } = useTabFetchingStore()
 
-  const [tabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [tabAccess] = useChatContextSwitch("tabs")
 
   const { tabs: openTabs } = useOpenTabs(tabAccess)
 

@@ -111,12 +111,11 @@ const isToolVisible = async (tool: InternalTool): Promise<boolean> => {
     !(await readSetting(SETTINGS.MEMORY_ENABLED))
   )
     return false
-  if (
-    (tool.definition.name === "rag_search" ||
-      tool.definition.name === "file_search") &&
-    !(await readSetting(SETTINGS.USE_RAG))
-  )
-    return false
+  /**
+   * Whether knowledge is on is the chat's own switch, which a listing has no
+   * chat to read. The turn's retrieval policy carries it, and both the
+   * exposure filter and the tools themselves refuse without it.
+   */
   if (
     tool.definition.name === "list_tab_groups" ||
     tool.definition.name === "read_tab_group"

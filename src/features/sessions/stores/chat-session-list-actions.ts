@@ -64,6 +64,7 @@ export const createChatSessionListActions = (
   | "renameSessionTitle"
   | "setSessionTitle"
   | "setSessionDisabledConnectors"
+  | "setSessionContextSwitch"
   | "togglePinSession"
   | "setSessionSystemPrompt"
   | "setSessionTags"
@@ -222,6 +223,17 @@ export const createChatSessionListActions = (
           ? { ...rest, disabledConnectorIds: normalized }
           : rest
       })
+    }))
+  },
+
+  setSessionContextSwitch: async (id, key, value) => {
+    const current = get().sessions.find((s) => s.id === id)
+    const contextOverrides = { ...current?.contextOverrides, [key]: value }
+    await repo.updateSession(id, { contextOverrides })
+    set((state) => ({
+      sessions: state.sessions.map((s) =>
+        s.id === id ? { ...s, contextOverrides } : s
+      )
     }))
   },
 

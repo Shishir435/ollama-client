@@ -142,6 +142,7 @@ describe("sessions", () => {
       null,
       null,
       null,
+      null,
       null
     ])
   })

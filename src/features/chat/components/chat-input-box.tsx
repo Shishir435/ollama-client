@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next"
 import { ComposerShell } from "@/components/layout/composer-shell"
 import { Textarea } from "@/components/ui/textarea"
 import { StorageFullNotice } from "@/features/chat/components/storage-full-notice"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
@@ -131,9 +132,9 @@ export const ChatInputBox = ({
     SETTINGS.AUTO_SCREENSHOT_ON_VISION
   )
 
-  const [useRAG, setUseRAG] = useSetting(SETTINGS.USE_RAG)
+  const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
 
-  const [tabAccess, setTabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [tabAccess, setTabAccess] = useChatContextSwitch("tabs")
 
   useKeyboardShortcuts({
     focusInput: (e) => {
@@ -146,11 +147,11 @@ export const ChatInputBox = ({
     },
     toggleRAG: (e) => {
       e.preventDefault()
-      setUseRAG(!useRAG)
+      void setUseRAG(!useRAG)
     },
     toggleTabs: (e) => {
       e.preventDefault()
-      setTabAccess(!tabAccess)
+      void setTabAccess(!tabAccess)
     },
     toggleSessionMetrics: (e) => {
       e.preventDefault()

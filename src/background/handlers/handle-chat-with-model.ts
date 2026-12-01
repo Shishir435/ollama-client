@@ -280,6 +280,7 @@ export const handleChatWithModel = withErrorContext(
     const retrievalPolicy = msg.payload.retrievalPolicy
       ? await currentRetrievalPolicy(msg.payload.retrievalPolicy, ac.signal)
       : await resolveRetrievalPolicy({
+          sessionId: msg.payload.sessionId,
           memoryEnabled: isMemoryEnabled,
           groundedOnlyMode: false,
           signal: ac.signal
@@ -336,7 +337,8 @@ export const handleChatWithModel = withErrorContext(
           resolvedCapabilities,
           ac.signal,
           msg.payload.retrievalPolicy,
-          disabledConnectorIds
+          disabledConnectorIds,
+          msg.payload.sessionId
         )
     /**
      * Both native modes send tool definitions; they differ only in the role a

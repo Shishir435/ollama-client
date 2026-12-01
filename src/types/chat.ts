@@ -321,6 +321,18 @@ export interface ToolRun {
   confirmationNotes?: string[]
 }
 
+/** A context source the More sheet switches on or off for one chat. */
+export type ChatContextSwitch = "tabs" | "knowledge" | "web"
+
+export const CHAT_CONTEXT_SWITCHES: readonly ChatContextSwitch[] = [
+  "tabs",
+  "knowledge",
+  "web"
+]
+
+/** Per-chat choices for each switch; a missing key follows the device default. */
+export type ChatContextOverrides = Partial<Record<ChatContextSwitch, boolean>>
+
 export interface ChatSession {
   id: string
   title: string
@@ -344,6 +356,12 @@ export interface ChatSession {
    * connector added later, behave as before.
    */
   disabledConnectorIds?: string[]
+  /**
+   * The context switches this chat set for itself. A switch that is absent
+   * follows the device default, so a chat that never touched the More sheet
+   * behaves exactly as chats did before the switches became per chat.
+   */
+  contextOverrides?: ChatContextOverrides
   /**
    * `"manual"` once the user named the chat; the first-message auto-title
    * then leaves it alone. Absent means the title is still the automatic one.
@@ -539,6 +557,12 @@ export interface ChatSessionState {
   setSessionDisabledConnectors: (
     id: string,
     connectorIds: string[]
+  ) => Promise<void>
+  /** Persist one context switch for this chat, over the device default. */
+  setSessionContextSwitch: (
+    id: string,
+    key: ChatContextSwitch,
+    value: boolean
   ) => Promise<void>
   /** Toggle a session's pinned state and persist it. */
   togglePinSession: (id: string) => Promise<void>

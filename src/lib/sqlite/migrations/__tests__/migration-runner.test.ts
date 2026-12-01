@@ -21,6 +21,12 @@ vi.mock("../add-session-title-source-column", () => ({
     ensureSessionsTitleSourceColumn(db)
 }))
 
+const ensureSessionsContextOverridesColumn = vi.fn()
+vi.mock("../add-session-context-overrides-column", () => ({
+  ensureSessionsContextOverridesColumn: (db: unknown) =>
+    ensureSessionsContextOverridesColumn(db)
+}))
+
 const ensureMessagesThinkingColumn = vi.fn()
 vi.mock("../add-thinking-column", () => ({
   ensureMessagesThinkingColumn: (db: unknown) =>
@@ -149,7 +155,8 @@ const makeDb = (
       "systemPrompt",
       "tags",
       "disabledConnectorIds",
-      "titleSource"
+      "titleSource",
+      "contextOverrides"
     ]
   }
   const tables = new Set(
@@ -248,6 +255,7 @@ beforeEach(() => {
   ensureMessageSearchIndex.mockClear()
   ensureSessionsConnectorSelectionColumn.mockClear()
   ensureSessionsTitleSourceColumn.mockClear()
+  ensureSessionsContextOverridesColumn.mockClear()
   agentRunsTablesAreStale.mockReset()
   agentRunsTablesAreStale.mockReturnValue(false)
 })
@@ -296,6 +304,7 @@ describe("migration-runner", () => {
     expect(rebuildAgentRunsTables).toHaveBeenCalledTimes(1)
     expect(ensureSessionsConnectorSelectionColumn).toHaveBeenCalledTimes(1)
     expect(ensureSessionsTitleSourceColumn).toHaveBeenCalledTimes(1)
+    expect(ensureSessionsContextOverridesColumn).toHaveBeenCalledTimes(1)
     expect(ensureMessageSearchIndex).toHaveBeenCalledTimes(1)
     expect(getSchemaVersion(db as never)).toBe(LATEST_SCHEMA_VERSION)
   })
@@ -365,9 +374,10 @@ describe("migration-runner", () => {
 
     const repaired = repairSchemaDrift(db as never)
 
-    expect(repaired).toBe(14)
+    expect(repaired).toBe(15)
     expect(ensureSessionsConnectorSelectionColumn).toHaveBeenCalledWith(db)
     expect(ensureSessionsTitleSourceColumn).toHaveBeenCalledWith(db)
+    expect(ensureSessionsContextOverridesColumn).toHaveBeenCalledWith(db)
     expect(ensureModelPreferencesTable).toHaveBeenCalledWith(db)
     expect(ensureMessagesReplayArtifactColumn).toHaveBeenCalledWith(db)
     expect(ensureMessagesErrorColumn).toHaveBeenCalledWith(db)

@@ -28,13 +28,15 @@ import {
   runWithMeta,
   withTransaction
 } from "@/lib/sqlite/db"
-import type {
-  ChatMessage,
-  ChatSession,
-  FileAttachment,
-  ImageAttachment,
-  Role
-} from "@/types"
+import {
+  CHAT_CONTEXT_SWITCHES,
+  type ChatContextOverrides,
+  type ChatMessage,
+  type ChatSession,
+  type FileAttachment,
+  type ImageAttachment,
+  type Role
+} from "@/types/chat"
 import {
   buildFtsMatch,
   HIGHLIGHT_CLOSE,
@@ -111,10 +113,42 @@ const parseStringList = (raw: RowValue): string[] => {
   }
 }
 
+/**
+ * The stored per-chat context switches. Unknown keys and non-boolean values
+ * are dropped; text that is not a JSON object throws, so a caller that must
+ * fail closed can, and `sessionFromRow` catches it to show the defaults.
+ */
+const parseContextOverrides = (raw: RowValue): ChatContextOverrides => {
+  if (raw === undefined || raw === null || raw === "") return {}
+  const parsed: unknown = JSON.parse(String(raw))
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Stored context switches are not an object")
+  }
+  const overrides: ChatContextOverrides = {}
+  for (const key of CHAT_CONTEXT_SWITCHES) {
+    const value = (parsed as Record<string, unknown>)[key]
+    if (typeof value === "boolean") overrides[key] = value
+  }
+  return overrides
+}
+
+const serializeContextOverrides = (
+  overrides: ChatContextOverrides | undefined
+): string | null =>
+  overrides && Object.keys(overrides).length > 0
+    ? JSON.stringify(overrides)
+    : null
+
 const sessionFromRow = (row: Row): ChatSession => {
   const systemPrompt = (row.systemPrompt as string | null) ?? undefined
   const tags = parseStringList(row.tags)
   const disabledConnectorIds = parseStringList(row.disabledConnectorIds)
+  let contextOverrides: ChatContextOverrides = {}
+  try {
+    contextOverrides = parseContextOverrides(row.contextOverrides)
+  } catch {
+    contextOverrides = {}
+  }
   return {
     id: row.id as string,
     title: (row.title as string) ?? "",
@@ -126,6 +160,7 @@ const sessionFromRow = (row: Row): ChatSession => {
     ...(systemPrompt ? { systemPrompt } : {}),
     ...(tags.length > 0 ? { tags } : {}),
     ...(disabledConnectorIds.length > 0 ? { disabledConnectorIds } : {}),
+    ...(Object.keys(contextOverrides).length > 0 ? { contextOverrides } : {}),
     ...(row.titleSource === "manual" ? { titleSource: "manual" as const } : {}),
     messages: []
   }
@@ -260,8 +295,8 @@ const putSessionRow = async (
   executor: Pick<SqlExecutor, "run"> = { run }
 ): Promise<void> => {
   await executor.run(
-    `INSERT OR REPLACE INTO sessions (id, title, modelId, currentLeafId, createdAt, updatedAt, pinned, systemPrompt, tags, disabledConnectorIds, titleSource)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO sessions (id, title, modelId, currentLeafId, createdAt, updatedAt, pinned, systemPrompt, tags, disabledConnectorIds, titleSource, contextOverrides)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       session.id,
       session.title ?? null,
@@ -275,7 +310,8 @@ const putSessionRow = async (
       session.disabledConnectorIds?.length
         ? JSON.stringify(session.disabledConnectorIds)
         : null,
-      session.titleSource ?? null
+      session.titleSource ?? null,
+      serializeContextOverrides(session.contextOverrides)
     ]
   )
 }
@@ -299,6 +335,21 @@ export const getSession = async (
 ): Promise<ChatSession | undefined> => {
   const rows = await query("SELECT * FROM sessions WHERE id = ?", [id])
   return rows[0] ? sessionFromRow(rows[0]) : undefined
+}
+
+/**
+ * The context switches a chat set, for the background's retrieval and tool
+ * gates. A stored value that does not parse throws, so the caller fails closed
+ * instead of reading damage as "follow the defaults".
+ */
+export const getContextOverrides = async (
+  id: string
+): Promise<ChatContextOverrides> => {
+  const rows = await query(
+    "SELECT contextOverrides FROM sessions WHERE id = ?",
+    [id]
+  )
+  return parseContextOverrides(rows[0]?.contextOverrides)
 }
 
 /**
@@ -334,8 +385,8 @@ export const getLatestSession = async (): Promise<ChatSession | undefined> => {
 
 export const addSession = async (session: ChatSession): Promise<string> => {
   await run(
-    `INSERT INTO sessions (id, title, modelId, currentLeafId, createdAt, updatedAt, pinned, systemPrompt, tags, disabledConnectorIds, titleSource)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO sessions (id, title, modelId, currentLeafId, createdAt, updatedAt, pinned, systemPrompt, tags, disabledConnectorIds, titleSource, contextOverrides)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       session.id,
       session.title ?? null,
@@ -349,7 +400,8 @@ export const addSession = async (session: ChatSession): Promise<string> => {
       session.disabledConnectorIds?.length
         ? JSON.stringify(session.disabledConnectorIds)
         : null,
-      session.titleSource ?? null
+      session.titleSource ?? null,
+      serializeContextOverrides(session.contextOverrides)
     ]
   )
   await permitSessionVectors(session.id)
@@ -505,6 +557,10 @@ const updateSessionWithExecutor = async (
         ? JSON.stringify(updates.disabledConnectorIds)
         : null
     )
+  }
+  if (Object.hasOwn(updates, "contextOverrides")) {
+    fields.push("contextOverrides = ?")
+    values.push(serializeContextOverrides(updates.contextOverrides))
   }
   if (Object.hasOwn(updates, "titleSource")) {
     fields.push("titleSource = ?")

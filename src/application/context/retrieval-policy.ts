@@ -9,16 +9,19 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { readChatContextSwitch } from "./chat-context-switches"
 
 /** Resolve scope once in the background; an empty selection never means all files. */
 export const resolveRetrievalPolicy = async (input: {
+  /** The chat whose own knowledge switch decides; absent reads the device default. */
+  sessionId?: string
   memoryEnabled: boolean
   groundedOnlyMode: boolean
   files?: ContextFileInput[]
   signal?: AbortSignal
 }): Promise<RetrievalPolicy> => {
   input.signal?.throwIfAborted()
-  const ragEnabled = await readSetting(SETTINGS.USE_RAG)
+  const ragEnabled = await readChatContextSwitch(input.sessionId, "knowledge")
   const memoryEnabled =
     input.memoryEnabled && (await readSetting(SETTINGS.MEMORY_ENABLED))
   const set =
@@ -42,7 +45,8 @@ export const resolveRetrievalPolicy = async (input: {
     ragEnabled,
     groundedOnlyMode: input.groundedOnlyMode,
     fileIds: [...new Set(fileIds)],
-    ...(knowledgeSetId ? { knowledgeSetId } : {})
+    ...(knowledgeSetId ? { knowledgeSetId } : {}),
+    ...(input.sessionId ? { sessionId: input.sessionId } : {})
   }
 }
 
@@ -53,7 +57,9 @@ export const currentRetrievalPolicy = async (
 ): Promise<RetrievalPolicy | undefined> => {
   signal?.throwIfAborted()
   if (!policy) return undefined
-  const ragEnabled = policy.ragEnabled && (await readSetting(SETTINGS.USE_RAG))
+  const ragEnabled =
+    policy.ragEnabled &&
+    (await readChatContextSwitch(policy.sessionId, "knowledge"))
   const memoryEnabled =
     policy.memoryEnabled && (await readSetting(SETTINGS.MEMORY_ENABLED))
   const members = policy.knowledgeSetId

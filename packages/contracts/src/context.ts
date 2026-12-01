@@ -12,7 +12,12 @@ export const RetrievalPolicySchema = z.object({
   ragEnabled: z.boolean(),
   groundedOnlyMode: z.boolean(),
   fileIds: z.array(z.string()),
-  knowledgeSetId: z.string().optional()
+  knowledgeSetId: z.string().optional(),
+  /**
+   * The chat the policy was resolved for. Re-checks read that chat's own
+   * knowledge switch; a policy without one re-checks the device default.
+   */
+  sessionId: z.string().optional()
 })
 export type RetrievalPolicy = z.infer<typeof RetrievalPolicySchema>
 

@@ -43,12 +43,6 @@ vi.mock("@/features/model/hooks/use-provider-models", () => ({
 
 vi.mock("@/hooks/use-setting", () => ({
   useSetting: vi.fn((descriptor: { key: string; defaultValue: unknown }) => {
-    if (descriptor.key === "embeddings-use-rag") {
-      return [true, mocks.setUseRag]
-    }
-    if (descriptor.key === "browser-tab-access") {
-      return [true, mocks.setTabAccess]
-    }
     if (descriptor.key === "chat-grounded-only-mode") {
       return [false, mocks.setGroundedOnlyMode]
     }
@@ -158,11 +152,16 @@ vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   useWebSearchConfig: () => ({
     config: { enabled: mocks.webSearchEnabled },
     updateConfig: mocks.updateWebSearchConfig
-  }),
-  useWebSearchActive: () => ({
-    active: mocks.webSearchActive,
-    setActive: mocks.setWebSearchActive
   })
+}))
+
+vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
+  useChatContextSwitch: (key: string) =>
+    key === "web"
+      ? [mocks.webSearchActive, mocks.setWebSearchActive]
+      : key === "knowledge"
+        ? [true, mocks.setUseRag]
+        : [true, mocks.setTabAccess]
 }))
 
 vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
@@ -227,12 +226,12 @@ describe("ContextSettingsMenu", () => {
     expect(screen.getByText("32 chars")).toBeInTheDocument()
   })
 
-  it("controls the per-device web-search flag from the unified context tray", () => {
+  it("switches web search for this chat from the context tray", () => {
     render(<ContextSettingsMenu />)
     fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
     fireEvent.click(screen.getByRole("button", { name: "Web search" }))
 
-    // Only the device-local active flag flips; the settings-level enable
+    // Only the chat's own switch flips; the settings-level enable
     // (config.enabled) is never written from the chat tray.
     expect(mocks.setWebSearchActive).toHaveBeenCalledWith(false)
     expect(mocks.updateWebSearchConfig).not.toHaveBeenCalled()
