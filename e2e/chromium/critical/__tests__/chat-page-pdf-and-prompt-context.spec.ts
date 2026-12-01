@@ -50,6 +50,20 @@ const pdfRow = (origin: string, file: string) =>
 const openTabList = (panel: import("@playwright/test").Page) =>
   panel.getByRole("button", { name: /^More: / }).click()
 
+/**
+ * The selection toolbar is off for a new install. Turn it on the way a user
+ * would, from the switch on the side panel's start screen.
+ */
+const turnOnSelectionToolbar = async (
+  panel: import("@playwright/test").Page
+): Promise<void> => {
+  const toggle = panel.getByRole("switch", {
+    name: "Show quick actions when I select text"
+  })
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+}
+
 test("@critical a PDF open in a tab is read as context, page by page", async ({
   extension
 }) => {
@@ -252,6 +266,7 @@ test("@critical selected page text is added to the chat as a chip and sent as a 
       origin: server.origin,
       model: MODEL
     })
+    await turnOnSelectionToolbar(panel)
     const page = await extension.context.newPage()
     await page.goto(`${server.origin}/notes?session=secret`)
     await page.bringToFront()
@@ -297,6 +312,7 @@ test("@critical a selection chip can be removed before sending", async ({
       origin: server.origin,
       model: MODEL
     })
+    await turnOnSelectionToolbar(panel)
     const page = await extension.context.newPage()
     await page.goto(`${server.origin}/notes`)
     await page.bringToFront()
