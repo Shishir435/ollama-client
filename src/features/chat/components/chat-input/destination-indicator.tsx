@@ -1,0 +1,47 @@
+import { Globe, Laptop } from "lucide-react"
+import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
+import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { resolvePromptDestination } from "@/lib/providers/destination"
+
+/**
+ * A quiet glyph in the composer saying where the next prompt goes: this
+ * device, or another machine named by host. It is not a control; it takes
+ * focus only so the keyboard can reach the explanation. Nothing shows until a
+ * model is selected and its address is readable.
+ */
+export const DestinationIndicator = () => {
+  const { t } = useTranslation()
+  const { selectedModel, selectedProviderId, selectedProviderBaseUrl } =
+    useProviderModels()
+
+  const destination = selectedModel
+    ? resolvePromptDestination({
+        id: selectedProviderId,
+        baseUrl: selectedProviderBaseUrl
+      })
+    : null
+  if (!destination) return null
+
+  const isRemote = destination.kind === "remote"
+  const label = isRemote
+    ? t("chat.destination.remote", { host: destination.host })
+    : t("chat.destination.device")
+  const Icon = isRemote ? Globe : Laptop
+
+  return (
+    <TooltipActionButton
+      label={label}
+      tooltip={
+        isRemote
+          ? t("chat.destination.remote_hint", { host: destination.host })
+          : t("chat.destination.device_hint")
+      }
+      icon={<Icon className="icon-sm" aria-hidden="true" />}
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="shrink-0 cursor-default rounded-control text-muted-foreground hover:bg-transparent hover:text-muted-foreground"
+    />
+  )
+}

@@ -6,6 +6,7 @@ import { useConnectionHealth } from "@/features/model/hooks/use-connection-healt
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import type { ImageAttachment } from "@/types"
 import { ContextSettingsMenu } from "./context-settings-menu"
+import { DestinationIndicator } from "./destination-indicator"
 import { VoiceInputButton } from "./voice-input-button"
 
 export interface ChatInputToolbarProps {
@@ -52,6 +53,8 @@ export const ChatInputToolbar = ({
             tooltipTextContent={t("chat.input.switch_model")}
           />
         </div>
+
+        <DestinationIndicator />
 
         <ReasoningEffortMenu />
 

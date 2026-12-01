@@ -936,6 +936,12 @@
       "tabs": "ページ",
       "web": "Web"
     },
+    "destination": {
+      "device": "この端末内",
+      "device_hint": "メッセージはこのコンピューター上で処理され、他には送信されません。",
+      "remote": "リモート：{{host}}",
+      "remote_hint": "メッセージは回答のため、別のコンピューターである {{host}} に送信されます。"
+    },
     "context": {
       "none": "添付なし",
       "tabs": "{{count}} 個のタブ",
@@ -949,7 +955,8 @@
         "web_unsupported": "このモデルはウェブを検索できません",
         "agent": "ブラウザエージェント（試験運用）"
       },
-      "button_label": "コンテキスト：{{count}}",
+      "button_label": "その他：{{count}}",
+      "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
       "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
       "trimmed_action": "コンテキストサイズの設定"
     },
@@ -1472,7 +1479,7 @@
       "remote_confirm_apply": "{{count}} 個のタブを追加",
       "remote_confirm_cancel": "キャンセル"
     },
-    "context": "コンテキスト",
+    "context": "その他",
     "inspector": {
       "title": "抽出されたタブコンテキスト",
       "description": "送信前にタブコンテキストとして正確に使用される内容を確認します。",

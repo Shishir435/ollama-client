@@ -126,6 +126,7 @@ export const ContextSettingsMenu = ({
           />
         }
         label={t("tabs.context")}
+        tooltip={t("chat.context.button_tooltip")}
         icon={
           /*
            * How many sources the next message carries, readable without
