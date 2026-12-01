@@ -266,7 +266,8 @@ const budgets: Budget[] = [
     /** Portable setting overflow and the chat UX changes measure 51,081,582 bytes on Firefox and 49,642,536 on Chrome. */
     /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
     /** The general-use UX fixes, their translations and review follow-ups measure 51,214,523 bytes on Firefox and 49,775,785 on Chrome. */
-    max: isFirefox ? 51_215_500 : 49_776_800
+    /** Per-chat context switches, the destination indicator and translated built-in templates measure 51,238,059 bytes on Firefox and 49,799,604 on Chrome. */
+    max: isFirefox ? 51_239_000 : 49_800_600
   },
   {
     metric: "zip",
@@ -301,7 +302,8 @@ const budgets: Budget[] = [
     /** The same UX fixes measure Chrome at 23,815,539 and Firefox at 24,543,814 packaged bytes. */
     /** The Firefox package measures 24,547,620 bytes with these changes. */
     /** The packages measure 24,583,330 bytes on Firefox and 23,851,302 on Chrome with those fixes. */
-    max: isFirefox ? 24_584_300 : 23_852_100
+    /** The same remaining UX fixes package to 24,592,037 bytes on Firefox and 23,860,098 on Chrome. */
+    max: isFirefox ? 24_593_000 : 23_861_100
   },
   {
     metric: "background",
@@ -364,7 +366,8 @@ const budgets: Budget[] = [
     /** The credential check, missing-key copy and Ollama thinking resolution measure Chrome at 427,458 and Firefox at 265,565 gzip bytes. */
     /** Local overflow, quota checks and backup recovery measure 266,285 gzip bytes on Firefox and 428,229 on Chrome. */
     /** Localized notifications, the selection opt-out handler, the prompt repair migration and chat-model counting measure 268,028 gzip bytes on Firefox and 430,037 on Chrome. */
-    max: isFirefox ? 268_150 : 430_150
+    /** The per-chat context switch reader, its session column migration and the selection-default settle measure 268,659 gzip bytes on Firefox and 430,715 on Chrome. */
+    max: isFirefox ? 268_800 : 430_850
   }
 ]
 
