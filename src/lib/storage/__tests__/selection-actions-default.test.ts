@@ -16,7 +16,7 @@ import {
 import { settleLegacySelectionActionsDefault } from "../selection-actions-default"
 
 const CONFIG = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
-const HANDLED = STORAGE_KEYS.BROWSER.SELECTION_ACTIONS_DEFAULT_HANDLED
+const HANDLED = STORAGE_KEYS.APP_LIFECYCLE.SELECTION_ACTIONS_DEFAULT_HANDLED
 
 describe("selection toolbar default", () => {
   beforeEach(() => store.clear())

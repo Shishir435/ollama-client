@@ -954,7 +954,8 @@
         "web": "Búsqueda web",
         "web_setup": "Configurar la búsqueda web",
         "web_unsupported": "Este modelo no puede buscar en la web",
-        "agent": "Agente del navegador (experimental)"
+        "agent": "Agente del navegador (experimental)",
+        "tabs_blocked": "Desactivado en la configuración para todos los chats"
       },
       "button_label": "Más: {{count}}",
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",

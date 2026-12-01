@@ -154,7 +154,10 @@ describe("ModelSettingsForm", () => {
     fireEvent.change(screen.getByLabelText(/num_ctx|context/i), {
       target: { value: "50" }
     })
-    await waitFor(() => expect(hasUnsavedSettings()).toBe(true))
+    expect(
+      hasUnsavedSettings(),
+      "guarded at once, before the save's delay has run"
+    ).toBe(true)
 
     fireEvent.click(
       await screen.findByRole("button", { name: "settings.providers.discard" })

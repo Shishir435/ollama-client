@@ -133,6 +133,12 @@ const BASE_STORAGE_KEYS = {
     PENDING_RESET: "app_pending_reset_v1",
     /** Raw chrome.storage.local flag: reopen this options URL after reload. */
     REOPEN_OPTIONS: "app_reopen_options_v1",
+    /**
+     * Set once the selection toolbar's off-by-default change was settled.
+     * Bookkeeping, not a setting: resetting browser settings must not clear
+     * it, or the next update would turn the toolbar back on.
+     */
+    SELECTION_ACTIONS_DEFAULT_HANDLED: "selection-actions-default-handled",
     /** Raw chrome.storage.local record of the last failed scheduled reset. */
     RESET_FAILURE: "app_reset_failure_v1"
   },
@@ -195,8 +201,6 @@ const BASE_STORAGE_KEYS = {
     TABS_ACCESS: "browser-tab-access",
     EXCLUDE_URL_PATTERNS: "exclude-url-pattern",
     CONTENT_EXTRACTION_CONFIG: "content-extraction-config",
-    // Set once the selection toolbar's off-by-default change was settled.
-    SELECTION_ACTIONS_DEFAULT_HANDLED: "selection-actions-default-handled",
     PER_SITE_PROFILES: "browser-per-site-profiles",
     PENDING_SELECTION_TEXT: "pending-selection-text",
     PENDING_OMNIBOX_QUERY: "pending-omnibox-query",

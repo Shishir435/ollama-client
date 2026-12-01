@@ -30,3 +30,29 @@ export const localizeBuiltInTemplate = (
   }
   return next
 }
+
+/**
+ * An edit as it should be stored. The editor submits every field as shown, so
+ * a translated field the user did not touch would otherwise be saved as the
+ * translation and stop following the language. Such a field is dropped from
+ * the update, leaving the stored English in place.
+ */
+export const withoutUntouchedTranslations = (
+  updated: Partial<PromptTemplate>,
+  stored: PromptTemplate | undefined,
+  t: TFunction
+): Partial<PromptTemplate> => {
+  if (!stored) return updated
+  const shown = localizeBuiltInTemplate(stored, t)
+  const next = { ...updated }
+  for (const field of FIELDS) {
+    if (
+      field in next &&
+      next[field] === shown[field] &&
+      shown[field] !== stored[field]
+    ) {
+      delete next[field]
+    }
+  }
+  return next
+}

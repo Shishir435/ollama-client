@@ -127,35 +127,34 @@ export const ModelSettingsForm = () => {
   const watchedRepeatPenalty = useWatch({ control, name: "repeat_penalty" })
   const watchedRepeatLastN = useWatch({ control, name: "repeat_last_n" })
 
-  const debouncedValues = useDebounce(
-    useMemo(
-      () => ({
-        system: watchedSystem,
-        temperature: watchedTemperature,
-        top_k: watchedTopK,
-        top_p: watchedTopP,
-        min_p: watchedMinP,
-        seed: watchedSeed,
-        num_ctx: watchedNumCtx,
-        num_predict: watchedNumPredict,
-        repeat_penalty: watchedRepeatPenalty,
-        repeat_last_n: watchedRepeatLastN
-      }),
-      [
-        watchedSystem,
-        watchedTemperature,
-        watchedTopK,
-        watchedTopP,
-        watchedMinP,
-        watchedSeed,
-        watchedNumCtx,
-        watchedNumPredict,
-        watchedRepeatPenalty,
-        watchedRepeatLastN
-      ]
-    ),
-    500
+  const watchedValues = useMemo(
+    () => ({
+      system: watchedSystem,
+      temperature: watchedTemperature,
+      top_k: watchedTopK,
+      top_p: watchedTopP,
+      min_p: watchedMinP,
+      seed: watchedSeed,
+      num_ctx: watchedNumCtx,
+      num_predict: watchedNumPredict,
+      repeat_penalty: watchedRepeatPenalty,
+      repeat_last_n: watchedRepeatLastN
+    }),
+    [
+      watchedSystem,
+      watchedTemperature,
+      watchedTopK,
+      watchedTopP,
+      watchedMinP,
+      watchedSeed,
+      watchedNumCtx,
+      watchedNumPredict,
+      watchedRepeatPenalty,
+      watchedRepeatLastN
+    ]
   )
+  /** Only the save waits; the unsaved-changes guard reads the form as it is. */
+  const debouncedValues = useDebounce(watchedValues, 500)
 
   const saveFormChanges = useCallback(
     ({ announce = true }: { announce?: boolean } = {}) => {
@@ -221,7 +220,7 @@ export const ModelSettingsForm = () => {
    * the same way a provider draft does.
    */
   const hasRefusedEdits = MODEL_CONFIG_FORM_KEYS.some((key) => {
-    const value = debouncedValues[key]
+    const value = watchedValues[key]
     const validation = fieldValidations[key]
     return (
       value !== config[key as keyof typeof config] &&

@@ -413,7 +413,19 @@ describe("session fields", () => {
         web: true
       })
 
+      expect(
+        await repo.setContextSwitch("s1", "tabs", false),
+        "one switch merges into what another panel stored"
+      ).toEqual({ knowledge: false, web: true, tabs: false })
+
       const { run } = await import("@/lib/sqlite/db")
+      await run("UPDATE sessions SET contextOverrides = ? WHERE id = ?", [
+        "not json",
+        "s1"
+      ])
+      expect(await repo.setContextSwitch("s1", "web", false)).toEqual({
+        web: false
+      })
       for (const damaged of ["not json", "[true]"]) {
         await run("UPDATE sessions SET contextOverrides = ? WHERE id = ?", [
           damaged,

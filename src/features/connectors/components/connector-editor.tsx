@@ -73,16 +73,20 @@ export const ConnectorEditor = ({
     if (!connector) setDraft({ type, name, url, authKind, headerName })
   }, [connector, type, name, url, authKind, headerName, setDraft])
 
-  /** An edit holds changes worth guarding; a new draft is kept, not lost. */
-  const dirty =
-    Boolean(connector) &&
-    (type !== initial.type ||
+  /**
+   * An edit holds changes worth guarding. A new connector's other fields are
+   * kept across a tab switch, but its credential never leaves this form, so a
+   * typed one counts as unsaved.
+   */
+  const secretPending = secretValue !== "" || secretCleared
+  const dirty = connector
+    ? type !== initial.type ||
       name !== initial.name ||
       url !== initial.url ||
       authKind !== initial.authKind ||
       headerName !== initial.headerName ||
-      secretValue !== "" ||
-      secretCleared)
+      secretPending
+    : secretPending
   useReportUnsavedChanges(`connector-${connector?.id ?? "new"}`, dirty)
 
   const definition = getConnectorType(type)

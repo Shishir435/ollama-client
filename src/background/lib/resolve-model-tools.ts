@@ -20,7 +20,10 @@ import type { LLMProvider } from "@/lib/providers/types"
 import type { ToolDefinition } from "@/lib/tools"
 import { getToolRegistry } from "@/lib/tools"
 import { withinConnectorScope } from "@/lib/tools/connector-scope"
-import { getToolFamily } from "@/lib/tools/tool-families"
+import {
+  getToolFamily,
+  PAGE_ACCESS_TOOL_NAMES
+} from "@/lib/tools/tool-families"
 import {
   getEffectiveToolFamilySettings,
   getToolModelOverride
@@ -243,10 +246,18 @@ export const resolveModelTools = async (
     await getToolRegistry().listDefinitions(),
     disabledConnectorIds
   )
-  /** Web search is a per-chat switch; the device default stands in without a chat. */
-  const webSearchOn = await readChatContextSwitch(sessionId, "web")
+  /**
+   * Web search and page access are per-chat switches; the device default
+   * stands in without a chat.
+   */
+  const [webSearchOn, pageAccessOn] = await Promise.all([
+    readChatContextSwitch(sessionId, "web"),
+    readChatContextSwitch(sessionId, "tabs")
+  ])
   const governed = definitions.filter((definition) => {
     if (definition.name === webSearchDefinition.name && !webSearchOn)
+      return false
+    if (PAGE_ACCESS_TOOL_NAMES.has(definition.name) && !pageAccessOn)
       return false
     if (toolSettings.families[getToolFamily(definition)] === false) return false
     // Vision-only tools (e.g. capture_screenshot) are useless to a model that

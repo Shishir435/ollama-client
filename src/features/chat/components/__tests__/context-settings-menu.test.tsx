@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   updateWebSearchConfig: vi.fn(),
   setWebSearchActive: vi.fn(),
   webSearchActive: true,
+  tabAccessAllowed: true,
   webSearchEnabled: true,
   toolCalling: true,
   openSettingsFocus: vi.fn(),
@@ -158,10 +159,10 @@ vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
 vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
   useChatContextSwitch: (key: string) =>
     key === "web"
-      ? [mocks.webSearchActive, mocks.setWebSearchActive]
+      ? [mocks.webSearchActive, mocks.setWebSearchActive, true]
       : key === "knowledge"
-        ? [true, mocks.setUseRag]
-        : [true, mocks.setTabAccess]
+        ? [true, mocks.setUseRag, true]
+        : [mocks.tabAccessAllowed, mocks.setTabAccess, mocks.tabAccessAllowed]
 }))
 
 vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
@@ -235,6 +236,20 @@ describe("ContextSettingsMenu", () => {
     // (config.enabled) is never written from the chat tray.
     expect(mocks.setWebSearchActive).toHaveBeenCalledWith(false)
     expect(mocks.updateWebSearchConfig).not.toHaveBeenCalled()
+  })
+
+  it("opens the tab permission instead of switching Page when settings turned it off", () => {
+    mocks.tabAccessAllowed = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(More|Context): \d+$/ })
+    )
+    const row = screen.getByRole("button", { name: /Page & tab context/ })
+    expect(row).not.toHaveAttribute("aria-pressed")
+    fireEvent.click(row)
+    expect(mocks.openSettingsFocus).toHaveBeenCalledWith("browser-tab-access")
+    expect(mocks.setTabAccess).not.toHaveBeenCalled()
+    mocks.tabAccessAllowed = true
   })
 
   it("offers to set web search up, and opens its setting, when it is not enabled", () => {

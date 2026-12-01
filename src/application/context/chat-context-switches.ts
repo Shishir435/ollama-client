@@ -15,12 +15,17 @@ const DEVICE_DEFAULT = {
  * one, otherwise the device default. Read from the stored session, never from
  * the request, so a stale panel cannot turn a source back on for a chat that
  * switched it off. A choice that cannot be read fails closed: the source is
- * off for this turn.
+ * off for this turn. Tab access is the exception to "the chat's choice wins":
+ * the device setting is a permission the content script also enforces, so a
+ * chat may narrow it but not turn it on while it is off.
  */
 export const readChatContextSwitch = async (
   sessionId: string | undefined,
   key: ChatContextSwitch
 ): Promise<boolean> => {
+  const device = Boolean(await readSetting(DEVICE_DEFAULT[key]))
+  /** Tab access is a permission: a chat can switch it off, never past it on. */
+  if (key === "tabs" && !device) return false
   if (sessionId) {
     try {
       const chosen = (await getContextOverrides(sessionId))[key]
@@ -34,5 +39,5 @@ export const readChatContextSwitch = async (
       return false
     }
   }
-  return Boolean(await readSetting(DEVICE_DEFAULT[key]))
+  return device
 }

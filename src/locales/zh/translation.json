@@ -954,7 +954,8 @@
         "web": "网页搜索",
         "web_setup": "设置网页搜索",
         "web_unsupported": "此模型无法搜索网页",
-        "agent": "浏览器代理（实验性）"
+        "agent": "浏览器代理（实验性）",
+        "tabs_blocked": "已在设置中对所有聊天关闭"
       },
       "button_label": "更多：{{count}}",
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",

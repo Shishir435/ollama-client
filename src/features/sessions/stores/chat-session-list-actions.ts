@@ -227,9 +227,8 @@ export const createChatSessionListActions = (
   },
 
   setSessionContextSwitch: async (id, key, value) => {
-    const current = get().sessions.find((s) => s.id === id)
-    const contextOverrides = { ...current?.contextOverrides, [key]: value }
-    await repo.updateSession(id, { contextOverrides })
+    /** Merged in the database, not from this panel's copy, which may be stale. */
+    const contextOverrides = await repo.setContextSwitch(id, key, value)
     set((state) => ({
       sessions: state.sessions.map((s) =>
         s.id === id ? { ...s, contextOverrides } : s

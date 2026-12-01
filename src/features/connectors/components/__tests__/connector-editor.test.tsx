@@ -68,4 +68,21 @@ describe("ConnectorEditor", () => {
       "https://mine.example.com/mcp"
     )
   })
+
+  it("guards a new connector once a credential is typed, which no draft keeps", () => {
+    act(() =>
+      useConnectorAddStore.setState({
+        draft: { ...EMPTY_NEW_CONNECTOR, authKind: "bearer" }
+      })
+    )
+    render(<ConnectorEditor onSave={vi.fn()} onCancel={vi.fn()} />)
+    const secret = document.querySelector<HTMLInputElement>(
+      'input[id$="-secret"]'
+    )
+    if (!secret) throw new Error("no credential field")
+    fireEvent.change(secret, { target: { value: "sk-typed" } })
+    expect(hasUnsavedSettings()).toBe(true)
+    fireEvent.change(secret, { target: { value: "" } })
+    expect(hasUnsavedSettings()).toBe(false)
+  })
 })

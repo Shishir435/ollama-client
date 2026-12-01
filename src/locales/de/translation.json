@@ -954,7 +954,8 @@
         "web": "Websuche",
         "web_setup": "Websuche einrichten",
         "web_unsupported": "Dieses Modell kann das Web nicht durchsuchen",
-        "agent": "Browser-Agent (experimentell)"
+        "agent": "Browser-Agent (experimentell)",
+        "tabs_blocked": "In den Einstellungen für alle Chats ausgeschaltet"
       },
       "button_label": "Mehr: {{count}}",
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",

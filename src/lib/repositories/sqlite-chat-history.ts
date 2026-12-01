@@ -31,6 +31,7 @@ import {
 import {
   CHAT_CONTEXT_SWITCHES,
   type ChatContextOverrides,
+  type ChatContextSwitch,
   type ChatMessage,
   type ChatSession,
   type FileAttachment,
@@ -350,6 +351,31 @@ export const getContextOverrides = async (
     [id]
   )
   return parseContextOverrides(rows[0]?.contextOverrides)
+}
+
+/**
+ * Set one context switch for a chat, merged into what is stored in a single
+ * statement, so two panels on the same chat never overwrite each other's other
+ * switches. A damaged stored value is replaced rather than merged into.
+ * Resolves the switches as stored afterwards.
+ */
+export const setContextSwitch = async (
+  id: string,
+  key: ChatContextSwitch,
+  value: boolean
+): Promise<ChatContextOverrides> => {
+  if (!CHAT_CONTEXT_SWITCHES.includes(key)) {
+    throw new Error("Unknown context switch")
+  }
+  await run(
+    `UPDATE sessions SET contextOverrides = json_set(
+       CASE WHEN json_valid(contextOverrides) AND json_type(contextOverrides) = 'object'
+         THEN contextOverrides ELSE '{}' END,
+       '$.' || ?, json(?))
+     WHERE id = ?`,
+    [key, value ? "true" : "false", id]
+  )
+  return getContextOverrides(id)
 }
 
 /**

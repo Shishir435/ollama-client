@@ -3,6 +3,7 @@ import {
   chatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
+import { createDraftSession } from "@/features/sessions/stores/draft-session"
 import { useSetting } from "@/hooks/use-setting"
 import { logger } from "@/lib/logger"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -19,27 +20,21 @@ const DEVICE_DEFAULT = {
 } as const
 
 let queue: Promise<void> = Promise.resolve()
-let draft: Promise<string> | null = null
+
+/** Resolves once every switch clicked so far is saved, so a send can wait for them. */
+export const contextSwitchesSaved = (): Promise<void> => queue
 
 /**
  * Save one switch for the chat open at the click. One save runs at a time so
  * quick clicks land in order. A first chat has no row yet; switching here
- * creates it, as the connector picker does, and every click made before it
- * exists waits for that same creation.
+ * creates it through the creation sending shares, so both land on one chat.
  */
 export const setChatContextSwitch = (
   key: ChatContextSwitch,
   value: boolean
 ): Promise<void> => {
-  const clicked = chatSessionStore.getState().currentSessionId
   const target =
-    clicked ??
-    (draft ??= queue
-      .then(() => chatSessionStore.getState().createSession())
-      .finally(() => {
-        draft = null
-      }))
-  if (clicked) draft = null
+    chatSessionStore.getState().currentSessionId ?? createDraftSession()
   queue = queue
     .then(async () => {
       const sessionId = await target
@@ -59,11 +54,15 @@ export const setChatContextSwitch = (
 /**
  * One context switch as the open chat sees it: the chat's own choice when it
  * made one, otherwise the device default. Setting it changes this chat only.
+ * Tab access is a permission the content script enforces device-wide, so while
+ * it is off there the chat reads it as off whatever it chose; the third value
+ * says whether the device allows it.
  */
 export const useChatContextSwitch = (
   key: ChatContextSwitch
-): readonly [boolean, (value: boolean) => Promise<void>] => {
+): readonly [boolean, (value: boolean) => Promise<void>, boolean] => {
   const [deviceDefault] = useSetting(DEVICE_DEFAULT[key])
+  const device = Boolean(deviceDefault)
   const { sessions, currentSessionId } = useChatSessions(false)
   const chosen = sessions.find((session) => session.id === currentSessionId)
     ?.contextOverrides?.[key]
@@ -71,5 +70,6 @@ export const useChatContextSwitch = (
     (value: boolean) => setChatContextSwitch(key, value),
     [key]
   )
-  return [chosen ?? Boolean(deviceDefault), set] as const
+  const value = key === "tabs" && !device ? false : (chosen ?? device)
+  return [value, set, device] as const
 }

@@ -49,7 +49,8 @@ export const useContextSettings = () => {
   const { t } = useTranslation()
 
   const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
-  const [tabAccess, setTabAccess] = useChatContextSwitch("tabs")
+  const [tabAccess, setTabAccess, tabAccessAllowed] =
+    useChatContextSwitch("tabs")
   const [groundedOnlyMode, setGroundedOnlyMode] = useSetting(
     SETTINGS.GROUNDED_ONLY_MODE
   )
@@ -89,13 +90,25 @@ export const useContextSettings = () => {
   // label do the checkmark's job in a notation nobody could read, and meant the
   // row you were looking for was worded differently depending on its state.
   const toggleActions: ContextToggleAction[] = [
-    {
-      key: "page",
-      checked: Boolean(tabAccess),
-      onClick: () => void setTabAccess(!tabAccess),
-      icon: AppWindow,
-      label: t("chat.context.rows.tabs")
-    },
+    tabAccessAllowed
+      ? {
+          key: "page",
+          checked: Boolean(tabAccess),
+          onClick: () => void setTabAccess(!tabAccess),
+          icon: AppWindow,
+          label: t("chat.context.rows.tabs")
+        }
+      : {
+          /**
+           * Off in settings for every chat. A chat cannot switch a device
+           * permission back on, so the row opens the setting instead.
+           */
+          key: "page",
+          onClick: () => void openSettingsFocus("browser-tab-access"),
+          icon: AppWindow,
+          label: t("chat.context.rows.tabs"),
+          description: t("chat.context.rows.tabs_blocked")
+        },
     {
       key: "rag",
       checked: Boolean(useRAG),

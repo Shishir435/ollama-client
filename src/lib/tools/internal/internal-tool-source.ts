@@ -1,3 +1,4 @@
+import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import {
   supportsSessions,
   supportsSyncedSessions,
@@ -5,6 +6,7 @@ import {
 } from "@/lib/browser-api"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { PAGE_ACCESS_TOOL_NAMES } from "../tool-families"
 import type {
   ToolContext,
   ToolDefinition,
@@ -169,6 +171,15 @@ export const createInternalToolSource = (): ToolSource => {
        */
       if (!tool || !(await isToolVisible(tool))) {
         return { content: `Unknown internal tool: ${name}`, isError: true }
+      }
+      if (
+        PAGE_ACCESS_TOOL_NAMES.has(name) &&
+        !(await readChatContextSwitch(ctx?.sessionId, "tabs"))
+      ) {
+        return {
+          content: "Page access is switched off for this chat.",
+          isError: true
+        }
       }
       return tool.run(args, ctx)
     }

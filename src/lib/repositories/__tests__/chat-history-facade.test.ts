@@ -6,6 +6,7 @@ vi.mock("../sqlite-chat-history", () => ({
   getSession: vi.fn(),
   getDisabledConnectorIds: vi.fn(),
   getContextOverrides: vi.fn(),
+  setContextSwitch: vi.fn(),
   getLatestSession: vi.fn(),
   addSession: vi.fn(),
   bulkPutSessions: vi.fn(),

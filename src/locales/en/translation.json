@@ -987,7 +987,8 @@
         "web": "Web search",
         "web_setup": "Set up web search",
         "web_unsupported": "This model can't search the web",
-        "agent": "Browser agent (experimental)"
+        "agent": "Browser agent (experimental)",
+        "tabs_blocked": "Turned off in settings for all chats"
       },
       "button_label": "More: {{count}}",
       "button_tooltip": "More options: tabs, files, web search and more",

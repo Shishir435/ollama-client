@@ -44,6 +44,14 @@ describe("readChatContextSwitch", () => {
     expect(await readChatContextSwitch("s1", "web")).toBe(false)
   })
 
+  it("never lets a chat turn tab access on past the device permission", async () => {
+    vi.mocked(getContextOverrides).mockResolvedValue({ tabs: true })
+    expect(await readChatContextSwitch("s1", "tabs")).toBe(false)
+    vi.mocked(readSetting).mockResolvedValue(true as never)
+    vi.mocked(getContextOverrides).mockResolvedValue({ tabs: false })
+    expect(await readChatContextSwitch("s1", "tabs")).toBe(false)
+  })
+
   it("fails closed when the chat's choice cannot be read", async () => {
     vi.mocked(readSetting).mockResolvedValue(true as never)
     vi.mocked(getContextOverrides).mockRejectedValue(new Error("damaged"))

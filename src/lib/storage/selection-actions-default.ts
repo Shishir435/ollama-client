@@ -21,7 +21,7 @@ export const settleLegacySelectionActionsDefault = async (
   reason: "install" | "update"
 ): Promise<boolean> => {
   const handled = await getPlasmoStoredValue<boolean>(
-    STORAGE_KEYS.BROWSER.SELECTION_ACTIONS_DEFAULT_HANDLED
+    STORAGE_KEYS.APP_LIFECYCLE.SELECTION_ACTIONS_DEFAULT_HANDLED
   )
   if (handled) return false
   let wrote = false
@@ -49,7 +49,7 @@ export const settleLegacySelectionActionsDefault = async (
     }
   }
   await setPlasmoStoredValue(
-    STORAGE_KEYS.BROWSER.SELECTION_ACTIONS_DEFAULT_HANDLED,
+    STORAGE_KEYS.APP_LIFECYCLE.SELECTION_ACTIONS_DEFAULT_HANDLED,
     true
   )
   return wrote

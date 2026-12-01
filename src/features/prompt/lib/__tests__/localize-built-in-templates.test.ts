@@ -2,7 +2,10 @@ import type { TFunction } from "i18next"
 import { describe, expect, it } from "vitest"
 import { DEFAULT_PROMPT_TEMPLATES } from "@/lib/constants"
 import type { PromptTemplate } from "@/types/ui-state"
-import { localizeBuiltInTemplate } from "../localize-built-in-templates"
+import {
+  localizeBuiltInTemplate,
+  withoutUntouchedTranslations
+} from "../localize-built-in-templates"
 
 const t = ((key: string) => `~${key}`) as unknown as TFunction
 const shipped = DEFAULT_PROMPT_TEMPLATES[0] as PromptTemplate
@@ -45,5 +48,37 @@ describe("localizeBuiltInTemplate", () => {
     )
     expect(outline?.userPrompt).not.toContain("outline-solid")
     expect(outline?.tags).not.toContain("outline-solid")
+  })
+})
+
+describe("withoutUntouchedTranslations", () => {
+  it("stores only what the user changed on a translated built-in", () => {
+    const shown = localizeBuiltInTemplate(shipped, t)
+    expect(
+      withoutUntouchedTranslations(
+        { ...shown, title: "Mein Titel" },
+        shipped,
+        t
+      )
+    ).toEqual(
+      expect.not.objectContaining({
+        description: expect.anything(),
+        category: expect.anything(),
+        userPrompt: expect.anything()
+      })
+    )
+    expect(
+      withoutUntouchedTranslations(
+        { ...shown, title: "Mein Titel" },
+        shipped,
+        t
+      ).title
+    ).toBe("Mein Titel")
+  })
+
+  it("passes a user template's edit through whole", () => {
+    const own = { ...shipped, id: "7f1c" }
+    const edit = { title: "x", userPrompt: own.userPrompt }
+    expect(withoutUntouchedTranslations(edit, own, t)).toEqual(edit)
   })
 })

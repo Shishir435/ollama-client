@@ -11,6 +11,13 @@ import { runReadTab } from "../read-tab-tool"
 import { runListTabGroups, runReadTabGroup } from "../tab-group-tools"
 import { clearTabContentCache } from "../tab-utils"
 
+const pageSwitch = vi.hoisted(() => ({ on: true }))
+vi.mock("@/application/context/chat-context-switches", () => ({
+  readChatContextSwitch: vi.fn(async (_sessionId: unknown, key: string) =>
+    key === "tabs" ? pageSwitch.on : true
+  )
+}))
+
 vi.mock("@/lib/browser-api", () => ({
   browser: {
     tabs: { get: vi.fn(), query: vi.fn(), sendMessage: vi.fn() },
@@ -561,6 +568,21 @@ describe("internal tool registry", () => {
     expect(result.isError).toBe(true)
     expect(result.content).toBe("Unknown internal tool: selected_text")
     expect(getPlasmoStoredValue).not.toHaveBeenCalled()
+  })
+
+  it("refuses a page-reading tool for a chat with its Page switch off", async () => {
+    pageSwitch.on = false
+    const result = await createInternalToolSource().callTool(
+      "current_tab",
+      {},
+      { ...ctx, sessionId: "chat-1" }
+    )
+    pageSwitch.on = true
+    expect(result).toEqual({
+      content: "Page access is switched off for this chat.",
+      isError: true
+    })
+    expect(browser.tabs.query).not.toHaveBeenCalled()
   })
 })
 
