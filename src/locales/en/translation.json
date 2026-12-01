@@ -969,6 +969,12 @@
       "tabs": "Page",
       "web": "Web"
     },
+    "destination": {
+      "device": "On this device",
+      "device_hint": "Your messages are processed on this computer and are not sent anywhere else.",
+      "remote": "Remote: {{host}}",
+      "remote_hint": "Your messages are sent to {{host}}, another computer, to be answered."
+    },
     "context": {
       "none": "Nothing attached",
       "tabs": "{{count}} tabs",
@@ -982,7 +988,8 @@
         "web_unsupported": "This model can't search the web",
         "agent": "Browser agent (experimental)"
       },
-      "button_label": "Context: {{count}}",
+      "button_label": "More: {{count}}",
+      "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
       "trimmed_action": "Context size setting"
     },
@@ -1471,7 +1478,7 @@
       "remote_confirm_apply": "Add {{count}} tabs",
       "remote_confirm_cancel": "Cancel"
     },
-    "context": "Context",
+    "context": "More",
     "inspector": {
       "title": "Extracted Tab Context",
       "description": "Review exactly what will be used as tab context before sending.",

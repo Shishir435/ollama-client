@@ -936,6 +936,12 @@
       "tabs": "Pagina",
       "web": "Web"
     },
+    "destination": {
+      "device": "Su questo dispositivo",
+      "device_hint": "I tuoi messaggi vengono elaborati su questo computer e non vengono inviati altrove.",
+      "remote": "Remoto: {{host}}",
+      "remote_hint": "I tuoi messaggi vengono inviati a {{host}}, un altro computer, per ricevere una risposta."
+    },
     "context": {
       "none": "Nessun allegato",
       "tabs": "{{count}} schede",
@@ -949,7 +955,8 @@
         "web_unsupported": "Questo modello non può cercare sul web",
         "agent": "Agente del browser (sperimentale)"
       },
-      "button_label": "Contesto: {{count}}",
+      "button_label": "Altro: {{count}}",
+      "button_tooltip": "Altre opzioni: schede, file, ricerca web e altro",
       "trimmed": "Pagina ridotta per rientrare nel contesto del modello.",
       "trimmed_action": "Impostazione dimensione contesto"
     },
@@ -1471,7 +1478,7 @@
       "remote_confirm_apply": "Aggiungi {{count}} schede",
       "remote_confirm_cancel": "Annulla"
     },
-    "context": "Contesto",
+    "context": "Altro",
     "inspector": {
       "title": "Contesto Scheda Estratto",
       "description": "Revisiona esattamente cosa verrà usato come contesto scheda prima di inviare.",

@@ -936,6 +936,12 @@
       "tabs": "Página",
       "web": "Web"
     },
+    "destination": {
+      "device": "En este dispositivo",
+      "device_hint": "Tus mensajes se procesan en este equipo y no se envían a ningún otro lugar.",
+      "remote": "Remoto: {{host}}",
+      "remote_hint": "Tus mensajes se envían a {{host}}, otro equipo, para que los responda."
+    },
     "context": {
       "none": "Nada adjunto",
       "tabs": "{{count}} pestañas",
@@ -949,7 +955,8 @@
         "web_unsupported": "Este modelo no puede buscar en la web",
         "agent": "Agente del navegador (experimental)"
       },
-      "button_label": "Contexto: {{count}}",
+      "button_label": "Más: {{count}}",
+      "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
       "trimmed": "Página recortada para ajustarse al contexto del modelo.",
       "trimmed_action": "Ajuste de tamaño de contexto"
     },
@@ -1471,7 +1478,7 @@
       "remote_confirm_apply": "Añadir {{count}} pestañas",
       "remote_confirm_cancel": "Cancelar"
     },
-    "context": "Contexto",
+    "context": "Más",
     "inspector": {
       "title": "Contexto de Pestaña Extraído",
       "description": "Revisa exactamente qué se utilizará como contexto de pestaña antes de enviar.",

@@ -936,6 +936,12 @@
       "tabs": "Seite",
       "web": "Web"
     },
+    "destination": {
+      "device": "Auf diesem Gerät",
+      "device_hint": "Deine Nachrichten werden auf diesem Computer verarbeitet und nirgendwohin sonst gesendet.",
+      "remote": "Extern: {{host}}",
+      "remote_hint": "Deine Nachrichten werden zur Beantwortung an {{host}}, einen anderen Computer, gesendet."
+    },
     "context": {
       "none": "Nichts angehängt",
       "tabs": "{{count}} Tabs",
@@ -949,7 +955,8 @@
         "web_unsupported": "Dieses Modell kann das Web nicht durchsuchen",
         "agent": "Browser-Agent (experimentell)"
       },
-      "button_label": "Kontext: {{count}}",
+      "button_label": "Mehr: {{count}}",
+      "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
       "trimmed_action": "Einstellung Kontextgröße"
     },
@@ -1471,7 +1478,7 @@
       "remote_confirm_apply": "{{count}} Tabs hinzufügen",
       "remote_confirm_cancel": "Abbrechen"
     },
-    "context": "Kontext",
+    "context": "Mehr",
     "inspector": {
       "title": "Extrahierter Tab-Kontext",
       "description": "Überprüfen Sie genau, was als Tab-Kontext vor dem Senden verwendet wird.",

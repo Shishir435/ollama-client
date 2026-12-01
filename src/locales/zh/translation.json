@@ -936,6 +936,12 @@
       "tabs": "页面",
       "web": "网页"
     },
+    "destination": {
+      "device": "在此设备上",
+      "device_hint": "你的消息在这台电脑上处理，不会发送到其他地方。",
+      "remote": "远程：{{host}}",
+      "remote_hint": "你的消息会发送到另一台电脑 {{host}} 来生成回复。"
+    },
     "context": {
       "none": "未附加任何内容",
       "tabs": "{{count}} 个标签页",
@@ -949,7 +955,8 @@
         "web_unsupported": "此模型无法搜索网页",
         "agent": "浏览器代理（实验性）"
       },
-      "button_label": "上下文：{{count}}",
+      "button_label": "更多：{{count}}",
+      "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
       "trimmed_action": "上下文大小设置"
     },
@@ -1471,7 +1478,7 @@
       "remote_confirm_apply": "添加 {{count}} 个标签页",
       "remote_confirm_cancel": "取消"
     },
-    "context": "上下文",
+    "context": "更多",
     "inspector": {
       "title": "提取的标签页上下文",
       "description": "发送前查看将用作标签页上下文的具体内容。",

@@ -14,7 +14,7 @@ Agent is experimental. Results depend on the website and model, and no model is
 currently listed as qualified for this release. Use a model with tool calling.
 Visual tasks also need a model with vision support.
 
-To try it, enable **Browser agent (experimental)** in the chat's Context sheet
+To try it, enable **Browser agent (experimental)** in the chat's **More** sheet (the button beside the model picker)
 or under **Settings → Agent**. Agent is off by default. Chrome asks for the
 `debugger` and `webNavigation` permissions when you install or update to a
 version that includes Agent. Firefox does not include Agent.

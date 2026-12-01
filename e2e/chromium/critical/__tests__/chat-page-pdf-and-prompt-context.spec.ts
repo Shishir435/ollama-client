@@ -46,9 +46,9 @@ const pdfRow = (origin: string, file: string) =>
     `^(${new URL(origin).host.replace(/\./g, "\\.")}/files/)?${file.replace(".", "\\.")}$`
   )
 
-/** Opens the composer's context sheet, where the tab list lives. */
+/** Opens the composer's More sheet, where the tab list lives. */
 const openTabList = (panel: import("@playwright/test").Page) =>
-  panel.getByRole("button", { name: /^Context: / }).click()
+  panel.getByRole("button", { name: /^More: / }).click()
 
 test("@critical a PDF open in a tab is read as context, page by page", async ({
   extension
