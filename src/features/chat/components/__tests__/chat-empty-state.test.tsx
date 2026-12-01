@@ -9,6 +9,13 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/features/model/components/provider-settings", () => ({
   ProviderSettings: () => null
 }))
+const selectionConfig = vi.hoisted(() => ({
+  value: { selectionActionsEnabled: false, showSelectionButton: false },
+  set: vi.fn()
+}))
+vi.mock("@/hooks/use-setting", () => ({
+  useSetting: () => [selectionConfig.value, selectionConfig.set]
+}))
 vi.mock("@/lib/browser-api", () => ({ openExternalUrl: vi.fn() }))
 
 const providerModels = vi.hoisted(() => ({
@@ -35,6 +42,20 @@ describe("ChatEmptyState", () => {
     expect(screen.getByRole("heading", { name: "welcome.title" })).toBeTruthy()
     expect(screen.getByText("welcome.subtitle")).toBeTruthy()
     expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  it("offers the selection toolbar as an opt-in switch", () => {
+    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    const toggle = screen.getByRole("switch", {
+      name: "welcome.selection_actions"
+    })
+    expect(toggle.getAttribute("aria-checked")).toBe("false")
+    fireEvent.click(toggle)
+    const update = selectionConfig.set.mock.calls[0][0]
+    expect(update({ minChars: 3 })).toMatchObject({
+      selectionActionsEnabled: true,
+      showSelectionButton: true
+    })
   })
 
   it("says nothing while connecting", () => {

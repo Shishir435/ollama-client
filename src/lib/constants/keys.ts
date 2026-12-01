@@ -195,6 +195,8 @@ const BASE_STORAGE_KEYS = {
     TABS_ACCESS: "browser-tab-access",
     EXCLUDE_URL_PATTERNS: "exclude-url-pattern",
     CONTENT_EXTRACTION_CONFIG: "content-extraction-config",
+    // Set once the selection toolbar's off-by-default change was settled.
+    SELECTION_ACTIONS_DEFAULT_HANDLED: "selection-actions-default-handled",
     PER_SITE_PROFILES: "browser-per-site-profiles",
     PENDING_SELECTION_TEXT: "pending-selection-text",
     PENDING_OMNIBOX_QUERY: "pending-omnibox-query",

@@ -575,7 +575,8 @@
         "label": "Ideen sammeln",
         "text": "Sammle mit mir Ideen zu: "
       }
-    }
+    },
+    "selection_actions": "Schnellaktionen anzeigen, wenn ich Text markiere"
   },
   "chat": {
     "scroll_to_bottom": "Nach unten scrollen",
@@ -1374,6 +1375,56 @@
     "slash": {
       "title": "Prompt-Vorlagen",
       "hint": "↑↓ zum Auswählen · Enter zum Einfügen · Esc zum Schließen"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "Inhalt zusammenfassen",
+        "description": "Kurze Stichpunkt-Zusammenfassungen für beliebige Inhalte",
+        "category": "Analyse",
+        "userPrompt": "Fasse den folgenden Inhalt in Stichpunkten zusammen und hebe die wichtigsten Informationen und Kernaussagen hervor."
+      },
+      "explain_code": {
+        "title": "Code erklären",
+        "description": "Detaillierte Code-Erklärungen Schritt für Schritt",
+        "category": "Entwicklung",
+        "userPrompt": "Erkläre den folgenden Code Schritt für Schritt: was jeder Teil macht und wie alles zusammenspielt."
+      },
+      "translate": {
+        "title": "Text übersetzen",
+        "description": "Text zwischen verschiedenen Sprachen übersetzen",
+        "category": "Sprache",
+        "userPrompt": "Übersetze den folgenden Text in die Sprache, die ich nenne:"
+      },
+      "critique": {
+        "title": "Inhalt bewerten",
+        "description": "Konstruktives Feedback und Verbesserungsvorschläge erhalten",
+        "category": "Überprüfung",
+        "userPrompt": "Gib konstruktive Kritik zu diesem Inhalt: Nenne Stärken und Verbesserungspotenzial mit konkreten Vorschlägen."
+      },
+      "brainstorm": {
+        "title": "Ideen sammeln",
+        "description": "Kreative Ideen und Lösungen entwickeln",
+        "category": "Kreativ",
+        "userPrompt": "Hilf mir, kreative Ideen zum folgenden Thema zu sammeln. Nenne mindestens 10 vielfältige und innovative Vorschläge."
+      },
+      "debug_code": {
+        "title": "Code-Fehler beheben",
+        "description": "Codeprobleme finden und beheben",
+        "category": "Entwicklung",
+        "userPrompt": "Hilf mir, diesen Code zu debuggen. Finde die Probleme, erkläre, was falsch ist, und liefere eine korrigierte Version."
+      },
+      "email_professional": {
+        "title": "Professionelle E-Mail",
+        "description": "Professionelle geschäftliche E-Mails verfassen",
+        "category": "Kommunikation",
+        "userPrompt": "Hilf mir, für die folgende Situation eine professionelle E-Mail zu schreiben. Sie soll klar, knapp und angemessen förmlich sein."
+      },
+      "research_outline": {
+        "title": "Recherche-Gliederung",
+        "description": "Strukturierte Recherche-Gliederungen erstellen",
+        "category": "Recherche",
+        "userPrompt": "Erstelle eine umfassende Recherche-Gliederung zum folgenden Thema mit Hauptabschnitten, Leitfragen und möglichen Quellen."
+      }
     }
   },
   "sessions": {

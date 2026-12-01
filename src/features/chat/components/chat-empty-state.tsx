@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { useSetting } from "@/hooks/use-setting"
+import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
 
 const PROMPT_KEYS = ["summarize", "explain", "file", "brainstorm"] as const
@@ -14,6 +17,7 @@ export const ChatEmptyState = ({
 }) => {
   const { t } = useTranslation()
   const { status } = useProviderModels()
+  const [config, setConfig] = useSetting(SETTINGS.CONTENT_EXTRACTION_CONFIG)
 
   /** A chip fills the composer and focuses it; it never sends on its own. */
   const fillComposer = (text: string) => {
@@ -54,6 +58,20 @@ export const ChatEmptyState = ({
           <p className="text-center text-xs text-muted-foreground">
             {t("welcome.prompts.hint")}
           </p>
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <Switch
+              size="sm"
+              checked={config.selectionActionsEnabled}
+              onCheckedChange={(checked) =>
+                setConfig((prev) => ({
+                  ...prev,
+                  selectionActionsEnabled: checked,
+                  showSelectionButton: checked
+                }))
+              }
+            />
+            {t("welcome.selection_actions")}
+          </label>
         </div>
       )}
     </div>
