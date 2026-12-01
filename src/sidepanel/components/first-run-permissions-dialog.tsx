@@ -33,20 +33,27 @@ import {
   type AddProviderDialogProps
 } from "@/features/model/components/add-provider-dialog"
 import { ModelPullInline } from "@/features/model/components/model-pull-inline"
+import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab, runtime } from "@/lib/browser-api"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
-import { isLikelyEmbeddingModelName } from "@/lib/embeddings/model-name-filter"
-import { isOriginsFixMessageKey } from "@/lib/onboarding/provider-connection"
+import { chatModelsOnly } from "@/lib/onboarding/chat-models"
+import { describeConnectionOutcome } from "@/lib/onboarding/connection-outcome"
+import {
+  isOriginsFixMessageKey,
+  isUnreachableMessageKey
+} from "@/lib/onboarding/provider-connection"
+import { pickStartingModel } from "@/lib/onboarding/starting-model"
 import {
   getOnboardingState,
   type OnboardingStage,
   selectOnboardingModel,
   selectOnboardingProvider,
   skipOnboarding,
-  updateOnboardingState
+  updateOnboardingState,
+  watchOnboardingState
 } from "@/lib/onboarding/state"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
 import {
@@ -54,7 +61,10 @@ import {
   providerEndpointScope as providerScope
 } from "@/lib/providers/base-url"
 import type { EndpointScope } from "@/lib/providers/endpoint-scope"
-import { saveSelectedModelRef } from "@/lib/providers/selected-model"
+import {
+  readSelectedModelRef,
+  saveSelectedModelRef
+} from "@/lib/providers/selected-model"
 import { ProviderId, ProviderStorageKey } from "@/lib/providers/types"
 import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -105,12 +115,6 @@ const ProviderDestination = ({
     </span>
   )
 }
-
-const chatModelsOnly = (models: ProvidersListModelsResult["models"]) =>
-  models.filter((model) => {
-    const type = model.capabilityHints?.modelType?.toLowerCase()
-    return type !== "embedding" && !isLikelyEmbeddingModelName(model.name)
-  })
 
 const modelActionKey = (verified: boolean) =>
   verified ? "onboarding.model.use" : "onboarding.model.use_unverified"
@@ -179,7 +183,6 @@ export const FirstRunPermissionsDialog = () => {
   const [busy, setBusy] = useState(false)
   const [connectionVerified, setConnectionVerified] = useState(false)
   const [addProviderOpen, setAddProviderOpen] = useState(false)
-  const [errorSupportCode, setErrorSupportCode] = useState<string>()
   const [connectionError, setConnectionError] = useState<{
     messageKey?: string
     messageParams?: Record<string, string | number | boolean>
@@ -194,6 +197,8 @@ export const FirstRunPermissionsDialog = () => {
   const [detected, setDetected] = useState<{
     providerId: string
     models: ProvidersListModelsResult["models"]
+    /** The model the one-click path starts with. */
+    start: ProvidersListModelsResult["models"][number]
   } | null>(null)
   const [chooseManually, setChooseManually] = useState(false)
   /**
@@ -248,8 +253,10 @@ export const FirstRunPermissionsDialog = () => {
           }
         )
         const available = chatModelsOnly(result.models)
-        if (available.length > 0 && isActive()) {
-          setDetected({ providerId: ollama.id, models: available })
+        const previous = await readSelectedModelRef().catch(() => null)
+        const start = pickStartingModel(available, previous)
+        if (start && isActive()) {
+          setDetected({ providerId: ollama.id, models: available, start })
         }
       } catch {
         /** A server that is not there is the normal path; the connection step explains it. */
@@ -353,6 +360,27 @@ export const FirstRunPermissionsDialog = () => {
     }
   }, [open])
 
+  /**
+   * Setup resumed from elsewhere — the options page, or the status card —
+   * reopens a dialog the user had dismissed. Only while closed: the dialog's
+   * own stage writes land here too and must not reload what they just set.
+   */
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  }, [open])
+  useEffect(
+    () =>
+      watchOnboardingState(() => {
+        if (openRef.current) return
+        navigated.current = false
+        setDetected(null)
+        setChooseManually(false)
+        setLoadAttempt((attempt) => attempt + 1)
+      }),
+    []
+  )
+
   const persistStage = async (next: OnboardingStage) => {
     navigated.current = true
     setStage(next)
@@ -366,7 +394,6 @@ export const FirstRunPermissionsDialog = () => {
     setModelId("")
     setModels([])
     setConnectionVerified(false)
-    setErrorSupportCode(undefined)
     setConnectionError(undefined)
     await selectOnboardingProvider(id)
     setStage("provider-connection")
@@ -380,7 +407,6 @@ export const FirstRunPermissionsDialog = () => {
     const expectedEndpoint = configuredEndpoint(config)
     setBusy(true)
     setConnectionVerified(false)
-    setErrorSupportCode(undefined)
     setConnectionError(undefined)
     try {
       const verdict = await extensionRpcClient.call(
@@ -416,13 +442,7 @@ export const FirstRunPermissionsDialog = () => {
         messageKey?: string
         messageParams?: Record<string, string | number | boolean>
         userMessage?: string
-        context?: unknown
       }
-      setErrorSupportCode(
-        safeError.context
-          ? String(safeError.context)
-          : "OLC-PROVIDER-CONNECTION-001"
-      )
       setConnectionError({
         messageKey: safeError.messageKey,
         messageParams: safeError.messageParams,
@@ -466,6 +486,12 @@ export const FirstRunPermissionsDialog = () => {
     }
   }
 
+  const closeAndSkip = () => {
+    loadGeneration.current += 1
+    void skipOnboarding()
+    setOpen(false)
+  }
+
   const openTestChat = async () => {
     let sessionId = testSessionId
     if (sessionId) {
@@ -486,7 +512,7 @@ export const FirstRunPermissionsDialog = () => {
    * flow makes, in one gesture.
    */
   const startWithDetected = async () => {
-    const first = detected?.models[0]
+    const first = detected?.start
     if (busy || !detected || !first) return
     setBusy(true)
     try {
@@ -521,14 +547,10 @@ export const FirstRunPermissionsDialog = () => {
       await chooseProvider(result.provider)
       return true
     } catch (error) {
-      const safeError = error as { userMessage?: string; context?: unknown }
-      const supportCode = safeError.context
-        ? String(safeError.context)
-        : "OLC-PROVIDER-CONNECTION-001"
-      setErrorSupportCode(supportCode)
+      const safeError = error as { userMessage?: string }
       toast({
         title: t("settings.providers.add.failed_title"),
-        description: `${safeError.userMessage ?? t("errors.rpc.provider_failed")} ${t("onboarding.provider.support_code")}: ${supportCode}`,
+        description: safeError.userMessage ?? t("errors.rpc.provider_failed"),
         variant: "destructive"
       })
       return false
@@ -541,6 +563,10 @@ export const FirstRunPermissionsDialog = () => {
     await persistStage(next)
   }
 
+  const noModelsOutcome = describeConnectionOutcome({
+    modelCount: 0,
+    isOllama: selectedProvider?.type === "ollama"
+  })
   const stepIndex = Math.max(1, stages.indexOf(stage) + 1)
   const Icon =
     stage === "privacy"
@@ -591,11 +617,7 @@ export const FirstRunPermissionsDialog = () => {
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={() => {
-                    loadGeneration.current += 1
-                    void skipOnboarding()
-                    setOpen(false)
-                  }}>
+                  onClick={closeAndSkip}>
                   {t("onboarding.provider.skip")}
                 </Button>
               </div>
@@ -710,29 +732,27 @@ export const FirstRunPermissionsDialog = () => {
                     )}
                   </div>
                 )}
-                {errorSupportCode && (
+                {connectionError && (
                   <div
                     role="alert"
-                    className="space-y-1 rounded-control bg-tint-danger p-2 text-xs text-destructive">
+                    className="space-y-2 rounded-control bg-tint-danger p-2 text-xs text-destructive">
                     <div className="flex gap-2">
                       <TriangleAlert className="icon-sm shrink-0" />
-                      {connectionError?.messageKey
+                      {connectionError.messageKey
                         ? t(connectionError.messageKey, {
                             provider: providerName,
                             ...connectionError.messageParams
                           })
-                        : (connectionError?.fallback ??
-                          t("onboarding.provider.connection_failed", {
-                            provider: providerName
-                          }))}
+                        : connectionError.fallback}
                     </div>
-                    {isOriginsFixMessageKey(connectionError?.messageKey) && (
+                    {isOriginsFixMessageKey(connectionError.messageKey) && (
                       <OllamaOriginsCommand />
                     )}
-                    <div>
-                      {t("onboarding.provider.support_code")}:{" "}
-                      <code className="select-all">{errorSupportCode}</code>
-                    </div>
+                    {selectedProvider?.type === "ollama" &&
+                      (!connectionError.messageKey ||
+                        isUnreachableMessageKey(
+                          connectionError.messageKey
+                        )) && <OllamaInstallLink />}
                   </div>
                 )}
               </>
@@ -749,21 +769,21 @@ export const FirstRunPermissionsDialog = () => {
                 )}
                 <ModelConnectionNotice
                   verified={connectionVerified}
-                  failed={Boolean(errorSupportCode)}
+                  failed={Boolean(connectionError)}
                   provider={providerName}
                 />
                 {models.length === 0 ? (
                   <div className="space-y-3 rounded-control bg-tint-warning p-2 text-xs">
-                    <p>
-                      {connectionVerified
-                        ? t(
-                            selectedProvider?.type === "ollama"
-                              ? "onboarding.model.none_pull"
-                              : "onboarding.model.none",
-                            { provider: providerName }
-                          )
-                        : t("onboarding.model.none_unverified")}
-                    </p>
+                    {connectionVerified ? (
+                      <>
+                        <p className="font-medium">
+                          {t(noModelsOutcome.titleKey)}
+                        </p>
+                        <p>{t(noModelsOutcome.detailKey)}</p>
+                      </>
+                    ) : (
+                      <p>{t("onboarding.model.none_unverified")}</p>
+                    )}
                     {connectionVerified &&
                       selectedProvider?.type === "ollama" && (
                         <ModelPullInline
@@ -798,6 +818,14 @@ export const FirstRunPermissionsDialog = () => {
                     </SelectContent>
                   </Select>
                 )}
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto self-start px-0 text-xs"
+                  disabled={busy}
+                  onClick={openProviderSetup}>
+                  {t("onboarding.provider.open_setup")}
+                </Button>
               </>
             )}
 
@@ -853,7 +881,7 @@ export const FirstRunPermissionsDialog = () => {
                   onClick={() => void startWithDetected()}>
                   {busy && <Loader2 className="icon-sm animate-spin" />}
                   {t("onboarding.auto.start", {
-                    model: detected.models[0]?.name ?? ""
+                    model: detected.start.name
                   })}
                 </Button>
               </>
@@ -873,7 +901,7 @@ export const FirstRunPermissionsDialog = () => {
                   onClick={() => void testConnection()}>
                   {busy && <Loader2 className="icon-sm animate-spin" />}
                   {t(
-                    errorSupportCode
+                    connectionError
                       ? "onboarding.provider.recheck"
                       : "settings.providers.test"
                   )}
@@ -882,12 +910,6 @@ export const FirstRunPermissionsDialog = () => {
             )}
             {stage === "model-choice" && (
               <>
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={openProviderSetup}>
-                  {t("onboarding.provider.open_setup")}
-                </Button>
                 <Button
                   variant="secondary"
                   disabled={busy || selectedScope === "invalid"}
@@ -904,9 +926,14 @@ export const FirstRunPermissionsDialog = () => {
               </>
             )}
             {stage === "test-chat" && (
-              <Button onClick={() => void openTestChat()}>
-                {t("onboarding.test_chat.open_chat")}
-              </Button>
+              <>
+                <Button variant="ghost" onClick={closeAndSkip}>
+                  {t("onboarding.test_chat.skip")}
+                </Button>
+                <Button onClick={() => void openTestChat()}>
+                  {t("onboarding.test_chat.open_chat")}
+                </Button>
+              </>
             )}
           </DialogFooter>
         </DialogContent>

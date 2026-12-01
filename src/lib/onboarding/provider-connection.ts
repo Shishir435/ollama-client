@@ -71,6 +71,14 @@ export const OLLAMA_BLOCKED_MESSAGE_KEY = "onboarding.provider.errors.blocked"
 export const isOriginsFixMessageKey = (key: string | undefined): boolean =>
   key === OLLAMA_CORS_MESSAGE_KEY || key === OLLAMA_BLOCKED_MESSAGE_KEY
 
+/**
+ * Whether a failure's message key is a server that never answered — stopped or
+ * not installed. The only failures where offering the installer is honest.
+ */
+export const isUnreachableMessageKey = (key: string | undefined): boolean =>
+  key === "onboarding.provider.errors.unavailable" ||
+  key === "onboarding.provider.errors.timeout"
+
 /** What was learned about the host beyond the failed request itself. */
 export interface ProviderConnectionEvidence {
   /** A request with no extension-specific headers was answered by the host. */
@@ -217,9 +225,9 @@ const FALLBACK_TEXT: Record<
   (provider: string) => string
 > = {
   cors: (provider) =>
-    `${provider} is running but blocked this extension. Allow chrome-extension://* and moz-extension://* in its CORS settings, then restart it.`,
+    `${provider} is running but isn't accepting this extension yet. Allow it, then restart ${provider}.`,
   blocked: (provider) =>
-    `Something is running at ${provider}'s address but refused this extension. It may be blocking the extension's origin: allow chrome-extension://* and moz-extension://* in its CORS settings, then restart it.`,
+    `Something is running at ${provider}'s address but didn't accept this extension. Allow the extension in its settings, then restart it.`,
   refused: (provider) =>
     `${provider} refused the request. Check the API key in provider settings, or the access rules of any proxy in front of it.`,
   auth: (provider) =>

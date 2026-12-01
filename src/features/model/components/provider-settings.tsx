@@ -1,4 +1,11 @@
-import { CheckCircle2, Loader2, Trash2, XCircle, Zap } from "lucide-react"
+import {
+  CheckCircle2,
+  Loader2,
+  Trash2,
+  TriangleAlert,
+  XCircle,
+  Zap
+} from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { StatusCallout } from "@/components/feedback"
@@ -37,6 +44,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { AddProviderDialog } from "@/features/model/components/add-provider-dialog"
 import { BrowserBuiltInCard } from "@/features/model/components/browser-built-in-card"
+import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { ProviderConnectionFields } from "@/features/model/components/provider-connection-fields"
 import { ProviderCustomModels } from "@/features/model/components/provider-custom-models"
@@ -83,6 +91,7 @@ export const ProviderSettings = ({
     testingConnection,
     connectionStatus,
     connectionFixCommand,
+    connectionInstallLink,
     hasUnsavedChanges,
     saveStatus,
     discardChanges,
@@ -240,18 +249,32 @@ export const ProviderSettings = ({
             <StatusCallout
               className="rounded-none border-x-0"
               role={connectionStatus.success ? "status" : "alert"}
-              variant={connectionStatus.success ? "success" : "danger"}
-              icon={connectionStatus.success ? CheckCircle2 : XCircle}
+              variant={
+                !connectionStatus.success
+                  ? "danger"
+                  : connectionStatus.tone === "warning"
+                    ? "warning"
+                    : "success"
+              }
+              icon={
+                !connectionStatus.success
+                  ? XCircle
+                  : connectionStatus.tone === "warning"
+                    ? TriangleAlert
+                    : CheckCircle2
+              }
               title={
-                connectionStatus.success
-                  ? t("settings.providers.test_connection.success_title")
-                  : t("settings.providers.test_connection.failed_title")
+                connectionStatus.title ??
+                (connectionStatus.success
+                  ? t("onboarding.outcome.ready_title")
+                  : t("onboarding.outcome.failed_title"))
               }
               description={
-                connectionFixCommand ? (
+                connectionFixCommand || connectionInstallLink ? (
                   <div className="space-y-2">
                     <p>{connectionStatus.message}</p>
-                    <OllamaOriginsCommand />
+                    {connectionFixCommand && <OllamaOriginsCommand />}
+                    {connectionInstallLink && <OllamaInstallLink />}
                   </div>
                 ) : (
                   connectionStatus.message

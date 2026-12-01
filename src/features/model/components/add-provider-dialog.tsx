@@ -5,6 +5,7 @@ import {
   Globe,
   Loader2,
   Server,
+  TriangleAlert,
   XCircle,
   Zap
 } from "lucide-react"
@@ -25,6 +26,10 @@ import { ModelIdListEditor } from "@/features/model/components/model-id-list-edi
 import { cn } from "@/lib/class-names"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { isAppError } from "@/lib/error-utils"
+import {
+  CONNECTION_FAILED_TITLE_KEY,
+  describeConnectionOutcome
+} from "@/lib/onboarding/connection-outcome"
 import {
   classifyEndpointScope,
   suggestSchemeFor
@@ -118,6 +123,15 @@ const findUrlProblem = (value: string): UrlProblem | null => {
   }
 }
 
+interface DoneTest {
+  state: "done"
+  /** The draft this answer is about; an edited draft makes it stale. */
+  draft: string
+  tone: "success" | "warning" | "danger"
+  title: string
+  message: string
+}
+
 const WIRE_PROVIDER_TYPE: Record<CustomProviderWire, ProviderType> = {
   openai: ProviderType.OPENAI,
   ollama: ProviderType.OLLAMA,
@@ -143,11 +157,24 @@ export const AddProviderDialog = ({
   const [submitting, setSubmitting] = useState(false)
   const [urlBlurred, setUrlBlurred] = useState(false)
   const [test, setTest] = useState<
-    | { state: "idle" }
-    | { state: "running" }
-    | { state: "done"; success: boolean; message: string }
+    { state: "idle" } | { state: "running" } | DoneTest
   >({ state: "idle" })
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  /**
+   * Everything a test sends. A test that finishes after any of it changed
+   * answered a different provider, so its result is dropped.
+   */
+  const draftKey = JSON.stringify([
+    preset,
+    baseUrl.trim(),
+    apiKey.trim(),
+    customModels
+  ])
+  const draftKeyRef = useRef(draftKey)
+  useEffect(() => {
+    draftKeyRef.current = draftKey
+  }, [draftKey])
 
   useEffect(() => {
     if (open) nameInputRef.current?.focus()
@@ -192,6 +219,13 @@ export const AddProviderDialog = ({
   }
 
   const handleTestConnection = async () => {
+    const testedDraft = draftKey
+    const settle = (result: Omit<DoneTest, "state" | "draft">) =>
+      setTest(
+        testedDraft === draftKeyRef.current
+          ? { state: "done", draft: testedDraft, ...result }
+          : { state: "idle" }
+      )
     setTest({ state: "running" })
     try {
       const wire = PRESET_CONFIG[preset].wire
@@ -215,18 +249,20 @@ export const AddProviderDialog = ({
           }
         }
       )
-      setTest({
-        state: "done",
-        success: true,
-        message:
-          result.modelCount > 0
-            ? t("settings.providers.add.test_ok", { count: result.modelCount })
-            : t("settings.providers.add.test_ok_no_models")
+      const outcome = describeConnectionOutcome({
+        modelCount: result.modelCount,
+        modelListSupported: result.modelListSupported,
+        isOllama: wire === "ollama"
+      })
+      settle({
+        tone: outcome.ready ? "success" : "warning",
+        title: t(outcome.titleKey),
+        message: t(outcome.detailKey, { count: result.modelCount })
       })
     } catch (error) {
-      setTest({
-        state: "done",
-        success: false,
+      settle({
+        tone: "danger",
+        title: t(CONNECTION_FAILED_TITLE_KEY),
         message:
           isAppError(error) && error.messageKey
             ? t(error.messageKey, error.messageParams)
@@ -475,21 +511,28 @@ export const AddProviderDialog = ({
           </div>
         </div>
 
-        {test.state === "done" && (
+        {test.state === "done" && test.draft === draftKey && (
           <p
-            role={test.success ? "status" : "alert"}
+            role={test.tone === "danger" ? "alert" : "status"}
             className={cn(
               "flex items-start gap-2 text-sm",
-              test.success
-                ? "text-status-success-text"
-                : "text-status-danger-text"
+              test.tone === "success" && "text-status-success-text",
+              test.tone === "warning" && "text-status-warning-text",
+              test.tone === "danger" && "text-status-danger-text"
             )}>
-            {test.success ? (
+            {test.tone === "success" && (
               <CheckCircle2 className="icon-md mt-0.5 shrink-0" />
-            ) : (
+            )}
+            {test.tone === "warning" && (
+              <TriangleAlert className="icon-md mt-0.5 shrink-0" />
+            )}
+            {test.tone === "danger" && (
               <XCircle className="icon-md mt-0.5 shrink-0" />
             )}
-            <span>{test.message}</span>
+            <span>
+              <strong className="font-medium">{test.title}</strong>{" "}
+              {test.message}
+            </span>
           </p>
         )}
 

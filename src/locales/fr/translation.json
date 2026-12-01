@@ -513,7 +513,7 @@
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "Chat LLM local et agent de navigateur",
+    "subtitle": "Discutez avec des modèles d'IA sur votre ordinateur",
     "status": {
       "connection_failed": {
         "title": "{{provider}} injoignable",
@@ -525,7 +525,14 @@
         "message": "Téléchargez un modèle avec la commande ci-dessous, puis vérifiez à nouveau.",
         "message_generic": "Installez ou chargez un modèle de chat dans votre fournisseur, puis vérifiez à nouveau."
       },
-      "provider_fallback": "votre fournisseur"
+      "provider_fallback": "votre fournisseur",
+      "resume_setup": "Reprendre la configuration",
+      "only_embeddings": {
+        "title_ollama": "Téléchargez un modèle de chat",
+        "title_generic": "Choisissez un modèle de chat",
+        "message_ollama": "Vos modèles ne peuvent qu'indexer du texte, pas discuter. Téléchargez un modèle de chat ci-dessous, puis revérifiez.",
+        "message_generic": "Votre fournisseur ne liste que des modèles qui ne peuvent pas discuter. Installez ou chargez-y un modèle de chat, puis revérifiez."
+      }
     },
     "setup_guide": {
       "full_guide_link": "Guide de Configuration Complet",
@@ -2407,7 +2414,6 @@
       "custom_models": "ID de modèle",
       "custom_models_description": "Ajoutez des modèles manuellement s'ils n'apparaissent pas dans la liste découverte automatiquement.",
       "test_connection": {
-        "success_title": "Connecté",
         "success_description": "Connexion réussie à {{name}} sur {{url}}. {{count}} modèle(s) trouvé(s).",
         "success_description_manual": "Connexion réussie à {{name}} sur {{url}}. Aucune liste de modèles n’est publiée : les {{count}} identifiant(s) de modèle que vous avez ajoutés sont utilisés.",
         "failed_title": "Connexion impossible",
@@ -2415,10 +2421,6 @@
         "no_model_list_title": "Aucune liste de modèles",
         "no_models_description": "{{url}} est joignable, mais aucun modèle n’a été renvoyé. Vérifiez que le fournisseur est en cours d’exécution, que l’URL de base est correcte et qu’au moins un modèle est installé ou chargé.",
         "no_model_list_description": "{{url}} est joignable, mais ce point de terminaison ne publie pas de liste de modèles. Ajoutez les identifiants de modèle souhaités dans « ID de modèle », puis réessayez.",
-        "inline_success": "Connecté à {{url}}. {{count}} modèle(s) trouvé(s).",
-        "inline_success_manual": "Connecté à {{url}}. Aucune liste de modèles n’est publiée : les {{count}} identifiant(s) de modèle que vous avez ajoutés sont utilisés.",
-        "inline_no_models": "{{url}} est joignable, mais aucun modèle n’a été renvoyé. Vérifiez que le fournisseur fonctionne et que des modèles sont installés ou chargés.",
-        "inline_no_model_list": "{{url}} est joignable, mais ne publie pas de liste de modèles. Ajoutez les identifiants de modèle souhaités dans « ID de modèle ».",
         "default_url": "URL par défaut",
         "api_key_required_title": "Clé API requise",
         "api_key_required": "Ajoutez une clé API pour {{name}} avant de tester la connexion.",
@@ -2458,8 +2460,6 @@
         "remove_confirm_description": "Ses paramètres de connexion et ses associations de modèles seront supprimés. Vos conversations sont conservées.",
         "custom_badge": "Personnalisé",
         "test": "Tester la connexion",
-        "test_ok": "Connecté. {{count}} modèles trouvés.",
-        "test_ok_no_models": "Connecté, mais le serveur ne liste aucun modèle. Ajoutez des identifiants de modèle ci-dessous.",
         "test_failed": "Impossible de joindre ce serveur.",
         "url_scheme_missing": "L'adresse doit commencer par http:// ou https://.",
         "url_use_suggestion": "Utiliser {{url}}",
@@ -3045,21 +3045,20 @@
     "model": {
       "title": "Choose a chat model",
       "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "Connecté, mais {{provider}} n’a pas encore de modèle de chat. Installez-en un, puis sélectionnez Actualiser les modèles.",
       "placeholder": "Select a model",
       "use": "Use this model",
       "refresh": "Actualiser les modèles",
       "use_unverified": "Essayer ce modèle",
       "none_unverified": "Aucun modèle de chat trouvé. Vérifiez la connexion dans la configuration du fournisseur, puis sélectionnez Actualiser les modèles.",
-      "use_failed": "Impossible de passer à ce modèle. Réessayez ou choisissez-en un autre.",
-      "none_pull": "Connecté, mais {{provider}} n'a pas encore de modèle de chat. Téléchargez-en un ci-dessous ou exécutez la commande dans un terminal."
+      "use_failed": "Impossible de passer à ce modèle. Réessayez ou choisissez-en un autre."
     },
     "test_chat": {
       "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
+      "description": "Envoyez l'exemple ci-dessous pour vérifier que tout fonctionne. La configuration se termine une fois la réponse enregistrée.",
       "prompt": "Say hello in one sentence and tell me which model you are.",
       "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "open_chat": "Envoyer un message de test",
+      "skip": "Passer le test"
     },
     "provider": {
       "choose_title": "Choose a provider",
@@ -3079,7 +3078,7 @@
       "skip": "Ignorer pour l’instant",
       "open_setup": "Configurer un fournisseur",
       "errors": {
-        "cors": "{{provider}} fonctionne mais a bloqué cette extension. Redémarrez-le avec la commande ci-dessous.",
+        "cors": "{{provider}} fonctionne, mais n'accepte pas encore cette extension.",
         "auth": "{{provider}} a refusé la clé API. Vérifiez-la dans les paramètres du fournisseur.",
         "not-found": "Un service a répondu, mais ce n’est pas {{provider}}. Vérifiez le port et l’URL de base.",
         "timeout": "{{provider}} a mis trop de temps à répondre. Vérifiez qu’il fonctionne et que le port est correct.",
@@ -3089,11 +3088,10 @@
         "rate-limited": "{{provider}} limite les requêtes en ce moment. Patientez un instant, puis réessayez.",
         "payment": "{{provider}} demande un paiement ou des crédits. Vérifiez votre compte, puis réessayez.",
         "refused": "{{provider}} a refusé la requête. Vérifiez la clé API dans les paramètres du fournisseur, ou les règles d’accès du proxy placé devant.",
-        "blocked": "Quelque chose répond à l'adresse de {{provider}} mais a refusé cette extension. Il bloque peut-être l'origine de l'extension. Redémarrez-le avec la commande ci-dessous.",
+        "blocked": "Quelque chose s'exécute à l'adresse de {{provider}} mais n'a pas accepté cette extension.",
         "blocked-other": "Quelque chose répond à l'adresse de {{provider}} mais a refusé cette extension. Autorisez chrome-extension://* et moz-extension://* dans ses réglages CORS, puis redémarrez-le."
       },
       "unverified": "Connexion non vérifiée. Vous pouvez essayer un modèle configuré ou ouvrir les paramètres du fournisseur pour vérifier le point d’accès.",
-      "support_code": "Code d’assistance",
       "origins": {
         "os_label": "Système d’exploitation",
         "macos": "macOS",
@@ -3103,7 +3101,10 @@
         "macos_steps": "Exécutez ceci dans le Terminal, puis rouvrez l’app Ollama.",
         "windows_steps": "Exécutez ceci dans l’Invite de commandes ou PowerShell, puis quittez et rouvrez Ollama depuis la zone de notification.",
         "linux_steps": "Pour le service systemd, exécutez sudo systemctl edit ollama, ajoutez une ligne [Service] puis, en dessous, Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\", enregistrez, puis lancez sudo systemctl restart ollama. Si OLLAMA_ORIGINS contient déjà d'autres origines, conservez-les et ajoutez ces deux-là ; si un EnvironmentFile la définit, modifiez-la plutôt dans ce fichier. Sinon, arrêtez tout serveur en cours et utilisez la commande ci-dessus.",
-        "olc_hint": "Ou exécutez olc dans un terminal : il démarre Ollama déjà configuré pour cette extension."
+        "olc_hint": "Ou exécutez olc dans un terminal : il démarre Ollama déjà configuré pour cette extension.",
+        "lead": "Ollama doit autoriser cette extension. Exécutez ceci une fois, puis redémarrez Ollama.",
+        "show_details": "Afficher les détails",
+        "hide_details": "Masquer les détails"
       },
       "recheck": "Revérifier"
     },
@@ -3114,6 +3115,21 @@
     },
     "load_error": {
       "message": "La configuration n'a pas pu se charger. Vérifiez que l'extension fonctionne, puis réessayez."
+    },
+    "outcome": {
+      "failed_title": "Connexion impossible",
+      "ready_title": "Prêt à discuter",
+      "ready_detail": "{{count}} modèle(s) trouvé(s).",
+      "ready_manual_detail": "Ce serveur ne liste aucun modèle ; les {{count}} identifiant(s) de modèle ajouté(s) sont utilisés.",
+      "no_models_title": "Connecté : aucun modèle de chat pour l'instant",
+      "no_models_pull": "Téléchargez un modèle de chat pour commencer à discuter.",
+      "no_models_add_ids": "Ajoutez les identifiants de modèle à utiliser, puis testez à nouveau."
+    },
+    "resume": {
+      "title": "Guide de configuration",
+      "description": "Vous avez passé la configuration initiale ? Relancez-la pour choisir un fournisseur et un modèle.",
+      "started": "La configuration s'ouvrira dans le panneau latéral.",
+      "failed": "Impossible de relancer la configuration. Réessayez."
     }
   }
 }

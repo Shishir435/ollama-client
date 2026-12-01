@@ -513,7 +513,7 @@
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "Local LLM chat and browser agent",
+    "subtitle": "Chat with AI models on your computer",
     "status": {
       "connection_failed": {
         "title": "Can't reach {{provider}}",
@@ -525,7 +525,14 @@
         "message": "Pull a model with the command below, then check again.",
         "message_generic": "Install or load a chat model in your provider, then check again."
       },
-      "provider_fallback": "your provider"
+      "provider_fallback": "your provider",
+      "resume_setup": "Resume setup",
+      "only_embeddings": {
+        "title_ollama": "Download a chat model",
+        "title_generic": "Choose a chat model",
+        "message_ollama": "Your models can only index text, not chat. Download a chat model below, then check again.",
+        "message_generic": "Your provider lists only models that can't chat. Install or load a chat model there, then check again."
+      }
     },
     "setup_guide": {
       "full_guide_link": "Full Setup Guide",
@@ -2626,7 +2633,6 @@
       "custom_models": "Model IDs",
       "custom_models_description": "Add IDs missing from discovery. Removing one only removes the manual entry; it never deletes the model from the server.",
       "test_connection": {
-        "success_title": "Connected",
         "success_description": "Successfully connected to {{name}} at {{url}}. Found {{count}} model(s).",
         "success_description_manual": "Successfully connected to {{name}} at {{url}}. It publishes no model list, so the {{count}} model ID(s) you added are used.",
         "failed_title": "Couldn't connect",
@@ -2634,10 +2640,6 @@
         "no_model_list_title": "No model list",
         "no_models_description": "Reached {{url}}, but no models were returned. Make sure the provider is running, the base URL is correct, and at least one model is installed or loaded.",
         "no_model_list_description": "Reached {{url}}, but this endpoint does not publish a model list. Add the model IDs you want to use under Model IDs, then test again.",
-        "inline_success": "Connected to {{url}}. Found {{count}} model(s).",
-        "inline_success_manual": "Connected to {{url}}. It publishes no model list, so the {{count}} model ID(s) you added are used.",
-        "inline_no_models": "Reached {{url}}, but no models were returned. Check that the provider is running and has models installed or loaded.",
-        "inline_no_model_list": "Reached {{url}}, but it does not publish a model list. Add the model IDs you want to use under Model IDs.",
         "default_url": "default URL",
         "api_key_required_title": "API key required",
         "api_key_required": "Add an API key for {{name}} before testing the connection.",
@@ -2677,8 +2679,6 @@
         "remove_confirm_description": "Its connection settings and model mappings will be deleted. Your chats are kept.",
         "custom_badge": "Custom",
         "test": "Test connection",
-        "test_ok": "Connected. {{count}} models found.",
-        "test_ok_no_models": "Connected, but the server listed no models. Add model IDs below.",
         "test_failed": "Could not reach this server.",
         "url_scheme_missing": "The address needs http:// or https:// at the start.",
         "url_use_suggestion": "Use {{url}}",
@@ -3045,21 +3045,20 @@
     "model": {
       "title": "Choose a chat model",
       "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "Connected, but {{provider}} has no chat models yet. Install one, then select Refresh models.",
       "placeholder": "Select a model",
       "use": "Use this model",
       "refresh": "Refresh models",
       "use_unverified": "Try this model",
       "none_unverified": "No chat models found. Check the connection in provider setup, then select Refresh models.",
-      "use_failed": "Couldn't switch to this model. Retry, or pick another one.",
-      "none_pull": "Connected, but {{provider}} has no chat models yet. Pull one below, or run the command in a terminal."
+      "use_failed": "Couldn't switch to this model. Retry, or pick another one."
     },
     "test_chat": {
       "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
+      "description": "Send the sample below to check that everything works. Setup completes once the response is saved.",
       "prompt": "Say hello in one sentence and tell me which model you are.",
       "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "open_chat": "Send test message",
+      "skip": "Skip test"
     },
     "provider": {
       "choose_title": "Choose a provider",
@@ -3079,7 +3078,7 @@
       "skip": "Skip for now",
       "open_setup": "Set up provider",
       "errors": {
-        "cors": "{{provider}} is running but blocked this extension. Restart it with the command below.",
+        "cors": "{{provider}} is running but isn't accepting this extension yet.",
         "auth": "{{provider}} rejected the API key. Check it in provider settings.",
         "not-found": "Something answered, but it isn't {{provider}}. Check the port and base URL.",
         "timeout": "{{provider}} took too long to answer. Check that it's running and the port is correct.",
@@ -3089,11 +3088,10 @@
         "rate-limited": "{{provider}} is limiting requests right now. Wait a moment, then retry.",
         "payment": "{{provider}} needs payment or credits. Check your account, then retry.",
         "refused": "{{provider}} refused the request. Check the API key in provider settings, or the access rules of any proxy in front of it.",
-        "blocked": "Something is running at {{provider}}'s address but refused this extension. It may be blocking the extension's origin. Restart it with the command below.",
+        "blocked": "Something is running at {{provider}}'s address but didn't accept this extension.",
         "blocked-other": "Something is running at {{provider}}'s address but refused this extension. Allow chrome-extension://* and moz-extension://* in its CORS settings, then restart it."
       },
       "unverified": "Connection not verified. You can try a configured model, or open provider setup to check the endpoint.",
-      "support_code": "Support code",
       "origins": {
         "os_label": "Operating system",
         "macos": "macOS",
@@ -3103,7 +3101,10 @@
         "macos_steps": "Run this in Terminal, then reopen the Ollama app.",
         "windows_steps": "Run this in Command Prompt or PowerShell, then quit and reopen Ollama from the system tray.",
         "linux_steps": "For the systemd service, run sudo systemctl edit ollama, add a [Service] line and below it Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\", save, then run sudo systemctl restart ollama. If OLLAMA_ORIGINS already lists other origins, keep them and add these two; if an EnvironmentFile sets it, change it in that file instead. Otherwise stop any running server and use the command above.",
-        "olc_hint": "Or run olc in a terminal: it starts Ollama already set up for this extension."
+        "olc_hint": "Or run olc in a terminal: it starts Ollama already set up for this extension.",
+        "lead": "Ollama needs to allow this extension. Run this once, then restart Ollama.",
+        "show_details": "Show details",
+        "hide_details": "Hide details"
       },
       "recheck": "Recheck"
     },
@@ -3114,6 +3115,21 @@
     },
     "load_error": {
       "message": "Setup couldn't load. Check that the extension is running, then retry."
+    },
+    "outcome": {
+      "failed_title": "Can't connect",
+      "ready_title": "Ready to chat",
+      "ready_detail": "Found {{count}} model(s).",
+      "ready_manual_detail": "This server lists no models, so the {{count}} model ID(s) you added are used.",
+      "no_models_title": "Connected — no chat models yet",
+      "no_models_pull": "Download a chat model to start chatting.",
+      "no_models_add_ids": "Add the model IDs you want to use, then test again."
+    },
+    "resume": {
+      "title": "Setup guide",
+      "description": "Skipped the first-run setup? Run it again to choose a provider and a model.",
+      "started": "Setup will open in the side panel.",
+      "failed": "Couldn't restart setup. Try again."
     }
   }
 }
