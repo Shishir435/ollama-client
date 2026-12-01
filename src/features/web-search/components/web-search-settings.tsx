@@ -29,14 +29,14 @@ import {
   type WebSearchProviderId,
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
+import { useWebSearchConfig } from "../stores/web-search-config-store"
 import {
-  getWebSearchConfig,
-  setWebSearchConfig,
-  useWebSearchConfig
-} from "../stores/web-search-config-store"
+  queueWebSearchKeyRemoval,
+  undoWebSearchKeyRemoval,
+  usePendingWebSearchKeyRemoval
+} from "../stores/web-search-key-removal"
 
 const TEST_QUERY = "web search test"
-const KEY_REMOVAL_UNDO_MS = 6000
 
 const safeSearchValues: WebSearchSafeSearch[] = ["off", "moderate", "strict"]
 const executionSources: WebSearchExecutionSource[] = [
@@ -95,12 +95,12 @@ export const WebSearchSettings = () => {
   const visibleFields = backend?.fields ?? []
   const providerBaseUrl = backend?.baseUrl
 
+  const removingKey = usePendingWebSearchKeyRemoval()
   /**
    * The key as it stood before the first keystroke of an edit, so Cancel can
    * put it back: typing saves through `updateConfig` as it goes, which would
    * otherwise leave the half-typed text as the stored key.
    */
-  const [removingKey, setRemovingKey] = useState<string | null>(null)
   const [keyBeforeEdit, setKeyBeforeEdit] = useState<{
     provider: string
     apiKey: string
@@ -119,48 +119,19 @@ export const WebSearchSettings = () => {
     updateConfig(updates)
   }
 
-  const cancelKeyRemoval = () => setRemovingKey(null)
+  const cancelKeyRemoval = undoWebSearchKeyRemoval
 
   /**
    * Removing a key is queued for a few seconds with an Undo, so one stray
-   * click cannot delete a credential the user would have to fetch again.
+   * click cannot delete a credential the user would have to fetch again. The
+   * wait and the write belong to the key-removal store, which outlives this
+   * form. Queuing one ends any test result shown for the key.
    */
   const queueKeyRemoval = () => {
     setKeyBeforeEdit(null)
-    setRemovingKey(config.provider)
+    setTestState(null)
+    queueWebSearchKeyRemoval(config.provider)
   }
-
-  useEffect(() => {
-    if (!removingKey) return
-    const timer = setTimeout(() => {
-      setRemovingKey(null)
-      setTestState(null)
-      updateConfig({ apiKey: "" })
-    }, KEY_REMOVAL_UNDO_MS)
-    return () => clearTimeout(timer)
-  }, [removingKey, updateConfig])
-
-  /**
-   * Leaving the tab is not Undo: a removal still waiting when the form
-   * unmounts is written straight to storage, since the form's own setter dies
-   * with it. Only Undo keeps the key.
-   */
-  const pendingRemoval = useRef<string | null>(null)
-  useEffect(() => {
-    pendingRemoval.current = removingKey
-  }, [removingKey])
-  useEffect(
-    () => () => {
-      const provider = pendingRemoval.current
-      if (!provider) return
-      void getWebSearchConfig().then((stored) =>
-        stored.provider === provider && stored.apiKey
-          ? setWebSearchConfig({ ...stored, apiKey: "" })
-          : undefined
-      )
-    },
-    []
-  )
 
   const testSearch = async () => {
     abortRef.current?.abort()

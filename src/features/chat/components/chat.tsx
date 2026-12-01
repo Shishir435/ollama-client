@@ -200,8 +200,14 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
     }
   }
 
-  /** This render's turn starters, for a turn that waited out a delete. */
+  /**
+   * This render's turn starters, for a turn that waited out a delete. The
+   * wait can outlast a chat switch; the turn is then dropped rather than run
+   * on the other chat's handler, which would carry this chat's files and
+   * images into that chat's history.
+   */
   const turns = useRef({
+    sessionId: currentSessionId,
     sendMessage,
     regenerateNow,
     resolvePermissionNow,
@@ -209,35 +215,42 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   })
   useEffect(() => {
     turns.current = {
+      sessionId: currentSessionId,
       sendMessage,
       regenerateNow,
       resolvePermissionNow,
       forkNow
     }
   })
+  /** True when the chat the turn was asked for is still the chat on screen. */
+  const afterDeletesInSameChat = useCallback(async () => {
+    const startedIn = turns.current.sessionId
+    await afterDeletes()
+    return turns.current.sessionId === startedIn
+  }, [afterDeletes])
   const sendAfterDeletes = useCallback(
     async (...args: Parameters<typeof sendMessage>) => {
-      await afterDeletes()
+      if (!(await afterDeletesInSameChat())) return false
       return turns.current.sendMessage(...args)
     },
-    [afterDeletes]
+    [afterDeletesInSameChat]
   )
   const handleRegenerate = async (
     message: (typeof messages)[number],
     model?: string
   ) => {
-    await afterDeletes()
+    if (!(await afterDeletesInSameChat())) return
     return turns.current.regenerateNow(message, model)
   }
   const handleResolvePermission = async (
     message: ChatMessage,
     enable = true
   ): Promise<PermissionResumeResult> => {
-    await afterDeletes()
+    if (!(await afterDeletesInSameChat())) return "resume-failed"
     return turns.current.resolvePermissionNow(message, enable)
   }
   const handleForkMessage = async (message: ChatMessage, content: string) => {
-    await afterDeletes()
+    if (!(await afterDeletesInSameChat())) return
     return turns.current.forkNow(message, content)
   }
 

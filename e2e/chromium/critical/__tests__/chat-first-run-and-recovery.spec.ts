@@ -325,10 +325,12 @@ test("@critical a server that answers but refuses the extension gets the origins
       .click({ timeout: 15_000 })
 
     const card = panel.getByRole("status")
-    await expect(card).toContainText("refused this extension", {
+    await expect(card).toContainText("didn't accept this extension", {
       timeout: 20_000
     })
     await expect(card).toContainText("OLLAMA_ORIGINS")
+    /** The one command leads; the OS variants and the olc hint wait behind "Show details". */
+    await card.getByRole("button", { name: "Show details" }).click()
     await expect(card).toContainText("olc")
     await expect(card.getByRole("button", { name: "Recheck" })).toBeVisible()
   } finally {
