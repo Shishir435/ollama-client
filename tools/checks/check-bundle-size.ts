@@ -63,7 +63,8 @@ const sharedBudgets: Budget[] = [
   /** Inert chat images and their localized consent control measure 251,226 gzip bytes. */
   /** Result recovery, preserved provider identity and Intl word segmentation measure 252,155 gzip bytes in both browsers; retain about 100 bytes of headroom. */
   /** Add to chat and its notices measure 252,645 gzip bytes in both browsers. */
-  { metric: "selectionOverlay", field: "gzipBytes", max: 252_750 },
+  /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
+  { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
   { metric: "sidepanelInitial", field: "gzipBytes", max: 650_000 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
@@ -263,7 +264,8 @@ const budgets: Budget[] = [
     /** Composer attachment holds, the bridge reveal toggle, shared hit navigation and provider-scoped recovery links (nine locales) measure Chrome at 49,647,732 and Firefox at 51,077,511 bytes. */
     /** Portable setting overflow and the chat UX changes measure 51,081,582 bytes on Firefox and 49,642,536 on Chrome. */
     /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
-    max: isFirefox ? 51_083_700 : 49_648_700
+    /** The general-use UX fixes and their translations measure 51,212,342 bytes on Firefox and 49,773,506 on Chrome. */
+    max: isFirefox ? 51_213_400 : 49_774_500
   },
   {
     metric: "zip",
@@ -297,7 +299,8 @@ const budgets: Budget[] = [
     /** The same provider-key and thinking work measures Chrome at 23,813,691 and Firefox at 24,542,092 packaged bytes. */
     /** The same UX fixes measure Chrome at 23,815,539 and Firefox at 24,543,814 packaged bytes. */
     /** The Firefox package measures 24,547,620 bytes with these changes. */
-    max: isFirefox ? 24_548_600 : 23_816_500
+    /** The packages measure 24,582,266 bytes on Firefox and 23,850,220 on Chrome with those fixes. */
+    max: isFirefox ? 24_583_200 : 23_851_200
   },
   {
     metric: "background",
@@ -359,7 +362,8 @@ const budgets: Budget[] = [
     /** Stored destination checks measure 426,529 and 264,517 gzip bytes. */
     /** The credential check, missing-key copy and Ollama thinking resolution measure Chrome at 427,458 and Firefox at 265,565 gzip bytes. */
     /** Local overflow, quota checks and backup recovery measure 266,285 gzip bytes on Firefox and 428,229 on Chrome. */
-    max: isFirefox ? 266_400 : 428_350
+    /** Localized notifications, the selection opt-out handler and the prompt repair migration measure 267,890 gzip bytes on Firefox and 429,917 on Chrome. */
+    max: isFirefox ? 268_000 : 430_050
   }
 ]
 
