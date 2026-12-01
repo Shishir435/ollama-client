@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const storage = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
+vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }))
 vi.mock("@/lib/tools/web-search", () => ({
   getWebSearchConfig: storage.get,
   setWebSearchConfig: storage.set
@@ -61,5 +62,13 @@ describe("web search key removal", () => {
     queueWebSearchKeyRemoval("brave")
     await flushWebSearchKeyRemoval()
     expect(storage.set).not.toHaveBeenCalled()
+  })
+
+  it("tells the user when the removal could not be written", async () => {
+    storage.set.mockRejectedValueOnce(new Error("quota"))
+    const onFailure = vi.fn()
+    queueWebSearchKeyRemoval("brave", onFailure)
+    await flushWebSearchKeyRemoval()
+    expect(onFailure).toHaveBeenCalledOnce()
   })
 })

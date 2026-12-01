@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
+import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
@@ -130,7 +131,9 @@ export const WebSearchSettings = () => {
   const queueKeyRemoval = () => {
     setKeyBeforeEdit(null)
     setTestState(null)
-    queueWebSearchKeyRemoval(config.provider)
+    queueWebSearchKeyRemoval(config.provider, () =>
+      toast({ title: t("settings.write_failed"), variant: "destructive" })
+    )
   }
 
   const testSearch = async () => {

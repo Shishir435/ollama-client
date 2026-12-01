@@ -6,7 +6,10 @@ import { WebSearchSettings } from "../web-search-settings"
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock("@/hooks/use-toast", () => ({
+  toast: vi.fn(),
+  useToast: () => ({ toast: vi.fn() })
+}))
 
 vi.mock("../../stores/web-search-config-store", async () => {
   const actual = await vi.importActual<object>(
