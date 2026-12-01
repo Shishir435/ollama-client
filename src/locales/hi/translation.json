@@ -587,7 +587,7 @@
       "enter_to_send": "भेजें",
       "enter_key": "एंटर",
       "rag_toggle_tooltip": "Smart Context (Beta): फ़ाइल और चैट संदर्भ का उपयोग करें",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "वेब खोज",
       "web_search_requires_tools": "वेब खोज के लिए टूल कॉलिंग चाहिए, जो यह मॉडल समर्थित नहीं करता। इसे उपयोग करने के लिए मॉडल सेटिंग्स में टूल फ़ॉलबैक सक्षम करें।",
       "drop_files_here": "फ़ाइलें यहाँ छोड़ें",
       "images": {
@@ -1880,37 +1880,37 @@
     },
     "web_search": {
       "title": "वेब खोज",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "समर्थित मॉडल को अंतर्निहित या कॉन्फ़िगर की गई खोज से वेब पर खोजने दें।",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "खोज स्रोत",
+        "description": "मॉडल की अंतर्निहित खोज चुनें या अपना कॉन्फ़िगर किया हुआ प्रदाता।",
+        "client": "कॉन्फ़िगर किया गया प्रदाता",
+        "auto": "अंतर्निहित, फिर कॉन्फ़िगर किया गया विकल्प",
+        "native": "मॉडल की अंतर्निहित खोज"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "खोज की ताज़गी",
+        "description": "अंतर्निहित खोज कितनी ताज़ा हो। रनटाइम इससे सख़्त सीमा लागू कर सकता है।",
+        "cached": "कैश्ड (सबसे तेज़)",
+        "indexed": "इंडेक्स्ड (संतुलित)",
+        "live": "लाइव (सबसे ताज़ा)",
         "cached_hint": "हाल के परिणाम दोबारा उपयोग करता है। सबसे तेज़, थोड़ा पुराना हो सकता है।",
         "indexed_hint": "पहले से बने इंडेक्स में खोजता है। गति और ताज़गी का संतुलन।",
         "live_hint": "पेज लाइव लाता है। सबसे ताज़ा, पर धीमा।"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "क्वेरी का गंतव्य",
+        "client": "क्वेरी केवल कॉन्फ़िगर किए गए SearXNG, Brave या Tavily / Ollama बैकएंड को जाती हैं।",
+        "auto": "उपलब्ध होने पर क्वेरी मॉडल की अंतर्निहित खोज का उपयोग करती हैं, अन्यथा कॉन्फ़िगर किए गए प्रदाता का।",
+        "native": "क्वेरी चुने गए मॉडल प्रदाता या उसके खोज साझेदार के ज़रिए इस डिवाइस से बाहर जा सकती हैं। अंतर्निहित खोज उपलब्ध न हो तो अनुरोध चुपचाप कॉन्फ़िगर किए गए प्रदाता का उपयोग करने के बजाय विफल हो जाता है।"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "वेब खोज चालू करें",
+        "description": "चैट में वेब टॉगल चालू होने पर समर्थित मॉडल को खोजने दें।"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "कॉन्फ़िगर किया गया प्रदाता",
+        "description": "सीधे उपयोग होता है, या अंतर्निहित खोज के बाद विकल्प के रूप में।"
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1920,46 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG एंडपॉइंट",
+        "description": "आपके सेल्फ़-होस्टेड SearXNG इंस्टेंस का बेस URL।"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI.",
+        "label": "API कुंजी",
+        "description": "इस डिवाइस पर स्थानीय रूप से सहेजी गई और UI में छिपी हुई।",
         "remove_pending": "कुछ सेकंड में कुंजी हटा दी जाएगी।"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "सुरक्षित खोज",
+        "description": "खोज परिणामों के लिए प्रदाता का सुरक्षा फ़िल्टर।",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "परिणामों की संख्या",
+        "description": "मॉडल को लौटाए जाने वाले परिणामों की अधिकतम संख्या।",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "खोज का परीक्षण करें",
+        "success": "खोज परीक्षण पूरा हुआ ({{count}} परिणाम)",
+        "success_title": "वेब खोज का परीक्षण सफल रहा।",
         "error": "परीक्षण से कोई परिणाम नहीं मिला और कारण पहचाना नहीं जा सका। एंडपॉइंट या API कुंजी जाँचें, फिर दोबारा परीक्षण करें।",
-        "error_title": "Web search test failed.",
+        "error_title": "वेब खोज का परीक्षण विफल रहा।",
         "enabled_after_success": "वेब खोज अब चालू है। किसी चैट में इसे चालू या बंद करने के लिए चैट बॉक्स के ग्लोब का उपयोग करें।"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "मान्य SearXNG एंडपॉइंट दर्ज करें।",
+        "api_key_required": "API कुंजी दर्ज करें।",
         "searxng_json_disabled": "SearXNG ने JSON नतीजे देने से मना कर दिया। settings.yml में search.formats में json जोड़ें और इसे फिर से शुरू करें। अगर यह किसी लॉगिन या प्रॉक्सी के पीछे है, तो इस एक्सटेंशन को अनुमति दें।"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API बेस URL",
+        "description": "पारदर्शिता के लिए दिखाया गया। यह एंडपॉइंट चुने गए प्रदाता द्वारा तय है।"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG पेज",
+        "description": "परिणाम सीमा लागू करने से पहले SearXNG से लाए जाने वाले खोज परिणाम पेज।",
         "value": "{{count}} page"
       },
       "ollama_description": "ollama.com/settings/keys से Ollama API कुंजी इस्तेमाल करें (मुफ़्त खाता समर्थित है)। स्थानीय और क्लाउड मॉडल की खोज क्वेरी Ollama को भेजी जाती हैं। सुरक्षित खोज और तारीख फ़िल्टर समर्थित नहीं हैं।",
@@ -3061,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "निदान और सहायता",
+    "description": "स्थानीय स्व-परीक्षण चलाएँ और गोपनीयता-सुरक्षित सहायता बंडल का पूर्वावलोकन देखें। कुछ भी अपने आप अपलोड नहीं होता।",
+    "run": "निदान चलाएँ",
+    "preview": "सहायता बंडल का पूर्वावलोकन",
+    "copy": "बंडल कॉपी करें",
+    "download": "बंडल डाउनलोड करें",
+    "open_issue": "GitHub इश्यू खोलें",
+    "clear": "निदान इतिहास साफ़ करें",
+    "copied": "सहायता बंडल कॉपी किया गया",
+    "cleared": "निदान इतिहास साफ़ किया गया",
     "failed": "डायग्नोस्टिक्स नहीं चल सके। फिर से प्रयास करें।",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "साझा करने से पहले जाँच लें। बंडल में चैट, प्रॉम्प्ट, फ़ाइलें, पेज की सामग्री, क्रेडेंशियल, कुकी और पूरे एंडपॉइंट शामिल नहीं होते।",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "कार्रवाई आवश्यक",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "रनटाइम संस्करण",
+      "browser_apis": "ब्राउज़र API",
+      "permissions": "ब्राउज़र अनुमतियाँ",
       "sync_storage": "सिंक की गई सेटिंग्स",
       "local_storage": "डिवाइस सेटिंग्स",
       "chat_repository": "सहेजी गई चैट",
       "vector_store": "सहेजा गया ज्ञान",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "प्रदाता और मॉडल की खोज",
       "migration": "चैट स्टोरेज अपग्रेड",
       "dnr_rules": "लोकल सर्वर एक्सेस नियम",
       "turn_checkpoint": "जवाब की रिकवरी",
@@ -3103,12 +3103,12 @@
     "step": "चरण {{current}} / {{total}}",
     "continue": "जारी रखें",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "डिफ़ॉल्ट रूप से निजी",
+      "description": "चुनें कि आपकी बातचीत कहाँ प्रोसेस हो। Ollama Client में कोई प्रोडक्ट टेलीमेट्री नहीं है।",
+      "local_storage": "चैट और सेटिंग्स इसी ब्राउज़र प्रोफ़ाइल में सहेजी जाती हैं।",
+      "no_telemetry": "प्रॉम्प्ट, जवाब और त्रुटियाँ किसी Ollama Client सर्वर पर अपलोड नहीं होते।",
+      "remote_policy": "रिमोट प्रदाता अनुरोध सीधे प्राप्त करते हैं और अपनी डेटा नीतियाँ लागू करते हैं।",
+      "permissions_jit": "वैकल्पिक ब्राउज़र एक्सेस तभी माँगा जाता है जब आप उससे जुड़ी सुविधा का उपयोग करते हैं।",
       "host_access": "पेज एक्सेस से एक्सटेंशन आपके कहे हुए साइट पढ़ सकता है। रिमोट प्रदाता कॉन्फ़िगर किए बिना कुछ भी बाहर नहीं भेजा जाता।"
     },
     "permissions": {
@@ -3120,34 +3120,34 @@
       "dismiss": "बाद में"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "चैट मॉडल चुनें",
+      "description": "केवल एम्बेडिंग वाले मॉडल छिपे हैं। आप यह चुनाव बाद में बदल सकते हैं।",
+      "placeholder": "मॉडल चुनें",
+      "use": "यह मॉडल उपयोग करें",
       "refresh": "मॉडल सूची रीफ़्रेश करें",
       "use_unverified": "यह मॉडल आज़माएँ",
       "none_unverified": "कोई चैट मॉडल नहीं मिला। प्रदाता सेटअप में कनेक्शन जाँचें, फिर मॉडल सूची रीफ़्रेश करें चुनें।",
       "use_failed": "इस मॉडल पर स्विच नहीं हो सका। फिर से आज़माएँ, या कोई दूसरा चुनें।"
     },
     "test_chat": {
-      "title": "Send your first message",
+      "title": "अपना पहला संदेश भेजें",
       "description": "सब कुछ ठीक चल रहा है यह जाँचने के लिए नीचे का नमूना भेजें। जवाब सेव होने पर सेटअप पूरा होता है।",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
+      "prompt": "एक वाक्य में नमस्ते कहो और बताओ कि तुम कौन-सा मॉडल हो।",
+      "cost": "रिमोट अनुरोध पर प्रदाता का थोड़ा शुल्क लग सकता है।",
       "open_chat": "टेस्ट संदेश भेजें",
       "skip": "टेस्ट छोड़ें"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "प्रदाता चुनें",
+      "choose_description": "स्थानीय प्रदाता प्रोसेसिंग आपके डिवाइस पर रखते हैं। रिमोट प्रदाता वह सामग्री प्राप्त करते हैं जो आप भेजते हैं।",
+      "local": "स्थानीय प्रदाता",
+      "remote": "रिमोट प्रदाता",
+      "key_configured": "API कुंजी कॉन्फ़िगर की गई",
+      "connect_title": "प्रदाता कनेक्शन जाँचें",
+      "connect_description": "{{provider}} से कनेक्ट करें और उसके उपलब्ध मॉडल खोजें।",
       "local_network": "स्थानीय नेटवर्क सर्वर",
       "local_network_disclosure": "यह जाँच आपके स्थानीय नेटवर्क पर मौजूद सर्वर से संपर्क करती है। कोई प्रॉम्प्ट नहीं भेजा जाता।",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "यह जाँच रिमोट प्रदाता से सीधे संपर्क करती है। कोई प्रॉम्प्ट नहीं भेजा जाता।",
       "connection_failed": "{{provider}} से कनेक्ट नहीं हो सका",
       "title": "प्रदाता कनेक्ट करें",
       "description": "अभी डिफ़ॉल्ट Ollama एंडपॉइंट जाँचें। इसे बदल सकते हैं या बाद में दूसरा प्रदाता सेट कर सकते हैं।",

@@ -587,7 +587,7 @@
       "enter_to_send": "发送",
       "enter_key": "回车",
       "rag_toggle_tooltip": "智能上下文 (Beta): 使用文件和聊天上下文",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "网页搜索",
       "web_search_requires_tools": "网页搜索需要工具调用，而此模型不支持。请在模型设置中启用工具回退以使用该功能。",
       "drop_files_here": "将文件拖到此处",
       "images": {
@@ -1880,37 +1880,37 @@
     },
     "web_search": {
       "title": "网页搜索",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "允许受支持的模型使用内置或已配置的搜索来搜索网页。",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "搜索来源",
+        "description": "选择模型的内置搜索,或你配置的服务商。",
+        "client": "已配置的服务商",
+        "auto": "先用内置搜索,再用已配置的备用",
+        "native": "模型的内置搜索"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "搜索时效性",
+        "description": "内置搜索需要多新。运行时可能会强制更严格的限制。",
+        "cached": "缓存(最快)",
+        "indexed": "索引(均衡)",
+        "live": "实时(最新)",
         "cached_hint": "重用最近的结果。最快，但可能略有过时。",
         "indexed_hint": "搜索预先建好的索引。速度与时效兼顾。",
         "live_hint": "实时抓取网页。最新，但较慢。"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "查询去向",
+        "client": "查询仅发送到已配置的 SearXNG、Brave 或 Tavily / Ollama 后端。",
+        "auto": "查询在可用时使用模型的内置搜索,否则使用已配置的服务商。",
+        "native": "查询可能通过所选的模型服务商或其搜索合作伙伴离开此设备。如果内置搜索不可用,请求会失败,而不会悄悄改用已配置的服务商。"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "启用网页搜索",
+        "description": "聊天中的网页开关开启时,允许受支持的模型进行搜索。"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "已配置的服务商",
+        "description": "直接使用,或作为内置搜索之后的备用。"
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1920,46 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG 端点",
+        "description": "你自托管的 SearXNG 实例的基础 URL。"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI.",
+        "label": "API 密钥",
+        "description": "仅存储在此设备上,并在界面中隐藏。",
         "remove_pending": "密钥将在几秒后删除。"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "安全搜索",
+        "description": "服务商对搜索结果的安全过滤。",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "结果数量",
+        "description": "返回给模型的最大结果数。",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "测试搜索",
+        "success": "搜索测试完成({{count}} 条结果)",
+        "success_title": "网页搜索测试成功。",
         "error": "测试没有返回结果，且无法确定原因。请检查端点或 API 密钥，然后再次测试。",
-        "error_title": "Web search test failed.",
+        "error_title": "网页搜索测试失败。",
         "enabled_after_success": "网页搜索现已开启。可用聊天框中的地球图标为单个对话开启或关闭。"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "请输入有效的 SearXNG 端点。",
+        "api_key_required": "请输入 API 密钥。",
         "searxng_json_disabled": "SearXNG 拒绝返回 JSON 结果。请在 settings.yml 的 search.formats 中添加 json 并重启。如果它位于登录页或代理之后，请允许此扩展访问。"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API 基础 URL",
+        "description": "仅为透明起见而显示。此端点由所选服务商固定。"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG 页数",
+        "description": "在应用结果数量上限之前,从 SearXNG 获取的搜索结果页数。",
         "value": "{{count}} page"
       },
       "ollama_description": "使用 ollama.com/settings/keys 中的 Ollama API 密钥（支持免费账户）。本地和云模型的搜索查询均发送至 Ollama。不支持安全搜索和日期筛选。",
@@ -3061,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "诊断与支持",
+    "description": "运行本地自检,并预览注重隐私的支持包。不会自动上传任何内容。",
+    "run": "运行诊断",
+    "preview": "预览支持包",
+    "copy": "复制支持包",
+    "download": "下载支持包",
+    "open_issue": "打开 GitHub 议题",
+    "clear": "清除诊断历史",
+    "copied": "支持包已复制",
+    "cleared": "诊断历史已清除",
     "failed": "无法运行诊断。请重试。",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "分享前请先检查。支持包不包含聊天、提示词、文件、页面内容、凭据、Cookie 和完整端点。",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "需要处理",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "运行时版本",
+      "browser_apis": "浏览器 API",
+      "permissions": "浏览器权限",
       "sync_storage": "同步的设置",
       "local_storage": "设备设置",
       "chat_repository": "已保存的聊天",
       "vector_store": "已保存的知识",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "服务商与模型发现",
       "migration": "聊天存储升级",
       "dnr_rules": "本地服务器访问规则",
       "turn_checkpoint": "回复恢复",
@@ -3103,12 +3103,12 @@
     "step": "第 {{current}} 步，共 {{total}} 步",
     "continue": "继续",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "默认私密",
+      "description": "选择对话的处理位置。Ollama Client 没有产品遥测。",
+      "local_storage": "聊天和设置保存在此浏览器配置文件中。",
+      "no_telemetry": "提示词、回复和错误不会上传到 Ollama Client 服务器。",
+      "remote_policy": "远程服务商直接接收请求,并适用其自身的数据政策。",
+      "permissions_jit": "可选的浏览器访问权限仅在你使用相关功能时才会请求。",
       "host_access": "页面访问权限让扩展读取您指定的网站。除非配置远程提供商，否则不会向外发送任何内容。"
     },
     "permissions": {
@@ -3120,34 +3120,34 @@
       "dismiss": "以后再说"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "选择聊天模型",
+      "description": "仅嵌入模型已隐藏。你之后可以更改此选择。",
+      "placeholder": "选择模型",
+      "use": "使用此模型",
       "refresh": "刷新模型",
       "use_unverified": "试用此模型",
       "none_unverified": "未找到聊天模型。请在提供商设置中检查连接，然后选择“刷新模型”。",
       "use_failed": "无法切换到此模型。请重试，或选择其他模型。"
     },
     "test_chat": {
-      "title": "Send your first message",
+      "title": "发送第一条消息",
       "description": "发送下面的示例，检查一切是否正常。保存回复后设置即完成。",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
+      "prompt": "用一句话打个招呼,并告诉我你是哪个模型。",
+      "cost": "远程请求可能产生少量服务商费用。",
       "open_chat": "发送测试消息",
       "skip": "跳过测试"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "选择服务商",
+      "choose_description": "本地服务商在你的设备上处理。远程服务商会接收你发送的内容。",
+      "local": "本地服务商",
+      "remote": "远程服务商",
+      "key_configured": "API 密钥已配置",
+      "connect_title": "检查服务商连接",
+      "connect_description": "连接到 {{provider}} 并发现其可用模型。",
       "local_network": "本地网络服务器",
       "local_network_disclosure": "此检查会连接到本地网络中的服务器，不会发送提示词。",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "此检查会直接联系远程服务商,不会发送任何提示词。",
       "connection_failed": "无法连接到 {{provider}}",
       "title": "连接提供商",
       "description": "立即检查默认 Ollama 端点。您可以修改它，也可以稍后配置其他提供商。",

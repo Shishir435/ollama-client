@@ -15,6 +15,7 @@ import {
   SettingsRow,
   SettingsSwitch
 } from "@/components/settings"
+import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -319,13 +320,15 @@ export const ProviderSettings = ({
           ADVANCED_PROVIDER_SETTINGS.has(activeFocusId)
         }>
         <SectionStack>
-          <SettingsSwitch
-            id="provider-icon-lookup"
-            label={t("settings.providers.icon_lookup.label")}
-            description={t("settings.providers.icon_lookup.description")}
-            checked={iconLookup}
-            onCheckedChange={setIconLookup}
-          />
+          <SettingsLevelGate settingId="provider-icon-lookup">
+            <SettingsSwitch
+              id="provider-icon-lookup"
+              label={t("settings.providers.icon_lookup.label")}
+              description={t("settings.providers.icon_lookup.description")}
+              checked={iconLookup}
+              onCheckedChange={setIconLookup}
+            />
+          </SettingsLevelGate>
 
           <SettingsRow
             focusId="provider-catalog-refresh"

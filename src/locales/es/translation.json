@@ -587,7 +587,7 @@
       "enter_to_send": "Enviar",
       "enter_key": "Intro",
       "rag_toggle_tooltip": "Smart Context (Beta): Usar contexto de archivos y chat",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "Búsqueda web",
       "web_search_requires_tools": "La búsqueda web requiere llamadas a herramientas, que este modelo no admite. Activa el fallback de herramientas en la configuración del modelo.",
       "drop_files_here": "Soltar archivos aquí",
       "images": {
@@ -1880,37 +1880,37 @@
     },
     "web_search": {
       "title": "Búsqueda web",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "Permite que los modelos compatibles busquen en la web con la búsqueda integrada o configurada.",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "Fuente de búsqueda",
+        "description": "Elige la búsqueda integrada del modelo o un proveedor que configures.",
+        "client": "Proveedor configurado",
+        "auto": "Integrada y, si falla, la configurada",
+        "native": "Búsqueda integrada del modelo"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "Actualidad de la búsqueda",
+        "description": "Qué tan actual debe ser la búsqueda integrada. El entorno puede imponer un límite más estricto.",
+        "cached": "En caché (la más rápida)",
+        "indexed": "Indexada (equilibrada)",
+        "live": "En vivo (la más actual)",
         "cached_hint": "Reutiliza resultados recientes. Lo más rápido, puede estar algo desactualizado.",
         "indexed_hint": "Busca en un índice ya creado. Equilibrio entre velocidad y actualidad.",
         "live_hint": "Obtiene las páginas en vivo. Lo más actual, pero más lento."
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "Destino de las consultas",
+        "client": "Las consultas van solo al backend configurado: SearXNG, Brave o Tavily / Ollama.",
+        "auto": "Las consultas usan la búsqueda integrada del modelo si está disponible; si no, el proveedor configurado.",
+        "native": "Las consultas pueden salir de este dispositivo a través del proveedor del modelo seleccionado o de su socio de búsqueda. Si la búsqueda integrada no está disponible, la solicitud falla en lugar de usar en silencio el proveedor configurado."
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "Activar búsqueda web",
+        "description": "Permite que los modelos compatibles busquen cuando el interruptor web del chat está activado."
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "Proveedor configurado",
+        "description": "Se usa directamente o como respaldo tras la búsqueda integrada."
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1920,46 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "Endpoint de SearXNG",
+        "description": "URL base de tu instancia autoalojada de SearXNG."
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI.",
+        "label": "Clave de API",
+        "description": "Se guarda localmente en este dispositivo y se oculta en la interfaz.",
         "remove_pending": "La clave se eliminará en unos segundos."
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "Búsqueda segura",
+        "description": "Filtro de seguridad del proveedor para los resultados de búsqueda.",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "Número de resultados",
+        "description": "Máximo de resultados devueltos al modelo.",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "Probar búsqueda",
+        "success": "Prueba de búsqueda completada ({{count}} resultado)",
+        "success_title": "La prueba de búsqueda web fue correcta.",
         "error": "La prueba no devolvió resultados y no podemos identificar la causa. Comprueba el endpoint o la clave de API y vuelve a probar.",
-        "error_title": "Web search test failed.",
+        "error_title": "La prueba de búsqueda web falló.",
         "enabled_after_success": "La búsqueda web ya está activada. Usa el globo del cuadro de chat para activarla o desactivarla en un chat."
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "Introduce un endpoint de SearXNG válido.",
+        "api_key_required": "Introduce una clave de API.",
         "searxng_json_disabled": "SearXNG rechazó los resultados en JSON. Añade json a search.formats en settings.yml y reinícialo. Si está detrás de un inicio de sesión o un proxy, permite el acceso a esta extensión."
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "URL base de la API",
+        "description": "Se muestra por transparencia. Este endpoint lo fija el proveedor seleccionado."
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "Páginas de SearXNG",
+        "description": "Páginas de resultados que se obtienen de SearXNG antes de aplicar el límite de resultados.",
         "value": "{{count}} page"
       },
       "ollama_description": "Usa una clave API de Ollama de ollama.com/settings/keys (admite cuentas gratuitas). Las búsquedas de modelos locales y en la nube se envían a Ollama. No se admiten filtros de búsqueda segura ni de fecha.",
@@ -3061,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "Diagnóstico y soporte",
+    "description": "Ejecuta autopruebas locales y previsualiza un paquete de soporte que protege tu privacidad. No se sube nada automáticamente.",
+    "run": "Ejecutar diagnóstico",
+    "preview": "Previsualizar paquete de soporte",
+    "copy": "Copiar paquete",
+    "download": "Descargar paquete",
+    "open_issue": "Abrir incidencia en GitHub",
+    "clear": "Borrar historial de diagnóstico",
+    "copied": "Paquete de soporte copiado",
+    "cleared": "Historial de diagnóstico borrado",
     "failed": "No se pudo ejecutar el diagnóstico. Vuelve a intentarlo.",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "Revisa antes de compartir. El paquete excluye chats, prompts, archivos, contenido de páginas, credenciales, cookies y endpoints completos.",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "Requiere acción",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "Versión de ejecución",
+      "browser_apis": "API del navegador",
+      "permissions": "Permisos del navegador",
       "sync_storage": "Ajustes sincronizados",
       "local_storage": "Ajustes del dispositivo",
       "chat_repository": "Chats guardados",
       "vector_store": "Conocimiento guardado",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "Detección de proveedores y modelos",
       "migration": "Actualización del almacenamiento de chats",
       "dnr_rules": "Regla de acceso al servidor local",
       "turn_checkpoint": "Recuperación de respuestas",
@@ -3103,12 +3103,12 @@
     "step": "Paso {{current}} de {{total}}",
     "continue": "Continuar",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "Privado por defecto",
+      "description": "Elige dónde se procesan tus conversaciones. Ollama Client no tiene telemetría de producto.",
+      "local_storage": "Los chats y ajustes se guardan en este perfil del navegador.",
+      "no_telemetry": "Los prompts, respuestas y errores no se suben a ningún servidor de Ollama Client.",
+      "remote_policy": "Los proveedores remotos reciben las solicitudes directamente y aplican sus propias políticas de datos.",
+      "permissions_jit": "El acceso opcional al navegador solo se solicita cuando usas una función relacionada.",
       "host_access": "El acceso a páginas permite que la extensión lea los sitios que solicites. No se envía nada salvo que configures un proveedor remoto."
     },
     "permissions": {
@@ -3120,34 +3120,34 @@
       "dismiss": "Quizás más tarde"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "Elige un modelo de chat",
+      "description": "Los modelos solo de embeddings están ocultos. Puedes cambiar esta elección más tarde.",
+      "placeholder": "Selecciona un modelo",
+      "use": "Usar este modelo",
       "refresh": "Actualizar modelos",
       "use_unverified": "Probar este modelo",
       "none_unverified": "No se encontraron modelos de chat. Comprueba la conexión en la configuración del proveedor y luego selecciona Actualizar modelos.",
       "use_failed": "No se pudo cambiar a este modelo. Vuelve a intentarlo o elige otro."
     },
     "test_chat": {
-      "title": "Send your first message",
+      "title": "Envía tu primer mensaje",
       "description": "Envía el ejemplo de abajo para comprobar que todo funciona. La configuración se completa cuando se guarda la respuesta.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
+      "prompt": "Salúdame en una frase y dime qué modelo eres.",
+      "cost": "Una solicitud remota puede generar un pequeño cargo del proveedor.",
       "open_chat": "Enviar mensaje de prueba",
       "skip": "Omitir prueba"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "Elige un proveedor",
+      "choose_description": "Los proveedores locales procesan todo en tu dispositivo. Los proveedores remotos reciben el contenido que envías.",
+      "local": "Proveedor local",
+      "remote": "Proveedor remoto",
+      "key_configured": "Clave de API configurada",
+      "connect_title": "Comprobar conexión del proveedor",
+      "connect_description": "Conecta con {{provider}} y descubre sus modelos disponibles.",
       "local_network": "Servidor de la red local",
       "local_network_disclosure": "Esta comprobación contacta con un servidor de tu red local. No se envía ningún mensaje.",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "Esta comprobación contacta directamente con el proveedor remoto. No se envía ningún prompt.",
       "connection_failed": "No se pudo conectar con {{provider}}",
       "title": "Conectar un proveedor",
       "description": "Comprueba ahora el endpoint predeterminado de Ollama. Puedes cambiarlo o configurar otro proveedor después.",

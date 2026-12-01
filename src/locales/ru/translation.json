@@ -599,7 +599,7 @@
       "enter_to_send": "Отправить",
       "enter_key": "Клавиша Enter",
       "rag_toggle_tooltip": "Smart Context (Бета): Использовать контекст файлов и чата",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "Веб-поиск",
       "web_search_requires_tools": "Веб-поиску нужен вызов инструментов, который эта модель не поддерживает. Включите резервный режим инструментов в настройках модели.",
       "drop_files_here": "Перетащите файлы сюда",
       "images": {
@@ -1908,37 +1908,37 @@
     },
     "web_search": {
       "title": "Веб-поиск",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "Позволяет поддерживаемым моделям искать в интернете через встроенный или настроенный поиск.",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "Источник поиска",
+        "description": "Выберите встроенный поиск модели или настроенного вами провайдера.",
+        "client": "Настроенный провайдер",
+        "auto": "Встроенный, затем настроенный резервный",
+        "native": "Встроенный поиск модели"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "Свежесть поиска",
+        "description": "Насколько свежим должен быть встроенный поиск. Среда выполнения может применить более строгое ограничение.",
+        "cached": "Из кэша (быстрее всего)",
+        "indexed": "Индексированный (сбалансированный)",
+        "live": "Живой (самый свежий)",
         "cached_hint": "Использует недавние результаты. Быстрее всего, но данные могут слегка устареть.",
         "indexed_hint": "Ищет по заранее построенному индексу. Баланс скорости и свежести.",
         "live_hint": "Загружает страницы в реальном времени. Самое свежее, но медленнее."
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "Куда уходят запросы",
+        "client": "Запросы уходят только на настроенный бэкенд: SearXNG, Brave или Tavily / Ollama.",
+        "auto": "Запросы используют встроенный поиск модели, если он доступен, иначе настроенного провайдера.",
+        "native": "Запросы могут покидать это устройство через выбранного провайдера модели или его поискового партнёра. Если встроенный поиск недоступен, запрос завершается ошибкой, а не молча переключается на настроенного провайдера."
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "Включить веб-поиск",
+        "description": "Разрешить поддерживаемым моделям искать, когда в чате включён веб-переключатель."
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "Настроенный провайдер",
+        "description": "Используется напрямую или как резервный после встроенного поиска."
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1948,46 +1948,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "Эндпоинт SearXNG",
+        "description": "Базовый URL вашего собственного экземпляра SearXNG."
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI.",
+        "label": "API-ключ",
+        "description": "Хранится локально на этом устройстве и скрыт в интерфейсе.",
         "remove_pending": "Ключ будет удалён через несколько секунд."
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "Безопасный поиск",
+        "description": "Фильтр безопасности провайдера для результатов поиска.",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "Количество результатов",
+        "description": "Максимум результатов, передаваемых модели.",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "Проверить поиск",
+        "success": "Проверка поиска завершена (результатов: {{count}})",
+        "success_title": "Проверка веб-поиска прошла успешно.",
         "error": "Тест не вернул результатов, и причину назвать не удаётся. Проверьте конечную точку или API-ключ и повторите проверку.",
-        "error_title": "Web search test failed.",
+        "error_title": "Проверка веб-поиска не удалась.",
         "enabled_after_success": "Веб-поиск теперь включён. Значок глобуса в поле чата включает и выключает его для чата."
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "Введите корректный эндпоинт SearXNG.",
+        "api_key_required": "Введите API-ключ.",
         "searxng_json_disabled": "SearXNG отказался отдавать результаты в JSON. Добавьте json в search.formats в settings.yml и перезапустите его. Если он находится за авторизацией или прокси, разрешите доступ этому расширению."
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "Базовый URL API",
+        "description": "Показано для прозрачности. Этот эндпоинт задан выбранным провайдером."
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "Страницы SearXNG",
+        "description": "Сколько страниц результатов загрузить из SearXNG до применения ограничения на число результатов.",
         "value": "{{count}} page"
       },
       "ollama_description": "Используйте API-ключ Ollama с ollama.com/settings/keys (поддерживается бесплатный аккаунт). Поисковые запросы локальных и облачных моделей отправляются в Ollama. Фильтры безопасного поиска и даты не поддерживаются.",
@@ -3099,33 +3099,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "Диагностика и поддержка",
+    "description": "Запустите локальные самотесты и просмотрите безопасный для приватности пакет для поддержки. Ничего не загружается автоматически.",
+    "run": "Запустить диагностику",
+    "preview": "Просмотреть пакет для поддержки",
+    "copy": "Копировать пакет",
+    "download": "Скачать пакет",
+    "open_issue": "Открыть issue на GitHub",
+    "clear": "Очистить историю диагностики",
+    "copied": "Пакет для поддержки скопирован",
+    "cleared": "История диагностики очищена",
     "failed": "Не удалось выполнить диагностику. Повторите попытку.",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "Проверьте перед отправкой. В пакет не входят чаты, промпты, файлы, содержимое страниц, учётные данные, cookie и полные адреса эндпоинтов.",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "Требуется действие",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "Версия среды выполнения",
+      "browser_apis": "API браузера",
+      "permissions": "Разрешения браузера",
       "sync_storage": "Синхронизируемые настройки",
       "local_storage": "Настройки устройства",
       "chat_repository": "Сохранённые чаты",
       "vector_store": "Сохранённые знания",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "Обнаружение провайдеров и моделей",
       "migration": "Обновление хранилища чатов",
       "dnr_rules": "Правило доступа к локальному серверу",
       "turn_checkpoint": "Восстановление ответов",
@@ -3141,12 +3141,12 @@
     "step": "Шаг {{current}} из {{total}}",
     "continue": "Продолжить",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "Приватность по умолчанию",
+      "description": "Выберите, где обрабатываются ваши разговоры. В Ollama Client нет телеметрии продукта.",
+      "local_storage": "Чаты и настройки хранятся в этом профиле браузера.",
+      "no_telemetry": "Промпты, ответы и ошибки не загружаются на сервер Ollama Client.",
+      "remote_policy": "Удалённые провайдеры получают запросы напрямую и применяют собственные политики данных.",
+      "permissions_jit": "Необязательный доступ к браузеру запрашивается только при использовании связанной функции.",
       "host_access": "Доступ к страницам позволяет расширению читать запрошенные вами сайты. Ничего не отправляется, если вы не настроили удалённого провайдера."
     },
     "permissions": {
@@ -3158,34 +3158,34 @@
       "dismiss": "Позже"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "Выберите модель для чата",
+      "description": "Модели только для эмбеддингов скрыты. Этот выбор можно изменить позже.",
+      "placeholder": "Выберите модель",
+      "use": "Использовать эту модель",
       "refresh": "Обновить модели",
       "use_unverified": "Попробовать эту модель",
       "none_unverified": "Модели чата не найдены. Проверьте подключение в настройке провайдера, затем выберите «Обновить модели».",
       "use_failed": "Не удалось переключиться на эту модель. Повторите попытку или выберите другую."
     },
     "test_chat": {
-      "title": "Send your first message",
+      "title": "Отправьте первое сообщение",
       "description": "Отправьте пример ниже, чтобы убедиться, что всё работает. Настройка завершится после сохранения ответа.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
+      "prompt": "Поздоровайся одним предложением и скажи, какая ты модель.",
+      "cost": "Удалённый запрос может повлечь небольшую плату со стороны провайдера.",
       "open_chat": "Отправить тестовое сообщение",
       "skip": "Пропустить тест"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "Выберите провайдера",
+      "choose_description": "Локальные провайдеры обрабатывают данные на вашем устройстве. Удалённые провайдеры получают отправляемое вами содержимое.",
+      "local": "Локальный провайдер",
+      "remote": "Удалённый провайдер",
+      "key_configured": "API-ключ настроен",
+      "connect_title": "Проверка подключения к провайдеру",
+      "connect_description": "Подключитесь к {{provider}} и найдите доступные модели.",
       "local_network": "Сервер в локальной сети",
       "local_network_disclosure": "При проверке выполняется подключение к серверу в вашей локальной сети. Запрос к модели не отправляется.",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "Эта проверка обращается к удалённому провайдеру напрямую. Промпт не отправляется.",
       "connection_failed": "Не удалось подключиться к {{provider}}",
       "title": "Подключить провайдера",
       "description": "Проверьте стандартный адрес Ollama. Его можно изменить или позже настроить другого провайдера.",

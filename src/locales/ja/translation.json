@@ -587,7 +587,7 @@
       "enter_to_send": "送信",
       "enter_key": "Enter キー",
       "rag_toggle_tooltip": "スマートコンテキスト (ベータ): ファイルとチャットのコンテキストを使用",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "ウェブ検索",
       "web_search_requires_tools": "ウェブ検索にはツール呼び出しが必要ですが、このモデルは対応していません。モデル設定でツールフォールバックを有効にしてください。",
       "drop_files_here": "ここにファイルをドロップ",
       "images": {
@@ -1880,37 +1880,37 @@
     },
     "web_search": {
       "title": "ウェブ検索",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "対応モデルが、内蔵または設定済みの検索でウェブを検索できるようにします。",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "検索ソース",
+        "description": "モデルの内蔵検索か、設定したプロバイダーを選択します。",
+        "client": "設定済みプロバイダー",
+        "auto": "内蔵検索、次に設定済みのフォールバック",
+        "native": "モデルの内蔵検索"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "検索の鮮度",
+        "description": "内蔵検索の鮮度を指定します。ランタイムがより厳しい制限を適用する場合があります。",
+        "cached": "キャッシュ(最速)",
+        "indexed": "インデックス(バランス)",
+        "live": "ライブ(最新)",
         "cached_hint": "最近の結果を再利用します。最速ですが、少し古い場合があります。",
         "indexed_hint": "構築済みのインデックスを検索します。速度と鮮度のバランス型です。",
         "live_hint": "ページをリアルタイムで取得します。最新ですが遅くなります。"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "クエリの送信先",
+        "client": "クエリは設定済みの SearXNG、Brave、または Tavily / Ollama バックエンドにのみ送られます。",
+        "auto": "利用可能な場合はモデルの内蔵検索を使い、そうでなければ設定済みプロバイダーを使います。",
+        "native": "クエリは、選択したモデルプロバイダーまたはその検索パートナーを通じてこのデバイスの外に出る場合があります。内蔵検索が使えないときは、設定済みプロバイダーに黙って切り替えず、リクエストが失敗します。"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "ウェブ検索を有効にする",
+        "description": "チャットのウェブ切り替えがオンのとき、対応モデルによる検索を許可します。"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "設定済みプロバイダー",
+        "description": "直接使用するか、内蔵検索のフォールバックとして使用します。"
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1920,46 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG エンドポイント",
+        "description": "セルフホストした SearXNG インスタンスのベース URL。"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI.",
+        "label": "API キー",
+        "description": "このデバイスにローカル保存され、UI ではマスク表示されます。",
         "remove_pending": "キーは数秒後に削除されます。"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "セーフサーチ",
+        "description": "検索結果に対するプロバイダーの安全フィルター。",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "結果数",
+        "description": "モデルに返す結果の最大数。",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "検索をテスト",
+        "success": "検索テストが完了しました({{count}} 件)",
+        "success_title": "ウェブ検索のテストに成功しました。",
         "error": "テストで結果が返らず、原因を特定できませんでした。エンドポイントまたは API キーを確認して、もう一度テストしてください。",
-        "error_title": "Web search test failed.",
+        "error_title": "ウェブ検索のテストに失敗しました。",
         "enabled_after_success": "ウェブ検索が有効になりました。チャット欄の地球儀アイコンで、チャットごとにオン／オフを切り替えられます。"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "有効な SearXNG エンドポイントを入力してください。",
+        "api_key_required": "API キーを入力してください。",
         "searxng_json_disabled": "SearXNG が JSON 形式の結果を拒否しました。settings.yml の search.formats に json を追加して再起動してください。ログインやプロキシの背後にある場合は、この拡張機能のアクセスを許可してください。"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API ベース URL",
+        "description": "透明性のために表示しています。このエンドポイントは選択したプロバイダーによって固定されています。"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG ページ数",
+        "description": "結果数の上限を適用する前に SearXNG から取得する検索結果ページ数。",
         "value": "{{count}} page"
       },
       "ollama_description": "ollama.com/settings/keysのOllama APIキーを使用します（無料アカウント対応）。ローカル・クラウドモデルの検索クエリはOllamaに送信されます。セーフサーチと日付フィルターには対応していません。",
@@ -3061,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "診断とサポート",
+    "description": "ローカルでセルフテストを実行し、プライバシーに配慮したサポートバンドルをプレビューします。自動でアップロードされることはありません。",
+    "run": "診断を実行",
+    "preview": "サポートバンドルをプレビュー",
+    "copy": "バンドルをコピー",
+    "download": "バンドルをダウンロード",
+    "open_issue": "GitHub の Issue を開く",
+    "clear": "診断履歴を消去",
+    "copied": "サポートバンドルをコピーしました",
+    "cleared": "診断履歴を消去しました",
     "failed": "診断を実行できませんでした。もう一度お試しください。",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "共有する前に内容を確認してください。バンドルにはチャット、プロンプト、ファイル、ページの内容、認証情報、Cookie、完全なエンドポイントは含まれません。",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "対応が必要",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "ランタイムのバージョン",
+      "browser_apis": "ブラウザー API",
+      "permissions": "ブラウザーの権限",
       "sync_storage": "同期された設定",
       "local_storage": "デバイスの設定",
       "chat_repository": "保存済みチャット",
       "vector_store": "保存済みナレッジ",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "プロバイダーとモデルの検出",
       "migration": "チャットストレージのアップグレード",
       "dnr_rules": "ローカルサーバーへのアクセスルール",
       "turn_checkpoint": "応答の復旧",
@@ -3103,12 +3103,12 @@
     "step": "{{total}} ステップ中 {{current}}",
     "continue": "続ける",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "デフォルトでプライベート",
+      "description": "会話を処理する場所を選びます。Ollama Client には製品テレメトリーがありません。",
+      "local_storage": "チャットと設定はこのブラウザープロファイルに保存されます。",
+      "no_telemetry": "プロンプト、応答、エラーは Ollama Client のサーバーにアップロードされません。",
+      "remote_policy": "リモートプロバイダーはリクエストを直接受け取り、各社のデータポリシーが適用されます。",
+      "permissions_jit": "任意のブラウザーアクセスは、関連する機能を使うときにだけ要求されます。",
       "host_access": "ページアクセスにより、依頼したサイトを拡張機能が読み取れます。リモートプロバイダーを設定しない限り、外部には送信されません。"
     },
     "permissions": {
@@ -3120,34 +3120,34 @@
       "dismiss": "後で"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "チャットモデルを選択",
+      "description": "埋め込み専用モデルは表示されません。この選択は後から変更できます。",
+      "placeholder": "モデルを選択",
+      "use": "このモデルを使う",
       "refresh": "モデル一覧を更新",
       "use_unverified": "このモデルを試す",
       "none_unverified": "チャットモデルが見つかりません。プロバイダー設定で接続を確認してから、「モデル一覧を更新」を選択してください。",
       "use_failed": "このモデルに切り替えられませんでした。再試行するか、別のモデルを選んでください。"
     },
     "test_chat": {
-      "title": "Send your first message",
+      "title": "最初のメッセージを送信",
       "description": "下のサンプルを送信して、すべて動作するか確認します。応答が保存されるとセットアップが完了します。",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
+      "prompt": "一文で挨拶して、あなたがどのモデルか教えてください。",
+      "cost": "リモートへのリクエストでは、プロバイダー側でわずかな料金が発生する場合があります。",
       "open_chat": "テストメッセージを送信",
       "skip": "テストをスキップ"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "プロバイダーを選択",
+      "choose_description": "ローカルプロバイダーはデバイス上で処理します。リモートプロバイダーは送信した内容を受け取ります。",
+      "local": "ローカルプロバイダー",
+      "remote": "リモートプロバイダー",
+      "key_configured": "API キー設定済み",
+      "connect_title": "プロバイダー接続を確認",
+      "connect_description": "{{provider}} に接続し、利用可能なモデルを検出します。",
       "local_network": "ローカルネットワーク上のサーバー",
       "local_network_disclosure": "この確認ではローカルネットワーク上のサーバーに接続します。プロンプトは送信されません。",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "この確認はリモートプロバイダーに直接接続します。プロンプトは送信されません。",
       "connection_failed": "{{provider}} に接続できませんでした",
       "title": "プロバイダーを接続",
       "description": "既定の Ollama エンドポイントを確認します。後で変更したり、別のプロバイダーを設定したりできます。",
