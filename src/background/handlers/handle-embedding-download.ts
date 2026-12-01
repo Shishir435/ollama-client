@@ -2,6 +2,7 @@ import {
   type AbortTimeout,
   createAbortTimeout
 } from "@ollama-client/runtime-core/cancellation"
+import { extensionMessage } from "@/background/lib/extension-messages"
 import { EMBEDDING_DOWNLOAD_TIMEOUT_MS } from "@/background/lib/fetch-timeout"
 import { notifyJobComplete } from "@/background/lib/notify"
 import { getOllamaBaseUrl } from "@/background/lib/ollama-base-url"
@@ -268,8 +269,15 @@ export const downloadEmbeddingModelSilently = async (
     )
     void notifyJobComplete({
       id: "embedding-model-download",
-      title: "Embedding model ready",
-      message: `${normalizedModelName} finished downloading - retrieval is ready to use.`
+      title: extensionMessage(
+        "embeddingModelReadyTitle",
+        "Embedding model ready"
+      ),
+      message: extensionMessage(
+        "embeddingModelReadyBody",
+        `${normalizedModelName} finished downloading. Search over your files is ready to use.`,
+        normalizedModelName
+      )
     })
     return { success: true }
   } catch (error) {

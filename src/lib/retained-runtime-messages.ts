@@ -30,6 +30,13 @@ export interface RuntimeMessageMap {
     }
     response: RuntimeResponse
   }
+  [MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF]: {
+    request: {
+      type: typeof MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF
+      payload: { scope: "site" | "everywhere" }
+    }
+    response: RuntimeResponse
+  }
   [MESSAGE_KEYS.BROWSER.OMNIBOX_QUERY]: {
     request: {
       type: typeof MESSAGE_KEYS.BROWSER.OMNIBOX_QUERY

@@ -421,7 +421,12 @@
     "agent_task_unchecked": "已完成，部分未核实",
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
-    "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天"
+    "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
+    "knowledge_maintenance_title": "知识库维护已完成",
+    "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
+    "embedding_model_ready_title": "嵌入模型已就绪",
+    "embedding_model_ready_body": "{{model}} 已下载完成。现在可以搜索你的文件了。",
+    "omnibox_default_suggestion": "询问 Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "待办"
       },
       "translate-english": {
-        "label": "翻译成英文",
-        "short": "翻译"
+        "label": "翻译",
+        "short": "翻译",
+        "tooltip": "翻译成{{language}}"
       },
       "custom": {
         "label": "自定义提示",
@@ -508,7 +514,15 @@
       "open_chat_failed": "无法打开新对话，请重试。",
       "add_to_chat": "添加到聊天",
       "added_to_chat": "已添加到聊天",
-      "add_to_chat_failed": "无法将所选内容添加到聊天。"
+      "add_to_chat_failed": "无法将所选内容添加到聊天。",
+      "setup_model": "设置模型",
+      "setup_failed": "无法打开侧边栏。请从工具栏图标打开。",
+      "turn_off_group": "关闭划词操作",
+      "turn_off_site": "在此网站上关闭",
+      "turn_off_everywhere": "在所有网站上关闭",
+      "turned_off_site": "已在此网站上关闭。你可以在设置中更改。",
+      "turned_off_everywhere": "划词操作已关闭。你可以在设置中重新开启。",
+      "turn_off_failed": "无法保存该设置。请重试。"
     }
   },
   "welcome": {
@@ -1348,7 +1362,10 @@
       "preview_user_prompt": "用户提示词",
       "preview_tags": "标签",
       "use_template": "使用模板",
-      "copy": "复制"
+      "copy": "复制",
+      "sort_by": "排序：{{mode}}。点击切换。",
+      "copied": "已复制",
+      "preview": "预览模板"
     },
     "slash": {
       "title": "提示词模板",
@@ -2357,7 +2374,9 @@
       "variables": {
         "title": "变量",
         "description": "在模板中使用变量。未知变量会保留，直到支持自定义字段。"
-      }
+      },
+      "import_failed": "无法导入模板。请检查文件格式。",
+      "more_actions": "更多模板操作"
     },
     "reset": {
       "title": "重置数据",

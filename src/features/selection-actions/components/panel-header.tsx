@@ -5,6 +5,7 @@ import {
   ActionGroup,
   TooltipActionButton
 } from "@/components/actions"
+import { selectionActionOptionLabel } from "../action-commands"
 import { SELECTION_ACTIONS } from "../actions"
 import { useSelectionOverlay } from "../selection-overlay-context"
 import type { SelectionActionId } from "../types"
@@ -24,6 +25,7 @@ export function PanelHeader() {
     availableModels,
     isPinned,
     tooltipContainer,
+    translationLanguage,
     actions
   } = useSelectionOverlay()
 
@@ -123,7 +125,7 @@ export function PanelHeader() {
           }>
           {enabledActions.map((a) => (
             <option key={a.id} value={a.id}>
-              {t(`selection_button.actions.${a.id}.label`)}
+              {selectionActionOptionLabel(t, a.id, translationLanguage)}
             </option>
           ))}
         </select>

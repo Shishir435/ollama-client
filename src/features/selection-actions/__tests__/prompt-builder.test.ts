@@ -5,11 +5,11 @@ import {
   SELECTION_ACTIONS
 } from "../actions"
 import { buildSelectionActionPrompt } from "../prompt-builder"
-import type { SelectionPayload } from "../types"
+import type { SelectionActionId, SelectionPayload } from "../types"
 
 const selection: SelectionPayload = {
   selectedText: "Ollama Client keeps text local.",
-  pageUrl: "https://example.com/page",
+  pageUrl: "https://example.com/page?token=secret#frag",
   pageTitle: "Example",
   selectionType: "plain-text",
   canReplace: false,
@@ -136,6 +136,74 @@ describe("selection action prompt builder", () => {
       selection: { ...selection, pageTitle: "" }
     })
     expect(prompt.messages[1].content).toContain("Page title: Untitled")
+  })
+})
+
+describe("page URL disclosure", () => {
+  const pageUrlLine = (actionId: SelectionActionId) =>
+    buildSelectionActionPrompt({ actionId, selection })
+      .messages[1].content.split("\n")
+      .find((line) => line.startsWith("Page URL:"))
+
+  it.each(["summarize", "explain", "action-items", "custom"] as const)(
+    "sends only origin and path for %s",
+    (actionId) => {
+      expect(pageUrlLine(actionId)).toBe("Page URL: https://example.com/page")
+    }
+  )
+
+  it.each(["rewrite", "shorten", "fix-grammar", "translate-english"] as const)(
+    "omits the page URL for %s but keeps the title",
+    (actionId) => {
+      const content = buildSelectionActionPrompt({ actionId, selection })
+        .messages[1].content
+      expect(content).not.toContain("example.com")
+      expect(content).toContain("Page title: Example")
+    }
+  )
+
+  it("never sends a query or fragment even if the payload carries one", () => {
+    const content = buildSelectionActionPrompt({
+      actionId: "summarize",
+      selection
+    }).messages[1].content
+    expect(content).not.toContain("secret")
+    expect(content).not.toContain("frag")
+  })
+
+  it("omits a non-web address", () => {
+    const content = buildSelectionActionPrompt({
+      actionId: "summarize",
+      selection: { ...selection, pageUrl: "file:///Users/me/notes.html?x=1" }
+    }).messages[1].content
+    expect(content).not.toContain("Page URL")
+  })
+})
+
+describe("translate target language", () => {
+  it("names the requested language in the instruction and requirement", () => {
+    const content = buildSelectionActionPrompt(
+      { actionId: "translate-english", selection },
+      undefined,
+      { targetLanguage: "Japanese" }
+    ).messages[1].content
+    expect(content).toContain("Action: Translate\n")
+    expect(content).toContain("into Japanese")
+    expect(content).toContain("Output in Japanese.")
+    expect(content).not.toContain("English")
+  })
+
+  it("carries the target through a refinement", () => {
+    const prompt = buildSelectionActionPrompt(
+      {
+        actionId: "translate-english",
+        selection,
+        refinement: { previousResult: "日本語", instruction: "Shorter" }
+      },
+      undefined,
+      { targetLanguage: "Japanese" }
+    )
+    expect(prompt.messages[3].content).toContain("Output in Japanese.")
   })
 })
 

@@ -34,6 +34,7 @@ import {
   rebuildAgentRunsTables
 } from "./rebuild-agent-runs-tables"
 import { renameBuildingContextStatus } from "./rename-building-context-status"
+import { repairResearchOutlinePrompt } from "./repair-research-outline-prompt"
 
 /**
  * A single forward-only schema migration. `up` must be idempotent-safe for the
@@ -182,6 +183,11 @@ export const MIGRATIONS: Migration[] = [
     up: (db) => {
       ensureMessageSearchIndex(db)
     }
+  },
+  {
+    version: 28,
+    name: "repair-research-outline-prompt",
+    up: repairResearchOutlinePrompt
   }
 ]
 

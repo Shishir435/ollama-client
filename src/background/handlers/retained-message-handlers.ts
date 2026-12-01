@@ -7,7 +7,8 @@ import { handleOpenTabs } from "@/background/handlers/handle-browser-messages"
 import { handleGetModels } from "@/background/handlers/handle-get-models"
 import {
   handleLoadSelectionOverlay,
-  handleSelectionMessage
+  handleSelectionMessage,
+  handleSetSelectionActionsOff
 } from "@/background/handlers/handle-selection-messages"
 import { handleToolConfirmation } from "@/background/handlers/handle-tool-confirmation"
 import { MESSAGE_KEYS } from "@/lib/constants"
@@ -49,6 +50,11 @@ const retainedMessageHandlers = new Map<string, RetainedMessageHandler>([
     MESSAGE_KEYS.BROWSER.LOAD_SELECTION_OVERLAY,
     (message, sender, response) =>
       handleLoadSelectionOverlay(message.payload, sender, response)
+  ],
+  [
+    MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF,
+    (message, sender, response) =>
+      handleSetSelectionActionsOff(message.payload, sender, response)
   ],
   [
     MESSAGE_KEYS.PROVIDER.CONFIRM_TOOL,

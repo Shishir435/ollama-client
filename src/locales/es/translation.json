@@ -421,7 +421,12 @@
     "agent_task_unchecked": "Hecho, sin comprobar todo",
     "ask_selection_menu": "Preguntar a Ollama Client sobre esto",
     "tool_limit_reached": "Se alcanzó el límite de llamadas a herramientas antes de tener una respuesta. Vuelve a preguntar con una petición más concreta.",
-    "add_selection_context_menu": "Añadir la selección como contexto al chat de Ollama Client"
+    "add_selection_context_menu": "Añadir la selección como contexto al chat de Ollama Client",
+    "knowledge_maintenance_title": "Mantenimiento del conocimiento completado",
+    "knowledge_maintenance_body": "Entradas duplicadas eliminadas de tu conocimiento local: {{count}}",
+    "embedding_model_ready_title": "Modelo de embeddings listo",
+    "embedding_model_ready_body": "{{model}} terminó de descargarse. La búsqueda en tus archivos ya está lista.",
+    "omnibox_default_suggestion": "Preguntar a Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "Tareas"
       },
       "translate-english": {
-        "label": "Traducir al inglés",
-        "short": "Traducir"
+        "label": "Traducir",
+        "short": "Traducir",
+        "tooltip": "Traducir a {{language}}"
       },
       "custom": {
         "label": "Instrucción personalizada",
@@ -508,7 +514,15 @@
       "open_chat_failed": "No se pudo abrir el nuevo chat. Inténtalo de nuevo.",
       "add_to_chat": "Añadir al chat",
       "added_to_chat": "Añadido al chat",
-      "add_to_chat_failed": "No se pudo añadir la selección al chat."
+      "add_to_chat_failed": "No se pudo añadir la selección al chat.",
+      "setup_model": "Configurar un modelo",
+      "setup_failed": "No se pudo abrir el panel lateral. Ábrelo desde el icono de la barra de herramientas.",
+      "turn_off_group": "Desactivar acciones de selección",
+      "turn_off_site": "Desactivar en este sitio",
+      "turn_off_everywhere": "Desactivar en todas partes",
+      "turned_off_site": "Desactivado en este sitio. Puedes cambiarlo en Ajustes.",
+      "turned_off_everywhere": "Las acciones de selección están desactivadas. Puedes volver a activarlas en Ajustes.",
+      "turn_off_failed": "No se pudo guardar el ajuste. Inténtalo de nuevo."
     }
   },
   "welcome": {
@@ -1348,7 +1362,10 @@
       "preview_user_prompt": "Prompt del Usuario",
       "preview_tags": "Etiquetas",
       "use_template": "Usar Plantilla",
-      "copy": "Copiar"
+      "copy": "Copiar",
+      "sort_by": "Orden: {{mode}}. Haz clic para cambiarlo.",
+      "copied": "Copiado",
+      "preview": "Vista previa de la plantilla"
     },
     "slash": {
       "title": "Plantillas de prompts",
@@ -2357,7 +2374,9 @@
       "variables": {
         "title": "Variables",
         "description": "Usa variables en las plantillas. Las variables desconocidas se conservan hasta admitir campos personalizados."
-      }
+      },
+      "import_failed": "No se pudieron importar las plantillas. Revisa el formato del archivo.",
+      "more_actions": "Más acciones de plantillas"
     },
     "reset": {
       "title": "Restablecer datos",

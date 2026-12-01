@@ -42,5 +42,35 @@
   "toolLimitReached": {
     "message": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "description": "Reply text when a tool loop stopped at its limit with no answer"
+  },
+  "knowledgeMaintenanceTitle": {
+    "message": "知识库维护已完成",
+    "description": "Notification title when scheduled knowledge cleanup finished"
+  },
+  "knowledgeMaintenanceBody": {
+    "message": "已从本地知识库中移除的重复条目：$COUNT$",
+    "description": "Notification text naming how many duplicate entries were removed ($1)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "embeddingModelReadyTitle": {
+    "message": "嵌入模型已就绪",
+    "description": "Notification title when the embedding model finished downloading"
+  },
+  "embeddingModelReadyBody": {
+    "message": "$MODEL$ 已下载完成。现在可以搜索你的文件了。",
+    "description": "Notification text naming the downloaded model ($1)",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxDefaultSuggestion": {
+    "message": "询问 Ollama Client",
+    "description": "Default suggestion shown in the address bar after the extension keyword"
   }
 }

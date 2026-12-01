@@ -25,6 +25,7 @@ export function SelectionPanel() {
     notice,
     customInstruction,
     canReplace,
+    needsModelSetup,
     actions
   } = useSelectionOverlay()
 
@@ -60,6 +61,15 @@ export function SelectionPanel() {
           <div className="sa-notice sa-error" role="alert">
             {errorKey ? t(errorKey) : errorText}
           </div>
+          {needsModelSetup && (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={actions.setupModel}>
+              {t("selection_button.panel.setup_model")}
+            </Button>
+          )}
           {resultText && (
             <div className="sa-result sa-result--md">
               <PanelMarkdown content={resultText} />
@@ -137,6 +147,7 @@ export function SelectionPanel() {
           {(notice === "copy_failed" ||
             notice === "open_chat_failed" ||
             notice === "add_to_chat_failed" ||
+            notice === "setup_failed" ||
             notice === "apply_failed" ||
             notice === "apply_stale" ||
             notice === "undo_failed") && (

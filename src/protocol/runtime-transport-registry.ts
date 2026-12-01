@@ -150,6 +150,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     allowedSources: extensionOrContent
   },
   {
+    type: MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF,
+    transport: "message",
+    operation: "command",
+    allowedSources: extensionOrContent
+  },
+  {
     type: MESSAGE_KEYS.BROWSER.OMNIBOX_QUERY,
     transport: "message",
     operation: "event",

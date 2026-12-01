@@ -136,3 +136,19 @@ export function insertBelowCapturedSelection(
 
   return { applied: false, reason: "unsupported" }
 }
+
+/**
+ * Ask the background to switch selection actions off, for this site or
+ * everywhere. The background derives the site from the sender, not from here.
+ */
+export async function turnOffSelectionActions(scope: "site" | "everywhere") {
+  try {
+    const response = await sendRuntimeMessage(
+      MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF,
+      { payload: { scope } }
+    )
+    return response?.success === true
+  } catch {
+    return false
+  }
+}
