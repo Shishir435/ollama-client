@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Avviso sulle prestazioni",
-      "message": "Le risposte della chat provengono dal fornitore scelto. Gli embedding integrati vengono generati su questo dispositivo. La velocità dipende dal modello e dall’hardware utilizzato."
+      "message": "Le risposte della chat arrivano dal provider scelto. La ricerca in file e chat funziona su questo dispositivo. La velocità dipende dal modello e dall'hardware."
     },
     "prompts": {
       "label": "Suggerimenti",
@@ -713,8 +713,8 @@
         "page_context": "Lettura del contesto della pagina selezionata",
         "searching_memory": "Ricerca nella memoria",
         "searching_context": "Ricerca del contesto",
-        "no_matching_page_chunks": "Nessun frammento di pagina corrispondente",
-        "no_matching_file_chunks": "Nessun frammento di file corrispondente",
+        "no_matching_page_chunks": "Nessun passaggio di pagina corrispondente",
+        "no_matching_file_chunks": "Nessun passaggio di file corrispondente",
         "recalled_past_conversation": "Recuperato il contesto delle conversazioni precedenti",
         "no_matching_memory": "Nessun ricordo corrispondente",
         "previous_conversation": "Conversazione precedente",
@@ -737,8 +737,8 @@
       "was_this_helpful": "È stato utile?",
       "helpful_aria": "Utile",
       "not_helpful_aria": "Non utile",
-      "rag_source_one": "{{count}} fonte RAG",
-      "rag_source_other": "{{count}} fonti RAG",
+      "rag_source_one": "{{count}} fonte dai file",
+      "rag_source_other": "{{count}} fonti dai file",
       "view_retrieved_one": "Vedi {{count}} fonte recuperata",
       "view_retrieved_other": "Vedi {{count}} fonti recuperate",
       "retrieved_title": "Fonti Recuperate ({{count}})",
@@ -748,8 +748,8 @@
       "used_context_title": "Contesto Utilizzato ({{count}})",
       "tab_context_label": "Contesto scheda ({{count}})",
       "tab_context": "Contesto della scheda selezionata",
-      "rag_context_label": "Contesto RAG ({{count}})",
-      "char_counts": "caratt. scheda: {{tab}} | caratt. RAG: {{rag}}",
+      "rag_context_label": "Dai tuoi file ({{count}})",
+      "char_counts": "caratteri pagina: {{tab}} | caratteri file: {{rag}}",
       "trimmed": "troncato",
       "web_engine": "tramite {{engine}}",
       "web_published": "Pubblicato: {{date}}",
@@ -803,7 +803,7 @@
     },
     "backfill": {
       "title": "Riempi Cronologia Chat",
-      "description": "Genera embeddings per tutti i messaggi di chat esistenti per abilitare la ricerca semantica",
+      "description": "Prepara tutti i messaggi esistenti per cercarli in base al significato",
       "error_label": "Errore",
       "completed_label": "Completato!",
       "completed_message": "Embeddings generati con successo per {{current}} messaggi in {{count}} sessioni.",
@@ -1057,7 +1057,7 @@
       "remove_aria_label": "Rimuovi file",
       "remove_named": "Rimuovi {{name}}",
       "retry_named": "Riprova {{name}}",
-      "generating_embeddings": "Generazione embeddings in corso...",
+      "generating_embeddings": "Preparazione per la ricerca...",
       "extracting_pdf": "Estrazione testo da PDF in corso...",
       "processing_docx": "Elaborazione documento DOCX in corso...",
       "processing_file": "Elaborazione file in corso...",
@@ -1100,11 +1100,11 @@
     "embedding_status": {
       "checking": "Verifica stato in corso...",
       "downloading": "Scaricamento {{model}}... {{progress}}",
-      "ready": "Modello di embedding per RAG/ricerca pronto: {{model}}",
-      "missing": "Modello di embedding per RAG/ricerca mancante: {{model}}",
-      "checking_model": "Verifica modello di embedding per RAG/ricerca in corso...",
+      "ready": "Modello di ricerca dei file pronto: {{model}}",
+      "missing": "Modello di ricerca dei file mancante: {{model}}",
+      "checking_model": "Verifica del modello di ricerca dei file in corso...",
       "error": "Impossibile verificare lo stato. Fai clic per riprovare.",
-      "required_for_rag": "Il modello di embedding è richiesto per le funzionalità RAG.",
+      "required_for_rag": "Serve un modello di ricerca per cercare nei tuoi file.",
       "download_button": "Scarica modello",
       "unavailable": "Provider di embedding non disponibile. Controlla la connessione e riprova.",
       "unverified": "Modello di embedding non verificato: questo provider non ha un elenco di modelli.",
@@ -1208,16 +1208,16 @@
         "clear_all_success": "Tutti gli embedding sono stati cancellati.",
         "clear_all_error": "I dati di ricerca non sono stati cancellati. Ricarica l'estensione e riprova."
       },
-      "chunking_title": "Impostazioni di suddivisione",
-      "chunking_description": "Configura come il testo viene suddiviso in frammenti per l'embedding",
-      "chunk_size_label": "Dimensione frammento (token)",
-      "chunk_size_description": "Numero di token per frammento. Frammenti più grandi conservano più contesto ma potrebbero essere meno mirati.",
-      "chunk_overlap_label": "Sovrapposizione frammenti (token)",
-      "chunk_overlap_description": "Sovrapposizione tra i frammenti. Aiuta a preservare il contesto attraverso i confini dei frammenti.",
-      "chunking_strategy_label": "Strategia di suddivisione",
+      "chunking_title": "Come vengono suddivisi i file",
+      "chunking_description": "Scegli come il testo viene diviso in frammenti prima della ricerca",
+      "chunk_size_label": "Dimensione del frammento (token)",
+      "chunk_size_description": "Lunghezza di ogni frammento di testo. I frammenti più lunghi mantengono più contesto ma possono essere meno mirati.",
+      "chunk_overlap_label": "Sovrapposizione tra frammenti (token)",
+      "chunk_overlap_description": "Quanto condividono i frammenti vicini. Aiuta a mantenere il contesto tra un taglio e l'altro.",
+      "chunking_strategy_label": "Come dividere il testo",
       "strategy_fixed": "Dimensione fissa",
-      "strategy_semantic": "Confini semantici",
-      "strategy_hybrid": "Ibrido",
+      "strategy_semantic": "Interruzioni naturali",
+      "strategy_hybrid": "Misto",
       "strategy_markdown": "Struttura Markdown",
       "embedding_gen_title": "Generazione embedding",
       "embedding_gen_description": "Configura le prestazioni di generazione degli embedding",
@@ -1227,49 +1227,49 @@
       "enable_caching_description": "Metti in cache gli embeddings per contenuti identici per evitare la rigenerazione",
       "limits_title": "Limiti e archiviazione",
       "limits_description": "Configura i limiti di archiviazione e le politiche di pulizia",
-      "max_embeddings_label": "Max embedding per file",
-      "max_embeddings_description": "Massimo embeddings per file (0 = illimitato). Aiuta a prevenire problemi di memoria con file molto grandi.",
+      "max_embeddings_label": "Max frammenti per file",
+      "max_embeddings_description": "Numero massimo di frammenti per file (0 = illimitato). Evita problemi di memoria con file molto grandi.",
       "max_storage_label": "Dimensione max archiviazione (MB)",
       "max_storage_description": "Dimensione massima di archiviazione in MB (0 = illimitato). Al raggiungimento del limite i nuovi file non vengono indicizzati e non viene eliminato nulla.",
       "auto_cleanup_label": "Pulizia automatica",
-      "auto_cleanup_description": "Elimina automaticamente i vecchi embeddings",
+      "auto_cleanup_description": "Elimina automaticamente i vecchi dati di ricerca salvati",
       "cleanup_age_label": "Età per la pulizia (giorni)",
-      "cleanup_age_description": "Elimina gli embeddings più vecchi di questo numero di giorni",
+      "cleanup_age_description": "Elimina i dati di ricerca salvati più vecchi di questi giorni",
       "search_settings_title": "Impostazioni di ricerca",
-      "search_settings_description": "Parametri predefiniti per la ricerca semantica",
-      "search_limit_label": "Limite di ricerca predefinito",
-      "search_limit_description": "Numero predefinito di risultati da restituire dalla ricerca semantica",
+      "search_settings_description": "Impostazioni predefinite per la ricerca in file e chat",
+      "search_limit_label": "Risultati da usare",
+      "search_limit_description": "Numero predefinito di passaggi corrispondenti inclusi in una risposta",
       "min_similarity_label": "Soglia minima di somiglianza",
       "min_similarity_description": "Quanto un passaggio deve corrispondere alla domanda per essere usato, da 0 a 1. 0,4–0,6 funziona bene. Valori più alti danno meno risultati ma più pertinenti.",
       "cache_ttl_label": "TTL cache di ricerca (minuti)",
       "cache_ttl_description": "Per quanto tempo memorizzare nella cache i risultati di ricerca (1-60 minuti). Le query memorizzate nella cache vengono restituite istantaneamente.",
       "cache_max_size_label": "Max query in cache",
       "cache_max_size_description": "Numero massimo di query di ricerca da memorizzare nella cache (10-200). Le voci più vecchie vengono rimosse automaticamente al raggiungimento del limite.",
-      "enhanced_chunking_label": "Suddivisione avanzata",
-      "enhanced_chunking_description": "Usa la suddivisione ricorsiva avanzata dei caratteri per un migliore contesto",
-      "enhanced_chunking_info": "Il chunking avanzato divide il testo in modo gerarchico (paragrafi → frasi → parole) per preservare il significato semantico. Raccomandato per RAG.",
+      "enhanced_chunking_label": "Suddivisione più intelligente",
+      "enhanced_chunking_description": "Dividere ai paragrafi e alle frasi per un contesto migliore",
+      "enhanced_chunking_info": "Divide il testo prima per paragrafi, poi per frasi, poi per parole, così ogni frammento resta sensato. Consigliato per cercare nei file.",
       "rag_settings_title": "Cerca nei file caricati",
       "rag_settings_description": "Configura come i file vengono utilizzati per rispondere alle domande con il contesto recuperato",
       "rag_enable_label": "Cerca nei miei file caricati",
       "rag_enable_description": "Usa i passaggi pertinenti dei tuoi file per rispondere alle domande su di essi",
       "reranking_label": "Ricalcolo della rilevanza",
-      "reranking_description": "Riassegna un punteggio ai risultati recuperati in base alla similarità degli embedding con la query. Migliora l'ordinamento a costo trascurabile.",
+      "reranking_description": "Riordina i passaggi trovati in base a quanto corrispondono alla tua domanda. Migliora l'ordine con un costo trascurabile.",
       "embedding_source_label": "Origine generazione embedding",
       "embedding_source_description": "Gli embedding vengono generati usando il tuo provider locale (Ollama per impostazione predefinita)",
       "embedding_source_default_provider": "Provider predefinito (Ollama)",
       "feedback_learning_title": "Apprendimento dal feedback utente",
       "feedback_learning_description": "Migliora la qualità della ricerca imparando dal tuo feedback.",
       "feedback_enable_label": "Abilita raccolta feedback",
-      "feedback_enable_description": "Ricorda quali chunk sono stati utili per migliorare i recuperi futuri.",
-      "feedback_show_chunks_label": "Mostra frammenti recuperati",
-      "feedback_show_chunks_description": "Mostra i chunk sorgente nella chat con pulsanti di feedback.",
+      "feedback_enable_description": "Ricorda quali passaggi sono stati utili per migliorare i risultati futuri",
+      "feedback_show_chunks_label": "Mostra i passaggi di origine",
+      "feedback_show_chunks_description": "Mostra nella chat i passaggi usati, con i pulsanti di feedback",
       "feedback_export_button": "Esporta dati feedback",
       "feedback_clear_button": "Cancella tutto il feedback",
       "feedback_privacy_note": "Tutto il feedback viene salvato localmente. Le query sono hashate per la privacy. Nessun dato lascia il dispositivo.",
       "feedback_stats_title": "Statistiche feedback",
       "feedback_stats_total": "Feedback totale",
       "feedback_stats_helpful": "Tasso di utilità",
-      "feedback_stats_chunks": "Chunk con feedback",
+      "feedback_stats_chunks": "Passaggi unici",
       "feedback_stats_queries": "Query con feedback",
       "feedback_privacy_title": "Privacy del feedback",
       "feedback_export_success": "Dati feedback esportati",
@@ -1614,13 +1614,13 @@
           "detail": "Funziona sulla maggior parte dei siti. Prova un metodo che conserva codice e formattazione, poi un secondo se la pagina non restituisce nulla."
         },
         "defuddle": {
-          "label": "Adatto al codice (Defuddle)",
-          "description": "Per documentazione, GitHub e siti per sviluppatori",
+          "label": "Adatto al codice",
+          "description": "Per documentazione, GitHub e siti per sviluppatori (usa Defuddle)",
           "detail": "Mantiene intatti blocchi di codice e formattazione."
         },
         "readability": {
-          "label": "Pensato per articoli (Readability)",
-          "description": "Per notizie e post di blog",
+          "label": "Orientato agli articoli",
+          "description": "Per notizie e post di blog (usa Readability)",
           "detail": "Estrae il testo principale dell'articolo e scarta menu e pubblicità."
         }
       },
@@ -1736,7 +1736,7 @@
           "diverse": "Diverso"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "Scelte di parole (top-k)",
           "validation_min": "Deve essere almeno {{min}}"
         },
         "min_p": {
@@ -2001,7 +2001,7 @@
           "placeholder": "Posta"
         },
         "url": {
-          "label": "URL dell'endpoint",
+          "label": "URL del server",
           "description": "L'endpoint MCP del server, ad esempio http://127.0.0.1:8000/mcp.",
           "description_local": "http://127.0.0.1:8086/mcp/ seguito dal nome del server nella tua configurazione olc mcp."
         },
@@ -2032,7 +2032,8 @@
         "edit": "Modifica connettore",
         "remove": "Rimuovi connettore",
         "show_tools": "Mostra strumenti",
-        "hide_tools": "Nascondi strumenti"
+        "hide_tools": "Nascondi strumenti",
+        "discard": "Annulla modifiche"
       },
       "remove_dialog": {
         "title": "Rimuovere {{name}}?",
@@ -2181,7 +2182,8 @@
         "open": "Apri configurazione del bridge",
         "skipped_one": "{{count}} server non è stato aggiunto: è stato raggiunto il limite di 20 connettori",
         "skipped_other": "{{count}} server non sono stati aggiunti: è stato raggiunto il limite di 20 connettori"
-      }
+      },
+      "other_ways": "Altri modi per aggiungere"
     },
     "memory": {
       "title": "Memoria contestuale",
@@ -2247,7 +2249,7 @@
     },
     "embeddings": {
       "title": "Conoscenza salvata",
-      "description": "Gli embeddings abilitano la ricerca semantica, la generazione aumentata dal recupero (RAG) e funzionalità contestuali per il caricamento di file e la cronologia chat.",
+      "description": "Gli embedding (impronte numeriche del testo) permettono all'estensione di trovare file e chat in base al significato e di usarli per risponderti.",
       "test_generation": {
         "title": "Prova generazione embedding",
         "description": "Genera un embedding di prova per verificare che il modello di embedding funzioni correttamente.",
@@ -2273,9 +2275,9 @@
       },
       "what_are_embeddings": {
         "title": "Cosa sono gli embedding?",
-        "point_1": "Convertono il testo in vettori numerici che catturano il significato semantico",
+        "point_1": "Trasformano il testo in numeri che ne catturano il significato",
         "point_2": "Abilitano la ricerca semantica nella cronologia chat e nei file caricati",
-        "point_3": "Potenziano RAG per risposte contestuali",
+        "point_3": "Permettono alle risposte di attingere a file e chat",
         "point_4": "Forniscono contesto pertinente dai tuoi file per migliorare le risposte dell'IA"
       },
       "model_select": {
@@ -2670,8 +2672,8 @@
       "fields": {
         "auto_embed_chat": "Incorpora automaticamente la cronologia delle chat per la memoria",
         "auto_refresh_tab": "Aggiorna automaticamente il contesto dalla scheda aperta",
-        "chunk_overlap": "Sovrapposizione tra blocchi adiacenti",
-        "chunk_size": "Caratteri per blocco durante la suddivisione del testo",
+        "chunk_overlap": "Sovrapposizione tra frammenti vicini",
+        "chunk_size": "Caratteri per frammento quando si divide il testo",
         "chunking_strategy": "Come vengono suddivisi i documenti per il recupero",
         "enhanced_chunking": "Suddivisione del testo più intelligente e consapevole della struttura",
         "global_auto_embed": "Incorpora automaticamente i contenuti in tutte le chat",
@@ -2680,7 +2682,7 @@
         "max_tab_chars": "Budget di caratteri per il contesto della scheda nel prompt",
         "max_tool_chars": "Limite di caratteri per ogni risultato dello strumento restituito al modello",
         "min_rerank": "Punteggio minimo che un risultato deve superare per essere mantenuto",
-        "search_limit": "Quanti risultati restituisce il recupero (top-K)",
+        "search_limit": "Quanti risultati usare in una risposta",
         "tab_access": "Consenti ai modelli di leggere le altre schede aperte",
         "use_reranking": "Riassegna un punteggio ai risultati recuperati per una migliore pertinenza",
         "web_search": "Consenti ai modelli con supporto agli strumenti di cercare sul web in tempo reale",
@@ -3011,11 +3013,11 @@
     "question_prompt_label": "Prompt di riformulazione delle domande",
     "question_prompt_description": "Prompt per riscrivere le domande di follow‑up in query autonome per questo set.",
     "topk_label": "Passaggi usati per risposta",
-    "topk_description": "Quanti chunk recuperare per questo set.",
+    "topk_description": "Quanti passaggi usare per questo set.",
     "min_similarity_label": "Somiglianza minima",
     "min_similarity_description": "Soglia minima di somiglianza per i chunk di questo set.",
-    "min_rerank_label": "Punteggio minimo di rerank",
-    "min_rerank_description": "Confianza minima del reranker per i chunk di questo set."
+    "min_rerank_label": "Punteggio minimo di pertinenza",
+    "min_rerank_description": "Pertinenza minima richiesta perché un passaggio di questo set venga usato (nuova valutazione)."
   },
   "knowledge": {
     "embedding_source": {

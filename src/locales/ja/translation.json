@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "パフォーマンスに関する注意",
-      "message": "チャットの回答は選択したプロバイダーが生成します。内蔵の埋め込みはこの端末上で計算します。速度はモデルと実行するハードウェアによって異なります。"
+      "message": "チャットの回答は選択したプロバイダーから届きます。ファイルとチャットの検索はこのデバイス上で動作します。速度はモデルとハードウェアによります。"
     },
     "prompts": {
       "label": "おすすめのプロンプト",
@@ -713,8 +713,8 @@
         "page_context": "選択したページのコンテキストを読取中",
         "searching_memory": "メモリを検索中",
         "searching_context": "コンテキストを検索中",
-        "no_matching_page_chunks": "一致するページのチャンクはありません",
-        "no_matching_file_chunks": "一致するファイルのチャンクはありません",
+        "no_matching_page_chunks": "一致するページの箇所はありません",
+        "no_matching_file_chunks": "一致するファイルの箇所はありません",
         "recalled_past_conversation": "過去の会話コンテキストを呼び出しました",
         "no_matching_memory": "一致するメモリはありません",
         "previous_conversation": "以前の会話",
@@ -737,8 +737,8 @@
       "was_this_helpful": "役に立ちましたか？",
       "helpful_aria": "役に立った",
       "not_helpful_aria": "役に立たなかった",
-      "rag_source_one": "{{count}}件のRAGソース",
-      "rag_source_other": "{{count}}件のRAGソース",
+      "rag_source_one": "{{count}}件のファイルソース",
+      "rag_source_other": "{{count}}件のファイルソース",
       "view_retrieved_one": "{{count}}件の取得ソースを表示",
       "view_retrieved_other": "{{count}}件の取得ソースを表示",
       "retrieved_title": "取得ソース ({{count}})",
@@ -748,8 +748,8 @@
       "used_context_title": "使用されたコンテキスト ({{count}})",
       "tab_context_label": "タブコンテキスト ({{count}})",
       "tab_context": "選択したタブのコンテキスト",
-      "rag_context_label": "RAGコンテキスト ({{count}})",
-      "char_counts": "タブ文字数: {{tab}} | RAG文字数: {{rag}}",
+      "rag_context_label": "ファイルから ({{count}})",
+      "char_counts": "ページ文字数: {{tab}} | ファイル文字数: {{rag}}",
       "trimmed": "切り詰め済み",
       "web_engine": "{{engine}} 経由",
       "web_published": "公開日: {{date}}",
@@ -803,7 +803,7 @@
     },
     "backfill": {
       "title": "チャット履歴のバックフィル",
-      "description": "既存のすべてのチャットメッセージに対してエンベディングを生成し、セマンティック検索を有効にします",
+      "description": "既存のチャットメッセージを意味で検索できるように準備します",
       "error_label": "エラー",
       "completed_label": "完了！",
       "completed_message": "{{count}} セッションにわたる {{current}} メッセージの埋め込みに成功しました。",
@@ -1057,7 +1057,7 @@
       "remove_aria_label": "ファイルを削除",
       "remove_named": "{{name}} を削除",
       "retry_named": "{{name}} を再試行",
-      "generating_embeddings": "エンベディングを生成中...",
+      "generating_embeddings": "検索用に準備中...",
       "extracting_pdf": "PDFからテキストを抽出中...",
       "processing_docx": "DOCXドキュメントを処理中...",
       "processing_file": "ファイルを処理中...",
@@ -1100,11 +1100,11 @@
     "embedding_status": {
       "checking": "状態を確認中...",
       "downloading": "{{model}} をダウンロード中... {{progress}}",
-      "ready": "RAG/検索用エンベディングモデル準備完了: {{model}}",
-      "missing": "RAG/検索用エンベディングモデルがありません: {{model}}",
-      "checking_model": "RAG/検索用エンベディングモデルを確認中...",
+      "ready": "ファイル検索モデル準備完了: {{model}}",
+      "missing": "ファイル検索モデルがありません: {{model}}",
+      "checking_model": "ファイル検索モデルを確認中...",
       "error": "ステータスを確認できませんでした。再試行するにはクリックしてください。",
-      "required_for_rag": "エンベディングモデルはRAG機能に必要です。",
+      "required_for_rag": "ファイルを検索するには検索モデルが必要です。",
       "download_button": "モデルをダウンロード",
       "unavailable": "埋め込みプロバイダーを利用できません。接続を確認して再試行してください。",
       "unverified": "埋め込みモデルは未確認です。このプロバイダーにはモデル一覧がありません。",
@@ -1208,16 +1208,16 @@
         "clear_all_success": "すべての埋め込みを消去しました。",
         "clear_all_error": "検索データを消去できませんでした。拡張機能を再読み込みして、もう一度お試しください。"
       },
-      "chunking_title": "チャンク設定",
-      "chunking_description": "テキストをエンベディング用にチャンク分割する方法を設定します",
-      "chunk_size_label": "チャンクサイズ (トークン)",
-      "chunk_size_description": "チャンクごとのトークン数。大きなチャンクはより多くの文脈を保持しますが、焦点が絞られにくくなる場合があります。",
-      "chunk_overlap_label": "チャンクの重なり (トークン)",
-      "chunk_overlap_description": "チャンク間の重複。チャンクの境界を越えて文脈を保持するのに役立ちます。",
-      "chunking_strategy_label": "チャンク分割方法",
+      "chunking_title": "ファイルの分割方法",
+      "chunking_description": "検索の前にテキストをどのように断片へ分けるかを選びます",
+      "chunk_size_label": "断片のサイズ (トークン)",
+      "chunk_size_description": "各テキスト断片の長さです。長いほど文脈は保てますが、焦点がぼやけることがあります。",
+      "chunk_overlap_label": "断片どうしの重なり (トークン)",
+      "chunk_overlap_description": "隣り合う断片がどれだけ共有するかです。切れ目をまたいで文脈を保つのに役立ちます。",
+      "chunking_strategy_label": "テキストの分割方法",
       "strategy_fixed": "固定サイズ",
-      "strategy_semantic": "意味の区切り",
-      "strategy_hybrid": "ハイブリッド",
+      "strategy_semantic": "自然な区切り",
+      "strategy_hybrid": "ミックス",
       "strategy_markdown": "Markdown 構造",
       "embedding_gen_title": "エンベディング生成",
       "embedding_gen_description": "エンベディング生成のパフォーマンスを設定します",
@@ -1227,49 +1227,49 @@
       "enable_caching_description": "再生成を避けるため、同一コンテンツのエンベディングをキャッシュします",
       "limits_title": "上限とストレージ",
       "limits_description": "ストレージ制限とクリーンアップポリシーを設定します",
-      "max_embeddings_label": "ファイルあたりの最大エンベディング数",
-      "max_embeddings_description": "ファイルごとの最大エンベディング数（0 = 無制限）。非常に大きなファイルでのメモリ問題を防ぐのに役立ちます。",
+      "max_embeddings_label": "ファイルあたりの最大断片数",
+      "max_embeddings_description": "ファイルごとに保持する断片の最大数です (0 = 無制限)。非常に大きなファイルでのメモリ不足を防ぎます。",
       "max_storage_label": "最大ストレージサイズ (MB)",
       "max_storage_description": "MB単位の最大ストレージサイズ（0 = 無制限）。上限に達すると、新しいファイルはインデックスされず、何も削除されません。",
       "auto_cleanup_label": "自動クリーンアップ",
-      "auto_cleanup_description": "古いエンベディングを自動的に削除します",
+      "auto_cleanup_description": "古い保存済みの検索データを自動的に削除します",
       "cleanup_age_label": "クリーンアップまでの日数",
-      "cleanup_age_description": "指定した日数より古いエンベディングを削除します",
+      "cleanup_age_description": "この日数より古い保存済みの検索データを削除します",
       "search_settings_title": "検索設定",
-      "search_settings_description": "セマンティック検索のデフォルトパラメータ",
-      "search_limit_label": "デフォルトの検索件数",
-      "search_limit_description": "セマンティック検索から返す結果のデフォルト数",
+      "search_settings_description": "ファイルとチャットを検索する際の既定の設定",
+      "search_limit_label": "使用する結果の数",
+      "search_limit_description": "回答に取り込む一致箇所のデフォルト数",
       "min_similarity_label": "類似度の最小しきい値",
       "min_similarity_description": "質問とどれだけ近い文章を使うかを0〜1で指定します。0.4〜0.6が目安です。高くすると件数は減りますが、より関連性の高い結果になります。",
       "cache_ttl_label": "検索キャッシュの TTL (分)",
       "cache_ttl_description": "検索結果をキャッシュする時間（1-60分）。キャッシュされたクエリは即座に返されます。",
       "cache_max_size_label": "キャッシュするクエリの最大数",
       "cache_max_size_description": "キャッシュする検索クエリの最大数（10-200）。制限に達すると、古いエントリは自動的に削除されます。",
-      "enhanced_chunking_label": "拡張チャンク分割",
-      "enhanced_chunking_description": "高度な再帰的文字分割を使用して、より良いコンテキストを維持します",
-      "enhanced_chunking_info": "拡張チャンキングは、テキストを階層的に分割（段落→文→単語）し、セマンティックな意味を保持します。RAGに推奨されます。",
+      "enhanced_chunking_label": "よりよい分割",
+      "enhanced_chunking_description": "文脈を保つため、段落や文の区切りで分割します",
+      "enhanced_chunking_info": "テキストをまず段落、次に文、最後に単語で分け、各断片の意味を保ちます。ファイル検索におすすめです。",
       "rag_settings_title": "アップロードしたファイルを検索",
       "rag_settings_description": "取得されたコンテキストを使用して、ファイルに関する質問に答える方法を設定します",
       "rag_enable_label": "アップロードしたファイルを検索する",
       "rag_enable_description": "ファイルに関する質問に、ファイル内の該当箇所を使って答えます",
       "reranking_label": "関連度の再スコアリング",
-      "reranking_description": "クエリとの埋め込み類似度に基づいて検索結果を再スコアリングします。ごくわずかなコストで並び順を改善します。",
+      "reranking_description": "見つかった箇所を質問との一致度で並べ替えます。ほとんど負荷なしで順序が改善されます。",
       "embedding_source_label": "エンベディングの生成元",
       "embedding_source_description": "埋め込みはローカルプロバイダー（既定はOllama）で生成されます",
       "embedding_source_default_provider": "既定のプロバイダー（Ollama）",
       "feedback_learning_title": "ユーザーフィードバック学習",
       "feedback_learning_description": "フィードバックから学習して検索品質を改善します。",
       "feedback_enable_label": "フィードバック収集を有効にする",
-      "feedback_enable_description": "どのチャンクが役立ったかを記憶し、今後の検索を改善します。",
-      "feedback_show_chunks_label": "取得したチャンクを表示",
-      "feedback_show_chunks_description": "チャット内にソースチャンクとフィードバックボタンを表示します。",
+      "feedback_enable_description": "役に立った箇所を記憶し、今後の結果を改善します",
+      "feedback_show_chunks_label": "出典の箇所を表示",
+      "feedback_show_chunks_description": "使用した箇所をフィードバックボタン付きでチャットに表示します",
       "feedback_export_button": "フィードバックデータをエクスポート",
       "feedback_clear_button": "すべてのフィードバックを消去",
       "feedback_privacy_note": "すべてのフィードバックはローカルに保存されます。クエリはプライバシー保護のためハッシュ化されます。データがデバイス外に出ることはありません。",
       "feedback_stats_title": "フィードバック統計",
       "feedback_stats_total": "フィードバック合計",
       "feedback_stats_helpful": "役立った割合",
-      "feedback_stats_chunks": "フィードバック付きチャンク",
+      "feedback_stats_chunks": "一意の箇所",
       "feedback_stats_queries": "フィードバック付きクエリ",
       "feedback_privacy_title": "フィードバックのプライバシー",
       "feedback_export_success": "フィードバックデータをエクスポートしました",
@@ -1614,13 +1614,13 @@
           "detail": "ほとんどのサイトで機能します。まずコードと書式を保つ方法を試し、何も取れなければ2つ目の方法を試します。"
         },
         "defuddle": {
-          "label": "コード向け（Defuddle）",
-          "description": "ドキュメント、GitHub、開発者向けサイト用",
+          "label": "コード向け",
+          "description": "ドキュメント、GitHub、開発者向けサイト用 (Defuddle を使用)",
           "detail": "コードブロックと書式をそのまま保ちます。"
         },
         "readability": {
-          "label": "記事向け（Readability）",
-          "description": "ニュースやブログ記事用",
+          "label": "記事向け",
+          "description": "ニュースやブログ記事用 (Readability を使用)",
           "detail": "記事の本文を抜き出し、メニューや広告を除きます。"
         }
       },
@@ -1736,7 +1736,7 @@
           "diverse": "多角的"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "単語の候補数 (top-k)",
           "validation_min": "少なくとも {{min}} である必要があります"
         },
         "min_p": {
@@ -2001,7 +2001,7 @@
           "placeholder": "メール"
         },
         "url": {
-          "label": "エンドポイント URL",
+          "label": "サーバー URL",
           "description": "サーバーの MCP エンドポイント。例: http://127.0.0.1:8000/mcp。",
           "description_local": "http://127.0.0.1:8086/mcp/ の後に、olc mcp の設定にあるサーバー名を付けます。"
         },
@@ -2032,7 +2032,8 @@
         "edit": "コネクタを編集",
         "remove": "コネクタを削除",
         "show_tools": "ツールを表示",
-        "hide_tools": "ツールを非表示"
+        "hide_tools": "ツールを非表示",
+        "discard": "変更を破棄"
       },
       "remove_dialog": {
         "title": "{{name}} を削除しますか?",
@@ -2181,7 +2182,8 @@
         "open": "ブリッジの設定を開く",
         "skipped_one": "{{count}} 件のサーバーを追加できませんでした：コネクタの上限 20 件に達しています",
         "skipped_other": "{{count}} 件のサーバーを追加できませんでした：コネクタの上限 20 件に達しています"
-      }
+      },
+      "other_ways": "その他の追加方法"
     },
     "memory": {
       "title": "コンテキストメモリ",
@@ -2247,7 +2249,7 @@
     },
     "embeddings": {
       "title": "保存済みナレッジ",
-      "description": "エンベディングにより、セマンティック検索、RAG（検索拡張生成）、およびファイルアップロードやチャット履歴のコンテキスト認識機能が可能になります。",
+      "description": "エンベディング (テキストの数値的な指紋) により、拡張機能は意味でファイルやチャットを見つけ、回答に活用できます。",
       "test_generation": {
         "title": "エンベディング生成をテスト",
         "description": "テストエンベディングを生成して、エンベディングモデルが正しく動作していることを確認します。",
@@ -2273,9 +2275,9 @@
       },
       "what_are_embeddings": {
         "title": "エンベディングとは？",
-        "point_1": "テキストを意味的な意味を捉えた数値ベクトルに変換します",
+        "point_1": "テキストを意味を捉えた数値に変換します",
         "point_2": "チャット履歴やアップロードされたファイル全体でセマンティック検索を有効にします",
-        "point_3": "コンテキスト認識応答のためのRAGを強化します",
+        "point_3": "回答がファイルやチャットを活用できるようにします",
         "point_4": "AIの応答を改善するために、ファイルから関連するコンテキストを提供します"
       },
       "model_select": {
@@ -2670,8 +2672,8 @@
       "fields": {
         "auto_embed_chat": "メモリ用にチャット履歴を自動で埋め込む",
         "auto_refresh_tab": "開いているタブからコンテキストを自動で更新する",
-        "chunk_overlap": "隣接するチャンク間のオーバーラップ",
-        "chunk_size": "テキスト分割時の 1 チャンクあたりの文字数",
+        "chunk_overlap": "隣り合う断片の重なり",
+        "chunk_size": "テキスト分割時の1断片あたりの文字数",
         "chunking_strategy": "検索のためのドキュメントの分割方法",
         "enhanced_chunking": "構造を考慮した、よりスマートなテキスト分割",
         "global_auto_embed": "すべてのチャットでコンテンツを自動埋め込み",
@@ -2680,7 +2682,7 @@
         "max_tab_chars": "プロンプト内のタブコンテキストの文字数バジェット",
         "max_tool_chars": "モデルに返すツール結果ごとの文字数上限",
         "min_rerank": "結果を保持するために超える必要のある最小スコア",
-        "search_limit": "検索が返す結果の件数（上位 K 件）",
+        "search_limit": "1回の回答に使う結果の数",
         "tab_access": "モデルが他の開いているタブを読み取ることを許可する",
         "use_reranking": "関連性を高めるために検索結果を再スコアリングする",
         "web_search": "ツール対応モデルがライブのウェブを検索できるようにする",
@@ -3011,11 +3013,11 @@
     "question_prompt_label": "質問の再定式化プロンプト",
     "question_prompt_description": "フォローアップ質問を独立した質問に書き換えるためのプロンプト。",
     "topk_label": "回答ごとに使う文章数",
-    "topk_description": "このセットで取得するチャンク数。",
+    "topk_description": "このセットで使う箇所の数。",
     "min_similarity_label": "最小類似度",
     "min_similarity_description": "このセットのチャンクに対する最小類似度しきい値。",
-    "min_rerank_label": "最小再ランクスコア",
-    "min_rerank_description": "このセットのチャンクに対する再ランカーの最小信頼度。"
+    "min_rerank_label": "最小関連度スコア",
+    "min_rerank_description": "このセットの箇所が使われるために必要な最小の関連度 (再スコアリング)。"
   },
   "knowledge": {
     "embedding_source": {

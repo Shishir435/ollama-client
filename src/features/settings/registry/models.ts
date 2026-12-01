@@ -67,7 +67,8 @@ export const MODELS_SETTINGS = [
     sectionId: "model-parameters",
     labelKey: "settings.model.parameters.top_k.label",
     advanced: true,
-    keywords: ["top k", "sampling"]
+    keywords: ["top k", "sampling"],
+    aliases: ["top-K", "top k sampling", "token candidates"]
   },
   {
     id: "min-p",

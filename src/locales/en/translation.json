@@ -554,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Performance notice",
-      "message": "Chat answers come from your chosen provider. Built-in embeddings run on this device. Speed depends on the model and the hardware running it."
+      "message": "Chat answers come from your chosen provider. File and chat search runs on this device. Speed depends on the model and the hardware running it."
     },
     "prompts": {
       "label": "Suggested prompts",
@@ -750,8 +750,8 @@
         "page_context": "Reading selected page context",
         "searching_memory": "Searching memory",
         "searching_context": "Searching context",
-        "no_matching_page_chunks": "No matching page chunks",
-        "no_matching_file_chunks": "No matching file chunks",
+        "no_matching_page_chunks": "No matching page passages",
+        "no_matching_file_chunks": "No matching file passages",
         "recalled_past_conversation": "Recalled past conversation context",
         "no_matching_memory": "No matching memory",
         "previous_conversation": "Previous conversation",
@@ -770,8 +770,8 @@
       "was_this_helpful": "Was this helpful?",
       "helpful_aria": "Helpful",
       "not_helpful_aria": "Not helpful",
-      "rag_source_one": "{{count}} RAG source",
-      "rag_source_other": "{{count}} RAG sources",
+      "rag_source_one": "{{count}} file source",
+      "rag_source_other": "{{count}} file sources",
       "view_retrieved_one": "View {{count}} retrieved source",
       "view_retrieved_other": "View {{count}} retrieved sources",
       "retrieved_title": "Retrieved Sources ({{count}})",
@@ -781,8 +781,8 @@
       "used_context_title": "Used Context ({{count}})",
       "tab_context_label": "Tab Context ({{count}})",
       "tab_context": "Selected tab context",
-      "rag_context_label": "RAG Context ({{count}})",
-      "char_counts": "tab chars: {{tab}} | rag chars: {{rag}}",
+      "rag_context_label": "From your files ({{count}})",
+      "char_counts": "page characters: {{tab}} | file characters: {{rag}}",
       "trimmed": "trimmed",
       "web_unused_label": "Also found — not sent ({{count}})",
       "web_unused_hint": "Raise the web search result count in Settings to feed more of these to the model.",
@@ -836,7 +836,7 @@
     },
     "backfill": {
       "title": "Backfill Chat History",
-      "description": "Generate embeddings for all existing chat messages to enable semantic search",
+      "description": "Prepare all existing chat messages so they can be searched by meaning",
       "error_label": "Error",
       "completed_label": "Completed!",
       "completed_message": "Successfully embedded {{current}} messages across {{count}} sessions.",
@@ -1057,7 +1057,7 @@
       "remove_aria_label": "Remove file",
       "remove_named": "Remove {{name}}",
       "retry_named": "Retry {{name}}",
-      "generating_embeddings": "Generating embeddings...",
+      "generating_embeddings": "Preparing for search...",
       "extracting_pdf": "Extracting text from PDF...",
       "processing_docx": "Processing DOCX document...",
       "processing_file": "Processing file...",
@@ -1100,11 +1100,11 @@
     "embedding_status": {
       "checking": "Checking status...",
       "downloading": "Downloading {{model}}... {{progress}}",
-      "ready": "RAG/search embedding model ready: {{model}}",
-      "missing": "RAG/search embedding model missing: {{model}}",
-      "checking_model": "Checking RAG/search embedding model...",
+      "ready": "File search model ready: {{model}}",
+      "missing": "File search model missing: {{model}}",
+      "checking_model": "Checking the file search model...",
       "error": "Unable to check status. Click to retry.",
-      "required_for_rag": "The embedding model is required for RAG features.",
+      "required_for_rag": "A search model is needed to search your files.",
       "download_button": "Download model",
       "unavailable": "Embedding provider unavailable. Check the connection and try again.",
       "unverified": "Embedding model not verified: this provider has no model list.",
@@ -1255,16 +1255,16 @@
         "clear_all_success": "All embeddings cleared.",
         "clear_all_error": "Search data wasn't cleared. Reload the extension and try again."
       },
-      "chunking_title": "Chunking settings",
-      "chunking_description": "Configure how text is split into chunks for embedding",
-      "chunk_size_label": "Chunk size (tokens)",
-      "chunk_size_description": "Number of tokens per chunk. Larger chunks preserve more context but may be less focused.",
-      "chunk_overlap_label": "Chunk overlap (tokens)",
-      "chunk_overlap_description": "Overlap between chunks. Helps preserve context across chunk boundaries.",
-      "chunking_strategy_label": "Chunking strategy",
+      "chunking_title": "How files are split",
+      "chunking_description": "Choose how text is cut into pieces before it is searched",
+      "chunk_size_label": "Piece size (tokens)",
+      "chunk_size_description": "How long each piece of text is. Longer pieces keep more context but may be less focused.",
+      "chunk_overlap_label": "Overlap between pieces (tokens)",
+      "chunk_overlap_description": "How much neighbouring pieces share. Helps keep context across the cut.",
+      "chunking_strategy_label": "How to split text",
       "strategy_fixed": "Fixed size",
-      "strategy_semantic": "Semantic boundaries",
-      "strategy_hybrid": "Hybrid",
+      "strategy_semantic": "Natural breaks",
+      "strategy_hybrid": "Mixed",
       "strategy_markdown": "Markdown structure",
       "embedding_gen_title": "Embedding generation",
       "embedding_gen_description": "Configure embedding generation performance",
@@ -1274,49 +1274,49 @@
       "enable_caching_description": "Cache embeddings for identical content to avoid regenerating",
       "limits_title": "Limits & storage",
       "limits_description": "Configure storage limits and cleanup policies",
-      "max_embeddings_label": "Max embeddings per file",
-      "max_embeddings_description": "Maximum embeddings per file (0 = unlimited). Helps prevent memory issues with very large files.",
+      "max_embeddings_label": "Max pieces per file",
+      "max_embeddings_description": "Most pieces kept per file (0 = no limit). Prevents memory problems with very large files.",
       "max_storage_label": "Max storage size (MB)",
       "max_storage_description": "Maximum storage size in MB (0 = unlimited). When the limit is reached, new files are not indexed and nothing is deleted.",
       "auto_cleanup_label": "Auto cleanup",
-      "auto_cleanup_description": "Automatically delete old embeddings",
+      "auto_cleanup_description": "Automatically delete old saved search data",
       "cleanup_age_label": "Cleanup age (days)",
-      "cleanup_age_description": "Delete embeddings older than this many days",
+      "cleanup_age_description": "Delete saved search data older than this many days",
       "search_settings_title": "Search settings",
-      "search_settings_description": "Default parameters for semantic search",
-      "search_limit_label": "Default search limit",
-      "search_limit_description": "Default number of results to return from semantic search",
+      "search_settings_description": "Default settings for searching your files and chats",
+      "search_limit_label": "Results to use",
+      "search_limit_description": "Default number of matching passages brought into an answer",
       "min_similarity_label": "Minimum similarity threshold",
       "min_similarity_description": "How closely a passage must match your question to be used, from 0 to 1. 0.4–0.6 works well. Higher gives fewer but more relevant results.",
       "cache_ttl_label": "Search cache TTL (minutes)",
       "cache_ttl_description": "How long to cache search results (1-60 minutes). Cached queries return instantly.",
       "cache_max_size_label": "Max cached queries",
       "cache_max_size_description": "Maximum number of search queries to cache (10-200). Older entries are automatically removed when limit is reached.",
-      "enhanced_chunking_label": "Enhanced chunking",
-      "enhanced_chunking_description": "Use advanced recursive character splitting for better context",
-      "enhanced_chunking_info": "Enhanced chunking splits text hierarchically (paragraphs → sentences → words) to preserve semantic meaning. This is recommended for RAG.",
+      "enhanced_chunking_label": "Smarter splitting",
+      "enhanced_chunking_description": "Split at paragraph and sentence breaks for better context",
+      "enhanced_chunking_info": "Splits text at paragraphs first, then sentences, then words, so each piece stays meaningful. Recommended for searching files.",
       "rag_settings_title": "Search your uploaded files",
       "rag_settings_description": "Configure how files are used to answer questions with retrieved context",
       "rag_enable_label": "Search my uploaded files",
       "rag_enable_description": "Use matching passages from your files to answer questions about them",
       "reranking_label": "Relevance re-scoring",
-      "reranking_description": "Re-scores retrieved results by embedding similarity to your query. Improves ordering at negligible cost.",
+      "reranking_description": "Re-orders the passages found by how closely they match your question. Improves ordering at negligible cost.",
       "embedding_source_label": "Embedding generation source",
       "embedding_source_description": "Embeddings are generated using your local provider (Ollama by default)",
       "embedding_source_default_provider": "Default provider (Ollama)",
       "feedback_learning_title": "User feedback learning",
       "feedback_learning_description": "Improve search quality by learning from your feedback",
       "feedback_enable_label": "Enable feedback collection",
-      "feedback_enable_description": "Remember which chunks were helpful to improve future retrieval",
-      "feedback_show_chunks_label": "Show retrieved chunks",
-      "feedback_show_chunks_description": "Display source chunks in chat with feedback buttons",
+      "feedback_enable_description": "Remember which passages were helpful to improve future results",
+      "feedback_show_chunks_label": "Show source passages",
+      "feedback_show_chunks_description": "Show the passages used in chat, with feedback buttons",
       "feedback_export_button": "Export feedback data",
       "feedback_clear_button": "Clear all feedback",
       "feedback_privacy_note": "All feedback is stored locally. Queries are hashed for privacy. No data leaves your device.",
       "feedback_stats_title": "Feedback statistics",
       "feedback_stats_total": "Total feedback",
       "feedback_stats_helpful": "Helpful rate",
-      "feedback_stats_chunks": "Unique chunks",
+      "feedback_stats_chunks": "Unique passages",
       "feedback_stats_queries": "Unique queries",
       "feedback_privacy_title": "Privacy",
       "feedback_export_success": "Feedback exported",
@@ -1632,13 +1632,13 @@
           "detail": "Works on most sites. It tries a method that keeps code and formatting, then a second one if the page gives nothing."
         },
         "defuddle": {
-          "label": "Code-friendly (Defuddle)",
-          "description": "For documentation, GitHub and developer sites",
+          "label": "Code-friendly",
+          "description": "For documentation, GitHub and developer sites (uses Defuddle)",
           "detail": "Keeps code blocks and formatting intact."
         },
         "readability": {
-          "label": "Article-focused (Readability)",
-          "description": "For news and blog posts",
+          "label": "Article-focused",
+          "description": "For news and blog posts (uses Readability)",
           "detail": "Pulls out the main article text and drops menus and ads."
         }
       },
@@ -1742,7 +1742,7 @@
           "diverse": "Diverse"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "Word choices (top-k)",
           "validation_min": "Must be at least {{min}}"
         },
         "min_p": {
@@ -2161,7 +2161,7 @@
           "placeholder": "Mail"
         },
         "url": {
-          "label": "Endpoint URL",
+          "label": "Server URL",
           "description": "The server's MCP endpoint, for example http://127.0.0.1:8000/mcp.",
           "description_local": "http://127.0.0.1:8086/mcp/ followed by the server's name from your olc mcp config."
         },
@@ -2192,7 +2192,8 @@
         "edit": "Edit connector",
         "remove": "Remove connector",
         "show_tools": "Show tools",
-        "hide_tools": "Hide tools"
+        "hide_tools": "Hide tools",
+        "discard": "Discard changes"
       },
       "remove_dialog": {
         "title": "Remove {{name}}?",
@@ -2341,7 +2342,8 @@
         "open": "Open bridge setup",
         "skipped_one": "{{count}} server didn't fit: the 20-connector limit was reached",
         "skipped_other": "{{count}} servers didn't fit: the 20-connector limit was reached"
-      }
+      },
+      "other_ways": "Other ways to add"
     },
     "memory": {
       "title": "Contextual memory",
@@ -2393,11 +2395,11 @@
         "max_rag_chars": "Character budget for retrieved context in the prompt",
         "max_tool_chars": "Character cap per tool result fed back to the model",
         "use_reranking": "Re-score retrieved results for better relevance",
-        "search_limit": "How many results retrieval returns (top-K)",
+        "search_limit": "How many results to use in an answer",
         "min_rerank": "Minimum score a result must beat to be kept",
         "enhanced_chunking": "Smarter, structure-aware text splitting",
-        "chunk_size": "Characters per chunk when splitting text",
-        "chunk_overlap": "Overlap between adjacent chunks",
+        "chunk_size": "Characters per piece when splitting text",
+        "chunk_overlap": "Overlap between neighbouring pieces",
         "chunking_strategy": "How documents are split for retrieval"
       },
       "fast": {
@@ -2466,7 +2468,7 @@
     },
     "embeddings": {
       "title": "Saved knowledge",
-      "description": "Embeddings enable semantic search, retrieval augmented generation, and context-aware features for file uploads and chat history.",
+      "description": "Embeddings (numeric fingerprints of text) let the extension find files and chats by meaning and use them when answering you.",
       "test_generation": {
         "title": "Test embedding generation",
         "description": "Generate a test embedding to verify the embedding model is working correctly.",
@@ -2492,9 +2494,9 @@
       },
       "what_are_embeddings": {
         "title": "What are embeddings?",
-        "point_1": "Convert text into numerical vectors that capture semantic meaning",
+        "point_1": "Turn text into numbers that capture its meaning",
         "point_2": "Enable semantic search across your chat history and uploaded files",
-        "point_3": "Power RAG for context-aware responses",
+        "point_3": "Let answers draw on your files and chats",
         "point_4": "Provide relevant context from your files to improve AI responses"
       },
       "model_select": {
@@ -3011,11 +3013,11 @@
     "question_prompt_label": "Question reformulation prompt",
     "question_prompt_description": "Prompt used to rewrite follow-up questions into standalone queries for this knowledge set.",
     "topk_label": "Passages used per answer",
-    "topk_description": "How many chunks to retrieve for this knowledge set.",
+    "topk_description": "How many passages to use for this knowledge set.",
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",
-    "min_rerank_label": "Min rerank score",
-    "min_rerank_description": "Minimum reranker confidence for chunks in this knowledge set."
+    "min_rerank_label": "Minimum relevance score",
+    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring)."
   },
   "knowledge": {
     "embedding_source": {
