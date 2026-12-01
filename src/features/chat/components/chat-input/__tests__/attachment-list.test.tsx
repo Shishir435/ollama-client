@@ -5,9 +5,9 @@ import type { FileProcessingState } from "@/lib/file-processors/types"
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { count?: number }) =>
+    t: (key: string, values?: { count?: number; name?: string }) =>
       ({
-        "file_upload.preview.remove_aria_label": "Remove file",
+        "file_upload.preview.remove_named": `Remove ${values?.name}`,
         "file_upload.area.files_ready": `${values?.count ?? 0} files ready`,
         "tabs.inspector.chars": `${values?.count ?? 0} chars`
       })[key] ?? key
@@ -45,7 +45,9 @@ describe("AttachmentList", () => {
       screen.getByText("tail marker", { exact: false })
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove file" }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove prompt-templates.json" })
+    )
     expect(onRemove).toHaveBeenCalledTimes(1)
   })
 

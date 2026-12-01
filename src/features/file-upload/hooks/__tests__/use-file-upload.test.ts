@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { useFileUpload } from "../use-file-upload"
 
@@ -117,6 +118,63 @@ describe("useFileUpload", () => {
     // Two run at once; the third was still waiting when the panel left.
     expect(IngestionClient.submitFile).toHaveBeenCalledTimes(2)
     expect(onFileProcessed).not.toHaveBeenCalled()
+  })
+
+  it("keeps each chat's files to itself, and a file still processing finishes into its own chat", async () => {
+    let finish!: (result: ProcessedFile) => void
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const { result, rerender } = renderHook(
+      ({ scope }) => useFileUpload({ scope }),
+      { initialProps: { scope: "chat-a" } }
+    )
+    const file = createFile()
+    let processing!: Promise<void>
+    act(() => {
+      processing = result.current.processFiles([file])
+    })
+    await waitFor(() =>
+      expect(result.current.processingStates[0]?.status).toBe("processing")
+    )
+
+    rerender({ scope: "chat-b" })
+    expect(result.current.processingStates).toEqual([])
+
+    await act(async () => {
+      finish(processedFile)
+      await processing
+    })
+    // Finished while the user was in chat B: B still shows nothing.
+    expect(result.current.processingStates).toEqual([])
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.processingStates).toEqual([
+      expect.objectContaining({ file, status: "success" })
+    ])
+  })
+
+  it("adopts files staged before any chat existed into the first chat, and clears a sent file wherever it is", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope }) => useFileUpload({ scope }),
+      { initialProps: { scope: DRAFT_SCOPE } }
+    )
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(result.current.processingStates).toHaveLength(1)
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.processingStates).toHaveLength(1)
+
+    rerender({ scope: "chat-b" })
+    act(() => result.current.clearProcessingState(file))
+    rerender({ scope: "chat-a" })
+    expect(result.current.processingStates).toEqual([])
   })
 
   it("runs two uploads at a time and starts the next in submission order", async () => {

@@ -560,6 +560,7 @@
     "scroll_to_bottom": "Nach unten scrollen",
     "input": {
       "placeholder": "Fragen Sie etwas oder tippen Sie / für Prompts",
+      "message_label": "Nachricht",
       "switch_model": "Modell wechseln",
       "chars": "Zeichen",
       "enter_to_send": "Senden",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "{{count}} Datei wird noch verarbeitet. Sende erneut, sobald sie bereit ist.",
       "processing_files_body_other": "{{count}} Dateien werden noch verarbeitet. Sende erneut, sobald sie bereit sind.",
       "processing_files_button": "Dateien werden verarbeitet…",
-      "pending_files_label": "Dateien in Verarbeitung",
+      "staged_attachments_label": "Anhänge für diese Nachricht",
+      "failed_files_title": "Eine Datei ist fehlgeschlagen",
+      "failed_files_body": "Entferne fehlgeschlagene Dateien oder versuche es erneut, bevor du sendest.",
+      "failed_files_button": "Fehlgeschlagene Datei entfernen oder erneut versuchen, um zu senden",
       "attachments_one": "{{count}} Anhang",
       "attachments_other": "{{count}} Anhänge",
       "web_search_requires_tools_open": "Auswählen, um diese Einstellung zu öffnen."
@@ -905,17 +909,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "Kein zusätzlicher Kontext",
-      "page": "Seite",
+      "none": "Nichts angehängt",
       "tabs": "{{count}} Tabs",
       "files": "{{count}} Dateien",
-      "knowledge": "Wissen",
       "images": "{{count}} Bilder",
-      "web": "Web",
       "rows": {
         "tabs": "Seiten- und Tab-Kontext",
         "knowledge": "Hochgeladene Dateien durchsuchen",
         "web": "Websuche",
+        "web_setup": "Websuche einrichten",
+        "web_unsupported": "Dieses Modell kann das Web nicht durchsuchen",
         "agent": "Browser-Agent (experimentell)"
       },
       "button_label": "Kontext: {{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "Datei entfernen",
+      "remove_named": "{{name}} entfernen",
+      "retry_named": "{{name}} erneut versuchen",
       "generating_embeddings": "Embeddings werden generiert...",
       "extracting_pdf": "Text aus PDF wird extrahiert...",
       "processing_docx": "DOCX-Dokument wird verarbeitet...",

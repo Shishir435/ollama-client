@@ -134,7 +134,9 @@ export function AttachmentList({
                   size="icon-sm"
                   className="size-7 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
                   onClick={() => onRemove(state.file)}
-                  label={t("file_upload.preview.remove_aria_label")}
+                  label={t("file_upload.preview.remove_named", {
+                    name: state.file.name
+                  })}
                   icon={<X className="icon-xs" />}
                 />
               </div>

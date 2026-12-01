@@ -560,6 +560,7 @@
     "scroll_to_bottom": "Desplazarse al final",
     "input": {
       "placeholder": "Pregunta lo que quieras, o escribe / para ver prompts",
+      "message_label": "Mensaje",
       "switch_model": "Cambiar modelo",
       "chars": "Caracteres",
       "enter_to_send": "Enviar",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "Todavía se está procesando {{count}} archivo. Vuelve a enviar cuando esté listo.",
       "processing_files_body_other": "Todavía se están procesando {{count}} archivos. Vuelve a enviar cuando estén listos.",
       "processing_files_button": "Procesando archivos…",
-      "pending_files_label": "Archivos en proceso",
+      "staged_attachments_label": "Adjuntos de este mensaje",
+      "failed_files_title": "Un archivo ha fallado",
+      "failed_files_body": "Quita los archivos fallidos o reinténtalo antes de enviar.",
+      "failed_files_button": "Quita o reintenta el archivo fallido para enviar",
       "attachments_one": "{{count}} adjunto",
       "attachments_other": "{{count}} adjuntos",
       "web_search_requires_tools_open": "Selecciónalo para abrir ese ajuste."
@@ -905,17 +909,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "Sin contexto adicional",
-      "page": "Página",
+      "none": "Nada adjunto",
       "tabs": "{{count}} pestañas",
       "files": "{{count}} archivos",
-      "knowledge": "Conocimiento",
       "images": "{{count}} imágenes",
-      "web": "Web",
       "rows": {
         "tabs": "Contexto de página y pestañas",
         "knowledge": "Buscar en archivos subidos",
         "web": "Búsqueda web",
+        "web_setup": "Configurar la búsqueda web",
+        "web_unsupported": "Este modelo no puede buscar en la web",
         "agent": "Agente del navegador (experimental)"
       },
       "button_label": "Contexto: {{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "Eliminar archivo",
+      "remove_named": "Quitar {{name}}",
+      "retry_named": "Reintentar {{name}}",
       "generating_embeddings": "Generando incrustaciones...",
       "extracting_pdf": "Extrayendo texto de PDF...",
       "processing_docx": "Procesando documento DOCX...",

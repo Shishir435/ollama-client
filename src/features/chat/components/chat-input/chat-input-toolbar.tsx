@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next"
+import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
 import { ModelMenu } from "@/features/model/components/model-menu"
 import { ReasoningEffortMenu } from "@/features/model/components/reasoning-effort-menu"
 import { useConnectionHealth } from "@/features/model/hooks/use-connection-health"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import type { ImageAttachment } from "@/types"
 import { ContextSettingsMenu } from "./context-settings-menu"
-import { InputMetrics } from "./input-metrics"
+import { VoiceInputButton } from "./voice-input-button"
 
 export interface ChatInputToolbarProps {
-  inputLength: number
   isLoading: boolean
   onFilesSelected: (files: FileList) => void
   processingStates?: FileProcessingState[]
@@ -24,7 +24,6 @@ export interface ChatInputToolbarProps {
 }
 
 export const ChatInputToolbar = ({
-  inputLength,
   isLoading,
   onFilesSelected,
   processingStates = [],
@@ -70,7 +69,19 @@ export const ChatInputToolbar = ({
         />
       </div>
 
-      <InputMetrics inputLength={inputLength} />
+      {/*
+        Attach and dictate sit in the row, not behind the Context sheet: the
+        sheet covers the composer, so a live transcript was invisible while
+        it was open, and closing it ended the dictation.
+      */}
+      <div className="flex shrink-0 items-center gap-0.5">
+        <FileUploadButton
+          onFilesSelected={onFilesSelected}
+          disabled={isLoading}
+          acceptImages={acceptImages}
+        />
+        <VoiceInputButton disabled={isLoading} />
+      </div>
     </div>
   )
 }

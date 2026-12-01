@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
+import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
@@ -160,3 +161,7 @@ export const usePendingChatSend = () =>
       clearPendingChatSend: state.clearPendingChatSend
     }))
   )
+
+/** The chat staged attachments belong to: the one whose draft the composer holds. */
+export const useComposerScope = () =>
+  chatInputStore((state) => state.draftSessionId ?? DRAFT_SCOPE)

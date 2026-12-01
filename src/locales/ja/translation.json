@@ -560,6 +560,7 @@
     "scroll_to_bottom": "一番下までスクロール",
     "input": {
       "placeholder": "何でも質問、または / でプロンプトを選択",
+      "message_label": "メッセージ",
       "switch_model": "モデルを切り替え",
       "chars": "文字",
       "enter_to_send": "送信",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "{{count}} 個のファイルをまだ処理しています。準備ができたらもう一度送信してください。",
       "processing_files_body_other": "{{count}} 個のファイルをまだ処理しています。準備ができたらもう一度送信してください。",
       "processing_files_button": "ファイルを処理中…",
-      "pending_files_label": "処理中のファイル",
+      "staged_attachments_label": "このメッセージの添付ファイル",
+      "failed_files_title": "ファイルの処理に失敗しました",
+      "failed_files_body": "送信する前に、失敗したファイルを削除するか再試行してください。",
+      "failed_files_button": "送信するには、失敗したファイルを削除するか再試行してください",
       "attachments_one": "添付 {{count}} 件",
       "attachments_other": "添付 {{count}} 件",
       "web_search_requires_tools_open": "選ぶとその設定を開きます。"
@@ -905,17 +909,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "追加コンテキストなし",
-      "page": "ページ",
+      "none": "添付なし",
       "tabs": "{{count}} 個のタブ",
       "files": "{{count}} 個のファイル",
-      "knowledge": "ナレッジ",
       "images": "{{count}} 枚の画像",
-      "web": "Web",
       "rows": {
         "tabs": "ページとタブのコンテキスト",
         "knowledge": "アップロードしたファイルを検索",
         "web": "ウェブ検索",
+        "web_setup": "ウェブ検索を設定",
+        "web_unsupported": "このモデルはウェブを検索できません",
         "agent": "ブラウザエージェント（試験運用）"
       },
       "button_label": "コンテキスト：{{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "ファイルを削除",
+      "remove_named": "{{name}} を削除",
+      "retry_named": "{{name}} を再試行",
       "generating_embeddings": "エンベディングを生成中...",
       "extracting_pdf": "PDFからテキストを抽出中...",
       "processing_docx": "DOCXドキュメントを処理中...",

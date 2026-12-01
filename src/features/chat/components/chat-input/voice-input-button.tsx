@@ -19,7 +19,8 @@ const joinDictation = (base: string, spoken: string): string => {
 }
 
 /**
- * Composer mic button: chat-app-style dictation via the Web Speech API.
+ * Composer mic button, in the composer's toolbar beside Send so the live
+ * transcript stays visible: chat-app-style dictation via the Web Speech API.
  * While listening, interim results stream into the input live; the session
  * ends on mic toggle, a keypress, or a silence pause (see the hook). Renders
  * nothing where recognition can't work (Firefox, Brave).

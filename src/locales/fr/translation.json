@@ -560,6 +560,7 @@
     "scroll_to_bottom": "Aller en bas",
     "input": {
       "placeholder": "Posez une question, ou tapez / pour les prompts",
+      "message_label": "Message",
       "switch_model": "Changer de modèle",
       "chars": "Caractères",
       "enter_to_send": "Envoyer",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "Traitement de {{count}} fichier en cours. Renvoyez quand il sera prêt.",
       "processing_files_body_other": "Traitement de {{count}} fichiers en cours. Renvoyez quand ils seront prêts.",
       "processing_files_button": "Traitement des fichiers…",
-      "pending_files_label": "Fichiers en cours de traitement",
+      "staged_attachments_label": "Pièces jointes de ce message",
+      "failed_files_title": "Un fichier a échoué",
+      "failed_files_body": "Retirez les fichiers en échec ou réessayez avant d'envoyer.",
+      "failed_files_button": "Retirez ou relancez le fichier en échec pour envoyer",
       "attachments_one": "{{count}} pièce jointe",
       "attachments_other": "{{count}} pièces jointes",
       "web_search_requires_tools_open": "Sélectionnez pour ouvrir ce réglage."
@@ -905,17 +909,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "Aucun contexte supplémentaire",
-      "page": "Page",
+      "none": "Rien de joint",
       "tabs": "{{count}} onglets",
       "files": "{{count}} fichiers",
-      "knowledge": "Connaissances",
       "images": "{{count}} images",
-      "web": "Web",
       "rows": {
         "tabs": "Contexte de la page et des onglets",
         "knowledge": "Rechercher dans les fichiers importés",
         "web": "Recherche web",
+        "web_setup": "Configurer la recherche web",
+        "web_unsupported": "Ce modèle ne peut pas effectuer de recherche web",
         "agent": "Agent du navigateur (expérimental)"
       },
       "button_label": "Contexte : {{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "Retirer le fichier",
+      "remove_named": "Retirer {{name}}",
+      "retry_named": "Réessayer {{name}}",
       "generating_embeddings": "Génération des incrustations...",
       "extracting_pdf": "Extraction du texte du PDF...",
       "processing_docx": "Traitement du document DOCX...",

@@ -560,6 +560,7 @@
     "scroll_to_bottom": "Scorri in fondo",
     "input": {
       "placeholder": "Chiedi qualsiasi cosa, o digita / per i prompt",
+      "message_label": "Messaggio",
       "switch_model": "Cambia modello",
       "chars": "Caratteri",
       "enter_to_send": "Invia",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando è pronto.",
       "processing_files_body_other": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando sono pronti.",
       "processing_files_button": "Elaborazione dei file…",
-      "pending_files_label": "File in elaborazione",
+      "staged_attachments_label": "Allegati di questo messaggio",
+      "failed_files_title": "Un file non è riuscito",
+      "failed_files_body": "Rimuovi i file non riusciti o riprova prima di inviare.",
+      "failed_files_button": "Rimuovi o riprova il file non riuscito per inviare",
       "attachments_one": "{{count}} allegato",
       "attachments_other": "{{count}} allegati",
       "web_search_requires_tools_open": "Seleziona per aprire quell'impostazione."
@@ -905,17 +909,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "Nessun contesto aggiuntivo",
-      "page": "Pagina",
+      "none": "Nessun allegato",
       "tabs": "{{count}} schede",
       "files": "{{count}} file",
-      "knowledge": "Conoscenza",
       "images": "{{count}} immagini",
-      "web": "Web",
       "rows": {
         "tabs": "Contesto di pagina e schede",
         "knowledge": "Cerca nei file caricati",
         "web": "Ricerca web",
+        "web_setup": "Configura la ricerca web",
+        "web_unsupported": "Questo modello non può cercare sul web",
         "agent": "Agente del browser (sperimentale)"
       },
       "button_label": "Contesto: {{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "Rimuovi file",
+      "remove_named": "Rimuovi {{name}}",
+      "retry_named": "Riprova {{name}}",
       "generating_embeddings": "Generazione embeddings in corso...",
       "extracting_pdf": "Estrazione testo da PDF in corso...",
       "processing_docx": "Elaborazione documento DOCX in corso...",

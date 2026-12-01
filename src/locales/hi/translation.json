@@ -560,6 +560,7 @@
     "scroll_to_bottom": "नीचे स्क्रॉल करें",
     "input": {
       "placeholder": "कुछ भी पूछें, या प्रॉम्प्ट के लिए / टाइप करें",
+      "message_label": "संदेश",
       "switch_model": "मॉडल बदलें",
       "chars": "अक्षर",
       "enter_to_send": "भेजें",
@@ -586,7 +587,10 @@
       "processing_files_body_one": "{{count}} फ़ाइल अभी भी प्रोसेस हो रही है। तैयार होने पर फिर से भेजें।",
       "processing_files_body_other": "{{count}} फ़ाइलें अभी भी प्रोसेस हो रही हैं। तैयार होने पर फिर से भेजें।",
       "processing_files_button": "फ़ाइलें प्रोसेस हो रही हैं…",
-      "pending_files_label": "प्रोसेस हो रही फ़ाइलें",
+      "staged_attachments_label": "इस संदेश के अटैचमेंट",
+      "failed_files_title": "एक फ़ाइल विफल रही",
+      "failed_files_body": "भेजने से पहले विफल फ़ाइलें हटाएँ या दोबारा कोशिश करें।",
+      "failed_files_button": "भेजने के लिए विफल फ़ाइल हटाएँ या दोबारा कोशिश करें",
       "attachments_one": "{{count}} अनुलग्नक",
       "attachments_other": "{{count}} अनुलग्नक",
       "web_search_requires_tools_open": "वह सेटिंग खोलने के लिए चुनें।"
@@ -905,17 +909,16 @@
       "web": "वेब"
     },
     "context": {
-      "none": "कोई अतिरिक्त संदर्भ नहीं",
-      "page": "पेज",
+      "none": "कुछ भी संलग्न नहीं",
       "tabs": "{{count}} टैब",
       "files": "{{count}} फ़ाइलें",
-      "knowledge": "ज्ञान",
       "images": "{{count}} चित्र",
-      "web": "वेब",
       "rows": {
         "tabs": "पेज और टैब संदर्भ",
         "knowledge": "अपलोड की गई फ़ाइलें खोजें",
         "web": "वेब खोज",
+        "web_setup": "वेब खोज सेट अप करें",
+        "web_unsupported": "यह मॉडल वेब पर खोज नहीं कर सकता",
         "agent": "ब्राउज़र एजेंट (प्रायोगिक)"
       },
       "button_label": "संदर्भ: {{count}}",
@@ -1006,6 +1009,8 @@
     },
     "preview": {
       "remove_aria_label": "फ़ाइल हटाएँ",
+      "remove_named": "{{name}} हटाएँ",
+      "retry_named": "{{name}} दोबारा आज़माएँ",
       "generating_embeddings": "एम्बेडिंग जेनरेट हो रही है...",
       "extracting_pdf": "PDF से टेक्स्ट निकाला जा रहा है...",
       "processing_docx": "DOCX दस्तावेज़ प्रोसेस किया जा रहा है...",
