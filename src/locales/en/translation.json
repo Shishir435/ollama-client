@@ -1114,8 +1114,7 @@
       "cancel_button": "Cancel download"
     },
     "menu": {
-      "choose_embedding_model": "Choose embedding model",
-      "choose_chat_models": "Choose chat models",
+      "search_model_settings": "Search model settings…",
       "select_placeholder": "Select model...",
       "models_label": "Models",
       "refresh_aria_label": "Refresh models",

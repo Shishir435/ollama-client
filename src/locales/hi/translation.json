@@ -1114,8 +1114,7 @@
       "cancel_button": "डाउनलोड रद्द करें"
     },
     "menu": {
-      "choose_embedding_model": "एम्बेडिंग मॉडल चुनें",
-      "choose_chat_models": "चैट मॉडल चुनें",
+      "search_model_settings": "खोज मॉडल की सेटिंग…",
       "select_placeholder": "मॉडल चुनें...",
       "models_label": "मॉडल",
       "refresh_aria_label": "मॉडल रिफ्रेश करें",

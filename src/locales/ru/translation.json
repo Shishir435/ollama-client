@@ -1140,8 +1140,7 @@
       "cancel_button": "Отменить загрузку"
     },
     "menu": {
-      "choose_embedding_model": "Выбрать модель эмбеддингов",
-      "choose_chat_models": "Выбрать модели чата",
+      "search_model_settings": "Настройки модели поиска…",
       "select_placeholder": "Выберите модель...",
       "models_label": "Модели",
       "refresh_aria_label": "Обновить модели",
