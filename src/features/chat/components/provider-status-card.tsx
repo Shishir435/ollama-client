@@ -1,17 +1,18 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { ExternalLink, PackageOpen, RefreshCw, ServerOff } from "lucide-react"
+import { PackageOpen, RefreshCw, ServerOff } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SetupGuideLink } from "@/components/setup-guide-link"
 import { Button } from "@/components/ui/button"
 import { ModelPullInline } from "@/features/model/components/model-pull-inline"
+import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { openExternalUrl, openOptionsInTab, runtime } from "@/lib/browser-api"
+import { openOptionsInTab, runtime } from "@/lib/browser-api"
 import { cn } from "@/lib/class-names"
-import { EXTERNAL_URLS } from "@/lib/constants/urls"
 import { isAppError } from "@/lib/error-utils"
 import { isOriginsFixMessageKey } from "@/lib/onboarding/provider-connection"
+import { resumeOnboarding } from "@/lib/onboarding/state"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
 /**
@@ -55,7 +56,8 @@ export const ProviderStatusCard = () => {
     status,
     refresh,
     unavailableProviders = [],
-    ollamaEnabled
+    ollamaEnabled,
+    hasAnyModel
   } = useProviderModels()
   const unreachableName = unavailableProviders[0]?.providerName
   const unreachableId = unavailableProviders[0]?.providerId
@@ -94,11 +96,16 @@ export const ProviderStatusCard = () => {
       ? classified
       : null
   const Icon = unreachable ? ServerOff : PackageOpen
+  /** Models are listed but none can chat: only embedding models. */
+  const onlyEmbeddings = !unreachable && Boolean(hasAnyModel)
+  const emptyKind = ollamaEnabled ? "ollama" : "generic"
   const title = unreachable
     ? t("welcome.status.connection_failed.title", {
         provider: unreachableName ?? t("welcome.status.provider_fallback")
       })
-    : t("welcome.status.no_models.title")
+    : onlyEmbeddings
+      ? t(`welcome.status.only_embeddings.title_${emptyKind}`)
+      : t("welcome.status.no_models.title")
   const message = specific
     ? t(specific.messageKey, {
         provider:
@@ -108,11 +115,13 @@ export const ProviderStatusCard = () => {
       })
     : unreachable
       ? t("welcome.status.connection_failed.message")
-      : t(
-          ollamaEnabled
-            ? "welcome.status.no_models.message"
-            : "welcome.status.no_models.message_generic"
-        )
+      : onlyEmbeddings
+        ? t(`welcome.status.only_embeddings.message_${emptyKind}`)
+        : t(
+            ollamaEnabled
+              ? "welcome.status.no_models.message"
+              : "welcome.status.no_models.message_generic"
+          )
 
   /**
    * Provider setup is the options page's providers section, not a copy of its
@@ -155,15 +164,7 @@ export const ProviderStatusCard = () => {
           {isOriginsFixMessageKey(specific?.messageKey) && (
             <OllamaOriginsCommand />
           )}
-          {showDownloadLink && (
-            <Button
-              variant="link"
-              className="h-auto self-start px-0 text-xs"
-              onClick={() => openExternalUrl(EXTERNAL_URLS.OLLAMA_DOWNLOAD)}>
-              <ExternalLink className="icon-xs" />
-              {t("welcome.status.connection_failed.download")}
-            </Button>
-          )}
+          {showDownloadLink && <OllamaInstallLink />}
           {!unreachable && ollamaEnabled && (
             <ModelPullInline onPulled={() => refresh()} />
           )}
@@ -187,6 +188,12 @@ export const ProviderStatusCard = () => {
               )}
             </Button>
           </div>
+          <Button
+            variant="link"
+            className="h-auto self-center px-0 text-xs"
+            onClick={() => void resumeOnboarding()}>
+            {t("welcome.status.resume_setup")}
+          </Button>
           <SetupGuideLink className="h-auto self-center px-0 text-xs" />
         </output>
       )}

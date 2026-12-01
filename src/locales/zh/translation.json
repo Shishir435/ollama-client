@@ -513,7 +513,7 @@
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "本地 LLM 聊天与浏览器代理",
+    "subtitle": "在你的电脑上与 AI 模型聊天",
     "status": {
       "connection_failed": {
         "title": "无法连接 {{provider}}",
@@ -525,7 +525,14 @@
         "message": "用下面的命令拉取模型，然后再检查一次。",
         "message_generic": "请在提供商中安装或加载聊天模型，然后再次检查。"
       },
-      "provider_fallback": "你的提供商"
+      "provider_fallback": "你的提供商",
+      "resume_setup": "继续设置",
+      "only_embeddings": {
+        "title_ollama": "下载聊天模型",
+        "title_generic": "选择聊天模型",
+        "message_ollama": "你现有的模型只能为文本建立索引，不能聊天。请在下方下载一个聊天模型，然后重新检查。",
+        "message_generic": "你的提供商只列出了无法聊天的模型。请在那里安装或加载一个聊天模型，然后重新检查。"
+      }
     },
     "setup_guide": {
       "full_guide_link": "完整设置指南",
@@ -2432,7 +2439,6 @@
       "custom_models": "模型 ID",
       "custom_models_description": "如果模型未出现在自动发现列表中，请手动添加。",
       "test_connection": {
-        "success_title": "已连接",
         "success_description": "已成功连接到 {{url}} 上的 {{name}}。找到 {{count}} 个模型。",
         "success_description_manual": "已成功连接到 {{url}} 上的 {{name}}。它不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
         "failed_title": "无法连接",
@@ -2440,10 +2446,6 @@
         "no_model_list_title": "没有模型列表",
         "no_models_description": "已访问 {{url}}，但未返回任何模型。请确认提供商正在运行、基本 URL 正确，并且至少已安装或加载一个模型。",
         "no_model_list_description": "已访问 {{url}}，但该端点不提供模型列表。请在“模型 ID”中添加要使用的模型 ID，然后重新测试。",
-        "inline_success": "已连接到 {{url}}。找到 {{count}} 个模型。",
-        "inline_success_manual": "已连接到 {{url}}。它不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
-        "inline_no_models": "已访问 {{url}}，但未返回任何模型。请确认提供商正在运行，并且已安装或加载模型。",
-        "inline_no_model_list": "已访问 {{url}}，但它不提供模型列表。请在“模型 ID”中添加要使用的模型 ID。",
         "default_url": "默认 URL",
         "api_key_required_title": "需要 API 密钥",
         "api_key_required": "请先为 {{name}} 添加 API 密钥，然后再测试连接。",
@@ -2483,8 +2485,6 @@
         "remove_confirm_description": "其连接设置和模型映射将被删除。你的聊天记录会保留。",
         "custom_badge": "自定义",
         "test": "测试连接",
-        "test_ok": "已连接，找到 {{count}} 个模型。",
-        "test_ok_no_models": "已连接，但服务器没有列出模型。请在下方添加模型 ID。",
         "test_failed": "无法连接到此服务器。",
         "url_scheme_missing": "地址开头需要 http:// 或 https://。",
         "url_use_suggestion": "使用 {{url}}",
@@ -3070,21 +3070,20 @@
     "model": {
       "title": "Choose a chat model",
       "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "已连接，但 {{provider}} 还没有聊天模型。请安装一个模型，然后选择“刷新模型”。",
       "placeholder": "Select a model",
       "use": "Use this model",
       "refresh": "刷新模型",
       "use_unverified": "试用此模型",
       "none_unverified": "未找到聊天模型。请在提供商设置中检查连接，然后选择“刷新模型”。",
-      "use_failed": "无法切换到此模型。请重试，或选择其他模型。",
-      "none_pull": "已连接，但 {{provider}} 还没有聊天模型。请在下方拉取一个，或在终端中运行命令。"
+      "use_failed": "无法切换到此模型。请重试，或选择其他模型。"
     },
     "test_chat": {
       "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
+      "description": "发送下面的示例，检查一切是否正常。保存回复后设置即完成。",
       "prompt": "Say hello in one sentence and tell me which model you are.",
       "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "open_chat": "发送测试消息",
+      "skip": "跳过测试"
     },
     "provider": {
       "choose_title": "Choose a provider",
@@ -3104,7 +3103,7 @@
       "skip": "暂时跳过",
       "open_setup": "设置提供商",
       "errors": {
-        "cors": "{{provider}} 正在运行，但阻止了此扩展。请使用下面的命令重启。",
+        "cors": "{{provider}} 正在运行，但尚未接受此扩展。",
         "auth": "{{provider}} 拒绝了 API 密钥。请在提供商设置中检查。",
         "not-found": "有服务响应了，但不是 {{provider}}。请检查端口和基础 URL。",
         "timeout": "{{provider}} 响应时间过长。请检查它是否正在运行以及端口是否正确。",
@@ -3114,11 +3113,10 @@
         "rate-limited": "{{provider}} 目前正在限制请求。请稍等片刻后重试。",
         "payment": "{{provider}} 需要付款或额度。请检查你的账户后重试。",
         "refused": "{{provider}} 拒绝了此请求。请检查提供商设置中的 API 密钥，或其前面代理的访问规则。",
-        "blocked": "{{provider}} 的地址上有程序在运行，但拒绝了此扩展。它可能阻止了扩展的来源。请使用下面的命令重启。",
+        "blocked": "{{provider}} 的地址上有程序在运行，但它没有接受此扩展。",
         "blocked-other": "{{provider}} 的地址上有程序在运行，但拒绝了此扩展。请在其 CORS 设置中允许 chrome-extension://* 和 moz-extension://*，然后重启。"
       },
       "unverified": "连接尚未验证。你可以尝试已配置的模型，或打开提供商设置以检查端点。",
-      "support_code": "支持代码",
       "origins": {
         "os_label": "操作系统",
         "macos": "macOS",
@@ -3128,7 +3126,10 @@
         "macos_steps": "在“终端”中运行此命令，然后重新打开 Ollama 应用。",
         "windows_steps": "在命令提示符或 PowerShell 中运行，然后从系统托盘退出并重新打开 Ollama。",
         "linux_steps": "使用 systemd 服务时，运行 sudo systemctl edit ollama，添加一行 [Service]，并在其下添加 Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\"，保存后运行 sudo systemctl restart ollama。如果 OLLAMA_ORIGINS 已列出其他来源，请保留它们并加入这两项；如果它由 EnvironmentFile 设置，请改为在该文件中修改。否则请先停止正在运行的服务，再使用上面的命令。",
-        "olc_hint": "或在终端中运行 olc：它会启动已为此扩展配置好的 Ollama。"
+        "olc_hint": "或在终端中运行 olc：它会启动已为此扩展配置好的 Ollama。",
+        "lead": "Ollama 需要允许此扩展。运行一次下面的命令，然后重启 Ollama。",
+        "show_details": "显示详情",
+        "hide_details": "隐藏详情"
       },
       "recheck": "重新检查"
     },
@@ -3139,6 +3140,21 @@
     },
     "load_error": {
       "message": "无法加载设置。请确认扩展正在运行，然后重试。"
+    },
+    "outcome": {
+      "failed_title": "无法连接",
+      "ready_title": "可以聊天了",
+      "ready_detail": "找到 {{count}} 个模型。",
+      "ready_manual_detail": "此服务器不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
+      "no_models_title": "已连接 — 还没有聊天模型",
+      "no_models_pull": "下载一个聊天模型即可开始聊天。",
+      "no_models_add_ids": "添加你想使用的模型 ID，然后重新测试。"
+    },
+    "resume": {
+      "title": "设置向导",
+      "description": "跳过了首次设置？重新运行它，选择提供商和模型。",
+      "started": "设置将在侧边栏中打开。",
+      "failed": "无法重新开始设置，请重试。"
     }
   }
 }

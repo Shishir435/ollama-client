@@ -16,6 +16,7 @@ import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { createAppError, isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { isChatModel } from "@/lib/onboarding/chat-models"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
 import {
   configuredEndpoint,
@@ -428,6 +429,7 @@ export const useProviderModels = () => {
       if (!selectedModel) {
         const firstChatModel = models.find(
           (model) =>
+            isChatModel(model) &&
             !isEmbeddingModel(model.name, model.details?.families || [])
         )
         if (firstChatModel?.providerId) {
@@ -554,11 +556,20 @@ export const useProviderModels = () => {
   })
 
   const error = modelsError ? t("errors.failed_to_fetch_models") : null
+  /**
+   * Ready means a chat model can be selected. A catalog holding only embedding
+   * models used to read as ready, so the panel offered starter prompts and
+   * Send then failed with no model to send to. The model the user already
+   * selected stays eligible even if its name reads like an embedding model.
+   */
+  const chatModelCount = models.filter(
+    (model) => isChatModel(model) || model.name === selectedModel
+  ).length
   const status = isLoading
     ? "loading"
     : error
       ? "error"
-      : models.length === 0
+      : chatModelCount === 0
         ? "empty"
         : "ready"
 
@@ -582,6 +593,8 @@ export const useProviderModels = () => {
     toggleCloudModels,
     refreshStale,
     status,
+    /** Whether the catalogs list anything at all, chat or embedding. */
+    hasAnyModel: models.length > 0,
     version: isOllama ? version : null,
     versionError,
     deleteModel,

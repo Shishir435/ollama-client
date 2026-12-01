@@ -8,14 +8,16 @@ const onboarding = vi.hoisted(() => ({
   update: vi.fn(),
   selectProvider: vi.fn(),
   selectModel: vi.fn(),
-  skip: vi.fn()
+  skip: vi.fn(),
+  watch: vi.fn()
 }))
 vi.mock("@/lib/onboarding/state", () => ({
   getOnboardingState: onboarding.get,
   updateOnboardingState: onboarding.update,
   selectOnboardingProvider: onboarding.selectProvider,
   selectOnboardingModel: onboarding.selectModel,
-  skipOnboarding: onboarding.skip
+  skipOnboarding: onboarding.skip,
+  watchOnboardingState: onboarding.watch
 }))
 
 const providerStorage = vi.hoisted(() => ({ watch: vi.fn(), unwatch: vi.fn() }))
@@ -35,11 +37,17 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/browser-api", () => ({
   browser: { storage: chrome.storage },
   openOptionsInTab: api.openOptionsInTab,
+  openExternalUrl: vi.fn(),
   runtime: { getURL: api.getURL }
 }))
 
+const selectedModel = vi.hoisted(() => ({
+  read: vi.fn(),
+  save: vi.fn()
+}))
 vi.mock("@/lib/providers/selected-model", () => ({
-  saveSelectedModelRef: vi.fn()
+  readSelectedModelRef: selectedModel.read,
+  saveSelectedModelRef: selectedModel.save
 }))
 
 const chat = vi.hoisted(() => ({
@@ -124,6 +132,8 @@ beforeEach(() => {
   onboarding.selectProvider.mockResolvedValue(undefined)
   onboarding.selectModel.mockResolvedValue(undefined)
   onboarding.skip.mockResolvedValue(undefined)
+  onboarding.watch.mockReturnValue(() => {})
+  selectedModel.read.mockResolvedValue(null)
   chat.createSession.mockResolvedValue("11111111-1111-4111-8111-111111111111")
   rpc.call.mockImplementation(async (method: RpcMethod) => {
     if (method === RpcMethod.ProvidersList) {
@@ -562,7 +572,7 @@ describe("FirstRunPermissionsDialog", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "onboarding.model.refresh" })
     )
-    await screen.findByText("onboarding.model.none_pull")
+    await screen.findByText("onboarding.outcome.no_models_pull")
 
     installed = true
     fireEvent.click(screen.getByRole("button", { name: "inline-pull" }))
@@ -885,7 +895,7 @@ it("drops an old model when the user changes providers", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: "settings.providers.test" })
   )
-  await screen.findByText("onboarding.model.none")
+  await screen.findByText("onboarding.outcome.no_models_add_ids")
   expect(
     screen.getByRole("button", { name: "onboarding.model.use" })
   ).toBeDisabled()
@@ -975,9 +985,136 @@ it("shows the class-specific failure and the Ollama origins command", async () =
   expect(alert).toHaveTextContent(
     'OLLAMA_ORIGINS="chrome-extension://*,moz-extension://*" ollama serve'
   )
-  expect(alert).toHaveTextContent("OLC-RPC-PROVIDER-FAILED-1234ABCD")
-  expect(alert).toHaveTextContent("onboarding.provider.origins.olc_hint")
+  expect(alert).toHaveTextContent("onboarding.provider.origins.lead")
+  expect(alert).not.toHaveTextContent("OLC-RPC-PROVIDER-FAILED-1234ABCD")
+  expect(alert).not.toHaveTextContent("onboarding.provider.support_code")
+  expect(alert).not.toHaveTextContent("onboarding.provider.origins.olc_hint")
   expect(
     screen.getAllByRole("button", { name: "chat.actions.copy" }).length
   ).toBeGreaterThan(0)
+})
+
+it("offers the Ollama download when the server never answers", async () => {
+  onboarding.get.mockResolvedValue({
+    version: 2,
+    stage: "provider-connection",
+    providerId: "ollama"
+  })
+  const original = rpc.call.getMockImplementation()!
+  rpc.call.mockImplementation(async (method, ...args) => {
+    if (method === RpcMethod.ProvidersTestConnection) {
+      throw Object.assign(new Error("offline"), {
+        messageKey: "onboarding.provider.errors.unavailable",
+        context: "OLC-PROVIDER-UNREACHABLE-1"
+      })
+    }
+    return original(method, ...args)
+  })
+  render(<FirstRunPermissionsDialog />)
+  fireEvent.click(
+    await screen.findByRole("button", { name: "settings.providers.test" })
+  )
+
+  const alert = await screen.findByRole("alert")
+  expect(alert).toHaveTextContent("welcome.status.connection_failed.download")
+  expect(alert).not.toHaveTextContent("OLC-PROVIDER-UNREACHABLE-1")
+})
+
+it("closes into an empty chat without sending when the test is skipped", async () => {
+  onboarding.get.mockResolvedValue({
+    version: 2,
+    stage: "test-chat",
+    providerId: "ollama",
+    modelRef: { providerId: "ollama", modelId: "qwen3" }
+  })
+  render(<FirstRunPermissionsDialog />)
+  fireEvent.click(await screen.findByText("onboarding.test_chat.skip"))
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(onboarding.skip).toHaveBeenCalledOnce()
+  expect(chat.queueChatSend).not.toHaveBeenCalled()
+})
+
+it("starts the one-click path with the previously chosen model", async () => {
+  const original = rpc.call.getMockImplementation()!
+  const listed = (name: string, size: string) => ({
+    name,
+    model: name,
+    modified_at: "",
+    size: 0,
+    digest: "",
+    providerId: "ollama",
+    details: { parameter_size: size }
+  })
+  rpc.call.mockImplementation(async (method, ...args) =>
+    method === RpcMethod.ProvidersListModels
+      ? {
+          models: [
+            listed("big", "70B"),
+            listed("tiny", "1B"),
+            listed("mine", "8B")
+          ],
+          failures: []
+        }
+      : original(method, ...args)
+  )
+  selectedModel.read.mockResolvedValue({
+    providerId: "ollama",
+    modelId: "mine"
+  })
+  render(<FirstRunPermissionsDialog />)
+  fireEvent.click(
+    await screen.findByRole("button", { name: "onboarding.auto.start" })
+  )
+
+  await waitFor(() =>
+    expect(onboarding.selectModel).toHaveBeenCalledWith({
+      providerId: "ollama",
+      modelId: "mine"
+    })
+  )
+})
+
+it("starts the one-click path with the smallest model when none was chosen", async () => {
+  const original = rpc.call.getMockImplementation()!
+  const listed = (name: string, size: string) => ({
+    name,
+    model: name,
+    modified_at: "",
+    size: 0,
+    digest: "",
+    providerId: "ollama",
+    details: { parameter_size: size }
+  })
+  rpc.call.mockImplementation(async (method, ...args) =>
+    method === RpcMethod.ProvidersListModels
+      ? { models: [listed("big", "70B"), listed("tiny", "1B")], failures: [] }
+      : original(method, ...args)
+  )
+  render(<FirstRunPermissionsDialog />)
+  fireEvent.click(
+    await screen.findByRole("button", { name: "onboarding.auto.start" })
+  )
+
+  await waitFor(() =>
+    expect(onboarding.selectModel).toHaveBeenCalledWith({
+      providerId: "ollama",
+      modelId: "tiny"
+    })
+  )
+})
+
+it("reopens at the provider choice when setup is resumed after a skip", async () => {
+  onboarding.get.mockResolvedValue({ version: 2, stage: "complete" })
+  render(<FirstRunPermissionsDialog />)
+  await waitFor(() => expect(onboarding.watch).toHaveBeenCalled())
+  expect(screen.queryByRole("dialog")).toBeNull()
+
+  onboarding.get.mockResolvedValue({ version: 2, stage: "provider-choice" })
+  const [onChange] = onboarding.watch.mock.lastCall!
+  await act(async () => onChange())
+
+  expect(
+    await screen.findByText("onboarding.provider.choose_title")
+  ).toBeTruthy()
 })

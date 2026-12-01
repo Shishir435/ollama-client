@@ -22,6 +22,11 @@ vi.mock("@/lib/browser-api", () => ({
   runtime: { getURL: (path: string) => path }
 }))
 
+const onboarding = vi.hoisted(() => ({ resume: vi.fn() }))
+vi.mock("@/lib/onboarding/state", () => ({
+  resumeOnboarding: onboarding.resume
+}))
+
 const providerModels = vi.hoisted(() => ({
   value: {} as Record<string, unknown>
 }))
@@ -79,10 +84,13 @@ describe("ProviderStatusCard", () => {
     render(<ProviderStatusCard />)
 
     await screen.findByText("onboarding.provider.errors.blocked")
+    expect(screen.getByText(/OLLAMA_ORIGINS|launchctl|setx/)).toBeTruthy()
+    fireEvent.click(
+      screen.getByText("onboarding.provider.origins.show_details")
+    )
     expect(
       screen.getByText("onboarding.provider.origins.olc_hint")
     ).toBeTruthy()
-    expect(screen.getByText(/OLLAMA_ORIGINS/)).toBeTruthy()
   })
 
   it("re-runs the classification when Recheck is pressed", async () => {
@@ -111,5 +119,43 @@ describe("ProviderStatusCard", () => {
     render(<ProviderStatusCard />)
 
     expect(screen.getByText("inline-pull")).toBeTruthy()
+  })
+
+  it("asks for a chat model when the catalog holds only embedding models", () => {
+    providerModels.value = {
+      status: "empty",
+      refresh: vi.fn(),
+      ollamaEnabled: true,
+      hasAnyModel: true,
+      unavailableProviders: []
+    }
+    render(<ProviderStatusCard />)
+
+    expect(
+      screen.getByText("welcome.status.only_embeddings.title_ollama")
+    ).toBeTruthy()
+    expect(screen.queryByText("welcome.status.no_models.title")).toBeNull()
+  })
+
+  it("offers to resume skipped setup while the panel cannot chat", () => {
+    providerModels.value = {
+      status: "empty",
+      refresh: vi.fn(),
+      ollamaEnabled: false,
+      unavailableProviders: []
+    }
+    render(<ProviderStatusCard />)
+    fireEvent.click(screen.getByText("welcome.status.resume_setup"))
+
+    expect(onboarding.resume).toHaveBeenCalledOnce()
+  })
+
+  it("links to the Ollama download for a timeout as well as a stopped server", async () => {
+    failWith("onboarding.provider.errors.unavailable")
+    render(<ProviderStatusCard />)
+
+    expect(
+      await screen.findByText("welcome.status.connection_failed.download")
+    ).toBeTruthy()
   })
 })

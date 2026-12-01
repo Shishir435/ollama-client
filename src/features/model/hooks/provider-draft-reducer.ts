@@ -7,6 +7,10 @@ import type {
 export interface ProviderConnectionStatus {
   success: boolean
   message: string
+  /** Replaces the default headline; set for outcomes the default cannot name. */
+  title?: string
+  /** A connection that works but is not ready to chat: shown as a warning, not a failure. */
+  tone?: "warning"
 }
 
 export interface ProviderDraftState {
