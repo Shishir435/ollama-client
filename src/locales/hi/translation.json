@@ -421,7 +421,12 @@
     "agent_task_unchecked": "पूरा, सब जाँचा नहीं गया",
     "ask_selection_menu": "इसके बारे में Ollama Client से पूछें",
     "tool_limit_reached": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
-    "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें"
+    "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
+    "knowledge_maintenance_title": "ज्ञान का रखरखाव पूरा हुआ",
+    "knowledge_maintenance_body": "आपके स्थानीय ज्ञान से हटाई गई डुप्लिकेट प्रविष्टियाँ: {{count}}",
+    "embedding_model_ready_title": "एम्बेडिंग मॉडल तैयार है",
+    "embedding_model_ready_body": "{{model}} का डाउनलोड पूरा हो गया। आपकी फ़ाइलों में खोज अब इस्तेमाल के लिए तैयार है।",
+    "omnibox_default_suggestion": "Ollama Client से पूछें"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "कार्य"
       },
       "translate-english": {
-        "label": "अंग्रेजी में अनुवाद करें",
-        "short": "अनुवाद"
+        "label": "अनुवाद",
+        "short": "अनुवाद",
+        "tooltip": "{{language}} में अनुवाद करें"
       },
       "custom": {
         "label": "कस्टम निर्देश",
@@ -508,12 +514,20 @@
       "open_chat_failed": "नई चैट नहीं खुल सकी। फिर से कोशिश करें।",
       "add_to_chat": "चैट में जोड़ें",
       "added_to_chat": "चैट में जोड़ा गया",
-      "add_to_chat_failed": "चयन को चैट में नहीं जोड़ा जा सका।"
+      "add_to_chat_failed": "चयन को चैट में नहीं जोड़ा जा सका।",
+      "setup_model": "मॉडल सेट करें",
+      "setup_failed": "साइड पैनल नहीं खुल सका। इसे टूलबार आइकन से खोलें।",
+      "turn_off_group": "चयन क्रियाएँ बंद करें",
+      "turn_off_site": "इस साइट पर बंद करें",
+      "turn_off_everywhere": "हर जगह बंद करें",
+      "turned_off_site": "इस साइट पर बंद कर दिया गया। आप इसे सेटिंग्स में बदल सकते हैं।",
+      "turned_off_everywhere": "चयन क्रियाएँ बंद हैं। आप इन्हें सेटिंग्स में फिर चालू कर सकते हैं।",
+      "turn_off_failed": "यह सेटिंग सहेजी नहीं जा सकी। फिर से कोशिश करें।"
     }
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "लोकल LLM चैट और ब्राउज़र एजेंट",
+    "subtitle": "अपने कंप्यूटर पर AI मॉडल के साथ चैट करें",
     "status": {
       "connection_failed": {
         "title": "{{provider}} तक नहीं पहुँच सके",
@@ -525,7 +539,14 @@
         "message": "नीचे दिए कमांड से कोई मॉडल पुल करें, फिर दोबारा जाँचें।",
         "message_generic": "अपने प्रदाता में कोई चैट मॉडल इंस्टॉल या लोड करें, फिर दोबारा जाँचें।"
       },
-      "provider_fallback": "आपका प्रदाता"
+      "provider_fallback": "आपका प्रदाता",
+      "resume_setup": "सेटअप फिर शुरू करें",
+      "only_embeddings": {
+        "title_ollama": "चैट मॉडल डाउनलोड करें",
+        "title_generic": "चैट मॉडल चुनें",
+        "message_ollama": "आपके मॉडल केवल टेक्स्ट इंडेक्स कर सकते हैं, चैट नहीं। नीचे से एक चैट मॉडल डाउनलोड करें, फिर दोबारा जाँचें।",
+        "message_generic": "आपका प्रोवाइडर केवल ऐसे मॉडल दिखाता है जो चैट नहीं कर सकते। वहाँ कोई चैट मॉडल इंस्टॉल या लोड करें, फिर दोबारा जाँचें।"
+      }
     },
     "setup_guide": {
       "full_guide_link": "पूर्ण सेटअप गाइड",
@@ -560,12 +581,13 @@
     "scroll_to_bottom": "नीचे स्क्रॉल करें",
     "input": {
       "placeholder": "कुछ भी पूछें, या प्रॉम्प्ट के लिए / टाइप करें",
+      "message_label": "संदेश",
       "switch_model": "मॉडल बदलें",
       "chars": "अक्षर",
       "enter_to_send": "भेजें",
       "enter_key": "एंटर",
       "rag_toggle_tooltip": "Smart Context (Beta): फ़ाइल और चैट संदर्भ का उपयोग करें",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "वेब खोज",
       "web_search_requires_tools": "वेब खोज के लिए टूल कॉलिंग चाहिए, जो यह मॉडल समर्थित नहीं करता। इसे उपयोग करने के लिए मॉडल सेटिंग्स में टूल फ़ॉलबैक सक्षम करें।",
       "drop_files_here": "फ़ाइलें यहाँ छोड़ें",
       "images": {
@@ -586,7 +608,10 @@
       "processing_files_body_one": "{{count}} फ़ाइल अभी भी प्रोसेस हो रही है। तैयार होने पर फिर से भेजें।",
       "processing_files_body_other": "{{count}} फ़ाइलें अभी भी प्रोसेस हो रही हैं। तैयार होने पर फिर से भेजें।",
       "processing_files_button": "फ़ाइलें प्रोसेस हो रही हैं…",
-      "pending_files_label": "प्रोसेस हो रही फ़ाइलें",
+      "staged_attachments_label": "इस संदेश के अटैचमेंट",
+      "failed_files_title": "एक फ़ाइल विफल रही",
+      "failed_files_body": "भेजने से पहले विफल फ़ाइलें हटाएँ या दोबारा कोशिश करें।",
+      "failed_files_button": "भेजने के लिए विफल फ़ाइल हटाएँ या दोबारा कोशिश करें",
       "attachments_one": "{{count}} अनुलग्नक",
       "attachments_other": "{{count}} अनुलग्नक",
       "web_search_requires_tools_open": "वह सेटिंग खोलने के लिए चुनें।"
@@ -598,25 +623,31 @@
     },
     "editor": {
       "placeholder": "संदेश संपादित करें...",
-      "label": "संदेश संपादित करें"
+      "label": "संदेश संपादित करें",
+      "send": "भेजें",
+      "save_without_resending": "दोबारा भेजे बिना सहेजें"
     },
     "actions": {
       "copy": "कॉपी करें",
       "copied": "कॉपी किया गया",
       "switch_model_tooltip": "मॉडल बदलें",
-      "fork": "वार्तालाप शाखा",
       "edit": "संपादित करें",
       "more": "और",
       "delete": "संदेश हटाएं",
       "export": "निर्यात करें",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "पिछली शाखा",
-      "next_branch": "अगली शाखा",
+      "previous_version": "पिछला संस्करण",
+      "next_version": "अगला संस्करण",
+      "version_position": "संस्करण {{current}} / {{total}}",
       "preview": "पूर्वावलोकन",
       "download": "डाउनलोड",
       "delete_confirm_title": "इस संदेश को हटाएं?",
       "delete_confirm_description": "यह इसे बातचीत से स्थायी रूप से हटा देता है।",
+      "delete_confirm_description_unknown": "यह इसे और इसके बाद के हर उत्तर को स्थायी रूप से हटा देगा।",
+      "delete_confirm_description_later_one": "यह इसे और इसके बाद के {{count}} संदेश को स्थायी रूप से हटा देगा।",
+      "delete_confirm_description_later_other": "यह इसे और इसके बाद के {{count}} संदेशों को स्थायी रूप से हटा देगा।",
+      "deleted": "संदेश हटाया गया",
       "regenerate": "फिर से बनाएँ",
       "regenerate_with_model": "किसी दूसरे मॉडल से फिर बनाएँ"
     },
@@ -746,7 +777,7 @@
     "search": {
       "button_title": "चैट इतिहास खोजें (सिमेंटिक खोज)",
       "button_label": "चैट खोजें",
-      "dialog_title": "सिमेंटिक चैट खोज",
+      "dialog_title": "विषय के आधार पर खोजें",
       "dialog_description": "केवल कीवर्ड द्वारा नहीं, बल्कि अर्थ द्वारा अपना चैट इतिहास खोजें",
       "placeholder": "अर्थ के अनुसार बातचीत खोजें...",
       "scope_all": "सभी चैट",
@@ -897,7 +928,8 @@
       "replay_context_unavailable": "मूल स्रोत उपलब्ध नहीं हैं या बदल गए हैं। क्या आप वर्तमान संदर्भ के साथ नया संदेश भेजना चाहेंगे?",
       "continue": "जारी रखें",
       "continue_prompt": "जहाँ रुके थे, वहीं से जारी रखें।",
-      "provider_server_error_quick": "{{model}} शुरू करने के तुरंत बाद {{provider}} ने त्रुटि लौटाई। हो सकता है मॉडल मेमोरी में न समा रहा हो, हालाँकि यह निश्चित नहीं है: मॉडल सेटिंग में छोटा मॉडल या छोटा कॉन्टेक्स्ट साइज़ आज़माएँ, फिर दोबारा कोशिश करें।"
+      "provider_server_error_quick": "{{model}} शुरू करने के तुरंत बाद {{provider}} ने त्रुटि लौटाई। हो सकता है मॉडल मेमोरी में न समा रहा हो, हालाँकि यह निश्चित नहीं है: मॉडल सेटिंग में छोटा मॉडल या छोटा कॉन्टेक्स्ट साइज़ आज़माएँ, फिर दोबारा कोशिश करें।",
+      "more_help": "और मदद"
     },
     "composer": {
       "rag": "फ़ाइलें",
@@ -905,17 +937,16 @@
       "web": "वेब"
     },
     "context": {
-      "none": "कोई अतिरिक्त संदर्भ नहीं",
-      "page": "पेज",
+      "none": "कुछ भी संलग्न नहीं",
       "tabs": "{{count}} टैब",
       "files": "{{count}} फ़ाइलें",
-      "knowledge": "ज्ञान",
       "images": "{{count}} चित्र",
-      "web": "वेब",
       "rows": {
         "tabs": "पेज और टैब संदर्भ",
         "knowledge": "अपलोड की गई फ़ाइलें खोजें",
         "web": "वेब खोज",
+        "web_setup": "वेब खोज सेट अप करें",
+        "web_unsupported": "यह मॉडल वेब पर खोज नहीं कर सकता",
         "agent": "ब्राउज़र एजेंट (प्रायोगिक)"
       },
       "button_label": "संदर्भ: {{count}}",
@@ -993,6 +1024,24 @@
     "connector_picker": {
       "title": "कनेक्टर",
       "description": "चुनें कि यह चैट कौन-से कनेक्टर उपयोग कर सकती है। यह आपके अगले संदेश से लागू होगा।"
+    },
+    "live": {
+      "generating": "उत्तर तैयार हो रहा है",
+      "finished": "उत्तर पूरा हुआ",
+      "failed": "उत्तर विफल रहा",
+      "stopped": "रोका गया"
+    },
+    "match": {
+      "strong": "मजबूत मिलान",
+      "good": "अच्छा मिलान",
+      "weak": "कमजोर मिलान"
+    },
+    "artifact": {
+      "characters": "{{chars}} वर्ण"
+    },
+    "attachment": {
+      "load_failed": "सामग्री लोड करने में त्रुटि। कृपया फिर से प्रयास करें।",
+      "processed_at": "प्रोसेस किया गया {{date}}"
     }
   },
   "file_upload": {
@@ -1006,6 +1055,8 @@
     },
     "preview": {
       "remove_aria_label": "फ़ाइल हटाएँ",
+      "remove_named": "{{name}} हटाएँ",
+      "retry_named": "{{name}} दोबारा आज़माएँ",
       "generating_embeddings": "एम्बेडिंग जेनरेट हो रही है...",
       "extracting_pdf": "PDF से टेक्स्ट निकाला जा रहा है...",
       "processing_docx": "DOCX दस्तावेज़ प्रोसेस किया जा रहा है...",
@@ -1109,23 +1160,26 @@
       "no_overrides_hint": "विशिष्ट साइटों के लिए निष्कर्षण सेटिंग्स को अनुकूलित करने के लिए पैटर्न जोड़ें",
       "scroll_strategy_label": "स्क्रॉल रणनीति",
       "scroll_depth_label": "स्क्रॉल गहराई",
-      "add_button": "जोड़ें"
+      "add_button": "जोड़ें",
+      "remove_site": "{{pattern}} का ओवरराइड हटाएँ"
     },
     "exclude_urls": {
       "title": "अपवर्जित URL",
-      "description": "रेगेक्स पैटर्न का उपयोग करके संवेदनशील पृष्ठों से एक्सटेंशन एक्सेस को ब्लॉक करें",
-      "add_pattern_label": "URL पैटर्न जोड़ें",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "सहायक को संवेदनशील पेजों से दूर रखें। मेल खाने वाले पेज कभी नहीं पढ़े जाते।",
+      "add_pattern_label": "साइट या पता जोड़ें",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "पैटर्न खाली नहीं हो सकता",
       "pattern_exists_error": "पैटर्न पहले से मौजूद है",
-      "pattern_invalid_error": "अवैध नियमित अभिव्यक्ति पैटर्न",
-      "examples": "URL से मिलान करने के लिए regular expressions का उपयोग करें. उदाहरण: <0>^https://bank\\.</0> या <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "यह मान्य नहीं है। bank.com जैसी साइट, *.example.com जैसा वाइल्डकार्ड या मान्य रेगुलर एक्सप्रेशन उपयोग करें।",
+      "examples": "<code>bank.com</code> जैसी साइट लिखें (इसके सबडोमेन शामिल हैं), या * को वाइल्डकार्ड की तरह उपयोग करें, जैसे <code>*.example.com</code> या <code>example.com/private/*</code>। उन्नत: रेगुलर एक्सप्रेशन भी काम करते हैं।",
       "active_patterns": "सक्रिय पैटर्न",
       "pattern_count": "{{count}} पैटर्न",
       "pattern_count_plural": "{{count}} पैटर्न",
       "no_patterns": "कोई URL पैटर्न कॉन्फ़िगर नहीं किया गया है",
       "default_badge": "डिफ़ॉल्ट",
-      "add_button": "जोड़ें"
+      "add_button": "जोड़ें",
+      "pattern_too_broad_error": "अकेला * हर पेज को बाहर कर देगा। साथ में साइट का नाम भी जोड़ें।",
+      "remove_pattern": "बाहर रखी गई साइटों से {{pattern}} हटाएँ"
     },
     "embedding_config": {
       "title": "एम्बेडिंग मॉडल, चंकिंग, खोज और स्टोरेज",
@@ -1144,13 +1198,13 @@
       "clear_all_button": "सभी एम्बेडिंग साफ़ करें",
       "clear_all_description": "सभी एम्बेडिंग (चैट, फ़ाइलें, वेबपृष्ठ) हटाएँ। यह कार्रवाई पूर्ववत नहीं की जा सकती",
       "database_management": {
-        "remove_duplicates_confirm": "डुप्लिकेट एम्बेडिंग हटाएं? यह प्रत्येक अद्वितीय संदेश की केवल पहली घटना को रखेगा।",
+        "remove_duplicates_confirm": "हर सहेजे गए संदेश की केवल पहली प्रति रखी जाएगी; बाकी प्रतियाँ हटा दी जाएँगी।",
         "remove_duplicates_success": "{{deleted}} डुप्लिकेट हटा दिए गए। {{kept}} अद्वितीय एम्बेडिंग रखे गए।",
         "remove_duplicates_error": "डुप्लिकेट नहीं हटे। एक्सटेंशन रीलोड करें और फिर से प्रयास करें।",
-        "clear_chat_confirm": "सभी चैट एम्बेडिंग साफ़ करें? यह चैट के लिए सभी सिमेंटिक खोज डेटा हटा देगा। आप बाद में बैकफिल कर सकते हैं।",
+        "clear_chat_confirm": "यह आपके सभी चैट का खोज डेटा हटा देता है। चैट खुद बने रहते हैं, और आप बाद में बैकफ़िल से यह डेटा दोबारा बना सकते हैं।",
         "clear_chat_success": "{{count}} चैट एम्बेडिंग साफ़ किए गए।",
         "clear_chat_error": "चैट खोज डेटा साफ़ नहीं हुआ। एक्सटेंशन रीलोड करें और फिर से प्रयास करें।",
-        "clear_all_confirm": "सभी एम्बेडिंग साफ़ करें? इससे सारा सिमेंटिक खोज डेटा (चैट, फ़ाइलें, वेब पेज) हट जाएगा और इसे पूर्ववत नहीं किया जा सकता।",
+        "clear_all_confirm": "यह आपके चैट, अपलोड की गई फ़ाइलों और सहेजे गए वेब पेजों का खोज डेटा हटा देता है। फ़ाइलों में फिर खोजने के लिए उन्हें दोबारा जोड़ना होगा। इसे पूर्ववत नहीं किया जा सकता।",
         "clear_all_success": "सभी एम्बेडिंग साफ़ कर दिए गए।",
         "clear_all_error": "खोज डेटा साफ़ नहीं हुआ। एक्सटेंशन रीलोड करें और फिर से प्रयास करें।"
       },
@@ -1186,7 +1240,7 @@
       "search_limit_label": "डिफ़ॉल्ट खोज सीमा",
       "search_limit_description": "सिमेंटिक खोज से लौटाए जाने वाले परिणामों की डिफ़ॉल्ट संख्या",
       "min_similarity_label": "न्यूनतम समानता थ्रेशोल्ड",
-      "min_similarity_description": "न्यूनतम कोसाइन समानता स्कोर (0-1)। सिमेंटिक खोज के लिए, 0.4-0.6 अनुशंसित है। उच्च मान अधिक प्रासंगिक लेकिन कम परिणाम लौटाते हैं।",
+      "min_similarity_description": "किसी अंश को इस्तेमाल होने के लिए आपके सवाल से कितना मेल खाना चाहिए, 0 से 1। 0.4–0.6 अच्छा काम करता है। ज़्यादा मान कम लेकिन अधिक प्रासंगिक नतीजे देता है।",
       "cache_ttl_label": "खोज कैश TTL (मिनट)",
       "cache_ttl_description": "खोज परिणामों को कब तक कैश करना है (1-60 मिनट)। कैश की गई क्वेरी तुरंत लौटती है।",
       "cache_max_size_label": "अधिकतम कैश की गई क्वेरी",
@@ -1194,10 +1248,10 @@
       "enhanced_chunking_label": "बेहतर चंकिंग",
       "enhanced_chunking_description": "बेहतर संदर्भ के लिए उन्नत पुनरावर्ती वर्ण विभाजन का उपयोग करें",
       "enhanced_chunking_info": "बेहतर चंकिंग अर्थपूर्ण अर्थ को बनाए रखने के लिए टेक्स्ट को श्रेणीबद्ध रूप से (पैराग्राफ → वाक्य → शब्द) विभाजित करती है। यह RAG के लिए अनुशंसित है।",
-      "rag_settings_title": "RAG (रिट्रीवल-ऑगमेंटेड जनरेशन)",
+      "rag_settings_title": "अपनी अपलोड की गई फ़ाइलों में खोजें",
       "rag_settings_description": "कॉन्फ़िगर करें कि पुनर्प्राप्त संदर्भ के साथ प्रश्नों के उत्तर देने के लिए फ़ाइलों का उपयोग कैसे किया जाता है",
-      "rag_enable_label": "RAG सक्षम करें",
-      "rag_enable_description": "अपनी फ़ाइलों के बारे में प्रश्नों के उत्तर देने के लिए प्राप्त संदर्भ का उपयोग करें",
+      "rag_enable_label": "मेरी अपलोड की गई फ़ाइलों में खोजें",
+      "rag_enable_description": "आपकी फ़ाइलों के बारे में सवालों के जवाब देने के लिए उनमें से मेल खाते अंश उपयोग करें",
       "reranking_label": "प्रासंगिकता पुनर्स्कोरिंग",
       "reranking_description": "आपकी क्वेरी से एम्बेडिंग समानता के आधार पर पुनर्प्राप्त परिणामों को फिर से स्कोर करता है। नगण्य लागत पर क्रम में सुधार करता है।",
       "embedding_source_label": "एम्बेडिंग जनरेशन स्रोत",
@@ -1223,7 +1277,8 @@
       "feedback_clear_confirm_title": "सारा फ़ीडबैक हटाएँ?",
       "feedback_clear_confirm_description": "इससे सारा सहेजा गया फ़ीडबैक हट जाएगा. यह क्रिया वापस नहीं की जा सकती.",
       "feedback_clear_success": "फ़ीडबैक डेटा हटा दिया गया",
-      "feedback_clear_error": "फ़ीडबैक साफ़ नहीं हो सका। फिर से प्रयास करें।"
+      "feedback_clear_error": "फ़ीडबैक साफ़ नहीं हो सका। फिर से प्रयास करें।",
+      "search_limit_value": "अधिकतम {{limit}} परिणाम"
     },
     "provider_status": {
       "checking": "प्रदाताओं की जाँच हो रही है…",
@@ -1311,7 +1366,10 @@
       "preview_user_prompt": "उपयोगकर्ता प्रॉम्प्ट",
       "preview_tags": "टैग",
       "use_template": "टेम्पलेट का उपयोग करें",
-      "copy": "कॉपी करें"
+      "copy": "कॉपी करें",
+      "sort_by": "क्रम: {{mode}}। बदलने के लिए क्लिक करें।",
+      "copied": "कॉपी किया गया",
+      "preview": "टेम्पलेट का पूर्वावलोकन"
     },
     "slash": {
       "title": "प्रॉम्प्ट टेम्पलेट",
@@ -1444,8 +1502,9 @@
         "power": "और विकल्प",
         "advanced": "सब कुछ"
       },
-      "hidden_count": "इस स्तर पर {{count}} और सेटिंग छिपी हैं।",
-      "show_all": "सभी दिखाएँ"
+      "hidden_count": "इस स्तर पर इस पृष्ठ पर {{count}} और सेटिंग्स छिपी हैं।",
+      "show_all": "सभी दिखाएँ",
+      "promoted": "आपकी खोली गई सेटिंग दिखाने के लिए “{{level}}” पर स्विच किया गया।"
     },
     "privacy_spine": {
       "local_chip": "लोकल",
@@ -1477,12 +1536,12 @@
     },
     "prompt_context_limits": {
       "title": "प्रॉम्प्ट संदर्भ सीमाएँ",
-      "description": "नियंत्रित करें कि प्रत्येक अनुरोध में कितना टैब और RAG संदर्भ इंजेक्ट किया जाता है।",
-      "max_tab_context_chars": "अधिकतम टैब संदर्भ अक्षर",
-      "max_rag_context_chars": "अधिकतम RAG संदर्भ अक्षर",
+      "description": "हर संदेश के साथ मॉडल को कितना पेज, फ़ाइल और टूल टेक्स्ट भेजा जाए, यह तय करें। कम तेज़ है; ज़्यादा में अधिक विवरण रहता है।",
+      "max_tab_context_chars": "मॉडल हर पेज का कितना हिस्सा पढ़ता है (अक्षर)",
+      "max_rag_context_chars": "मॉडल आपकी फ़ाइलों से कितना टेक्स्ट पढ़ता है (अक्षर)",
       "auto_refresh_label": "चयनित टैब संदर्भ स्वतः रीफ्रेश करें",
       "auto_refresh_description": "सक्षम होने पर, चयनित टैब को परिवर्तनों के लिए समय-समय पर जांचा जाता है।",
-      "max_tool_result_chars": "अधिकतम टूल परिणाम अक्षर",
+      "max_tool_result_chars": "मॉडल हर टूल परिणाम का कितना हिस्सा पढ़ता है (अक्षर)",
       "max_tool_result_chars_hint": "प्रत्येक टूल परिणाम (पेज टेक्स्ट, ट्रांसक्रिप्ट, दस्तावेज़ खोज) को मॉडल द्वारा पढ़े जाने से पहले इतने अक्षरों तक काटा जाता है। लैपटॉप पर कम मान तेज़ होता है; यदि उत्तरों में विवरण छूट जाए तो इसे बढ़ाएँ।"
     },
     "grounding_mode": {
@@ -1506,7 +1565,7 @@
       "open_settings_desc": "सेटिंग्स पेज खोलें",
       "toggle_theme": "थीम बदलें",
       "toggle_theme_desc": "लाइट और डार्क मोड के बीच स्विच करें",
-      "toggle_rag": "RAG टॉगल करें",
+      "toggle_rag": "फ़ाइल खोज टॉगल करें",
       "toggle_rag_desc": "संदर्भ पुनर्प्राप्ति सक्षम या अक्षम करें",
       "toggle_speech": "स्पीच चालू/बंद करें",
       "toggle_speech_desc": "अंतिम AI प्रतिक्रिया बोलना शुरू या बंद करें",
@@ -1537,7 +1596,8 @@
         "toggles": "टॉगल"
       },
       "search_placeholder": "शॉर्टकट खोजें",
-      "conflict": "पहले से \"{{label}}\" द्वारा उपयोग में है। कोई दूसरी कुंजी चुनें।"
+      "conflict": "पहले से \"{{label}}\" द्वारा उपयोग में है। कोई दूसरी कुंजी चुनें।",
+      "needs_modifier": "Ctrl/Cmd या Alt जोड़ें। अकेली कुंजी चैट में टाइप करते समय चल जाएगी।"
     },
     "content_extraction": {
       "title": "सामग्री निष्कर्षण",
@@ -1550,18 +1610,18 @@
         "label": "सामग्री स्क्रैपर",
         "auto": {
           "label": "स्वतः",
-          "description": "स्मार्ट फ़ॉलबैक: Defuddle अधिक पठनीय हो जाता है",
-          "detail": "अधिकांश साइटों के लिए अच्छा है। बेहतर मार्कडाउन और कोड फ़ॉर्मेटिंग के लिए पहले Defuddle का उपयोग करता है, यदि आवश्यक हो तो Readability पर फ़ॉलबैक करता है।"
+          "description": "हर पेज के लिए सबसे अच्छा तरीका चुनता है (अनुशंसित)",
+          "detail": "अधिकांश साइटों पर काम करता है। पहले कोड और फ़ॉर्मेटिंग बचाने वाला तरीका आज़माता है, पेज से कुछ न मिले तो दूसरा।"
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "तकनीकी और अत्यधिक कोडित सामग्री",
-          "detail": "GitHub, दस्तावेज़ीकरण, Stack Overflow, और डेवलपर ब्लॉग के लिए सबसे अच्छा। कोड ब्लॉक और मार्कडाउन संरचना को संरक्षित करता है।"
+          "label": "कोड के अनुकूल (Defuddle)",
+          "description": "दस्तावेज़ीकरण, GitHub और डेवलपर साइटों के लिए",
+          "detail": "कोड ब्लॉक और फ़ॉर्मेटिंग को ज्यों का त्यों रखता है।"
         },
         "readability": {
-          "label": "Readability",
-          "description": "लेख और ब्लॉग पोस्ट",
-          "detail": "समाचार लेख, Medium पोस्ट, और पारंपरिक ब्लॉग सामग्री के लिए उपयुक्त।"
+          "label": "लेख-केंद्रित (Readability)",
+          "description": "समाचार और ब्लॉग पोस्ट के लिए",
+          "detail": "लेख का मुख्य टेक्स्ट निकालता है और मेन्यू व विज्ञापन छोड़ देता है।"
         }
       },
       "scroll_strategy": {
@@ -1588,10 +1648,10 @@
         "description": "स्क्रॉल करने के लिए पृष्ठ का प्रतिशत (उच्च = अधिक सामग्री, धीमी)"
       },
       "timeout": {
-        "scroll_delay": "मिलीसेकंड में स्क्रॉल विलंब",
-        "mutation_timeout": "म्यूटेशन ऑब्ज़र्वर टाइमआउट (मिलीसेकंड)",
-        "network_timeout": "मिलीसेकंड में नेटवर्क निष्क्रिय टाइमआउट",
-        "max_wait": "अधिकतम प्रतीक्षा समय (मिलीसेकंड)",
+        "scroll_delay": "स्क्रॉल के बीच विराम",
+        "mutation_timeout": "पेज के बदलाव थमने तक प्रतीक्षा",
+        "network_timeout": "पेज के लोड होने तक प्रतीक्षा",
+        "max_wait": "एक पेज के लिए अधिकतम प्रतीक्षा",
         "section_title": "पेज-लोड टाइमआउट (उन्नत)"
       },
       "badges": {
@@ -1800,7 +1860,7 @@
         "memory_disabled": "Memory बंद है, इसलिए chat embeddings rebuild नहीं हुए.",
         "action": "Embeddings rebuild करें",
         "action_rebuilding": "Rebuild हो रहा है...",
-        "confirm": "Embeddings rebuild करें? इससे सभी embeddings साफ़ होंगे और chat history फिर से embed होगी. Knowledge restore करने के लिए file uploads दोबारा upload करने होंगे.",
+        "confirm": "Embeddings rebuild करें?",
         "progress": "Chat embeddings rebuild हो रहे हैं ({{current}}/{{total}})",
         "success": "Embeddings सफलतापूर्वक rebuild हो गए.",
         "error": "एम्बेडिंग फिर से नहीं बन सकीं। जाँचें कि एम्बेडिंग मॉडल उपलब्ध है, फिर से प्रयास करें।"
@@ -1820,37 +1880,37 @@
     },
     "web_search": {
       "title": "वेब खोज",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "समर्थित मॉडल को अंतर्निहित या कॉन्फ़िगर की गई खोज से वेब पर खोजने दें।",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "खोज स्रोत",
+        "description": "मॉडल की अंतर्निहित खोज चुनें या अपना कॉन्फ़िगर किया हुआ प्रदाता।",
+        "client": "कॉन्फ़िगर किया गया प्रदाता",
+        "auto": "अंतर्निहित, फिर कॉन्फ़िगर किया गया विकल्प",
+        "native": "मॉडल की अंतर्निहित खोज"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "खोज की ताज़गी",
+        "description": "अंतर्निहित खोज कितनी ताज़ा हो। रनटाइम इससे सख़्त सीमा लागू कर सकता है।",
+        "cached": "कैश्ड (सबसे तेज़)",
+        "indexed": "इंडेक्स्ड (संतुलित)",
+        "live": "लाइव (सबसे ताज़ा)",
         "cached_hint": "हाल के परिणाम दोबारा उपयोग करता है। सबसे तेज़, थोड़ा पुराना हो सकता है।",
         "indexed_hint": "पहले से बने इंडेक्स में खोजता है। गति और ताज़गी का संतुलन।",
         "live_hint": "पेज लाइव लाता है। सबसे ताज़ा, पर धीमा।"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "क्वेरी का गंतव्य",
+        "client": "क्वेरी केवल कॉन्फ़िगर किए गए SearXNG, Brave या Tavily / Ollama बैकएंड को जाती हैं।",
+        "auto": "उपलब्ध होने पर क्वेरी मॉडल की अंतर्निहित खोज का उपयोग करती हैं, अन्यथा कॉन्फ़िगर किए गए प्रदाता का।",
+        "native": "क्वेरी चुने गए मॉडल प्रदाता या उसके खोज साझेदार के ज़रिए इस डिवाइस से बाहर जा सकती हैं। अंतर्निहित खोज उपलब्ध न हो तो अनुरोध चुपचाप कॉन्फ़िगर किए गए प्रदाता का उपयोग करने के बजाय विफल हो जाता है।"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "वेब खोज चालू करें",
+        "description": "चैट में वेब टॉगल चालू होने पर समर्थित मॉडल को खोजने दें।"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "कॉन्फ़िगर किया गया प्रदाता",
+        "description": "सीधे उपयोग होता है, या अंतर्निहित खोज के बाद विकल्प के रूप में।"
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1860,45 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG एंडपॉइंट",
+        "description": "आपके सेल्फ़-होस्टेड SearXNG इंस्टेंस का बेस URL।"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "label": "API कुंजी",
+        "description": "इस डिवाइस पर स्थानीय रूप से सहेजी गई और UI में छिपी हुई।",
+        "remove_pending": "कुछ सेकंड में कुंजी हटा दी जाएगी।"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "सुरक्षित खोज",
+        "description": "खोज परिणामों के लिए प्रदाता का सुरक्षा फ़िल्टर।",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "परिणामों की संख्या",
+        "description": "मॉडल को लौटाए जाने वाले परिणामों की अधिकतम संख्या।",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "खोज का परीक्षण करें",
+        "success": "खोज परीक्षण पूरा हुआ ({{count}} परिणाम)",
+        "success_title": "वेब खोज का परीक्षण सफल रहा।",
         "error": "परीक्षण से कोई परिणाम नहीं मिला और कारण पहचाना नहीं जा सका। एंडपॉइंट या API कुंजी जाँचें, फिर दोबारा परीक्षण करें।",
-        "error_title": "Web search test failed.",
+        "error_title": "वेब खोज का परीक्षण विफल रहा।",
         "enabled_after_success": "वेब खोज अब चालू है। किसी चैट में इसे चालू या बंद करने के लिए चैट बॉक्स के ग्लोब का उपयोग करें।"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "मान्य SearXNG एंडपॉइंट दर्ज करें।",
+        "api_key_required": "API कुंजी दर्ज करें।",
         "searxng_json_disabled": "SearXNG ने JSON नतीजे देने से मना कर दिया। settings.yml में search.formats में json जोड़ें और इसे फिर से शुरू करें। अगर यह किसी लॉगिन या प्रॉक्सी के पीछे है, तो इस एक्सटेंशन को अनुमति दें।"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API बेस URL",
+        "description": "पारदर्शिता के लिए दिखाया गया। यह एंडपॉइंट चुने गए प्रदाता द्वारा तय है।"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG पेज",
+        "description": "परिणाम सीमा लागू करने से पहले SearXNG से लाए जाने वाले खोज परिणाम पेज।",
         "value": "{{count}} page"
       },
       "ollama_description": "ollama.com/settings/keys से Ollama API कुंजी इस्तेमाल करें (मुफ़्त खाता समर्थित है)। स्थानीय और क्लाउड मॉडल की खोज क्वेरी Ollama को भेजी जाती हैं। सुरक्षित खोज और तारीख फ़िल्टर समर्थित नहीं हैं।",
@@ -2267,7 +2328,9 @@
         "not_indexed_help": "अभी कोई सहेजा गया एम्बेडिंग इस मॉडल का उपयोग नहीं करता, इसलिए फ़ाइल खोज इससे कुछ नहीं ढूँढती। इससे अपनी फ़ाइलें इंडेक्स करने के लिए फिर से बनाएँ।",
         "switch_to": "{{model}} पर स्विच करें",
         "switch_note": "सहेजे गए एम्बेडिंग फिर से बनाता है। पूरा होने तक मौजूदा सेटअप सक्रिय रहता है।"
-      }
+      },
+      "group_title": "खोज इंडेक्स और स्टोरेज",
+      "group_summary": "आपकी फ़ाइलें और चैट खोज के लिए कैसे इंडेक्स होती हैं, कितनी जगह लेती हैं, और उन्हें दोबारा बनाना या साफ़ करना कैसे है।"
     },
     "prompts": {
       "title": "प्रॉम्प्ट टेम्पलेट",
@@ -2320,7 +2383,9 @@
       "variables": {
         "title": "वेरिएबल",
         "description": "टेम्पलेट में वेरिएबल उपयोग करें। कस्टम फ़ील्ड समर्थन आने तक अज्ञात वेरिएबल बने रहेंगे।"
-      }
+      },
+      "import_failed": "टेम्पलेट आयात नहीं हो सके। फ़ाइल का प्रारूप जाँचें।",
+      "more_actions": "और टेम्पलेट क्रियाएँ"
     },
     "reset": {
       "title": "डेटा रीसेट करें",
@@ -2345,8 +2410,8 @@
           "description": "हल्का/गहरा पसंद डिफ़ॉल्ट पर लौट आती है। और कुछ नहीं बदलता।"
         },
         "browser": {
-          "title": "ब्राउज़र सेटिंग्स",
-          "description": "टैब एक्सेस और URL पैटर्न"
+          "title": "पेज और टैब एक्सेस",
+          "description": "सहायक कौन से पेज पढ़ सकता है, बाहर रखी गई साइटें, प्रति-साइट नियम और पेज पढ़ने के विकल्प अपने डिफ़ॉल्ट पर लौट जाते हैं।"
         },
         "tts": {
           "title": "टेक्स्ट से स्पीच",
@@ -2356,20 +2421,31 @@
           "title": "चैट इतिहास",
           "description": "इस डिवाइस के सभी चैट और उनकी संदेश-स्मृति हटा देता है। सेटिंग और प्रदाता बने रहते हैं।"
         },
-        "default": {
-          "description": "मॉड्यूल सेटिंग्स"
-        },
         "provider": {
           "title": "प्रदाता सेटिंग्स",
           "description": "हर प्रदाता कनेक्शन (कस्टम सहित), सहेजी गई API कुंजियाँ, मॉडल-प्रदाता चुनाव, चुना गया मॉडल और प्रति-मॉडल पैरामीटर हटा देता है। चैट बने रहते हैं।"
         },
         "feedback": {
-          "title": "यूज़र फ़ीडबैक",
-          "description": "सभी सीखने और प्राप्त किए गए खंड प्रतिक्रिया को साफ़ करें"
+          "title": "स्रोत रेटिंग",
+          "description": "पाए गए अंशों को दी गई आपकी थंब्स-अप और थंब्स-डाउन रेटिंग हट जाती हैं, जो आगे के नतीजों को क्रमबद्ध करने में मदद करती हैं।"
+        },
+        "app_settings": {
+          "title": "चैट और ऐप प्राथमिकताएँ",
+          "description": "भाषा, चैट डिस्प्ले, संदर्भ और अपलोड सीमाएँ, और मेमोरी स्विच अपने डिफ़ॉल्ट पर लौट जाते हैं। चैट, प्रदाता और ज्ञान बने रहते हैं।"
+        },
+        "web_search": {
+          "title": "वेब खोज",
+          "description": "खोज प्रदाता, पता और API कुंजी हटा दिए जाते हैं और वेब खोज फिर बंद हो जाती है।"
+        },
+        "connectors": {
+          "title": "कनेक्टर",
+          "description": "आपके जोड़े गए सभी कनेक्टर उनके सहेजे गए एक्सेस टोकन के साथ हट जाते हैं। उनके टूल उपलब्ध नहीं रहते।"
+        },
+        "tools": {
+          "title": "टूल अनुमतियाँ",
+          "description": "आपने जिन टूल को हमेशा अनुमति दी थी और प्रति-मॉडल टूल विकल्प भुला दिए जाते हैं। अगली बार आपसे फिर पूछा जाएगा।"
         }
       },
-      "item_count": "{{count}} आइटम",
-      "item_count_plural": "{{count}} आइटम",
       "reset_button": "रीसेट करें",
       "failure_notice": {
         "title": "पिछला रीसेट पूरा नहीं हुआ",
@@ -2378,7 +2454,9 @@
       "chat_dialog": {
         "title": "सभी चैट हटाएँ?",
         "description": "यह इस डिवाइस के सभी चैट मिटा देता है और वापस नहीं किया जा सकता। एक्सटेंशन थोड़ी देर के लिए पुनः आरंभ होता है क्योंकि चैट ऐसे डेटाबेस में हैं जिसे उसके खुले पेज लॉक रखते हैं; उसे सुरक्षित रूप से बदलने के लिए उन्हें बंद करना पड़ता है, फिर यह पेज दोबारा खुलता है।",
-        "confirm": "चैट हटाएँ"
+        "confirm": "सभी चैट हटाएँ",
+        "button": "सभी चैट हटाएँ",
+        "confirm_word": "हटाएँ"
       },
       "module_dialog": {
         "title": "{{module}} रीसेट करें?",
@@ -2386,7 +2464,8 @@
         "confirm": "रीसेट करें"
       },
       "done": "रीसेट हो गया।",
-      "dismiss": "बंद करें"
+      "dismiss": "बंद करें",
+      "reset_named": "{{module}} रीसेट करें"
     },
     "providers": {
       "default": "डिफ़ॉल्ट",
@@ -2407,7 +2486,6 @@
       "custom_models": "मॉडल ID",
       "custom_models_description": "यदि वे स्वचालित रूप से खोजी गई सूची में नहीं दिखाई देते हैं तो मैन्युअल रूप से मॉडल जोड़ें।",
       "test_connection": {
-        "success_title": "कनेक्ट हो गया",
         "success_description": "{{url}} पर {{name}} से सफलतापूर्वक कनेक्ट हुआ। {{count}} मॉडल मिले।",
         "success_description_manual": "{{url}} पर {{name}} से सफलतापूर्वक कनेक्ट हुआ। यह मॉडल सूची प्रकाशित नहीं करता, इसलिए आपके जोड़े गए {{count}} मॉडल ID उपयोग किए जाते हैं।",
         "failed_title": "कनेक्ट नहीं हो सका",
@@ -2415,10 +2493,6 @@
         "no_model_list_title": "कोई मॉडल सूची नहीं",
         "no_models_description": "{{url}} तक पहुंचा गया, लेकिन कोई मॉडल वापस नहीं मिला। सुनिश्चित करें कि प्रदाता चल रहा है, आधार URL सही है, और कम से कम एक मॉडल इंस्टॉल या लोड है।",
         "no_model_list_description": "{{url}} तक पहुंचा गया, लेकिन यह एंडपॉइंट मॉडल सूची प्रकाशित नहीं करता। जिन मॉडल ID का उपयोग करना है उन्हें “मॉडल ID” में जोड़ें और फिर से परीक्षण करें।",
-        "inline_success": "{{url}} से कनेक्ट हुआ। {{count}} मॉडल मिले।",
-        "inline_success_manual": "{{url}} से कनेक्ट हुआ। यह मॉडल सूची प्रकाशित नहीं करता, इसलिए आपके जोड़े गए {{count}} मॉडल ID उपयोग किए जाते हैं।",
-        "inline_no_models": "{{url}} तक पहुंचा गया, लेकिन कोई मॉडल वापस नहीं मिला। जांचें कि प्रदाता चल रहा है और मॉडल इंस्टॉल या लोड हैं।",
-        "inline_no_model_list": "{{url}} तक पहुंचा गया, लेकिन यह मॉडल सूची प्रकाशित नहीं करता। जिन मॉडल ID का उपयोग करना है उन्हें “मॉडल ID” में जोड़ें।",
         "default_url": "डिफ़ॉल्ट URL",
         "api_key_required_title": "API कुंजी आवश्यक है",
         "api_key_required": "कनेक्शन का परीक्षण करने से पहले {{name}} के लिए API कुंजी जोड़ें।",
@@ -2458,8 +2532,6 @@
         "remove_confirm_description": "इसकी कनेक्शन सेटिंग्स और मॉडल मैपिंग हटा दी जाएंगी। आपकी चैट सुरक्षित रहेंगी।",
         "custom_badge": "कस्टम",
         "test": "कनेक्शन जाँचें",
-        "test_ok": "कनेक्ट हो गया। {{count}} मॉडल मिले।",
-        "test_ok_no_models": "कनेक्ट हो गया, लेकिन सर्वर ने कोई मॉडल सूचीबद्ध नहीं किया। नीचे मॉडल ID जोड़ें।",
         "test_failed": "इस सर्वर तक नहीं पहुँचा जा सका।",
         "url_scheme_missing": "पते की शुरुआत में http:// या https:// चाहिए।",
         "url_use_suggestion": "{{url}} उपयोग करें",
@@ -2550,10 +2622,11 @@
         "button": "बैकअप इम्पोर्ट करें"
       },
       "import_confirm": {
-        "title": "क्या आप बिल्कुल सुनिश्चित हैं?",
+        "title": "अपना डेटा इस बैकअप से बदलें?",
         "description": "यह क्रिया पोर्टेबल सेटिंग्स, चैट इतिहास और डेटाबेस को अधिलेखित करेगी। प्रदाता API कुंजियाँ पुनर्स्थापित नहीं होतीं और उन्हें फिर से दर्ज करना पड़ सकता है। इस क्रिया को पूर्ववत नहीं किया जा सकता।",
         "file_description": "“{{name}}” इम्पोर्ट करें? इससे आपकी मौजूदा पोर्टेबल प्राथमिकताएँ, चैट इतिहास और डेटाबेस अधिलेखित हो जाएँगे, और इसे पूर्ववत नहीं किया जा सकता। प्रदाताओं की API कुंजियाँ बहाल नहीं होतीं और उन्हें दोबारा दर्ज करना पड़ सकता है।",
-        "export_first": "पहले मौजूदा डेटा एक्सपोर्ट करें"
+        "export_first": "पहले मौजूदा डेटा एक्सपोर्ट करें",
+        "confirm": "मेरा डेटा बदलें"
       },
       "import_result": {
         "title": "इम्पोर्ट परिणाम",
@@ -2859,6 +2932,10 @@
       "backup_description": "अपना डेटा किसी दूसरे ब्राउज़र में ले जाएँ या प्रतिलिपि रखें, और तय करें कि निर्यात में क्या शामिल हो।",
       "reset": "रीसेट और मिटाएँ",
       "reset_description": "किसी एक हिस्से को डिफ़ॉल्ट पर लौटाएँ या इस डिवाइस का सब कुछ मिटाएँ। इन्हें वापस नहीं किया जा सकता।"
+    },
+    "number_field": {
+      "range": "अनुमत: {{min}} से {{max}}{{unit}} तक",
+      "out_of_range": "{{min}} से {{max}}{{unit}} के बीच की संख्या दर्ज करें। कुछ भी सहेजा नहीं गया।"
     }
   },
   "guides": {
@@ -2867,7 +2944,7 @@
     "support": {
       "title": "प्रोजेक्ट का समर्थन करें",
       "description": "Product Hunt पर Ollama क्लाइंट को प्रदर्शित करके हमें विकसित होने में मदद करें",
-      "image_alt": "Ollama क्लाइंट - स्थानीय LLM के साथ चैट करें — ठीक अपने ब्राउज़र के अंदर | Product Hunt"
+      "link": "Product Hunt पर हमें फ़ीचर करें"
     },
     "items": {
       "setup": {
@@ -2929,11 +3006,11 @@
     "delete_description": "सक्रिय ज्ञान सेट और उसका फ़ाइल मैपिंग हटाएं (एम्बेडिंग्स रहेंगी)।",
     "delete_button": "हटाएं",
     "delete_confirm": "\"{{name}}\" हटाएं? यह वापस नहीं किया जा सकता।",
-    "prompt_label": "RAG निर्देश प्रॉम्प्ट",
+    "prompt_label": "फ़ाइलों से जवाब देने के निर्देश",
     "prompt_description": "इस ज्ञान सेट के लिए प्राप्त संदर्भ से पहले जोड़े जाने वाले निर्देश।",
     "question_prompt_label": "प्रश्न पुनः‑रचना प्रॉम्प्ट",
     "question_prompt_description": "इस ज्ञान सेट के लिए फ़ॉलो‑अप प्रश्नों को स्वतंत्र प्रश्नों में बदलने वाला प्रॉम्प्ट।",
-    "topk_label": "Retrieval Top‑K",
+    "topk_label": "प्रति उत्तर उपयोग किए गए अंश",
     "topk_description": "इस ज्ञान सेट के लिए कितने चंक प्राप्त करें।",
     "min_similarity_label": "न्यूनतम समानता",
     "min_similarity_description": "इस ज्ञान सेट के चंक्स के लिए न्यूनतम समानता सीमा।",
@@ -2984,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "निदान और सहायता",
+    "description": "स्थानीय स्व-परीक्षण चलाएँ और गोपनीयता-सुरक्षित सहायता बंडल का पूर्वावलोकन देखें। कुछ भी अपने आप अपलोड नहीं होता।",
+    "run": "निदान चलाएँ",
+    "preview": "सहायता बंडल का पूर्वावलोकन",
+    "copy": "बंडल कॉपी करें",
+    "download": "बंडल डाउनलोड करें",
+    "open_issue": "GitHub इश्यू खोलें",
+    "clear": "निदान इतिहास साफ़ करें",
+    "copied": "सहायता बंडल कॉपी किया गया",
+    "cleared": "निदान इतिहास साफ़ किया गया",
     "failed": "डायग्नोस्टिक्स नहीं चल सके। फिर से प्रयास करें।",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "साझा करने से पहले जाँच लें। बंडल में चैट, प्रॉम्प्ट, फ़ाइलें, पेज की सामग्री, क्रेडेंशियल, कुकी और पूरे एंडपॉइंट शामिल नहीं होते।",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "कार्रवाई आवश्यक",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "रनटाइम संस्करण",
+      "browser_apis": "ब्राउज़र API",
+      "permissions": "ब्राउज़र अनुमतियाँ",
       "sync_storage": "सिंक की गई सेटिंग्स",
       "local_storage": "डिवाइस सेटिंग्स",
       "chat_repository": "सहेजी गई चैट",
       "vector_store": "सहेजा गया ज्ञान",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "प्रदाता और मॉडल की खोज",
       "migration": "चैट स्टोरेज अपग्रेड",
       "dnr_rules": "लोकल सर्वर एक्सेस नियम",
       "turn_checkpoint": "जवाब की रिकवरी",
@@ -3026,12 +3103,12 @@
     "step": "चरण {{current}} / {{total}}",
     "continue": "जारी रखें",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "डिफ़ॉल्ट रूप से निजी",
+      "description": "चुनें कि आपकी बातचीत कहाँ प्रोसेस हो। Ollama Client में कोई प्रोडक्ट टेलीमेट्री नहीं है।",
+      "local_storage": "चैट और सेटिंग्स इसी ब्राउज़र प्रोफ़ाइल में सहेजी जाती हैं।",
+      "no_telemetry": "प्रॉम्प्ट, जवाब और त्रुटियाँ किसी Ollama Client सर्वर पर अपलोड नहीं होते।",
+      "remote_policy": "रिमोट प्रदाता अनुरोध सीधे प्राप्त करते हैं और अपनी डेटा नीतियाँ लागू करते हैं।",
+      "permissions_jit": "वैकल्पिक ब्राउज़र एक्सेस तभी माँगा जाता है जब आप उससे जुड़ी सुविधा का उपयोग करते हैं।",
       "host_access": "पेज एक्सेस से एक्सटेंशन आपके कहे हुए साइट पढ़ सकता है। रिमोट प्रदाता कॉन्फ़िगर किए बिना कुछ भी बाहर नहीं भेजा जाता।"
     },
     "permissions": {
@@ -3043,35 +3120,34 @@
       "dismiss": "बाद में"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "कनेक्ट हो गया, लेकिन {{provider}} में अभी कोई चैट मॉडल नहीं है। एक इंस्टॉल करें, फिर \"मॉडल सूची रीफ़्रेश करें\" चुनें।",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "चैट मॉडल चुनें",
+      "description": "केवल एम्बेडिंग वाले मॉडल छिपे हैं। आप यह चुनाव बाद में बदल सकते हैं।",
+      "placeholder": "मॉडल चुनें",
+      "use": "यह मॉडल उपयोग करें",
       "refresh": "मॉडल सूची रीफ़्रेश करें",
       "use_unverified": "यह मॉडल आज़माएँ",
       "none_unverified": "कोई चैट मॉडल नहीं मिला। प्रदाता सेटअप में कनेक्शन जाँचें, फिर मॉडल सूची रीफ़्रेश करें चुनें।",
-      "use_failed": "इस मॉडल पर स्विच नहीं हो सका। फिर से आज़माएँ, या कोई दूसरा चुनें।",
-      "none_pull": "कनेक्ट हो गया, लेकिन {{provider}} में अभी कोई चैट मॉडल नहीं है। नीचे एक डाउनलोड करें या टर्मिनल में कमांड चलाएँ।"
+      "use_failed": "इस मॉडल पर स्विच नहीं हो सका। फिर से आज़माएँ, या कोई दूसरा चुनें।"
     },
     "test_chat": {
-      "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "title": "अपना पहला संदेश भेजें",
+      "description": "सब कुछ ठीक चल रहा है यह जाँचने के लिए नीचे का नमूना भेजें। जवाब सेव होने पर सेटअप पूरा होता है।",
+      "prompt": "एक वाक्य में नमस्ते कहो और बताओ कि तुम कौन-सा मॉडल हो।",
+      "cost": "रिमोट अनुरोध पर प्रदाता का थोड़ा शुल्क लग सकता है।",
+      "open_chat": "टेस्ट संदेश भेजें",
+      "skip": "टेस्ट छोड़ें"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "प्रदाता चुनें",
+      "choose_description": "स्थानीय प्रदाता प्रोसेसिंग आपके डिवाइस पर रखते हैं। रिमोट प्रदाता वह सामग्री प्राप्त करते हैं जो आप भेजते हैं।",
+      "local": "स्थानीय प्रदाता",
+      "remote": "रिमोट प्रदाता",
+      "key_configured": "API कुंजी कॉन्फ़िगर की गई",
+      "connect_title": "प्रदाता कनेक्शन जाँचें",
+      "connect_description": "{{provider}} से कनेक्ट करें और उसके उपलब्ध मॉडल खोजें।",
       "local_network": "स्थानीय नेटवर्क सर्वर",
       "local_network_disclosure": "यह जाँच आपके स्थानीय नेटवर्क पर मौजूद सर्वर से संपर्क करती है। कोई प्रॉम्प्ट नहीं भेजा जाता।",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "यह जाँच रिमोट प्रदाता से सीधे संपर्क करती है। कोई प्रॉम्प्ट नहीं भेजा जाता।",
       "connection_failed": "{{provider}} से कनेक्ट नहीं हो सका",
       "title": "प्रदाता कनेक्ट करें",
       "description": "अभी डिफ़ॉल्ट Ollama एंडपॉइंट जाँचें। इसे बदल सकते हैं या बाद में दूसरा प्रदाता सेट कर सकते हैं।",
@@ -3079,7 +3155,7 @@
       "skip": "अभी छोड़ें",
       "open_setup": "प्रदाता सेट अप करें",
       "errors": {
-        "cors": "{{provider}} चल रहा है, लेकिन इसने इस एक्सटेंशन को ब्लॉक कर दिया। नीचे दिए गए कमांड से इसे दोबारा शुरू करें।",
+        "cors": "{{provider}} चल रहा है, लेकिन अभी इस एक्सटेंशन को स्वीकार नहीं कर रहा।",
         "auth": "{{provider}} ने API कुंजी अस्वीकार कर दी। प्रदाता सेटिंग्स में इसे जाँचें।",
         "not-found": "किसी ने जवाब दिया, लेकिन वह {{provider}} नहीं है। पोर्ट और बेस URL जाँचें।",
         "timeout": "{{provider}} ने जवाब देने में बहुत समय लिया। जाँचें कि यह चल रहा है और पोर्ट सही है।",
@@ -3089,11 +3165,10 @@
         "rate-limited": "{{provider}} अभी अनुरोध सीमित कर रहा है। थोड़ा रुकें, फिर दोबारा कोशिश करें।",
         "payment": "{{provider}} को भुगतान या क्रेडिट चाहिए। अपना खाता जाँचें, फिर दोबारा कोशिश करें।",
         "refused": "{{provider}} ने अनुरोध अस्वीकार कर दिया। प्रदाता सेटिंग्स में API कुंजी जाँचें, या इसके आगे लगे किसी प्रॉक्सी के एक्सेस नियम।",
-        "blocked": "{{provider}} के पते पर कुछ चल रहा है, लेकिन उसने इस एक्सटेंशन को अस्वीकार कर दिया। हो सकता है वह एक्सटेंशन के origin को ब्लॉक कर रहा हो। नीचे दी गई कमांड से उसे पुनः आरंभ करें।",
+        "blocked": "{{provider}} के पते पर कुछ चल रहा है, लेकिन उसने इस एक्सटेंशन को स्वीकार नहीं किया।",
         "blocked-other": "{{provider}} के पते पर कुछ चल रहा है, लेकिन उसने इस एक्सटेंशन को अस्वीकार कर दिया। उसकी CORS सेटिंग में chrome-extension://* और moz-extension://* की अनुमति दें, फिर उसे पुनः आरंभ करें।"
       },
       "unverified": "कनेक्शन सत्यापित नहीं हुआ। आप कॉन्फ़िगर किया गया मॉडल आज़मा सकते हैं या एंडपॉइंट जाँचने के लिए प्रदाता सेटअप खोल सकते हैं।",
-      "support_code": "सहायता कोड",
       "origins": {
         "os_label": "ऑपरेटिंग सिस्टम",
         "macos": "macOS",
@@ -3103,7 +3178,10 @@
         "macos_steps": "इसे टर्मिनल में चलाएँ, फिर Ollama ऐप दोबारा खोलें।",
         "windows_steps": "इसे कमांड प्रॉम्प्ट या PowerShell में चलाएँ, फिर सिस्टम ट्रे से Ollama बंद करके दोबारा खोलें।",
         "linux_steps": "systemd सेवा के लिए sudo systemctl edit ollama चलाएँ, एक [Service] पंक्ति जोड़ें और उसके नीचे Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\" जोड़ें, सहेजें, फिर sudo systemctl restart ollama चलाएँ। अगर OLLAMA_ORIGINS में पहले से दूसरे origin हैं, तो उन्हें रखें और ये दोनों जोड़ें; अगर इसे कोई EnvironmentFile सेट करती है, तो उसी फ़ाइल में बदलें। अन्यथा चल रहे सर्वर को रोककर ऊपर दिया कमांड चलाएँ।",
-        "olc_hint": "या टर्मिनल में olc चलाएँ: यह Ollama को इस एक्सटेंशन के लिए पहले से कॉन्फ़िगर करके शुरू करता है।"
+        "olc_hint": "या टर्मिनल में olc चलाएँ: यह Ollama को इस एक्सटेंशन के लिए पहले से कॉन्फ़िगर करके शुरू करता है।",
+        "lead": "Ollama को इस एक्सटेंशन की अनुमति देनी होगी। इसे एक बार चलाएँ, फिर Ollama को रीस्टार्ट करें।",
+        "show_details": "विवरण दिखाएँ",
+        "hide_details": "विवरण छिपाएँ"
       },
       "recheck": "फिर से जाँचें"
     },
@@ -3114,6 +3192,21 @@
     },
     "load_error": {
       "message": "सेटअप लोड नहीं हो सका। जाँचें कि एक्सटेंशन चल रहा है, फिर दोबारा कोशिश करें।"
+    },
+    "outcome": {
+      "failed_title": "कनेक्ट नहीं हो पा रहा",
+      "ready_title": "चैट के लिए तैयार",
+      "ready_detail": "{{count}} मॉडल मिले।",
+      "ready_manual_detail": "यह सर्वर कोई मॉडल सूची नहीं देता, इसलिए आपके जोड़े गए {{count}} मॉडल ID इस्तेमाल होंगे।",
+      "no_models_title": "कनेक्ट हो गया — अभी कोई चैट मॉडल नहीं",
+      "no_models_pull": "चैट शुरू करने के लिए एक चैट मॉडल डाउनलोड करें।",
+      "no_models_add_ids": "जो मॉडल ID इस्तेमाल करने हैं उन्हें जोड़ें, फिर दोबारा टेस्ट करें।"
+    },
+    "resume": {
+      "title": "सेटअप गाइड",
+      "description": "पहली बार का सेटअप छोड़ दिया? प्रोवाइडर और मॉडल चुनने के लिए उसे फिर चलाएँ।",
+      "started": "सेटअप साइड पैनल में खुलेगा।",
+      "failed": "सेटअप फिर शुरू नहीं हो सका। दोबारा कोशिश करें।"
     }
   }
 }

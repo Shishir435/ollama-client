@@ -14,9 +14,13 @@ import {
   copySelectionResult,
   insertBelowCapturedSelection,
   openSelectionResultInChat,
-  replaceCapturedSelection
+  replaceCapturedSelection,
+  turnOffSelectionActions
 } from "@/features/selection-actions/content-result-actions"
-import { loadAvailablePanelModels } from "@/features/selection-actions/content-settings"
+import {
+  loadAvailablePanelModels,
+  loadTranslationLanguageLabel
+} from "@/features/selection-actions/content-settings"
 import {
   startSelectionActionStream,
   stopSelectionStream
@@ -53,9 +57,16 @@ interface OverlayAppProps {
   onModelsLoaded: (models: ProviderModel[]) => void
   onModelChange: (model: string, providerId?: string) => void
   onClose: () => void
+  /**
+   * Set while a "turned off" confirmation is on screen, so the content
+   * script's own reaction to the setting change does not unmount it first.
+   */
+  holdOpenRef: { current: boolean }
 }
 
 const COPIED_NOTICE_MS = 1500
+const TURN_OFF_CONFIRM_MS = 2200
+const NO_MODEL_KEY = "selection_button.panel.no_model"
 
 /** Own capture-scoped output, page edits and streams; unmounting cancels pending model work. */
 export function SelectionOverlayApp({
@@ -69,7 +80,8 @@ export function SelectionOverlayApp({
   onPanelActiveChange,
   onModelsLoaded,
   onModelChange,
-  onClose
+  onClose,
+  holdOpenRef
 }: OverlayAppProps) {
   const [state, dispatch] = useReducer(
     reduceSelectionOverlayState,
@@ -98,6 +110,21 @@ export function SelectionOverlayApp({
     }
   }, [])
   useEffect(() => () => window.clearTimeout(noticeTimerRef.current), [])
+
+  const [translationLanguage, setTranslationLanguage] = useState("")
+  useEffect(() => {
+    let cancelled = false
+    loadTranslationLanguageLabel()
+      .then((label) => {
+        if (!cancelled) setTranslationLanguage(label)
+      })
+      .catch(() => {
+        // The select falls back to the plain "Translate" label.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   /**
    * Refresh the cached list each time the toolbar expands so provider changes
@@ -278,6 +305,33 @@ export function SelectionOverlayApp({
       })
   }
 
+  const settingUpRef = useRef(false)
+  /** Same handoff as "Add to chat": it opens the side panel and keeps the selected text. */
+  const handleSetupModel = () => {
+    if (settingUpRef.current) return
+    settingUpRef.current = true
+    void addSelectionToChatContext(capture)
+      .then((opened) => showNotice(opened ? null : "setup_failed"))
+      .finally(() => {
+        settingUpRef.current = false
+      })
+  }
+
+  const turnOffTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(turnOffTimerRef.current), [])
+  const handleTurnOff = (scope: "site" | "everywhere") => {
+    holdOpenRef.current = true
+    void turnOffSelectionActions(scope).then((saved) => {
+      if (!saved) {
+        holdOpenRef.current = false
+        showNotice("turn_off_failed")
+        return
+      }
+      showNotice(scope === "site" ? "turned_off_site" : "turned_off_everywhere")
+      turnOffTimerRef.current = window.setTimeout(onClose, TURN_OFF_CONFIRM_MS)
+    })
+  }
+
   const handleBack = () => {
     stopStream()
     dispatch({ type: "toolbar.back" })
@@ -345,6 +399,9 @@ export function SelectionOverlayApp({
     isOpeningChat,
     isThinking: state.isThinking,
     thinkingText: state.thinkingText,
+    translationLanguage,
+    needsModelSetup:
+      state.panelState === "error" && state.errorKey === NO_MODEL_KEY,
     availableModels: models,
     panelModel,
     panelProviderId,
@@ -367,6 +424,8 @@ export function SelectionOverlayApp({
       insertBelow: handleInsert,
       openChat: handleOpenChat,
       addToChat: handleAddToChat,
+      setupModel: handleSetupModel,
+      turnOff: handleTurnOff,
       retry: handleRetry,
       cancel: handleCancel,
       back: handleBack,

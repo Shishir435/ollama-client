@@ -421,7 +421,12 @@
     "agent_task_unchecked": "Fatto, non tutto verificato",
     "ask_selection_menu": "Chiedi a Ollama Client",
     "tool_limit_reached": "Raggiunto il limite di chiamate agli strumenti prima di avere una risposta. Riprova con una richiesta più mirata.",
-    "add_selection_context_menu": "Aggiungi la selezione come contesto alla chat di Ollama Client"
+    "add_selection_context_menu": "Aggiungi la selezione come contesto alla chat di Ollama Client",
+    "knowledge_maintenance_title": "Manutenzione della conoscenza completata",
+    "knowledge_maintenance_body": "Voci duplicate rimosse dalla tua conoscenza locale: {{count}}",
+    "embedding_model_ready_title": "Modello di embedding pronto",
+    "embedding_model_ready_body": "Download di {{model}} completato. La ricerca nei tuoi file è pronta.",
+    "omnibox_default_suggestion": "Chiedi a Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "Attività"
       },
       "translate-english": {
-        "label": "Traduci in inglese",
-        "short": "Traduci"
+        "label": "Traduci",
+        "short": "Traduci",
+        "tooltip": "Traduci in {{language}}"
       },
       "custom": {
         "label": "Istruzione personalizzata",
@@ -508,12 +514,20 @@
       "open_chat_failed": "Impossibile aprire la nuova chat. Riprova.",
       "add_to_chat": "Aggiungi alla chat",
       "added_to_chat": "Aggiunto alla chat",
-      "add_to_chat_failed": "Impossibile aggiungere la selezione alla chat."
+      "add_to_chat_failed": "Impossibile aggiungere la selezione alla chat.",
+      "setup_model": "Configura un modello",
+      "setup_failed": "Impossibile aprire il pannello laterale. Aprilo dall'icona nella barra degli strumenti.",
+      "turn_off_group": "Disattiva le azioni di selezione",
+      "turn_off_site": "Disattiva su questo sito",
+      "turn_off_everywhere": "Disattiva ovunque",
+      "turned_off_site": "Disattivato su questo sito. Puoi cambiarlo nelle Impostazioni.",
+      "turned_off_everywhere": "Le azioni di selezione sono disattivate. Puoi riattivarle nelle Impostazioni.",
+      "turn_off_failed": "Impossibile salvare l'impostazione. Riprova."
     }
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "Chat con LLM locali e agente del browser",
+    "subtitle": "Chatta con modelli di IA sul tuo computer",
     "status": {
       "connection_failed": {
         "title": "{{provider}} non raggiungibile",
@@ -525,7 +539,14 @@
         "message": "Scarica un modello con il comando qui sotto, poi ricontrolla.",
         "message_generic": "Installa o carica un modello di chat nel tuo provider, poi controlla di nuovo."
       },
-      "provider_fallback": "il tuo provider"
+      "provider_fallback": "il tuo provider",
+      "resume_setup": "Riprendi la configurazione",
+      "only_embeddings": {
+        "title_ollama": "Scarica un modello di chat",
+        "title_generic": "Scegli un modello di chat",
+        "message_ollama": "I tuoi modelli possono solo indicizzare testo, non chattare. Scarica un modello di chat qui sotto, poi ricontrolla.",
+        "message_generic": "Il tuo provider elenca solo modelli che non possono chattare. Installa o carica lì un modello di chat, poi ricontrolla."
+      }
     },
     "setup_guide": {
       "full_guide_link": "Guida Completa alla Configurazione",
@@ -560,12 +581,13 @@
     "scroll_to_bottom": "Scorri in fondo",
     "input": {
       "placeholder": "Chiedi qualsiasi cosa, o digita / per i prompt",
+      "message_label": "Messaggio",
       "switch_model": "Cambia modello",
       "chars": "Caratteri",
       "enter_to_send": "Invia",
       "enter_key": "Invio",
       "rag_toggle_tooltip": "Smart Context (Beta): Usa contesto file e chat",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "Ricerca web",
       "web_search_requires_tools": "La ricerca web richiede le chiamate agli strumenti, che questo modello non supporta. Attiva il fallback degli strumenti nelle impostazioni del modello.",
       "drop_files_here": "Trascina i file qui",
       "images": {
@@ -586,7 +608,10 @@
       "processing_files_body_one": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando è pronto.",
       "processing_files_body_other": "Elaborazione di {{count}} file ancora in corso. Invia di nuovo quando sono pronti.",
       "processing_files_button": "Elaborazione dei file…",
-      "pending_files_label": "File in elaborazione",
+      "staged_attachments_label": "Allegati di questo messaggio",
+      "failed_files_title": "Un file non è riuscito",
+      "failed_files_body": "Rimuovi i file non riusciti o riprova prima di inviare.",
+      "failed_files_button": "Rimuovi o riprova il file non riuscito per inviare",
       "attachments_one": "{{count}} allegato",
       "attachments_other": "{{count}} allegati",
       "web_search_requires_tools_open": "Seleziona per aprire quell'impostazione."
@@ -598,25 +623,31 @@
     },
     "editor": {
       "placeholder": "Modifica messaggio...",
-      "label": "Modifica messaggio"
+      "label": "Modifica messaggio",
+      "send": "Invia",
+      "save_without_resending": "Salva senza reinviare"
     },
     "actions": {
       "copy": "Copia",
       "copied": "Copiato",
       "switch_model_tooltip": "Cambia modello",
-      "fork": "Fork Conversazione",
       "edit": "Modifica",
       "more": "Altro",
       "delete": "Elimina Messaggio",
       "export": "Esporta",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Branch Precedente",
-      "next_branch": "Branch Successivo",
+      "previous_version": "Versione precedente",
+      "next_version": "Versione successiva",
+      "version_position": "Versione {{current}} di {{total}}",
       "preview": "Anteprima",
       "download": "Scarica",
       "delete_confirm_title": "Eliminare questo messaggio?",
       "delete_confirm_description": "Verrà rimosso definitivamente dalla conversazione.",
+      "delete_confirm_description_unknown": "Questo lo rimuove definitivamente insieme a ogni risposta successiva.",
+      "delete_confirm_description_later_one": "Questo lo rimuove definitivamente insieme al {{count}} messaggio successivo.",
+      "delete_confirm_description_later_other": "Questo lo rimuove definitivamente insieme ai {{count}} messaggi successivi.",
+      "deleted": "Messaggio eliminato",
       "regenerate": "Rigenera",
       "regenerate_with_model": "Rigenera con un altro modello"
     },
@@ -746,7 +777,7 @@
     "search": {
       "button_title": "Cerca nella cronologia chat (ricerca semantica)",
       "button_label": "Cerca Chat",
-      "dialog_title": "Ricerca Semantica Chat",
+      "dialog_title": "Cerca per argomento",
       "dialog_description": "Cerca nella cronologia chat per significato, non solo per parole chiave",
       "placeholder": "Cerca conversazioni per significato...",
       "scope_all": "Tutte le Chat",
@@ -897,7 +928,8 @@
       "replay_context_unavailable": "Le fonti originali non sono disponibili o sono cambiate. Vuoi inviare un nuovo messaggio con il contesto attuale?",
       "continue": "Continua",
       "continue_prompt": "Continua da dove ti sei fermato.",
-      "provider_server_error_quick": "{{provider}} ha restituito un errore subito dopo l'avvio di {{model}}. Il modello potrebbe non stare in memoria, anche se non è certo: prova un modello più piccolo o una dimensione di contesto minore nelle impostazioni del modello, poi riprova."
+      "provider_server_error_quick": "{{provider}} ha restituito un errore subito dopo l'avvio di {{model}}. Il modello potrebbe non stare in memoria, anche se non è certo: prova un modello più piccolo o una dimensione di contesto minore nelle impostazioni del modello, poi riprova.",
+      "more_help": "Altro aiuto"
     },
     "composer": {
       "rag": "File",
@@ -905,17 +937,16 @@
       "web": "Web"
     },
     "context": {
-      "none": "Nessun contesto aggiuntivo",
-      "page": "Pagina",
+      "none": "Nessun allegato",
       "tabs": "{{count}} schede",
       "files": "{{count}} file",
-      "knowledge": "Conoscenza",
       "images": "{{count}} immagini",
-      "web": "Web",
       "rows": {
         "tabs": "Contesto di pagina e schede",
         "knowledge": "Cerca nei file caricati",
         "web": "Ricerca web",
+        "web_setup": "Configura la ricerca web",
+        "web_unsupported": "Questo modello non può cercare sul web",
         "agent": "Agente del browser (sperimentale)"
       },
       "button_label": "Contesto: {{count}}",
@@ -993,6 +1024,24 @@
     "connector_picker": {
       "title": "Connettori",
       "description": "Scegli quali connettori può usare questa chat. Vale dal prossimo messaggio."
+    },
+    "live": {
+      "generating": "Generazione della risposta",
+      "finished": "Risposta completata",
+      "failed": "Risposta non riuscita",
+      "stopped": "Interrotto"
+    },
+    "match": {
+      "strong": "Corrispondenza forte",
+      "good": "Buona corrispondenza",
+      "weak": "Corrispondenza debole"
+    },
+    "artifact": {
+      "characters": "{{chars}} caratteri"
+    },
+    "attachment": {
+      "load_failed": "Errore nel caricamento del contenuto. Riprova.",
+      "processed_at": "Elaborato il {{date}}"
     }
   },
   "file_upload": {
@@ -1006,6 +1055,8 @@
     },
     "preview": {
       "remove_aria_label": "Rimuovi file",
+      "remove_named": "Rimuovi {{name}}",
+      "retry_named": "Riprova {{name}}",
       "generating_embeddings": "Generazione embeddings in corso...",
       "extracting_pdf": "Estrazione testo da PDF in corso...",
       "processing_docx": "Elaborazione documento DOCX in corso...",
@@ -1109,23 +1160,26 @@
       "no_overrides_hint": "Aggiungi pattern per personalizzare le impostazioni di estrazione per siti specifici",
       "scroll_strategy_label": "Strategia di scorrimento",
       "scroll_depth_label": "Profondità di scorrimento",
-      "add_button": "Aggiungi"
+      "add_button": "Aggiungi",
+      "remove_site": "Rimuovi la regola per {{pattern}}"
     },
     "exclude_urls": {
       "title": "URL Esclusi",
-      "description": "Blocca l'accesso all'estensione da pagine sensibili utilizzando pattern regex",
-      "add_pattern_label": "Aggiungi pattern URL",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "Tieni l'assistente lontano dalle pagine sensibili. Le pagine corrispondenti non vengono mai lette.",
+      "add_pattern_label": "Aggiungi un sito o un indirizzo",
+      "pattern_placeholder": "banca.it",
       "pattern_empty_error": "Il pattern non può essere vuoto",
       "pattern_exists_error": "Il pattern esiste già",
-      "pattern_invalid_error": "Pattern di espressione regolare non valido",
-      "examples": "Usa espressioni regolari per abbinare gli URL. Esempi: <0>^https://bank\\.</0> o <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "Non valido. Usa un sito come bank.com, un jolly come *.example.com o un'espressione regolare valida.",
+      "examples": "Scrivi un sito come <code>bank.com</code> (sottodomini inclusi) oppure usa * come jolly, ad esempio <code>*.example.com</code> o <code>example.com/private/*</code>. Avanzato: funzionano anche le espressioni regolari.",
       "active_patterns": "Pattern attivi",
       "pattern_count": "{{count}} pattern",
       "pattern_count_plural": "{{count}} pattern",
       "no_patterns": "Nessun pattern URL configurato",
       "default_badge": "predefinito",
-      "add_button": "Aggiungi"
+      "add_button": "Aggiungi",
+      "pattern_too_broad_error": "Un * da solo escluderebbe ogni pagina. Aggiungi anche il nome di un sito.",
+      "remove_pattern": "Rimuovi {{pattern}} dai siti esclusi"
     },
     "embedding_config": {
       "title": "Modello di embedding, suddivisione, ricerca e archiviazione",
@@ -1144,13 +1198,13 @@
       "clear_all_button": "Cancella tutti gli embedding",
       "clear_all_description": "Elimina tutti gli embeddings (chat, file, pagine web). Questa azione non può essere annullata",
       "database_management": {
-        "remove_duplicates_confirm": "Rimuovere gli embedding duplicati? Verrà mantenuta solo la prima occorrenza di ogni messaggio univoco.",
+        "remove_duplicates_confirm": "Viene mantenuta solo la prima copia di ogni messaggio salvato; le altre vengono rimosse.",
         "remove_duplicates_success": "Rimossi {{deleted}} duplicati. Mantenuti {{kept}} embedding univoci.",
         "remove_duplicates_error": "I duplicati non sono stati rimossi. Ricarica l'estensione e riprova.",
-        "clear_chat_confirm": "Cancellare tutti gli embedding della chat? Questo eliminerà tutti i dati di ricerca semantica per le chat. Puoi eseguire il backfill in seguito.",
+        "clear_chat_confirm": "Elimina i dati di ricerca di tutte le tue chat. Le chat restano e potrai rigenerare i dati in seguito con il backfill.",
         "clear_chat_success": "Cancellati {{count}} embedding della chat.",
         "clear_chat_error": "I dati di ricerca delle chat non sono stati cancellati. Ricarica l'estensione e riprova.",
-        "clear_all_confirm": "Cancellare tutti gli embedding? Verranno eliminati tutti i dati di ricerca semantica (chat, file, pagine web) e non si potrà annullare.",
+        "clear_all_confirm": "Elimina i dati di ricerca di chat, file caricati e pagine web salvate. Dovrai aggiungere di nuovo i file per cercarvi. Non si può annullare.",
         "clear_all_success": "Tutti gli embedding sono stati cancellati.",
         "clear_all_error": "I dati di ricerca non sono stati cancellati. Ricarica l'estensione e riprova."
       },
@@ -1186,7 +1240,7 @@
       "search_limit_label": "Limite di ricerca predefinito",
       "search_limit_description": "Numero predefinito di risultati da restituire dalla ricerca semantica",
       "min_similarity_label": "Soglia minima di somiglianza",
-      "min_similarity_description": "Punteggio minimo di somiglianza del coseno (0-1). Per la ricerca semantica, è raccomandato 0,4-0,6. Valori più alti restituiscono risultati più pertinenti ma meno numerosi.",
+      "min_similarity_description": "Quanto un passaggio deve corrispondere alla domanda per essere usato, da 0 a 1. 0,4–0,6 funziona bene. Valori più alti danno meno risultati ma più pertinenti.",
       "cache_ttl_label": "TTL cache di ricerca (minuti)",
       "cache_ttl_description": "Per quanto tempo memorizzare nella cache i risultati di ricerca (1-60 minuti). Le query memorizzate nella cache vengono restituite istantaneamente.",
       "cache_max_size_label": "Max query in cache",
@@ -1194,10 +1248,10 @@
       "enhanced_chunking_label": "Suddivisione avanzata",
       "enhanced_chunking_description": "Usa la suddivisione ricorsiva avanzata dei caratteri per un migliore contesto",
       "enhanced_chunking_info": "Il chunking avanzato divide il testo in modo gerarchico (paragrafi → frasi → parole) per preservare il significato semantico. Raccomandato per RAG.",
-      "rag_settings_title": "RAG (generazione aumentata dal recupero)",
+      "rag_settings_title": "Cerca nei file caricati",
       "rag_settings_description": "Configura come i file vengono utilizzati per rispondere alle domande con il contesto recuperato",
-      "rag_enable_label": "Abilita RAG",
-      "rag_enable_description": "Usa il contesto recuperato per rispondere alle domande sui tuoi file",
+      "rag_enable_label": "Cerca nei miei file caricati",
+      "rag_enable_description": "Usa i passaggi pertinenti dei tuoi file per rispondere alle domande su di essi",
       "reranking_label": "Ricalcolo della rilevanza",
       "reranking_description": "Riassegna un punteggio ai risultati recuperati in base alla similarità degli embedding con la query. Migliora l'ordinamento a costo trascurabile.",
       "embedding_source_label": "Origine generazione embedding",
@@ -1223,7 +1277,8 @@
       "feedback_clear_confirm_title": "Cancellare tutto il feedback?",
       "feedback_clear_confirm_description": "Questo rimuoverà tutto il feedback salvato. L’azione non può essere annullata.",
       "feedback_clear_success": "Dati feedback cancellati",
-      "feedback_clear_error": "Impossibile cancellare il feedback. Riprova."
+      "feedback_clear_error": "Impossibile cancellare il feedback. Riprova.",
+      "search_limit_value": "Fino a {{limit}} risultati"
     },
     "provider_status": {
       "checking": "Verifica dei provider…",
@@ -1311,7 +1366,10 @@
       "preview_user_prompt": "Prompt Utente",
       "preview_tags": "Tag",
       "use_template": "Usa Modello",
-      "copy": "Copia"
+      "copy": "Copia",
+      "sort_by": "Ordine: {{mode}}. Clicca per cambiarlo.",
+      "copied": "Copiato",
+      "preview": "Anteprima del modello"
     },
     "slash": {
       "title": "Modelli di prompt",
@@ -1444,8 +1502,9 @@
         "power": "Più opzioni",
         "advanced": "Tutto"
       },
-      "hidden_count": "{{count}} altre impostazioni nascoste a questo livello.",
-      "show_all": "Mostra tutto"
+      "hidden_count": "In questa pagina, a questo livello, {{count}} impostazioni in più sono nascoste.",
+      "show_all": "Mostra tutto",
+      "promoted": "Passato a «{{level}}» per mostrare l'impostazione aperta."
     },
     "privacy_spine": {
       "local_chip": "Locale",
@@ -1477,12 +1536,12 @@
     },
     "prompt_context_limits": {
       "title": "Limiti di contesto del prompt",
-      "description": "Controlla quanto contesto di scheda e RAG viene iniettato in ogni richiesta.",
-      "max_tab_context_chars": "Max caratteri contesto scheda",
-      "max_rag_context_chars": "Max caratteri contesto RAG",
+      "description": "Controlla quanto testo di pagine, file e strumenti viene inviato al modello con ogni messaggio. Meno è più veloce; più conserva più dettagli.",
+      "max_tab_context_chars": "Quanto di ogni pagina legge il modello (caratteri)",
+      "max_rag_context_chars": "Quanto testo dai tuoi file legge il modello (caratteri)",
       "auto_refresh_label": "Aggiorna automaticamente contesto scheda selezionata",
       "auto_refresh_description": "Quando abilitato, le schede selezionate vengono verificate periodicamente per eventuali modifiche.",
-      "max_tool_result_chars": "Caratteri massimi del risultato dello strumento",
+      "max_tool_result_chars": "Quanto di ogni risultato di strumento legge il modello (caratteri)",
       "max_tool_result_chars_hint": "Ogni risultato dello strumento (testo della pagina, trascrizioni, ricerca documenti) viene troncato a questo numero di caratteri prima che il modello lo legga. Un valore più basso è più veloce su un laptop; aumentalo se le risposte tralasciano dettagli."
     },
     "grounding_mode": {
@@ -1506,7 +1565,7 @@
       "open_settings_desc": "Apri la pagina delle impostazioni",
       "toggle_theme": "Cambia tema",
       "toggle_theme_desc": "Passa tra modalità chiara e scura",
-      "toggle_rag": "Attiva/Disattiva RAG",
+      "toggle_rag": "Attiva/disattiva ricerca nei file",
       "toggle_rag_desc": "Abilita o disabilita il recupero del contesto",
       "toggle_speech": "Attiva/disattiva voce",
       "toggle_speech_desc": "Avvia o ferma la lettura dell'ultima risposta dell'IA",
@@ -1537,7 +1596,8 @@
       },
       "search_placeholder": "Cerca scorciatoie",
       "conflict": "Già usato da \"{{label}}\". Scegli un altro tasto.",
-      "reset_to_default": "Ripristina predefinito"
+      "reset_to_default": "Ripristina predefinito",
+      "needs_modifier": "Aggiungi Ctrl/Cmd o Alt. Un tasto singolo si attiverebbe mentre scrivi in chat."
     },
     "content_extraction": {
       "title": "Estrazione contenuto",
@@ -1550,18 +1610,18 @@
         "label": "Scraper dei contenuti",
         "auto": {
           "label": "Automatico",
-          "description": "Fallback intelligente: Defuddle poi Readability",
-          "detail": "Buono per la maggior parte dei siti. Utilizza prima Defuddle per un formato Markdown e codice migliorato, ricade su Readability se necessario."
+          "description": "Sceglie il metodo migliore per ogni pagina (consigliato)",
+          "detail": "Funziona sulla maggior parte dei siti. Prova un metodo che conserva codice e formattazione, poi un secondo se la pagina non restituisce nulla."
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "Contenuti tecnici e altamente codificati",
-          "detail": "Ideale per GitHub, documentazione, Stack Overflow e blog di sviluppatori. Preserva i blocchi di codice e la struttura Markdown."
+          "label": "Adatto al codice (Defuddle)",
+          "description": "Per documentazione, GitHub e siti per sviluppatori",
+          "detail": "Mantiene intatti blocchi di codice e formattazione."
         },
         "readability": {
-          "label": "Readability",
-          "description": "Articoli e post di blog",
-          "detail": "Adatto per articoli di notizie, post di Medium e contenuti di blog tradizionali."
+          "label": "Pensato per articoli (Readability)",
+          "description": "Per notizie e post di blog",
+          "detail": "Estrae il testo principale dell'articolo e scarta menu e pubblicità."
         }
       },
       "scroll_strategy": {
@@ -1588,10 +1648,10 @@
         "description": "Percentuale di pagina da scorrere (più alto = più contenuto, più lento)"
       },
       "timeout": {
-        "scroll_delay": "Ritardo di scorrimento in millisecondi",
-        "mutation_timeout": "Timeout del Mutation Observer in millisecondi",
-        "network_timeout": "Timeout di inattività della rete in millisecondi",
-        "max_wait": "Tempo massimo di attesa (millisecondi)",
+        "scroll_delay": "Pausa tra gli scorrimenti",
+        "mutation_timeout": "Attendi che la pagina smetta di cambiare",
+        "network_timeout": "Attendi il termine del caricamento della pagina",
+        "max_wait": "Attesa massima per pagina",
         "section_title": "Timeout di caricamento pagina (avanzate)"
       },
       "badges": {
@@ -1800,7 +1860,7 @@
         "memory_disabled": "La memoria è disattivata, quindi gli embedding della chat non sono stati ricostruiti.",
         "action": "Ricostruisci embedding",
         "action_rebuilding": "Ricostruzione...",
-        "confirm": "Ricostruire gli embedding? Questo cancellerà tutti gli embedding e reindicizzerà la cronologia chat. I file caricati dovranno essere caricati di nuovo per ripristinare la conoscenza.",
+        "confirm": "Ricostruire gli embedding?",
         "progress": "Ricostruzione embedding chat ({{current}}/{{total}})",
         "success": "Embedding ricostruiti correttamente.",
         "error": "Impossibile ricostruire gli embedding. Verifica che il modello di embedding sia raggiungibile, poi riprova."
@@ -1820,37 +1880,37 @@
     },
     "web_search": {
       "title": "Ricerca web",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "Consenti ai modelli supportati di cercare sul web con la ricerca integrata o configurata.",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "Fonte di ricerca",
+        "description": "Scegli la ricerca integrata del modello o un provider che configuri.",
+        "client": "Provider configurato",
+        "auto": "Integrata, poi ripiego configurato",
+        "native": "Ricerca integrata del modello"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "Aggiornamento della ricerca",
+        "description": "Quanto deve essere aggiornata la ricerca integrata. Il runtime può imporre un limite più severo.",
+        "cached": "In cache (la più veloce)",
+        "indexed": "Indicizzata (bilanciata)",
+        "live": "Live (la più aggiornata)",
         "cached_hint": "Riutilizza risultati recenti. Il più veloce, può essere un po' datato.",
         "indexed_hint": "Cerca in un indice precostruito. Equilibrio tra velocità e aggiornamento.",
         "live_hint": "Recupera le pagine dal vivo. Il più aggiornato, ma più lento."
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "Destinazione delle query",
+        "client": "Le query vanno solo al backend configurato: SearXNG, Brave o Tavily / Ollama.",
+        "auto": "Le query usano la ricerca integrata del modello se disponibile, altrimenti il provider configurato.",
+        "native": "Le query possono lasciare questo dispositivo tramite il provider del modello selezionato o il suo partner di ricerca. Se la ricerca integrata non è disponibile, la richiesta non riesce invece di usare in silenzio il provider configurato."
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "Abilita ricerca web",
+        "description": "Consenti ai modelli supportati di cercare quando l'interruttore web della chat è attivo."
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "Provider configurato",
+        "description": "Usato direttamente o come ripiego dopo la ricerca integrata."
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1860,45 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "Endpoint SearXNG",
+        "description": "URL base della tua istanza SearXNG self-hosted."
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "label": "Chiave API",
+        "description": "Archiviata localmente su questo dispositivo e mascherata nell'interfaccia.",
+        "remove_pending": "La chiave verrà rimossa tra pochi secondi."
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "Ricerca sicura",
+        "description": "Filtro di sicurezza del provider per i risultati di ricerca.",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "Numero di risultati",
+        "description": "Numero massimo di risultati restituiti al modello.",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "Prova ricerca",
+        "success": "Test di ricerca completato ({{count}} risultato)",
+        "success_title": "Test della ricerca web riuscito.",
         "error": "Il test non ha restituito risultati e la causa non è identificabile. Controlla l'endpoint o la chiave API, poi riprova il test.",
-        "error_title": "Web search test failed.",
+        "error_title": "Test della ricerca web non riuscito.",
         "enabled_after_success": "La ricerca web è ora attiva. Usa il globo nella casella di chat per attivarla o disattivarla in una chat."
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "Inserisci un endpoint SearXNG valido.",
+        "api_key_required": "Inserisci una chiave API.",
         "searxng_json_disabled": "SearXNG ha rifiutato i risultati JSON. Aggiungi json a search.formats in settings.yml e riavvialo. Se è dietro un login o un proxy, lascia passare questa estensione."
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "URL base dell'API",
+        "description": "Mostrato per trasparenza. Questo endpoint è fissato dal provider selezionato."
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "Pagine SearXNG",
+        "description": "Pagine di risultati da recuperare da SearXNG prima di applicare il limite sul numero di risultati.",
         "value": "{{count}} page"
       },
       "ollama_description": "Usa una chiave API Ollama da ollama.com/settings/keys (account gratuito supportato). Le ricerche per modelli locali e cloud vengono inviate a Ollama. I filtri di sicurezza e data non sono supportati.",
@@ -2267,7 +2328,9 @@
         "not_indexed_help": "Nessun embedding salvato usa ancora questo modello, quindi la ricerca nei file non trova nulla con esso. Ricostruisci per indicizzare i tuoi file con esso.",
         "switch_to": "Passa a {{model}}",
         "switch_note": "Ricrea gli embedding salvati. La configurazione attuale resta attiva fino al termine."
-      }
+      },
+      "group_title": "Indice di ricerca e archiviazione",
+      "group_summary": "Come vengono indicizzati file e chat per la ricerca, quanto spazio occupano e come ricostruirli o cancellarli."
     },
     "prompts": {
       "title": "Modelli di prompt",
@@ -2320,7 +2383,9 @@
       "variables": {
         "title": "Variabili",
         "description": "Usa variabili nei modelli. Le variabili sconosciute restano finché non saranno supportati i campi personalizzati."
-      }
+      },
+      "import_failed": "Impossibile importare i modelli. Controlla il formato del file.",
+      "more_actions": "Altre azioni sui modelli"
     },
     "reset": {
       "title": "Ripristina dati",
@@ -2345,8 +2410,8 @@
           "description": "La preferenza chiaro/scuro torna al valore predefinito. Nient'altro cambia."
         },
         "browser": {
-          "title": "Impostazioni browser",
-          "description": "Accesso alle schede e pattern URL"
+          "title": "Accesso a pagine e schede",
+          "description": "Le pagine che l'assistente può leggere, i siti esclusi, le regole per sito e le opzioni di lettura delle pagine tornano ai valori predefiniti."
         },
         "tts": {
           "title": "Sintesi vocale",
@@ -2356,20 +2421,31 @@
           "title": "Cronologia chat",
           "description": "Elimina tutte le chat e la loro memoria dei messaggi su questo dispositivo. Impostazioni e provider restano."
         },
-        "default": {
-          "description": "Impostazioni modulo"
-        },
         "provider": {
           "title": "Impostazioni provider",
           "description": "Rimuove ogni connessione ai provider (anche personalizzati), le chiavi API salvate, l'associazione modello-provider, il modello selezionato e i parametri per modello. Le chat restano."
         },
         "feedback": {
-          "title": "Feedback utente",
-          "description": "Cancella tutti i feedback di apprendimento e dei frammenti recuperati"
+          "title": "Valutazioni delle fonti",
+          "description": "Elimina i pollici su e giù dati ai passaggi trovati, che aiutano a ordinare i risultati futuri."
+        },
+        "app_settings": {
+          "title": "Preferenze di chat e app",
+          "description": "Lingua, visualizzazione della chat, limiti di contesto e di caricamento e interruttore della memoria tornano ai valori predefiniti. Chat, provider e conoscenza restano."
+        },
+        "web_search": {
+          "title": "Ricerca web",
+          "description": "Provider di ricerca, indirizzo e chiave API vengono rimossi e la ricerca web torna disattivata."
+        },
+        "connectors": {
+          "title": "Connettori",
+          "description": "Rimuove tutti i connettori aggiunti, con il token di accesso salvato. Gli strumenti che offrivano non saranno più disponibili."
+        },
+        "tools": {
+          "title": "Autorizzazioni degli strumenti",
+          "description": "Dimentica gli strumenti che hai sempre consentito e le scelte per modello. Ti verrà chiesto di nuovo la prossima volta."
         }
       },
-      "item_count": "{{count}} elemento",
-      "item_count_plural": "{{count}} elementi",
       "reset_button": "Ripristina",
       "failure_notice": {
         "title": "L'ultimo ripristino non è stato completato",
@@ -2378,7 +2454,9 @@
       "chat_dialog": {
         "title": "Eliminare tutte le chat?",
         "description": "Elimina tutte le chat su questo dispositivo e non si può annullare. L'estensione si riavvia per un attimo perché le chat stanno in un database che le sue pagine aperte tengono bloccato; deve chiuderle per sostituirlo in sicurezza, poi riapre questa pagina.",
-        "confirm": "Elimina chat"
+        "confirm": "Elimina tutte le chat",
+        "button": "Elimina tutte le chat",
+        "confirm_word": "ELIMINA"
       },
       "module_dialog": {
         "title": "Ripristinare {{module}}?",
@@ -2386,7 +2464,8 @@
         "confirm": "Ripristina"
       },
       "done": "Ripristinato.",
-      "dismiss": "Chiudi"
+      "dismiss": "Chiudi",
+      "reset_named": "Reimposta {{module}}"
     },
     "providers": {
       "default": "Predefinito",
@@ -2407,7 +2486,6 @@
       "custom_models": "ID modello",
       "custom_models_description": "Aggiungi modelli manualmente se non appaiono nell'elenco rilevato automaticamente.",
       "test_connection": {
-        "success_title": "Connesso",
         "success_description": "Connessione riuscita a {{name}} su {{url}}. Trovati {{count}} modello/i.",
         "success_description_manual": "Connessione riuscita a {{name}} su {{url}}. Non pubblica un elenco di modelli, quindi vengono usati i {{count}} ID modello che hai aggiunto.",
         "failed_title": "Connessione non riuscita",
@@ -2415,10 +2493,6 @@
         "no_model_list_title": "Nessun elenco di modelli",
         "no_models_description": "{{url}} è raggiungibile, ma non sono stati restituiti modelli. Assicurati che il provider sia in esecuzione, che l’URL di base sia corretto e che almeno un modello sia installato o caricato.",
         "no_model_list_description": "{{url}} è raggiungibile, ma questo endpoint non pubblica un elenco di modelli. Aggiungi gli ID dei modelli che vuoi usare in «ID modello», poi riprova.",
-        "inline_success": "Connesso a {{url}}. Trovati {{count}} modello/i.",
-        "inline_success_manual": "Connesso a {{url}}. Non pubblica un elenco di modelli, quindi vengono usati i {{count}} ID modello che hai aggiunto.",
-        "inline_no_models": "{{url}} è raggiungibile, ma non sono stati restituiti modelli. Verifica che il provider sia in esecuzione e abbia modelli installati o caricati.",
-        "inline_no_model_list": "{{url}} è raggiungibile, ma non pubblica un elenco di modelli. Aggiungi gli ID dei modelli che vuoi usare in «ID modello».",
         "default_url": "URL predefinito",
         "api_key_required_title": "Chiave API richiesta",
         "api_key_required": "Aggiungi una chiave API per {{name}} prima di testare la connessione.",
@@ -2458,8 +2532,6 @@
         "remove_confirm_description": "Le impostazioni di connessione e le mappature dei modelli verranno eliminate. Le tue chat vengono conservate.",
         "custom_badge": "Personalizzato",
         "test": "Prova connessione",
-        "test_ok": "Connesso. Trovati {{count}} modelli.",
-        "test_ok_no_models": "Connesso, ma il server non elenca modelli. Aggiungi gli ID dei modelli qui sotto.",
         "test_failed": "Impossibile raggiungere questo server.",
         "url_scheme_missing": "All'indirizzo serve http:// o https:// all'inizio.",
         "url_use_suggestion": "Usa {{url}}",
@@ -2550,10 +2622,11 @@
         "button": "Importa backup"
       },
       "import_confirm": {
-        "title": "Sei assolutamente sicuro?",
+        "title": "Sostituire i tuoi dati con questo backup?",
         "description": "Questa azione sovrascriverà impostazioni portabili, cronologia chat e database. Le chiavi API dei provider non vengono ripristinate e potrebbero dover essere reinserite. Questa azione non può essere annullata.",
         "file_description": "Importare «{{name}}»? Questo sovrascrive le preferenze portabili, la cronologia chat e i database attuali e non può essere annullato. Le chiavi API dei provider non vengono ripristinate e potrebbe essere necessario reinserirle.",
-        "export_first": "Esporta prima i dati attuali"
+        "export_first": "Esporta prima i dati attuali",
+        "confirm": "Sostituisci i miei dati"
       },
       "import_result": {
         "title": "Risultati dell'importazione",
@@ -2859,6 +2932,10 @@
       "backup_description": "Sposta i tuoi dati in un altro browser o conserva una copia, e scegli cosa includono le esportazioni.",
       "reset": "Ripristina e cancella",
       "reset_description": "Riporta un'area ai valori predefiniti o cancella tutto su questo dispositivo. Queste azioni non si possono annullare."
+    },
+    "number_field": {
+      "range": "Consentito: da {{min}} a {{max}}{{unit}}",
+      "out_of_range": "Inserisci un numero da {{min}} a {{max}}{{unit}}. Non è stato salvato nulla."
     }
   },
   "guides": {
@@ -2867,7 +2944,7 @@
     "support": {
       "title": "Sostieni il progetto",
       "description": "Aiutaci a crescere presentando Ollama Client su Product Hunt",
-      "image_alt": "Ollama Client - Chatta con LLM locali — direttamente nel tuo browser | Product Hunt"
+      "link": "Sostienici su Product Hunt"
     },
     "items": {
       "setup": {
@@ -2929,11 +3006,11 @@
     "delete_description": "Elimina il set attivo e la mappatura dei file (le embedding restano).",
     "delete_button": "Elimina",
     "delete_confirm": "Eliminare \"{{name}}\"? Questa azione non può essere annullata.",
-    "prompt_label": "Prompt di istruzioni RAG",
+    "prompt_label": "Istruzioni per rispondere dai file",
     "prompt_description": "Istruzioni inserite prima del contesto recuperato per questo set.",
     "question_prompt_label": "Prompt di riformulazione delle domande",
     "question_prompt_description": "Prompt per riscrivere le domande di follow‑up in query autonome per questo set.",
-    "topk_label": "Top‑K di recupero",
+    "topk_label": "Passaggi usati per risposta",
     "topk_description": "Quanti chunk recuperare per questo set.",
     "min_similarity_label": "Somiglianza minima",
     "min_similarity_description": "Soglia minima di somiglianza per i chunk di questo set.",
@@ -2984,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "Diagnostica e supporto",
+    "description": "Esegui autotest locali e visualizza in anteprima un pacchetto di supporto rispettoso della privacy. Nulla viene caricato automaticamente.",
+    "run": "Esegui diagnostica",
+    "preview": "Anteprima pacchetto di supporto",
+    "copy": "Copia pacchetto",
+    "download": "Scarica pacchetto",
+    "open_issue": "Apri issue su GitHub",
+    "clear": "Cancella cronologia diagnostica",
+    "copied": "Pacchetto di supporto copiato",
+    "cleared": "Cronologia diagnostica cancellata",
     "failed": "Impossibile eseguire la diagnostica. Riprova.",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "Controlla prima di condividere. Il pacchetto esclude chat, prompt, file, contenuti delle pagine, credenziali, cookie ed endpoint completi.",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "Azione necessaria",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "Versione runtime",
+      "browser_apis": "API del browser",
+      "permissions": "Autorizzazioni del browser",
       "sync_storage": "Impostazioni sincronizzate",
       "local_storage": "Impostazioni del dispositivo",
       "chat_repository": "Chat salvate",
       "vector_store": "Conoscenza salvata",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "Rilevamento di provider e modelli",
       "migration": "Aggiornamento archiviazione chat",
       "dnr_rules": "Regola di accesso al server locale",
       "turn_checkpoint": "Recupero delle risposte",
@@ -3026,12 +3103,12 @@
     "step": "Passaggio {{current}} di {{total}}",
     "continue": "Continua",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "Privato per impostazione predefinita",
+      "description": "Scegli dove vengono elaborate le tue conversazioni. Ollama Client non ha telemetria di prodotto.",
+      "local_storage": "Chat e impostazioni sono archiviate in questo profilo del browser.",
+      "no_telemetry": "Prompt, risposte ed errori non vengono caricati su alcun server di Ollama Client.",
+      "remote_policy": "I provider remoti ricevono le richieste direttamente e applicano le proprie politiche sui dati.",
+      "permissions_jit": "L'accesso facoltativo al browser viene richiesto solo quando usi una funzione correlata.",
       "host_access": "L’accesso alle pagine consente all’estensione di leggere i siti richiesti. Nulla viene inviato a meno che non configuri un provider remoto."
     },
     "permissions": {
@@ -3043,35 +3120,34 @@
       "dismiss": "Più tardi"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "Connesso, ma {{provider}} non ha ancora modelli di chat. Installane uno, poi seleziona Aggiorna modelli.",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "Scegli un modello di chat",
+      "description": "I modelli solo embedding sono nascosti. Puoi cambiare questa scelta in seguito.",
+      "placeholder": "Seleziona un modello",
+      "use": "Usa questo modello",
       "refresh": "Aggiorna modelli",
       "use_unverified": "Prova questo modello",
       "none_unverified": "Nessun modello di chat trovato. Controlla la connessione nella configurazione del provider, poi seleziona Aggiorna modelli.",
-      "use_failed": "Impossibile passare a questo modello. Riprova o scegline un altro.",
-      "none_pull": "Connesso, ma {{provider}} non ha ancora modelli di chat. Scaricane uno qui sotto o esegui il comando in un terminale."
+      "use_failed": "Impossibile passare a questo modello. Riprova o scegline un altro."
     },
     "test_chat": {
-      "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "title": "Invia il tuo primo messaggio",
+      "description": "Invia l'esempio qui sotto per verificare che tutto funzioni. La configurazione si completa dopo il salvataggio della risposta.",
+      "prompt": "Saluta in una frase e dimmi che modello sei.",
+      "cost": "Una richiesta remota può comportare un piccolo costo da parte del provider.",
+      "open_chat": "Invia messaggio di prova",
+      "skip": "Salta il test"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "Scegli un provider",
+      "choose_description": "I provider locali elaborano tutto sul tuo dispositivo. I provider remoti ricevono i contenuti che invii.",
+      "local": "Provider locale",
+      "remote": "Provider remoto",
+      "key_configured": "Chiave API configurata",
+      "connect_title": "Verifica la connessione al provider",
+      "connect_description": "Connettiti a {{provider}} e rileva i modelli disponibili.",
       "local_network": "Server della rete locale",
       "local_network_disclosure": "Questa verifica contatta un server sulla tua rete locale. Non viene inviato alcun prompt.",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "Questo controllo contatta direttamente il provider remoto. Non viene inviato alcun prompt.",
       "connection_failed": "Impossibile connettersi a {{provider}}",
       "title": "Connetti un provider",
       "description": "Verifica ora l’endpoint Ollama predefinito. Puoi cambiarlo o configurare un altro provider in seguito.",
@@ -3079,7 +3155,7 @@
       "skip": "Salta per ora",
       "open_setup": "Configura provider",
       "errors": {
-        "cors": "{{provider}} è in esecuzione ma ha bloccato questa estensione. Riavvialo con il comando seguente.",
+        "cors": "{{provider}} è in esecuzione, ma non accetta ancora questa estensione.",
         "auth": "{{provider}} ha rifiutato la chiave API. Controllala nelle impostazioni del provider.",
         "not-found": "Qualcosa ha risposto, ma non è {{provider}}. Controlla la porta e l'URL di base.",
         "timeout": "{{provider}} ha impiegato troppo a rispondere. Verifica che sia in esecuzione e che la porta sia corretta.",
@@ -3089,11 +3165,10 @@
         "rate-limited": "{{provider}} sta limitando le richieste in questo momento. Attendi un attimo, poi riprova.",
         "payment": "{{provider}} richiede un pagamento o crediti. Controlla il tuo account, poi riprova.",
         "refused": "{{provider}} ha rifiutato la richiesta. Controlla la chiave API nelle impostazioni del provider o le regole di accesso dell'eventuale proxy davanti a esso.",
-        "blocked": "Qualcosa è in esecuzione all'indirizzo di {{provider}} ma ha rifiutato questa estensione. Potrebbe bloccare l'origine dell'estensione. Riavvialo con il comando qui sotto.",
+        "blocked": "Qualcosa è in esecuzione all'indirizzo di {{provider}}, ma non ha accettato questa estensione.",
         "blocked-other": "Qualcosa è in esecuzione all'indirizzo di {{provider}} ma ha rifiutato questa estensione. Consenti chrome-extension://* e moz-extension://* nelle sue impostazioni CORS, poi riavvialo."
       },
       "unverified": "Connessione non verificata. Puoi provare un modello configurato o aprire le impostazioni del provider per controllare l’endpoint.",
-      "support_code": "Codice di supporto",
       "origins": {
         "os_label": "Sistema operativo",
         "macos": "macOS",
@@ -3103,7 +3178,10 @@
         "macos_steps": "Esegui questo nel Terminale, poi riapri l’app Ollama.",
         "windows_steps": "Esegui questo nel Prompt dei comandi o in PowerShell, poi chiudi e riapri Ollama dall’area di notifica.",
         "linux_steps": "Per il servizio systemd esegui sudo systemctl edit ollama, aggiungi una riga [Service] e sotto di essa Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\", salva, poi esegui sudo systemctl restart ollama. Se OLLAMA_ORIGINS elenca già altre origini, mantienile e aggiungi queste due; se la imposta un EnvironmentFile, modificala in quel file. Altrimenti ferma ogni server in esecuzione e usa il comando sopra.",
-        "olc_hint": "Oppure esegui olc in un terminale: avvia Ollama già configurato per questa estensione."
+        "olc_hint": "Oppure esegui olc in un terminale: avvia Ollama già configurato per questa estensione.",
+        "lead": "Ollama deve consentire questa estensione. Esegui questo una volta, poi riavvia Ollama.",
+        "show_details": "Mostra dettagli",
+        "hide_details": "Nascondi dettagli"
       },
       "recheck": "Ricontrolla"
     },
@@ -3114,6 +3192,21 @@
     },
     "load_error": {
       "message": "Impossibile caricare la configurazione. Verifica che l'estensione sia in esecuzione e riprova."
+    },
+    "outcome": {
+      "failed_title": "Impossibile connettersi",
+      "ready_title": "Pronto a chattare",
+      "ready_detail": "Trovati {{count}} modello/i.",
+      "ready_manual_detail": "Questo server non elenca modelli, quindi vengono usati i {{count}} ID modello che hai aggiunto.",
+      "no_models_title": "Connesso: ancora nessun modello di chat",
+      "no_models_pull": "Scarica un modello di chat per iniziare a chattare.",
+      "no_models_add_ids": "Aggiungi gli ID modello che vuoi usare, poi riprova il test."
+    },
+    "resume": {
+      "title": "Guida alla configurazione",
+      "description": "Hai saltato la configurazione iniziale? Eseguila di nuovo per scegliere un provider e un modello.",
+      "started": "La configurazione si aprirà nel pannello laterale.",
+      "failed": "Impossibile riavviare la configurazione. Riprova."
     }
   }
 }

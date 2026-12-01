@@ -468,7 +468,7 @@ editing the agent itself.
 
 ### Messaging keys
 
-- **Do not add a request/response runtime message — add an `RpcMethod`.** Since `0.12.5` every provider, model and embedding round trip goes through `src/protocol/`. `MESSAGE_KEYS` keeps only streaming port names, one-way events, and `PROVIDER.GET_MODELS` (the single content-script-reachable read, outside the protocol because the RPC envelope is extension-page-only by policy).
+- **Do not add a request/response runtime message — add an `RpcMethod`.** Since `0.12.5` every provider, model and embedding round trip goes through `src/protocol/`. `MESSAGE_KEYS` keeps only streaming port names, one-way events, `PROVIDER.GET_MODELS` (the single content-script-reachable read), and the selection overlay's commands (`BROWSER.ADD_SELECTION_TO_CHAT`, `BROWSER.SET_SELECTION_ACTIONS_OFF`). Those stay outside the protocol because the RPC envelope is extension-page-only by policy. A content-script command never lets the page choose where it acts: the target tab comes from `sender`, and the opt-out takes its host from `sender` as well.
 - `MESSAGE_KEYS.OLLAMA.*` is two port names (`STREAM_RESPONSE`, `PULL_MODEL`). Do not add to `LEGACY_OLLAMA_MESSAGE_KEYS` — the legacy twins were deleted because a page old enough to send one already has an invalidated extension context.
 - `STORAGE_KEYS.PROVIDER.*` vs `LEGACY_STORAGE_KEYS.OLLAMA.*` is different: storage keys name persisted data, so those legacy strings are real.
 

@@ -103,10 +103,7 @@ export const ContextSettingsMenu = ({
     tabAccess: settings.tabAccess,
     selectedTabCount: tabs.selectedTabIds.length,
     fileCount: Math.max(0, attachmentCount - images.length),
-    imageCount: images.length,
-    useRAG: settings.useRAG,
-    webSearchActive: settings.webSearchActive,
-    showWebSearch: settings.showWebSearch
+    imageCount: images.length
   }
   const contextSummary = buildContextSummary(contextInput, t)
   const contextCount = countContextSources(contextInput)

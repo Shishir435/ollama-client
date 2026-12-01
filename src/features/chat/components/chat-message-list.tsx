@@ -15,6 +15,7 @@ import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ActivityEvent, ChatMessage } from "@/types"
 import { ChatMessageBubble } from "./chat-message-bubble"
+import { getActivityEventLabel } from "./reasoning-trace-events"
 
 export interface ChatMessageListProps {
   messages: ChatMessage[]
@@ -159,6 +160,43 @@ export const ChatMessageList = ({
     virtuosoRef.current?.scrollToIndex({ index, align: "center" })
   }, [highlightedMessage, displayMessages])
 
+  /**
+   * One polite status region for the whole list. Tokens are never read out;
+   * only the start, a change of phase, and the way the reply ended are.
+   */
+  const busy = isLoading || isStreaming
+  const lastAssistant = [...filteredMessages]
+    .reverse()
+    .find((msg) => msg.role === "assistant")
+  const phaseEvents =
+    lastAssistant?.metrics?.activityEvents ?? pendingActivityEvents ?? []
+  const phaseEvent = phaseEvents[phaseEvents.length - 1]
+  const phaseLabel = phaseEvent ? getActivityEventLabel(phaseEvent, t) : ""
+  const outcomeKey = lastAssistant?.error
+    ? "chat.live.failed"
+    : lastAssistant?.metrics?.interrupted
+      ? "chat.live.stopped"
+      : "chat.live.finished"
+  const [announcement, setAnnouncement] = useState("")
+  const wasBusy = useRef(false)
+  const announcedPhase = useRef("")
+  useEffect(() => {
+    if (busy) {
+      if (!wasBusy.current) {
+        wasBusy.current = true
+        announcedPhase.current = phaseLabel
+        setAnnouncement(t("chat.live.generating"))
+      } else if (phaseLabel && phaseLabel !== announcedPhase.current) {
+        announcedPhase.current = phaseLabel
+        setAnnouncement(phaseLabel)
+      }
+    } else if (wasBusy.current) {
+      wasBusy.current = false
+      announcedPhase.current = ""
+      setAnnouncement(t(outcomeKey))
+    }
+  }, [busy, phaseLabel, outcomeKey, t])
+
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {
     if (!bottom) {
       setIsAtBottom((prev) => (prev ? false : prev))
@@ -172,6 +210,9 @@ export const ChatMessageList = ({
 
   return (
     <div className="relative h-full flex-1 px-3 py-2 @lg:px-4">
+      <output aria-live="polite" className="sr-only">
+        {announcement}
+      </output>
       <Virtuoso
         ref={virtuosoRef}
         firstItemIndex={firstItemIndex}

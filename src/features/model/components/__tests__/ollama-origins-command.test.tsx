@@ -21,8 +21,29 @@ vi.mock("@/features/chat/components/copy-button", () => ({
 }))
 
 describe("OllamaOriginsCommand", () => {
+  it("leads with plain copy and one command, keeping the rest behind details", () => {
+    render(<OllamaOriginsCommand />)
+    expect(screen.getByText("onboarding.provider.origins.lead")).toBeTruthy()
+    expect(screen.getByText(/OLLAMA_ORIGINS|launchctl|setx/)).toBeTruthy()
+    expect(
+      screen.queryByText("onboarding.provider.origins.olc_hint")
+    ).toBeNull()
+    expect(screen.queryByText("onboarding.provider.origins.macos")).toBeNull()
+
+    fireEvent.click(
+      screen.getByText("onboarding.provider.origins.show_details")
+    )
+    expect(
+      screen.getByText("onboarding.provider.origins.olc_hint")
+    ).toBeTruthy()
+    expect(screen.getByText("onboarding.provider.origins.macos")).toBeTruthy()
+  })
+
   it("switches the command per OS and notes the app must be quit", () => {
     render(<OllamaOriginsCommand />)
+    fireEvent.click(
+      screen.getByText("onboarding.provider.origins.show_details")
+    )
     fireEvent.click(screen.getByText("onboarding.provider.origins.windows"))
     expect(screen.getByText(OLLAMA_ORIGINS_COMMANDS.windows)).toBeTruthy()
     expect(

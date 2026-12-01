@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { STORAGE_KEYS } from "@/lib/constants"
+import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { defineSetting } from "@/lib/storage/setting-descriptor"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
@@ -130,3 +131,28 @@ export const completeOnboardingAfterFirstResponse = async (
 
 export const skipOnboarding = () =>
   updateOnboardingState({ stage: "complete", skippedAt: Date.now() })
+
+/**
+ * Reopen guided setup after it was skipped, at the provider choice: the
+ * privacy screen was already read, and the user is back because something
+ * did not work. A run still in progress is left where it is.
+ */
+export const resumeOnboarding = (): Promise<OnboardingState> =>
+  withStorageWriteLock(ONBOARDING_LOCK, async () => {
+    const current = await readOrMigrateOnboardingState()
+    if (current.stage !== "complete") return current
+    const next: OnboardingState = { version: 2, stage: "provider-choice" }
+    await writeSetting(ONBOARDING_STATE_SETTING, next)
+    return next
+  })
+
+/**
+ * Call `onChange` when another page changes the onboarding state, such as the
+ * options page resuming a skipped setup. Returns the unsubscribe.
+ */
+export const watchOnboardingState = (onChange: () => void): (() => void) => {
+  const storage = getPlasmoStorageForKey(STORAGE_KEYS.ONBOARDING.STATE)
+  const watch = { [STORAGE_KEYS.ONBOARDING.STATE]: onChange }
+  storage.watch(watch)
+  return () => storage.unwatch(watch)
+}

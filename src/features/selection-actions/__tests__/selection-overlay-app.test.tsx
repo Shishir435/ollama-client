@@ -22,7 +22,8 @@ vi.mock("../content-stream", () => ({
 }))
 
 vi.mock("../content-settings", () => ({
-  loadAvailablePanelModels: vi.fn().mockResolvedValue([])
+  loadAvailablePanelModels: vi.fn().mockResolvedValue([]),
+  loadTranslationLanguageLabel: vi.fn().mockResolvedValue("Japanese")
 }))
 
 vi.mock("../overlay-position", () => ({
@@ -36,7 +37,8 @@ vi.mock("../content-result-actions", () => ({
   replaceCapturedSelection: vi.fn().mockReturnValue(false),
   insertBelowCapturedSelection: vi.fn().mockReturnValue(false),
   openSelectionResultInChat: vi.fn().mockResolvedValue(false),
-  addSelectionToChatContext: vi.fn().mockResolvedValue(true)
+  addSelectionToChatContext: vi.fn().mockResolvedValue(true),
+  turnOffSelectionActions: vi.fn().mockResolvedValue(true)
 }))
 
 vi.mock("@/lib/retained-runtime-messages", () => ({
@@ -108,6 +110,15 @@ vi.mock("../components/selection-actions-overlay", async () => {
           </button>
           <button type="button" onClick={actions.addToChat}>
             add-to-chat
+          </button>
+          <button type="button" onClick={actions.setupModel}>
+            setup-model
+          </button>
+          <button type="button" onClick={() => actions.turnOff("site")}>
+            turn-off-site
+          </button>
+          <button type="button" onClick={() => actions.turnOff("everywhere")}>
+            turn-off-everywhere
           </button>
           <button type="button" onClick={actions.retry}>
             retry
@@ -202,6 +213,7 @@ const renderApp = ({
     rerenderApp()
   })
   const onClose = vi.fn()
+  const holdOpenRef = { current: false }
   const onModelsLoaded = (models: ProviderModel[]) => {
     modelsRef.current = models
     rerenderApp()
@@ -222,6 +234,7 @@ const renderApp = ({
       onModelsLoaded={onModelsLoaded}
       onModelChange={onModelChange}
       onClose={onClose}
+      holdOpenRef={holdOpenRef}
     />
   )
   const result = render(app())
@@ -234,6 +247,7 @@ const renderApp = ({
     captureRef,
     modelsRef,
     panelActiveRef,
+    holdOpenRef,
     onClose
   }
 }
@@ -333,6 +347,69 @@ describe("stream lifecycle", () => {
       "data-notice",
       "added_to_chat"
     )
+  })
+
+  it("opens the side panel from the no-model recovery without closing", async () => {
+    const { getByText, getByTestId, onClose } = renderApp()
+    await clickAndFlush(getByText, "setup-model")
+
+    expect(contentResultActions.addSelectionToChatContext).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Hello world" })
+    )
+    expect(onClose).not.toHaveBeenCalled()
+    expect(getByTestId("overlay")).toHaveAttribute("data-notice", "")
+  })
+
+  it("reports a side panel that would not open", async () => {
+    vi.mocked(
+      contentResultActions.addSelectionToChatContext
+    ).mockResolvedValueOnce(false)
+    const { getByText, getByTestId } = renderApp()
+    await clickAndFlush(getByText, "setup-model")
+
+    expect(getByTestId("overlay")).toHaveAttribute(
+      "data-notice",
+      "setup_failed"
+    )
+  })
+
+  it.each([
+    ["turn-off-site", "site", "turned_off_site"],
+    ["turn-off-everywhere", "everywhere", "turned_off_everywhere"]
+  ] as const)(
+    "%s saves, confirms and holds the overlay open until it closes",
+    async (button, scope, notice) => {
+      const { getByText, getByTestId, onClose, holdOpenRef } = renderApp()
+      await clickAndFlush(getByText, button)
+
+      expect(contentResultActions.turnOffSelectionActions).toHaveBeenCalledWith(
+        scope
+      )
+      expect(getByTestId("overlay")).toHaveAttribute("data-notice", notice)
+      expect(holdOpenRef.current).toBe(true)
+      await act(async () => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it("keeps the overlay and reports a turn-off that did not save", async () => {
+    vi.mocked(
+      contentResultActions.turnOffSelectionActions
+    ).mockResolvedValueOnce(false)
+    const { getByText, getByTestId, onClose, holdOpenRef } = renderApp()
+    await clickAndFlush(getByText, "turn-off-site")
+    await act(async () => {
+      vi.advanceTimersByTime(3000)
+    })
+
+    expect(getByTestId("overlay")).toHaveAttribute(
+      "data-notice",
+      "turn_off_failed"
+    )
+    expect(holdOpenRef.current).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it("reports a failed add without closing", async () => {

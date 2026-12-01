@@ -21,7 +21,11 @@ export const chatSessionStore = create<ChatSessionState>((set, get) => ({
 /** Switch synchronously so a selection handoff can fill the new chat before React renders it. */
 chatSessionStore.subscribe((state, previous) => {
   if (state.currentSessionId !== previous.currentSessionId) {
-    selectComposerDraft(state.currentSessionId)
+    const id = state.currentSessionId
+    selectComposerDraft(
+      id,
+      id !== null && !previous.sessions.some((session) => session.id === id)
+    )
   }
   if (state.sessions.length < previous.sessions.length) {
     const remaining = new Set(state.sessions.map((session) => session.id))

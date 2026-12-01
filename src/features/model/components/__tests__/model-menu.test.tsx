@@ -181,7 +181,7 @@ describe("ModelMenu", () => {
         models
       })
       render(<ModelMenu tooltipTextContent="Choose model" />)
-      fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+      fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
       const search = await screen.findByRole("combobox")
       if (view === "all") {
         fireEvent.click(
@@ -241,7 +241,7 @@ describe("ModelMenu", () => {
       setSelectedModel
     })
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     const search = await screen.findByRole("combobox")
     fireEvent.change(search, { target: { value: "model" } })
     const order = () =>
@@ -277,7 +277,7 @@ describe("ModelMenu", () => {
       }))
     })
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(
       await screen.findByRole("button", { name: "model.menu.models_label" })
     )
@@ -322,7 +322,7 @@ describe("ModelMenu", () => {
         tooltipTextContent="Choose model"
       />
     )
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(await screen.findByRole("button", { name: "Ollama" }))
     expect(
       screen.getByText('model.menu.cloud_badge:{"plan":""}')
@@ -347,7 +347,7 @@ describe("ModelMenu", () => {
       refreshProvider
     })
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
 
     fireEvent.click(await screen.findByRole("button", { name: "pull-entry" }))
 
@@ -356,7 +356,7 @@ describe("ModelMenu", () => {
 
   it("offers no pull entry when Ollama is not enabled", async () => {
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     await screen.findByRole("combobox")
     expect(screen.queryByRole("button", { name: "pull-entry" })).toBeNull()
   })
@@ -382,7 +382,7 @@ describe("ModelMenu", () => {
         tooltipTextContent="Choose model"
       />
     )
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(await screen.findByRole("button", { name: "Ollama" }))
 
     const cloudToggle = screen.getByRole("button", {
@@ -421,7 +421,7 @@ describe("ModelMenu", () => {
     })
 
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(await screen.findByRole("button", { name: "Ollama" }))
     const cloudToggle = screen.getByRole("button", {
       name: "model.menu.cloud_models.label"
@@ -441,10 +441,17 @@ describe("ModelMenu", () => {
     expect(toggleCloudModels).toHaveBeenCalledTimes(2)
   })
 
+  it("names the selected model in the trigger's accessible name", () => {
+    render(<ModelMenu tooltipTextContent="Choose model" />)
+    expect(
+      screen.getByRole("button", { name: "Choose model · gemma-local" })
+    ).toBeInTheDocument()
+  })
+
   it("does not advertise its search popover as a listbox", () => {
     render(<ModelMenu tooltipTextContent="Choose model" />)
     expect(
-      screen.getByRole("button", { name: "Choose model" })
+      screen.getByRole("button", { name: /^Choose model/ })
     ).not.toHaveAttribute("aria-haspopup", "listbox")
   })
 
@@ -458,7 +465,7 @@ describe("ModelMenu", () => {
     const { refreshStale } = useProviderModelsMock.mock.results.at(-1)!
       .value as { refreshStale: ReturnType<typeof vi.fn> }
     expect(refreshStale).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     expect(refreshStale).toHaveBeenCalledTimes(1)
   })
 
@@ -470,7 +477,7 @@ describe("ModelMenu", () => {
       />
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
 
     await waitFor(() => {
       expect(screen.getByTestId("virtualized-models")).toHaveAttribute(
@@ -510,7 +517,7 @@ describe("ModelMenu", () => {
       />
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(screen.getByRole("button", { name: "Trusted Router" }))
     expect(screen.getByTestId("virtualized-models")).toHaveAttribute(
       "data-count",
@@ -547,7 +554,7 @@ describe("ModelMenu", () => {
       />
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
 
     const rail = screen.getByTestId("provider-rail-scroll")
     expect(rail.className).toContain("overflow-y-auto")
@@ -571,7 +578,7 @@ describe("ModelMenu", () => {
         tooltipTextContent="Choose model"
       />
     )
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     const button = screen.getByRole("button", { name: "Ollama" })
     expect(button).not.toHaveAttribute("title")
     fireEvent.pointerEnter(button)
@@ -594,7 +601,7 @@ describe("ModelMenu", () => {
       ]
     })
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     fireEvent.click(screen.getByRole("button", { name: "Slow Router" }))
     expect(
       screen.getByText(/model\.menu\.providers_unverified/)
@@ -613,7 +620,7 @@ describe("ModelMenu", () => {
       setSelectedModel
     })
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     const search = await screen.findByRole("combobox", {
       name: "model.menu.search_placeholder"
     })
@@ -640,7 +647,7 @@ describe("ModelMenu", () => {
 
   it("puts the full model id in a tooltip on each row", async () => {
     render(<ModelMenu tooltipTextContent="Choose model" />)
-    fireEvent.click(screen.getByRole("button", { name: "Choose model" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
     expect(await screen.findByTitle("gemma-local")).toBeInTheDocument()
   })
 })

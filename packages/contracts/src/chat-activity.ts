@@ -45,7 +45,9 @@ export const RagSourceSchema = PassageCitationSchema.extend({
   source: z.string().optional(),
   chunkIndex: z.number().optional(),
   fileId: z.string().optional(),
-  type: z.string().optional()
+  type: z.string().optional(),
+  /** Who wrote a remembered chat message; absent for files and pages. */
+  role: z.enum(["user", "assistant"]).optional()
 })
 
 /** Bounded source excerpt recorded with a generated answer. */

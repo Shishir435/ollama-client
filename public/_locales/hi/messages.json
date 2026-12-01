@@ -42,5 +42,35 @@
   "toolLimitReached": {
     "message": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
     "description": "Reply text when a tool loop stopped at its limit with no answer"
+  },
+  "knowledgeMaintenanceTitle": {
+    "message": "ज्ञान का रखरखाव पूरा हुआ",
+    "description": "Notification title when scheduled knowledge cleanup finished"
+  },
+  "knowledgeMaintenanceBody": {
+    "message": "आपके स्थानीय ज्ञान से हटाई गई डुप्लिकेट प्रविष्टियाँ: $COUNT$",
+    "description": "Notification text naming how many duplicate entries were removed ($1)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "embeddingModelReadyTitle": {
+    "message": "एम्बेडिंग मॉडल तैयार है",
+    "description": "Notification title when the embedding model finished downloading"
+  },
+  "embeddingModelReadyBody": {
+    "message": "$MODEL$ का डाउनलोड पूरा हो गया। आपकी फ़ाइलों में खोज अब इस्तेमाल के लिए तैयार है।",
+    "description": "Notification text naming the downloaded model ($1)",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxDefaultSuggestion": {
+    "message": "Ollama Client से पूछें",
+    "description": "Default suggestion shown in the address bar after the extension keyword"
   }
 }

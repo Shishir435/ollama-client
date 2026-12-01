@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { useFileUpload } from "../use-file-upload"
 
@@ -117,6 +118,63 @@ describe("useFileUpload", () => {
     // Two run at once; the third was still waiting when the panel left.
     expect(IngestionClient.submitFile).toHaveBeenCalledTimes(2)
     expect(onFileProcessed).not.toHaveBeenCalled()
+  })
+
+  it("keeps each chat's files to itself, and a file still processing finishes into its own chat", async () => {
+    let finish!: (result: ProcessedFile) => void
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+    const { result, rerender } = renderHook(
+      ({ scope }) => useFileUpload({ scope }),
+      { initialProps: { scope: "chat-a" } }
+    )
+    const file = createFile()
+    let processing!: Promise<void>
+    act(() => {
+      processing = result.current.processFiles([file])
+    })
+    await waitFor(() =>
+      expect(result.current.processingStates[0]?.status).toBe("processing")
+    )
+
+    rerender({ scope: "chat-b" })
+    expect(result.current.processingStates).toEqual([])
+
+    await act(async () => {
+      finish(processedFile)
+      await processing
+    })
+    // Finished while the user was in chat B: B still shows nothing.
+    expect(result.current.processingStates).toEqual([])
+
+    rerender({ scope: "chat-a" })
+    expect(result.current.processingStates).toEqual([
+      expect.objectContaining({ file, status: "success" })
+    ])
+  })
+
+  it("adopts files staged before any chat existed into the chat created from them, and clears a sent file wherever it is", async () => {
+    const { result, rerender } = renderHook(
+      ({ scope, adoptDraft }) => useFileUpload({ scope, adoptDraft }),
+      { initialProps: { scope: DRAFT_SCOPE, adoptDraft: false } }
+    )
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(result.current.processingStates).toHaveLength(1)
+
+    rerender({ scope: "chat-a", adoptDraft: true })
+    expect(result.current.processingStates).toHaveLength(1)
+
+    rerender({ scope: "chat-b", adoptDraft: false })
+    act(() => result.current.clearProcessingState(file))
+    rerender({ scope: "chat-a", adoptDraft: false })
+    expect(result.current.processingStates).toEqual([])
   })
 
   it("runs two uploads at a time and starts the next in submission order", async () => {
@@ -366,5 +424,75 @@ describe("useFileUpload", () => {
         expect.stringContaining("file_upload.errors.storage_full")
       ]
     )
+  })
+
+  it("exposes the file as ready while indexing runs, then records the outcome", async () => {
+    fileUploadConfig.autoEmbedFiles = true
+    const onFileProcessed = vi.fn()
+    let report!: (
+      indexing: "pending" | "done" | "failed",
+      failure?: string
+    ) => void
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      async (_file, options) => {
+        report = options.onIndexing as typeof report
+        report("pending")
+        return processedFile
+      }
+    )
+    const { result } = renderHook(() => useFileUpload({ onFileProcessed }))
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(onFileProcessed).toHaveBeenCalledOnce()
+    expect(result.current.processingStates[0]).toMatchObject({
+      status: "success",
+      result: processedFile,
+      indexing: "pending"
+    })
+
+    act(() => report("failed", "provider down"))
+    expect(result.current.processingStates[0]).toMatchObject({
+      status: "success",
+      result: processedFile,
+      indexing: "failed"
+    })
+  })
+
+  it.each([
+    {
+      name: "cancels in-flight indexing when the user removes the ready file",
+      remove: (hook: ReturnType<typeof useFileUpload>, file: File) =>
+        hook.clearProcessingState(file),
+      cancelled: true
+    },
+    {
+      name: "keeps indexing a sent file, even when the composer is cleared after",
+      remove: (hook: ReturnType<typeof useFileUpload>, file: File) => {
+        hook.releaseProcessingState(file)
+        hook.clearAllProcessingStates()
+      },
+      cancelled: false
+    }
+  ])("$name", async ({ remove, cancelled }) => {
+    fileUploadConfig.autoEmbedFiles = true
+    let cancelSignal: AbortSignal | undefined
+    vi.mocked(IngestionClient.submitFile).mockImplementation(
+      async (_file, options) => {
+        cancelSignal = options.cancelSignal
+        options.onIndexing?.("pending")
+        return processedFile
+      }
+    )
+    const { result } = renderHook(() => useFileUpload())
+    const file = createFile()
+    await act(async () => {
+      await result.current.processFiles([file])
+    })
+    expect(cancelSignal?.aborted).toBe(false)
+    act(() => remove(result.current, file))
+    expect(cancelSignal?.aborted).toBe(cancelled)
+    expect(result.current.processingStates).toHaveLength(0)
   })
 })

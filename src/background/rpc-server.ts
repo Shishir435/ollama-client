@@ -167,7 +167,7 @@ const handlers = {
   [RpcMethod.IngestionSubmit]: async (request) =>
     IngestionService.submit(request),
   [RpcMethod.IngestionGet]: async (request) =>
-    IngestionService.get(request.jobId),
+    IngestionService.get(request.jobId, request.omitResult),
   [RpcMethod.IngestionCancel]: async (request) =>
     IngestionService.cancel(request.jobId),
   [RpcMethod.IngestionAck]: async (request) =>

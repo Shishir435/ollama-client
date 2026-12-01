@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChat } from "@/features/chat/hooks/use-chat"
 import { useChatKeyboardShortcuts } from "@/features/chat/hooks/use-chat-keyboard-shortcuts"
+import {
+  useAfterDeletes,
+  useDeferredMessageDelete
+} from "@/features/chat/hooks/use-deferred-message-delete"
 import { useOmniboxQuery } from "@/features/chat/hooks/use-omnibox-query"
 import { regenerateTurn } from "@/features/chat/lib/regenerate-turn"
 import {
@@ -13,6 +17,7 @@ import {
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { cn } from "@/lib/class-names"
 import { requestPermissions } from "@/lib/permissions"
@@ -55,7 +60,30 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
   const { embedMessage } = useAutoEmbedMessages()
-  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
+  /**
+   * `later` is the count of messages the delete takes with it: undefined while
+   * it is being read, null when it could not be.
+   */
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: number
+    later: number | null | undefined
+  } | null>(null)
+  const {
+    hiddenIds,
+    schedule: scheduleDelete,
+    flush: flushDeletes
+  } = useDeferredMessageDelete(deleteMessage)
+  const visibleMessages = useMemo(
+    () =>
+      hiddenIds.size === 0
+        ? messages
+        : messages.filter(
+            (message) => message.id === undefined || !hiddenIds.has(message.id)
+          ),
+    [messages, hiddenIds]
+  )
+  /** Every new turn starts through this; see `useAfterDeletes`. */
+  const afterDeletes = useAfterDeletes(messages, flushDeletes)
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -76,42 +104,6 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
     return () => observer.disconnect()
   }, [])
 
-  /**
-   * Omnibox quick-ask ("olc <query>") plumbing lives in its own hook to keep
-   * the chat UI decoupled from address-bar integration.
-   */
-  useOmniboxQuery({ sendMessage, isModelReady })
-
-  useEffect(() => {
-    if (
-      !currentSessionId ||
-      !isModelReady ||
-      isLoading ||
-      isStreaming ||
-      !pendingChatSend ||
-      pendingSendInFlightRef.current
-    ) {
-      return
-    }
-    pendingSendInFlightRef.current = true
-    void sendMessage(pendingChatSend)
-      .then((accepted) => {
-        if (accepted) clearPendingChatSend()
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        pendingSendInFlightRef.current = false
-      })
-  }, [
-    clearPendingChatSend,
-    currentSessionId,
-    isModelReady,
-    isLoading,
-    isStreaming,
-    pendingChatSend,
-    sendMessage
-  ])
-
   // Handle all keyboard shortcuts
   const { clearChatPending, setClearChatPending, confirmClearChat } =
     useChatKeyboardShortcuts({
@@ -121,10 +113,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       deleteSession
     })
 
-  const handleRegenerate = (
-    message: (typeof messages)[number],
-    model?: string
-  ) =>
+  const regenerateNow = (message: (typeof messages)[number], model?: string) =>
     regenerateTurn({
       message,
       messages,
@@ -152,7 +141,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
    * it on is a storage write, and "Continue without" sends the message as it
    * was. Every other notice asks the browser for its permission.
    */
-  const handleResolvePermission = async (
+  const resolvePermissionNow = (
     message: ChatMessage,
     enable = true
   ): Promise<PermissionResumeResult> =>
@@ -174,7 +163,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
       generateResponse
     })
 
-  const handleForkMessage = async (message: ChatMessage, content: string) => {
+  const forkNow = async (message: ChatMessage, content: string) => {
     if (
       isLoading ||
       isStreaming ||
@@ -212,19 +201,138 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   }
 
   /**
+   * This render's turn starters, for a turn that waited out a delete. The
+   * wait can outlast a chat switch; the turn is then dropped rather than run
+   * on the other chat's handler, which would carry this chat's files and
+   * images into that chat's history.
+   */
+  const turns = useRef({
+    sessionId: currentSessionId,
+    sendMessage,
+    regenerateNow,
+    resolvePermissionNow,
+    forkNow
+  })
+  useEffect(() => {
+    turns.current = {
+      sessionId: currentSessionId,
+      sendMessage,
+      regenerateNow,
+      resolvePermissionNow,
+      forkNow
+    }
+  })
+  /** True when the chat the turn was asked for is still the chat on screen. */
+  const afterDeletesInSameChat = useCallback(async () => {
+    const startedIn = turns.current.sessionId
+    await afterDeletes()
+    return turns.current.sessionId === startedIn
+  }, [afterDeletes])
+  const sendAfterDeletes = useCallback(
+    async (...args: Parameters<typeof sendMessage>) => {
+      if (!(await afterDeletesInSameChat())) return false
+      return turns.current.sendMessage(...args)
+    },
+    [afterDeletesInSameChat]
+  )
+  const handleRegenerate = async (
+    message: (typeof messages)[number],
+    model?: string
+  ) => {
+    if (!(await afterDeletesInSameChat())) return
+    return turns.current.regenerateNow(message, model)
+  }
+  const handleResolvePermission = async (
+    message: ChatMessage,
+    enable = true
+  ): Promise<PermissionResumeResult> => {
+    if (!(await afterDeletesInSameChat())) return "resume-failed"
+    return turns.current.resolvePermissionNow(message, enable)
+  }
+  const handleForkMessage = async (message: ChatMessage, content: string) => {
+    if (!(await afterDeletesInSameChat())) return
+    return turns.current.forkNow(message, content)
+  }
+
+  /**
+   * Omnibox quick-ask ("olc <query>") plumbing lives in its own hook to keep
+   * the chat UI decoupled from address-bar integration.
+   */
+  useOmniboxQuery({ sendMessage: sendAfterDeletes, isModelReady })
+
+  useEffect(() => {
+    if (
+      !currentSessionId ||
+      !isModelReady ||
+      isLoading ||
+      isStreaming ||
+      !pendingChatSend ||
+      pendingSendInFlightRef.current
+    ) {
+      return
+    }
+    pendingSendInFlightRef.current = true
+    void sendAfterDeletes(pendingChatSend)
+      .then((accepted) => {
+        if (accepted) clearPendingChatSend()
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        pendingSendInFlightRef.current = false
+      })
+  }, [
+    clearPendingChatSend,
+    currentSessionId,
+    isModelReady,
+    isLoading,
+    isStreaming,
+    pendingChatSend,
+    sendAfterDeletes
+  ])
+
+  /**
    * window.confirm can be silently suppressed inside an extension side panel,
    * so route deletes through the shared in-app confirm dialog instead.
    */
   const handleDeleteMessage = (message: ChatMessage) => {
-    if (typeof message.id !== "number") return
-    setPendingDeleteId(message.id)
+    const id = message.id
+    if (typeof id !== "number") return
+    setPendingDelete({ id, later: undefined })
+    if (!currentSessionId) return
+    void countMessageDescendants(currentSessionId, id).then((later) =>
+      setPendingDelete((current) =>
+        current?.id === id ? { id, later } : current
+      )
+    )
   }
 
-  const confirmDeleteMessage = async () => {
-    if (pendingDeleteId === null) return
-    await deleteMessage(pendingDeleteId)
-    setPendingDeleteId(null)
+  /**
+   * Hidden at once and removed when the Undo window closes. The hidden rows
+   * are the message and every loaded message after it on this branch.
+   */
+  const confirmDeleteMessage = () => {
+    if (!pendingDelete) return
+    const index = messages.findIndex(
+      (message) => message.id === pendingDelete.id
+    )
+    const hide = (index === -1 ? [] : messages.slice(index))
+      .map((message) => message.id)
+      .filter((id): id is number | string => id !== undefined)
+    scheduleDelete(
+      pendingDelete.id,
+      hide.length > 0 ? hide : [pendingDelete.id]
+    )
+    setPendingDelete(null)
   }
+
+  const deleteDescription =
+    pendingDelete?.later === undefined || pendingDelete.later === 0
+      ? t("chat.actions.delete_confirm_description")
+      : pendingDelete.later === null
+        ? t("chat.actions.delete_confirm_description_unknown")
+        : t("chat.actions.delete_confirm_description_later", {
+            count: pendingDelete.later
+          })
 
   const handleNavigateBranch = async (nodeId: number | string) => {
     if (currentSessionId) {
@@ -234,7 +342,8 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
 
   /** A new chat, or none yet, shows the empty state until its first turn starts. */
   const showMessages =
-    !!currentSessionId && (messages.length > 0 || isLoading || isStreaming)
+    !!currentSessionId &&
+    (visibleMessages.length > 0 || isLoading || isStreaming)
 
   return (
     <div
@@ -247,7 +356,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
 
       {showMessages ? (
         <ChatMessageList
-          messages={messages}
+          messages={visibleMessages}
           sessionId={currentSessionId ?? undefined}
           pendingActivityEvents={pendingActivityEvents}
           isLoading={isLoading}
@@ -262,7 +371,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           onLoadMore={onLoadMore}
           onNavigate={handleNavigateBranch}
           onContinue={() => {
-            void sendMessage(t("chat.errors.continue_prompt"))
+            void sendAfterDeletes(t("chat.errors.continue_prompt"))
           }}
         />
       ) : (
@@ -276,7 +385,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
-            onSend={sendMessage}
+            onSend={sendAfterDeletes}
             stopGeneration={stopGeneration}
           />
         </div>
@@ -295,12 +404,12 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         onConfirm={confirmClearChat}
       />
       <ConfirmActionDialog
-        open={pendingDeleteId !== null}
+        open={pendingDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingDeleteId(null)
+          if (!open) setPendingDelete(null)
         }}
         title={t("chat.actions.delete_confirm_title")}
-        description={t("chat.actions.delete_confirm_description")}
+        description={deleteDescription}
         confirmLabel={t("chat.actions.delete")}
         destructive
         onConfirm={confirmDeleteMessage}

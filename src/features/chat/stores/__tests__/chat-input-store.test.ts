@@ -148,6 +148,19 @@ describe("per-chat text drafts", () => {
     expect(chatInputStore.getState().input).toBe("")
     selectComposerDraft(null)
   })
+
+  it.each([
+    { created: true, adoptedBy: "new-chat" },
+    { created: false, adoptedBy: null }
+  ])(
+    "hands staged attachments only to a chat created from the empty composer ($created)",
+    ({ created, adoptedBy }) => {
+      selectComposerDraft(null)
+      selectComposerDraft("new-chat", created)
+      expect(chatInputStore.getState().draftAdoptedBy).toBe(adoptedBy)
+      selectComposerDraft(null)
+    }
+  )
 })
 
 it("keeps each chat's pending follow-up with its draft", () => {

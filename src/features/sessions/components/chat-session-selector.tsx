@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useDeferredSessionDelete } from "@/features/sessions/hooks/use-deferred-session-delete"
 import { useKeywordChatSearch } from "@/features/sessions/hooks/use-keyword-chat-search"
 import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
+import { useStartNewChat } from "@/features/sessions/hooks/use-start-new-chat"
 import {
   buildSessionListRows,
   type SessionListRow
@@ -118,8 +119,9 @@ export const ChatSessionSelector = () => {
    * The drawer stays open until the new chat is stored and current: a message
    * typed before then would land in the chat the user just left.
    */
+  const createChat = useStartNewChat({ focusComposer: false })
   const startNewChat = () => {
-    void createSession().then(closeToComposer)
+    void createChat().then(closeToComposer)
   }
   const openChat = (sessionId: string) => {
     setCurrentSessionId(sessionId)

@@ -4,13 +4,16 @@ import { toast } from "@/hooks/use-toast"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { describeConnectionOutcome } from "@/lib/onboarding/connection-outcome"
 import {
-  OLLAMA_CORS_COMMAND,
-  OLLAMA_CORS_MESSAGE_KEY
+  isOriginsFixMessageKey,
+  isUnreachableMessageKey,
+  OLLAMA_CORS_COMMAND
 } from "@/lib/onboarding/provider-connection"
-import type {
-  CustomProviderWire,
-  ProviderServiceProfile
+import {
+  type CustomProviderWire,
+  ProviderType,
+  type ProviderServiceProfile
 } from "@/lib/providers/types"
 import type {
   ProviderDraft,
@@ -102,6 +105,8 @@ export const useProviderSettingsState = () => {
   })
 
   const [connectionFixCommand, setConnectionFixCommand] = useState<string>()
+  /** The failure was an Ollama that is not answering, so installing it is the way out. */
+  const [connectionInstallLink, setConnectionInstallLink] = useState(false)
 
   const setConnectionFailure = (message: string): void => {
     dispatch({
@@ -117,35 +122,26 @@ export const useProviderSettingsState = () => {
     setConnectionFailure(message)
   }
 
-  const handleEmptyModelCatalog = (
-    modelListSupported: boolean | undefined
-  ): void => {
-    const noModelList = modelListSupported === false
-    setConnectionFailure(
-      t(
-        noModelList
-          ? "settings.providers.test_connection.inline_no_model_list"
-          : "settings.providers.test_connection.inline_no_models",
-        { url: displayUrl }
-      )
-    )
-  }
-
-  const handleConnectionSuccess = (
-    name: string,
-    result: { modelCount: number; modelListSupported?: boolean }
-  ): void => {
-    const manualOnly = result.modelListSupported === false
+  const handleConnectionOutcome = (result: {
+    modelCount: number
+    chatModelCount?: number
+    modelListSupported?: boolean
+  }): void => {
+    const outcome = describeConnectionOutcome({
+      modelCount: result.modelCount,
+      chatModelCount: result.chatModelCount,
+      modelListSupported: result.modelListSupported,
+      isOllama: activeConfig?.type === ProviderType.OLLAMA
+    })
     dispatch({
       type: "connection-status-set",
       status: {
         success: true,
-        message: t(
-          manualOnly
-            ? "settings.providers.test_connection.inline_success_manual"
-            : "settings.providers.test_connection.inline_success",
-          { url: displayUrl, count: result.modelCount }
-        )
+        ...(!outcome.ready && { tone: "warning" as const }),
+        title: t(outcome.titleKey),
+        message: t(outcome.detailKey, {
+          count: result.chatModelCount ?? result.modelCount
+        })
       }
     })
   }
@@ -170,9 +166,14 @@ export const useProviderSettingsState = () => {
       isAppError(error) &&
       error.messageKey === "onboarding.provider.errors.unavailable"
     setConnectionFixCommand(
-      isAppError(error) && error.messageKey === OLLAMA_CORS_MESSAGE_KEY
+      isAppError(error) && isOriginsFixMessageKey(error.messageKey)
         ? OLLAMA_CORS_COMMAND
         : undefined
+    )
+    setConnectionInstallLink(
+      activeConfig?.type === ProviderType.OLLAMA &&
+        isAppError(error) &&
+        isUnreachableMessageKey(error.messageKey)
     )
     setConnectionFailure(
       unreachable && cspCompatibilityHint
@@ -191,6 +192,7 @@ export const useProviderSettingsState = () => {
     })
     dispatch({ type: "connection-test-started" })
     setConnectionFixCommand(undefined)
+    setConnectionInstallLink(false)
     try {
       const command = await testProviderConnection(activeConfig)
       if (command.kind === "api-key-required") {
@@ -201,11 +203,7 @@ export const useProviderSettingsState = () => {
       logger.debug("Provider connection RPC succeeded", "ProviderSettings", {
         count: result.modelCount
       })
-      if (result.modelCount === 0) {
-        handleEmptyModelCatalog(result.modelListSupported)
-        return
-      }
-      handleConnectionSuccess(activeConfig.name, result)
+      handleConnectionOutcome(result)
     } catch (error: unknown) {
       handleConnectionFailure(error)
     } finally {
@@ -373,6 +371,7 @@ export const useProviderSettingsState = () => {
       (configRevisions.current.get(providerId) ?? 0) + 1
     )
     setConnectionFixCommand(undefined)
+    setConnectionInstallLink(false)
     dispatch({ type: "draft-discarded", providerId })
   }
 
@@ -389,6 +388,7 @@ export const useProviderSettingsState = () => {
     isLocalNetworkEndpoint,
     testingConnection,
     connectionStatus,
+    connectionInstallLink,
     connectionFixCommand: connectionStatus?.success
       ? undefined
       : connectionFixCommand,

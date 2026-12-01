@@ -7,7 +7,9 @@ import {
   getSettingsEntryLevel,
   SETTINGS_LEVELS,
   type SettingsLevel,
-  settingsLevelIncludes
+  type SettingsTab,
+  settingsLevelIncludes,
+  tabHasLevelGatedSettings
 } from "@/features/settings/settings-registry"
 import { cn } from "@/lib/class-names"
 
@@ -48,15 +50,20 @@ export const SettingsLevelGate = ({
 
 export const SettingsDisclosureControl = ({
   level,
+  tab,
   onLevelChange,
   className
 }: {
   level: SettingsLevel
+  /** The tab being viewed; the count and the control follow it. */
+  tab: SettingsTab
   onLevelChange: (level: SettingsLevel) => void
   className?: string
 }) => {
   const { t } = useTranslation()
-  const hidden = countHiddenSettings(level)
+  const hidden = countHiddenSettings(level, tab)
+
+  if (!tabHasLevelGatedSettings(tab)) return null
 
   return (
     <div

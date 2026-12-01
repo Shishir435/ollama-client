@@ -93,3 +93,18 @@ export const SELECTION_ACTION_COMMANDS = defineCommandRegistry<
 
 export const selectionActionCommand = (id: SelectionActionId) =>
   SELECTION_ACTION_COMMANDS[id]
+
+/**
+ * Text for an action in a native `<select>`, where there is no tooltip to
+ * carry the detail: "Translate" names the language it will write.
+ */
+export const selectionActionOptionLabel = (
+  t: (key: string, options?: Record<string, unknown>) => string,
+  id: SelectionActionId,
+  translationLanguage?: string
+): string =>
+  id === "translate-english" && translationLanguage
+    ? t("selection_button.actions.translate-english.tooltip", {
+        language: translationLanguage
+      })
+    : t(`selection_button.actions.${id}.label`)

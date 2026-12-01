@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
+import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import {
   useWebSearchActive,
   useWebSearchConfig
@@ -26,10 +27,14 @@ const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 
 export interface ContextToggleAction {
   key: string
-  checked: boolean
+  /** The switch's state. Absent for a row that is not a switch, which then exposes no pressed state. */
+  checked?: boolean
   onClick: () => void
   icon: LucideIcon
   label: string
+  /** A second line saying why the row is set up the way it is. */
+  description?: string
+  disabled?: boolean
 }
 
 /**
@@ -64,11 +69,15 @@ export const useContextSettings = () => {
     useWebSearchActive()
 
   const showAutoScreenshot = capabilities?.vision ?? false
-  // The row appears only when web search is configured in settings; its check
-  // controls the per-device active flag, never the settings switch.
-  const showWebSearch =
-    (Boolean(capabilities?.toolCalling) || isResolving) &&
-    Boolean(webSearchConfig.enabled)
+  /**
+   * The row is always there, because a row that appears only once web search
+   * is set up and the model can call tools gave no way to learn either was
+   * missing. Unconfigured it opens the setting; configured, its check controls
+   * the per-device active flag, never the settings switch; and a model that
+   * cannot call tools gets the row disabled with the reason.
+   */
+  const webSearchConfigured = Boolean(webSearchConfig.enabled)
+  const canCallTools = Boolean(capabilities?.toolCalling) || isResolving
   /**
    * The agent reaches the model as a tool, so the row is offered where tools
    * are; Firefox has no agent and folds the row away. It flips the same
@@ -97,17 +106,30 @@ export const useContextSettings = () => {
       icon: BrainCircuit,
       label: t("chat.context.rows.knowledge")
     },
-    ...(showWebSearch
-      ? [
-          {
+    !webSearchConfigured
+      ? {
+          key: "web",
+          onClick: () => void openSettingsFocus("web-search-enabled"),
+          icon: Search,
+          label: t("chat.context.rows.web_setup")
+        }
+      : !canCallTools
+        ? {
+            key: "web",
+            checked: false,
+            disabled: true,
+            onClick: () => undefined,
+            icon: Search,
+            label: t("chat.context.rows.web"),
+            description: t("chat.context.rows.web_unsupported")
+          }
+        : {
             key: "web",
             checked: webSearchActive,
             onClick: () => setWebSearchActive(!webSearchActive),
             icon: Search,
             label: t("chat.context.rows.web")
-          }
-        ]
-      : []),
+          },
     ...(showAgent
       ? [
           {
@@ -141,9 +163,6 @@ export const useContextSettings = () => {
 
   return {
     tabAccess: Boolean(tabAccess),
-    useRAG: Boolean(useRAG),
-    webSearchActive,
-    showWebSearch,
     toggleActions,
     excludedPatterns:
       config?.excludedUrlPatterns || oldPatterns || DEFAULT_EXCLUDE_URLS,

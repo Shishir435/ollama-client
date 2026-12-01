@@ -21,7 +21,7 @@ describe("settings disclosure", () => {
         <SettingsLevelGate level="basic">
           <span>basic content</span>
         </SettingsLevelGate>
-        <SettingsLevelGate settingId="memory-enabled">
+        <SettingsLevelGate settingId="voice-selection">
           <span>power content</span>
         </SettingsLevelGate>
         <SettingsLevelGate settingId="temperature">
@@ -45,6 +45,7 @@ describe("settings disclosure", () => {
       return (
         <SettingsDisclosureProvider level={level}>
           <SettingsDisclosureControl
+            tab="general"
             level={level}
             onLevelChange={(next) => {
               onLevelChange(next)
@@ -88,7 +89,11 @@ describe("settings disclosure", () => {
   it("offers show all, which jumps to the top level and hides the count", () => {
     const onLevelChange = vi.fn()
     const { rerender } = render(
-      <SettingsDisclosureControl level="basic" onLevelChange={onLevelChange} />
+      <SettingsDisclosureControl
+        tab="general"
+        level="basic"
+        onLevelChange={onLevelChange}
+      />
     )
     fireEvent.click(
       screen.getByRole("button", { name: "settings.disclosure.show_all" })
@@ -97,6 +102,7 @@ describe("settings disclosure", () => {
 
     rerender(
       <SettingsDisclosureControl
+        tab="general"
         level="advanced"
         onLevelChange={onLevelChange}
       />

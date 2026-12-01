@@ -3,6 +3,7 @@ import { STORAGE_KEYS } from "@/lib/constants"
 import {
   completeOnboardingAfterFirstResponse,
   getOnboardingState,
+  resumeOnboarding,
   selectOnboardingModel,
   updateOnboardingState
 } from "../state"
@@ -115,5 +116,31 @@ describe("onboarding state", () => {
     await expect(
       updateOnboardingState({ stage: "provider-choice" })
     ).resolves.toMatchObject({ stage: "complete" })
+  })
+})
+
+describe("resumeOnboarding", () => {
+  it("reopens a skipped setup at the provider choice", async () => {
+    storage.get.mockResolvedValue({
+      version: 2,
+      stage: "complete",
+      skippedAt: 5
+    })
+    await expect(resumeOnboarding()).resolves.toEqual({
+      version: 2,
+      stage: "provider-choice"
+    })
+    expect(storage.set).toHaveBeenCalledWith(STORAGE_KEYS.ONBOARDING.STATE, {
+      version: 2,
+      stage: "provider-choice"
+    })
+  })
+
+  it("leaves a run in progress where it is", async () => {
+    storage.get.mockResolvedValue({ version: 2, stage: "model-choice" })
+    await expect(resumeOnboarding()).resolves.toMatchObject({
+      stage: "model-choice"
+    })
+    expect(storage.set).not.toHaveBeenCalled()
   })
 })

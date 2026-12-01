@@ -1,3 +1,4 @@
+import { pageUrlForSelectionAction } from "@/application/selection-actions/page-url"
 import type { SelectionKind, SelectionPayload } from "./types"
 
 const DISALLOWED_INPUT_TYPES = new Set([
@@ -216,7 +217,7 @@ export const toSelectionPayload = (
   doc: Document = document
 ): SelectionPayload => ({
   selectedText: capture.text,
-  pageUrl: doc.location.href,
+  pageUrl: pageUrlForSelectionAction(doc.location.href),
   pageTitle: doc.title,
   selectionType: capture.selectionType,
   canReplace: capture.canReplace,

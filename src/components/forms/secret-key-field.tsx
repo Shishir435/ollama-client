@@ -16,6 +16,8 @@ interface SecretKeyFieldProps {
   onRemove: () => void
   /** The removal is queued until the next save. */
   removePending?: boolean
+  /** Overrides the pending text when removal is not tied to a Save button. */
+  removePendingLabel?: string
   onUndoRemove?: () => void
   /** Leave replace mode and keep the stored key. */
   onCancelReplace?: () => void
@@ -34,6 +36,7 @@ export const SecretKeyField = ({
   onChange,
   onRemove,
   removePending = false,
+  removePendingLabel,
   onUndoRemove,
   onCancelReplace,
   placeholder
@@ -45,7 +48,9 @@ export const SecretKeyField = ({
   if (removePending) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <output>{t("settings.secret_key.remove_pending")}</output>
+        <output>
+          {removePendingLabel ?? t("settings.secret_key.remove_pending")}
+        </output>
         {onUndoRemove && (
           <Button
             type="button"

@@ -53,7 +53,7 @@ import {
   fileListFromFiles,
   splitDropFiles
 } from "./chat-input/drop-file-policy"
-import { PendingFileChips } from "./chat-input/pending-file-chips"
+import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
@@ -112,7 +112,9 @@ export const ChatInputBox = ({
     readyStates,
     successfulFiles,
     pendingFiles,
+    failedFiles,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates,
     images,
     handleImageFiles,
@@ -123,6 +125,7 @@ export const ChatInputBox = ({
     clearImages
   } = useChatInputAttachments()
   const pendingFileCount = pendingFiles.length
+  const failedFileCount = failedFiles.length
 
   const [autoScreenshotOnVision] = useSetting(
     SETTINGS.AUTO_SCREENSHOT_ON_VISION
@@ -320,6 +323,17 @@ export const ChatInputBox = ({
         return
       }
 
+      /** A failed file would silently go missing from the turn, so the send waits for it to be removed or retried. */
+      if (failedFileCount > 0) {
+        toast({
+          title: t("chat.input.failed_files_title"),
+          description: t("chat.input.failed_files_body", {
+            count: failedFileCount
+          })
+        })
+        return
+      }
+
       /**
        * Auto-attach a fresh screenshot when enabled for a vision model — but
        * never override an image the user staged manually.
@@ -334,14 +348,8 @@ export const ChatInputBox = ({
        * Only what this send took is cleared, and only once the message is
        * stored: a refused send (no model, busy) keeps every attachment, and
        * a file or image added meanwhile stays staged for the next message.
-       * Uploads that failed (already reported) go with it, as they always did.
        */
-      const submittedFiles = [
-        ...readyStates.map((state) => state.file),
-        ...processingStates
-          .filter((state) => state.status === "error")
-          .map((state) => state.file)
-      ]
+      const submittedFiles = readyStates.map((state) => state.file)
       const submittedImageIds = images.map((image) => image.imageId)
       onSend(
         undefined,
@@ -349,7 +357,7 @@ export const ChatInputBox = ({
         successfulFiles.length > 0 ? successfulFiles : undefined,
         outgoingImages.length > 0 ? outgoingImages : undefined,
         () => {
-          for (const file of submittedFiles) clearProcessingState(file)
+          for (const file of submittedFiles) releaseProcessingState(file)
           for (const imageId of submittedImageIds) removeImage(imageId)
         }
       )
@@ -407,6 +415,13 @@ export const ChatInputBox = ({
       }
     },
     [processFiles, handleImageFiles]
+  )
+
+  const retryFile = useCallback(
+    (file: File) => {
+      void processFiles([file])
+    },
+    [processFiles]
   )
 
   const handlePaste = useCallback(
@@ -473,6 +488,7 @@ export const ChatInputBox = ({
   ).length
   const isPreparingTabContext = tabAccess && pendingTabCount > 0
   const isProcessingFiles = pendingFileCount > 0
+  const hasFailedFiles = failedFileCount > 0
   return (
     <div className="relative">
       {filePickerRef && (
@@ -515,14 +531,19 @@ export const ChatInputBox = ({
         onDrop={handleDrop}>
         <ChatInputDragOverlay isDragging={isDragging} />
         <SelectionContextChips />
-        <PendingFileChips
-          states={pendingFiles}
-          onRemove={clearProcessingState}
+        <StagedAttachmentChips
+          states={processingStates}
+          images={images}
+          onRemoveFile={clearProcessingState}
+          onRetryFile={retryFile}
+          onRemoveImage={removeImage}
         />
         <Textarea
           id="chat-input-textarea"
           ref={textareaRef}
           placeholder={t("chat.input.placeholder")}
+          aria-label={t("chat.input.message_label")}
+          aria-describedby="chat-input-hint"
           aria-keyshortcuts="Control+/ Meta+/"
           {...(slashOpen
             ? {
@@ -560,8 +581,11 @@ export const ChatInputBox = ({
           )}
         />
 
+        <span id="chat-input-hint" className="sr-only">
+          {t("chat.input.placeholder")}
+        </span>
+
         <ChatInputToolbar
-          inputLength={input.length}
           isLoading={isLoading}
           onFilesSelected={handleFilesSelected}
           processingStates={processingStates}
@@ -577,7 +601,10 @@ export const ChatInputBox = ({
           <SendOrStopButton
             onSend={handleSend}
             stopGeneration={stopGeneration}
-            disabledSend={isPreparingTabContext || isProcessingFiles}
+            disabledSend={
+              isPreparingTabContext || isProcessingFiles || hasFailedFiles
+            }
+            sendBusy={isPreparingTabContext || isProcessingFiles}
             hasContent={
               input.trim().length > 0 ||
               selectionContext.length > 0 ||
@@ -589,7 +616,9 @@ export const ChatInputBox = ({
                 ? t("chat.input.reading_tabs_button")
                 : isProcessingFiles
                   ? t("chat.input.processing_files_button")
-                  : undefined
+                  : hasFailedFiles
+                    ? t("chat.input.failed_files_button")
+                    : undefined
             }
           />
         </div>

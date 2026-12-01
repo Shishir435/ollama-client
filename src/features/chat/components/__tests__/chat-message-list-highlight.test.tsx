@@ -135,3 +135,40 @@ describe("ChatMessageList search highlight", () => {
     expect(virtuoso.scrollToIndex).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("ChatMessageList live status", () => {
+  it("announces the start and the end of a reply, not its tokens", () => {
+    const messages = range(1, 2)
+    const { rerender } = render(
+      <ChatMessageList
+        {...props}
+        messages={messages}
+        highlightedMessage={null}
+      />
+    )
+    const status = () => document.querySelector("output")?.textContent
+
+    expect(status()).toBe("")
+    rerender(
+      <ChatMessageList
+        {...props}
+        isStreaming
+        messages={messages}
+        highlightedMessage={null}
+      />
+    )
+    expect(status()).toBe("chat.live.generating")
+
+    rerender(
+      <ChatMessageList
+        {...props}
+        messages={[
+          ...messages.slice(0, 1),
+          { ...messages[1], error: { kind: "provider" } }
+        ]}
+        highlightedMessage={null}
+      />
+    )
+    expect(status()).toBe("chat.live.failed")
+  })
+})

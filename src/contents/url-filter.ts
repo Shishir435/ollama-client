@@ -2,7 +2,7 @@ import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { EXCLUDE_URL_PATTERNS_SETTING } from "@/lib/storage/content-policy-settings"
 import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
-import { matchesUserPattern } from "@/lib/url-pattern"
+import { matchesExclusionPattern } from "@/lib/url-exclusion-pattern"
 
 /**
  * Resolve the active list of excluded URL patterns.
@@ -29,12 +29,13 @@ export const resolveExcludedUrlPatterns = async (): Promise<string[]> => {
 }
 
 /**
- * Test a URL against a list of patterns. Each pattern is tried as a regex
- * first; if invalid or unsafe, falls back to a substring match. Match-any
- * semantics — see `matchesUserPattern` for the guarding rules.
+ * Test a URL against a list of patterns. A pattern may be a plain domain
+ * (`bank.com`, covering subdomains), a wildcard (`*.example.com`,
+ * `example.com/private/*`) or a regular expression; see
+ * `matchesExclusionPattern`. Match-any semantics.
  */
 export const urlMatchesAny = (url: string, patterns: string[]): boolean => {
-  return patterns.some((pattern) => matchesUserPattern(url, pattern))
+  return patterns.some((pattern) => matchesExclusionPattern(url, pattern))
 }
 
 /** True if `url` should be excluded from content extraction. */

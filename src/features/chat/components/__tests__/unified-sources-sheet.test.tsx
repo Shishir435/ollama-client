@@ -117,4 +117,28 @@ describe("UnifiedSourcesSheet", () => {
     )
     expect(writeText).toHaveBeenLastCalledWith("https://other.test/page")
   })
+
+  it("buckets a score into a named match and reads chat sources by role", () => {
+    render(
+      <UnifiedSourcesButton
+        ragSources={[
+          {
+            id: 1,
+            source: "chat",
+            role: "assistant",
+            title: "Previous conversation (assistant; unverified)",
+            content: "we agreed on Tuesday",
+            score: 0.83
+          }
+        ]}
+      />
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.sources.unified_aria" })
+    )
+    expect(screen.getByText("chat.match.strong")).toBeInTheDocument()
+    expect(screen.queryByText("0.83")).toBeNull()
+    expect(document.querySelector(".lucide-bot")).not.toBeNull()
+  })
 })

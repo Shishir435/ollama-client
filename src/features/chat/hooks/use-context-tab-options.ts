@@ -9,7 +9,7 @@ import {
   getMatchingPerSiteProfile,
   type PerSiteProfileSettings
 } from "@/lib/per-site-profiles"
-import { matchesUserPattern } from "@/lib/url-pattern"
+import { matchesExclusionPattern } from "@/lib/url-exclusion-pattern"
 
 export type TabListEmptyReason = "search" | "excluded" | "none"
 
@@ -51,7 +51,7 @@ export const useContextTabOptions = ({
       })
       if (matchingProfile?.tabContext === "never") return false
       return !excludedPatterns.some((pattern) =>
-        matchesUserPattern(url, pattern)
+        matchesExclusionPattern(url, pattern)
       )
     }
     return openTabs

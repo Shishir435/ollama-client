@@ -1,3 +1,4 @@
+import { extensionMessage } from "@/background/lib/extension-messages"
 import { notifyJobComplete } from "@/background/lib/notify"
 import { browser, supportsAlarms } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
@@ -53,8 +54,15 @@ const runVectorMaintenance = async () => {
   if (deleted > 0) {
     void notifyJobComplete({
       id: "vector-maintenance",
-      title: "Knowledge maintenance done",
-      message: `Removed ${deleted} duplicate local knowledge chunks.`
+      title: extensionMessage(
+        "knowledgeMaintenanceTitle",
+        "Knowledge maintenance done"
+      ),
+      message: extensionMessage(
+        "knowledgeMaintenanceBody",
+        `Duplicate entries removed from your local knowledge: ${deleted}`,
+        deleted
+      )
     })
   }
 }

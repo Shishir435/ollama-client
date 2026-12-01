@@ -61,6 +61,8 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  useComposerScope: () => "chat",
+  useComposerAdoptsDraft: () => false,
   useChatInput: () => ({
     input: composer.input,
     setInput: composer.setInput,
@@ -91,6 +93,7 @@ vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
     processFiles: vi.fn(),
     processingStates: [],
     clearProcessingState: vi.fn(),
+    releaseProcessingState: vi.fn(),
     clearAllProcessingStates: vi.fn()
   })
 }))

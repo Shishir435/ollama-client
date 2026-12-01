@@ -453,6 +453,30 @@ describe("useProviderModels", () => {
       expect(result.current.status).toBe("empty")
     })
 
+    it("is not ready when the catalog holds only embedding models", async () => {
+      mockRpc({
+        models: [
+          {
+            ...mockModelList[0],
+            name: "nomic-embed-text:latest",
+            providerId: ProviderId.OLLAMA
+          }
+        ],
+        failures: []
+      })
+
+      const { result } = renderHook(() => useProviderModels(), {
+        wrapper: createWrapper()
+      })
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false)
+      })
+
+      expect(result.current.status).toBe("empty")
+      expect(result.current.hasAnyModel).toBe(true)
+    })
+
     it("re-discovers only the provider whose configuration changed", async () => {
       let providers: Record<string, unknown>[] = [
         { ...mockOllamaProvider.config, hasApiKey: false },

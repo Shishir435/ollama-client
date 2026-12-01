@@ -54,6 +54,8 @@ vi.mock("@/features/chat/stores/chat-input-store", async () => {
   const { useSyncExternalStore } = await import("react")
   return {
     chatInputStore: { getState: () => ({ input: store.input }) },
+    useComposerScope: () => "chat",
+    useComposerAdoptsDraft: () => false,
     useChatInput: () => ({
       input: useSyncExternalStore(store.subscribe, () => store.input),
       setInput: store.set,
@@ -80,6 +82,7 @@ vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
     processFiles: vi.fn(),
     processingStates: [],
     clearProcessingState: vi.fn(),
+    releaseProcessingState: vi.fn(),
     clearAllProcessingStates: vi.fn()
   })
 }))

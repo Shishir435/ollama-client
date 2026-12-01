@@ -513,9 +513,14 @@ export const ModelMenu = ({
     </>
   )
 
-  const triggerLabel = health?.summary
-    ? `${tooltipTextContent} · ${health.summary}`
-    : tooltipTextContent
+  /** The name says which model is selected, not just what pressing it does. */
+  const triggerLabel = [
+    tooltipTextContent,
+    trigger ? undefined : selectedModel,
+    health?.summary
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
     <>

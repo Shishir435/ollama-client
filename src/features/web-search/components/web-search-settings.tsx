@@ -8,6 +8,7 @@ import {
   SettingsSwitch,
   StatusAlert
 } from "@/components/settings"
+import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
@@ -30,6 +31,11 @@ import {
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
 import { useWebSearchConfig } from "../stores/web-search-config-store"
+import {
+  queueWebSearchKeyRemoval,
+  undoWebSearchKeyRemoval,
+  usePendingWebSearchKeyRemoval
+} from "../stores/web-search-key-removal"
 
 const TEST_QUERY = "web search test"
 
@@ -49,10 +55,13 @@ const testedSettings = ({
 
 export const WebSearchSettings = () => {
   const { t } = useTranslation()
-  const { toast } = useToast()
   const { config, updateConfig } = useWebSearchConfig()
   const [isTesting, setIsTesting] = useState(false)
   const [testState, setTestState] = useState<"success" | "error" | null>(null)
+  const [testSuccess, setTestSuccess] = useState({
+    count: 0,
+    enabledByTest: false
+  })
   const [testFailure, setTestFailure] = useState<{
     key: string
     params?: Record<string, string | number>
@@ -87,6 +96,7 @@ export const WebSearchSettings = () => {
   const visibleFields = backend?.fields ?? []
   const providerBaseUrl = backend?.baseUrl
 
+  const removingKey = usePendingWebSearchKeyRemoval()
   /**
    * The key as it stood before the first keystroke of an edit, so Cancel can
    * put it back: typing saves through `updateConfig` as it goes, which would
@@ -110,6 +120,22 @@ export const WebSearchSettings = () => {
     updateConfig(updates)
   }
 
+  const cancelKeyRemoval = undoWebSearchKeyRemoval
+
+  /**
+   * Removing a key is queued for a few seconds with an Undo, so one stray
+   * click cannot delete a credential the user would have to fetch again. The
+   * wait and the write belong to the key-removal store, which outlives this
+   * form. Queuing one ends any test result shown for the key.
+   */
+  const queueKeyRemoval = () => {
+    setKeyBeforeEdit(null)
+    setTestState(null)
+    queueWebSearchKeyRemoval(config.provider, () =>
+      toast({ title: t("settings.write_failed"), variant: "destructive" })
+    )
+  }
+
   const testSearch = async () => {
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -123,11 +149,6 @@ export const WebSearchSettings = () => {
       if (!activeBackend) {
         setTestFailure({ key: "settings.web_search.test.error" })
         setTestState("error")
-        toast({
-          title: t("settings.web_search.test.error_title"),
-          description: t("settings.web_search.test.error"),
-          variant: "destructive"
-        })
         return
       }
       const validation = activeBackend.validateConfig(config)
@@ -135,11 +156,6 @@ export const WebSearchSettings = () => {
         const errorKey = validation.errorKey ?? "settings.web_search.test.error"
         setTestFailure({ key: errorKey })
         setTestState("error")
-        toast({
-          title: t("settings.web_search.test.error_title"),
-          description: t(errorKey),
-          variant: "destructive"
-        })
         return
       }
       const results = await activeBackend.search(
@@ -161,14 +177,7 @@ export const WebSearchSettings = () => {
        */
       const enabledByTest = !latestEnabled.current
       if (enabledByTest) updateConfig({ enabled: true })
-      toast({
-        title: t("settings.web_search.test.success", {
-          count: results.length
-        }),
-        ...(enabledByTest && {
-          description: t("settings.web_search.test.enabled_after_success")
-        })
-      })
+      setTestSuccess({ count: results.length, enabledByTest })
     } catch (error) {
       if (signal.aborted) return
       const classified = toWebSearchError(error, {
@@ -181,15 +190,83 @@ export const WebSearchSettings = () => {
       }
       setTestFailure(failure)
       setTestState("error")
-      toast({
-        title: t("settings.web_search.test.error_title"),
-        description: t(failure.key, failure.params),
-        variant: "destructive"
-      })
     } finally {
       if (!signal.aborted) setIsTesting(false)
     }
   }
+
+  const sourceControls = (
+    <div className="grid gap-4 md:grid-cols-2">
+      <SettingsFormField
+        htmlFor="web-search-execution-source"
+        label={t("settings.web_search.execution_source.label")}
+        description={t("settings.web_search.execution_source.description")}
+        className="min-w-0"
+        focusId="web-search-execution-source">
+        <Select
+          value={executionSource}
+          onValueChange={(executionSource) =>
+            update({
+              executionSource: executionSource as WebSearchExecutionSource
+            })
+          }>
+          <SelectTrigger id="web-search-execution-source" className="w-full">
+            <SelectValue>
+              {() =>
+                t(`settings.web_search.execution_source.${executionSource}`)
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {executionSources.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`settings.web_search.execution_source.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </SettingsFormField>
+
+      {executionSource !== "client" && (
+        <SettingsFormField
+          htmlFor="web-search-native-mode"
+          label={t("settings.web_search.native_mode.label")}
+          description={t("settings.web_search.native_mode.description")}
+          className="min-w-0"
+          focusId="web-search-native-mode">
+          <Select
+            value={nativeMode}
+            onValueChange={(nativeMode) =>
+              update({ nativeMode: nativeMode as NativeWebSearchMode })
+            }>
+            <SelectTrigger id="web-search-native-mode" className="w-full">
+              <SelectValue>
+                {() => t(`settings.web_search.native_mode.${nativeMode}`)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {nativeModes.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    <span className="flex flex-col items-start gap-0.5">
+                      <span>
+                        {t(`settings.web_search.native_mode.${value}`)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t(`settings.web_search.native_mode.${value}_hint`)}
+                      </span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </SettingsFormField>
+      )}
+    </div>
+  )
 
   return (
     <div className="space-y-4">
@@ -201,76 +278,11 @@ export const WebSearchSettings = () => {
         onCheckedChange={(enabled) => update({ enabled })}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <SettingsFormField
-          htmlFor="web-search-execution-source"
-          label={t("settings.web_search.execution_source.label")}
-          description={t("settings.web_search.execution_source.description")}
-          className="min-w-0"
-          focusId="web-search-execution-source">
-          <Select
-            value={executionSource}
-            onValueChange={(executionSource) =>
-              update({
-                executionSource: executionSource as WebSearchExecutionSource
-              })
-            }>
-            <SelectTrigger id="web-search-execution-source" className="w-full">
-              <SelectValue>
-                {() =>
-                  t(`settings.web_search.execution_source.${executionSource}`)
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {executionSources.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(`settings.web_search.execution_source.${value}`)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </SettingsFormField>
-
-        {executionSource !== "client" && (
-          <SettingsFormField
-            htmlFor="web-search-native-mode"
-            label={t("settings.web_search.native_mode.label")}
-            description={t("settings.web_search.native_mode.description")}
-            className="min-w-0"
-            focusId="web-search-native-mode">
-            <Select
-              value={nativeMode}
-              onValueChange={(nativeMode) =>
-                update({ nativeMode: nativeMode as NativeWebSearchMode })
-              }>
-              <SelectTrigger id="web-search-native-mode" className="w-full">
-                <SelectValue>
-                  {() => t(`settings.web_search.native_mode.${nativeMode}`)}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {nativeModes.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      <span className="flex flex-col items-start gap-0.5">
-                        <span>
-                          {t(`settings.web_search.native_mode.${value}`)}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {t(`settings.web_search.native_mode.${value}_hint`)}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </SettingsFormField>
-        )}
-      </div>
+      {executionSource === "client" ? (
+        <SettingsLevelGate level="power">{sourceControls}</SettingsLevelGate>
+      ) : (
+        sourceControls
+      )}
 
       <StatusAlert
         variant="info"
@@ -291,6 +303,7 @@ export const WebSearchSettings = () => {
               <Select
                 value={config.provider}
                 onValueChange={(provider) => {
+                  cancelKeyRemoval()
                   setKeyBeforeEdit(null)
                   const next = provider as WebSearchProviderId
                   const stored = {
@@ -321,37 +334,41 @@ export const WebSearchSettings = () => {
             </SettingsFormField>
 
             {backend?.supports.safeSearch && (
-              <SettingsFormField
-                htmlFor="web-search-safe-search"
-                label={t("settings.web_search.safe_search.label")}
-                description={t("settings.web_search.safe_search.description")}
-                className="min-w-0"
-                focusId="web-search-safe-search">
-                <Select
-                  value={config.safeSearch}
-                  onValueChange={(safeSearch) =>
-                    update({ safeSearch: safeSearch as WebSearchSafeSearch })
-                  }>
-                  <SelectTrigger id="web-search-safe-search" className="w-full">
-                    <SelectValue>
-                      {() =>
-                        t(
-                          `settings.web_search.safe_search.${config.safeSearch ?? "moderate"}`
-                        )
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {safeSearchValues.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`settings.web_search.safe_search.${value}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </SettingsFormField>
+              <SettingsLevelGate settingId="web-search-safe-search">
+                <SettingsFormField
+                  htmlFor="web-search-safe-search"
+                  label={t("settings.web_search.safe_search.label")}
+                  description={t("settings.web_search.safe_search.description")}
+                  className="min-w-0"
+                  focusId="web-search-safe-search">
+                  <Select
+                    value={config.safeSearch}
+                    onValueChange={(safeSearch) =>
+                      update({ safeSearch: safeSearch as WebSearchSafeSearch })
+                    }>
+                    <SelectTrigger
+                      id="web-search-safe-search"
+                      className="w-full">
+                      <SelectValue>
+                        {() =>
+                          t(
+                            `settings.web_search.safe_search.${config.safeSearch ?? "moderate"}`
+                          )
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {safeSearchValues.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {t(`settings.web_search.safe_search.${value}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </SettingsFormField>
+              </SettingsLevelGate>
             )}
           </div>
 
@@ -408,10 +425,12 @@ export const WebSearchSettings = () => {
                   }
                   update({ apiKey })
                 }}
-                onRemove={() => {
-                  setKeyBeforeEdit(null)
-                  update({ apiKey: "" })
-                }}
+                onRemove={queueKeyRemoval}
+                removePending={removingKey === config.provider}
+                removePendingLabel={t(
+                  "settings.web_search.api_key.remove_pending"
+                )}
+                onUndoRemove={cancelKeyRemoval}
                 onCancelReplace={() => {
                   const before = keyBeforeEdit
                   setKeyBeforeEdit(null)
@@ -424,33 +443,37 @@ export const WebSearchSettings = () => {
           )}
 
           {config.provider === "searxng" && (
-            <SettingsSliderField
-              label={t("settings.web_search.searxng_pages.label")}
-              description={t("settings.web_search.searxng_pages.description")}
-              value={config.searxngPages ?? 1}
-              min={1}
-              max={3}
-              step={1}
-              onValueChange={(searxngPages) => update({ searxngPages })}
-              valueLabel={t("settings.web_search.searxng_pages.value", {
-                count: config.searxngPages ?? 1
-              })}
-            />
+            <SettingsLevelGate level="power">
+              <SettingsSliderField
+                label={t("settings.web_search.searxng_pages.label")}
+                description={t("settings.web_search.searxng_pages.description")}
+                value={config.searxngPages ?? 1}
+                min={1}
+                max={3}
+                step={1}
+                onValueChange={(searxngPages) => update({ searxngPages })}
+                valueLabel={t("settings.web_search.searxng_pages.value", {
+                  count: config.searxngPages ?? 1
+                })}
+              />
+            </SettingsLevelGate>
           )}
 
-          <SettingsSliderField
-            focusId="web-search-result-count"
-            label={t("settings.web_search.result_count.label")}
-            description={t("settings.web_search.result_count.description")}
-            value={config.count ?? 5}
-            min={1}
-            max={10}
-            step={1}
-            onValueChange={(count) => update({ count })}
-            valueLabel={t("settings.web_search.result_count.value", {
-              count: config.count ?? 5
-            })}
-          />
+          <SettingsLevelGate settingId="web-search-result-count">
+            <SettingsSliderField
+              focusId="web-search-result-count"
+              label={t("settings.web_search.result_count.label")}
+              description={t("settings.web_search.result_count.description")}
+              value={config.count ?? 5}
+              min={1}
+              max={10}
+              step={1}
+              onValueChange={(count) => update({ count })}
+              valueLabel={t("settings.web_search.result_count.value", {
+                count: config.count ?? 5
+              })}
+            />
+          </SettingsLevelGate>
 
           <div className="flex items-center gap-3">
             <Button
@@ -472,6 +495,16 @@ export const WebSearchSettings = () => {
               variant="success"
               icon={CheckCircle}
               title={t("settings.web_search.test.success_title")}
+              description={[
+                t("settings.web_search.test.success", {
+                  count: testSuccess.count
+                }),
+                testSuccess.enabledByTest
+                  ? t("settings.web_search.test.enabled_after_success")
+                  : ""
+              ]
+                .filter(Boolean)
+                .join(" ")}
             />
           )}
           {testState === "error" && (

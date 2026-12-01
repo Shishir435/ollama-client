@@ -13,6 +13,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Attach and dictate from the composer: a paperclip and a mic sit next to
+  Send, and staged files and images show as chips with their status.
+- A new-chat button in the side panel header.
+- Edit a sent message and send it again; the old answer stays as an earlier
+  version. Deleting a message can be undone for a few seconds.
+- Turn the selection toolbar off for one site or everywhere from the toolbar
+  itself. Translate uses your language instead of always English.
+- Setup links to the Ollama download when Ollama is not running, says when
+  the server has no chat model yet, and can be resumed from the Help tab.
+
 - Copy one source excerpt with its document title and page or its web address.
 - In chat history, use the arrow keys to choose a result and Enter to open it.
 - Unsent text stays with its chat while the panel is open.
@@ -32,8 +42,33 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Ollama thinking models can turn thinking off.
 - Keenable as an opt-in web search provider (API key required).
 
+### Changed
+
+- Basic settings now show web search, file search, the selection toolbar
+  switch, connectors and memory; tuning and embedding internals moved to
+  Power and Advanced.
+- Excluded sites take a plain domain or `*.example.com`; existing regular
+  expressions keep working.
+- The reset page lists nine named groups. Deleting all chats is its own action
+  and asks you to type DELETE.
+- Session token metrics are off by default and the character count is gone.
+- Onboarding, web search and diagnostics are translated in every language.
+
 ### Fixed
 
+- Staged files and images stay with the chat they were added to instead of
+  following you into another chat.
+- A file that failed to upload stays visible with Retry and Remove, and
+  blocks Send until you deal with it.
+- A file can be sent as soon as its text is extracted; indexing for search
+  finishes in the background and a failure no longer drops the file.
+- Number fields in settings accept what you type and check it on blur instead
+  of jumping to the minimum on every keystroke.
+- Selection actions send the page's address without its query string.
+- The built-in “Research Outline” prompt no longer contains stray text;
+  saved copies are repaired.
+- Keyboard shortcuts require a modifier key.
+- The Help tab no longer loads an image from a third-party site.
 - The tab picker shows how many selected tabs finished reading, including
   selections hidden by the current search.
 - “Ask about a file” opens the file picker and keeps the question already typed.

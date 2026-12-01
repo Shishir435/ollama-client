@@ -421,7 +421,12 @@
     "agent_task_unchecked": "已完成，部分未核实",
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
-    "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天"
+    "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
+    "knowledge_maintenance_title": "知识库维护已完成",
+    "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
+    "embedding_model_ready_title": "嵌入模型已就绪",
+    "embedding_model_ready_body": "{{model}} 已下载完成。现在可以搜索你的文件了。",
+    "omnibox_default_suggestion": "询问 Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "待办"
       },
       "translate-english": {
-        "label": "翻译成英文",
-        "short": "翻译"
+        "label": "翻译",
+        "short": "翻译",
+        "tooltip": "翻译成{{language}}"
       },
       "custom": {
         "label": "自定义提示",
@@ -508,12 +514,20 @@
       "open_chat_failed": "无法打开新对话，请重试。",
       "add_to_chat": "添加到聊天",
       "added_to_chat": "已添加到聊天",
-      "add_to_chat_failed": "无法将所选内容添加到聊天。"
+      "add_to_chat_failed": "无法将所选内容添加到聊天。",
+      "setup_model": "设置模型",
+      "setup_failed": "无法打开侧边栏。请从工具栏图标打开。",
+      "turn_off_group": "关闭划词操作",
+      "turn_off_site": "在此网站上关闭",
+      "turn_off_everywhere": "在所有网站上关闭",
+      "turned_off_site": "已在此网站上关闭。你可以在设置中更改。",
+      "turned_off_everywhere": "划词操作已关闭。你可以在设置中重新开启。",
+      "turn_off_failed": "无法保存该设置。请重试。"
     }
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "本地 LLM 聊天与浏览器代理",
+    "subtitle": "在你的电脑上与 AI 模型聊天",
     "status": {
       "connection_failed": {
         "title": "无法连接 {{provider}}",
@@ -525,7 +539,14 @@
         "message": "用下面的命令拉取模型，然后再检查一次。",
         "message_generic": "请在提供商中安装或加载聊天模型，然后再次检查。"
       },
-      "provider_fallback": "你的提供商"
+      "provider_fallback": "你的提供商",
+      "resume_setup": "继续设置",
+      "only_embeddings": {
+        "title_ollama": "下载聊天模型",
+        "title_generic": "选择聊天模型",
+        "message_ollama": "你现有的模型只能为文本建立索引，不能聊天。请在下方下载一个聊天模型，然后重新检查。",
+        "message_generic": "你的提供商只列出了无法聊天的模型。请在那里安装或加载一个聊天模型，然后重新检查。"
+      }
     },
     "setup_guide": {
       "full_guide_link": "完整设置指南",
@@ -560,12 +581,13 @@
     "scroll_to_bottom": "滚动到底部",
     "input": {
       "placeholder": "随便问点什么,或输入 / 选择提示词",
+      "message_label": "消息",
       "switch_model": "切换模型",
       "chars": "字符",
       "enter_to_send": "发送",
       "enter_key": "回车",
       "rag_toggle_tooltip": "智能上下文 (Beta): 使用文件和聊天上下文",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "网页搜索",
       "web_search_requires_tools": "网页搜索需要工具调用，而此模型不支持。请在模型设置中启用工具回退以使用该功能。",
       "drop_files_here": "将文件拖到此处",
       "images": {
@@ -586,7 +608,10 @@
       "processing_files_body_one": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
       "processing_files_body_other": "仍在处理 {{count}} 个文件。准备好后请再次发送。",
       "processing_files_button": "正在处理文件…",
-      "pending_files_label": "正在处理的文件",
+      "staged_attachments_label": "此消息的附件",
+      "failed_files_title": "文件处理失败",
+      "failed_files_body": "发送前请移除失败的文件或重试。",
+      "failed_files_button": "请移除或重试失败的文件后再发送",
       "attachments_one": "{{count}} 个附件",
       "attachments_other": "{{count}} 个附件",
       "web_search_requires_tools_open": "选择以打开该设置。"
@@ -598,25 +623,31 @@
     },
     "editor": {
       "placeholder": "编辑消息...",
-      "label": "编辑消息"
+      "label": "编辑消息",
+      "send": "发送",
+      "save_without_resending": "仅保存，不重新发送"
     },
     "actions": {
       "copy": "复制",
       "copied": "已复制",
       "switch_model_tooltip": "切换模型",
-      "fork": "分叉",
       "edit": "编辑",
       "more": "更多",
       "delete": "删除消息",
       "export": "导出",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "上一个分支",
-      "next_branch": "下一个分支",
+      "previous_version": "上一版本",
+      "next_version": "下一版本",
+      "version_position": "第 {{current}} 版，共 {{total}} 版",
       "preview": "预览",
       "download": "下载",
       "delete_confirm_title": "删除此消息？",
       "delete_confirm_description": "这将从对话中永久删除它。",
+      "delete_confirm_description_unknown": "这将永久删除它以及其后的所有回复。",
+      "delete_confirm_description_later_one": "这将永久删除它以及其后的 {{count}} 条消息。",
+      "delete_confirm_description_later_other": "这将永久删除它以及其后的 {{count}} 条消息。",
+      "deleted": "消息已删除",
       "regenerate": "重新生成",
       "regenerate_with_model": "用其他模型重新生成"
     },
@@ -746,7 +777,7 @@
     "search": {
       "button_title": "搜索聊天记录 (语义搜索)",
       "button_label": "搜索聊天",
-      "dialog_title": "语义聊天搜索",
+      "dialog_title": "按主题搜索",
       "dialog_description": "通过语义搜索您的聊天记录，而不仅仅是关键词",
       "placeholder": "通过语义搜索对话...",
       "scope_all": "所有聊天",
@@ -897,7 +928,8 @@
       "replay_context_unavailable": "原始来源不可用或已发生变化。是否要使用当前上下文发送新消息？",
       "continue": "继续",
       "continue_prompt": "请从中断的地方继续。",
-      "provider_server_error_quick": "启动 {{model}} 后，{{provider}} 立即返回了错误。模型可能无法放入内存，但这并不确定：请在模型设置中尝试更小的模型或更小的上下文大小，然后重试。"
+      "provider_server_error_quick": "启动 {{model}} 后，{{provider}} 立即返回了错误。模型可能无法放入内存，但这并不确定：请在模型设置中尝试更小的模型或更小的上下文大小，然后重试。",
+      "more_help": "更多帮助"
     },
     "composer": {
       "rag": "文件",
@@ -905,17 +937,16 @@
       "web": "网页"
     },
     "context": {
-      "none": "无额外上下文",
-      "page": "页面",
+      "none": "未附加任何内容",
       "tabs": "{{count}} 个标签页",
       "files": "{{count}} 个文件",
-      "knowledge": "知识",
       "images": "{{count}} 张图片",
-      "web": "网页",
       "rows": {
         "tabs": "页面和标签页上下文",
         "knowledge": "搜索已上传的文件",
         "web": "网页搜索",
+        "web_setup": "设置网页搜索",
+        "web_unsupported": "此模型无法搜索网页",
         "agent": "浏览器代理（实验性）"
       },
       "button_label": "上下文：{{count}}",
@@ -993,6 +1024,24 @@
     "connector_picker": {
       "title": "连接器",
       "description": "选择此聊天可使用的连接器。下一条消息起生效。"
+    },
+    "live": {
+      "generating": "正在生成回复",
+      "finished": "回复已完成",
+      "failed": "回复失败",
+      "stopped": "已停止"
+    },
+    "match": {
+      "strong": "高度匹配",
+      "good": "良好匹配",
+      "weak": "较弱匹配"
+    },
+    "artifact": {
+      "characters": "{{chars}} 个字符"
+    },
+    "attachment": {
+      "load_failed": "加载内容出错。请重试。",
+      "processed_at": "处理于 {{date}}"
     }
   },
   "file_upload": {
@@ -1006,6 +1055,8 @@
     },
     "preview": {
       "remove_aria_label": "移除文件",
+      "remove_named": "移除 {{name}}",
+      "retry_named": "重试 {{name}}",
       "generating_embeddings": "正在生成嵌入...",
       "extracting_pdf": "正在从 PDF 提取文本...",
       "processing_docx": "正在处理 DOCX 文档...",
@@ -1109,23 +1160,26 @@
       "no_overrides_hint": "添加模式以自定义特定站点的提取设置",
       "scroll_strategy_label": "滚动策略",
       "scroll_depth_label": "滚动深度",
-      "add_button": "添加"
+      "add_button": "添加",
+      "remove_site": "移除 {{pattern}} 的覆盖规则"
     },
     "exclude_urls": {
       "title": "排除的 URL",
-      "description": "使用正则表达式模式阻止扩展访问敏感页面",
-      "add_pattern_label": "添加 URL 模式",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "让助手远离敏感页面。匹配的页面绝不会被读取。",
+      "add_pattern_label": "添加网站或地址",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "模式不能为空",
       "pattern_exists_error": "模式已存在",
-      "pattern_invalid_error": "无效的正则表达式模式",
-      "examples": "使用正则表达式匹配 URL。示例: <0>^https://bank\\.</0> 或 <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "输入无效。请使用 bank.com 这样的网站、*.example.com 这样的通配符或有效的正则表达式。",
+      "examples": "输入网站，如 <code>bank.com</code>（包含其子域名），或用 * 作通配符，如 <code>*.example.com</code> 或 <code>example.com/private/*</code>。高级：也支持正则表达式。",
       "active_patterns": "生效的模式",
       "pattern_count": "{{count}} 个模式",
       "pattern_count_plural": "{{count}} 个模式",
       "no_patterns": "未配置 URL 模式",
       "default_badge": "默认",
-      "add_button": "添加"
+      "add_button": "添加",
+      "pattern_too_broad_error": "单独的 * 会排除所有页面。请同时加上网站名称。",
+      "remove_pattern": "从排除的网站中移除 {{pattern}}"
     },
     "embedding_config": {
       "title": "嵌入模型、分块、搜索与存储",
@@ -1144,13 +1198,13 @@
       "clear_all_button": "清除所有嵌入",
       "clear_all_description": "删除所有嵌入（聊天、文件、网页）。此操作无法撤消",
       "database_management": {
-        "remove_duplicates_confirm": "删除重复的嵌入？这将仅保留每个唯一消息的第一次出现。",
+        "remove_duplicates_confirm": "每条已保存消息只保留第一份，其余副本将被删除。",
         "remove_duplicates_success": "已删除 {{deleted}} 个重复项。保留了 {{kept}} 个唯一的嵌入。",
         "remove_duplicates_error": "未能移除重复项。请重新加载扩展后重试。",
-        "clear_chat_confirm": "清除所有聊天嵌入？这将删除聊天的所有语义搜索数据。您稍后可以进行回填。",
+        "clear_chat_confirm": "这会删除所有聊天的搜索数据。聊天本身会保留，之后可通过回填重新生成这些数据。",
         "clear_chat_success": "已清除 {{count}} 个聊天嵌入。",
         "clear_chat_error": "未能清除聊天搜索数据。请重新加载扩展后重试。",
-        "clear_all_confirm": "清除所有嵌入？这将删除所有语义搜索数据（聊天、文件、网页），且无法撤销。",
+        "clear_all_confirm": "这会删除聊天、已上传文件和已保存网页的搜索数据。要再次搜索文件，需要重新添加。此操作无法撤销。",
         "clear_all_success": "所有嵌入已清除。",
         "clear_all_error": "未能清除搜索数据。请重新加载扩展后重试。"
       },
@@ -1186,7 +1240,7 @@
       "search_limit_label": "默认搜索数量上限",
       "search_limit_description": "语义搜索返回结果的默认数量",
       "min_similarity_label": "最小相似度阈值",
-      "min_similarity_description": "最小余弦相似度分数 (0-1)。对于语义搜索，建议 0.4-0.6。值越高返回结果越相关，但数量越少。",
+      "min_similarity_description": "段落与问题的匹配程度需达到多少才会被使用，范围 0 至 1。0.4–0.6 效果较好。数值越高，结果越少但越相关。",
       "cache_ttl_label": "搜索缓存 TTL (分钟)",
       "cache_ttl_description": "缓存搜索结果的时间 (1-60 分钟)。缓存的查询会立即返回。",
       "cache_max_size_label": "最大缓存查询数",
@@ -1194,10 +1248,10 @@
       "enhanced_chunking_label": "增强分块",
       "enhanced_chunking_description": "使用高级递归字符分割以获得更好的上下文",
       "enhanced_chunking_info": "增强分块以分层方式分割文本（段落 → 句子 → 单词）以保留语义。建议用于 RAG。",
-      "rag_settings_title": "RAG（检索增强生成）",
+      "rag_settings_title": "搜索您上传的文件",
       "rag_settings_description": "配置如何使用文件以检索上下文来回答问题",
-      "rag_enable_label": "启用 RAG",
-      "rag_enable_description": "使用检索上下文来回答有关您文件的问题",
+      "rag_enable_label": "搜索我上传的文件",
+      "rag_enable_description": "使用文件中匹配的段落来回答与文件相关的问题",
       "reranking_label": "相关性重评分",
       "reranking_description": "根据与查询的嵌入相似度对检索结果重新评分。以极小的开销改善排序。",
       "embedding_source_label": "嵌入生成来源",
@@ -1223,7 +1277,8 @@
       "feedback_clear_confirm_title": "清除所有反馈？",
       "feedback_clear_confirm_description": "这将删除所有已保存的反馈数据。此操作无法撤销。",
       "feedback_clear_success": "反馈数据已清除",
-      "feedback_clear_error": "无法清除反馈。请重试。"
+      "feedback_clear_error": "无法清除反馈。请重试。",
+      "search_limit_value": "最多 {{limit}} 条结果"
     },
     "provider_status": {
       "checking": "正在检查提供商…",
@@ -1311,7 +1366,10 @@
       "preview_user_prompt": "用户提示词",
       "preview_tags": "标签",
       "use_template": "使用模板",
-      "copy": "复制"
+      "copy": "复制",
+      "sort_by": "排序：{{mode}}。点击切换。",
+      "copied": "已复制",
+      "preview": "预览模板"
     },
     "slash": {
       "title": "提示词模板",
@@ -1444,8 +1502,9 @@
         "power": "更多选项",
         "advanced": "全部"
       },
-      "hidden_count": "此级别下还隐藏了 {{count}} 项设置。",
-      "show_all": "显示全部"
+      "hidden_count": "在当前级别下，此页面还有 {{count}} 项设置被隐藏。",
+      "show_all": "显示全部",
+      "promoted": "已切换到“{{level}}”，以便显示您打开的设置。"
     },
     "privacy_spine": {
       "local_chip": "本地",
@@ -1477,12 +1536,12 @@
     },
     "prompt_context_limits": {
       "title": "提示词上下文限制",
-      "description": "控制每个请求中注入的标签页和RAG上下文的数量。",
-      "max_tab_context_chars": "最大标签页上下文字符数",
-      "max_rag_context_chars": "最大RAG上下文字符数",
+      "description": "设置每条消息发送给模型的页面、文件和工具文本量。越少越快，越多保留的细节越多。",
+      "max_tab_context_chars": "模型读取每个页面的字数（字符）",
+      "max_rag_context_chars": "模型读取您文件文本的字数（字符）",
       "auto_refresh_label": "自动刷新所选标签页上下文",
       "auto_refresh_description": "启用后，所选标签页会定期检查是否有变化。",
-      "max_tool_result_chars": "工具结果最大字符数",
+      "max_tool_result_chars": "模型读取每个工具结果的字数（字符）",
       "max_tool_result_chars_hint": "每个工具结果（页面文本、字幕、文档搜索）在模型读取前都会被裁剪到这一字符数。数值越低，在笔记本电脑上越快；如果回答遗漏细节，可调高。"
     },
     "grounding_mode": {
@@ -1506,7 +1565,7 @@
       "open_settings_desc": "打开设置页面",
       "toggle_theme": "切换主题",
       "toggle_theme_desc": "在浅色和深色模式之间切换",
-      "toggle_rag": "切换RAG",
+      "toggle_rag": "切换文件搜索",
       "toggle_rag_desc": "启用或禁用上下文检索",
       "toggle_speech": "切换朗读",
       "toggle_speech_desc": "开始或停止朗读最后一条AI响应",
@@ -1537,7 +1596,8 @@
         "toggles": "开关"
       },
       "search_placeholder": "搜索快捷键",
-      "conflict": "已被 \"{{label}}\" 使用。请选择其他按键。"
+      "conflict": "已被 \"{{label}}\" 使用。请选择其他按键。",
+      "needs_modifier": "请加上 Ctrl/Cmd 或 Alt。单个按键会在您在聊天中输入时被触发。"
     },
     "content_extraction": {
       "title": "内容提取",
@@ -1550,18 +1610,18 @@
         "label": "内容抓取器",
         "auto": {
           "label": "自动",
-          "description": "智能回退：Defuddle 然后 Readability",
-          "detail": "适用于大多数站点。优先使用 Defuddle 以改进 Markdown 和代码格式，必要时回退到 Readability。"
+          "description": "为每个页面选择最佳方式（推荐）",
+          "detail": "适用于大多数网站。先尝试保留代码和格式的方式，页面无结果时再用第二种。"
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "技术性和高度编码的内容",
-          "detail": "最适合 GitHub、文档、Stack Overflow 和开发者博客。保留代码块和 Markdown 结构。"
+          "label": "适合代码（Defuddle）",
+          "description": "适用于文档、GitHub 和开发者网站",
+          "detail": "保留代码块和格式。"
         },
         "readability": {
-          "label": "Readability",
-          "description": "文章和博客帖子",
-          "detail": "适用于新闻文章、Medium 帖子和传统博客内容。"
+          "label": "适合文章（Readability）",
+          "description": "适用于新闻和博客文章",
+          "detail": "提取文章正文，去掉菜单和广告。"
         }
       },
       "scroll_strategy": {
@@ -1588,10 +1648,10 @@
         "description": "页面滚动的百分比（越高 = 越多内容，越慢）"
       },
       "timeout": {
-        "scroll_delay": "滚动延迟（毫秒）",
-        "mutation_timeout": "Mutation Observer 超时（毫秒）",
-        "network_timeout": "网络空闲超时（毫秒）",
-        "max_wait": "最长等待时间（毫秒）",
+        "scroll_delay": "滚动之间的停顿",
+        "mutation_timeout": "等待页面变化平稳",
+        "network_timeout": "等待页面加载完成",
+        "max_wait": "单个页面的最长等待时间",
         "section_title": "页面加载超时（高级）"
       },
       "badges": {
@@ -1800,7 +1860,7 @@
         "memory_disabled": "记忆已关闭，因此未重建聊天 Embedding。",
         "action": "重建 Embedding",
         "action_rebuilding": "正在重建...",
-        "confirm": "要重建 Embedding 吗？这会清除所有 Embedding，并重新嵌入聊天历史。文件上传需要重新上传，才能恢复知识。",
+        "confirm": "重建 Embedding？",
         "progress": "正在重建聊天 Embedding（{{current}}/{{total}}）",
         "success": "Embedding 重建成功。",
         "error": "无法重建嵌入。请确认嵌入模型可以访问，然后重试。"
@@ -1820,37 +1880,37 @@
     },
     "web_search": {
       "title": "网页搜索",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "允许受支持的模型使用内置或已配置的搜索来搜索网页。",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "搜索来源",
+        "description": "选择模型的内置搜索,或你配置的服务商。",
+        "client": "已配置的服务商",
+        "auto": "先用内置搜索,再用已配置的备用",
+        "native": "模型的内置搜索"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "搜索时效性",
+        "description": "内置搜索需要多新。运行时可能会强制更严格的限制。",
+        "cached": "缓存(最快)",
+        "indexed": "索引(均衡)",
+        "live": "实时(最新)",
         "cached_hint": "重用最近的结果。最快，但可能略有过时。",
         "indexed_hint": "搜索预先建好的索引。速度与时效兼顾。",
         "live_hint": "实时抓取网页。最新，但较慢。"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "查询去向",
+        "client": "查询仅发送到已配置的 SearXNG、Brave 或 Tavily / Ollama 后端。",
+        "auto": "查询在可用时使用模型的内置搜索,否则使用已配置的服务商。",
+        "native": "查询可能通过所选的模型服务商或其搜索合作伙伴离开此设备。如果内置搜索不可用,请求会失败,而不会悄悄改用已配置的服务商。"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "启用网页搜索",
+        "description": "聊天中的网页开关开启时,允许受支持的模型进行搜索。"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "已配置的服务商",
+        "description": "直接使用,或作为内置搜索之后的备用。"
       },
       "providers": {
         "searxng": "SearXNG",
@@ -1860,45 +1920,46 @@
         "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG 端点",
+        "description": "你自托管的 SearXNG 实例的基础 URL。"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "label": "API 密钥",
+        "description": "仅存储在此设备上,并在界面中隐藏。",
+        "remove_pending": "密钥将在几秒后删除。"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "安全搜索",
+        "description": "服务商对搜索结果的安全过滤。",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "结果数量",
+        "description": "返回给模型的最大结果数。",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
+        "button": "测试搜索",
+        "success": "搜索测试完成({{count}} 条结果)",
+        "success_title": "网页搜索测试成功。",
         "error": "测试没有返回结果，且无法确定原因。请检查端点或 API 密钥，然后再次测试。",
-        "error_title": "Web search test failed.",
+        "error_title": "网页搜索测试失败。",
         "enabled_after_success": "网页搜索现已开启。可用聊天框中的地球图标为单个对话开启或关闭。"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "请输入有效的 SearXNG 端点。",
+        "api_key_required": "请输入 API 密钥。",
         "searxng_json_disabled": "SearXNG 拒绝返回 JSON 结果。请在 settings.yml 的 search.formats 中添加 json 并重启。如果它位于登录页或代理之后，请允许此扩展访问。"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API 基础 URL",
+        "description": "仅为透明起见而显示。此端点由所选服务商固定。"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG 页数",
+        "description": "在应用结果数量上限之前,从 SearXNG 获取的搜索结果页数。",
         "value": "{{count}} page"
       },
       "ollama_description": "使用 ollama.com/settings/keys 中的 Ollama API 密钥（支持免费账户）。本地和云模型的搜索查询均发送至 Ollama。不支持安全搜索和日期筛选。",
@@ -2267,7 +2328,9 @@
         "not_indexed_help": "尚无已保存的嵌入使用此模型，因此文件搜索用它找不到任何内容。重建后即可用它为你的文件建立索引。",
         "switch_to": "切换到 {{model}}",
         "switch_note": "将重建已保存的嵌入。完成前当前设置保持有效。"
-      }
+      },
+      "group_title": "搜索索引与存储",
+      "group_summary": "查看文件和聊天如何为搜索建立索引、占用多少空间，以及如何重建或清除。"
     },
     "prompts": {
       "title": "提示词模板",
@@ -2320,7 +2383,9 @@
       "variables": {
         "title": "变量",
         "description": "在模板中使用变量。未知变量会保留，直到支持自定义字段。"
-      }
+      },
+      "import_failed": "无法导入模板。请检查文件格式。",
+      "more_actions": "更多模板操作"
     },
     "reset": {
       "title": "重置数据",
@@ -2345,8 +2410,8 @@
           "description": "浅色/深色偏好恢复为默认值，其他内容不变。"
         },
         "browser": {
-          "title": "浏览器设置",
-          "description": "标签页访问和 URL 模式"
+          "title": "页面与标签页访问",
+          "description": "助手可读取的页面、排除的网站、按网站设置的规则和页面读取选项将恢复为默认值。"
         },
         "tts": {
           "title": "文本转语音",
@@ -2356,20 +2421,31 @@
           "title": "聊天记录",
           "description": "删除此设备上的所有聊天及其消息记忆。设置和提供商会保留。"
         },
-        "default": {
-          "description": "模块设置"
-        },
         "provider": {
           "title": "提供商设置",
           "description": "删除所有提供商连接（包括自定义的）、已保存的 API 密钥、模型与提供商的对应关系、所选模型以及每个模型的参数。聊天会保留。"
         },
         "feedback": {
-          "title": "用户反馈",
-          "description": "清除所有学习和检索到的块反馈"
+          "title": "来源评价",
+          "description": "将删除您对检索到的段落给出的赞和踩，这些评价用于改进后续结果排序。"
+        },
+        "app_settings": {
+          "title": "聊天与应用偏好设置",
+          "description": "语言、聊天显示、上下文和上传限制以及记忆开关将恢复为默认值。聊天、提供商和知识会保留。"
+        },
+        "web_search": {
+          "title": "网页搜索",
+          "description": "搜索提供商、地址和 API 密钥将被移除，网页搜索重新关闭。"
+        },
+        "connectors": {
+          "title": "连接器",
+          "description": "将移除您添加的所有连接器及其已保存的访问令牌。它们提供的工具将不再可用。"
+        },
+        "tools": {
+          "title": "工具权限",
+          "description": "将忘记您“始终允许”的工具以及按模型的工具选择。下次会再次询问您。"
         }
       },
-      "item_count": "{{count}} 个项目",
-      "item_count_plural": "{{count}} 个项目",
       "reset_button": "重置",
       "failure_notice": {
         "title": "上次重置未完成",
@@ -2378,7 +2454,9 @@
       "chat_dialog": {
         "title": "删除所有聊天？",
         "description": "这会删除此设备上的所有聊天，且无法撤销。扩展会短暂重启：聊天存放在一个被其已打开页面锁定的数据库中，必须先关闭这些页面才能安全替换它，之后会重新打开本页。",
-        "confirm": "删除聊天"
+        "confirm": "删除所有聊天",
+        "button": "删除所有聊天",
+        "confirm_word": "删除"
       },
       "module_dialog": {
         "title": "重置{{module}}？",
@@ -2386,7 +2464,8 @@
         "confirm": "重置"
       },
       "done": "已重置。",
-      "dismiss": "关闭"
+      "dismiss": "关闭",
+      "reset_named": "重置{{module}}"
     },
     "providers": {
       "default": "默认",
@@ -2407,7 +2486,6 @@
       "custom_models": "模型 ID",
       "custom_models_description": "如果模型未出现在自动发现列表中，请手动添加。",
       "test_connection": {
-        "success_title": "已连接",
         "success_description": "已成功连接到 {{url}} 上的 {{name}}。找到 {{count}} 个模型。",
         "success_description_manual": "已成功连接到 {{url}} 上的 {{name}}。它不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
         "failed_title": "无法连接",
@@ -2415,10 +2493,6 @@
         "no_model_list_title": "没有模型列表",
         "no_models_description": "已访问 {{url}}，但未返回任何模型。请确认提供商正在运行、基本 URL 正确，并且至少已安装或加载一个模型。",
         "no_model_list_description": "已访问 {{url}}，但该端点不提供模型列表。请在“模型 ID”中添加要使用的模型 ID，然后重新测试。",
-        "inline_success": "已连接到 {{url}}。找到 {{count}} 个模型。",
-        "inline_success_manual": "已连接到 {{url}}。它不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
-        "inline_no_models": "已访问 {{url}}，但未返回任何模型。请确认提供商正在运行，并且已安装或加载模型。",
-        "inline_no_model_list": "已访问 {{url}}，但它不提供模型列表。请在“模型 ID”中添加要使用的模型 ID。",
         "default_url": "默认 URL",
         "api_key_required_title": "需要 API 密钥",
         "api_key_required": "请先为 {{name}} 添加 API 密钥，然后再测试连接。",
@@ -2458,8 +2532,6 @@
         "remove_confirm_description": "其连接设置和模型映射将被删除。你的聊天记录会保留。",
         "custom_badge": "自定义",
         "test": "测试连接",
-        "test_ok": "已连接，找到 {{count}} 个模型。",
-        "test_ok_no_models": "已连接，但服务器没有列出模型。请在下方添加模型 ID。",
         "test_failed": "无法连接到此服务器。",
         "url_scheme_missing": "地址开头需要 http:// 或 https://。",
         "url_use_suggestion": "使用 {{url}}",
@@ -2550,10 +2622,11 @@
         "button": "导入备份"
       },
       "import_confirm": {
-        "title": "您完全确定吗？",
+        "title": "用此备份替换您的数据？",
         "description": "此操作将覆盖可迁移设置、聊天记录和数据库。提供商 API 密钥不会恢复，您可能需要重新输入。此操作无法撤销。",
         "file_description": "要导入“{{name}}”吗？这将覆盖你当前的可移植偏好设置、聊天记录和数据库，且无法撤销。提供商的 API 密钥不会恢复，可能需要重新输入。",
-        "export_first": "先导出当前数据"
+        "export_first": "先导出当前数据",
+        "confirm": "替换我的数据"
       },
       "import_result": {
         "title": "导入结果",
@@ -2859,6 +2932,10 @@
       "backup_description": "将数据迁移到另一个浏览器或保留副本，并控制导出包含的内容。",
       "reset": "重置与清除",
       "reset_description": "将某一部分恢复默认，或清除此设备上的全部内容。这些操作无法撤销。"
+    },
+    "number_field": {
+      "range": "允许范围：{{min}} 至 {{max}}{{unit}}",
+      "out_of_range": "请输入 {{min}} 至 {{max}}{{unit}} 之间的数字。尚未保存。"
     }
   },
   "guides": {
@@ -2867,7 +2944,7 @@
     "support": {
       "title": "支持项目",
       "description": "在 Product Hunt 上推荐 Ollama 客户端，帮助我们发展",
-      "image_alt": "Ollama Client - 在浏览器中与本地 LLM 聊天 | Product Hunt"
+      "link": "在 Product Hunt 上支持我们"
     },
     "items": {
       "setup": {
@@ -2929,11 +3006,11 @@
     "delete_description": "删除当前知识集及其文件映射（嵌入仍保留）。",
     "delete_button": "删除",
     "delete_confirm": "确定删除“{{name}}”吗？此操作无法撤销。",
-    "prompt_label": "RAG 指令提示词",
+    "prompt_label": "根据文件回答的指令",
     "prompt_description": "在该知识集的检索上下文前插入的指令。",
     "question_prompt_label": "问题改写提示词",
     "question_prompt_description": "用于将追问改写为独立问题的提示词。",
-    "topk_label": "检索 Top‑K",
+    "topk_label": "每次回答使用的段落数",
     "topk_description": "该知识集检索的分块数量。",
     "min_similarity_label": "最小相似度",
     "min_similarity_description": "该知识集分块的最小相似度阈值。",
@@ -2984,33 +3061,33 @@
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "诊断与支持",
+    "description": "运行本地自检,并预览注重隐私的支持包。不会自动上传任何内容。",
+    "run": "运行诊断",
+    "preview": "预览支持包",
+    "copy": "复制支持包",
+    "download": "下载支持包",
+    "open_issue": "打开 GitHub 议题",
+    "clear": "清除诊断历史",
+    "copied": "支持包已复制",
+    "cleared": "诊断历史已清除",
     "failed": "无法运行诊断。请重试。",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "分享前请先检查。支持包不包含聊天、提示词、文件、页面内容、凭据、Cookie 和完整端点。",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "需要处理",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "运行时版本",
+      "browser_apis": "浏览器 API",
+      "permissions": "浏览器权限",
       "sync_storage": "同步的设置",
       "local_storage": "设备设置",
       "chat_repository": "已保存的聊天",
       "vector_store": "已保存的知识",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "服务商与模型发现",
       "migration": "聊天存储升级",
       "dnr_rules": "本地服务器访问规则",
       "turn_checkpoint": "回复恢复",
@@ -3026,12 +3103,12 @@
     "step": "第 {{current}} 步，共 {{total}} 步",
     "continue": "继续",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "默认私密",
+      "description": "选择对话的处理位置。Ollama Client 没有产品遥测。",
+      "local_storage": "聊天和设置保存在此浏览器配置文件中。",
+      "no_telemetry": "提示词、回复和错误不会上传到 Ollama Client 服务器。",
+      "remote_policy": "远程服务商直接接收请求,并适用其自身的数据政策。",
+      "permissions_jit": "可选的浏览器访问权限仅在你使用相关功能时才会请求。",
       "host_access": "页面访问权限让扩展读取您指定的网站。除非配置远程提供商，否则不会向外发送任何内容。"
     },
     "permissions": {
@@ -3043,35 +3120,34 @@
       "dismiss": "以后再说"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "已连接，但 {{provider}} 还没有聊天模型。请安装一个模型，然后选择“刷新模型”。",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "选择聊天模型",
+      "description": "仅嵌入模型已隐藏。你之后可以更改此选择。",
+      "placeholder": "选择模型",
+      "use": "使用此模型",
       "refresh": "刷新模型",
       "use_unverified": "试用此模型",
       "none_unverified": "未找到聊天模型。请在提供商设置中检查连接，然后选择“刷新模型”。",
-      "use_failed": "无法切换到此模型。请重试，或选择其他模型。",
-      "none_pull": "已连接，但 {{provider}} 还没有聊天模型。请在下方拉取一个，或在终端中运行命令。"
+      "use_failed": "无法切换到此模型。请重试，或选择其他模型。"
     },
     "test_chat": {
-      "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "title": "发送第一条消息",
+      "description": "发送下面的示例，检查一切是否正常。保存回复后设置即完成。",
+      "prompt": "用一句话打个招呼,并告诉我你是哪个模型。",
+      "cost": "远程请求可能产生少量服务商费用。",
+      "open_chat": "发送测试消息",
+      "skip": "跳过测试"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
+      "choose_title": "选择服务商",
+      "choose_description": "本地服务商在你的设备上处理。远程服务商会接收你发送的内容。",
+      "local": "本地服务商",
+      "remote": "远程服务商",
+      "key_configured": "API 密钥已配置",
+      "connect_title": "检查服务商连接",
+      "connect_description": "连接到 {{provider}} 并发现其可用模型。",
       "local_network": "本地网络服务器",
       "local_network_disclosure": "此检查会连接到本地网络中的服务器，不会发送提示词。",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "remote_disclosure": "此检查会直接联系远程服务商,不会发送任何提示词。",
       "connection_failed": "无法连接到 {{provider}}",
       "title": "连接提供商",
       "description": "立即检查默认 Ollama 端点。您可以修改它，也可以稍后配置其他提供商。",
@@ -3079,7 +3155,7 @@
       "skip": "暂时跳过",
       "open_setup": "设置提供商",
       "errors": {
-        "cors": "{{provider}} 正在运行，但阻止了此扩展。请使用下面的命令重启。",
+        "cors": "{{provider}} 正在运行，但尚未接受此扩展。",
         "auth": "{{provider}} 拒绝了 API 密钥。请在提供商设置中检查。",
         "not-found": "有服务响应了，但不是 {{provider}}。请检查端口和基础 URL。",
         "timeout": "{{provider}} 响应时间过长。请检查它是否正在运行以及端口是否正确。",
@@ -3089,11 +3165,10 @@
         "rate-limited": "{{provider}} 目前正在限制请求。请稍等片刻后重试。",
         "payment": "{{provider}} 需要付款或额度。请检查你的账户后重试。",
         "refused": "{{provider}} 拒绝了此请求。请检查提供商设置中的 API 密钥，或其前面代理的访问规则。",
-        "blocked": "{{provider}} 的地址上有程序在运行，但拒绝了此扩展。它可能阻止了扩展的来源。请使用下面的命令重启。",
+        "blocked": "{{provider}} 的地址上有程序在运行，但它没有接受此扩展。",
         "blocked-other": "{{provider}} 的地址上有程序在运行，但拒绝了此扩展。请在其 CORS 设置中允许 chrome-extension://* 和 moz-extension://*，然后重启。"
       },
       "unverified": "连接尚未验证。你可以尝试已配置的模型，或打开提供商设置以检查端点。",
-      "support_code": "支持代码",
       "origins": {
         "os_label": "操作系统",
         "macos": "macOS",
@@ -3103,7 +3178,10 @@
         "macos_steps": "在“终端”中运行此命令，然后重新打开 Ollama 应用。",
         "windows_steps": "在命令提示符或 PowerShell 中运行，然后从系统托盘退出并重新打开 Ollama。",
         "linux_steps": "使用 systemd 服务时，运行 sudo systemctl edit ollama，添加一行 [Service]，并在其下添加 Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\"，保存后运行 sudo systemctl restart ollama。如果 OLLAMA_ORIGINS 已列出其他来源，请保留它们并加入这两项；如果它由 EnvironmentFile 设置，请改为在该文件中修改。否则请先停止正在运行的服务，再使用上面的命令。",
-        "olc_hint": "或在终端中运行 olc：它会启动已为此扩展配置好的 Ollama。"
+        "olc_hint": "或在终端中运行 olc：它会启动已为此扩展配置好的 Ollama。",
+        "lead": "Ollama 需要允许此扩展。运行一次下面的命令，然后重启 Ollama。",
+        "show_details": "显示详情",
+        "hide_details": "隐藏详情"
       },
       "recheck": "重新检查"
     },
@@ -3114,6 +3192,21 @@
     },
     "load_error": {
       "message": "无法加载设置。请确认扩展正在运行，然后重试。"
+    },
+    "outcome": {
+      "failed_title": "无法连接",
+      "ready_title": "可以聊天了",
+      "ready_detail": "找到 {{count}} 个模型。",
+      "ready_manual_detail": "此服务器不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
+      "no_models_title": "已连接 — 还没有聊天模型",
+      "no_models_pull": "下载一个聊天模型即可开始聊天。",
+      "no_models_add_ids": "添加你想使用的模型 ID，然后重新测试。"
+    },
+    "resume": {
+      "title": "设置向导",
+      "description": "跳过了首次设置？重新运行它，选择提供商和模型。",
+      "started": "设置将在侧边栏中打开。",
+      "failed": "无法重新开始设置，请重试。"
     }
   }
 }

@@ -13,7 +13,8 @@ import {
   SETTINGS_TAB_LABEL_KEYS,
   SETTINGS_REGISTRY,
   SETTINGS_TABS,
-  searchSettings
+  searchSettings,
+  tabHasLevelGatedSettings
 } from "../settings-registry"
 
 describe("settings-registry", () => {
@@ -85,9 +86,28 @@ describe("settings-registry", () => {
     expect(getSettingsEntryLevel(getSettingsEntry("language-select"))).toBe(
       "basic"
     )
-    expect(getSettingsEntryLevel(getSettingsEntry("memory-enabled"))).toBe(
-      "power"
-    )
+    // What a general user needs is visible at the default level.
+    for (const id of [
+      "web-search-enabled",
+      "rag-enabled",
+      "selection-actions-enabled",
+      "connectors",
+      "memory-enabled"
+    ]) {
+      expect(getSettingsEntryLevel(getSettingsEntry(id)), id).toBe("basic")
+    }
+    // Tuning and internals are not.
+    for (const id of [
+      "stop-sequences",
+      "embeddings-test-generation",
+      "embeddings-show-retrieved-chunks",
+      "max-file-size-mb"
+    ]) {
+      expect(getSettingsEntryLevel(getSettingsEntry(id)), id).toBe("power")
+    }
+    expect(
+      getSettingsEntryLevel(getSettingsEntry("embeddings-batch-size"))
+    ).toBe("advanced")
     expect(getSettingsEntryLevel(getSettingsEntry("temperature"))).toBe(
       "advanced"
     )
@@ -291,6 +311,15 @@ describe("settings-registry", () => {
       countHiddenSettings("power")
     )
     expect(countHiddenSettings("power")).toBeGreaterThan(0)
+  })
+
+  it("counts hidden settings per tab and has none for the help tab", () => {
+    expect(countHiddenSettings("basic", "models")).toBeGreaterThan(0)
+    expect(countHiddenSettings("basic", "models")).toBeLessThan(
+      countHiddenSettings("basic")
+    )
+    expect(tabHasLevelGatedSettings("help")).toBe(false)
+    expect(tabHasLevelGatedSettings("knowledge")).toBe(true)
   })
 
   it("finds the section a deep link targets", () => {

@@ -78,7 +78,7 @@ describe("external model selection", () => {
     vi.clearAllMocks()
   })
   it("lets new bundled installs configure an external target without switching the active index", () => {
-    render(<EmbeddingSettings />)
+    render(<EmbeddingSettings forceOpen />)
     fireEvent.click(
       screen.getByRole("radio", {
         name: "settings.embeddings.bundled.mode_external"
@@ -96,7 +96,7 @@ describe("external model selection", () => {
   })
   it("keeps the existing switch/rebuild workflow for external users", () => {
     fixture.mode = "external"
-    render(<EmbeddingSettings />)
+    render(<EmbeddingSettings forceOpen />)
     fireEvent.click(
       screen.getByRole("radio", {
         name: "settings.embeddings.bundled.mode_external"
@@ -113,7 +113,7 @@ describe("external model selection", () => {
   it("locks the target while a migration is running", () => {
     fixture.mode = "external"
     fixture.migration = "building"
-    render(<EmbeddingSettings />)
+    render(<EmbeddingSettings forceOpen />)
     expect(
       screen.getByRole("button", { name: "Choose external model" })
     ).toBeDisabled()
@@ -124,7 +124,7 @@ it("reveals the provider picker from the persistent setup target without activat
   fixture.mode = "bundled"
   fixture.migration = "idle"
   fixture.applyModelChange.mockClear()
-  const { container } = render(<EmbeddingSettings />)
+  const { container } = render(<EmbeddingSettings forceOpen />)
   expect(
     screen.queryByRole("button", { name: "Choose external model" })
   ).toBeNull()

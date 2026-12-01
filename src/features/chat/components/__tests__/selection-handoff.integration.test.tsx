@@ -146,6 +146,7 @@ vi.mock("@/features/chat/hooks/use-chat-input-attachments", () => ({
     readyStates: [],
     successfulFiles: [],
     pendingFiles: [],
+    failedFiles: [],
     images: [],
     visionUnsupported: true,
     clearImages: boundary.clearImages,
