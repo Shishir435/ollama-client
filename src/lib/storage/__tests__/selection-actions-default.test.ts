@@ -45,11 +45,20 @@ describe("selection toolbar default", () => {
     expect(store.get(CONFIG)).toMatchObject({ selectionActionsEnabled: true })
   })
 
-  it("never rewrites a config that already says off", async () => {
-    const stored = { selectionActionsEnabled: false }
+  it("never rewrites a switch the config already names", async () => {
+    const stored = { selectionActionsEnabled: false, showSelectionButton: true }
     store.set(CONFIG, stored)
     expect(await settleLegacySelectionActionsDefault("update")).toBe(false)
     expect(store.get(CONFIG)).toBe(stored)
+  })
+
+  it("settles each switch on its own when the config names only one", async () => {
+    store.set(CONFIG, { selectionActionsEnabled: false })
+    expect(await settleLegacySelectionActionsDefault("update")).toBe(true)
+    expect(store.get(CONFIG)).toMatchObject({
+      selectionActionsEnabled: false,
+      showSelectionButton: true
+    })
   })
 
   it("settles once: a later update does not read a new install as old", async () => {

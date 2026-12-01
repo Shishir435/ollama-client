@@ -938,10 +938,10 @@
       "web": "Web"
     },
     "destination": {
-      "device": "Su questo dispositivo",
-      "device_hint": "I tuoi messaggi vengono elaborati su questo computer e non vengono inviati altrove.",
-      "remote": "Remoto: {{host}}",
-      "remote_hint": "I tuoi messaggi vengono inviati a {{host}}, un altro computer, per ricevere una risposta."
+      "device": "Inviato a questo computer",
+      "device_hint": "I tuoi messaggi vanno a un server in esecuzione su questo computer. L’estensione non può vedere se quel server li inoltra altrove.",
+      "remote": "Inviato a {{host}}",
+      "remote_hint": "I tuoi messaggi vengono inviati in rete a {{host}} per ottenere una risposta."
     },
     "context": {
       "none": "Nessun allegato",
@@ -959,7 +959,8 @@
       "button_label": "Altro: {{count}}",
       "button_tooltip": "Altre opzioni: schede, file, ricerca web e altro",
       "trimmed": "Pagina ridotta per rientrare nel contesto del modello.",
-      "trimmed_action": "Impostazione dimensione contesto"
+      "trimmed_action": "Impostazione dimensione contesto",
+      "per_chat_note": "Questi interruttori valgono solo per questa chat. Le nuove chat partono dalle tue impostazioni."
     },
     "artifacts": {
       "empty": "Nessun contenuto dell'artefatto"

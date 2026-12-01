@@ -938,10 +938,10 @@
       "web": "Web"
     },
     "destination": {
-      "device": "Auf diesem Gerät",
-      "device_hint": "Deine Nachrichten werden auf diesem Computer verarbeitet und nirgendwohin sonst gesendet.",
-      "remote": "Extern: {{host}}",
-      "remote_hint": "Deine Nachrichten werden zur Beantwortung an {{host}}, einen anderen Computer, gesendet."
+      "device": "An diesen Computer gesendet",
+      "device_hint": "Deine Nachrichten gehen an einen Server auf diesem Computer. Die Erweiterung kann nicht sehen, ob dieser Server sie weitergibt.",
+      "remote": "An {{host}} gesendet",
+      "remote_hint": "Deine Nachrichten werden über das Netzwerk an {{host}} gesendet und dort beantwortet."
     },
     "context": {
       "none": "Nichts angehängt",
@@ -959,7 +959,8 @@
       "button_label": "Mehr: {{count}}",
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
-      "trimmed_action": "Einstellung Kontextgröße"
+      "trimmed_action": "Einstellung Kontextgröße",
+      "per_chat_note": "Diese Schalter gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
     },
     "artifacts": {
       "empty": "Kein Artefakt-Inhalt"

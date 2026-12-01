@@ -938,10 +938,10 @@
       "web": "网页"
     },
     "destination": {
-      "device": "在此设备上",
-      "device_hint": "你的消息在这台电脑上处理，不会发送到其他地方。",
-      "remote": "远程：{{host}}",
-      "remote_hint": "你的消息会发送到另一台电脑 {{host}} 来生成回复。"
+      "device": "发送到这台电脑",
+      "device_hint": "你的消息会发送到这台电脑上运行的服务器。扩展无法看到该服务器是否会把消息转发出去。",
+      "remote": "发送到 {{host}}",
+      "remote_hint": "你的消息会通过网络发送到 {{host}} 来获取回答。"
     },
     "context": {
       "none": "未附加任何内容",
@@ -959,7 +959,8 @@
       "button_label": "更多：{{count}}",
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
-      "trimmed_action": "上下文大小设置"
+      "trimmed_action": "上下文大小设置",
+      "per_chat_note": "这些开关只对当前聊天生效。新聊天会按你的设置开始。"
     },
     "artifacts": {
       "empty": "没有工件内容"

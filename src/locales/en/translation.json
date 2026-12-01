@@ -971,10 +971,10 @@
       "web": "Web"
     },
     "destination": {
-      "device": "On this device",
-      "device_hint": "Your messages are processed on this computer and are not sent anywhere else.",
-      "remote": "Remote: {{host}}",
-      "remote_hint": "Your messages are sent to {{host}}, another computer, to be answered."
+      "device": "Sent to this computer",
+      "device_hint": "Your messages go to a server running on this computer. The extension can't see whether that server passes them on.",
+      "remote": "Sent to {{host}}",
+      "remote_hint": "Your messages are sent over the network to {{host}} to be answered."
     },
     "context": {
       "none": "Nothing attached",
@@ -992,7 +992,8 @@
       "button_label": "More: {{count}}",
       "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
-      "trimmed_action": "Context size setting"
+      "trimmed_action": "Context size setting",
+      "per_chat_note": "These switches apply to this chat only. New chats start from your settings."
     },
     "artifacts": {
       "empty": "No artifact content"

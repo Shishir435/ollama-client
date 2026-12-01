@@ -938,10 +938,10 @@
       "web": "Web"
     },
     "destination": {
-      "device": "Sur cet appareil",
-      "device_hint": "Vos messages sont traités sur cet ordinateur et ne sont envoyés nulle part ailleurs.",
-      "remote": "Distant : {{host}}",
-      "remote_hint": "Vos messages sont envoyés à {{host}}, un autre ordinateur, pour obtenir une réponse."
+      "device": "Envoyé à cet ordinateur",
+      "device_hint": "Vos messages vont à un serveur qui tourne sur cet ordinateur. L’extension ne peut pas voir si ce serveur les transmet ailleurs.",
+      "remote": "Envoyé à {{host}}",
+      "remote_hint": "Vos messages sont envoyés par le réseau à {{host}} pour obtenir une réponse."
     },
     "context": {
       "none": "Rien de joint",
@@ -959,7 +959,8 @@
       "button_label": "Plus : {{count}}",
       "button_tooltip": "Plus d'options : onglets, fichiers, recherche web et plus",
       "trimmed": "Page tronquée pour tenir dans le contexte du modèle.",
-      "trimmed_action": "Réglage de la taille du contexte"
+      "trimmed_action": "Réglage de la taille du contexte",
+      "per_chat_note": "Ces options ne s’appliquent qu’à cette discussion. Les nouvelles discussions partent de vos réglages."
     },
     "artifacts": {
       "empty": "Aucun contenu d'artefact"

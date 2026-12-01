@@ -938,10 +938,10 @@
       "web": "Web"
     },
     "destination": {
-      "device": "En este dispositivo",
-      "device_hint": "Tus mensajes se procesan en este equipo y no se envían a ningún otro lugar.",
-      "remote": "Remoto: {{host}}",
-      "remote_hint": "Tus mensajes se envían a {{host}}, otro equipo, para que los responda."
+      "device": "Enviado a este equipo",
+      "device_hint": "Tus mensajes van a un servidor que se ejecuta en este equipo. La extensión no puede ver si ese servidor los reenvía.",
+      "remote": "Enviado a {{host}}",
+      "remote_hint": "Tus mensajes se envían por la red a {{host}} para que los responda."
     },
     "context": {
       "none": "Nada adjunto",
@@ -959,7 +959,8 @@
       "button_label": "Más: {{count}}",
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
       "trimmed": "Página recortada para ajustarse al contexto del modelo.",
-      "trimmed_action": "Ajuste de tamaño de contexto"
+      "trimmed_action": "Ajuste de tamaño de contexto",
+      "per_chat_note": "Estos interruptores solo afectan a este chat. Los chats nuevos empiezan con tu configuración."
     },
     "artifacts": {
       "empty": "Sin contenido de artefacto"
