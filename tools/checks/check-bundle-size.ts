@@ -267,7 +267,8 @@ const budgets: Budget[] = [
     /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
     /** The general-use UX fixes, their translations and review follow-ups measure 51,214,523 bytes on Firefox and 49,775,785 on Chrome. */
     /** Per-chat context switches, the destination indicator and translated built-in templates measure 51,238,059 bytes on Firefox and 49,799,604 on Chrome. */
-    max: isFirefox ? 51_239_000 : 49_800_600
+    /** The review follow-ups (page-tool gating, merged switches, shared draft creation) measure 51,240,159 bytes on Firefox and 49,801,738 on Chrome. */
+    max: isFirefox ? 51_241_200 : 49_802_800
   },
   {
     metric: "zip",
