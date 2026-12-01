@@ -23,10 +23,12 @@ export const CONNECTION_FAILED_TITLE_KEY = "onboarding.outcome.failed_title"
 
 export const describeConnectionOutcome = (input: {
   modelCount: number
+  /** Models that can chat; embedding-only catalogs are not ready. Defaults to `modelCount`. */
+  chatModelCount?: number
   modelListSupported?: boolean
   isOllama: boolean
 }): ConnectionOutcome => {
-  if (input.modelCount > 0) {
+  if ((input.chatModelCount ?? input.modelCount) > 0) {
     return input.modelListSupported === false
       ? {
           kind: "ready-manual",

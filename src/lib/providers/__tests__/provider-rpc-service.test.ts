@@ -220,6 +220,7 @@ describe("ProviderRpcService", () => {
       reachable: true,
       // One discovered plus the declared id — the same set the model menu gets.
       modelCount: 2,
+      chatModelCount: 2,
       modelListSupported: true
     })
     expect(result).not.toHaveProperty("apiKey")

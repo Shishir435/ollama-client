@@ -4,7 +4,10 @@ import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChat } from "@/features/chat/hooks/use-chat"
 import { useChatKeyboardShortcuts } from "@/features/chat/hooks/use-chat-keyboard-shortcuts"
-import { useDeferredMessageDelete } from "@/features/chat/hooks/use-deferred-message-delete"
+import {
+  useAfterDeletes,
+  useDeferredMessageDelete
+} from "@/features/chat/hooks/use-deferred-message-delete"
 import { useOmniboxQuery } from "@/features/chat/hooks/use-omnibox-query"
 import { regenerateTurn } from "@/features/chat/lib/regenerate-turn"
 import {
@@ -79,14 +82,8 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           ),
     [messages, hiddenIds]
   )
-  /** Every new turn goes through here, so none can attach under a message still waiting to be deleted. */
-  const sendAfterDeletes = useCallback(
-    async (...args: Parameters<typeof sendMessage>) => {
-      await flushDeletes()
-      return sendMessage(...args)
-    },
-    [flushDeletes, sendMessage]
-  )
+  /** Every new turn starts through this; see `useAfterDeletes`. */
+  const afterDeletes = useAfterDeletes(messages, flushDeletes)
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -106,6 +103,143 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
     observer.observe(composer)
     return () => observer.disconnect()
   }, [])
+
+  // Handle all keyboard shortcuts
+  const { clearChatPending, setClearChatPending, confirmClearChat } =
+    useChatKeyboardShortcuts({
+      messages,
+      currentSessionId,
+      createSession,
+      deleteSession
+    })
+
+  const regenerateNow = (message: (typeof messages)[number], model?: string) =>
+    regenerateTurn({
+      message,
+      messages,
+      sessionId: currentSessionId,
+      model,
+      claimStream: claimResponseStream,
+      releaseStreamClaim: releaseResponseStreamClaim,
+      navigateToNode,
+      generateResponse
+    })
+
+  const handleUpdateMessage = async (message: ChatMessage, content: string) => {
+    if (!message.id) return
+    if (message.content === content) return
+    if (typeof message.id !== "number") return
+
+    await updateMessage(message.id, { content })
+    if (currentSessionId) {
+      await embedMessage({ ...message, content }, currentSessionId)
+    }
+  }
+
+  /**
+   * The agent notice is a setting rather than a browser permission: turning
+   * it on is a storage write, and "Continue without" sends the message as it
+   * was. Every other notice asks the browser for its permission.
+   */
+  const resolvePermissionNow = (
+    message: ChatMessage,
+    enable = true
+  ): Promise<PermissionResumeResult> =>
+    resumePermissionTurn({
+      message,
+      messages,
+      sessionId: currentSessionId,
+      requestPermissions:
+        message.metrics?.permissionNotice?.capabilityId === "browserAgent"
+          ? async () => {
+              if (enable) await writeSetting(SETTINGS.AGENT_ENABLED, true)
+              return true
+            }
+          : requestPermissions,
+      claimStream: claimResponseStream,
+      releaseStreamClaim: releaseResponseStreamClaim,
+      updateMessage,
+      navigateToNode,
+      generateResponse
+    })
+
+  const forkNow = async (message: ChatMessage, content: string) => {
+    if (
+      isLoading ||
+      isStreaming ||
+      message.role !== "user" ||
+      typeof message.id !== "number" ||
+      !currentSessionId
+    ) {
+      return
+    }
+
+    const streamClaim = claimResponseStream()
+    if (!streamClaim) return
+    let submitted = false
+    try {
+      const messageIndex = messages.findIndex((item) => item.id === message.id)
+      // Read the pictures first, so a failure leaves no half-made fork behind.
+      const prior =
+        messageIndex === -1
+          ? []
+          : await hydrateMessageImages(messages.slice(0, messageIndex))
+      const newLeafId = await forkMessage(currentSessionId, message.id, content)
+      if (messageIndex !== -1 && newLeafId) {
+        const newMessage = { ...message, id: newLeafId, content }
+        await embedMessage(newMessage, currentSessionId)
+        submitted = await generateResponse(
+          undefined,
+          currentSessionId,
+          [...prior, newMessage],
+          { mode: "fork", streamClaim }
+        )
+      }
+    } finally {
+      if (!submitted) releaseResponseStreamClaim(streamClaim)
+    }
+  }
+
+  /** This render's turn starters, for a turn that waited out a delete. */
+  const turns = useRef({
+    sendMessage,
+    regenerateNow,
+    resolvePermissionNow,
+    forkNow
+  })
+  useEffect(() => {
+    turns.current = {
+      sendMessage,
+      regenerateNow,
+      resolvePermissionNow,
+      forkNow
+    }
+  })
+  const sendAfterDeletes = useCallback(
+    async (...args: Parameters<typeof sendMessage>) => {
+      await afterDeletes()
+      return turns.current.sendMessage(...args)
+    },
+    [afterDeletes]
+  )
+  const handleRegenerate = async (
+    message: (typeof messages)[number],
+    model?: string
+  ) => {
+    await afterDeletes()
+    return turns.current.regenerateNow(message, model)
+  }
+  const handleResolvePermission = async (
+    message: ChatMessage,
+    enable = true
+  ): Promise<PermissionResumeResult> => {
+    await afterDeletes()
+    return turns.current.resolvePermissionNow(message, enable)
+  }
+  const handleForkMessage = async (message: ChatMessage, content: string) => {
+    await afterDeletes()
+    return turns.current.forkNow(message, content)
+  }
 
   /**
    * Omnibox quick-ask ("olc <query>") plumbing lives in its own hook to keep
@@ -142,110 +276,6 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
     pendingChatSend,
     sendAfterDeletes
   ])
-
-  // Handle all keyboard shortcuts
-  const { clearChatPending, setClearChatPending, confirmClearChat } =
-    useChatKeyboardShortcuts({
-      messages,
-      currentSessionId,
-      createSession,
-      deleteSession
-    })
-
-  const handleRegenerate = async (
-    message: (typeof messages)[number],
-    model?: string
-  ) => {
-    await flushDeletes()
-    return regenerateTurn({
-      message,
-      messages,
-      sessionId: currentSessionId,
-      model,
-      claimStream: claimResponseStream,
-      releaseStreamClaim: releaseResponseStreamClaim,
-      navigateToNode,
-      generateResponse
-    })
-  }
-
-  const handleUpdateMessage = async (message: ChatMessage, content: string) => {
-    if (!message.id) return
-    if (message.content === content) return
-    if (typeof message.id !== "number") return
-
-    await updateMessage(message.id, { content })
-    if (currentSessionId) {
-      await embedMessage({ ...message, content }, currentSessionId)
-    }
-  }
-
-  /**
-   * The agent notice is a setting rather than a browser permission: turning
-   * it on is a storage write, and "Continue without" sends the message as it
-   * was. Every other notice asks the browser for its permission.
-   */
-  const handleResolvePermission = async (
-    message: ChatMessage,
-    enable = true
-  ): Promise<PermissionResumeResult> => {
-    await flushDeletes()
-    return resumePermissionTurn({
-      message,
-      messages,
-      sessionId: currentSessionId,
-      requestPermissions:
-        message.metrics?.permissionNotice?.capabilityId === "browserAgent"
-          ? async () => {
-              if (enable) await writeSetting(SETTINGS.AGENT_ENABLED, true)
-              return true
-            }
-          : requestPermissions,
-      claimStream: claimResponseStream,
-      releaseStreamClaim: releaseResponseStreamClaim,
-      updateMessage,
-      navigateToNode,
-      generateResponse
-    })
-  }
-
-  const handleForkMessage = async (message: ChatMessage, content: string) => {
-    if (
-      isLoading ||
-      isStreaming ||
-      message.role !== "user" ||
-      typeof message.id !== "number" ||
-      !currentSessionId
-    ) {
-      return
-    }
-
-    await flushDeletes()
-    const streamClaim = claimResponseStream()
-    if (!streamClaim) return
-    let submitted = false
-    try {
-      const messageIndex = messages.findIndex((item) => item.id === message.id)
-      // Read the pictures first, so a failure leaves no half-made fork behind.
-      const prior =
-        messageIndex === -1
-          ? []
-          : await hydrateMessageImages(messages.slice(0, messageIndex))
-      const newLeafId = await forkMessage(currentSessionId, message.id, content)
-      if (messageIndex !== -1 && newLeafId) {
-        const newMessage = { ...message, id: newLeafId, content }
-        await embedMessage(newMessage, currentSessionId)
-        submitted = await generateResponse(
-          undefined,
-          currentSessionId,
-          [...prior, newMessage],
-          { mode: "fork", streamClaim }
-        )
-      }
-    } finally {
-      if (!submitted) releaseResponseStreamClaim(streamClaim)
-    }
-  }
 
   /**
    * window.confirm can be silently suppressed inside an extension side panel,

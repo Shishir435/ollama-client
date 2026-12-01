@@ -251,13 +251,16 @@ export const AddProviderDialog = ({
       )
       const outcome = describeConnectionOutcome({
         modelCount: result.modelCount,
+        chatModelCount: result.chatModelCount,
         modelListSupported: result.modelListSupported,
         isOllama: wire === "ollama"
       })
       settle({
         tone: outcome.ready ? "success" : "warning",
         title: t(outcome.titleKey),
-        message: t(outcome.detailKey, { count: result.modelCount })
+        message: t(outcome.detailKey, {
+          count: result.chatModelCount ?? result.modelCount
+        })
       })
     } catch (error) {
       settle({

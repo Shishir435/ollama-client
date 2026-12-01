@@ -31,6 +31,8 @@ export const useDeferredMessageDelete = (
       { timer: ReturnType<typeof setTimeout>; hide: MessageId[] }
     >()
   )
+  /** Deletes already handed to the store, which a flush must still wait for. */
+  const running = useRef(new Map<number, Promise<MessageId[]>>())
   const deleteRef = useRef(deleteMessage)
   useEffect(() => {
     deleteRef.current = deleteMessage
@@ -44,17 +46,26 @@ export const useDeferredMessageDelete = (
     })
   }, [])
 
+  /** Starts one pending delete and resolves with the ids it removed. */
   const commit = useCallback(
-    async (id: number): Promise<void> => {
+    (id: number): Promise<MessageId[]> => {
+      const inFlight = running.current.get(id)
+      if (inFlight) return inFlight
       const entry = pending.current.get(id)
-      if (!entry) return
+      if (!entry) return Promise.resolve([])
       clearTimeout(entry.timer)
       pending.current.delete(id)
-      try {
-        await deleteRef.current(id)
-      } finally {
-        unhide(entry.hide)
-      }
+      const done = (async () => {
+        try {
+          await deleteRef.current(id)
+        } finally {
+          running.current.delete(id)
+          unhide(entry.hide)
+        }
+        return entry.hide
+      })()
+      running.current.set(id, done)
+      return done
     },
     [unhide]
   )
@@ -91,19 +102,17 @@ export const useDeferredMessageDelete = (
   )
 
   /**
-   * Commits every pending delete and resolves once they are stored. A new turn
-   * must await this before it starts: the hidden messages are still in the
-   * tree, and the session's leaf still points into them until the delete
-   * repairs it, so a turn started first would attach under them and be
-   * deleted with them.
+   * Commits every pending delete, waits for those already running, and
+   * resolves with every message id they removed. A new turn must await this
+   * before it starts: the hidden messages are still in the tree, and the
+   * session's leaf still points into them until the delete repairs it, so a
+   * turn started first would attach under them and be deleted with them.
    */
-  const flush = useCallback(
-    () =>
-      Promise.all(
-        Array.from(pending.current.keys()).map((id) => commit(id))
-      ).then(() => undefined),
-    [commit]
-  )
+  const flush = useCallback(async (): Promise<MessageId[]> => {
+    const ids = new Set([...pending.current.keys(), ...running.current.keys()])
+    const removed = await Promise.all([...ids].map((id) => commit(id)))
+    return removed.flat()
+  }, [commit])
 
   useEffect(() => {
     const onPageHide = () => void flush()
@@ -115,4 +124,46 @@ export const useDeferredMessageDelete = (
   }, [flush])
 
   return { hiddenIds, schedule, flush }
+}
+
+/** How long a turn waits for the render without the deleted messages before going ahead. */
+const DELETE_RENDER_WAIT_MS = 1000
+
+/**
+ * Commits pending deletes before a turn, then waits for the render whose
+ * `messages` no longer hold them. Each turn handler builds its request from
+ * the `messages` it closed over, so a turn has to run on that later render's
+ * handler, or the model is sent the history the user just deleted. A delete
+ * that removed nothing loaded leaves no render to wait for, hence the cap.
+ */
+export const useAfterDeletes = (
+  messages: ReadonlyArray<{ id?: MessageId }>,
+  flush: () => Promise<MessageId[]>
+) => {
+  const latestMessages = useRef(messages)
+  const waiters = useRef(new Set<() => void>())
+  useEffect(() => {
+    latestMessages.current = messages
+    for (const check of waiters.current) check()
+  })
+  return useCallback(async () => {
+    const removed = new Set(await flush())
+    if (removed.size === 0) return
+    await new Promise<void>((resolve) => {
+      const settle = () => {
+        waiters.current.delete(check)
+        clearTimeout(fallback)
+        resolve()
+      }
+      const check = () => {
+        const stale = latestMessages.current.some(
+          (message) => message.id !== undefined && removed.has(message.id)
+        )
+        if (!stale) settle()
+      }
+      const fallback = setTimeout(settle, DELETE_RENDER_WAIT_MS)
+      waiters.current.add(check)
+      check()
+    })
+  }, [flush])
 }

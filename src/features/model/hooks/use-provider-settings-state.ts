@@ -124,10 +124,12 @@ export const useProviderSettingsState = () => {
 
   const handleConnectionOutcome = (result: {
     modelCount: number
+    chatModelCount?: number
     modelListSupported?: boolean
   }): void => {
     const outcome = describeConnectionOutcome({
       modelCount: result.modelCount,
+      chatModelCount: result.chatModelCount,
       modelListSupported: result.modelListSupported,
       isOllama: activeConfig?.type === ProviderType.OLLAMA
     })
@@ -137,7 +139,9 @@ export const useProviderSettingsState = () => {
         success: true,
         ...(!outcome.ready && { tone: "warning" as const }),
         title: t(outcome.titleKey),
-        message: t(outcome.detailKey, { count: result.modelCount })
+        message: t(outcome.detailKey, {
+          count: result.chatModelCount ?? result.modelCount
+        })
       }
     })
   }

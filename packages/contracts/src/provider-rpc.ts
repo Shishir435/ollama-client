@@ -332,6 +332,11 @@ export const ProviderTestConnectionResultSchema = z
     reachable: z.boolean(),
     modelCount: z.number().int().nonnegative(),
     /**
+     * How many of those models can chat: embedding models answer no prompt,
+     * so a server holding only those is reachable but not ready.
+     */
+    chatModelCount: z.number().int().nonnegative().optional(),
+    /**
      * False when a reachable, usable server has no model-list endpoint. This
      * is distinct from connection failure so importers do not treat catalog
      * support as proof of reachability.

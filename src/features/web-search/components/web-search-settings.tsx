@@ -29,7 +29,11 @@ import {
   type WebSearchProviderId,
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
-import { useWebSearchConfig } from "../stores/web-search-config-store"
+import {
+  getWebSearchConfig,
+  setWebSearchConfig,
+  useWebSearchConfig
+} from "../stores/web-search-config-store"
 
 const TEST_QUERY = "web search test"
 const KEY_REMOVAL_UNDO_MS = 6000
@@ -135,6 +139,28 @@ export const WebSearchSettings = () => {
     }, KEY_REMOVAL_UNDO_MS)
     return () => clearTimeout(timer)
   }, [removingKey, updateConfig])
+
+  /**
+   * Leaving the tab is not Undo: a removal still waiting when the form
+   * unmounts is written straight to storage, since the form's own setter dies
+   * with it. Only Undo keeps the key.
+   */
+  const pendingRemoval = useRef<string | null>(null)
+  useEffect(() => {
+    pendingRemoval.current = removingKey
+  }, [removingKey])
+  useEffect(
+    () => () => {
+      const provider = pendingRemoval.current
+      if (!provider) return
+      void getWebSearchConfig().then((stored) =>
+        stored.provider === provider && stored.apiKey
+          ? setWebSearchConfig({ ...stored, apiKey: "" })
+          : undefined
+      )
+    },
+    []
+  )
 
   const testSearch = async () => {
     abortRef.current?.abort()

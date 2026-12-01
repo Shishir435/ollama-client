@@ -12,6 +12,12 @@ describe("describeConnectionOutcome", () => {
     ],
     [{ modelCount: 0, isOllama: true }, "no-models", false, "no_models_pull"],
     [
+      { modelCount: 1, chatModelCount: 0, isOllama: true },
+      "no-models",
+      false,
+      "no_models_pull"
+    ],
+    [
       { modelCount: 0, modelListSupported: false, isOllama: false },
       "no-models",
       false,

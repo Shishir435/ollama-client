@@ -24,6 +24,7 @@ import {
   addStrippedProviderOrigin,
   supportsOriginStripListener
 } from "@/lib/firefox-origin-guard"
+import { chatModelsOnly } from "@/lib/onboarding/chat-models"
 import { diagnoseProviderConnectionFailure } from "@/lib/onboarding/provider-connection"
 import type { ChatStreamMessage } from "@/types/chat"
 import type { ProviderModel } from "@/types/model"
@@ -561,6 +562,7 @@ export const ProviderRpcService = {
         providerId: String(provider.id),
         reachable,
         modelCount: merged.length,
+        chatModelCount: chatModelsOnly(merged).length,
         modelListSupported: catalog === "present",
         latencyMs: Math.max(0, performance.now() - startedAt)
       }

@@ -11,8 +11,12 @@ type RuntimeResponse<T = object> = Omit<ChromeResponse, keyof T> & T
  *
  * Provider and model request/response operations moved to the typed RPC
  * boundary (`extensionRpcClient` + `RpcMethod`); anything left here is a
- * one-way event, a lifecycle signal, or the content-script-reachable model
- * read. New request/response work belongs in `src/protocol/`, not this map.
+ * one-way event, a lifecycle signal, the content-script-reachable model read,
+ * or a selection-overlay command. Content scripts cannot reach the RPC
+ * envelope (extension-page-only by policy), so the overlay's commands live
+ * here, and the background takes the target tab (and the opt-out's host)
+ * from `sender`. New extension-page request/response work belongs in
+ * `src/protocol/`, not this map.
  */
 export interface RuntimeMessageMap {
   [MESSAGE_KEYS.PROVIDER.GET_MODELS]: {

@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   MESSAGE_DELETE_UNDO_MS,
+  useAfterDeletes,
   useDeferredMessageDelete
 } from "../use-deferred-message-delete"
 
@@ -97,5 +98,71 @@ describe("useDeferredMessageDelete", () => {
       await flushing
     })
     expect(flushed).toBe(true)
+  })
+
+  it("makes flush wait for a delete the timer already started, and report what it removed", async () => {
+    let finish!: () => void
+    const deleteMessage = vi.fn(
+      () => new Promise<void>((resolve) => (finish = resolve))
+    )
+    const { result } = renderHook(() => useDeferredMessageDelete(deleteMessage))
+    act(() => result.current.schedule(2, [2, 3]))
+    act(() => {
+      vi.advanceTimersByTime(MESSAGE_DELETE_UNDO_MS)
+    })
+    expect(deleteMessage).toHaveBeenCalledOnce()
+
+    let removed: Array<number | string> | undefined
+    let flushing!: Promise<void>
+    act(() => {
+      flushing = result.current.flush().then((ids) => {
+        removed = ids
+      })
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(removed).toBeUndefined()
+
+    await act(async () => {
+      finish()
+      await flushing
+    })
+    expect(removed).toEqual([2, 3])
+    expect(deleteMessage).toHaveBeenCalledOnce()
+  })
+})
+
+describe("useAfterDeletes", () => {
+  it("lets a turn start only once the rendered messages no longer hold what was deleted", async () => {
+    const flush = vi.fn().mockResolvedValue([2, 3])
+    const { result, rerender } = renderHook(
+      ({ messages }) => useAfterDeletes(messages, flush),
+      { initialProps: { messages: [{ id: 1 }, { id: 2 }, { id: 3 }] } }
+    )
+
+    let started = false
+    let waiting!: Promise<void>
+    act(() => {
+      waiting = result.current().then(() => {
+        started = true
+      })
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(started).toBe(false)
+
+    rerender({ messages: [{ id: 1 }] })
+    await act(async () => {
+      await waiting
+    })
+    expect(started).toBe(true)
+  })
+
+  it("starts at once when nothing was waiting to be deleted", async () => {
+    const flush = vi.fn().mockResolvedValue([])
+    const { result } = renderHook(() => useAfterDeletes([{ id: 1 }], flush))
+    await expect(result.current()).resolves.toBeUndefined()
   })
 })
