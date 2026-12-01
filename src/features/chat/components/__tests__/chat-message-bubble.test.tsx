@@ -30,21 +30,40 @@ vi.mock("@/features/chat/components/chat-message-content", () => ({
 }))
 
 vi.mock("@/features/chat/components/chat-message-editor", () => ({
-  ChatMessageEditor: () => <div>editor</div>
+  ChatMessageEditor: ({
+    onSave,
+    onSecondary,
+    submitLabel
+  }: {
+    onSave: (content: string) => void
+    onSecondary?: (content: string) => void
+    submitLabel?: string
+  }) => (
+    <div>
+      <button type="button" onClick={() => onSave("new text")}>
+        {submitLabel}
+      </button>
+      {onSecondary && (
+        <button type="button" onClick={() => onSecondary("new text")}>
+          secondary
+        </button>
+      )}
+    </div>
+  )
 }))
 
 vi.mock("@/features/chat/components/chat-message-footer", () => ({
   ChatMessageFooter: ({
-    onFork,
+    onEdit,
     canRetry,
     onRegenerate
   }: {
-    onFork?: () => void
+    onEdit?: () => void
     canRetry?: boolean
     onRegenerate?: () => void
   }) => (
     <div>
-      {canRetry && (
+      {canRetry && onRegenerate && (
         <button type="button" onClick={onRegenerate}>
           footer retry
         </button>
@@ -54,9 +73,9 @@ vi.mock("@/features/chat/components/chat-message-footer", () => ({
           switch model
         </button>
       )}
-      {onFork && (
-        <button type="button" onClick={onFork}>
-          fork
+      {onEdit && (
+        <button type="button" onClick={onEdit}>
+          edit
         </button>
       )}
     </div>
@@ -64,18 +83,51 @@ vi.mock("@/features/chat/components/chat-message-footer", () => ({
 }))
 
 describe("ChatMessageBubble", () => {
-  it("hides fork while another turn is busy", () => {
+  it("sends an edit as a new version, and can save it in place instead", () => {
+    const onFork = vi.fn()
+    const onUpdate = vi.fn()
+    const { unmount } = render(
+      <ChatMessageBubble
+        msg={{ role: "user", content: "question", timestamp: 1 }}
+        onFork={onFork}
+        onUpdate={onUpdate}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "edit" }))
+    fireEvent.click(screen.getByRole("button", { name: "chat.editor.send" }))
+    expect(onFork).toHaveBeenCalledWith("new text")
+    expect(onUpdate).not.toHaveBeenCalled()
+    unmount()
+
+    render(
+      <ChatMessageBubble
+        msg={{ role: "user", content: "question", timestamp: 1 }}
+        onFork={onFork}
+        onUpdate={onUpdate}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "edit" }))
+    fireEvent.click(screen.getByRole("button", { name: "secondary" }))
+    expect(onUpdate).toHaveBeenCalledWith("new text")
+    expect(onFork).toHaveBeenCalledOnce()
+  })
+
+  it("offers only an in-place save while another turn is busy", () => {
+    const onFork = vi.fn()
+    const onUpdate = vi.fn()
     render(
       <ChatMessageBubble
         msg={{ role: "user", content: "question", timestamp: 1 }}
         isBusy
-        onFork={vi.fn()}
+        onFork={onFork}
+        onUpdate={onUpdate}
       />
     )
-
-    expect(
-      screen.queryByRole("button", { name: "fork" })
-    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "edit" }))
+    expect(screen.queryByRole("button", { name: "secondary" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }))
+    expect(onUpdate).toHaveBeenCalledWith("new text")
+    expect(onFork).not.toHaveBeenCalled()
   })
 
   it("does not treat normal assistant prose as a reportable app error", () => {
@@ -115,6 +167,13 @@ describe("ChatMessageBubble", () => {
     expect(
       screen.getByText("chat.errors.response_failed_title")
     ).toBeInTheDocument()
+    // Support tooling waits behind More help.
+    expect(
+      screen.queryByRole("button", { name: "chat.errors.open_issue" })
+    ).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
     expect(
       screen.getByRole("button", { name: "chat.errors.open_issue" })
     ).toBeInTheDocument()
@@ -219,7 +278,7 @@ describe("ChatMessageBubble", () => {
   })
 })
 
-it("blocks both footer retries during Retry-After and restores them when it expires", async () => {
+it("holds the chip Retry during Retry-After and never doubles it in the footer", async () => {
   vi.useFakeTimers()
   try {
     const retry = vi.fn()
@@ -249,7 +308,10 @@ it("blocks both footer retries during Retry-After and restores them when it expi
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1001)
     })
-    fireEvent.click(screen.getByRole("button", { name: "footer retry" }))
+    expect(screen.queryByRole("button", { name: "footer retry" })).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "common.actions.retry" })
+    )
     expect(retry).toHaveBeenCalledOnce()
     unmount()
   } finally {
@@ -304,6 +366,7 @@ describe("ChatMessageBubble recovery", () => {
           }
         })}
         onRegenerate={vi.fn()}
+        announceError
       />
     )
 
@@ -311,7 +374,7 @@ describe("ChatMessageBubble recovery", () => {
       screen.queryByRole("button", { name: "common.actions.retry" })
     ).toBeNull()
     expect(
-      screen.getByRole("button", { name: "chat.errors.open_issue" })
+      screen.getByRole("button", { name: "chat.errors.more_help" })
     ).toBeInTheDocument()
   })
 
@@ -340,7 +403,7 @@ describe("ChatMessageBubble recovery", () => {
     expect(screen.queryByRole("button", { name: "switch model" })).toBeNull()
   })
 
-  it("keeps the footer regenerate after only read-only tools ran", () => {
+  it("offers one Retry, in the error chips, after only read-only tools ran", () => {
     render(
       <ChatMessageBubble
         msg={failed({
@@ -361,8 +424,9 @@ describe("ChatMessageBubble recovery", () => {
     )
 
     expect(
-      screen.getByRole("button", { name: "switch model" })
-    ).toBeInTheDocument()
+      screen.getAllByRole("button", { name: "common.actions.retry" })
+    ).toHaveLength(1)
+    expect(screen.queryByRole("button", { name: "switch model" })).toBeNull()
   })
 
   it("shows Continue once the bubble becomes the latest failed turn", () => {

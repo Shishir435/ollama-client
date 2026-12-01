@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "Nachricht bearbeiten...",
-      "label": "Nachricht bearbeiten"
+      "label": "Nachricht bearbeiten",
+      "send": "Senden",
+      "save_without_resending": "Speichern ohne erneut zu senden"
     },
     "actions": {
       "copy": "Kopieren",
       "copied": "Kopiert",
       "switch_model_tooltip": "Modell wechseln",
-      "fork": "Verzweigen",
       "edit": "Bearbeiten",
       "more": "Mehr",
       "delete": "Nachricht löschen",
       "export": "Exportieren",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Vorheriger Zweig",
-      "next_branch": "Nächster Zweig",
+      "previous_version": "Vorherige Version",
+      "next_version": "Nächste Version",
+      "version_position": "Version {{current}} von {{total}}",
       "preview": "Vorschau",
       "download": "Herunterladen",
       "delete_confirm_title": "Diese Nachricht löschen?",
       "delete_confirm_description": "Sie wird dauerhaft aus der Unterhaltung entfernt.",
+      "delete_confirm_description_unknown": "Dies entfernt sie und jede Antwort danach endgültig.",
+      "delete_confirm_description_later_one": "Dies entfernt sie und die {{count}} Nachricht danach endgültig.",
+      "delete_confirm_description_later_other": "Dies entfernt sie und die {{count}} Nachrichten danach endgültig.",
+      "deleted": "Nachricht gelöscht",
       "regenerate": "Neu generieren",
       "regenerate_with_model": "Mit anderem Modell neu generieren"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "Chat-Verlauf suchen (semantische Suche)",
       "button_label": "Chats suchen",
-      "dialog_title": "Semantische Chat-Suche",
+      "dialog_title": "Nach Thema suchen",
       "dialog_description": "Durchsuchen Sie Ihren Chat-Verlauf nach Bedeutung, nicht nur nach Schlüsselwörtern",
       "placeholder": "Konversationen nach Bedeutung suchen...",
       "scope_all": "Alle Chats",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "Die ursprünglichen Quellen sind nicht verfügbar oder wurden geändert. Möchten Sie eine neue Nachricht mit dem aktuellen Kontext senden?",
       "continue": "Fortsetzen",
       "continue_prompt": "Mach dort weiter, wo du aufgehört hast.",
-      "provider_server_error_quick": "{{provider}} meldete direkt nach dem Start von {{model}} einen Fehler. Möglicherweise passt das Modell nicht in den Speicher, sicher ist das aber nicht: Versuche ein kleineres Modell oder eine kleinere Kontextgröße in den Modelleinstellungen und wiederhole den Vorgang."
+      "provider_server_error_quick": "{{provider}} meldete direkt nach dem Start von {{model}} einen Fehler. Möglicherweise passt das Modell nicht in den Speicher, sicher ist das aber nicht: Versuche ein kleineres Modell oder eine kleinere Kontextgröße in den Modelleinstellungen und wiederhole den Vorgang.",
+      "more_help": "Weitere Hilfe"
     },
     "composer": {
       "rag": "Dateien",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "Konnektoren",
       "description": "Wähle, welche Konnektoren dieser Chat nutzen darf. Gilt ab deiner nächsten Nachricht."
+    },
+    "live": {
+      "generating": "Antwort wird erzeugt",
+      "finished": "Antwort fertig",
+      "failed": "Antwort fehlgeschlagen",
+      "stopped": "Gestoppt"
+    },
+    "match": {
+      "strong": "Starke Übereinstimmung",
+      "good": "Gute Übereinstimmung",
+      "weak": "Schwache Übereinstimmung"
+    },
+    "artifact": {
+      "characters": "{{chars}} Zeichen"
+    },
+    "attachment": {
+      "load_failed": "Inhalt konnte nicht geladen werden. Bitte erneut versuchen.",
+      "processed_at": "Verarbeitet {{date}}"
     }
   },
   "file_upload": {

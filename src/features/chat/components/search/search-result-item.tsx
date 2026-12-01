@@ -2,6 +2,10 @@ import { Clock, ExternalLink } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import type { ChatSearchResult } from "@/features/chat/hooks/use-semantic-chat-search"
+import {
+  MATCH_STRENGTH_LABEL_KEYS,
+  matchStrength
+} from "@/features/chat/lib/match-strength"
 import { useNow } from "@/hooks/use-now"
 import { cn } from "@/lib/class-names"
 
@@ -70,8 +74,12 @@ export const SearchResultItem = ({
           </div>
           <Badge
             variant="outline"
-            className="text-micro h-5 px-1.5 font-mono shrink-0 bg-surface-sunken border-primary/20 text-primary">
-            {Math.round(result.result.similarity * 100)}%
+            className="text-micro h-5 px-1.5 shrink-0 bg-surface-sunken border-primary/20 text-primary">
+            {t(
+              MATCH_STRENGTH_LABEL_KEYS[
+                matchStrength(result.result.similarity, "similarity")
+              ]
+            )}
           </Badge>
         </div>
 

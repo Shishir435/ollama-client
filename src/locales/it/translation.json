@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "Modifica messaggio...",
-      "label": "Modifica messaggio"
+      "label": "Modifica messaggio",
+      "send": "Invia",
+      "save_without_resending": "Salva senza reinviare"
     },
     "actions": {
       "copy": "Copia",
       "copied": "Copiato",
       "switch_model_tooltip": "Cambia modello",
-      "fork": "Fork Conversazione",
       "edit": "Modifica",
       "more": "Altro",
       "delete": "Elimina Messaggio",
       "export": "Esporta",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Branch Precedente",
-      "next_branch": "Branch Successivo",
+      "previous_version": "Versione precedente",
+      "next_version": "Versione successiva",
+      "version_position": "Versione {{current}} di {{total}}",
       "preview": "Anteprima",
       "download": "Scarica",
       "delete_confirm_title": "Eliminare questo messaggio?",
       "delete_confirm_description": "Verrà rimosso definitivamente dalla conversazione.",
+      "delete_confirm_description_unknown": "Questo lo rimuove definitivamente insieme a ogni risposta successiva.",
+      "delete_confirm_description_later_one": "Questo lo rimuove definitivamente insieme al {{count}} messaggio successivo.",
+      "delete_confirm_description_later_other": "Questo lo rimuove definitivamente insieme ai {{count}} messaggi successivi.",
+      "deleted": "Messaggio eliminato",
       "regenerate": "Rigenera",
       "regenerate_with_model": "Rigenera con un altro modello"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "Cerca nella cronologia chat (ricerca semantica)",
       "button_label": "Cerca Chat",
-      "dialog_title": "Ricerca Semantica Chat",
+      "dialog_title": "Cerca per argomento",
       "dialog_description": "Cerca nella cronologia chat per significato, non solo per parole chiave",
       "placeholder": "Cerca conversazioni per significato...",
       "scope_all": "Tutte le Chat",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "Le fonti originali non sono disponibili o sono cambiate. Vuoi inviare un nuovo messaggio con il contesto attuale?",
       "continue": "Continua",
       "continue_prompt": "Continua da dove ti sei fermato.",
-      "provider_server_error_quick": "{{provider}} ha restituito un errore subito dopo l'avvio di {{model}}. Il modello potrebbe non stare in memoria, anche se non è certo: prova un modello più piccolo o una dimensione di contesto minore nelle impostazioni del modello, poi riprova."
+      "provider_server_error_quick": "{{provider}} ha restituito un errore subito dopo l'avvio di {{model}}. Il modello potrebbe non stare in memoria, anche se non è certo: prova un modello più piccolo o una dimensione di contesto minore nelle impostazioni del modello, poi riprova.",
+      "more_help": "Altro aiuto"
     },
     "composer": {
       "rag": "File",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "Connettori",
       "description": "Scegli quali connettori può usare questa chat. Vale dal prossimo messaggio."
+    },
+    "live": {
+      "generating": "Generazione della risposta",
+      "finished": "Risposta completata",
+      "failed": "Risposta non riuscita",
+      "stopped": "Interrotto"
+    },
+    "match": {
+      "strong": "Corrispondenza forte",
+      "good": "Buona corrispondenza",
+      "weak": "Corrispondenza debole"
+    },
+    "artifact": {
+      "characters": "{{chars}} caratteri"
+    },
+    "attachment": {
+      "load_failed": "Errore nel caricamento del contenuto. Riprova.",
+      "processed_at": "Elaborato il {{date}}"
     }
   },
   "file_upload": {

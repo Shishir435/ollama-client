@@ -63,6 +63,8 @@ export interface RagSource {
   chunkIndex?: number
   fileId?: string
   type?: string
+  /** Who wrote a remembered chat message; absent for files and pages. */
+  role?: "user" | "assistant"
 }
 
 export interface ActivityText {

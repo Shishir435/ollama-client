@@ -34,4 +34,26 @@ describe("ChatMessageEditor", () => {
     fireEvent.keyDown(field, { key: "Enter", isComposing: true })
     expect(onSave).not.toHaveBeenCalled()
   })
+
+  it("keeps a second way out that hands the text over without the primary action", () => {
+    const onSave = vi.fn()
+    const onSecondary = vi.fn()
+    render(
+      <ChatMessageEditor
+        initialContent="hello"
+        onSave={onSave}
+        onSecondary={onSecondary}
+        secondaryLabel="Save without resending"
+        submitLabel="Send"
+        onCancel={vi.fn()}
+      />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save without resending" })
+    )
+    expect(onSecondary).toHaveBeenCalledWith("hello")
+    expect(onSave).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Send" }))
+    expect(onSave).toHaveBeenCalledWith("hello")
+  })
 })

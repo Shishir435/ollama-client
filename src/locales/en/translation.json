@@ -631,25 +631,31 @@
     },
     "editor": {
       "placeholder": "Edit message...",
-      "label": "Edit message"
+      "label": "Edit message",
+      "send": "Send",
+      "save_without_resending": "Save without resending"
     },
     "actions": {
       "copy": "Copy",
       "copied": "Copied",
       "switch_model_tooltip": "Switch model",
-      "fork": "Fork Conversation",
       "edit": "Edit",
       "more": "More",
       "delete": "Delete Message",
       "export": "Export",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Previous branch",
-      "next_branch": "Next branch",
+      "previous_version": "Previous version",
+      "next_version": "Next version",
+      "version_position": "Version {{current}} of {{total}}",
       "preview": "Preview",
       "download": "Download",
       "delete_confirm_title": "Delete this message?",
       "delete_confirm_description": "This permanently removes it from the conversation.",
+      "delete_confirm_description_unknown": "This permanently removes it and every reply after it.",
+      "delete_confirm_description_later_one": "This permanently removes it and the {{count}} message after it.",
+      "delete_confirm_description_later_other": "This permanently removes it and the {{count}} messages after it.",
+      "deleted": "Message deleted",
       "regenerate": "Regenerate",
       "regenerate_with_model": "Regenerate with a different model"
     },
@@ -779,7 +785,7 @@
     "search": {
       "button_title": "Search chat history (semantic search)",
       "button_label": "Search Chats",
-      "dialog_title": "Semantic Chat Search",
+      "dialog_title": "Search by topic",
       "dialog_description": "Search your chat history by meaning, not just keywords",
       "placeholder": "Search conversations by meaning...",
       "scope_all": "All Chats",
@@ -930,7 +936,8 @@
       "replay_context_unavailable": "The original sources are unavailable or have changed. Would you like to send a new message using the current context?",
       "continue": "Continue",
       "continue_prompt": "Continue from where you stopped.",
-      "provider_server_error_quick": "{{provider}} returned an error right after starting {{model}}. The model may not fit in memory, though that isn't certain: try a smaller model or a smaller context size in the model settings, then retry."
+      "provider_server_error_quick": "{{provider}} returned an error right after starting {{model}}. The model may not fit in memory, though that isn't certain: try a smaller model or a smaller context size in the model settings, then retry.",
+      "more_help": "More help"
     },
     "composer": {
       "rag": "Files",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "Connectors",
       "description": "Choose which connectors this chat can use. Takes effect on your next message."
+    },
+    "live": {
+      "generating": "Generating reply",
+      "finished": "Reply finished",
+      "failed": "Reply failed",
+      "stopped": "Stopped"
+    },
+    "match": {
+      "strong": "Strong match",
+      "good": "Good match",
+      "weak": "Weak match"
+    },
+    "artifact": {
+      "characters": "{{chars}} chars"
+    },
+    "attachment": {
+      "load_failed": "Error loading content. Please try again.",
+      "processed_at": "Processed {{date}}"
     }
   },
   "file_upload": {

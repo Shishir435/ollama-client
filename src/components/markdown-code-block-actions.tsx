@@ -22,6 +22,8 @@ const codeActionButtonClass =
 
 interface MarkdownCodeBlockProps {
   code: string
+  /** The fence's info string, empty when the block named none. */
+  language: string
   artifact: ChatArtifact | null
   children: ReactNode
   onPreview: (artifact: ChatArtifact) => void
@@ -42,6 +44,7 @@ interface MarkdownCodeBlockLabels {
 
 const MarkdownCodeBlock = ({
   code,
+  language,
   artifact,
   children,
   onPreview,
@@ -54,6 +57,13 @@ const MarkdownCodeBlock = ({
 
   return (
     <div data-code-block-shell="true" className="group/code relative">
+      {language && (
+        <span
+          data-code-language-label="true"
+          className="not-typeset pointer-events-none absolute left-2 top-1 z-10 max-w-[40%] truncate font-mono text-micro text-foreground-tertiary">
+          {language}
+        </span>
+      )}
       <div className="not-typeset absolute right-1 top-1 z-10 flex items-center gap-1 opacity-80 transition-opacity group-hover/code:opacity-100">
         <button
           type="button"
@@ -128,6 +138,7 @@ const buildMarkdownNodes = (
         <MarkdownCodeBlock
           key={key}
           code={code}
+          language={language}
           artifact={artifact}
           onPreview={onPreview}
           labels={labels}>
@@ -233,7 +244,7 @@ export const MarkdownCodeBlockActions = ({
         title={activeArtifact?.title ?? t("common.preview")}
         meta={
           activeArtifact
-            ? `${activeArtifact.language.toUpperCase()} · ${activeArtifact.content.length.toLocaleString()} chars`
+            ? `${activeArtifact.language.toUpperCase()} · ${t("chat.artifact.characters", { chars: activeArtifact.content.length.toLocaleString() })}`
             : undefined
         }
         actions={

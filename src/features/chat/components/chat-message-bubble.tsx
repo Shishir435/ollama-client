@@ -124,7 +124,7 @@ export const ChatMessageBubble = memo(
     announceError?: boolean
   }) => {
     const { t } = useTranslation()
-    const [editorMode, setEditorMode] = useState<"edit" | "fork" | null>(null)
+    const [editing, setEditing] = useState(false)
     const isUser = msg.role === "user"
     const AgentRunCard = useAgentRunRenderer()
     const agentRow = !isUser && Boolean(msg.agentRunId)
@@ -162,10 +162,20 @@ export const ChatMessageBubble = memo(
       !isLoading &&
       !isStreaming
 
+    /**
+     * Send is an edit-and-resend: a new version of the turn and a new answer.
+     * It needs the turn to be free, so while another reply is running the
+     * editor offers the in-place save alone.
+     */
+    const canResend = isUser && !isBusy && Boolean(onFork)
+    const saveInPlace = (newContent: string) => {
+      onUpdate?.(newContent)
+      setEditing(false)
+    }
     const handleSave = (newContent: string) => {
-      if (editorMode === "fork") onFork?.(newContent)
+      if (canResend) onFork?.(newContent)
       else onUpdate?.(newContent)
-      setEditorMode(null)
+      setEditing(false)
     }
 
     const { exportMessageAsJson, exportMessageAsPdf } = useMessageExport()
@@ -194,14 +204,14 @@ export const ChatMessageBubble = memo(
 
     return (
       <ChatMessageContainer isUser={isUser}>
-        {editorMode ? (
+        {editing ? (
           <ChatMessageEditor
             initialContent={msg.content}
             onSave={handleSave}
-            onCancel={() => setEditorMode(null)}
-            submitLabel={
-              editorMode === "fork" ? t("chat.actions.fork") : t("common.save")
-            }
+            onCancel={() => setEditing(false)}
+            submitLabel={canResend ? t("chat.editor.send") : t("common.save")}
+            onSecondary={canResend ? saveInPlace : undefined}
+            secondaryLabel={t("chat.editor.save_without_resending")}
           />
         ) : (
           <>
@@ -241,6 +251,7 @@ export const ChatMessageBubble = memo(
                 )}
                 <ChatErrorReportAction
                   msg={msg}
+                  showSupportTools={announceError}
                   sessionId={sessionId}
                   onRetry={
                     onRegenerateTurn ? () => onRegenerateTurn() : undefined
@@ -286,12 +297,17 @@ export const ChatMessageBubble = memo(
               isLoading={isLoading}
               showRetrievedChunks={showRetrievedChunks}
               feedbackEnabled={feedbackEnabled}
-              onRegenerate={cooldown > 0 ? undefined : onRegenerateTurn}
-              canRetry={canRetry && cooldown === 0}
-              onEdit={() => setEditorMode("edit")}
-              onFork={
-                isUser && !isBusy ? () => setEditorMode("fork") : undefined
+              /**
+               * The error chips above carry their own Retry, so the footer
+               * does not offer a second one beside them.
+               */
+              onRegenerate={
+                cooldown > 0 || showErrorTreatment
+                  ? undefined
+                  : onRegenerateTurn
               }
+              canRetry={canRetry && cooldown === 0}
+              onEdit={isUser && onUpdate ? () => setEditing(true) : undefined}
               onDelete={onDelete}
               onExport={handleExport}
               onNavigate={onNavigate}

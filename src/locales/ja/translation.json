@@ -598,25 +598,31 @@
     },
     "editor": {
       "placeholder": "メッセージを編集...",
-      "label": "メッセージを編集"
+      "label": "メッセージを編集",
+      "send": "送信",
+      "save_without_resending": "再送信せずに保存"
     },
     "actions": {
       "copy": "コピー",
       "copied": "コピー済み",
       "switch_model_tooltip": "モデル切り替え",
-      "fork": "分岐",
       "edit": "編集",
       "more": "もっと見る",
       "delete": "メッセージを削除",
       "export": "エクスポート",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "前のブランチ",
-      "next_branch": "次のブランチ",
+      "previous_version": "前のバージョン",
+      "next_version": "次のバージョン",
+      "version_position": "バージョン {{current}} / {{total}}",
       "preview": "プレビュー",
       "download": "ダウンロード",
       "delete_confirm_title": "このメッセージを削除しますか?",
       "delete_confirm_description": "会話から完全に削除されます。",
+      "delete_confirm_description_unknown": "このメッセージと、その後のすべての返信が完全に削除されます。",
+      "delete_confirm_description_later_one": "このメッセージと、その後の{{count}}件のメッセージが完全に削除されます。",
+      "delete_confirm_description_later_other": "このメッセージと、その後の{{count}}件のメッセージが完全に削除されます。",
+      "deleted": "メッセージを削除しました",
       "regenerate": "再生成",
       "regenerate_with_model": "別のモデルで再生成"
     },
@@ -746,7 +752,7 @@
     "search": {
       "button_title": "チャット履歴を検索 (セマンティック検索)",
       "button_label": "チャット検索",
-      "dialog_title": "セマンティックチャット検索",
+      "dialog_title": "トピックで検索",
       "dialog_description": "キーワードだけでなく、意味でチャット履歴を検索します",
       "placeholder": "意味で会話を検索...",
       "scope_all": "全チャット",
@@ -897,7 +903,8 @@
       "replay_context_unavailable": "元のソースを利用できないか、内容が変更されています。現在のコンテキストで新しいメッセージを送信しますか？",
       "continue": "続ける",
       "continue_prompt": "中断したところから続けてください。",
-      "provider_server_error_quick": "{{model}} の起動直後に {{provider}} がエラーを返しました。モデルがメモリに収まらない可能性がありますが、確実ではありません。モデル設定でより小さいモデルまたは小さいコンテキストサイズを試してから、再試行してください。"
+      "provider_server_error_quick": "{{model}} の起動直後に {{provider}} がエラーを返しました。モデルがメモリに収まらない可能性がありますが、確実ではありません。モデル設定でより小さいモデルまたは小さいコンテキストサイズを試してから、再試行してください。",
+      "more_help": "詳しいヘルプ"
     },
     "composer": {
       "rag": "ファイル",
@@ -993,6 +1000,24 @@
     "connector_picker": {
       "title": "コネクタ",
       "description": "このチャットで使えるコネクタを選択します。次のメッセージから反映されます。"
+    },
+    "live": {
+      "generating": "返信を生成中",
+      "finished": "返信が完了しました",
+      "failed": "返信に失敗しました",
+      "stopped": "停止しました"
+    },
+    "match": {
+      "strong": "強い一致",
+      "good": "良い一致",
+      "weak": "弱い一致"
+    },
+    "artifact": {
+      "characters": "{{chars}} 文字"
+    },
+    "attachment": {
+      "load_failed": "内容の読み込みに失敗しました。もう一度お試しください。",
+      "processed_at": "処理日時 {{date}}"
     }
   },
   "file_upload": {
