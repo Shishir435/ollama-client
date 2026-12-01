@@ -12,9 +12,12 @@ overrides:
   "@xmldom/xmldom@>=0.9.0 <0.9.12": "0.9.12"
   "@astrojs/markdown-remark@<7.3.0": "7.3.0"
   "astro@<7.2.8": "7.2.10"
+  # Windows command injection (GHSA cross-spawn <7.1.0), reached via docs and olc deps.
+  "cross-spawn@>=7.0.0 <7.1.0": "7.1.2"
   "brace-expansion@>=3.0.0 <5.0.12": "5.0.12"
   "dompurify@<3.4.17": "3.4.17"
   "form-data@<4.0.6": ">=4.0.6"
+  "i18next@<26.3.4": "26.3.6"
   "immutable@>=5.0.0-beta.1 <5.1.8": "5.1.9"
   "js-yaml@>=4.0.0 <4.3.2": "4.3.2"
   "linkify-it@<5.0.2": "5.0.2"
@@ -52,3 +55,5 @@ minimumReleaseAgeExclude:
   - http-cache-semantics@4.3.0
   - source-map-js@1.2.2
   - markdown-it@14.3.3
+  # Critical advisory; 7.1.0 is the first fixed release and is younger than the age gate.
+  - cross-spawn@7.1.2
