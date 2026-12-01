@@ -113,6 +113,7 @@ export const ChatInputBox = ({
     successfulFiles,
     pendingFiles,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates,
     images,
     handleImageFiles,
@@ -349,7 +350,7 @@ export const ChatInputBox = ({
         successfulFiles.length > 0 ? successfulFiles : undefined,
         outgoingImages.length > 0 ? outgoingImages : undefined,
         () => {
-          for (const file of submittedFiles) clearProcessingState(file)
+          for (const file of submittedFiles) releaseProcessingState(file)
           for (const imageId of submittedImageIds) removeImage(imageId)
         }
       )

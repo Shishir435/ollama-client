@@ -80,6 +80,7 @@ vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
     processFiles: vi.fn(),
     processingStates: [],
     clearProcessingState: vi.fn(),
+    releaseProcessingState: vi.fn(),
     clearAllProcessingStates: vi.fn()
   })
 }))

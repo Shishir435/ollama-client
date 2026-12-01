@@ -282,10 +282,12 @@ const execute = async (
     const failure = cancelled ? undefined : getErrorMessage(error)
     try {
       if (registered && !cancelled) {
-        // Indexing failed, the file did not. Keep it registered and its
-        // parse result readable; drop only the partial vectors. The run
-        // completes carrying the failure, and the knowledge file has no
-        // `lastEmbeddedAt`, which is what marks it as not searchable yet.
+        /**
+         * Indexing failed, the file did not. Keep it registered and its
+         * parse result readable; drop only the partial vectors. The run
+         * completes carrying the failure, and the knowledge file has no
+         * `lastEmbeddedAt`, which is what marks it as not searchable yet.
+         */
         logger.warn("Background indexing failed", "IngestionService", {
           jobId: run.id,
           error

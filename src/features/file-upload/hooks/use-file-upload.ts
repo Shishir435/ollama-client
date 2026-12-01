@@ -258,6 +258,23 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
     })
   }, [])
 
+  /**
+   * A sent file leaves the composer but its indexing does not stop: the
+   * message already references it, so cancelling would delete the
+   * registration and vectors the sent message still needs. Only the chip and
+   * the tracking go; a later state write for it is ignored.
+   */
+  const releaseProcessingState = useCallback((file: File) => {
+    removed.current.add(file)
+    controllers.current.delete(file)
+    setProcessingStates((prev) => {
+      if (!prev.has(file)) return prev
+      const next = new Map(prev)
+      next.delete(file)
+      return next
+    })
+  }, [])
+
   const clearAllProcessingStates = useCallback(() => {
     for (const [file, controller] of controllers.current) {
       removed.current.add(file)
@@ -273,6 +290,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
     processFiles,
     processingStates: Array.from(processingStates.values()),
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates
   }
 }

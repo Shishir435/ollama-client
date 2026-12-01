@@ -13,6 +13,7 @@ const attachments = vi.hoisted(() => ({
   processingStates: [] as Array<Record<string, unknown>>,
   images: [] as Array<Record<string, unknown>>,
   clearProcessingState: vi.fn(),
+  releaseProcessingState: vi.fn(),
   clearAllProcessingStates: vi.fn(),
   removeImage: vi.fn(),
   clearImages: vi.fn(),
@@ -112,6 +113,7 @@ vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
     processFiles: vi.fn(),
     processingStates: attachments.processingStates,
     clearProcessingState: attachments.clearProcessingState,
+    releaseProcessingState: attachments.releaseProcessingState,
     clearAllProcessingStates: attachments.clearAllProcessingStates
   })
 }))
@@ -240,15 +242,17 @@ describe("ChatInputBox attachments on send", () => {
     expect(images).toEqual([image])
     /** A send refused before persistence (no model) never calls back: nothing is cleared. */
     expect(attachments.clearAllProcessingStates).not.toHaveBeenCalled()
-    expect(attachments.clearProcessingState).not.toHaveBeenCalled()
+    expect(attachments.releaseProcessingState).not.toHaveBeenCalled()
     expect(attachments.clearImages).not.toHaveBeenCalled()
     expect(attachments.removeImage).not.toHaveBeenCalled()
 
     act(() => onPersisted())
 
-    expect(attachments.clearProcessingState).toHaveBeenCalledTimes(2)
-    expect(attachments.clearProcessingState).toHaveBeenCalledWith(notes)
-    expect(attachments.clearProcessingState).toHaveBeenCalledWith(broken)
+    /** Sent files are released, never cancelled: the stored message still needs their index. */
+    expect(attachments.clearProcessingState).not.toHaveBeenCalled()
+    expect(attachments.releaseProcessingState).toHaveBeenCalledTimes(2)
+    expect(attachments.releaseProcessingState).toHaveBeenCalledWith(notes)
+    expect(attachments.releaseProcessingState).toHaveBeenCalledWith(broken)
     expect(attachments.removeImage).toHaveBeenCalledWith("img-1")
   })
 })

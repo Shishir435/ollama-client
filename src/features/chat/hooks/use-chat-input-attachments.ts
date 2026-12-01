@@ -23,6 +23,7 @@ export const useChatInputAttachments = () => {
     processFiles,
     processingStates,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates
   } = useFileUpload({
     onError: (error) => {
@@ -136,6 +137,7 @@ export const useChatInputAttachments = () => {
     successfulFiles,
     pendingFiles,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates,
     images,
     handleImageFiles,

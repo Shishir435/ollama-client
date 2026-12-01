@@ -402,7 +402,22 @@ describe("useFileUpload", () => {
     })
   })
 
-  it("cancels in-flight indexing when the ready file is removed", async () => {
+  it.each([
+    {
+      name: "cancels in-flight indexing when the user removes the ready file",
+      remove: (hook: ReturnType<typeof useFileUpload>, file: File) =>
+        hook.clearProcessingState(file),
+      cancelled: true
+    },
+    {
+      name: "keeps indexing a sent file, even when the composer is cleared after",
+      remove: (hook: ReturnType<typeof useFileUpload>, file: File) => {
+        hook.releaseProcessingState(file)
+        hook.clearAllProcessingStates()
+      },
+      cancelled: false
+    }
+  ])("$name", async ({ remove, cancelled }) => {
     fileUploadConfig.autoEmbedFiles = true
     let cancelSignal: AbortSignal | undefined
     vi.mocked(IngestionClient.submitFile).mockImplementation(
@@ -418,8 +433,8 @@ describe("useFileUpload", () => {
       await result.current.processFiles([file])
     })
     expect(cancelSignal?.aborted).toBe(false)
-    act(() => result.current.clearProcessingState(file))
-    expect(cancelSignal?.aborted).toBe(true)
+    act(() => remove(result.current, file))
+    expect(cancelSignal?.aborted).toBe(cancelled)
     expect(result.current.processingStates).toHaveLength(0)
   })
 })
