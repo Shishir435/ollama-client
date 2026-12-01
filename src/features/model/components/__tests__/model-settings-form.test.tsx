@@ -1,5 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  hasUnsavedSettings,
+  useUnsavedChangesStore
+} from "@/features/settings/stores/unsaved-changes-store"
 import { DEFAULT_MODEL_CONFIG } from "@/lib/constants"
 import { ModelSettingsForm } from "../model-settings-form"
 
@@ -140,6 +144,25 @@ describe("ModelSettingsForm", () => {
     expect(updateConfig).not.toHaveBeenCalledWith(
       expect.objectContaining({ num_ctx: 50 })
     )
+  })
+
+  it("guards a refused value like an unsaved provider draft until discarded", async () => {
+    act(() => useUnsavedChangesStore.getState().clear())
+    render(<ModelSettingsForm />)
+    expect(hasUnsavedSettings()).toBe(false)
+
+    fireEvent.change(screen.getByLabelText(/num_ctx|context/i), {
+      target: { value: "50" }
+    })
+    expect(
+      hasUnsavedSettings(),
+      "guarded at once, before the save's delay has run"
+    ).toBe(true)
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "settings.providers.discard" })
+    )
+    await waitFor(() => expect(hasUnsavedSettings()).toBe(false))
   })
 
   describe("context size", () => {

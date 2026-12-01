@@ -14,6 +14,9 @@ vi.mock("@/features/model/hooks/use-connection-health", () => ({
 vi.mock("../context-settings-menu", () => ({
   ContextSettingsMenu: () => <span>context</span>
 }))
+vi.mock("../destination-indicator", () => ({
+  DestinationIndicator: () => null
+}))
 vi.mock("../voice-input-button", () => ({
   VoiceInputButton: ({ disabled }: { disabled?: boolean }) => (
     <button type="button" disabled={disabled}>

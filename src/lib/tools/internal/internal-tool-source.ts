@@ -1,3 +1,4 @@
+import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import {
   supportsSessions,
   supportsSyncedSessions,
@@ -5,6 +6,7 @@ import {
 } from "@/lib/browser-api"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { PAGE_ACCESS_TOOL_NAMES } from "../tool-families"
 import type {
   ToolContext,
   ToolDefinition,
@@ -111,12 +113,11 @@ const isToolVisible = async (tool: InternalTool): Promise<boolean> => {
     !(await readSetting(SETTINGS.MEMORY_ENABLED))
   )
     return false
-  if (
-    (tool.definition.name === "rag_search" ||
-      tool.definition.name === "file_search") &&
-    !(await readSetting(SETTINGS.USE_RAG))
-  )
-    return false
+  /**
+   * Whether knowledge is on is the chat's own switch, which a listing has no
+   * chat to read. The turn's retrieval policy carries it, and both the
+   * exposure filter and the tools themselves refuse without it.
+   */
   if (
     tool.definition.name === "list_tab_groups" ||
     tool.definition.name === "read_tab_group"
@@ -170,6 +171,15 @@ export const createInternalToolSource = (): ToolSource => {
        */
       if (!tool || !(await isToolVisible(tool))) {
         return { content: `Unknown internal tool: ${name}`, isError: true }
+      }
+      if (
+        PAGE_ACCESS_TOOL_NAMES.has(name) &&
+        !(await readChatContextSwitch(ctx?.sessionId, "tabs"))
+      ) {
+        return {
+          content: "Page access is switched off for this chat.",
+          isError: true
+        }
       }
       return tool.run(args, ctx)
     }

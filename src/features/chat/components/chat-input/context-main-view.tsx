@@ -163,6 +163,9 @@ export const ContextMainView = ({
             </ListRowButton>
           )
         })}
+        <p className="px-2 pt-0.5 text-2xs text-muted-foreground">
+          {t("chat.context.per_chat_note")}
+        </p>
       </div>
       <ChatConnectorPicker disabled={disabled} />
       {/* Its own group behind a rule. Sharing the toggle stack made it read as a

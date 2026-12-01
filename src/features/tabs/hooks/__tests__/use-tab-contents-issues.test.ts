@@ -6,6 +6,13 @@ const mocks = vi.hoisted(() => ({
   openTabs: [] as Array<{ id: number; title?: string; url?: string }>
 }))
 
+/** Tab access is per chat; these tests keep reading the device setting. */
+vi.mock("@/features/chat/hooks/use-chat-context-switch", async () => {
+  const { useSetting } = await import("@/hooks/use-setting")
+  const { SETTINGS } = await import("@/lib/storage/settings")
+  return { useChatContextSwitch: () => useSetting(SETTINGS.TABS_ACCESS) }
+})
+
 vi.mock("@/lib/tools/internal/tab-utils", () => ({
   requestPageContentWithRecovery: mocks.request
 }))

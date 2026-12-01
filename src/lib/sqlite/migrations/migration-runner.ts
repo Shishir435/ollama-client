@@ -18,6 +18,7 @@ import {
 } from "./add-persistence-audit-indexes"
 import { ensurePromptTemplatesTable } from "./add-prompt-templates-table"
 import { ensureSessionsConnectorSelectionColumn } from "./add-session-connector-selection-column"
+import { ensureSessionsContextOverridesColumn } from "./add-session-context-overrides-column"
 import { ensureSessionsPinnedColumn } from "./add-session-pinned-column"
 import { ensureSessionsSystemPromptColumn } from "./add-session-system-prompt-column"
 import { ensureSessionsTagsColumn } from "./add-session-tags-column"
@@ -188,6 +189,11 @@ export const MIGRATIONS: Migration[] = [
     version: 28,
     name: "repair-research-outline-prompt",
     up: repairResearchOutlinePrompt
+  },
+  {
+    version: 29,
+    name: "add-session-context-overrides-column",
+    up: ensureSessionsContextOverridesColumn
   }
 ]
 
@@ -312,6 +318,10 @@ export const repairSchemaDrift = (db: MigrationDatabase): number => {
     {
       missing: !sessionColumns.has("titleSource"),
       apply: () => ensureSessionsTitleSourceColumn(db)
+    },
+    {
+      missing: !sessionColumns.has("contextOverrides"),
+      apply: () => ensureSessionsContextOverridesColumn(db)
     },
     {
       missing: !hasTable(db, "tool_loop_runs"),

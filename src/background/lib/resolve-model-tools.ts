@@ -1,3 +1,4 @@
+import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
@@ -19,12 +20,16 @@ import type { LLMProvider } from "@/lib/providers/types"
 import type { ToolDefinition } from "@/lib/tools"
 import { getToolRegistry } from "@/lib/tools"
 import { withinConnectorScope } from "@/lib/tools/connector-scope"
-import { getToolFamily } from "@/lib/tools/tool-families"
+import {
+  getToolFamily,
+  PAGE_ACCESS_TOOL_NAMES
+} from "@/lib/tools/tool-families"
 import {
   getEffectiveToolFamilySettings,
   getToolModelOverride
 } from "@/lib/tools/tool-model-overrides"
 import { getWebSearchConfig } from "@/lib/tools/web-search"
+import { webSearchDefinition } from "@/lib/tools/web-search/web-search-tool"
 import { withWebSearchExecutionPolicy } from "@/lib/tools/web-search/web-search-tool"
 import { filterToolsForTurn } from "./tool-exposure-policy"
 
@@ -195,7 +200,8 @@ export const resolveModelTools = async (
   resolvedCapabilities?: ResolvedModelCapabilities,
   signal?: AbortSignal,
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy,
-  disabledConnectorIds?: readonly string[]
+  disabledConnectorIds?: readonly string[],
+  sessionId?: string
 ): Promise<ResolvedModelTools | undefined> => {
   throwIfAborted(signal)
   if (provider.config.type === "browser") return undefined
@@ -240,7 +246,19 @@ export const resolveModelTools = async (
     await getToolRegistry().listDefinitions(),
     disabledConnectorIds
   )
+  /**
+   * Web search and page access are per-chat switches; the device default
+   * stands in without a chat.
+   */
+  const [webSearchOn, pageAccessOn] = await Promise.all([
+    readChatContextSwitch(sessionId, "web"),
+    readChatContextSwitch(sessionId, "tabs")
+  ])
   const governed = definitions.filter((definition) => {
+    if (definition.name === webSearchDefinition.name && !webSearchOn)
+      return false
+    if (PAGE_ACCESS_TOOL_NAMES.has(definition.name) && !pageAccessOn)
+      return false
     if (toolSettings.families[getToolFamily(definition)] === false) return false
     // Vision-only tools (e.g. capture_screenshot) are useless to a model that
     // can't see images — don't offer them, or the model may call one and choke

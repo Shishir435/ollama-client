@@ -183,7 +183,14 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.rag_enable_label",
     descriptionKey: "model.embedding_config.rag_enable_description",
     keywords: ["rag", "retrieval", "knowledge"],
-    aliases: ["document search", "search my documents", "knowledge base"]
+    aliases: [
+      "RAG",
+      "retrieval augmented generation",
+      "embeddings",
+      "document search",
+      "search my documents",
+      "knowledge base"
+    ]
   },
   {
     id: "use-reranking",
@@ -191,7 +198,8 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.reranking_label",
     descriptionKey: "model.embedding_config.reranking_description",
     advanced: true,
-    keywords: ["rerank", "reranking", "retrieval"]
+    keywords: ["rerank", "reranking", "retrieval"],
+    aliases: ["cosine similarity", "reranker", "rerank"]
   },
   {
     id: "search-limit-topk",
@@ -199,7 +207,8 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.search_limit_label",
     descriptionKey: "model.embedding_config.search_limit_description",
     advanced: true,
-    keywords: ["search limit", "top k", "retrieval"]
+    keywords: ["search limit", "top k", "retrieval"],
+    aliases: ["top-K", "top k results", "retrieval limit", "chunks returned"]
   },
   {
     id: "min-rerank-score",
@@ -243,7 +252,8 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.chunk_size_label",
     descriptionKey: "model.embedding_config.chunk_size_description",
     advanced: true,
-    keywords: ["chunk size", "splitting"]
+    keywords: ["chunk size", "splitting"],
+    aliases: ["chunk", "chunks", "chunk size", "tokens per chunk"]
   },
   {
     id: "chunk-overlap",
@@ -251,14 +261,16 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.chunk_overlap_label",
     descriptionKey: "model.embedding_config.chunk_overlap_description",
     advanced: true,
-    keywords: ["chunk overlap", "splitting"]
+    keywords: ["chunk overlap", "splitting"],
+    aliases: ["chunk overlap", "overlapping chunks"]
   },
   {
     id: "chunking-strategy",
     sectionId: "chunking",
     labelKey: "model.embedding_config.chunking_strategy_label",
     advanced: true,
-    keywords: ["chunking strategy", "splitting"]
+    keywords: ["chunking strategy", "splitting"],
+    aliases: ["chunking", "semantic", "hybrid", "fixed size"]
   },
 
   // ---- Embeddings: vector-DB (relocated from Context, Phase 5 #7) --------
@@ -268,7 +280,8 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.max_embeddings_label",
     descriptionKey: "model.embedding_config.max_embeddings_description",
     advanced: true,
-    keywords: ["embeddings", "limit", "per file"]
+    keywords: ["embeddings", "limit", "per file"],
+    aliases: ["embeddings per file", "chunks per file", "vectors"]
   },
   {
     id: "max-storage-size",
@@ -284,7 +297,8 @@ export const KNOWLEDGE_SETTINGS = [
     labelKey: "model.embedding_config.auto_cleanup_label",
     descriptionKey: "model.embedding_config.auto_cleanup_description",
     advanced: true,
-    keywords: ["cleanup", "auto", "prune"]
+    keywords: ["cleanup", "auto", "prune"],
+    aliases: ["delete embeddings", "prune embeddings"]
   },
   {
     id: "cleanup-days-old",
@@ -371,7 +385,8 @@ export const KNOWLEDGE_SETTINGS = [
     level: "advanced",
     labelKey: "model.embedding_config.batch_size_label",
     descriptionKey: "model.embedding_config.batch_size_description",
-    keywords: ["batch size", "generation"]
+    keywords: ["batch size", "generation"],
+    aliases: ["embedding batch", "parallel embeddings"]
   },
   {
     id: "embeddings-enable-caching",
@@ -379,7 +394,8 @@ export const KNOWLEDGE_SETTINGS = [
     level: "advanced",
     labelKey: "model.embedding_config.enable_caching_label",
     descriptionKey: "model.embedding_config.enable_caching_description",
-    keywords: ["cache", "caching"]
+    keywords: ["cache", "caching"],
+    aliases: ["embedding cache", "cache embeddings"]
   },
 
   // ---- Embeddings: feedback ----------------------------------------------
@@ -389,7 +405,8 @@ export const KNOWLEDGE_SETTINGS = [
     level: "power",
     labelKey: "model.embedding_config.feedback_enable_label",
     descriptionKey: "model.embedding_config.feedback_enable_description",
-    keywords: ["feedback", "learning"]
+    keywords: ["feedback", "learning"],
+    aliases: ["chunk feedback", "retrieval feedback"]
   },
   {
     id: "embeddings-show-retrieved-chunks",
@@ -397,7 +414,8 @@ export const KNOWLEDGE_SETTINGS = [
     level: "power",
     labelKey: "model.embedding_config.feedback_show_chunks_label",
     descriptionKey: "model.embedding_config.feedback_show_chunks_description",
-    keywords: ["chunks", "retrieved", "feedback"]
+    keywords: ["chunks", "retrieved", "feedback"],
+    aliases: ["chunks", "source chunks", "RAG sources"]
   },
   {
     id: "embeddings-feedback-clear",

@@ -603,6 +603,13 @@ export const useProviderModels = () => {
     /** The selected model's provider endpoint, for where-does-text-go notices. */
     selectedProviderBaseUrl: selectedProvider?.baseUrl ?? "",
     canProbeSelectedProvider: selectedProvider !== undefined,
+    /**
+     * Whether the selected model's provider is actually known, rather than the
+     * Ollama fallback standing in while catalogs load or a reference is stale.
+     */
+    selectedProviderKnown:
+      (selectedRefMatchesModel || selectedModelData !== undefined) &&
+      selectedProvider !== undefined,
     unavailableProviders,
     unverifiedProviders,
     /** Each enabled provider's own catalog answer, keyed by provider id. */

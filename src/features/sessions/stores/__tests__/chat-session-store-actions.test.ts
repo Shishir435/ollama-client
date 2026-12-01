@@ -1597,3 +1597,57 @@ describe("per-chat connector selection", () => {
     ).toBeUndefined()
   })
 })
+
+describe("per-chat context switches", () => {
+  const seed = (contextOverrides?: Record<string, boolean>) =>
+    chatSessionStore.setState({
+      sessions: [
+        {
+          id: SESSION_ID,
+          title: "t",
+          createdAt: 1,
+          updatedAt: 1,
+          messages: [],
+          ...(contextOverrides ? { contextOverrides } : {})
+        }
+      ] as never,
+      currentSessionId: SESSION_ID,
+      hasSession: true
+    })
+
+  it("shows the choice before the save lands, then the stored merge", async () => {
+    seed({ web: true })
+    let finish: (value: Record<string, boolean>) => void = () => undefined
+    mockRepo.setContextSwitch.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      }) as never
+    )
+    const saving = chatSessionStore
+      .getState()
+      .setSessionContextSwitch(SESSION_ID, "knowledge", false)
+    expect(chatSessionStore.getState().sessions[0].contextOverrides).toEqual({
+      web: true,
+      knowledge: false
+    })
+    finish({ web: false, knowledge: false })
+    await saving
+    expect(chatSessionStore.getState().sessions[0].contextOverrides).toEqual({
+      web: false,
+      knowledge: false
+    })
+  })
+
+  it("puts the earlier value back when the save fails", async () => {
+    seed({ tabs: true })
+    mockRepo.setContextSwitch.mockRejectedValue(new Error("write failed"))
+    await expect(
+      chatSessionStore
+        .getState()
+        .setSessionContextSwitch(SESSION_ID, "tabs", false)
+    ).rejects.toThrow()
+    expect(chatSessionStore.getState().sessions[0].contextOverrides).toEqual({
+      tabs: true
+    })
+  })
+})

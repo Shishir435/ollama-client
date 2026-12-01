@@ -61,7 +61,7 @@ The extension requests browser permissions for chat UX, optional page extraction
 
 - You can delete chats and associated local artifacts from the UI.
 - You can disable RAG and related indexing features.
-- You can disable browser tab access from settings or the composer context controls.
+- You can disable browser tab access from settings or the composer's More button.
 - You can reset storage and configuration from the settings page.
 - Diagnostic events expire after seven days, are capped at 200 records, and can be cleared from **Help → Diagnostics & support**.
 

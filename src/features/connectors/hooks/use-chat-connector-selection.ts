@@ -4,6 +4,7 @@ import {
   chatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
+import { createDraftSession } from "@/features/sessions/stores/draft-session"
 import { logger } from "@/lib/logger"
 import { loadConnectors } from "./connector-commands"
 
@@ -55,23 +56,14 @@ export const useChatConnectorSelection = () => {
    * left it, so quick clicks accumulate instead of overwriting each other.
    */
   const queue = useRef(Promise.resolve())
-  const draft = useRef<Promise<string> | null>(null)
   const toggle = useCallback((connectorId: string) => {
     /** The chat open at the click, even if another is open when the save runs. */
     const clicked = chatSessionStore.getState().currentSessionId
     /**
-     * A first chat has no row yet; choosing here creates it, as New Chat
-     * does. Every click made before it exists holds the same creation; once
-     * that settles, a click with no chat open starts a new one.
+     * A first chat has no row yet; choosing here creates it through the
+     * creation sending and the context switches share, so all land on one chat.
      */
-    const target =
-      clicked ??
-      (draft.current ??= queue.current
-        .then(() => chatSessionStore.getState().createSession())
-        .finally(() => {
-          draft.current = null
-        }))
-    if (clicked) draft.current = null
+    const target = clicked ?? createDraftSession()
     queue.current = queue.current
       .then(async () => {
         const store = chatSessionStore.getState()

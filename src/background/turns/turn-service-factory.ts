@@ -1,5 +1,6 @@
 import type { ContextReceipt } from "@ollama-client/contracts/turns"
 import type { BuildRagContextOptions } from "@/application/context/build-context"
+import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import { restoreReplayContext } from "@/application/context/context-replay"
 import { ContextService } from "@/application/context/context-service"
 import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
@@ -40,12 +41,34 @@ export const withRetrievalToolState = async (
   options: BuildRagContextOptions
 ): Promise<BuildRagContextOptions> => {
   const signal = contextAbortSignal(submission.id)
-  options = await restoreReplayContext({ ...options, signal })
+  options = await restoreReplayContext(
+    { ...options, signal },
+    submission.sessionId
+  )
+  /**
+   * The chat's Page switch is read here, where the background owns the turn,
+   * so page text a panel still held after the switch went off never reaches
+   * the model.
+   */
+  if (!(await readChatContextSwitch(submission.sessionId, "tabs"))) {
+    options = {
+      ...options,
+      hasTabContext: false,
+      contextText: "",
+      tabDocuments: []
+    }
+  }
   const context = submission.request.context
-  const retrievalPolicy =
-    submission.contextReceipt?.selection?.policy ??
-    options.retrievalPolicy ??
-    (await resolveRetrievalPolicy({ ...options, signal }))
+  const storedPolicy =
+    submission.contextReceipt?.selection?.policy ?? options.retrievalPolicy
+  /** A policy stored before policies named their chat is bound to this one. */
+  const retrievalPolicy = storedPolicy
+    ? { sessionId: submission.sessionId, ...storedPolicy }
+    : await resolveRetrievalPolicy({
+        ...options,
+        sessionId: submission.sessionId,
+        signal
+      })
   const model =
     context.customModel ||
     context.selectedModelRef?.modelId ||

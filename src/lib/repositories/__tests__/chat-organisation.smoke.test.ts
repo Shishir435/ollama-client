@@ -395,6 +395,53 @@ describe("session fields", () => {
   )
 
   it(
+    "round-trips a chat's context switches and refuses damaged ones",
+    async () => {
+      const repo = await boot()
+      await seedSession(repo, "s1")
+      expect(await repo.getContextOverrides("s1")).toEqual({})
+
+      await repo.updateSession("s1", {
+        contextOverrides: { knowledge: false, web: true }
+      })
+      expect((await repo.getSession("s1"))?.contextOverrides).toEqual({
+        knowledge: false,
+        web: true
+      })
+      expect(await repo.getContextOverrides("s1")).toEqual({
+        knowledge: false,
+        web: true
+      })
+
+      expect(
+        await repo.setContextSwitch("s1", "tabs", false),
+        "one switch merges into what another panel stored"
+      ).toEqual({ knowledge: false, web: true, tabs: false })
+
+      const { run } = await import("@/lib/sqlite/db")
+      await run("UPDATE sessions SET contextOverrides = ? WHERE id = ?", [
+        "not json",
+        "s1"
+      ])
+      expect(await repo.setContextSwitch("s1", "web", false)).toEqual({
+        web: false
+      })
+      for (const damaged of ["not json", "[true]"]) {
+        await run("UPDATE sessions SET contextOverrides = ? WHERE id = ?", [
+          damaged,
+          "s1"
+        ])
+        await expect(repo.getContextOverrides("s1")).rejects.toThrow()
+        expect(
+          (await repo.getSession("s1"))?.contextOverrides,
+          "shown off, the way the background treats it"
+        ).toEqual({ tabs: false, knowledge: false, web: false })
+      }
+    },
+    TIMEOUT
+  )
+
+  it(
     "reads the selection for the tool filter, and refuses a damaged one",
     async () => {
       const repo = await boot()

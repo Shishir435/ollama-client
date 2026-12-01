@@ -1,3 +1,5 @@
+import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
+import { createDraftSession } from "@/features/sessions/stores/draft-session"
 import type { ChatSession } from "@/types"
 
 interface ChatSessionLifecycleOptions {
@@ -16,14 +18,18 @@ export const useChatSessionLifecycle = ({
   renameSessionTitle
 }: ChatSessionLifecycleOptions) => {
   const ensureSessionId = async (): Promise<string | null> => {
+    /** A switch clicked just before sending is saved before the turn reads it. */
+    const saved = contextSwitchesSaved()
     if (
       currentSessionId &&
       sessions.some((session) => session.id === currentSessionId)
     ) {
+      await saved
       return currentSessionId
     }
-    const sessionId = await createSession()
+    const sessionId = await createDraftSession(createSession)
     setCurrentSessionId(sessionId)
+    await contextSwitchesSaved()
     return sessionId
   }
 

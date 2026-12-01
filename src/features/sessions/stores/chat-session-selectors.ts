@@ -47,6 +47,7 @@ export const useChatSessions = (includeMessages = true) => {
       renameSessionTitle: s.renameSessionTitle,
       setSessionTitle: s.setSessionTitle,
       setSessionDisabledConnectors: s.setSessionDisabledConnectors,
+      setSessionContextSwitch: s.setSessionContextSwitch,
       togglePinSession: s.togglePinSession,
       setSessionSystemPrompt: s.setSessionSystemPrompt,
       ...(s.setSessionTags ? { setSessionTags: s.setSessionTags } : {}),

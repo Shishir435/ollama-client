@@ -19,6 +19,11 @@ vi.mock("../config", async () => {
   }
 })
 
+const chatWebSwitch = { on: true }
+vi.mock("@/application/context/chat-context-switches", () => ({
+  readChatContextSwitch: vi.fn(async () => chatWebSwitch.on)
+}))
+
 const resultsState: { current: Array<Record<string, unknown>> } = {
   current: [
     {
@@ -103,6 +108,25 @@ describe("web_search tool", () => {
       await import("../web-search-tool-source")
     const tools = await createWebSearchToolSource().listTools()
     expect(tools.map((tool) => tool.name)).toEqual(["web_search"])
+  })
+
+  it("is listed while configured and refused for a chat that switched it off", async () => {
+    configState.current.enabled = true
+    chatWebSwitch.on = false
+    const { createWebSearchToolSource } =
+      await import("../web-search-tool-source")
+    const source = createWebSearchToolSource()
+    expect((await source.listTools()).map((tool) => tool.name)).toEqual([
+      "web_search"
+    ])
+    const result = await source.callTool(
+      "web_search",
+      { query: "news" },
+      { sessionId: "chat-1" }
+    )
+    expect(result.isError).toBe(true)
+    expect(lastQuery.current).toBeNull()
+    chatWebSwitch.on = true
   })
 
   it("lists native intent without requiring a client backend", async () => {

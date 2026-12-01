@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+import {
+  localizeBuiltInTemplate,
+  withoutUntouchedTranslations
+} from "@/features/prompt/lib/localize-built-in-templates"
 import { DEFAULT_PROMPT_TEMPLATES } from "@/lib/constants"
 import {
   addPromptTemplate,
@@ -27,7 +32,12 @@ const normalizeImportedTemplate = (
 }
 
 export const usePromptTemplates = ({ enabled = true } = {}) => {
-  const [templates, setTemplates] = useState<PromptTemplate[]>([])
+  const { t } = useTranslation()
+  const [stored, setTemplates] = useState<PromptTemplate[]>([])
+  const templates = useMemo(
+    () => stored.map((template) => localizeBuiltInTemplate(template, t)),
+    [stored, t]
+  )
   const [isLoading, setIsLoading] = useState(true)
 
   const readTemplates = useCallback(async () => {
@@ -84,7 +94,12 @@ export const usePromptTemplates = ({ enabled = true } = {}) => {
   )
 
   const updateTemplate = useCallback(
-    (id: string, updated: Partial<PromptTemplate>) => {
+    (id: string, edited: Partial<PromptTemplate>) => {
+      const updated = withoutUntouchedTranslations(
+        edited,
+        stored.find((template) => template.id === id),
+        t
+      )
       setTemplates((current) =>
         current.map((template) =>
           template.id === id ? { ...template, ...updated, id } : template
@@ -92,7 +107,7 @@ export const usePromptTemplates = ({ enabled = true } = {}) => {
       )
       persist(() => updatePromptTemplate(id, updated))
     },
-    [persist]
+    [persist, stored, t]
   )
 
   const deleteTemplate = useCallback(

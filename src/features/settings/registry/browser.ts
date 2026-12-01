@@ -15,7 +15,8 @@ export const BROWSER_SETTINGS = [
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.scraper.label",
     level: "power",
-    keywords: ["scraper", "extraction", "engine"]
+    keywords: ["scraper", "extraction", "engine"],
+    aliases: ["Defuddle", "Readability", "code-friendly", "article-focused"]
   },
   {
     id: "scroll-strategy",

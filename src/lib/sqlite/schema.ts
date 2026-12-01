@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   systemPrompt TEXT,
   tags TEXT,
   disabledConnectorIds TEXT,
-  titleSource TEXT
+  titleSource TEXT,
+  contextOverrides TEXT
 );
 
 CREATE TABLE IF NOT EXISTS messages (

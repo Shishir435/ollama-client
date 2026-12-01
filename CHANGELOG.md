@@ -41,6 +41,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   selection toolbar or the context menu.
 - Ollama thinking models can turn thinking off.
 - Keenable as an opt-in web search provider (API key required).
+- Page, file search and web search switches are per chat: turning one off in
+  a chat leaves your other chats alone, and new chats start from your
+  settings.
+- The composer shows where a message goes: this computer or the server's
+  host name.
 
 ### Changed
 
@@ -52,6 +57,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The reset page lists nine named groups. Deleting all chats is its own action
   and asks you to type DELETE.
 - Session token metrics are off by default and the character count is gone.
+- The composer's "Context" button is now "More". The model picker lists chat
+  models only, with one line of detail per model; the search model is chosen
+  in settings.
+- The selection toolbar is off for new installs and can be turned on from the
+  side panel's start screen. Existing installs keep their setting.
+- Built-in prompt templates appear in your language until you edit them.
+- Adding a connector starts with a server URL or the popular list; other ways
+  sit under one toggle, and a half-filled form survives a tab switch.
+  Connector and model settings warn before you leave unsaved changes.
+- Settings use plain words for file search tuning ("Pieces per file",
+  "Results to use"); the technical terms still find them in search.
 - Onboarding, web search and diagnostics are translated in every language.
 
 ### Fixed
