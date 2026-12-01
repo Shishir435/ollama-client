@@ -575,7 +575,8 @@
         "label": "Brainstorming",
         "text": "Faisons un brainstorming sur : "
       }
-    }
+    },
+    "selection_actions": "Afficher les actions rapides quand je sélectionne du texte"
   },
   "chat": {
     "scroll_to_bottom": "Aller en bas",
@@ -1380,6 +1381,56 @@
     "slash": {
       "title": "Modèles de prompts",
       "hint": "↑↓ pour choisir · Entrée pour insérer · Échap pour fermer"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "Résumer un contenu",
+        "description": "Créez des résumés concis en puces pour n'importe quel contenu",
+        "category": "Analyse",
+        "userPrompt": "Résume le contenu suivant en puces, en mettant en avant les informations clés et les principaux enseignements."
+      },
+      "explain_code": {
+        "title": "Expliquer du code",
+        "description": "Obtenez des explications de code détaillées, étape par étape",
+        "category": "Développement",
+        "userPrompt": "Explique le code suivant étape par étape, en précisant ce que fait chaque partie et comment elles fonctionnent ensemble."
+      },
+      "translate": {
+        "title": "Traduire un texte",
+        "description": "Traduisez un texte d'une langue à l'autre",
+        "category": "Langues",
+        "userPrompt": "Traduis le texte suivant dans la langue que j'indiquerai :"
+      },
+      "critique": {
+        "title": "Évaluer un contenu",
+        "description": "Recevez des retours constructifs et des pistes d'amélioration",
+        "category": "Relecture",
+        "userPrompt": "Fais une critique constructive de ce contenu, en soulignant ses points forts et ce qui peut être amélioré, avec des suggestions précises."
+      },
+      "brainstorm": {
+        "title": "Remue-méninges",
+        "description": "Générez des idées et des solutions créatives",
+        "category": "Créativité",
+        "userPrompt": "Aide-moi à trouver des idées créatives sur le sujet suivant. Propose au moins 10 suggestions variées et originales."
+      },
+      "debug_code": {
+        "title": "Corriger du code",
+        "description": "Repérez et corrigez les problèmes dans votre code",
+        "category": "Développement",
+        "userPrompt": "Aide-moi à déboguer ce code. Repère les problèmes, explique ce qui ne va pas et propose une version corrigée."
+      },
+      "email_professional": {
+        "title": "E-mail professionnel",
+        "description": "Rédigez des e-mails professionnels",
+        "category": "Communication",
+        "userPrompt": "Aide-moi à rédiger un e-mail professionnel pour la situation suivante. Il doit être clair, concis et d'un ton formel adapté."
+      },
+      "research_outline": {
+        "title": "Plan de recherche",
+        "description": "Créez des plans de recherche structurés",
+        "category": "Recherche",
+        "userPrompt": "Crée un plan de recherche complet sur le sujet suivant, avec les sections principales, les questions clés et les sources possibles."
+      }
     }
   },
   "sessions": {

@@ -113,8 +113,13 @@ export const DEFAULT_EMBEDDING_CONFIG: EmbeddingConfig = {
 
 export const DEFAULT_CONTENT_EXTRACTION_CONFIG: ContentExtractionConfig = {
   enabled: true,
-  showSelectionButton: true,
-  selectionActionsEnabled: true,
+  /**
+   * Off for a new install: a toolbar that appears on every page surprises
+   * someone who has not asked for it. A profile that updates into this keeps
+   * the toolbar it had, see `settleLegacySelectionActionsDefault`.
+   */
+  showSelectionButton: false,
+  selectionActionsEnabled: false,
   selectionActionsMinChars: 3,
   selectionActionsEnabledIds: DEFAULT_SELECTION_ACTION_IDS,
   contentScraper: "auto", // Try defuddle first, then readability

@@ -25,6 +25,7 @@ import { pruneTerminalTurnRuns } from "@/lib/repositories/turn-runs"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
+import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
 import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
 import type { ChromeSidePanel } from "@/types"
@@ -114,6 +115,17 @@ const registerInstallHandlers = () => {
         logger.warn("Web search default migration failed", "BackgroundSW", {
           error
         })
+      )
+    }
+    if (details.reason === "update" || details.reason === "install") {
+      void settleLegacySelectionActionsDefault(details.reason).catch((error) =>
+        logger.warn(
+          "Selection toolbar default migration failed",
+          "BackgroundSW",
+          {
+            error
+          }
+        )
       )
     }
     if (details.reason === "install")

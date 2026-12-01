@@ -575,7 +575,8 @@
         "label": "Brainstorming",
         "text": "Facciamo brainstorming su: "
       }
-    }
+    },
+    "selection_actions": "Mostra azioni rapide quando seleziono del testo"
   },
   "chat": {
     "scroll_to_bottom": "Scorri in fondo",
@@ -1380,6 +1381,56 @@
     "slash": {
       "title": "Modelli di prompt",
       "hint": "↑↓ per scegliere · Invio per inserire · Esc per chiudere"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "Riassumi contenuto",
+        "description": "Crea riassunti brevi in elenco puntato di qualsiasi contenuto",
+        "category": "Analisi",
+        "userPrompt": "Riassumi il seguente contenuto in elenco puntato, evidenziando le informazioni chiave e i punti principali."
+      },
+      "explain_code": {
+        "title": "Spiega codice",
+        "description": "Ottieni spiegazioni dettagliate del codice, passo dopo passo",
+        "category": "Sviluppo",
+        "userPrompt": "Spiega il seguente codice passo dopo passo, indicando cosa fa ogni parte e come lavorano insieme."
+      },
+      "translate": {
+        "title": "Traduci testo",
+        "description": "Traduci testi tra lingue diverse",
+        "category": "Lingue",
+        "userPrompt": "Traduci il seguente testo nella lingua che ti indicherò:"
+      },
+      "critique": {
+        "title": "Valuta contenuto",
+        "description": "Ricevi feedback costruttivi e suggerimenti di miglioramento",
+        "category": "Revisione",
+        "userPrompt": "Fai una critica costruttiva di questo contenuto, evidenziandone i punti di forza e cosa si può migliorare, con suggerimenti concreti."
+      },
+      "brainstorm": {
+        "title": "Brainstorming di idee",
+        "description": "Genera idee e soluzioni creative",
+        "category": "Creatività",
+        "userPrompt": "Aiutami a trovare idee creative sul seguente argomento. Dammi almeno 10 suggerimenti vari e innovativi."
+      },
+      "debug_code": {
+        "title": "Correggi errori nel codice",
+        "description": "Individua e risolvi i problemi del codice",
+        "category": "Sviluppo",
+        "userPrompt": "Aiutami a fare il debug di questo codice. Individua i problemi, spiega cosa non va e fornisci una versione corretta."
+      },
+      "email_professional": {
+        "title": "Email professionale",
+        "description": "Scrivi email di lavoro professionali",
+        "category": "Comunicazione",
+        "userPrompt": "Aiutami a scrivere un'email professionale per la seguente situazione. Deve essere chiara, concisa e dal tono formale adeguato."
+      },
+      "research_outline": {
+        "title": "Schema di ricerca",
+        "description": "Crea schemi di ricerca strutturati",
+        "category": "Ricerca",
+        "userPrompt": "Crea uno schema di ricerca completo sul seguente argomento, con sezioni principali, domande chiave e possibili fonti."
+      }
     }
   },
   "sessions": {

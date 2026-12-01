@@ -575,7 +575,8 @@
         "label": "头脑风暴",
         "text": "请和我一起头脑风暴："
       }
-    }
+    },
+    "selection_actions": "选中文字时显示快捷操作"
   },
   "chat": {
     "scroll_to_bottom": "滚动到底部",
@@ -1380,6 +1381,56 @@
     "slash": {
       "title": "提示词模板",
       "hint": "↑↓ 选择 · Enter 插入 · Esc 关闭"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "总结内容",
+        "description": "为任何内容生成简明的要点总结",
+        "category": "分析",
+        "userPrompt": "请用要点总结以下内容，突出关键信息和主要结论。"
+      },
+      "explain_code": {
+        "title": "解释代码",
+        "description": "获得详细的逐步代码讲解",
+        "category": "开发",
+        "userPrompt": "请逐步解释以下代码，说明每一部分的作用以及它们如何协同工作。"
+      },
+      "translate": {
+        "title": "翻译文本",
+        "description": "在不同语言之间翻译文本",
+        "category": "语言",
+        "userPrompt": "请把下面的文本翻译成我指定的语言："
+      },
+      "critique": {
+        "title": "点评内容",
+        "description": "获得建设性的反馈和改进建议",
+        "category": "评审",
+        "userPrompt": "请对这段内容给出建设性的点评，指出优点和可以改进之处，并提供具体建议。"
+      },
+      "brainstorm": {
+        "title": "头脑风暴",
+        "description": "产生有创意的想法和解决方案",
+        "category": "创意",
+        "userPrompt": "请帮我针对以下主题进行头脑风暴，至少提供 10 个多样且新颖的想法。"
+      },
+      "debug_code": {
+        "title": "排查代码问题",
+        "description": "找出并修复代码中的问题",
+        "category": "开发",
+        "userPrompt": "请帮我调试这段代码：找出问题，解释错在哪里，并给出修正后的版本。"
+      },
+      "email_professional": {
+        "title": "专业邮件",
+        "description": "撰写专业的商务邮件",
+        "category": "沟通",
+        "userPrompt": "请帮我针对以下情况写一封专业邮件，要求清晰、简洁，语气正式得体。"
+      },
+      "research_outline": {
+        "title": "研究提纲",
+        "description": "创建结构清晰的研究提纲",
+        "category": "研究",
+        "userPrompt": "请就以下主题创建一份完整的研究提纲，包括主要章节、关键问题和可能的资料来源。"
+      }
     }
   },
   "sessions": {
