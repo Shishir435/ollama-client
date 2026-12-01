@@ -9,6 +9,10 @@ import {
   run,
   withTransaction
 } from "@/lib/sqlite/db"
+import {
+  REPAIR_RESEARCH_OUTLINE_PARAMS,
+  REPAIR_RESEARCH_OUTLINE_SQL
+} from "@/lib/sqlite/migrations/repair-research-outline-prompt"
 import { parseLegacyPromptTemplate } from "@/lib/storage/legacy-prompt-templates"
 import type { PromptTemplate } from "@/types/ui-state"
 import { PromptTemplateSchema } from "@/types/ui-state.schemas"
@@ -195,6 +199,11 @@ export const ensurePromptTemplatesMigrated = async (): Promise<void> => {
         ids.add(id)
         versions.add(version)
       }
+      // A legacy library saved before the fix can carry the corrupted default.
+      await transaction.run(
+        REPAIR_RESEARCH_OUTLINE_SQL,
+        REPAIR_RESEARCH_OUTLINE_PARAMS
+      )
       await transaction.run(
         "INSERT OR REPLACE INTO kv_store (key, value) VALUES (?, ?)",
         [MIGRATION_MARKER, "complete"]

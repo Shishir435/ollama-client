@@ -421,7 +421,12 @@
     "agent_task_unchecked": "पूरा, सब जाँचा नहीं गया",
     "ask_selection_menu": "इसके बारे में Ollama Client से पूछें",
     "tool_limit_reached": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
-    "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें"
+    "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
+    "knowledge_maintenance_title": "ज्ञान का रखरखाव पूरा हुआ",
+    "knowledge_maintenance_body": "आपके स्थानीय ज्ञान से हटाई गई डुप्लिकेट प्रविष्टियाँ: {{count}}",
+    "embedding_model_ready_title": "एम्बेडिंग मॉडल तैयार है",
+    "embedding_model_ready_body": "{{model}} का डाउनलोड पूरा हो गया। आपकी फ़ाइलों में खोज अब इस्तेमाल के लिए तैयार है।",
+    "omnibox_default_suggestion": "Ollama Client से पूछें"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "कार्य"
       },
       "translate-english": {
-        "label": "अंग्रेजी में अनुवाद करें",
-        "short": "अनुवाद"
+        "label": "अनुवाद",
+        "short": "अनुवाद",
+        "tooltip": "{{language}} में अनुवाद करें"
       },
       "custom": {
         "label": "कस्टम निर्देश",
@@ -508,7 +514,15 @@
       "open_chat_failed": "नई चैट नहीं खुल सकी। फिर से कोशिश करें।",
       "add_to_chat": "चैट में जोड़ें",
       "added_to_chat": "चैट में जोड़ा गया",
-      "add_to_chat_failed": "चयन को चैट में नहीं जोड़ा जा सका।"
+      "add_to_chat_failed": "चयन को चैट में नहीं जोड़ा जा सका।",
+      "setup_model": "मॉडल सेट करें",
+      "setup_failed": "साइड पैनल नहीं खुल सका। इसे टूलबार आइकन से खोलें।",
+      "turn_off_group": "चयन क्रियाएँ बंद करें",
+      "turn_off_site": "इस साइट पर बंद करें",
+      "turn_off_everywhere": "हर जगह बंद करें",
+      "turned_off_site": "इस साइट पर बंद कर दिया गया। आप इसे सेटिंग्स में बदल सकते हैं।",
+      "turned_off_everywhere": "चयन क्रियाएँ बंद हैं। आप इन्हें सेटिंग्स में फिर चालू कर सकते हैं।",
+      "turn_off_failed": "यह सेटिंग सहेजी नहीं जा सकी। फिर से कोशिश करें।"
     }
   },
   "welcome": {
@@ -1311,7 +1325,10 @@
       "preview_user_prompt": "उपयोगकर्ता प्रॉम्प्ट",
       "preview_tags": "टैग",
       "use_template": "टेम्पलेट का उपयोग करें",
-      "copy": "कॉपी करें"
+      "copy": "कॉपी करें",
+      "sort_by": "क्रम: {{mode}}। बदलने के लिए क्लिक करें।",
+      "copied": "कॉपी किया गया",
+      "preview": "टेम्पलेट का पूर्वावलोकन"
     },
     "slash": {
       "title": "प्रॉम्प्ट टेम्पलेट",
@@ -2320,7 +2337,9 @@
       "variables": {
         "title": "वेरिएबल",
         "description": "टेम्पलेट में वेरिएबल उपयोग करें। कस्टम फ़ील्ड समर्थन आने तक अज्ञात वेरिएबल बने रहेंगे।"
-      }
+      },
+      "import_failed": "टेम्पलेट आयात नहीं हो सके। फ़ाइल का प्रारूप जाँचें।",
+      "more_actions": "और टेम्पलेट क्रियाएँ"
     },
     "reset": {
       "title": "डेटा रीसेट करें",

@@ -1,4 +1,5 @@
 import type { Tabs } from "webextension-polyfill"
+import { extensionMessage } from "@/background/lib/extension-messages"
 import { browser, supportsOmnibox } from "@/lib/browser-api"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
@@ -40,7 +41,10 @@ export const registerOmniboxQuickAsk = (
   if (!omnibox?.onInputEntered) return
 
   omnibox.setDefaultSuggestion?.({
-    description: "Ask Ollama Client"
+    description: extensionMessage(
+      "omniboxDefaultSuggestion",
+      "Ask Ollama Client"
+    )
   })
 
   // Prime the cache and keep it current. `onInputChanged` fires while the user

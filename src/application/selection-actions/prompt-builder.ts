@@ -1,4 +1,8 @@
-import { getSelectionAction } from "@/application/selection-actions/actions"
+import {
+  getSelectionAction,
+  PAGE_AWARE_SELECTION_ACTION_IDS
+} from "@/application/selection-actions/actions"
+import { pageUrlForSelectionAction } from "@/application/selection-actions/page-url"
 import type {
   SelectionActionPrompt,
   SelectionActionRequest
@@ -10,16 +14,28 @@ const SYSTEM_PROMPT =
 /** Bind a text operation or refinement to the original selection and configured language rules. */
 export const buildSelectionActionPrompt = (
   request: SelectionActionRequest,
-  modelSystemPrompt?: string
+  modelSystemPrompt?: string,
+  options: {
+    /** English name of the language "Translate" writes; English when absent. */
+    targetLanguage?: string
+  } = {}
 ): SelectionActionPrompt => {
   const action = getSelectionAction(request.actionId)
   const customInstruction =
     request.actionId === "custom" ? request.customInstruction?.trim() : ""
-  const instruction = customInstruction || action.instruction
+  const targetLanguage = options.targetLanguage?.trim() || "English"
+  const instruction =
+    customInstruction ||
+    (request.actionId === "translate-english"
+      ? `Translate the selected text into ${targetLanguage}. Preserve formatting meaning, names, and numbers.`
+      : action.instruction)
+  const pageUrl = PAGE_AWARE_SELECTION_ACTION_IDS.includes(request.actionId)
+    ? pageUrlForSelectionAction(request.selection.pageUrl)
+    : ""
   const configuredSystemPrompt = modelSystemPrompt?.trim()
   const languageRequirement =
     request.actionId === "translate-english"
-      ? "Output in English. This overrides any other language requested by the configured system prompt or custom instruction."
+      ? `Output in ${targetLanguage}. This overrides any other language requested by the configured system prompt or custom instruction.`
       : "Follow any output language requested by the configured system prompt or custom instruction. Otherwise, use the same language as the selected text."
 
   return {
@@ -36,7 +52,7 @@ export const buildSelectionActionPrompt = (
           `Action: ${action.label}`,
           `Instruction: ${instruction}`,
           `Page title: ${request.selection.pageTitle || "Untitled"}`,
-          `Page URL: ${request.selection.pageUrl}`,
+          ...(pageUrl ? [`Page URL: ${pageUrl}`] : []),
           "",
           "Selected text:",
           request.selection.selectedText,

@@ -421,7 +421,12 @@
     "agent_task_unchecked": "Erledigt, nicht alles geprüft",
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
-    "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen"
+    "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
+    "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
+    "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
+    "embedding_model_ready_title": "Embedding-Modell bereit",
+    "embedding_model_ready_body": "{{model}} wurde heruntergeladen. Die Suche in deinen Dateien ist einsatzbereit.",
+    "omnibox_default_suggestion": "Ollama Client fragen"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "To-dos"
       },
       "translate-english": {
-        "label": "Ins Englische übersetzen",
-        "short": "Übersetzen"
+        "label": "Übersetzen",
+        "short": "Übersetzen",
+        "tooltip": "Übersetzen nach {{language}}"
       },
       "custom": {
         "label": "Eigene Anweisung",
@@ -508,7 +514,15 @@
       "open_chat_failed": "Der neue Chat konnte nicht geöffnet werden. Versuche es erneut.",
       "add_to_chat": "Zum Chat hinzufügen",
       "added_to_chat": "Zum Chat hinzugefügt",
-      "add_to_chat_failed": "Die Auswahl konnte nicht zum Chat hinzugefügt werden."
+      "add_to_chat_failed": "Die Auswahl konnte nicht zum Chat hinzugefügt werden.",
+      "setup_model": "Modell einrichten",
+      "setup_failed": "Die Seitenleiste ließ sich nicht öffnen. Öffne sie über das Symbol in der Symbolleiste.",
+      "turn_off_group": "Auswahlaktionen ausschalten",
+      "turn_off_site": "Auf dieser Website ausschalten",
+      "turn_off_everywhere": "Überall ausschalten",
+      "turned_off_site": "Auf dieser Website ausgeschaltet. Du kannst das in den Einstellungen ändern.",
+      "turned_off_everywhere": "Auswahlaktionen sind aus. Du kannst sie in den Einstellungen wieder einschalten.",
+      "turn_off_failed": "Die Einstellung ließ sich nicht speichern. Versuche es erneut."
     }
   },
   "welcome": {
@@ -1311,7 +1325,10 @@
       "preview_user_prompt": "Benutzer-Prompt",
       "preview_tags": "Tags vorschauen",
       "use_template": "Vorlage verwenden",
-      "copy": "Kopieren"
+      "copy": "Kopieren",
+      "sort_by": "Sortierung: {{mode}}. Zum Ändern klicken.",
+      "copied": "Kopiert",
+      "preview": "Vorlage ansehen"
     },
     "slash": {
       "title": "Prompt-Vorlagen",
@@ -2320,7 +2337,9 @@
       "variables": {
         "title": "Variablen",
         "description": "Nutze Variablen in Vorlagen; unbekannte Variablen bleiben erhalten."
-      }
+      },
+      "import_failed": "Vorlagen konnten nicht importiert werden. Prüfe das Dateiformat.",
+      "more_actions": "Weitere Vorlagenaktionen"
     },
     "reset": {
       "title": "Daten zurücksetzen",

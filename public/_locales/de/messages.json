@@ -42,5 +42,35 @@
   "toolLimitReached": {
     "message": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"
+  },
+  "knowledgeMaintenanceTitle": {
+    "message": "Wissenspflege abgeschlossen",
+    "description": "Notification title when scheduled knowledge cleanup finished"
+  },
+  "knowledgeMaintenanceBody": {
+    "message": "Doppelte Einträge aus deinem lokalen Wissen entfernt: $COUNT$",
+    "description": "Notification text naming how many duplicate entries were removed ($1)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "embeddingModelReadyTitle": {
+    "message": "Embedding-Modell bereit",
+    "description": "Notification title when the embedding model finished downloading"
+  },
+  "embeddingModelReadyBody": {
+    "message": "$MODEL$ wurde heruntergeladen. Die Suche in deinen Dateien ist einsatzbereit.",
+    "description": "Notification text naming the downloaded model ($1)",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxDefaultSuggestion": {
+    "message": "Ollama Client fragen",
+    "description": "Default suggestion shown in the address bar after the extension keyword"
   }
 }

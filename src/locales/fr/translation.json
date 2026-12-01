@@ -421,7 +421,12 @@
     "agent_task_unchecked": "Terminé, pas tout vérifié",
     "ask_selection_menu": "Demander à Ollama Client",
     "tool_limit_reached": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",
-    "add_selection_context_menu": "Ajouter la sélection comme contexte au chat Ollama Client"
+    "add_selection_context_menu": "Ajouter la sélection comme contexte au chat Ollama Client",
+    "knowledge_maintenance_title": "Maintenance des connaissances terminée",
+    "knowledge_maintenance_body": "Entrées en double supprimées de vos connaissances locales : {{count}}",
+    "embedding_model_ready_title": "Modèle d'embedding prêt",
+    "embedding_model_ready_body": "{{model}} est téléchargé. La recherche dans vos fichiers est prête.",
+    "omnibox_default_suggestion": "Demander à Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "Tâches"
       },
       "translate-english": {
-        "label": "Traduire en anglais",
-        "short": "Traduire"
+        "label": "Traduire",
+        "short": "Traduire",
+        "tooltip": "Traduire en {{language}}"
       },
       "custom": {
         "label": "Instruction personnalisée",
@@ -508,7 +514,15 @@
       "open_chat_failed": "Impossible d’ouvrir la nouvelle discussion. Réessayez.",
       "add_to_chat": "Ajouter au chat",
       "added_to_chat": "Ajouté au chat",
-      "add_to_chat_failed": "Impossible d'ajouter la sélection au chat."
+      "add_to_chat_failed": "Impossible d'ajouter la sélection au chat.",
+      "setup_model": "Configurer un modèle",
+      "setup_failed": "Impossible d'ouvrir le panneau latéral. Ouvrez-le depuis l'icône de la barre d'outils.",
+      "turn_off_group": "Désactiver les actions de sélection",
+      "turn_off_site": "Désactiver sur ce site",
+      "turn_off_everywhere": "Désactiver partout",
+      "turned_off_site": "Désactivé sur ce site. Vous pouvez le modifier dans les Paramètres.",
+      "turned_off_everywhere": "Les actions de sélection sont désactivées. Vous pouvez les réactiver dans les Paramètres.",
+      "turn_off_failed": "Impossible d'enregistrer ce réglage. Réessayez."
     }
   },
   "welcome": {
@@ -1311,7 +1325,10 @@
       "preview_user_prompt": "Prompt Utilisateur",
       "preview_tags": "Étiquettes",
       "use_template": "Utiliser le Modèle",
-      "copy": "Copier"
+      "copy": "Copier",
+      "sort_by": "Tri : {{mode}}. Cliquez pour changer.",
+      "copied": "Copié",
+      "preview": "Aperçu du modèle"
     },
     "slash": {
       "title": "Modèles de prompts",
@@ -2320,7 +2337,9 @@
       "variables": {
         "title": "Variables",
         "description": "Utilisez des variables dans les modèles. Les variables inconnues restent en place jusqu’à la prise en charge des champs personnalisés."
-      }
+      },
+      "import_failed": "Impossible d'importer les modèles. Vérifiez le format du fichier.",
+      "more_actions": "Autres actions sur les modèles"
     },
     "reset": {
       "title": "Réinitialiser les données",

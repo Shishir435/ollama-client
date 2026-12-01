@@ -421,7 +421,12 @@
     "agent_task_unchecked": "完了（一部未確認）",
     "ask_selection_menu": "これについて Ollama Client に質問",
     "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
-    "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加"
+    "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加",
+    "knowledge_maintenance_title": "ナレッジのメンテナンスが完了しました",
+    "knowledge_maintenance_body": "ローカルのナレッジから削除した重複項目: {{count}}",
+    "embedding_model_ready_title": "埋め込みモデルの準備ができました",
+    "embedding_model_ready_body": "{{model}}のダウンロードが完了しました。ファイルの検索を使えます。",
+    "omnibox_default_suggestion": "Ollama Clientに質問"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "ToDo"
       },
       "translate-english": {
-        "label": "英語に翻訳する",
-        "short": "翻訳"
+        "label": "翻訳",
+        "short": "翻訳",
+        "tooltip": "{{language}}に翻訳"
       },
       "custom": {
         "label": "カスタムプロンプト",
@@ -508,7 +514,15 @@
       "open_chat_failed": "新しいチャットを開けませんでした。もう一度お試しください。",
       "add_to_chat": "チャットに追加",
       "added_to_chat": "チャットに追加しました",
-      "add_to_chat_failed": "選択範囲をチャットに追加できませんでした。"
+      "add_to_chat_failed": "選択範囲をチャットに追加できませんでした。",
+      "setup_model": "モデルを設定",
+      "setup_failed": "サイドパネルを開けませんでした。ツールバーのアイコンから開いてください。",
+      "turn_off_group": "選択アクションをオフにする",
+      "turn_off_site": "このサイトでオフにする",
+      "turn_off_everywhere": "すべてのサイトでオフにする",
+      "turned_off_site": "このサイトでオフにしました。設定で変更できます。",
+      "turned_off_everywhere": "選択アクションをオフにしました。設定でオンに戻せます。",
+      "turn_off_failed": "設定を保存できませんでした。もう一度お試しください。"
     }
   },
   "welcome": {
@@ -1311,7 +1325,10 @@
       "preview_user_prompt": "ユーザープロンプト",
       "preview_tags": "タグ",
       "use_template": "テンプレートを使用",
-      "copy": "コピー"
+      "copy": "コピー",
+      "sort_by": "並べ替え: {{mode}}。クリックで切り替え。",
+      "copied": "コピーしました",
+      "preview": "テンプレートをプレビュー"
     },
     "slash": {
       "title": "プロンプトテンプレート",
@@ -2320,7 +2337,9 @@
       "variables": {
         "title": "変数",
         "description": "テンプレートで変数を使えます。未対応の変数はカスタムフィールド対応までそのまま残ります。"
-      }
+      },
+      "import_failed": "テンプレートをインポートできませんでした。ファイル形式を確認してください。",
+      "more_actions": "その他のテンプレート操作"
     },
     "reset": {
       "title": "データのリセット",

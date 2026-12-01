@@ -47,6 +47,7 @@ export const MESSAGE_KEYS = {
     GET_PAGE_CONTENT: "get-page-content",
     ADD_SELECTION_TO_CHAT: "add-selection-to-chat",
     LOAD_SELECTION_OVERLAY: "load-selection-overlay",
+    SET_SELECTION_ACTIONS_OFF: "set-selection-actions-off",
     OMNIBOX_QUERY: "omnibox-query",
     SELECTION_BRIDGE_PORT: "selection-bridge-port",
     SELECTION_ACTION_CHUNK: "selection-action-chunk",

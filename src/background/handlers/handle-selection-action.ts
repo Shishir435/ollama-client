@@ -1,9 +1,11 @@
 import { buildSelectionActionPrompt } from "@/application/selection-actions/prompt-builder"
+import { resolveTranslationTarget } from "@/application/selection-actions/translation-language"
 import type { SelectionActionMessage } from "@/application/selection-actions/types"
 import { setAbortController } from "@/background/lib/abort-controller-registry"
 import { normalizeError } from "@/background/lib/error-handler"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
+import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { resolveModelConfig } from "@/lib/model-config-utils"
@@ -11,9 +13,22 @@ import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { getStoredModelConfigFor } from "@/lib/repositories/model-configs"
-import { readSetting } from "@/lib/storage/setting-access"
+import { SELECTION_ACTION_SETTINGS } from "@/lib/storage/selection-action-settings"
+import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ChromePort, PortStatusFunction } from "@/types"
+
+/** The language "Translate" writes: the interface language, else the browser's. */
+const readTranslationLanguageName = async (): Promise<string> => {
+  const stored = await readStoredSetting(SELECTION_ACTION_SETTINGS.LANGUAGE)
+  let browserLanguage: string | undefined
+  try {
+    browserLanguage = browser.i18n?.getUILanguage?.()
+  } catch {
+    browserLanguage = undefined
+  }
+  return resolveTranslationTarget(stored, browserLanguage).name
+}
 
 export const handleSelectionAction = async (
   msg: SelectionActionMessage,
@@ -66,7 +81,10 @@ export const handleSelectionAction = async (
       storedModelConfig?.system?.trim() || undefined
     const prompt = buildSelectionActionPrompt(
       msg.payload,
-      configuredSystemPrompt
+      configuredSystemPrompt,
+      msg.payload.actionId === "translate-english"
+        ? { targetLanguage: await readTranslationLanguageName() }
+        : {}
     )
 
     await provider.streamChat(

@@ -421,7 +421,12 @@
     "agent_task_unchecked": "Done, not all checked",
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
-    "add_selection_context_menu": "Add selection to Ollama Client chat as context"
+    "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "knowledge_maintenance_title": "Knowledge maintenance done",
+    "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
+    "embedding_model_ready_title": "Embedding model ready",
+    "embedding_model_ready_body": "{{model}} finished downloading. Search over your files is ready to use.",
+    "omnibox_default_suggestion": "Ask Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -450,8 +455,9 @@
         "short": "To-dos"
       },
       "translate-english": {
-        "label": "Translate to English",
-        "short": "Translate"
+        "label": "Translate",
+        "short": "Translate",
+        "tooltip": "Translate to {{language}}"
       },
       "custom": {
         "label": "Custom prompt",
@@ -508,7 +514,15 @@
       "open_chat_failed": "Couldn't open the new chat. Try again.",
       "add_to_chat": "Add to chat",
       "added_to_chat": "Added to chat",
-      "add_to_chat_failed": "Couldn't add the selection to the chat."
+      "add_to_chat_failed": "Couldn't add the selection to the chat.",
+      "setup_model": "Set up a model",
+      "setup_failed": "Couldn't open the side panel. Open it from the toolbar icon.",
+      "turn_off_group": "Turn off selection actions",
+      "turn_off_site": "Turn off on this site",
+      "turn_off_everywhere": "Turn off everywhere",
+      "turned_off_site": "Turned off on this site. You can change this in Settings.",
+      "turned_off_everywhere": "Selection actions are off. You can turn them back on in Settings.",
+      "turn_off_failed": "Couldn't save that setting. Try again."
     }
   },
   "welcome": {
@@ -1311,7 +1325,10 @@
       "preview_user_prompt": "User Prompt",
       "preview_tags": "Tags",
       "use_template": "Use Template",
-      "copy": "Copy"
+      "copy": "Copy",
+      "sort_by": "Sort: {{mode}}. Click to change.",
+      "copied": "Copied",
+      "preview": "Preview template"
     },
     "slash": {
       "title": "Prompt templates",
@@ -2539,7 +2556,9 @@
       "variables": {
         "title": "Variables",
         "description": "Use variables in templates. Unknown variables stay in place until custom fields are supported."
-      }
+      },
+      "import_failed": "Couldn't import templates. Check the file format.",
+      "more_actions": "More template actions"
     },
     "reset": {
       "title": "Reset data",

@@ -1,6 +1,7 @@
 import { createRoot, type Root } from "react-dom/client"
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root"
 import { defineContentScript } from "wxt/utils/define-content-script"
+import { selectionActionsEnabledForUrl } from "@/application/selection-actions/site-policy"
 import {
   applyStoredTheme,
   createLatestSelectionConfigRefresh,
@@ -65,6 +66,10 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       let selectionKey = 0
       let overlayOpen = false
       const panelActiveRef = { current: false }
+      /** Keeps a "turned off" confirmation on screen past the setting change it caused. */
+      const holdOpenRef = { current: false }
+      const enabledHere = (config: typeof configRef.current) =>
+        selectionActionsEnabledForUrl(config, window.location.href)
 
       // ── Shadow DOM setup ─────────────────────────────────────────────
       const ui = await createShadowRootUi(ctx, {
@@ -121,7 +126,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         (config) => {
           configRef.current = config
           renderApp()
-          if (!config.selectionActionsEnabled) hide()
+          if (!enabledHere(config) && !holdOpenRef.current) hide()
         }
       )
       const syncPanelModel = async () => {
@@ -162,6 +167,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
               renderApp()
             }}
             onClose={hide}
+            holdOpenRef={holdOpenRef}
           />
         )
       }
@@ -176,6 +182,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         if (!container) return
         const wasOpen = overlayOpen
         overlayOpen = false
+        holdOpenRef.current = false
         const shadow = container.getRootNode()
         const focusWasInside =
           shadow instanceof ShadowRoot &&
@@ -233,8 +240,8 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       // ── Selection detection ──────────────────────────────────────────
       const handleSelectionChange = () => {
         if (Date.now() < overlayInteractingUntil) return
-        if (panelActiveRef.current) return
-        if (!configRef.current.selectionActionsEnabled) {
+        if (panelActiveRef.current || holdOpenRef.current) return
+        if (!enabledHere(configRef.current)) {
           hide()
           return
         }

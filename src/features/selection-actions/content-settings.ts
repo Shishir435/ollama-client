@@ -1,10 +1,15 @@
+import {
+  languageDisplayName,
+  resolveTranslationTarget
+} from "@/application/selection-actions/translation-language"
 import { isEmbeddingModel } from "@/features/model/lib/model-utils"
 import { setSelectionLanguage } from "@/i18n/selection-config"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { sendRuntimeMessage } from "@/lib/retained-runtime-messages"
+import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { SELECTION_ACTION_SETTINGS } from "@/lib/storage/selection-action-settings"
-import { readSetting } from "@/lib/storage/setting-access"
+import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
 import type { ProviderModel } from "@/types"
 
 /** Apply only the newest completed async refresh; older reads become no-ops. */
@@ -38,8 +43,20 @@ export async function syncSelectionLanguage() {
   }
 }
 
+/**
+ * The language "Translate" writes, named in the interface language for the
+ * tooltip ("Japanese", "日本語"). Matches what the background resolves.
+ */
+export async function loadTranslationLanguageLabel(): Promise<string> {
+  const stored = await readStoredSetting(SELECTION_ACTION_SETTINGS.LANGUAGE)
+  const browserLanguage =
+    chrome.i18n?.getUILanguage?.() ?? globalThis.navigator?.language
+  const target = resolveTranslationTarget(stored, browserLanguage)
+  return languageDisplayName(target.code, stored ?? browserLanguage)
+}
+
 export async function loadSelectionConfig() {
-  return readSetting(SELECTION_ACTION_SETTINGS.CONTENT_EXTRACTION_CONFIG)
+  return readSetting(CONTENT_SETTINGS.CONTENT_EXTRACTION_CONFIG)
 }
 
 /** Preserve a local panel choice before falling back to the stored model reference. */
