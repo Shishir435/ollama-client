@@ -429,7 +429,8 @@ describe("useProviderSettingsState", () => {
 
     expect(hook.result.current.connectionStatus).toEqual({
       success: true,
-      message: "settings.providers.test_connection.inline_success_manual"
+      title: "onboarding.outcome.ready_title",
+      message: "onboarding.outcome.ready_manual_detail"
     })
   })
 
@@ -453,8 +454,10 @@ describe("useProviderSettingsState", () => {
     const hook = await testConnectionFor(custom.id)
 
     expect(hook.result.current.connectionStatus).toEqual({
-      success: false,
-      message: "settings.providers.test_connection.inline_no_model_list"
+      success: true,
+      tone: "warning",
+      title: "onboarding.outcome.no_models_title",
+      message: "onboarding.outcome.no_models_add_ids"
     })
     expect(mocks.toast).not.toHaveBeenCalled()
   })
@@ -564,5 +567,26 @@ describe("useProviderSettingsState", () => {
       title: "settings.providers.save_failed_title Ollama",
       description: "settings.providers.save_failed_description"
     })
+  })
+
+  it("selects the provider a recovery link names among several", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/options.html?tab=models&focus=provider-test-connection&provider=${encodeURIComponent(custom.id)}`
+    )
+    vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
+      if (method === RpcMethod.ProvidersList)
+        return { providers: [ollama, custom] } as never
+      throw new Error(`Unexpected method: ${method}`)
+    })
+    try {
+      const { result } = renderHook(() => useProviderSettingsState())
+      await waitFor(() => expect(result.current.providers).toHaveLength(2))
+      expect(result.current.selectedId).toBe(custom.id)
+      expect(result.current.activeConfig?.id).toBe(custom.id)
+    } finally {
+      window.history.replaceState({}, "", "/")
+    }
   })
 })

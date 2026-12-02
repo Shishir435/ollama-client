@@ -11,7 +11,7 @@ Two subsystems keep their detail in their own file, because neither is needed fo
 - [Project overview](#project-overview)
 - [Commands](#commands)
 - [Architecture](#architecture) — entrypoints, packages, chat round-trip, providers, RPC, storage, features
-- [Subsystems](#subsystems) — RAG, web search, internal tools, olc proxy, browser agent
+- [Subsystems](#subsystems) — RAG, web search, MCP connectors, internal tools, olc proxy, browser agent
 - [Conventions](#conventions) — messaging, UI, i18n, testing, lint, git hooks
 - [Constraints](#constraints)
 - [Provider API reference](#provider-api-reference)
@@ -137,6 +137,7 @@ Legacy vLLM/LocalAI/KoboldCPP subclasses are compatibility-only, not UI profiles
 - Metadata evidence, strongest first: Ollama `/api/show` `capabilities[]` → LM Studio `capabilities[]` (for the flags it names) → OpenRouter-style `modalities`/`supported_parameters` → LM Studio `type` (a category, not a statement about the model) → provider default.
 - An **empty** metadata array means "unknown", never a reported no; empty catalog arrays are placeholders often enough that treating them as negatives disables working models.
 - A new metadata source updates both `getModelCapabilities` and `getModelCapabilityStates`. The second drives the capability sheet's attribution and must not contradict the first.
+- **`num_ctx` is Auto by default** (stored `0`). Every request to a model — chat, query rewrite, selection action, warmup — takes its window from `resolveProviderNumCtx`, which asks for min(the model's reported window from `/api/show`, 16,384) and caps an explicit value to the reported one. They must agree: Ollama reloads a model whose options changed. A stored `65536` (the old default) reads as Auto unless `num_ctx_pinned` says the user chose it.
 - **Model lifecycle wires stay in provider adapters.** `LLMProvider.modelLifecycle` is an optional port for loaded-model listing, unload and warmup. `ModelRpcService` owns RPC policy and warmup cooldowns but never builds vendor URLs or branches on provider ids. A capability flag and its operation must agree; a provider without the operation returns unsupported rather than receiving an Ollama-shaped request.
 
 #### Model list metadata
@@ -322,10 +323,13 @@ Each feature owns its UI, hooks, and — if needed — its Zustand store.
 ### Web search
 
 - Runtime: `src/lib/tools/web-search/`. `WebSearchBackend` adapters keep provider wire formats behind one `web_search` tool.
-- Backends: SearXNG (`GET /search?q=…&format=json`), Brave (`GET api.search.brave.com/res/v1/web/search`, `X-Subscription-Token`), Tavily (`POST api.tavily.com/search`, bearer), Ollama (`POST ollama.com/api/web_search`, bearer). Ollama search supports query and result count only; it needs its own API key even with a signed-in daemon.
+- Backends: SearXNG (`GET /search?q=…&format=json`), Brave (`GET api.search.brave.com/res/v1/web/search`, `X-Subscription-Token`), Tavily (`POST api.tavily.com/search`, bearer), Ollama (`POST ollama.com/api/web_search`, bearer), Keenable (`POST api.keenable.ai/v1/search`, `X-API-Key`; rejects unknown body fields; `cards.keenable.ai` results are dropped because their links expire in a day). Ollama search supports query and result count only; it needs its own API key even with a signed-in daemon.
+- Each backend declares its settings `fields`, `baseUrl` and `supports` (safe search, time range). The settings UI and the tool read those, so do not branch on a provider id.
 - Settings UI: `src/features/web-search/`, mounted in the internal `context` tab (shown as "Knowledge & web"). Config is device-local via `STORAGE_KEYS.WEB_SEARCH.CONFIG`. **Never log API keys.**
-- Result counts: SearXNG has `pageno` but no count parameter — fetch configured pages, de-dupe, then cap. Brave uses `count`; Tavily uses `max_results`.
+- Result counts: SearXNG has `pageno` but no count parameter — fetch configured pages, de-dupe, then cap. Brave uses `count`; Tavily and Keenable use `max_results`.
 - Treat snippets and titles as untrusted. Cap per-result snippets and total tool output, and instruct models to cite returned URLs for current facts.
+- **Off until a test passes.** The default SearXNG endpoint is rarely running, so `enabled` starts `false` and a successful settings test turns it on. A profile that updates into this without ever saving the settings is kept on (`settleLegacyWebSearchDefault`, once, from `onInstalled`): nothing says whether it ever ran a search, and turning off a working feature is the worse mistake. A stored config is never rewritten.
+- A failed test is classified (`failure.ts`): backends throw `WebSearchError` with a `messageKey` (HTTP status, SearXNG's `search.formats` refusal, unreadable JSON); a fetch that never answered is sorted by `toWebSearchError` into unreachable / timeout, and a local SearXNG gets `olc -b searxng`.
 
 ### Internal LLM tools
 
@@ -339,6 +343,20 @@ Model-callable tools live in `src/lib/tools/internal/`, registered in `internal-
 - **`browser_task` is experimental and opt-in** (`SETTINGS.AGENT_ENABLED`, off by default; Settings → Agent or the Context sheet). While off it is neither listed nor callable, and a request that reads as a browser task gets the `browserAgent` notice card instead of a reply. The internal tool source is `volatile`, so `ToolRegistry` re-lists it every turn: caching its first answer kept `browser_task` missing for the worker's lifetime after the user turned the agent on.
 - **Embedded frames are read with the page unless the user asked otherwise.** An artifact or an embedded document is part of what the user is looking at, so `current_tab`, `read_tab` and the tab-group tools append each frame's text, labelled by origin. A user who says to leave embedded, third-party or external content alone is honoured through `excludeEmbeddedFrames`, which the browser guidance and the tool description tell the model to set; the frames are then named by origin from the frame list and never asked for content, so nothing is extracted, scrolled or loaded. The tool cannot parse the user's words, so that instruction is the model's to carry. The tab-content cache records which of the two it holds and never answers one with the other.
 - `browser_task` is exempt from the intent gate on purpose: the model deciding when the browser is needed is the feature. Its gate is the tool loop's approval, which `confirmation` forces whenever the turn could be carrying page text ([details](./AGENT_INTERNALS.md#starting-a-run-from-chat)).
+
+### Connectors (MCP)
+
+- Runtime: `src/lib/connectors/`. One registry source (`connector-tool-source.ts`) serves every connector; per-connector isolation comes from the stored tool lists, not from separate sources. Connector types (`connector-types.ts`) are presets over one transport: a new transport is a type plus its client, never a change to the source or the chat path.
+- **Discovery is not on the chat path.** `tools/list` runs only from `connectors.refresh` (save or the Refresh button); chat turns list from storage. The registry cache is invalidated on `STORAGE_KEYS.CONNECTORS.LIST`.
+- **The page never reads the key.** It holds credentials, so settings go through the `connectors.*` RPCs (`connector-service.ts`), which return `hasSecret` and accept a secret mutation intent, mirroring providers.
+- **The client is hand-written** (`mcp/mcp-client.ts`): the official SDK validates with generated code, which MV3 CSP blocks. Keep it spec-correct: version negotiation, `notifications/initialized`, `Mcp-Session-Id`, `MCP-Protocol-Version`, re-initialize on 404 for an expired session.
+- **Delivery decides replay.** `McpError.delivery` is `no` only when the server provably did not act (refused, JSON-RPC error, expired session). Everything else is `unknown`, and the source reports "may already have run" instead of retrying. The only automatic resend is after a session 404.
+- **Schemas pass through whole** (`$defs`, `$ref`), with only the top level pinned to an object; a schema over `MAX_TOOL_SCHEMA_CHARS` is not offered.
+- **Risk**: annotations can only lower the default to `medium` (read-only and not destructive); everything else is `high`. User overrides win. Results are `web-untrusted`, so existing taint-scoped grants handle egress after untrusted content.
+- **Never log** connector URLs, credentials or server response bodies; log the connector id, tool name and failure kind.
+- **Adding servers needs no per-server code.** `mcp-config.ts` parses the README `mcpServers` format (and VS Code's `servers`): URL entries become `mcp-http` connectors, command entries collect into a bridge `mcp.json`. `catalog.ts` presets and `registry-search.ts` results only produce those same entries. Registry search is page-side, opt-in per search, and keeps the latest active version per server.
+- **Bridge sync** (`connectors.syncBridge`) reads `GET <bridge>/servers` (`{ bridge: "olc-mcp", servers: [{ name, path }] }`) and keeps one `mcp-local` connector per server, matched by URL, reusing the stored token on re-sync. It never deletes a connector the bridge stopped listing.
+- `olc` appears in the extension only as the local bridge preset: its default URL, the token label, the `/servers` listing and the suggested command. MCP calls themselves are plain Streamable HTTP; there are no olc-specific branches on the tool path.
 
 ### Agent runtimes via the olc proxy
 
@@ -450,7 +468,7 @@ editing the agent itself.
 
 ### Messaging keys
 
-- **Do not add a request/response runtime message — add an `RpcMethod`.** Since `0.12.5` every provider, model and embedding round trip goes through `src/protocol/`. `MESSAGE_KEYS` keeps only streaming port names, one-way events, and `PROVIDER.GET_MODELS` (the single content-script-reachable read, outside the protocol because the RPC envelope is extension-page-only by policy).
+- **Do not add a request/response runtime message — add an `RpcMethod`.** Since `0.12.5` every provider, model and embedding round trip goes through `src/protocol/`. `MESSAGE_KEYS` keeps only streaming port names, one-way events, `PROVIDER.GET_MODELS` (the single content-script-reachable read), and the selection overlay's commands (`BROWSER.ADD_SELECTION_TO_CHAT`, `BROWSER.SET_SELECTION_ACTIONS_OFF`). Those stay outside the protocol because the RPC envelope is extension-page-only by policy. A content-script command never lets the page choose where it acts: the target tab comes from `sender`, and the opt-out takes its host from `sender` as well.
 - `MESSAGE_KEYS.OLLAMA.*` is two port names (`STREAM_RESPONSE`, `PULL_MODEL`). Do not add to `LEGACY_OLLAMA_MESSAGE_KEYS` — the legacy twins were deleted because a page old enough to send one already has an invalidated extension context.
 - `STORAGE_KEYS.PROVIDER.*` vs `LEGACY_STORAGE_KEYS.OLLAMA.*` is different: storage keys name persisted data, so those legacy strings are real.
 
@@ -498,7 +516,7 @@ Side-panel rows shaped *leading glyph → label → trailing action* go through 
 
 - Import from `lucide-react` directly. There is no re-export barrel — `@/lib/lucide-icon` was retired because tree-shaking already dropped unused icons through it and nothing enforced it as an allowlist.
 - `LucideIcon` is a type export of `lucide-react`. There is no `CheckIcon` — use `Check as CheckIcon`.
-- `src/components/__tests__/design-system-contract.test.ts` requires named size tokens (`icon-sm`, `icon-xs`, …) on Lucide components, not raw `size-4`, and bans `text-[…]` and `rounded-md`/`rounded-lg` repo-wide.
+- Use named size tokens (`icon-sm`, `icon-xs`, …) on Lucide components, not raw `size-4`. No `text-[…]`, `rounded-md` or `rounded-lg`.
 
 ### React Hook Form fields
 
@@ -540,7 +558,7 @@ Contract tests worth knowing about, because they enforce conventions no reviewer
 
 | Test | Enforces |
 |---|---|
-| `components/__tests__/design-system-contract.test.ts` | icon size tokens, typography/radius tokens |
+| `components/__tests__/accessibility-floor-contract.test.ts` | text-size floor, focus reveals, hit targets, tooltip on icon-only buttons |
 | `components/forms/__tests__/react-hook-form-contract.test.ts` | no spread-`register` |
 | `lib/providers/__tests__/contract.test.ts` | provider list/stream parsing |
 | `lib/__tests__/architecture-boundaries.test.ts` | chat-history goes through the facade; SQLite internals stay out of UI; one SQLite engine; no row-collection casts |
@@ -599,6 +617,7 @@ Branch promotion has three stages: `release/*` → `preview` → `main`. Merge a
 - **SearXNG** — <https://docs.searxng.org/dev/search_api.html>
 - **Brave Search** — <https://api-dashboard.search.brave.com/app/documentation/web-search/responses>
 - **Tavily** — <https://docs.tavily.com/documentation/api-reference/endpoint/search>
+- **Keenable** — <https://docs.keenable.ai/api-reference/search>
 - **OpenCode** — <https://opencode.ai/docs/> (server API and plugins; used by `packages/olc`)
 
 ## Current state of known hotspots

@@ -8,13 +8,21 @@ export interface ChatMessageEditorProps {
   onSave: (newContent: string) => void
   onCancel: () => void
   submitLabel?: string
+  /**
+   * A second way out that keeps the change without acting on it. Present only
+   * when the primary action does more than save.
+   */
+  onSecondary?: (newContent: string) => void
+  secondaryLabel?: string
 }
 
 export const ChatMessageEditor = ({
   initialContent,
   onSave,
   onCancel,
-  submitLabel
+  submitLabel,
+  onSecondary,
+  secondaryLabel
 }: ChatMessageEditorProps) => {
   const { t } = useTranslation()
   const [content, setContent] = useState(initialContent)
@@ -56,10 +64,18 @@ export const ChatMessageEditor = ({
         aria-label={t("chat.editor.label")}
         placeholder={t("chat.editor.placeholder")}
       />
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
+        {onSecondary && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onSecondary(content)}>
+            {secondaryLabel}
+          </Button>
+        )}
         <Button size="sm" onClick={() => onSave(content)}>
           {submitLabel ?? t("common.save")}
         </Button>

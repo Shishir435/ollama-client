@@ -1,4 +1,8 @@
-import { removeSetting, writeSetting } from "@/lib/storage/setting-access"
+import {
+  readSetting,
+  removeSetting,
+  writeSetting
+} from "@/lib/storage/setting-access"
 import { SelectedModelRefSchema } from "@/lib/storage/setting-schemas"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ProviderModel, SelectedModelRef } from "@/types"
@@ -9,6 +13,13 @@ export const isSelectedModelRef = (
   const parsed = SelectedModelRefSchema.safeParse(value)
   return parsed.success && parsed.data !== null
 }
+
+/** The model the user last chose, or null when none was ever saved. */
+export const readSelectedModelRef =
+  async (): Promise<SelectedModelRef | null> => {
+    const stored = await readSetting(SETTINGS.SELECTED_MODEL_REF)
+    return isSelectedModelRef(stored) ? stored : null
+  }
 
 export const saveSelectedModelRef = async (
   ref: SelectedModelRef

@@ -1,5 +1,6 @@
 import type {
   ProviderModel,
+  OllamaShowResponse,
   ReasoningEffort,
   ReasoningEffortLevel,
   ReasoningEffortSupport
@@ -412,24 +413,88 @@ export const isReasoningEffortActive = (
   )
 }
 
-export const toOllamaThink = (
-  effort: ReasoningEffort | undefined
-): boolean | "low" | "medium" | "high" | "max" | undefined => {
-  switch (effort) {
-    case undefined:
-    case "auto":
-      return undefined
-    case "enabled":
-      return true
-    case "none":
-      return false
-    case "minimal":
-      return "low"
-    case "xhigh":
-      return "high"
-    default:
-      return effort
+const isEffortLevel = (value: unknown): value is ReasoningEffortLevel =>
+  typeof value === "string" &&
+  (REASONING_EFFORT_LEVELS as readonly string[]).includes(value)
+
+/**
+ * The thinking control an Ollama model accepts, from `/api/show`.
+ *
+ * Current servers report `thinking.values` — the exact `think` values the
+ * model takes, such as `[false, true]` or `[false, "low", "medium", "xhigh"]`
+ * — and that list is authoritative: a value outside it is refused. Older
+ * servers report only the `thinking` capability, so the family decides: GPT-OSS
+ * always reasons at a level, everything else takes a boolean.
+ */
+export const resolveOllamaReasoningSupport = (
+  metadata: Pick<
+    OllamaShowResponse,
+    "capabilities" | "details" | "model_info" | "thinking"
+  >
+): ReasoningEffortSupport | undefined => {
+  if (
+    !Array.isArray(metadata.capabilities) ||
+    !metadata.capabilities.includes("thinking")
+  )
+    return undefined
+
+  const reported = metadata.thinking?.values
+  if (Array.isArray(reported) && reported.length > 0) {
+    const levels = REASONING_EFFORT_LEVELS.filter((level) =>
+      reported.includes(level)
+    )
+    const canEnable = reported.includes(true)
+    const canDisable = reported.includes(false)
+    /** Values this client cannot name offer nothing it could honestly send. */
+    if (levels.length === 0 && !canEnable) return undefined
+    const fallback = metadata.thinking?.default
+    return {
+      supportedEfforts: levels,
+      canEnable,
+      canDisable,
+      ...(!canDisable && { mandatory: true }),
+      ...(isEffortLevel(fallback) && { defaultEffort: fallback }),
+      ...(fallback === false && { defaultEffort: "none" as const }),
+      ...(typeof fallback === "boolean" && { defaultEnabled: fallback }),
+      source: "model-metadata"
+    }
   }
+
+  const family =
+    metadata.details?.family || metadata.model_info?.["general.architecture"]
+  const hasLevels = family === "gptoss" || family === "gpt-oss"
+  return {
+    supportedEfforts: hasLevels ? STANDARD_EFFORTS : [],
+    canEnable: !hasLevels,
+    canDisable: !hasLevels,
+    ...(hasLevels && { mandatory: true }),
+    source: "model-metadata"
+  }
+}
+
+/**
+ * The `think` value for an effort, within what the model accepts. Auto, and
+ * anything the model cannot take, omit `think` so the server's default
+ * applies; a level the model lacks moves to the nearest one it has.
+ */
+export const toOllamaThink = (
+  effort: ReasoningEffort | undefined,
+  support: ReasoningEffortSupport | undefined
+): boolean | ReasoningEffortLevel | undefined => {
+  if (!support || !effort || effort === "auto") return undefined
+  if (effort === "none") return support.canDisable ? false : undefined
+  if (effort === "enabled") return support.canEnable ? true : undefined
+  const levels = support.supportedEfforts
+  if (levels.length === 0) return support.canEnable ? true : undefined
+  if (levels.includes(effort)) return effort
+  const rank = (level: ReasoningEffortLevel) =>
+    REASONING_EFFORT_LEVELS.indexOf(level)
+  return levels.reduce((closest, level) =>
+    Math.abs(rank(level) - rank(effort)) <
+    Math.abs(rank(closest) - rank(effort))
+      ? level
+      : closest
+  )
 }
 
 export const anthropicSupportsAdaptiveThinking = (model: string): boolean => {

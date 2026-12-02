@@ -664,4 +664,13 @@ describe("MarkdownRenderer", () => {
       }
     })
   })
+
+  it("names the language of a fenced code block", async () => {
+    render(<MarkdownRenderer content={"```python\nprint(1)\n```"} />)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-code-language-label="true"]')
+      ).toHaveTextContent("python")
+    )
+  })
 })

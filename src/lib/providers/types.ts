@@ -195,6 +195,12 @@ export interface LLMProvider {
   modelLifecycle?: ProviderModelLifecycle
   /** The actual output allowance sent by adapters with mandatory limits. */
   getOutputTokenLimit?(request: ChatRequest): number
+  /**
+   * Prove the configured credentials are accepted, for a provider whose model
+   * list answers without them. Resolves when the key is good or the provider
+   * has no such check; throws the provider's own auth error otherwise.
+   */
+  verifyCredentials?(signal?: AbortSignal): Promise<void>
 
   streamChat(
     request: ChatRequest,

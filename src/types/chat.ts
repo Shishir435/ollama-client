@@ -53,6 +53,8 @@ export interface ImageAttachment {
 
 export interface RagSource {
   partial?: boolean
+  citationId?: number
+  page?: number
   id: number | string
   title: string
   content: string
@@ -61,6 +63,8 @@ export interface RagSource {
   chunkIndex?: number
   fileId?: string
   type?: string
+  /** Who wrote a remembered chat message; absent for files and pages. */
+  role?: "user" | "assistant"
 }
 
 export interface ActivityText {
@@ -72,6 +76,8 @@ export interface ActivityText {
 
 export interface UsedContextChunk {
   partial?: boolean
+  citationId?: number
+  page?: number
   fileId?: string
   id: string | number
   title: string
@@ -295,6 +301,14 @@ export interface ToolRun {
     used?: boolean
   }>
   error?: string
+  /** The user refused the call at the approval prompt, so it never ran. */
+  declined?: boolean
+  /**
+   * The tool was handed this call at least once. Never cleared: a repeated
+   * call can reuse the run record, and a later refusal must not hide that an
+   * earlier one already acted.
+   */
+  executed?: boolean
   /** The tool's result was trimmed to the configured per-result char cap. */
   truncated?: boolean
   /** Arguments the model passed to the tool (shown as the step's input). */
@@ -306,6 +320,18 @@ export interface ToolRun {
   /** Translation keys for notices the approval prompt must show. */
   confirmationNotes?: string[]
 }
+
+/** A context source the More sheet switches on or off for one chat. */
+export type ChatContextSwitch = "tabs" | "knowledge" | "web"
+
+export const CHAT_CONTEXT_SWITCHES: readonly ChatContextSwitch[] = [
+  "tabs",
+  "knowledge",
+  "web"
+]
+
+/** Per-chat choices for each switch; a missing key follows the device default. */
+export type ChatContextOverrides = Partial<Record<ChatContextSwitch, boolean>>
 
 export interface ChatSession {
   id: string
@@ -324,6 +350,23 @@ export interface ChatSession {
   systemPrompt?: string
   /** User-managed labels for filtering and organizing chat history. */
   tags?: string[]
+  /**
+   * MCP connector ids the user switched off for this chat. Absent means every
+   * enabled connector is on, so a chat that never opened the picker, and a
+   * connector added later, behave as before.
+   */
+  disabledConnectorIds?: string[]
+  /**
+   * The context switches this chat set for itself. A switch that is absent
+   * follows the device default, so a chat that never touched the More sheet
+   * behaves exactly as chats did before the switches became per chat.
+   */
+  contextOverrides?: ChatContextOverrides
+  /**
+   * `"manual"` once the user named the chat; the first-message auto-title
+   * then leaves it alone. Absent means the title is still the automatic one.
+   */
+  titleSource?: "manual"
 }
 
 export interface ChatStreamMessage {
@@ -503,7 +546,24 @@ export interface ChatSessionState {
   hydrated: boolean
   createSession: () => Promise<string>
   deleteSession: (id: string) => Promise<void>
+  /** The automatic first-message title; a no-op for a chat the user named. */
   renameSessionTitle: (id: string, title: string) => Promise<void>
+  /**
+   * The user's own title: trimmed, capped and pinned against auto-titling.
+   * Resolves false, changing nothing, when the title is empty.
+   */
+  setSessionTitle: (id: string, title: string) => Promise<boolean>
+  /** Persist the connector ids switched off for this chat. */
+  setSessionDisabledConnectors: (
+    id: string,
+    connectorIds: string[]
+  ) => Promise<void>
+  /** Persist one context switch for this chat, over the device default. */
+  setSessionContextSwitch: (
+    id: string,
+    key: ChatContextSwitch,
+    value: boolean
+  ) => Promise<void>
   /** Toggle a session's pinned state and persist it. */
   togglePinSession: (id: string) => Promise<void>
   /** Set (or clear, with an empty string) a session's system-prompt override. */
@@ -526,9 +586,9 @@ export interface ChatSessionState {
     timestamp: number,
     messageId?: number | string
   ) => Promise<void>
-  highlightedMessage: { role: Role; content: string } | null
+  highlightedMessage: { id?: number; role: Role; content: string } | null
   setHighlightedMessage: (
-    message: { role: Role; content: string } | null
+    message: { id?: number; role: Role; content: string } | null
   ) => void
   addMessage: (sessionId: string, message: ChatMessage) => Promise<number>
   updateMessage: (

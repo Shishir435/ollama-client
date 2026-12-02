@@ -26,8 +26,7 @@ export const DEFAULT_PROMPT_TEMPLATES: PromptTemplate[] = [
     title: "Language Translation",
     description: "Translate text between different languages",
     category: "Language",
-    userPrompt:
-      "Translate the following text into English. If it's already in English, translate it to Spanish.",
+    userPrompt: "Translate the following text into the language I specify:",
     tags: ["translation", "language", "multilingual"],
     usageCount: 0
   },
@@ -77,8 +76,8 @@ export const DEFAULT_PROMPT_TEMPLATES: PromptTemplate[] = [
     description: "Create structured research outlines",
     category: "Research",
     userPrompt:
-      "Create a comprehensive research outline-solid for the following topic, including main sections, key questions, and potential sources.",
-    tags: ["research", "outline-solid", "structure"],
+      "Create a comprehensive research outline for the following topic, including main sections, key questions, and potential sources.",
+    tags: ["research", "outline", "structure"],
     usageCount: 0
   }
 ]

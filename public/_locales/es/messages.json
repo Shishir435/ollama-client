@@ -35,8 +35,42 @@
     "message": "Preguntar a Ollama Client sobre esto",
     "description": "Context menu item that sends selected text to the chat"
   },
+  "addSelectionContextMenu": {
+    "message": "Añadir la selección como contexto al chat de Ollama Client",
+    "description": "Context menu item that adds selected text to the open chat as context"
+  },
   "toolLimitReached": {
     "message": "Se alcanzó el límite de llamadas a herramientas antes de tener una respuesta. Vuelve a preguntar con una petición más concreta.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"
+  },
+  "knowledgeMaintenanceTitle": {
+    "message": "Mantenimiento del conocimiento completado",
+    "description": "Notification title when scheduled knowledge cleanup finished"
+  },
+  "knowledgeMaintenanceBody": {
+    "message": "Entradas duplicadas eliminadas de tu conocimiento local: $COUNT$",
+    "description": "Notification text naming how many duplicate entries were removed ($1)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "embeddingModelReadyTitle": {
+    "message": "Modelo de embeddings listo",
+    "description": "Notification title when the embedding model finished downloading"
+  },
+  "embeddingModelReadyBody": {
+    "message": "$MODEL$ terminó de descargarse. La búsqueda en tus archivos ya está lista.",
+    "description": "Notification text naming the downloaded model ($1)",
+    "placeholders": {
+      "model": {
+        "content": "$1"
+      }
+    }
+  },
+  "omniboxDefaultSuggestion": {
+    "message": "Preguntar a Ollama Client",
+    "description": "Default suggestion shown in the address bar after the extension keyword"
   }
 }

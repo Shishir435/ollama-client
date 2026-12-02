@@ -1,6 +1,7 @@
 import type { AgentModelReadiness } from "@ollama-client/contracts"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { ProviderStorageKey } from "@/lib/providers/types"
+import { overflowKey } from "@/lib/storage/portable-overflow"
 import type { AgentModelCompatibility } from "./agent-model-compatibility"
 
 /**
@@ -68,5 +69,6 @@ export const AGENT_READINESS_EVIDENCE_KEYS: readonly string[] = [
   STORAGE_KEYS.PROVIDER.MODEL_CAPABILITY_OVERRIDES,
   STORAGE_KEYS.PROVIDER.MODEL_CAPABILITY_PROBES,
   STORAGE_KEYS.PROVIDER.MODEL_CATALOG_SUPPORT,
-  ProviderStorageKey.CONFIG
+  ProviderStorageKey.CONFIG,
+  overflowKey(ProviderStorageKey.CONFIG)
 ]

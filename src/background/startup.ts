@@ -23,8 +23,11 @@ import { ProviderStorageKey } from "@/lib/providers/types"
 import { pruneStaleToolLoopRuns } from "@/lib/repositories/tool-loop-runs"
 import { pruneTerminalTurnRuns } from "@/lib/repositories/turn-runs"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
+import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
+import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
 import { getToolRegistry } from "@/lib/tools/build-tool-registry"
+import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
 import type { ChromeSidePanel } from "@/types"
 
 const openClientWindow = () => {
@@ -100,12 +103,31 @@ const registerActionHandler = () => {
 
 const registerInstallHandlers = () => {
   browser.runtime.onInstalled.addListener((details) => {
-    if (details.reason === "update")
+    if (details.reason === "update") {
       void reinjectSelectionLoader().catch((error) =>
         logger.warn("Selection loader reinjection failed", "BackgroundSW", {
           error
         })
       )
+    }
+    if (details.reason === "update" || details.reason === "install") {
+      void settleLegacyWebSearchDefault(details.reason).catch((error) =>
+        logger.warn("Web search default migration failed", "BackgroundSW", {
+          error
+        })
+      )
+    }
+    if (details.reason === "update" || details.reason === "install") {
+      void settleLegacySelectionActionsDefault(details.reason).catch((error) =>
+        logger.warn(
+          "Selection toolbar default migration failed",
+          "BackgroundSW",
+          {
+            error
+          }
+        )
+      )
+    }
     if (details.reason === "install")
       void initializeBundledInstall().catch((error) =>
         logger.error(
@@ -166,10 +188,16 @@ const registerToolRegistryInvalidation = () => {
   if (!browser.storage?.onChanged) return
 
   browser.storage.onChanged.addListener((changes) => {
-    if (STORAGE_KEYS.WEB_SEARCH.CONFIG in changes) {
+    if (
+      STORAGE_KEYS.WEB_SEARCH.CONFIG in changes ||
+      STORAGE_KEYS.CONNECTORS.LIST in changes
+    ) {
       getToolRegistry().invalidate()
     }
-    if (ProviderStorageKey.CONFIG in changes) {
+    if (
+      ProviderStorageKey.CONFIG in changes ||
+      overflowKey(ProviderStorageKey.CONFIG) in changes
+    ) {
       clearModelToolCapabilityCache()
       clearOllamaDetailBackfillCache()
       void updateDNRRules()

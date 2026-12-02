@@ -62,8 +62,11 @@ const sharedBudgets: Budget[] = [
   /** Zod 4.6.7, for the oversized-collection advisory, brings it to 250,235 in both browsers. */
   /** Inert chat images and their localized consent control measure 251,226 gzip bytes. */
   /** Result recovery, preserved provider identity and Intl word segmentation measure 252,155 gzip bytes in both browsers; retain about 100 bytes of headroom. */
-  { metric: "selectionOverlay", field: "gzipBytes", max: 252_300 },
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 650_000 },
+  /** Add to chat and its notices measure 252,645 gzip bytes in both browsers. */
+  /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
+  { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
+  /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 650_450 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }
@@ -243,7 +246,30 @@ const budgets: Budget[] = [
     /** Keeping model preferences through resets and re-importing late sync writes measure Chrome at 49,294,799 and Firefox at 50,725,637; retain about 1 KB of headroom. */
     /** The nine-locale restore-failure notice measures Chrome at 49,298,364 and Firefox at 50,729,193; retain about 1 KB of headroom. */
     /** Selection refinement, change preview and new-chat handoff measure Chrome at 49,304,911 and Firefox at 50,735,725; retain about 1 KB of headroom. */
-    max: isFirefox ? 50_736_750 : 49_305_950
+    /** The Keenable search backend and backend-declared settings measure Chrome at 49,306,530 and Firefox at 50,737,166; retain about 1 KB of headroom. */
+    /** MCP connectors (client, bridge sync, settings card with presets, config import and registry search, nine locales) measure Chrome at 49,474,972 and Firefox at 50,905,331; retain about 1 KB of headroom. */
+    /** First-run Ollama detection, inline model pull, connection diagnosis, failed-turn recovery, Auto context size and web-search failure copy (nine locales) measure Chrome at 49,536,352 and Firefox at 50,966,370; retain about 1 KB of headroom. */
+    /** Review fixes on that work (read-only tool allowlist, capability context hint, tool-fallback toggle and locale corrections) measure Chrome at 49,538,947 and Firefox at 50,968,917; retain about 1 KB of headroom. */
+    /** The second review round (bounded handoff window lookup, kept failure metrics, reattached-pull identity, nine-locale systemd notes) measures Chrome at 49,541,744 and Firefox at 50,971,446; retain about 1 KB of headroom. */
+    /** The fourth review round measures Firefox at 50,972,711. */
+    /** PDF tabs, selection context and the / menu measure Chrome at 49,585,372 and Firefox at 51,015,263 bytes. */
+    /** Keeping chat mounted while the Agent loads, and the review fixes, measure Chrome at 49,587,734 and Firefox at 51,015,819 bytes. */
+    /** The second review round (abort-aware PDF parsing, Firefox PDFs without a .pdf address) measures Firefox at 51,017,373 bytes. */
+    /** Checking a PDF redirect's destination measures Firefox at 51,017,918 bytes. */
+    /** Holding no redirected PDF text and the other third-round fixes measure Firefox at 51,018,188 bytes. */
+    /** Per-chat connectors, manual rename, Markdown export and keyword message search measure Chrome at 49,617,521 and Firefox at 51,047,524 bytes. */
+    /** Its review rounds (CommonMark export check, strict connector read, CJK scan) measure Chrome at 49,618,845 and Firefox at 51,048,844 bytes. */
+    /** PDF citations and onboarding disclosures measure Chrome at 49,626,288 and Firefox at 51,056,253 bytes. */
+    /** First-run endpoint binding and attachment recovery measure 49,627,518 and 51,057,421 bytes. */
+    /** OpenRouter key checks, Ollama thinking values and the nine-locale key and sign-in notices measure Chrome at 49,639,602 and Firefox at 51,069,392 bytes. */
+    /** Composer attachment holds, the bridge reveal toggle, shared hit navigation and provider-scoped recovery links (nine locales) measure Chrome at 49,647,732 and Firefox at 51,077,511 bytes. */
+    /** Portable setting overflow and the chat UX changes measure 51,081,582 bytes on Firefox and 49,642,536 on Chrome. */
+    /** Template migration and interrupted provider-save recovery measure 51,082,692 bytes on Firefox. */
+    /** The general-use UX fixes, their translations and review follow-ups measure 51,214,523 bytes on Firefox and 49,775,785 on Chrome. */
+    /** Per-chat context switches, the destination indicator and translated built-in templates measure 51,238,059 bytes on Firefox and 49,799,604 on Chrome. */
+    /** The review follow-ups (page-tool gating, merged switches, shared draft creation) measure 51,240,159 bytes on Firefox and 49,801,738 on Chrome. */
+    /** The CodeRabbit follow-ups (page text gating, optimistic switches, copy) measure 51,242,214 bytes on Firefox and 49,803,795 on Chrome. */
+    max: isFirefox ? 51_243_200 : 49_804_800
   },
   {
     metric: "zip",
@@ -267,7 +293,20 @@ const budgets: Budget[] = [
     /** Per-model preferences in SQLite measure Chrome at 23,705,194 and Firefox at 24,433,909 zip bytes. */
     /** The nine-locale restore-failure notice measures Chrome at 23,706,940 and Firefox at 24,435,785 zip bytes. */
     /** The selection-panel changes measure Chrome at 23,709,817 and Firefox at 24,438,768 zip bytes; retain about 1 KB of headroom. */
-    max: isFirefox ? 24_439_800 : 23_710_880
+    /** MCP connectors measure Chrome at 23,762,328 and Firefox at 24,490,353 zip bytes; retain about 1 KB of headroom. */
+    /** First-run detection, connection diagnosis, failed-turn recovery and Auto context size (nine locales) measure the Chrome zip at 23,779,529 and the Firefox zip at 24,507,479 bytes; retain about 1 KB of headroom. */
+    /** The second review round measures the Chrome zip at 23,781,374; Firefox grows by about the same. Retain about 1 KB of headroom. */
+    /** The same work measures the Chrome zip at 23,795,377 and the Firefox zip at 24,523,457 bytes. */
+    /** The same work measures the Chrome zip at 23,806,755 and the Firefox zip at 24,535,013 bytes. */
+    /** PDF citations and first-run disclosures measure Chrome at 23,809,954 and Firefox at 24,538,314 packaged bytes. */
+    /** The endpoint and recovery review fixes measure 23,810,452 packaged bytes on Chrome. */
+    /** The same provider-key and thinking work measures Chrome at 23,813,691 and Firefox at 24,542,092 packaged bytes. */
+    /** The same UX fixes measure Chrome at 23,815,539 and Firefox at 24,543,814 packaged bytes. */
+    /** The Firefox package measures 24,547,620 bytes with these changes. */
+    /** The packages measure 24,583,330 bytes on Firefox and 23,851,302 on Chrome with those fixes. */
+    /** The same remaining UX fixes package to 24,592,037 bytes on Firefox and 23,860,098 on Chrome. */
+    /** The same follow-ups package to 24,593,303 bytes on Firefox and 23,861,346 on Chrome. */
+    max: isFirefox ? 24_594_300 : 23_862_300
   },
   {
     metric: "background",
@@ -314,7 +353,25 @@ const budgets: Budget[] = [
     /** Keeping them through resets and re-importing late sync writes measure Chrome at 410,263 and Firefox at 247,881 gzip bytes. */
     /** Reporting a failed restore after the chat cleanup measures Chrome at 410,424 gzip bytes. */
     /** Background-owned new-chat handoff and refinement prompts measure Chrome at 410,814 and Firefox at 248,461 gzip bytes; retain the prior small headroom. */
-    max: isFirefox ? 248_600 : 411_000
+    /** The Keenable search backend and backend-declared settings measure Chrome at 411,263 and Firefox at 248,787 gzip bytes. */
+    /** MCP connectors measure Chrome at 421,130 and Firefox at 259,183 gzip bytes; MV3 inlines the background's dynamic imports, so the MCP client cannot load lazily. */
+    /** The same work measures Chrome at 422,299 and Firefox at 260,348 gzip bytes; the effective-context resolver and web-search failure classification run in the background. */
+    /** Its review fixes measure Chrome at 422,510 and Firefox at 260,539 gzip bytes; the durable turn now resolves the capability context hint before building context. */
+    /** The second review round measures Chrome at 422,700 and Firefox at 260,638 gzip bytes: the bounded window lookup and the failure write that keeps stored metrics. */
+    /** The third review round (one bound on every window lookup, the shared capability hint for warmup, selection and the panel build) measures Chrome at 422,986 and Firefox at 261,103 gzip bytes. */
+    /** The PDF tab client and selection-context staging measure Chrome at 424,832 and Firefox at 262,875 gzip bytes. */
+    /** The second review round (quoted text left out of intent, Firefox PDFs without a .pdf address) measures Chrome at 425,024 and Firefox at 263,032 gzip bytes. */
+    /** Checking a PDF redirect's destination measures Chrome at 425,112 and Firefox at 263,122 gzip bytes. */
+    /** The connector filter, search index migration and session columns measure Chrome at 425,524 and Firefox at 263,507 gzip bytes. */
+    /** Its review rounds measure Chrome at 425,597 and Firefox at 263,567 gzip bytes. */
+    /** Page-aware ingestion and citation replay measure Chrome at 426,369 and Firefox at 264,400 gzip bytes. */
+    /** Stored destination checks measure 426,529 and 264,517 gzip bytes. */
+    /** The credential check, missing-key copy and Ollama thinking resolution measure Chrome at 427,458 and Firefox at 265,565 gzip bytes. */
+    /** Local overflow, quota checks and backup recovery measure 266,285 gzip bytes on Firefox and 428,229 on Chrome. */
+    /** Localized notifications, the selection opt-out handler, the prompt repair migration and chat-model counting measure 268,028 gzip bytes on Firefox and 430,037 on Chrome. */
+    /** The per-chat context switch reader, its session column migration and the selection-default settle measure 268,659 gzip bytes on Firefox and 430,715 on Chrome. */
+    /** Replay's chat-switch checks measure 268,858 gzip bytes on Firefox. */
+    max: isFirefox ? 268_950 : 430_850
   }
 ]
 

@@ -81,6 +81,6 @@ installed. Some compatible servers do not publish a model list; see
 Tool calling depends on the selected model. Check the model's capabilities and
 the enabled tools under **Privacy & permissions**. Web search also needs to be
 enabled under **Settings → Knowledge & web → Web search** with a backend
-configured, and switched on for the chat in the Context control.
+configured, and switched on for the chat with the **More** button in the composer.
 
 For more answers, see the [FAQ](/about/faq/).

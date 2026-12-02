@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   updateWebSearchConfig: vi.fn(),
   setWebSearchActive: vi.fn(),
   webSearchActive: true,
+  tabAccessAllowed: true,
+  webSearchEnabled: true,
+  toolCalling: true,
+  openSettingsFocus: vi.fn(),
   selectedTabIds: ["7"] as string[],
   perSiteProfiles: { profiles: [] as unknown[] }
 }))
@@ -30,9 +34,8 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   })
 }))
 
-/** The sheet also hosts voice, which has its own tests. */
-vi.mock("../chat-input/voice-input-button", () => ({
-  VoiceInputButton: () => null
+vi.mock("@/features/settings/open-settings-focus", () => ({
+  openSettingsFocus: mocks.openSettingsFocus
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
@@ -41,12 +44,6 @@ vi.mock("@/features/model/hooks/use-provider-models", () => ({
 
 vi.mock("@/hooks/use-setting", () => ({
   useSetting: vi.fn((descriptor: { key: string; defaultValue: unknown }) => {
-    if (descriptor.key === "embeddings-use-rag") {
-      return [true, mocks.setUseRag]
-    }
-    if (descriptor.key === "browser-tab-access") {
-      return [true, mocks.setTabAccess]
-    }
     if (descriptor.key === "chat-grounded-only-mode") {
       return [false, mocks.setGroundedOnlyMode]
     }
@@ -61,11 +58,11 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (
       key: string,
-      values?: { count?: number; selected?: number; total?: number }
+      values?: { count?: number; ready?: number; selected?: number }
     ) =>
       ({
-        "tabs.context": "Context",
-        "chat.context.button_label": `Context: ${values?.count ?? 0}`,
+        "tabs.context": "More",
+        "chat.context.button_label": `More: ${values?.count ?? 0}`,
         "chat.context.rows.tabs": "Page & tab context",
         "tabs.select.placeholder": "Select open tabs",
         "tabs.select.search_placeholder": "Search tabs...",
@@ -76,7 +73,7 @@ vi.mock("react-i18next", () => ({
         "tabs.inspector.chars": `${values?.count ?? 0} chars`,
         "chat.context.rows.knowledge": "Search uploaded files",
         "chat.context.rows.web": "Web search",
-        "tabs.select.ready": `${values?.selected ?? 0}/${values?.total ?? 0} tabs ready`,
+        "tabs.select.ready": `${values?.ready ?? 0}/${values?.selected ?? 0} selected tabs ready`,
         "tabs.select.select_all": "Select all",
         "tabs.select.clear_selection": "Clear selection",
         "chat.context.none": "No extra context",
@@ -147,20 +144,25 @@ vi.mock("@/features/tabs/hooks/use-tab-status-map", () => ({
 
 vi.mock("@/features/model/hooks/use-selected-model-capabilities", () => ({
   useSelectedModelCapabilities: () => ({
-    capabilities: { toolCalling: true, vision: false },
+    capabilities: { toolCalling: mocks.toolCalling, vision: false },
     isResolving: false
   })
 }))
 
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   useWebSearchConfig: () => ({
-    config: { enabled: true },
+    config: { enabled: mocks.webSearchEnabled },
     updateConfig: mocks.updateWebSearchConfig
-  }),
-  useWebSearchActive: () => ({
-    active: mocks.webSearchActive,
-    setActive: mocks.setWebSearchActive
   })
+}))
+
+vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
+  useChatContextSwitch: (key: string) =>
+    key === "web"
+      ? [mocks.webSearchActive, mocks.setWebSearchActive, true]
+      : key === "knowledge"
+        ? [true, mocks.setUseRag, true]
+        : [mocks.tabAccessAllowed, mocks.setTabAccess, mocks.tabAccessAllowed]
 }))
 
 vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
@@ -175,12 +177,14 @@ describe("ContextSettingsMenu", () => {
     vi.clearAllMocks()
     mocks.selectedTabIds = ["7"]
     mocks.perSiteProfiles = { profiles: [] }
+    mocks.webSearchEnabled = true
+    mocks.toolCalling = true
   })
 
   it("keeps controls searchable and opens page preview in bounded dialog", () => {
     render(<ContextSettingsMenu />)
 
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
     // One stable label per row; the checkmark carries the on/off state.
     expect(screen.getByText("Page & tab context")).toBeInTheDocument()
@@ -188,7 +192,15 @@ describe("ContextSettingsMenu", () => {
     expect(screen.getByText("Web search")).toBeInTheDocument()
     // The context summary is the sheet's subtitle now, not a labelled card in
     // the main view — so it also survives into the sub-views.
-    expect(screen.getByText("1 tabs · Knowledge · Web")).toBeInTheDocument()
+    expect(screen.getByText("1 tabs")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Page & tab context" })
+    ).toHaveAttribute("aria-pressed", "true")
+    expect(
+      screen.getByRole("button", {
+        name: "Answer only from selected page context"
+      })
+    ).toHaveAttribute("aria-pressed", "false")
     // Permissions opens another sheet, so it is a navigation row rather than a
     // toggle sharing the switch stack above it.
     expect(
@@ -215,20 +227,61 @@ describe("ContextSettingsMenu", () => {
     expect(screen.getByText("32 chars")).toBeInTheDocument()
   })
 
-  it("controls the per-device web-search flag from the unified context tray", () => {
+  it("switches web search for this chat from the context tray", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
     fireEvent.click(screen.getByRole("button", { name: "Web search" }))
 
-    // Only the device-local active flag flips; the settings-level enable
+    // Only the chat's own switch flips; the settings-level enable
     // (config.enabled) is never written from the chat tray.
     expect(mocks.setWebSearchActive).toHaveBeenCalledWith(false)
     expect(mocks.updateWebSearchConfig).not.toHaveBeenCalled()
   })
 
+  it("opens the tab permission instead of switching Page when settings turned it off", () => {
+    mocks.tabAccessAllowed = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(More|Context): \d+$/ })
+    )
+    const row = screen.getByRole("button", { name: /Page & tab context/ })
+    expect(row).not.toHaveAttribute("aria-pressed")
+    fireEvent.click(row)
+    expect(mocks.openSettingsFocus).toHaveBeenCalledWith("browser-tab-access")
+    expect(mocks.setTabAccess).not.toHaveBeenCalled()
+    mocks.tabAccessAllowed = true
+  })
+
+  it("offers to set web search up, and opens its setting, when it is not enabled", () => {
+    mocks.webSearchEnabled = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+
+    const row = screen.getByRole("button", {
+      name: "chat.context.rows.web_setup"
+    })
+    expect(row).not.toHaveAttribute("aria-pressed")
+    fireEvent.click(row)
+
+    expect(mocks.openSettingsFocus).toHaveBeenCalledWith("web-search-enabled")
+    expect(mocks.setWebSearchActive).not.toHaveBeenCalled()
+  })
+
+  it("keeps the web search row, disabled and explained, for a model without tool calling", () => {
+    mocks.toolCalling = false
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+
+    const row = screen.getByRole("button", { name: /Web search/ })
+    expect(row).toBeDisabled()
+    expect(
+      screen.getByText("chat.context.rows.web_unsupported")
+    ).toBeInTheDocument()
+  })
+
   it("fades permission rows at the bounded sub-view edges", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
     fireEvent.click(
       screen.getByRole("button", { name: /Permissions & privacy/ })
     )
@@ -238,11 +291,35 @@ describe("ContextSettingsMenu", () => {
     ).toHaveClass("scroll-fade-y", "overscroll-contain")
   })
 
+  it("re-reads the open tabs each time the sheet opens", () => {
+    render(<ContextSettingsMenu />)
+    expect(mocks.refreshTabs).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+
+    expect(mocks.refreshTabs).toHaveBeenCalledTimes(1)
+  })
+
+  it("re-reads the selected tabs against the list Refresh just read", async () => {
+    const fresh = [{ id: 1, title: "Now", url: "https://example.com/now" }]
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    expect(mocks.refreshSelectedTabContents).not.toHaveBeenCalled()
+
+    mocks.refreshTabs.mockResolvedValueOnce(fresh)
+    fireEvent.click(screen.getByRole("button", { name: "Refresh context now" }))
+
+    expect(mocks.refreshTabs).toHaveBeenCalledTimes(2)
+    await waitFor(() =>
+      expect(mocks.refreshSelectedTabContents).toHaveBeenCalledWith(fresh)
+    )
+  })
+
   it("selects every listed tab from the list header", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
-    expect(screen.getByText("1/2 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("1/1 selected tabs ready")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Select all" }))
 
     expect(mocks.setSelectedTabIds).toHaveBeenCalledWith(["7", "9"])
@@ -251,9 +328,9 @@ describe("ContextSettingsMenu", () => {
   it("offers to clear instead once every listed tab is selected", () => {
     mocks.selectedTabIds = ["7", "9"]
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
-    expect(screen.getByText("2/2 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("2/2 selected tabs ready")).toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Select all" })
     ).not.toBeInTheDocument()
@@ -265,7 +342,7 @@ describe("ContextSettingsMenu", () => {
   it("keeps select-all scoped to the tabs the search leaves visible", () => {
     mocks.selectedTabIds = []
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
     fireEvent.change(screen.getByLabelText("Search tabs..."), {
       target: { value: "current" }
@@ -274,7 +351,20 @@ describe("ContextSettingsMenu", () => {
     expect(
       screen.queryByRole("button", { name: "Select all" })
     ).not.toBeInTheDocument()
-    expect(screen.getByText("0/1 tabs ready")).toBeInTheDocument()
+    expect(screen.getByText("Select open tabs")).toBeInTheDocument()
+  })
+
+  it("includes selected tabs hidden by the filter in readiness", () => {
+    mocks.selectedTabIds = ["7", "9"]
+    render(<ContextSettingsMenu />)
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+
+    fireEvent.change(screen.getByLabelText("Search tabs..."), {
+      target: { value: "current" }
+    })
+
+    expect(screen.queryByText("Private page")).not.toBeInTheDocument()
+    expect(screen.getByText("2/2 selected tabs ready")).toBeInTheDocument()
   })
 
   it("hides and clears tabs matched by a never-read profile", () => {
@@ -292,7 +382,7 @@ describe("ContextSettingsMenu", () => {
     }
 
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
     expect(screen.queryByText("Current page")).not.toBeInTheDocument()
     expect(mocks.setSelectedTabIds).toHaveBeenCalledWith([])
@@ -344,7 +434,7 @@ describe("ContextSettingsMenu", () => {
     }
 
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^Context: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
 
     expect(screen.getByText("Current page")).toBeInTheDocument()
     expect(screen.queryByText("Private page")).not.toBeInTheDocument()

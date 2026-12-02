@@ -9,7 +9,7 @@ import {
   getMatchingPerSiteProfile,
   type PerSiteProfileSettings
 } from "@/lib/per-site-profiles"
-import { matchesUserPattern } from "@/lib/url-pattern"
+import { matchesExclusionPattern } from "@/lib/url-exclusion-pattern"
 
 export type TabListEmptyReason = "search" | "excluded" | "none"
 
@@ -38,7 +38,7 @@ export const useContextTabOptions = ({
   const { t } = useTranslation()
   const { tabs: openTabs, refreshTabs } = useOpenTabs(tabAccess)
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
-  const { tabContents } = useTabContents()
+  const { tabContents, refreshSelectedTabContents } = useTabContents()
   const getTabStatus = useTabStatusMap()
   const [tabSearch, setTabSearch] = useState("")
   const [previewTabId, setPreviewTabId] = useState<string | null>(null)
@@ -51,7 +51,7 @@ export const useContextTabOptions = ({
       })
       if (matchingProfile?.tabContext === "never") return false
       return !excludedPatterns.some((pattern) =>
-        matchesUserPattern(url, pattern)
+        matchesExclusionPattern(url, pattern)
       )
     }
     return openTabs
@@ -166,6 +166,15 @@ export const useContextTabOptions = ({
           ? "excluded"
           : "none"
 
+  /**
+   * The list header's Refresh: re-list the tabs and re-read the selected
+   * ones. A read issue tells the user to reload the page and refresh, and with
+   * auto-refresh off nothing else would ever read it again.
+   */
+  const refreshNow = async () => {
+    await refreshSelectedTabContents(await refreshTabs())
+  }
+
   return {
     filteredTabOptions,
     emptyReason,
@@ -177,6 +186,7 @@ export const useContextTabOptions = ({
     tabSearch,
     setTabSearch,
     refreshTabs,
+    refreshNow,
     toggleTab,
     previewTabId: visiblePreviewTabId,
     previewTab,

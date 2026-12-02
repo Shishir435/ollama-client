@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { portableSettings } from "@/lib/storage/portable-settings"
 import { remapLegacyProviderId } from "./provider-compat-migration"
 import { ProviderStorageKey } from "./types"
 
@@ -7,7 +8,7 @@ export const scopedModelKey = (providerId: string, modelId: string): string =>
   `${providerId}::${modelId}`
 
 const readScopedModelMappings = async (): Promise<Record<string, string>> => {
-  const v2 = await plasmoSyncStorage.get<Record<string, string>>(
+  const v2 = await portableSettings.get<Record<string, string>>(
     ProviderStorageKey.MODEL_MAPPINGS_V2
   )
   if (v2) {
@@ -22,7 +23,7 @@ const readScopedModelMappings = async (): Promise<Record<string, string>> => {
       if (targetKey !== key || targetProviderId !== providerId) changed = true
     }
     if (changed) {
-      await plasmoSyncStorage.set(
+      await portableSettings.set(
         ProviderStorageKey.MODEL_MAPPINGS_V2,
         normalized
       )
@@ -41,13 +42,13 @@ const readScopedModelMappings = async (): Promise<Record<string, string>> => {
         migrated[scopedModelKey(targetProviderId, modelId)] = targetProviderId
       }
     }
-    await plasmoSyncStorage.set(ProviderStorageKey.MODEL_MAPPINGS_V2, migrated)
+    await portableSettings.set(ProviderStorageKey.MODEL_MAPPINGS_V2, migrated)
     await plasmoSyncStorage.remove(ProviderStorageKey.MODEL_MAPPINGS)
     logger.info("Migrated model mappings to scoped keys", "ProviderManager", {
       count: Object.keys(migrated).length
     })
   } else {
-    await plasmoSyncStorage.set(ProviderStorageKey.MODEL_MAPPINGS_V2, migrated)
+    await portableSettings.set(ProviderStorageKey.MODEL_MAPPINGS_V2, migrated)
   }
   return migrated
 }
@@ -67,7 +68,7 @@ export const setModelMapping = async (
 ): Promise<void> => {
   const mappings = await readScopedModelMappings()
   mappings[scopedModelKey(providerId, modelId)] = providerId
-  await plasmoSyncStorage.set(ProviderStorageKey.MODEL_MAPPINGS_V2, mappings)
+  await portableSettings.set(ProviderStorageKey.MODEL_MAPPINGS_V2, mappings)
 }
 
 export const removeModelMappingsForProvider = async (
@@ -82,6 +83,6 @@ export const removeModelMappingsForProvider = async (
     }
   }
   if (changed) {
-    await plasmoSyncStorage.set(ProviderStorageKey.MODEL_MAPPINGS_V2, mappings)
+    await portableSettings.set(ProviderStorageKey.MODEL_MAPPINGS_V2, mappings)
   }
 }

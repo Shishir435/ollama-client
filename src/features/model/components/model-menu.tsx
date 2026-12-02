@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Cloud,
   Layers3,
-  MessageSquare,
   RotateCcw,
   SlidersHorizontal
 } from "lucide-react"
@@ -36,14 +35,19 @@ import {
   modelTagsKey,
   useModelCapabilityTags
 } from "@/features/model/hooks/use-model-capability-tags"
+import { useModelInfo } from "@/features/model/hooks/use-model-info"
 import { useProviderIcons } from "@/features/model/hooks/use-provider-icons"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { UNVERIFIED_PROVIDER_CODE } from "@/features/model/lib/provider-catalog-codes"
+import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
 import { cn } from "@/lib/class-names"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { logger } from "@/lib/logger"
-import { getModelCapabilities } from "@/lib/providers/capabilities"
+import {
+  getModelCapabilities,
+  getProviderCapabilities
+} from "@/lib/providers/capabilities"
 import {
   type ProviderBrandId,
   resolveModelBrand
@@ -59,8 +63,6 @@ import {
   isEmbeddingModel
 } from "../lib/model-utils"
 import { ConnectionHealthNotice } from "./connection-health-notice"
-import { EmbeddingModelMenuPanel } from "./embedding-model-menu-panel"
-import { ModelCapabilityBadges } from "./model-capabilities/capability-badges"
 import { ModelCapabilitySheet } from "./model-capabilities/capability-sheet"
 import {
   compareModelNames,
@@ -72,6 +74,7 @@ import {
   SelectedSourceDot,
   type SortDirection
 } from "./model-menu-parts"
+import { ModelPullInline } from "./model-pull-inline"
 
 /**
  * The glyph for one model row.
@@ -131,8 +134,6 @@ export interface ModelMenuProps {
   health?: ConnectionHealth
 }
 
-type ModelMenuView = "chat" | "embeddings"
-
 export const ModelMenu = ({
   trigger,
   onSelectModel: _onSelectModel,
@@ -142,7 +143,6 @@ export const ModelMenu = ({
 }: ModelMenuProps) => {
   const { t } = useTranslation()
   const [open, setOpenState] = useState(false)
-  const [activeView, setActiveView] = useState<ModelMenuView>("chat")
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
@@ -212,7 +212,7 @@ export const ModelMenu = ({
   )
   const cloudModelsEnabled = cloudModels === true
 
-  const { resolve, getOverride, getProbe, setOverride, clearOverride } =
+  const { getOverride, getProbe, setOverride, clearOverride } =
     useModelCapabilityOverrides()
 
   // Site icons for providers with no curated mark; empty for everyone else.
@@ -229,6 +229,13 @@ export const ModelMenu = ({
 
   // Keep the selected sheet's evidence live after its menu closes.
   const capabilityTags = useModelCapabilityTags(models, open, capabilityTarget)
+  const { modelInfo: targetModelInfo } = useModelInfo(
+    capabilityTarget &&
+      getProviderCapabilities(capabilityTarget.providerId)?.modelDetails
+      ? capabilityTarget.model
+      : "",
+    capabilityTarget?.providerId
+  )
 
   const openCapabilitySheet = (model: string, providerId: string) => {
     setOpen(false)
@@ -327,8 +334,7 @@ export const ModelMenu = ({
       )
     : undefined
 
-  const prepareView = (view: ModelMenuView) => {
-    setActiveView(view)
+  const prepareView = () => {
     setSearchQuery("")
     setHighlightIndex(0)
     setActiveProviderId((current) => {
@@ -345,7 +351,7 @@ export const ModelMenu = ({
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
-    if (nextOpen) prepareView("chat")
+    if (nextOpen) prepareView()
   }
 
   useEffect(() => {
@@ -476,34 +482,42 @@ export const ModelMenu = ({
       override: getOverride(capabilityTarget.providerId, capabilityTarget.model)
     })
 
-  /** The rail's foot offers the other view; it only changes what is shown. */
-  const chatView = activeView === "chat"
-  const ViewSwitchIcon = chatView ? Boxes : MessageSquare
-  const viewSwitch = (
-    <>
-      <RailDivider />
-      <RailButton
-        label={t(
-          chatView
-            ? "model.menu.choose_embedding_model"
-            : "model.menu.choose_chat_models"
-        )}
-        data-testid="model-menu-view-switch"
-        onClick={() => prepareView(chatView ? "embeddings" : "chat")}>
-        <ViewSwitchIcon aria-hidden="true" className="icon-md" />
-        {health && (
-          <HealthDot
-            tone={chatView ? health.embeddingTone : health.providerTone}
-            className="right-1 top-1"
-          />
-        )}
-      </RailButton>
-    </>
+  /**
+   * Embedding choice lives in Settings, not here: this picker is for the chat
+   * model. The row says what it opens in plain words and carries the search
+   * model's warning when it has one.
+   */
+  const searchModelSettingsRow = (
+    <div className="border-t border-border p-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        data-testid="model-menu-search-model-settings"
+        className="w-full justify-start gap-2 text-muted-foreground"
+        onClick={() => {
+          setOpen(false)
+          void openSettingsFocus("embeddings-model-select")
+        }}>
+        <span className="relative inline-flex">
+          <Boxes aria-hidden="true" className="icon-sm" />
+          {health?.embeddingTone === "warning" && (
+            <HealthDot tone="warning" className="-right-1 -top-1" />
+          )}
+        </span>
+        {t("model.menu.search_model_settings")}
+      </Button>
+    </div>
   )
 
-  const triggerLabel = health?.summary
-    ? `${tooltipTextContent} · ${health.summary}`
-    : tooltipTextContent
+  /** The name says which model is selected, not just what pressing it does. */
+  const triggerLabel = [
+    tooltipTextContent,
+    trigger ? undefined : selectedModel,
+    health?.summary
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   return (
     <>
@@ -609,431 +623,413 @@ export const ModelMenu = ({
         />
 
         <PopoverContent
-          aria-label={
-            activeView === "embeddings"
-              ? t("chat.connection.embeddings")
-              : t("chat.connection.provider")
-          }
+          aria-label={t("chat.connection.provider")}
           className="w-[calc(100vw-1rem)] max-w-96 gap-0 overflow-hidden p-0"
           align="start">
-          {health && (
-            <ConnectionHealthNotice view={activeView} health={health} />
-          )}
-          {activeView === "embeddings" ? (
-            <EmbeddingModelMenuPanel railFooter={viewSwitch} />
-          ) : (
-            <div className="flex h-96 min-h-0 overflow-hidden rounded-b-panel bg-popover text-popover-foreground">
-              <nav
-                aria-label={t("settings.tabs.providers")}
-                className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-hidden border-r border-border bg-surface-sunken p-1.5">
-                <RailButton
-                  label={t("model.menu.models_label")}
-                  selected={effectiveActiveProviderId === null}
-                  onClick={() => selectProvider(null)}>
-                  <Layers3 className="icon-md" />
-                </RailButton>
-                <RailDivider />
+          {health && <ConnectionHealthNotice view="chat" health={health} />}
+          <div className="flex h-96 min-h-0 overflow-hidden rounded-b-panel bg-popover text-popover-foreground">
+            <nav
+              aria-label={t("settings.tabs.providers")}
+              className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-hidden border-r border-border bg-surface-sunken p-1.5">
+              <RailButton
+                label={t("model.menu.models_label")}
+                selected={effectiveActiveProviderId === null}
+                onClick={() => selectProvider(null)}>
+                <Layers3 className="icon-md" />
+              </RailButton>
+              <RailDivider />
 
-                <div
-                  data-testid="provider-rail-scroll"
-                  className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto scrollbar-none">
-                  {providerEntries.map(([providerId, group]) => {
-                    const unreachable = unavailableProviders.some(
-                      (failure) =>
-                        failure.providerId === providerId &&
-                        failure.code === MODEL_DISCOVERY_FAILURE.REQUEST_FAILED
-                    )
-                    return (
-                      <RailButton
-                        key={providerId}
-                        label={
-                          unreachable
-                            ? t("model.provider_status.unreachable", {
-                                provider: group.name
-                              })
-                            : `${group.name} · ${group.models.length}`
-                        }
-                        ariaLabel={group.name}
-                        selected={effectiveActiveProviderId === providerId}
-                        onClick={() => selectProvider(providerId)}>
-                        <ProviderIcon
-                          providerId={providerId}
-                          brand={group.brand}
-                          fallbackName={group.name}
-                          iconUrl={providerIcons[providerId]}
-                          className="icon-md"
-                        />
-                        {providerId === selectedProviderId && (
-                          <SelectedSourceDot />
+              <div
+                data-testid="provider-rail-scroll"
+                className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto scrollbar-none">
+                {providerEntries.map(([providerId, group]) => {
+                  const unreachable = unavailableProviders.some(
+                    (failure) =>
+                      failure.providerId === providerId &&
+                      failure.code === MODEL_DISCOVERY_FAILURE.REQUEST_FAILED
+                  )
+                  return (
+                    <RailButton
+                      key={providerId}
+                      label={
+                        unreachable
+                          ? t("model.provider_status.unreachable", {
+                              provider: group.name
+                            })
+                          : `${group.name} · ${group.models.length}`
+                      }
+                      ariaLabel={group.name}
+                      selected={effectiveActiveProviderId === providerId}
+                      onClick={() => selectProvider(providerId)}>
+                      <ProviderIcon
+                        providerId={providerId}
+                        brand={group.brand}
+                        fallbackName={group.name}
+                        iconUrl={providerIcons[providerId]}
+                        className="icon-md"
+                      />
+                      {providerId === selectedProviderId && (
+                        <SelectedSourceDot />
+                      )}
+                      {health &&
+                        failedProviderTones[providerId] !== undefined && (
+                          <HealthDot
+                            tone={failedProviderTones[providerId]}
+                            className="bottom-1 right-1"
+                          />
                         )}
-                        {health &&
-                          failedProviderTones[providerId] !== undefined && (
-                            <HealthDot
-                              tone={failedProviderTones[providerId]}
-                              className="bottom-1 right-1"
-                            />
+                    </RailButton>
+                  )
+                })}
+              </div>
+            </nav>
+
+            <div className="flex min-w-0 flex-1 flex-col p-1">
+              <MenuListHeader
+                title={
+                  effectiveActiveProviderId
+                    ? railGroups[effectiveActiveProviderId]?.name
+                    : t("model.menu.models_label")
+                }
+                count={visibleModels.length}
+                sortDirection={sortDirection}
+                onSort={() => {
+                  setSortDirection((current) =>
+                    current === "asc" ? "desc" : "asc"
+                  )
+                  setHighlightIndex(0)
+                  virtuosoRef.current?.scrollToIndex({ index: 0 })
+                }}
+                onRefresh={() => refresh()}
+                refreshing={isLoading}>
+                {effectiveActiveProviderId === DEFAULT_PROVIDER_ID && (
+                  <TooltipActionButton
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    ariaLabel={t("model.menu.cloud_models.label")}
+                    aria-pressed={cloudModelsEnabled}
+                    disabled={cloudModelsLoading}
+                    tooltip={`${t("model.menu.cloud_models.label")}: ${t(cloudModelsEnabled ? "common.toggle.on" : "common.toggle.off")}`}
+                    onClick={() =>
+                      void toggleCloudModels().catch((error) => {
+                        logger.error("Cloud failed", "Model", { error })
+                      })
+                    }
+                    icon={
+                      <span className="relative inline-flex size-4 items-center justify-center">
+                        <ProviderIcon
+                          providerId={DEFAULT_PROVIDER_ID}
+                          className="icon-sm text-muted-foreground"
+                        />
+                        <Cloud
+                          aria-hidden="true"
+                          className={cn(
+                            "icon-xs absolute -right-1.5 -top-1.5 rounded-full bg-popover text-muted-foreground",
+                            cloudModelsEnabled &&
+                              "fill-current text-status-success-text"
                           )}
-                      </RailButton>
-                    )
+                        />
+                      </span>
+                    }
+                  />
+                )}
+              </MenuListHeader>
+
+              {selectionConflictModel && (
+                <div className="mx-1 mb-1 rounded-control border border-status-warning/40 bg-tint-warning px-2 py-1.5 text-xs text-status-warning-text">
+                  {t("model.menu.selection_conflict", {
+                    model: selectionConflictModel
                   })}
                 </div>
-                {viewSwitch}
-              </nav>
-
-              <div className="flex min-w-0 flex-1 flex-col p-1">
-                <MenuListHeader
-                  title={
-                    effectiveActiveProviderId
-                      ? railGroups[effectiveActiveProviderId]?.name
-                      : t("model.menu.models_label")
-                  }
-                  count={visibleModels.length}
-                  sortDirection={sortDirection}
-                  onSort={() => {
-                    setSortDirection((current) =>
-                      current === "asc" ? "desc" : "asc"
-                    )
-                    setHighlightIndex(0)
-                    virtuosoRef.current?.scrollToIndex({ index: 0 })
-                  }}
-                  onRefresh={() => refresh()}
-                  refreshing={isLoading}>
-                  {effectiveActiveProviderId === DEFAULT_PROVIDER_ID && (
-                    <TooltipActionButton
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      ariaLabel={t("model.menu.cloud_models.label")}
-                      aria-pressed={cloudModelsEnabled}
-                      disabled={cloudModelsLoading}
-                      tooltip={`${t("model.menu.cloud_models.label")}: ${t(cloudModelsEnabled ? "common.toggle.on" : "common.toggle.off")}`}
-                      onClick={() =>
-                        void toggleCloudModels().catch((error) => {
-                          logger.error("Cloud failed", "Model", { error })
-                        })
-                      }
-                      icon={
-                        <span className="relative inline-flex size-4 items-center justify-center">
-                          <ProviderIcon
-                            providerId={DEFAULT_PROVIDER_ID}
-                            className="icon-sm text-muted-foreground"
-                          />
-                          <Cloud
-                            aria-hidden="true"
-                            className={cn(
-                              "icon-xs absolute -right-1.5 -top-1.5 rounded-full bg-popover text-muted-foreground",
-                              cloudModelsEnabled &&
-                                "fill-current text-status-success-text"
-                            )}
-                          />
-                        </span>
-                      }
-                    />
-                  )}
-                </MenuListHeader>
-
-                {selectionConflictModel && (
-                  <div className="mx-1 mb-1 rounded-control border border-status-warning/40 bg-tint-warning px-2 py-1.5 text-xs text-status-warning-text">
-                    {t("model.menu.selection_conflict", {
-                      model: selectionConflictModel
-                    })}
+              )}
+              {(unreachableProviderNames || emptyProviderNames) && (
+                <div className="mx-1 mb-1 flex items-start gap-2 rounded-control border border-status-warning/40 bg-tint-warning px-2 py-1.5 text-xs text-status-warning-text">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    {unreachableProviderNames && (
+                      <p>
+                        {t("model.menu.providers_unreachable", {
+                          names: unreachableProviderNames
+                        })}
+                      </p>
+                    )}
+                    {emptyProviderNames && (
+                      <p>
+                        {t("model.menu.providers_unavailable", {
+                          names: emptyProviderNames
+                        })}
+                      </p>
+                    )}
                   </div>
-                )}
-                {(unreachableProviderNames || emptyProviderNames) && (
-                  <div className="mx-1 mb-1 flex items-start gap-2 rounded-control border border-status-warning/40 bg-tint-warning px-2 py-1.5 text-xs text-status-warning-text">
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      {unreachableProviderNames && (
-                        <p>
-                          {t("model.menu.providers_unreachable", {
-                            names: unreachableProviderNames
-                          })}
-                        </p>
-                      )}
-                      {emptyProviderNames && (
-                        <p>
-                          {t("model.menu.providers_unavailable", {
-                            names: emptyProviderNames
-                          })}
-                        </p>
-                      )}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="-my-0.5 shrink-0 text-status-warning-text"
-                      disabled={isLoading}
-                      onClick={() => refresh()}>
-                      {t("model.menu.retry")}
-                    </Button>
-                  </div>
-                )}
-
-                <MenuSearch
-                  ref={searchInputRef}
-                  value={searchQuery}
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the search box drives a custom virtualized listbox; a native select cannot filter or virtualize
-                  role="combobox"
-                  aria-expanded="true"
-                  aria-controls={listId}
-                  aria-autocomplete="list"
-                  aria-activedescendant={
-                    activeRow ? `${listId}-${modelKey(activeRow)}` : undefined
-                  }
-                  onChange={(event) => {
-                    setSearchQuery(event.target.value)
-                    setHighlightIndex(0)
-                  }}
-                  onKeyDown={(event) => {
-                    const editing = event.currentTarget.value.length > 0
-                    if (event.key === "ArrowDown") {
-                      event.preventDefault()
-                      moveHighlight(activeRowIndex + 1)
-                    } else if (event.key === "ArrowUp") {
-                      event.preventDefault()
-                      moveHighlight(activeRowIndex - 1)
-                    } else if (
-                      event.key === "Home" &&
-                      (!editing || event.ctrlKey || event.metaKey)
-                    ) {
-                      event.preventDefault()
-                      moveHighlight(0)
-                    } else if (
-                      event.key === "End" &&
-                      (!editing || event.ctrlKey || event.metaKey)
-                    ) {
-                      event.preventDefault()
-                      moveHighlight(visibleModels.length - 1)
-                    } else if (event.key === "Enter" && activeRow) {
-                      event.preventDefault()
-                      void handleSelect(
-                        activeRow.name,
-                        activeRow.providerId || DEFAULT_PROVIDER_ID
-                      )
-                    }
-                  }}
-                />
-
-                <div className="min-h-0 flex-1 border-t border-border pt-1">
-                  {visibleModels.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center text-xs text-muted-foreground">
-                      {searchQuery.trim() ? (
-                        t("model.menu.no_model_match")
-                      ) : activeProviderFailure ? (
-                        <>
-                          <p
-                            className={
-                              STATUS_STYLES[
-                                failedProviderTones[
-                                  activeProviderFailure.providerId
-                                ] === "danger"
-                                  ? "danger"
-                                  : "warning"
-                              ].text
-                            }>
-                            {t(
-                              activeProviderFailure.code ===
-                                MODEL_DISCOVERY_FAILURE.REQUEST_FAILED
-                                ? "model.menu.providers_unreachable"
-                                : activeProviderFailure.code ===
-                                    UNVERIFIED_PROVIDER_CODE
-                                  ? "model.menu.providers_unverified"
-                                  : "model.menu.providers_unavailable",
-                              {
-                                names:
-                                  activeProviderFailure.providerName ||
-                                  getProviderDisplayName(
-                                    activeProviderFailure.providerId
-                                  )
-                              }
-                            )}
-                          </p>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={isLoading}
-                            onClick={() =>
-                              void refreshProvider(
-                                activeProviderFailure.providerId
-                              )
-                            }>
-                            <RotateCcw className="icon-sm" />
-                            {t("model.menu.retry")}
-                          </Button>
-                        </>
-                      ) : (
-                        t("model.menu.no_model_found")
-                      )}
-                    </div>
-                  ) : (
-                    <Virtuoso
-                      ref={virtuosoRef}
-                      id={listId}
-                      data={visibleModels}
-                      {...scrollRegionProps(t("model.menu.models_label"))}
-                      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- virtualized rows cannot be native options
-                      role="listbox"
-                      className={`h-full scrollbar-none ${SCROLL_REGION_FOCUS_CLASS}`}
-                      computeItemKey={(_index, model) => modelKey(model)}
-                      itemContent={(index, model) => {
-                        const providerId =
-                          model.providerId || DEFAULT_PROVIDER_ID
-                        const modelBrand = resolveModelBrand(model.name)
-                        const isCloud =
-                          Boolean(model.cloud) ||
-                          model.details?.format === "cloud" ||
-                          ((providerId === DEFAULT_PROVIDER_ID ||
-                            providerId.startsWith("custom:ollama:")) &&
-                            isOllamaCloudModel(model.name))
-                        const caps = resolve(
-                          model,
-                          capabilityTags[modelTagsKey(providerId, model.name)]
-                        )
-                        const highlighted = index === activeRowIndex
-                        const isSelected = selectedModelRef
-                          ? selectedModelRef.modelId === model.name &&
-                            selectedModelRef.providerId === providerId
-                          : selectedModel === model.name
-                        return (
-                          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- named by the row contents it wraps
-                          <div
-                            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- row holds its own buttons, so it cannot be a native option
-                            role="option"
-                            id={`${listId}-${modelKey(model)}`}
-                            aria-selected={highlighted}
-                            className={cn(
-                              "mx-1 mb-0.5 rounded-control",
-                              highlighted && "ring-2 ring-inset ring-focus"
-                            )}>
-                            <ListRow
-                              density="compact"
-                              inset="nested"
-                              trailingKind="control"
-                              active={isSelected}
-                              leading={
-                                <div className="flex size-7 shrink-0 items-center justify-center">
-                                  <ModelRowIcon
-                                    scoped={effectiveActiveProviderId !== null}
-                                    providerId={providerId}
-                                    providerBrand={model.providerBrand}
-                                    providerName={model.providerName}
-                                    providerIconUrl={providerIcons[providerId]}
-                                    modelBrand={modelBrand}
-                                  />
-                                </div>
-                              }
-                              description={
-                                <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden">
-                                  {model.details?.parameter_size && (
-                                    <Badge
-                                      variant="outline"
-                                      className="h-4 shrink-0 border px-1 text-micro text-muted-foreground border-border">
-                                      {formatParameterSize(
-                                        model.details.parameter_size
-                                      )}
-                                    </Badge>
-                                  )}
-                                  {isCloud && (
-                                    <Badge
-                                      variant="outline"
-                                      title={
-                                        [
-                                          model.cloud?.description,
-                                          !model.cloud?.requiredPlan &&
-                                            t("model.menu.cloud_plan_unknown")
-                                        ]
-                                          .filter(Boolean)
-                                          .join("\n\n") || undefined
-                                      }
-                                      className="h-4 shrink-0 border px-1 text-micro capitalize text-muted-foreground border-border">
-                                      {t("model.menu.cloud_badge", {
-                                        plan: model.cloud?.requiredPlan
-                                          ? ` · ${model.cloud.requiredPlan}`
-                                          : ""
-                                      })}
-                                    </Badge>
-                                  )}
-                                  {model.details?.quantization_level && (
-                                    <Badge
-                                      variant="outline"
-                                      className="h-4 shrink-0 px-1 text-micro text-muted-foreground border-border">
-                                      {model.details.quantization_level}
-                                    </Badge>
-                                  )}
-                                  <ModelCapabilityBadges
-                                    caps={caps}
-                                    className="shrink-0"
-                                  />
-                                </div>
-                              }
-                              trailing={
-                                <div className="flex items-center gap-0.5">
-                                  {isSelected && (
-                                    <Check className="icon-sm shrink-0 text-primary" />
-                                  )}
-                                  <button
-                                    type="button"
-                                    aria-label={t(
-                                      "model.capabilities.edit_aria_label",
-                                      { model: model.name }
-                                    )}
-                                    title={t("model.capabilities.edit_tooltip")}
-                                    className="flex size-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    onClick={() =>
-                                      openCapabilitySheet(
-                                        model.name,
-                                        providerId
-                                      )
-                                    }>
-                                    <SlidersHorizontal className="icon-sm" />
-                                  </button>
-                                </div>
-                              }>
-                              <ListRowTitleButton
-                                onClick={() =>
-                                  void handleSelect(model.name, providerId)
-                                }
-                                className="flex items-center gap-1.5">
-                                <span
-                                  className="truncate text-xs font-medium"
-                                  title={model.name}>
-                                  {model.name}
-                                </span>
-                                {/*
-                                 * Only across all models, and only naming which
-                                 * provider this row is. Two routers serving the
-                                 * same upstream catalog share hundreds of ids, so
-                                 * a "Conflict" badge on every one of them inside a
-                                 * single provider's list flagged the normal case
-                                 * and said nothing about which row to pick.
-                                 */}
-                                {effectiveActiveProviderId === null &&
-                                  duplicateModelNames.has(model.name) && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="h-4 shrink-0 max-w-24 truncate px-1 text-micro">
-                                      {model.providerName ||
-                                        getProviderDisplayName(providerId)}
-                                    </Badge>
-                                  )}
-                                {model.size ? (
-                                  <span className="shrink-0 whitespace-nowrap text-micro text-muted-foreground tabular-nums">
-                                    {formatFileSize(model.size, t)}
-                                  </span>
-                                ) : null}
-                              </ListRowTitleButton>
-                            </ListRow>
-                          </div>
-                        )
-                      }}
-                    />
-                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="-my-0.5 shrink-0 text-status-warning-text"
+                    disabled={isLoading}
+                    onClick={() => refresh()}>
+                    {t("model.menu.retry")}
+                  </Button>
                 </div>
+              )}
+
+              <MenuSearch
+                ref={searchInputRef}
+                value={searchQuery}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the search box drives a custom virtualized listbox; a native select cannot filter or virtualize
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  activeRow ? `${listId}-${modelKey(activeRow)}` : undefined
+                }
+                onChange={(event) => {
+                  setSearchQuery(event.target.value)
+                  setHighlightIndex(0)
+                }}
+                onKeyDown={(event) => {
+                  const editing = event.currentTarget.value.length > 0
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault()
+                    moveHighlight(activeRowIndex + 1)
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault()
+                    moveHighlight(activeRowIndex - 1)
+                  } else if (
+                    event.key === "Home" &&
+                    (!editing || event.ctrlKey || event.metaKey)
+                  ) {
+                    event.preventDefault()
+                    moveHighlight(0)
+                  } else if (
+                    event.key === "End" &&
+                    (!editing || event.ctrlKey || event.metaKey)
+                  ) {
+                    event.preventDefault()
+                    moveHighlight(visibleModels.length - 1)
+                  } else if (event.key === "Enter" && activeRow) {
+                    event.preventDefault()
+                    void handleSelect(
+                      activeRow.name,
+                      activeRow.providerId || DEFAULT_PROVIDER_ID
+                    )
+                  }
+                }}
+              />
+
+              <div className="min-h-0 flex-1 border-t border-border pt-1">
+                {visibleModels.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 px-3 text-center text-xs text-muted-foreground">
+                    {searchQuery.trim() ? (
+                      t("model.menu.no_model_match")
+                    ) : activeProviderFailure ? (
+                      <>
+                        <p
+                          className={
+                            STATUS_STYLES[
+                              failedProviderTones[
+                                activeProviderFailure.providerId
+                              ] === "danger"
+                                ? "danger"
+                                : "warning"
+                            ].text
+                          }>
+                          {t(
+                            activeProviderFailure.code ===
+                              MODEL_DISCOVERY_FAILURE.REQUEST_FAILED
+                              ? "model.menu.providers_unreachable"
+                              : activeProviderFailure.code ===
+                                  UNVERIFIED_PROVIDER_CODE
+                                ? "model.menu.providers_unverified"
+                                : "model.menu.providers_unavailable",
+                            {
+                              names:
+                                activeProviderFailure.providerName ||
+                                getProviderDisplayName(
+                                  activeProviderFailure.providerId
+                                )
+                            }
+                          )}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isLoading}
+                          onClick={() =>
+                            void refreshProvider(
+                              activeProviderFailure.providerId
+                            )
+                          }>
+                          <RotateCcw className="icon-sm" />
+                          {t("model.menu.retry")}
+                        </Button>
+                      </>
+                    ) : (
+                      t("model.menu.no_model_found")
+                    )}
+                  </div>
+                ) : (
+                  <Virtuoso
+                    ref={virtuosoRef}
+                    id={listId}
+                    data={visibleModels}
+                    {...scrollRegionProps(t("model.menu.models_label"))}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- virtualized rows cannot be native options
+                    role="listbox"
+                    className={`h-full scrollbar-none ${SCROLL_REGION_FOCUS_CLASS}`}
+                    computeItemKey={(_index, model) => modelKey(model)}
+                    itemContent={(index, model) => {
+                      const providerId = model.providerId || DEFAULT_PROVIDER_ID
+                      const modelBrand = resolveModelBrand(model.name)
+                      const isCloud =
+                        Boolean(model.cloud) ||
+                        model.details?.format === "cloud" ||
+                        ((providerId === DEFAULT_PROVIDER_ID ||
+                          providerId.startsWith("custom:ollama:")) &&
+                          isOllamaCloudModel(model.name))
+                      const sizeLine = [
+                        model.details?.parameter_size &&
+                          formatParameterSize(model.details.parameter_size),
+                        model.size && formatFileSize(model.size, t)
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                      const highlighted = index === activeRowIndex
+                      const isSelected = selectedModelRef
+                        ? selectedModelRef.modelId === model.name &&
+                          selectedModelRef.providerId === providerId
+                        : selectedModel === model.name
+                      return (
+                        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- named by the row contents it wraps
+                        <div
+                          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- row holds its own buttons, so it cannot be a native option
+                          role="option"
+                          id={`${listId}-${modelKey(model)}`}
+                          aria-selected={highlighted}
+                          className={cn(
+                            "mx-1 mb-0.5 rounded-control",
+                            highlighted && "ring-2 ring-inset ring-focus"
+                          )}>
+                          <ListRow
+                            density="compact"
+                            inset="nested"
+                            trailingKind="control"
+                            active={isSelected}
+                            leading={
+                              <div className="flex size-7 shrink-0 items-center justify-center">
+                                <ModelRowIcon
+                                  scoped={effectiveActiveProviderId !== null}
+                                  providerId={providerId}
+                                  providerBrand={model.providerBrand}
+                                  providerName={model.providerName}
+                                  providerIconUrl={providerIcons[providerId]}
+                                  modelBrand={modelBrand}
+                                />
+                              </div>
+                            }
+                            description={
+                              /*
+                               * One quiet line: how big it is, or that it
+                               * runs in the cloud. Quantization and the
+                               * capability chips are in the model's details
+                               * sheet, behind the sliders button.
+                               */
+                              isCloud ? (
+                                <span
+                                  title={
+                                    [
+                                      model.cloud?.description,
+                                      !model.cloud?.requiredPlan &&
+                                        t("model.menu.cloud_plan_unknown")
+                                    ]
+                                      .filter(Boolean)
+                                      .join("\n\n") || undefined
+                                  }
+                                  className="mt-0.5 block truncate text-micro capitalize text-muted-foreground">
+                                  {t("model.menu.cloud_badge", {
+                                    plan: model.cloud?.requiredPlan
+                                      ? ` · ${model.cloud.requiredPlan}`
+                                      : ""
+                                  })}
+                                </span>
+                              ) : sizeLine ? (
+                                <span className="mt-0.5 block truncate text-micro tabular-nums text-muted-foreground">
+                                  {sizeLine}
+                                </span>
+                              ) : undefined
+                            }
+                            trailing={
+                              <div className="flex items-center gap-0.5">
+                                {isSelected && (
+                                  <Check className="icon-sm shrink-0 text-primary" />
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label={t(
+                                    "model.capabilities.edit_aria_label",
+                                    { model: model.name }
+                                  )}
+                                  title={t("model.capabilities.edit_tooltip")}
+                                  className="flex size-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  onClick={() =>
+                                    openCapabilitySheet(model.name, providerId)
+                                  }>
+                                  <SlidersHorizontal className="icon-sm" />
+                                </button>
+                              </div>
+                            }>
+                            <ListRowTitleButton
+                              onClick={() =>
+                                void handleSelect(model.name, providerId)
+                              }
+                              className="flex items-center gap-1.5">
+                              <span
+                                className="truncate text-xs font-medium"
+                                title={model.name}>
+                                {model.name}
+                              </span>
+                              {/*
+                               * Only across all models, and only naming which
+                               * provider this row is. Two routers serving the
+                               * same upstream catalog share hundreds of ids, so
+                               * a "Conflict" badge on every one of them inside a
+                               * single provider's list flagged the normal case
+                               * and said nothing about which row to pick.
+                               */}
+                              {effectiveActiveProviderId === null &&
+                                duplicateModelNames.has(model.name) && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="h-4 shrink-0 max-w-24 truncate px-1 text-micro">
+                                    {model.providerName ||
+                                      getProviderDisplayName(providerId)}
+                                  </Badge>
+                                )}
+                            </ListRowTitleButton>
+                          </ListRow>
+                        </div>
+                      )
+                    }}
+                  />
+                )}
               </div>
+              {ollamaEnabled &&
+                (effectiveActiveProviderId === null ||
+                  effectiveActiveProviderId === DEFAULT_PROVIDER_ID) && (
+                  <div className="border-t border-border p-1.5">
+                    <ModelPullInline
+                      collapsible
+                      showCommand={false}
+                      onPulled={() => void refreshProvider(DEFAULT_PROVIDER_ID)}
+                    />
+                  </div>
+                )}
+              {searchModelSettingsRow}
             </div>
-          )}
+          </div>
         </PopoverContent>
       </Popover>
 
@@ -1048,7 +1044,10 @@ export const ModelMenu = ({
           modelName={capabilityTarget.model}
           current={targetCurrent}
           detected={targetDetected}
-          reasoningSupport={targetModelData?.capabilityHints?.reasoning}
+          reasoningSupport={
+            targetModelInfo?.capabilityHints?.reasoning ??
+            targetModelData?.capabilityHints?.reasoning
+          }
           hasOverride={Boolean(
             getOverride(capabilityTarget.providerId, capabilityTarget.model)
           )}

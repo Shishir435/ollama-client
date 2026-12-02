@@ -2,21 +2,15 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
-  GitFork,
-  MoreHorizontal,
   RefreshCcw,
   SquarePen,
   Trash2
 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  type ActionMenuItemConfig,
-  TooltipActionButton
-} from "@/components/actions"
+import { TooltipActionButton } from "@/components/actions"
 import { ProviderIcon } from "@/components/icons"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
-import { ChatSessionActions } from "@/features/sessions/components/chat-session-actions"
 import { buildExportActionItems } from "@/features/sessions/lib/export-action-items"
 import { cn } from "@/lib/class-names"
 import { BROWSER_MODEL_ID } from "@/lib/providers/browser-built-in/constants"
@@ -24,6 +18,7 @@ import { resolveModelBrand } from "@/lib/providers/provider-brand"
 import { ProviderId } from "@/lib/providers/types"
 import type { ChatMessage } from "@/types"
 import { CopyButton } from "./copy-button"
+import { MessageActionsMenu } from "./message-actions-menu"
 import { RegenerateButton } from "./regenerate-button"
 import { RunDetails } from "./run-details"
 import { SpeechButton } from "./speech-button"
@@ -38,7 +33,6 @@ export const ChatMessageFooter = ({
   onRegenerate,
   canRetry,
   onEdit,
-  onFork,
   onDelete,
   onExport,
   onNavigate
@@ -51,7 +45,6 @@ export const ChatMessageFooter = ({
   onRegenerate?: (model?: string) => void
   canRetry?: boolean
   onEdit?: () => void
-  onFork?: () => void
   onDelete?: () => void
   onExport?: (format: "json" | "pdf") => void
   onNavigate?: (nodeId: number | string) => void
@@ -79,33 +72,11 @@ export const ChatMessageFooter = ({
       })
     : []
   /**
-   * Secondary actions sit behind the overflow menu so the visible row stays
-   * Copy, Regenerate (Retry on error) and the metadata. Icons use the grid's
-   * own size; the tooltip carries the name.
+   * Edit stays on the visible row: it is what a user reaches for first on
+   * their own message. The overflow menu holds what is used rarely, with the
+   * name beside each icon.
    */
-  const secondaryItems: ActionMenuItemConfig[] = [
-    ...(onEdit && isUser
-      ? [
-          {
-            key: "edit",
-            label: t("chat.actions.edit"),
-            icon: <SquarePen className="icon-sm" />,
-            onClick: onEdit
-          }
-        ]
-      : []),
-    ...(onFork && isUser
-      ? [
-          {
-            key: "fork",
-            label: t("chat.actions.fork"),
-            icon: <GitFork className="icon-sm" />,
-            onClick: onFork
-          }
-        ]
-      : []),
-    ...exportItems
-  ]
+  const secondaryItems = exportItems
   const footerButtonClass = cn(chatIconBtnCls, "[&_svg]:icon-xs")
 
   return (
@@ -116,12 +87,17 @@ export const ChatMessageFooter = ({
       )}>
       {!isUser && msg.done && <RunDetails metrics={msg.metrics} />}
 
-      {/* Branch Navigation */}
+      {/* Version navigation: each edit-and-resend is a version of the turn. */}
       {canShowBranchNavigation && (
-        <div className="flex h-6 shrink-0 items-center gap-0 rounded-chip bg-surface-sunken px-0">
+        <fieldset
+          aria-label={t("chat.actions.version_position", {
+            current: siblingIndex + 1,
+            total: siblingIds.length
+          })}
+          className="m-0 flex h-6 min-w-0 shrink-0 items-center gap-0 rounded-chip border-0 bg-surface-sunken p-0">
           <TooltipActionButton
             variant="ghost"
-            ariaLabel={t("chat.actions.previous_branch")}
+            ariaLabel={t("chat.actions.previous_version")}
             size="icon"
             className={chatIconBtnCls}
             disabled={siblingIndex <= 0}
@@ -135,7 +111,7 @@ export const ChatMessageFooter = ({
           </span>
           <TooltipActionButton
             variant="ghost"
-            ariaLabel={t("chat.actions.next_branch")}
+            ariaLabel={t("chat.actions.next_version")}
             size="icon"
             className={chatIconBtnCls}
             disabled={siblingIndex >= siblingIds.length - 1}
@@ -145,11 +121,22 @@ export const ChatMessageFooter = ({
             }}
             icon={<ChevronRight className="icon-xs" />}
           />
-        </div>
+        </fieldset>
       )}
 
       {/* Main Actions Group */}
       <div className="flex min-h-6 min-w-0 shrink items-center gap-0 rounded-chip px-0 opacity-100 transition-opacity group-hover:opacity-100">
+        {isUser && onEdit && (
+          <TooltipActionButton
+            variant="ghost"
+            label={t("chat.actions.edit")}
+            size="icon"
+            className={footerButtonClass}
+            onClick={onEdit}
+            icon={<SquarePen className="icon-xs" />}
+          />
+        )}
+
         <CopyButton text={msg.content} />
 
         <SpeechButton text={msg.content} />
@@ -188,24 +175,18 @@ export const ChatMessageFooter = ({
         )}
 
         {(secondaryItems.length > 0 || onDelete) && (
-          <ChatSessionActions
+          <MessageActionsMenu
             actions={secondaryItems}
             destructiveAction={
               onDelete
                 ? {
                     label: t("chat.actions.delete"),
-                    ariaLabel: t("chat.actions.delete"),
                     icon: <Trash2 className="icon-sm" />,
                     onClick: onDelete
                   }
                 : undefined
             }
-            trigger={{
-              ariaLabel: t("chat.actions.more"),
-              tooltip: t("chat.actions.more"),
-              icon: <MoreHorizontal className="icon-xs" />,
-              className: footerButtonClass
-            }}
+            triggerClassName={footerButtonClass}
           />
         )}
       </div>

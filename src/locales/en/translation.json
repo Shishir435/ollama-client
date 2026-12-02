@@ -420,7 +420,13 @@
     "agent_task_attention": "Paused",
     "agent_task_unchecked": "Done, not all checked",
     "ask_selection_menu": "Ask Ollama Client about this",
-    "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request."
+    "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
+    "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "knowledge_maintenance_title": "Knowledge maintenance done",
+    "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
+    "embedding_model_ready_title": "Embedding model ready",
+    "embedding_model_ready_body": "{{model}} finished downloading. Search over your files is ready to use.",
+    "omnibox_default_suggestion": "Ask Ollama Client"
   },
   "selection_button": {
     "actions": {
@@ -449,8 +455,9 @@
         "short": "To-dos"
       },
       "translate-english": {
-        "label": "Translate to English",
-        "short": "Translate"
+        "label": "Translate",
+        "short": "Translate",
+        "tooltip": "Translate to {{language}}"
       },
       "custom": {
         "label": "Custom prompt",
@@ -504,12 +511,23 @@
       "refine": "Refine",
       "refine_label": "Refine this result",
       "refine_placeholder": "Make it shorter, change the tone…",
-      "open_chat_failed": "Couldn't open the new chat. Try again."
+      "open_chat_failed": "Couldn't open the new chat. Try again.",
+      "add_to_chat": "Add to chat",
+      "added_to_chat": "Added to chat",
+      "add_to_chat_failed": "Couldn't add the selection to the chat.",
+      "setup_model": "Set up a model",
+      "setup_failed": "Couldn't open the side panel. Open it from the toolbar icon.",
+      "turn_off_group": "Turn off selection actions",
+      "turn_off_site": "Turn off on this site",
+      "turn_off_everywhere": "Turn off everywhere",
+      "turned_off_site": "Turned off on this site. You can change this in Settings.",
+      "turned_off_everywhere": "Selection actions are off. You can turn them back on in Settings.",
+      "turn_off_failed": "Couldn't save that setting. Try again."
     }
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "Local LLM chat and browser agent",
+    "subtitle": "Chat with AI models on your computer",
     "status": {
       "connection_failed": {
         "title": "Can't reach {{provider}}",
@@ -521,7 +539,14 @@
         "message": "Pull a model with the command below, then check again.",
         "message_generic": "Install or load a chat model in your provider, then check again."
       },
-      "provider_fallback": "your provider"
+      "provider_fallback": "your provider",
+      "resume_setup": "Resume setup",
+      "only_embeddings": {
+        "title_ollama": "Download a chat model",
+        "title_generic": "Choose a chat model",
+        "message_ollama": "Your models can only index text, not chat. Download a chat model below, then check again.",
+        "message_generic": "Your provider lists only models that can't chat. Install or load a chat model there, then check again."
+      }
     },
     "setup_guide": {
       "full_guide_link": "Full Setup Guide",
@@ -529,7 +554,7 @@
     },
     "performance_notice": {
       "title": "Performance notice",
-      "message": "Chat answers come from your chosen provider. Built-in embeddings run on this device. Speed depends on the model and the hardware running it."
+      "message": "Chat answers come from your chosen provider. Search over your files uses the built-in search model on this device unless you pick another one in settings. Speed depends on the model and the hardware running it."
     },
     "prompts": {
       "label": "Suggested prompts",
@@ -550,7 +575,8 @@
         "label": "Brainstorm",
         "text": "Brainstorm ideas with me about: "
       }
-    }
+    },
+    "selection_actions": "Show quick actions when I select text"
   },
   "chat": {
     "scroll_to_bottom": "Scroll to bottom",
@@ -588,7 +614,8 @@
       "clear": "Clear"
     },
     "input": {
-      "placeholder": "Ask anything",
+      "placeholder": "Ask anything, or type / for prompts",
+      "message_label": "Message",
       "images": {
         "remove": "Remove {{name}}",
         "too_large": "{{name}} is larger than the {{max}}MB image limit.",
@@ -611,8 +638,17 @@
       "reading_tabs_body_one": "Still reading {{count}} tab. Send again in a moment.",
       "reading_tabs_body_other": "Still reading {{count}} tabs. Send again in a moment.",
       "reading_tabs_button": "Reading tabs…",
+      "processing_files_title": "Processing files",
+      "processing_files_body_one": "Still processing {{count}} file. Send again when it's ready.",
+      "processing_files_body_other": "Still processing {{count}} files. Send again when they're ready.",
+      "processing_files_button": "Processing files…",
+      "staged_attachments_label": "Attachments for this message",
+      "failed_files_title": "A file failed",
+      "failed_files_body": "Remove or retry failed files before sending.",
+      "failed_files_button": "Remove or retry the failed file to send",
       "attachments_one": "{{count}} attachment",
-      "attachments_other": "{{count}} attachments"
+      "attachments_other": "{{count}} attachments",
+      "web_search_requires_tools_open": "Select to open that setting."
     },
     "context_preview": {
       "files": "Attached files",
@@ -621,25 +657,31 @@
     },
     "editor": {
       "placeholder": "Edit message...",
-      "label": "Edit message"
+      "label": "Edit message",
+      "send": "Send",
+      "save_without_resending": "Save without resending"
     },
     "actions": {
       "copy": "Copy",
       "copied": "Copied",
       "switch_model_tooltip": "Switch model",
-      "fork": "Fork Conversation",
       "edit": "Edit",
       "more": "More",
       "delete": "Delete Message",
       "export": "Export",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "Previous branch",
-      "next_branch": "Next branch",
+      "previous_version": "Previous version",
+      "next_version": "Next version",
+      "version_position": "Version {{current}} of {{total}}",
       "preview": "Preview",
       "download": "Download",
       "delete_confirm_title": "Delete this message?",
       "delete_confirm_description": "This permanently removes it from the conversation.",
+      "delete_confirm_description_unknown": "This permanently removes it and every reply after it.",
+      "delete_confirm_description_later_one": "This permanently removes it and the {{count}} message after it.",
+      "delete_confirm_description_later_other": "This permanently removes it and the {{count}} messages after it.",
+      "deleted": "Message deleted",
       "regenerate": "Regenerate",
       "regenerate_with_model": "Regenerate with a different model"
     },
@@ -709,8 +751,8 @@
         "page_context": "Reading selected page context",
         "searching_memory": "Searching memory",
         "searching_context": "Searching context",
-        "no_matching_page_chunks": "No matching page chunks",
-        "no_matching_file_chunks": "No matching file chunks",
+        "no_matching_page_chunks": "No matching page passages",
+        "no_matching_file_chunks": "No matching file passages",
         "recalled_past_conversation": "Recalled past conversation context",
         "no_matching_memory": "No matching memory",
         "previous_conversation": "Previous conversation",
@@ -718,7 +760,8 @@
         "results_one": "{{count}} result",
         "results_other": "{{count}} results",
         "browser_task": "Browser task"
-      }
+      },
+      "loading_model": "Loading model into memory…"
     },
     "feedback": {
       "helpful_tooltip": "This was helpful",
@@ -728,8 +771,8 @@
       "was_this_helpful": "Was this helpful?",
       "helpful_aria": "Helpful",
       "not_helpful_aria": "Not helpful",
-      "rag_source_one": "{{count}} RAG source",
-      "rag_source_other": "{{count}} RAG sources",
+      "rag_source_one": "{{count}} file source",
+      "rag_source_other": "{{count}} file sources",
       "view_retrieved_one": "View {{count}} retrieved source",
       "view_retrieved_other": "View {{count}} retrieved sources",
       "retrieved_title": "Retrieved Sources ({{count}})",
@@ -739,8 +782,8 @@
       "used_context_title": "Used Context ({{count}})",
       "tab_context_label": "Tab Context ({{count}})",
       "tab_context": "Selected tab context",
-      "rag_context_label": "RAG Context ({{count}})",
-      "char_counts": "tab chars: {{tab}} | rag chars: {{rag}}",
+      "rag_context_label": "From your files ({{count}})",
+      "char_counts": "page characters: {{tab}} | file characters: {{rag}}",
       "trimmed": "trimmed",
       "web_unused_label": "Also found — not sent ({{count}})",
       "web_unused_hint": "Raise the web search result count in Settings to feed more of these to the model.",
@@ -750,6 +793,8 @@
       "unified_tooltip": "{{count}} sources",
       "unified_aria": "View {{count}} sources",
       "unified_title": "Sources ({{count}})",
+      "page_number": "Page {{page}}",
+      "copy_citation": "Copy citation for {{title}}",
       "unified_page": "Page & tabs ({{count}})",
       "unified_knowledge": "Knowledge ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -766,7 +811,7 @@
     "search": {
       "button_title": "Search chat history (semantic search)",
       "button_label": "Search Chats",
-      "dialog_title": "Semantic Chat Search",
+      "dialog_title": "Search by topic",
       "dialog_description": "Search your chat history by meaning, not just keywords",
       "placeholder": "Search conversations by meaning...",
       "scope_all": "All Chats",
@@ -792,7 +837,7 @@
     },
     "backfill": {
       "title": "Backfill Chat History",
-      "description": "Generate embeddings for all existing chat messages to enable semantic search",
+      "description": "Prepare all existing chat messages so they can be searched by meaning",
       "error_label": "Error",
       "completed_label": "Completed!",
       "completed_message": "Successfully embedded {{current}} messages across {{count}} sessions.",
@@ -892,6 +937,8 @@
       "context_retrieval_warning_description": "Some saved context could not be searched. The answer may be missing relevant information.",
       "interrupted": "Response interrupted",
       "provider_auth": "{{provider}} rejected the API key. Check it in provider settings.",
+      "provider_auth_missing": "{{provider}} requires an API key, and none is set for it in this browser. Add it in provider settings. API keys are stored per browser and don't sync between devices.",
+      "provider_upstream_signin": "{{provider}} is not signed in to the service it relays to. Sign it in on the machine running it, then retry.",
       "provider_cors": "{{provider}} blocked this extension. Restart it with OLLAMA_ORIGINS set — see the [setup guide]({{setupGuideUrl}}).",
       "provider_refused": "The model refused this request. Adjust the task or choose a different model.",
       "unknown_error_generic": "The request failed: {{message}}. Retry in a moment.",
@@ -912,28 +959,42 @@
       "image_generation_unsupported": "This Ollama version can't generate images. Choose a chat model, or use an Ollama version that supports image models.",
       "image_generation_not_offered": "{{provider}} can't generate images with {{model}}. Choose a chat model, or a provider and model that generate images.",
       "request_context_limit": "This request exceeds the model context window and was not sent. Shorten the conversation or attachments, reduce the output limit, or choose a larger context window.",
-      "replay_context_unavailable": "The original sources are unavailable or have changed. Would you like to send a new message using the current context?"
+      "replay_context_unavailable": "The original sources are unavailable or have changed. Would you like to send a new message using the current context?",
+      "continue": "Continue",
+      "continue_prompt": "Continue from where you stopped.",
+      "provider_server_error_quick": "{{provider}} returned an error right after starting {{model}}. The model may not fit in memory, though that isn't certain: try a smaller model or a smaller context size in the model settings, then retry.",
+      "more_help": "More help"
     },
     "composer": {
       "rag": "Files",
       "tabs": "Page",
       "web": "Web"
     },
+    "destination": {
+      "device": "Sent to this computer",
+      "device_hint": "Your messages go to a server running on this computer. The extension can't see whether that server passes them on.",
+      "remote": "Sent to {{host}}",
+      "remote_hint": "Your messages are sent over the network to {{host}} to be answered."
+    },
     "context": {
-      "none": "No extra context",
-      "page": "Page",
+      "none": "Nothing attached",
       "tabs": "{{count}} tabs",
       "files": "{{count}} files",
-      "knowledge": "Knowledge",
       "images": "{{count}} images",
-      "web": "Web",
       "rows": {
         "tabs": "Page & tab context",
         "knowledge": "Search uploaded files",
         "web": "Web search",
-        "agent": "Browser agent (experimental)"
+        "web_setup": "Set up web search",
+        "web_unsupported": "This model can't search the web",
+        "agent": "Browser agent (experimental)",
+        "tabs_blocked": "Turned off in settings for all chats"
       },
-      "button_label": "Context: {{count}}"
+      "button_label": "More: {{count}}",
+      "button_tooltip": "More options: tabs, files, web search and more",
+      "trimmed": "Page trimmed to fit the model's context.",
+      "trimmed_action": "Context size setting",
+      "per_chat_note": "Page, file search and web search apply to this chat only. New chats start from your settings."
     },
     "artifacts": {
       "empty": "No artifact content"
@@ -965,6 +1026,32 @@
     "connection": {
       "provider": "Chat models",
       "embeddings": "Embeddings"
+    },
+    "selection_context": {
+      "label": "Selected page text",
+      "remove": "Remove selected text: {{text}}"
+    },
+    "connector_picker": {
+      "title": "Connectors",
+      "description": "Choose which connectors this chat can use. Takes effect on your next message."
+    },
+    "live": {
+      "generating": "Generating reply",
+      "finished": "Reply finished",
+      "failed": "Reply failed",
+      "stopped": "Stopped"
+    },
+    "match": {
+      "strong": "Strong match",
+      "good": "Good match",
+      "weak": "Weak match"
+    },
+    "artifact": {
+      "characters": "{{chars}} chars"
+    },
+    "attachment": {
+      "load_failed": "Error loading content. Please try again.",
+      "processed_at": "Processed {{date}}"
     }
   },
   "file_upload": {
@@ -978,7 +1065,9 @@
     },
     "preview": {
       "remove_aria_label": "Remove file",
-      "generating_embeddings": "Generating embeddings...",
+      "remove_named": "Remove {{name}}",
+      "retry_named": "Retry {{name}}",
+      "generating_embeddings": "Preparing for search...",
       "extracting_pdf": "Extracting text from PDF...",
       "processing_docx": "Processing DOCX document...",
       "processing_file": "Processing file...",
@@ -1010,18 +1099,22 @@
       "processing_failed": "Could not process or index this file. Check embedding settings and available storage, then retry.",
       "storage_full": "This file was not indexed: the knowledge store is full ({{max}} MB). Nothing was deleted. Remove files you no longer need or raise the storage limit in settings, then try again.",
       "unsupported_type": "The file type of {{name}} is not supported. Use text, PDF, DOCX, CSV/TSV, or HTML.",
-      "too_large": "{{name}} exceeds the maximum file size of {{max}} MB."
+      "too_large": "{{name}} exceeds the maximum file size of {{max}} MB.",
+      "pdf_no_text": "This PDF has no selectable text (it may be scanned). OCR is not supported.",
+      "pdf_password": "This PDF is password-protected. Remove the password and try again.",
+      "pdf_timeout": "This PDF took too long to open. Try a smaller file.",
+      "pdf_corrupt": "This PDF could not be read. The file may be damaged."
     }
   },
   "model": {
     "embedding_status": {
       "checking": "Checking status...",
       "downloading": "Downloading {{model}}... {{progress}}",
-      "ready": "RAG/search embedding model ready: {{model}}",
-      "missing": "RAG/search embedding model missing: {{model}}",
-      "checking_model": "Checking RAG/search embedding model...",
+      "ready": "File search model ready: {{model}}",
+      "missing": "File search model missing: {{model}}",
+      "checking_model": "Checking the file search model...",
       "error": "Unable to check status. Click to retry.",
-      "required_for_rag": "The embedding model is required for RAG features.",
+      "required_for_rag": "A search model is needed to search your files.",
       "download_button": "Download model",
       "unavailable": "Embedding provider unavailable. Check the connection and try again.",
       "unverified": "Embedding model not verified: this provider has no model list.",
@@ -1031,8 +1124,7 @@
       "cancel_button": "Cancel download"
     },
     "menu": {
-      "choose_embedding_model": "Choose embedding model",
-      "choose_chat_models": "Choose chat models",
+      "search_model_settings": "Search model settings…",
       "select_placeholder": "Select model...",
       "models_label": "Models",
       "refresh_aria_label": "Refresh models",
@@ -1124,23 +1216,26 @@
       "no_overrides_hint": "Add patterns to customize extraction settings for specific sites",
       "scroll_strategy_label": "Scroll strategy",
       "scroll_depth_label": "Scroll depth",
-      "add_button": "Add"
+      "add_button": "Add",
+      "remove_site": "Remove the override for {{pattern}}"
     },
     "exclude_urls": {
       "title": "Excluded URLs",
-      "description": "Block extension access from sensitive pages using regex patterns",
-      "add_pattern_label": "Add URL pattern",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "Keep the assistant away from sensitive pages. Matching pages are never read.",
+      "add_pattern_label": "Add a site or address",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "Pattern cannot be empty",
       "pattern_exists_error": "Pattern already exists",
-      "pattern_invalid_error": "Invalid regular expression pattern",
-      "examples": "Use regular expressions to match URLs. Examples: <0>^https://bank\\.</0> or <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "That isn't valid. Use a site like bank.com, a wildcard like *.example.com, or a valid regular expression.",
+      "examples": "Type a site such as <code>bank.com</code> (its subdomains are included), or use * as a wildcard, like <code>*.example.com</code> or <code>example.com/private/*</code>. Advanced: regular expressions also work.",
       "active_patterns": "Active patterns",
       "pattern_count": "{{count}} pattern",
       "pattern_count_plural": "{{count}} patterns",
       "no_patterns": "No URL patterns configured",
       "default_badge": "default",
-      "add_button": "Add"
+      "add_button": "Add",
+      "pattern_too_broad_error": "A lone * would exclude every page. Add a site name too.",
+      "remove_pattern": "Remove {{pattern}} from excluded sites"
     },
     "embedding_config": {
       "title": "Embedding model, chunking, search and storage",
@@ -1159,26 +1254,26 @@
       "clear_all_button": "Clear all embeddings",
       "clear_all_description": "Delete all embeddings (chats, files, webpages). This action cannot be undone",
       "database_management": {
-        "remove_duplicates_confirm": "Remove duplicate embeddings? This will keep only the first occurrence of each unique message.",
+        "remove_duplicates_confirm": "Only the first copy of each saved message is kept; the other copies are removed.",
         "remove_duplicates_success": "Removed {{deleted}} duplicate(s). Kept {{kept}} unique embedding(s).",
         "remove_duplicates_error": "Duplicates weren't removed. Reload the extension and try again.",
-        "clear_chat_confirm": "Clear all chat embeddings? This will delete all semantic search data for chats. You can backfill later.",
+        "clear_chat_confirm": "This deletes the search data for all your chats. The chats themselves are kept, and you can regenerate the data later with Backfill.",
         "clear_chat_success": "Cleared {{count}} chat embedding(s).",
         "clear_chat_error": "Chat search data wasn't cleared. Reload the extension and try again.",
-        "clear_all_confirm": "Clear all embeddings? This deletes all semantic search data (chats, files, webpages) and can't be undone.",
+        "clear_all_confirm": "This deletes the search data for your chats, uploaded files and saved web pages. You will need to add files again to search them. This can't be undone.",
         "clear_all_success": "All embeddings cleared.",
         "clear_all_error": "Search data wasn't cleared. Reload the extension and try again."
       },
-      "chunking_title": "Chunking settings",
-      "chunking_description": "Configure how text is split into chunks for embedding",
-      "chunk_size_label": "Chunk size (tokens)",
-      "chunk_size_description": "Number of tokens per chunk. Larger chunks preserve more context but may be less focused.",
-      "chunk_overlap_label": "Chunk overlap (tokens)",
-      "chunk_overlap_description": "Overlap between chunks. Helps preserve context across chunk boundaries.",
-      "chunking_strategy_label": "Chunking strategy",
+      "chunking_title": "How files are split",
+      "chunking_description": "Choose how text is cut into pieces before it is searched",
+      "chunk_size_label": "Piece size (tokens)",
+      "chunk_size_description": "How long each piece of text is. Longer pieces keep more context but may be less focused.",
+      "chunk_overlap_label": "Overlap between pieces (tokens)",
+      "chunk_overlap_description": "How much neighbouring pieces share. Helps keep context across the cut.",
+      "chunking_strategy_label": "How to split text",
       "strategy_fixed": "Fixed size",
-      "strategy_semantic": "Semantic boundaries",
-      "strategy_hybrid": "Hybrid",
+      "strategy_semantic": "Natural breaks",
+      "strategy_hybrid": "Mixed",
       "strategy_markdown": "Markdown structure",
       "embedding_gen_title": "Embedding generation",
       "embedding_gen_description": "Configure embedding generation performance",
@@ -1188,49 +1283,49 @@
       "enable_caching_description": "Cache embeddings for identical content to avoid regenerating",
       "limits_title": "Limits & storage",
       "limits_description": "Configure storage limits and cleanup policies",
-      "max_embeddings_label": "Max embeddings per file",
-      "max_embeddings_description": "Maximum embeddings per file (0 = unlimited). Helps prevent memory issues with very large files.",
+      "max_embeddings_label": "Max pieces per file",
+      "max_embeddings_description": "Most pieces kept per file (0 = no limit). Prevents memory problems with very large files.",
       "max_storage_label": "Max storage size (MB)",
       "max_storage_description": "Maximum storage size in MB (0 = unlimited). When the limit is reached, new files are not indexed and nothing is deleted.",
       "auto_cleanup_label": "Auto cleanup",
-      "auto_cleanup_description": "Automatically delete old embeddings",
+      "auto_cleanup_description": "Automatically delete old saved search data",
       "cleanup_age_label": "Cleanup age (days)",
-      "cleanup_age_description": "Delete embeddings older than this many days",
+      "cleanup_age_description": "Delete saved search data older than this many days",
       "search_settings_title": "Search settings",
-      "search_settings_description": "Default parameters for semantic search",
-      "search_limit_label": "Default search limit",
-      "search_limit_description": "Default number of results to return from semantic search",
+      "search_settings_description": "Default settings for searching your files and chats",
+      "search_limit_label": "Results to use",
+      "search_limit_description": "Default number of matching passages brought into an answer",
       "min_similarity_label": "Minimum similarity threshold",
-      "min_similarity_description": "Minimum cosine similarity score (0-1). For semantic search, 0.4-0.6 is recommended. Higher values return more relevant but fewer results.",
+      "min_similarity_description": "How closely a passage must match your question to be used, from 0 to 1. 0.4–0.6 works well. Higher gives fewer but more relevant results.",
       "cache_ttl_label": "Search cache TTL (minutes)",
       "cache_ttl_description": "How long to cache search results (1-60 minutes). Cached queries return instantly.",
       "cache_max_size_label": "Max cached queries",
       "cache_max_size_description": "Maximum number of search queries to cache (10-200). Older entries are automatically removed when limit is reached.",
-      "enhanced_chunking_label": "Enhanced chunking",
-      "enhanced_chunking_description": "Use advanced recursive character splitting for better context",
-      "enhanced_chunking_info": "Enhanced chunking splits text hierarchically (paragraphs → sentences → words) to preserve semantic meaning. This is recommended for RAG.",
-      "rag_settings_title": "RAG (retrieval-augmented generation)",
+      "enhanced_chunking_label": "Smarter splitting",
+      "enhanced_chunking_description": "Split at paragraph and sentence breaks for better context",
+      "enhanced_chunking_info": "Splits text at paragraphs first, then sentences, then words, so each piece stays meaningful. Recommended for searching files.",
+      "rag_settings_title": "Search your uploaded files",
       "rag_settings_description": "Configure how files are used to answer questions with retrieved context",
-      "rag_enable_label": "Enable RAG",
-      "rag_enable_description": "Use retrieved context to answer questions about your files",
+      "rag_enable_label": "Search my uploaded files",
+      "rag_enable_description": "Use matching passages from your files to answer questions about them",
       "reranking_label": "Relevance re-scoring",
-      "reranking_description": "Re-scores retrieved results by embedding similarity to your query. Improves ordering at negligible cost.",
+      "reranking_description": "Re-orders the passages found by how closely they match your question. Improves ordering at negligible cost.",
       "embedding_source_label": "Embedding generation source",
       "embedding_source_description": "Embeddings are generated using your local provider (Ollama by default)",
       "embedding_source_default_provider": "Default provider (Ollama)",
       "feedback_learning_title": "User feedback learning",
       "feedback_learning_description": "Improve search quality by learning from your feedback",
       "feedback_enable_label": "Enable feedback collection",
-      "feedback_enable_description": "Remember which chunks were helpful to improve future retrieval",
-      "feedback_show_chunks_label": "Show retrieved chunks",
-      "feedback_show_chunks_description": "Display source chunks in chat with feedback buttons",
+      "feedback_enable_description": "Remember which passages were helpful to improve future results",
+      "feedback_show_chunks_label": "Show source passages",
+      "feedback_show_chunks_description": "Show the passages used in chat, with feedback buttons",
       "feedback_export_button": "Export feedback data",
       "feedback_clear_button": "Clear all feedback",
       "feedback_privacy_note": "All feedback is stored locally. Queries are hashed for privacy. No data leaves your device.",
       "feedback_stats_title": "Feedback statistics",
       "feedback_stats_total": "Total feedback",
       "feedback_stats_helpful": "Helpful rate",
-      "feedback_stats_chunks": "Unique chunks",
+      "feedback_stats_chunks": "Unique passages",
       "feedback_stats_queries": "Unique queries",
       "feedback_privacy_title": "Privacy",
       "feedback_export_success": "Feedback exported",
@@ -1238,7 +1333,8 @@
       "feedback_clear_confirm_title": "Clear feedback?",
       "feedback_clear_confirm_description": "This will permanently delete all feedback. This cannot be undone.",
       "feedback_clear_success": "Feedback cleared",
-      "feedback_clear_error": "Couldn't clear feedback. Try again."
+      "feedback_clear_error": "Couldn't clear feedback. Try again.",
+      "search_limit_value": "Up to {{limit}} results"
     },
     "provider_status": {
       "checking": "Checking providers…",
@@ -1252,6 +1348,14 @@
       "catalog_unavailable": "Couldn't read {{provider}}'s model list",
       "provider_empty": "{{provider}} returned no models",
       "model_missing": "{{provider}} doesn't list {{model}}"
+    },
+    "pull": {
+      "open": "Pull a model",
+      "name_label": "Model to pull",
+      "action": "Pull",
+      "cancel": "Cancel",
+      "suggestion": "Suggested small starter: {{model}} (about 2 GB).",
+      "command_hint": "Or run this in a terminal:"
     }
   },
   "prompts": {
@@ -1271,21 +1375,80 @@
       "preview_user_prompt": "User Prompt",
       "preview_tags": "Tags",
       "use_template": "Use Template",
-      "copy": "Copy"
+      "copy": "Copy",
+      "sort_by": "Sort: {{mode}}. Click to change.",
+      "copied": "Copied",
+      "preview": "Preview template"
+    },
+    "slash": {
+      "title": "Prompt templates",
+      "hint": "↑↓ to choose · Enter to insert · Esc to close"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "Summarize Content",
+        "description": "Create concise bullet-point summaries of any content",
+        "category": "Analysis",
+        "userPrompt": "Summarize the following content in bullet points, highlighting the key information and main takeaways."
+      },
+      "explain_code": {
+        "title": "Code Explanation",
+        "description": "Get detailed step-by-step code explanations",
+        "category": "Development",
+        "userPrompt": "Explain the following code step by step, including what each part does and how it works together."
+      },
+      "translate": {
+        "title": "Language Translation",
+        "description": "Translate text between different languages",
+        "category": "Language",
+        "userPrompt": "Translate the following text into the language I specify:"
+      },
+      "critique": {
+        "title": "Content Critique",
+        "description": "Get constructive feedback and improvement suggestions",
+        "category": "Review",
+        "userPrompt": "Provide constructive critique for this content, highlighting strengths and areas for improvement with specific suggestions."
+      },
+      "brainstorm": {
+        "title": "Idea Brainstorming",
+        "description": "Generate creative ideas and solutions",
+        "category": "Creative",
+        "userPrompt": "Help me brainstorm creative ideas for the following topic. Provide at least 10 diverse and innovative suggestions."
+      },
+      "debug_code": {
+        "title": "Debug Code Issues",
+        "description": "Identify and fix code problems",
+        "category": "Development",
+        "userPrompt": "Help me debug this code. Identify any issues, explain what's wrong, and provide a corrected version."
+      },
+      "email_professional": {
+        "title": "Professional Email",
+        "description": "Draft professional business emails",
+        "category": "Communication",
+        "userPrompt": "Help me write a professional email for the following situation. Make it clear, concise, and appropriately formal."
+      },
+      "research_outline": {
+        "title": "Research Outline",
+        "description": "Create structured research outlines",
+        "category": "Research",
+        "userPrompt": "Create a comprehensive research outline for the following topic, including main sections, key questions, and potential sources."
+      }
     }
   },
   "sessions": {
     "selector": {
       "title": "Chat Sessions",
       "create_new": "New chat",
-      "search_placeholder": "Search chats by title...",
+      "search_placeholder": "Search chats and messages...",
       "clear_search": "Clear chat search",
       "no_sessions": "No chats yet",
       "no_matches": "No matching chats",
       "no_matches_hint": "Try a different title.",
       "session_count": "{{count}} session",
       "session_count_plural": "{{count}} sessions",
-      "search_messages": "Search messages for \"{{query}}\""
+      "search_by_meaning": "Search by meaning",
+      "search_keyboard_hint": "Use the arrow keys to choose a result and Enter to open it.",
+      "search_active_result": "{{result}}, result {{position}} of {{total}}"
     },
     "delete": {
       "aria_label": "Delete chat session: {{title}}",
@@ -1306,7 +1469,13 @@
       "role_assistant": "AI Assistant",
       "remote_image_blocked": "Remote image blocked",
       "role_agent": "Agent",
-      "agent_no_result": "The agent run recorded no result."
+      "agent_no_result": "The agent run recorded no result.",
+      "format_markdown": "Markdown",
+      "md_model": "Model",
+      "md_created": "Created",
+      "md_updated": "Updated",
+      "md_attachments": "Attachments",
+      "md_sources": "Sources"
     },
     "actions": {
       "more": "More actions for {{title}}",
@@ -1329,13 +1498,26 @@
       "yesterday": "Yesterday",
       "last7Days": "Last 7 days",
       "older": "Older"
+    },
+    "rename": {
+      "action": "Rename",
+      "tooltip": "Rename chat",
+      "input_label": "Chat title",
+      "failed": "Couldn't rename the chat. Your title is still in the field."
+    },
+    "search": {
+      "messages_heading": "Messages",
+      "titles_heading": "Chats",
+      "searching": "Searching messages…",
+      "open_result": "Open {{role}} message in {{title}}"
     }
   },
   "tabs": {
     "select": {
       "placeholder": "Select open tabs",
       "search_placeholder": "Search tabs...",
-      "ready": "{{selected}}/{{total}} tabs ready",
+      "ready": "{{ready}}/{{selected}} selected tabs ready",
+      "unreadable": "{{count}} couldn’t be read",
       "updated": "Updated",
       "view_content": "View extracted content",
       "refresh_now": "Refresh context now",
@@ -1349,7 +1531,7 @@
       "remote_confirm_apply": "Add {{count}} tabs",
       "remote_confirm_cancel": "Cancel"
     },
-    "context": "Context",
+    "context": "More",
     "inspector": {
       "title": "Extracted Tab Context",
       "description": "Review exactly what will be used as tab context before sending.",
@@ -1358,9 +1540,19 @@
       "reliable": "{{percent}}% reliable",
       "low_reliability": "Low extraction reliability. Try: switch scraper, adjust scroll depth, or use manual selection context.",
       "no_content": "(No extracted content yet)"
+    },
+    "read_issue": {
+      "restricted": "The browser doesn't let extensions read this page.",
+      "tab_reload": "Can't read this tab right now. Reload it, then refresh.",
+      "pdf_file_access": "To read local PDF files, turn on “Allow access to file URLs” for this extension in your browser's extension settings.",
+      "pdf_too_large": "This PDF is too large to read.",
+      "pdf_unreachable": "Couldn't download this PDF to read it. Check the connection, then refresh.",
+      "transcript_no_captions": "This video has no captions available, so there is no transcript to read.",
+      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again."
     }
   },
   "settings": {
+    "write_failed": "Couldn’t save this setting. Your previous value is still in use.",
     "disclosure": {
       "title": "Configuration level",
       "description": "Choose how much configuration to show. Search opens hidden settings automatically.",
@@ -1369,8 +1561,9 @@
         "power": "More options",
         "advanced": "Everything"
       },
-      "hidden_count": "{{count}} more settings hidden at this level.",
-      "show_all": "Show all"
+      "hidden_count": "{{count}} more settings are hidden on this page at this level.",
+      "show_all": "Show all",
+      "promoted": "Switched to “{{level}}” so the setting you opened is visible."
     },
     "privacy_spine": {
       "local_chip": "Local",
@@ -1402,10 +1595,10 @@
     },
     "prompt_context_limits": {
       "title": "Prompt context limits",
-      "description": "Control how much tab and RAG context is injected into each request.",
-      "max_tab_context_chars": "Max tab context chars",
-      "max_rag_context_chars": "Max RAG context chars",
-      "max_tool_result_chars": "Max tool result chars",
+      "description": "Control how much page, file and tool text is sent to the model with each message. Smaller is faster; larger keeps more detail.",
+      "max_tab_context_chars": "How much of each page the model reads (characters)",
+      "max_rag_context_chars": "How much text from your files the model reads (characters)",
+      "max_tool_result_chars": "How much of each tool result the model reads (characters)",
       "max_tool_result_chars_hint": "Each tool result (page text, transcripts, document search) is trimmed to this many characters before the model reads it. Lower is faster on a laptop; raise it if answers miss detail.",
       "auto_refresh_label": "Auto-refresh selected tab context",
       "auto_refresh_description": "When enabled, selected tabs are re-checked periodically for changes."
@@ -1443,7 +1636,7 @@
       "open_settings_desc": "Open the settings page",
       "toggle_theme": "Toggle theme",
       "toggle_theme_desc": "Switch between light and dark mode",
-      "toggle_rag": "Toggle RAG",
+      "toggle_rag": "Toggle file search",
       "toggle_rag_desc": "Enable or disable context retrieval",
       "toggle_speech": "Toggle speech",
       "toggle_speech_desc": "Start or stop speaking the last AI response",
@@ -1468,7 +1661,8 @@
         "toggles": "Toggles"
       },
       "search_placeholder": "Search shortcuts",
-      "conflict": "Already used by \"{{label}}\". Pick another key."
+      "conflict": "Already used by \"{{label}}\". Pick another key.",
+      "needs_modifier": "Add Ctrl/Cmd or Alt. A single key would trigger while you type in the chat."
     },
     "content_extraction": {
       "title": "Content extraction",
@@ -1493,18 +1687,18 @@
         "label": "Content scraper",
         "auto": {
           "label": "Auto",
-          "description": "Smart fallback: Defuddle then Readability",
-          "detail": "Good for most sites. Uses Defuddle first for improved markdown and code formatting, falls back to Readability if necessary."
+          "description": "Picks the best method for each page (recommended)",
+          "detail": "Works on most sites. It tries a method that keeps code and formatting, then a second one if the page gives nothing."
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "Technical and highly coded content",
-          "detail": "Best for GitHub, documentation, Stack Overflow, and developer blogs. Preserves code blocks and markdown structure."
+          "label": "Code-friendly",
+          "description": "For documentation, GitHub and developer sites (uses Defuddle)",
+          "detail": "Keeps code blocks and formatting intact."
         },
         "readability": {
-          "label": "Readability",
-          "description": "Articles and blog posts",
-          "detail": "Suitable for news articles, Medium posts, and traditional blog content."
+          "label": "Article-focused",
+          "description": "For news and blog posts (uses Readability)",
+          "detail": "Pulls out the main article text and drops menus and ads."
         }
       },
       "scroll_strategy": {
@@ -1532,10 +1726,10 @@
       },
       "timeout": {
         "section_title": "Page-load timeouts (advanced)",
-        "scroll_delay": "Scroll delay in milliseconds",
-        "mutation_timeout": "Mutation observer timeout in milliseconds",
-        "network_timeout": "Network idle timeout in milliseconds",
-        "max_wait": "Maximum wait time (milliseconds)"
+        "scroll_delay": "Pause between scrolls",
+        "mutation_timeout": "Wait for page changes to settle",
+        "network_timeout": "Wait for the page to finish loading",
+        "max_wait": "Longest wait for a page"
       },
       "badges": {
         "recommended": "Recommended",
@@ -1607,7 +1801,7 @@
           "diverse": "Diverse"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "Word choices (top-k)",
           "validation_min": "Must be at least {{min}}"
         },
         "min_p": {
@@ -1623,7 +1817,10 @@
           "label": "Context size",
           "validation_min": "Must be at least {{min}}",
           "vram_warning_title": "Large context window",
-          "vram_warning": "A context this large can use many gigabytes of GPU or system memory and may make the model fail to load or run slowly. Raise it only if you need it."
+          "vram_warning": "A context this large can use many gigabytes of GPU or system memory and may make the model fail to load or run slowly. Raise it only if you need it.",
+          "auto": "Auto · {{value}}",
+          "effective": "Auto asks for {{value}} tokens: the model's reported limit, held to {{cap}}. Enter a number to choose your own.",
+          "capped": "Requests use {{value}} tokens: the model reports it can't hold more than that."
         },
         "num_predict": {
           "label": "Maximum tokens",
@@ -1833,6 +2030,10 @@
           "automation": {
             "label": "Automation",
             "description": "Reminders and other scheduled actions."
+          },
+          "connectors": {
+            "label": "Connectors",
+            "description": "Tools from MCP servers you connect in Context settings."
           }
         },
         "inventory": {
@@ -1890,7 +2091,7 @@
         "memory_disabled": "Memory is off, so chat embeddings were not rebuilt.",
         "action": "Rebuild embeddings",
         "action_rebuilding": "Rebuilding...",
-        "confirm": "Rebuild embeddings? This will clear all embeddings and re-embed chat history. File uploads will need to be re-uploaded to restore knowledge.",
+        "confirm": "Rebuild embeddings?",
         "progress": "Rebuilding chat embeddings ({{current}}/{{total}})",
         "success": "Embeddings rebuilt successfully.",
         "error": "Couldn't rebuild embeddings. Check that the embedding model is reachable, then try again."
@@ -1934,7 +2135,8 @@
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
-        "ollama": "Ollama"
+        "ollama": "Ollama",
+        "keenable": "Keenable"
       },
       "endpoint": {
         "label": "SearXNG endpoint",
@@ -1942,7 +2144,8 @@
       },
       "api_key": {
         "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "description": "Stored locally on this device and masked in the UI.",
+        "remove_pending": "The key will be removed in a few seconds."
       },
       "safe_search": {
         "label": "Safe search",
@@ -1960,8 +2163,9 @@
         "button": "Test search",
         "success": "Search test completed ({{count}} result)",
         "success_title": "Web search test succeeded.",
-        "error": "Web search test failed.",
-        "error_title": "Web search test failed."
+        "error": "The test returned no results, and the cause isn't one we can name. Check the endpoint or API key, then test again.",
+        "error_title": "Web search test failed.",
+        "enabled_after_success": "Web search is now on. Use the globe in the chat box to turn it on or off for a chat."
       },
       "errors": {
         "endpoint_required": "Enter a valid SearXNG endpoint.",
@@ -1977,7 +2181,228 @@
         "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
         "value": "{{count}} page"
       },
-      "ollama_description": "Use an Ollama API key from ollama.com/settings/keys (a free account is supported). Search queries are sent to Ollama for local and cloud models. Safe-search and date filters are not supported."
+      "ollama_description": "Use an Ollama API key from ollama.com/settings/keys (a free account is supported). Search queries are sent to Ollama for local and cloud models. Safe-search and date filters are not supported.",
+      "failures": {
+        "unreachable": "Can't reach the search backend. Check that it's running and that the address in Endpoint is correct, then test again.",
+        "searxng_unreachable": "Nothing is answering at the SearXNG address. Start one with `olc -b searxng` (it runs SearXNG in Docker on 127.0.0.1:8080), or point Endpoint at your own instance.",
+        "timeout": "The search backend took too long to answer. Check that it's running and not overloaded, then test again.",
+        "auth": "The search provider rejected the API key. Check the key and that the account has search access.",
+        "forbidden": "The search provider refused the request (HTTP 403). Check the API key and your plan's access, or any proxy in front of it.",
+        "not_found": "The search backend answered, but not at this address (HTTP 404). Check the endpoint URL.",
+        "rate_limited": "The search provider is limiting requests right now. Wait a moment, then test again.",
+        "http": "The search backend returned an error (HTTP {{status}}). Check its log or status page, then test again.",
+        "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API."
+      }
+    },
+    "connectors": {
+      "title": "Connectors",
+      "description": "Let the model use tools from MCP servers you run: mail, documents, files and more. Every call still goes through tool approval.",
+      "empty": "No connectors yet.",
+      "refreshed_one": "Connected: {{count}} tool found",
+      "refreshed_other": "Connected: {{count}} tools found",
+      "types": {
+        "mcp_local": {
+          "label": "Local stdio server (bridge)",
+          "description": "A stdio MCP server on this computer, served over HTTP by a bridge such as olc mcp."
+        },
+        "mcp_http": {
+          "label": "MCP server (HTTP)",
+          "description": "Any MCP server that speaks Streamable HTTP."
+        }
+      },
+      "fields": {
+        "type": {
+          "label": "Type"
+        },
+        "name": {
+          "label": "Name",
+          "description": "Shown in settings and used as the prefix of this connector's tool names.",
+          "placeholder": "Mail"
+        },
+        "url": {
+          "label": "Server URL",
+          "description": "The server's MCP endpoint, for example http://127.0.0.1:8000/mcp.",
+          "description_local": "http://127.0.0.1:8086/mcp/ followed by the server's name from your olc mcp config."
+        },
+        "auth": {
+          "label": "Authentication",
+          "none": "None",
+          "bearer": "Bearer token",
+          "header": "Custom header"
+        },
+        "header_name": {
+          "label": "Header name"
+        },
+        "secret": {
+          "label": "Token",
+          "description": "Stored on this device only. It is never synced or shown again.",
+          "label_local": "Bridge token",
+          "description_local": "The token olc mcp printed when it started. Stored on this device only."
+        },
+        "enabled": {
+          "label": "On"
+        }
+      },
+      "actions": {
+        "add_and_connect": "Add and connect",
+        "save": "Save",
+        "cancel": "Cancel",
+        "refresh": "Refresh",
+        "edit": "Edit connector",
+        "remove": "Remove connector",
+        "show_tools": "Show tools",
+        "hide_tools": "Hide tools",
+        "discard": "Discard changes"
+      },
+      "remove_dialog": {
+        "title": "Remove {{name}}?",
+        "description": "Its tools stop being offered to the model, and its stored token is deleted."
+      },
+      "tools": {
+        "count_one": "{{enabled}} of {{count}} tool on",
+        "count_other": "{{enabled}} of {{count}} tools on",
+        "empty": "No tools found. Refresh once the server is running.",
+        "read_only": "Read-only",
+        "may_change_data": "May change data",
+        "risk_label": "When to ask before running",
+        "risk_suggested": "Suggested: {{risk}}",
+        "risk": {
+          "low": "Never ask",
+          "medium": "Ask once per chat",
+          "high": "Ask every time",
+          "critical": "Always ask, no shortcuts"
+        },
+        "risk_hint": {
+          "low": "Runs as soon as the model calls it.",
+          "medium": "One approval covers the rest of the chat until new page content arrives.",
+          "high": "Each call needs approval; you can allow it for the chat or always.",
+          "critical": "Each call needs approval, and no grant can skip it."
+        }
+      },
+      "status_short": {
+        "unknown": "Not checked",
+        "ok": "Connected",
+        "unreachable": "Unreachable",
+        "unauthorized": "Unauthorized",
+        "not_mcp": "Not MCP",
+        "unsupported_version": "Unsupported",
+        "timeout": "Timed out",
+        "server_error": "Server error"
+      },
+      "status": {
+        "unknown": "This connector hasn't been checked yet.",
+        "ok": "Connected.",
+        "unreachable": "Nothing answered at this URL. Check that the server or olc mcp is running.",
+        "unauthorized": "The server refused the token. Check it and save again.",
+        "not_mcp": "Something answered, but not as an MCP server. Check the endpoint URL.",
+        "unsupported_version": "The server speaks an MCP version this extension doesn't support.",
+        "timeout": "The server took too long to answer.",
+        "server_error": "The server failed while answering. Check its logs."
+      },
+      "errors": {
+        "load": "Couldn't load connectors.",
+        "save": "Couldn't save the connector.",
+        "not_found": "That connector no longer exists. Reload settings.",
+        "too_many": "You've reached the limit of 20 connectors.",
+        "auth_kind": "This connector type doesn't support that kind of authentication."
+      },
+      "add_title": "Add servers",
+      "modes": {
+        "popular": "Popular",
+        "import": "Paste config",
+        "registry": "MCP Registry",
+        "manual": "Server URL",
+        "bridge": "Local bridge"
+      },
+      "import": {
+        "label": "MCP config",
+        "description": "Paste the \"mcpServers\" JSON from any server's README, or a Claude Desktop, Cursor or VS Code config. Servers with a URL are added directly; servers with a command go to the local bridge config.",
+        "button": "Import",
+        "notes_title": "Some entries were not imported",
+        "skipped": "{{name}}: {{reason}}",
+        "errors": {
+          "invalid_json": "That isn't valid JSON.",
+          "no_servers": "No MCP servers found in that config."
+        },
+        "reasons": {
+          "disabled": "disabled in the config",
+          "invalid_name": "the name can only use letters, numbers, dot, dash and underscore",
+          "invalid_url": "the URL isn't a valid http(s) address",
+          "sse_only": "uses the old SSE transport, which isn't supported",
+          "no_command": "has neither a command nor a URL",
+          "too_many_headers": "needs more than one header, which a connector can't hold yet",
+          "save_failed": "the server couldn't be saved; fix it and import again"
+        },
+        "done": "Imported: {{local}} local, {{remote}} remote"
+      },
+      "catalog": {
+        "description": "Well-known servers that run on this computer. Each one is added to the local bridge config; nothing is installed until you run the bridge.",
+        "docs": "Docs",
+        "add": "Add to bridge",
+        "update": "Update in bridge",
+        "items": {
+          "filesystem": "Read, write and search files inside one folder you choose.",
+          "memory": "A local knowledge graph the model can store and recall facts in.",
+          "fetch": "Fetch a web page and convert it to Markdown. Needs uv.",
+          "git": "Read history, diffs and status of one Git repository. Needs uv.",
+          "time": "Current time and time-zone conversion. Needs uv.",
+          "sequential_thinking": "A scratchpad tool for step-by-step problem solving.",
+          "playwright": "Drive a separate browser: open pages, click and type.",
+          "github": "Issues, pull requests and code on GitHub. Needs Docker and a personal access token."
+        },
+        "params": {
+          "folder": "Folder",
+          "repository": "Repository path",
+          "timezone": "Time zone (optional)",
+          "github_token": "GitHub personal access token"
+        }
+      },
+      "registry": {
+        "privacy_title": "Searches go to the MCP Registry",
+        "privacy": "Your search text is sent to {{host}} when you press Search. Nothing else is sent, and nothing is sent until you search.",
+        "label": "Search the MCP Registry",
+        "placeholder": "e.g. notes, calendar, database",
+        "search": "Search",
+        "failed": "The MCP Registry couldn't be reached.",
+        "empty": "No servers matched.",
+        "add": "Add",
+        "kind": {
+          "local": "Runs locally",
+          "remote": "Remote URL",
+          "unsupported": "Not supported"
+        },
+        "needs_env": "Set {{names}} in the bridge config before running it.",
+        "needs_token": "Needs a token: it is added switched off; edit it to add the token, then turn it on.",
+        "trust": "MCP Registry servers are published by their authors and not reviewed. Check a server's repository before running it.",
+        "repository": "Repository"
+      },
+      "bridge": {
+        "step_config": "1. Bridge config",
+        "empty_plan": "Add servers from Popular, Paste config or the MCP Registry, and they collect here as one mcp.json.",
+        "reveal_config": "Reveal configuration",
+        "hide_config": "Hide configuration",
+        "download": "Download mcp.json",
+        "copy_config": "Copy config",
+        "copied": "Copied",
+        "copy_failed": "Couldn't copy to the clipboard.",
+        "remove_entry": "Remove {{name}}",
+        "step_run": "2. Run the bridge",
+        "copy_command": "Copy command",
+        "run_hint": "olc mcp starts every server in the file and prints a token. Any other bridge that serves Streamable HTTP works too: add each of its URLs under Server URL.",
+        "step_connect": "3. Connect",
+        "url_label": "Bridge URL",
+        "token_hint": "The token olc mcp printed. Leave it empty to reuse the token already saved for this bridge.",
+        "connect": "Connect bridge",
+        "synced_one": "Bridge connected: {{count}} server",
+        "synced_other": "Bridge connected: {{count}} servers",
+        "added_to_plan": "{{name}} added to the bridge config",
+        "pending_one": "{{count}} server is waiting in the bridge config",
+        "pending_other": "{{count}} servers are waiting in the bridge config",
+        "open": "Open bridge setup",
+        "skipped_one": "{{count}} server didn't fit: the 20-connector limit was reached",
+        "skipped_other": "{{count}} servers didn't fit: the 20-connector limit was reached"
+      },
+      "other_ways": "Other ways to add"
     },
     "memory": {
       "title": "Contextual memory",
@@ -2029,11 +2454,11 @@
         "max_rag_chars": "Character budget for retrieved context in the prompt",
         "max_tool_chars": "Character cap per tool result fed back to the model",
         "use_reranking": "Re-score retrieved results for better relevance",
-        "search_limit": "How many results retrieval returns (top-K)",
+        "search_limit": "How many results to use in an answer",
         "min_rerank": "Minimum score a result must beat to be kept",
         "enhanced_chunking": "Smarter, structure-aware text splitting",
-        "chunk_size": "Characters per chunk when splitting text",
-        "chunk_overlap": "Overlap between adjacent chunks",
+        "chunk_size": "Tokens per piece when splitting text",
+        "chunk_overlap": "Overlap between neighbouring pieces",
         "chunking_strategy": "How documents are split for retrieval"
       },
       "fast": {
@@ -2102,7 +2527,7 @@
     },
     "embeddings": {
       "title": "Saved knowledge",
-      "description": "Embeddings enable semantic search, retrieval augmented generation, and context-aware features for file uploads and chat history.",
+      "description": "Embeddings (numeric fingerprints of text) let the extension find files and chats by meaning and use them when answering you.",
       "test_generation": {
         "title": "Test embedding generation",
         "description": "Generate a test embedding to verify the embedding model is working correctly.",
@@ -2128,9 +2553,9 @@
       },
       "what_are_embeddings": {
         "title": "What are embeddings?",
-        "point_1": "Convert text into numerical vectors that capture semantic meaning",
+        "point_1": "Turn text into numbers that capture its meaning",
         "point_2": "Enable semantic search across your chat history and uploaded files",
-        "point_3": "Power RAG for context-aware responses",
+        "point_3": "Let answers draw on your files and chats",
         "point_4": "Provide relevant context from your files to improve AI responses"
       },
       "model_select": {
@@ -2183,7 +2608,9 @@
         "not_indexed_help": "No saved embeddings use this model yet, so file search finds nothing with it. Rebuild to index your files with it.",
         "switch_to": "Switch to {{model}}",
         "switch_note": "Rebuilds saved embeddings. Current setup stays active until done."
-      }
+      },
+      "group_title": "Search index and storage",
+      "group_summary": "How your files and chats are indexed for search, how much space they use, and how to rebuild or clear them."
     },
     "prompts": {
       "title": "Prompt templates",
@@ -2236,7 +2663,9 @@
       "variables": {
         "title": "Variables",
         "description": "Use variables in templates. Unknown variables stay in place until custom fields are supported."
-      }
+      },
+      "import_failed": "Couldn't import templates. Check the file format.",
+      "more_actions": "More template actions"
     },
     "reset": {
       "title": "Reset data",
@@ -2261,8 +2690,8 @@
           "description": "The light/dark preference returns to its default. Nothing else changes."
         },
         "browser": {
-          "title": "Browser settings",
-          "description": "Tab access & URL patterns"
+          "title": "Page & tab access",
+          "description": "Which pages the assistant may read, excluded sites, per-site rules and page-reading options return to their defaults."
         },
         "tts": {
           "title": "Text to speech",
@@ -2272,20 +2701,31 @@
           "title": "Chat history",
           "description": "Deletes every chat and its message memory on this device. Settings and providers are kept."
         },
-        "default": {
-          "description": "Module settings"
-        },
         "provider": {
           "title": "Provider settings",
           "description": "Removes every provider connection (custom providers included), saved API keys, model-to-provider choices, the selected model and per-model parameters. Chats are kept."
         },
         "feedback": {
-          "title": "User feedback",
-          "description": "Clear all learning and retrieved chunk feedback"
+          "title": "Source ratings",
+          "description": "Deletes the thumbs-up and thumbs-down ratings you gave to retrieved passages, which help rank future results."
+        },
+        "app_settings": {
+          "title": "Chat & app preferences",
+          "description": "Language, chat display, context and upload limits, and the memory switch go back to their defaults. Chats, providers and knowledge are kept."
+        },
+        "web_search": {
+          "title": "Web search",
+          "description": "The search provider, address and API key are removed and web search is switched off again."
+        },
+        "connectors": {
+          "title": "Connectors",
+          "description": "Removes every connector you added, with its saved access token. The tools they provided stop being available."
+        },
+        "tools": {
+          "title": "Tool permissions",
+          "description": "Forgets which tools you have always allowed and any per-model tool choices. You will be asked again next time."
         }
       },
-      "item_count": "{{count}} item",
-      "item_count_plural": "{{count}} items",
       "reset_button": "Reset",
       "failure_notice": {
         "title": "Last reset didn't finish",
@@ -2294,7 +2734,9 @@
       "chat_dialog": {
         "title": "Delete all chats?",
         "description": "This deletes every chat on this device and can't be undone. The extension restarts briefly because chats live in a database that its open pages keep locked; it has to close them to replace it safely, then it reopens this page.",
-        "confirm": "Delete chats"
+        "confirm": "Delete all chats",
+        "button": "Delete all chats",
+        "confirm_word": "DELETE"
       },
       "module_dialog": {
         "title": "Reset {{module}}?",
@@ -2302,7 +2744,8 @@
         "confirm": "Reset"
       },
       "done": "Reset done.",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reset_named": "Reset {{module}}"
     },
     "providers": {
       "default": "Default",
@@ -2323,7 +2766,6 @@
       "custom_models": "Model IDs",
       "custom_models_description": "Add IDs missing from discovery. Removing one only removes the manual entry; it never deletes the model from the server.",
       "test_connection": {
-        "success_title": "Connected",
         "success_description": "Successfully connected to {{name}} at {{url}}. Found {{count}} model(s).",
         "success_description_manual": "Successfully connected to {{name}} at {{url}}. It publishes no model list, so the {{count}} model ID(s) you added are used.",
         "failed_title": "Couldn't connect",
@@ -2331,10 +2773,6 @@
         "no_model_list_title": "No model list",
         "no_models_description": "Reached {{url}}, but no models were returned. Make sure the provider is running, the base URL is correct, and at least one model is installed or loaded.",
         "no_model_list_description": "Reached {{url}}, but this endpoint does not publish a model list. Add the model IDs you want to use under Model IDs, then test again.",
-        "inline_success": "Connected to {{url}}. Found {{count}} model(s).",
-        "inline_success_manual": "Connected to {{url}}. It publishes no model list, so the {{count}} model ID(s) you added are used.",
-        "inline_no_models": "Reached {{url}}, but no models were returned. Check that the provider is running and has models installed or loaded.",
-        "inline_no_model_list": "Reached {{url}}, but it does not publish a model list. Add the model IDs you want to use under Model IDs.",
         "default_url": "default URL",
         "api_key_required_title": "API key required",
         "api_key_required": "Add an API key for {{name}} before testing the connection.",
@@ -2374,8 +2812,6 @@
         "remove_confirm_description": "Its connection settings and model mappings will be deleted. Your chats are kept.",
         "custom_badge": "Custom",
         "test": "Test connection",
-        "test_ok": "Connected. {{count}} models found.",
-        "test_ok_no_models": "Connected, but the server listed no models. Add model IDs below.",
         "test_failed": "Could not reach this server.",
         "url_scheme_missing": "The address needs http:// or https:// at the start.",
         "url_use_suggestion": "Use {{url}}",
@@ -2466,10 +2902,11 @@
         "button": "Import backup"
       },
       "import_confirm": {
-        "title": "Are you absolutely sure?",
+        "title": "Replace your data with this backup?",
         "description": "This action will overwrite portable preferences, chat history, and databases. Provider API keys are not restored and may need to be entered again. This action cannot be undone.",
         "file_description": "Import “{{name}}”? This overwrites your current portable preferences, chat history, and databases, and cannot be undone. Provider API keys are not restored and may need to be entered again.",
-        "export_first": "Export current data first"
+        "export_first": "Export current data first",
+        "confirm": "Replace my data"
       },
       "import_result": {
         "title": "Import results",
@@ -2556,6 +2993,10 @@
       "backup_description": "Move your data to another browser or keep a copy, and control what exports include.",
       "reset": "Reset & erase",
       "reset_description": "Return one area to its defaults or erase everything on this device. These actions can't be undone."
+    },
+    "number_field": {
+      "range": "Allowed: {{min}} to {{max}}{{unit}}",
+      "out_of_range": "Enter a number from {{min}} to {{max}}{{unit}}. Nothing was saved."
     }
   },
   "guides": {
@@ -2564,7 +3005,7 @@
     "support": {
       "title": "Support the project",
       "description": "Help us grow by featuring Ollama Client on Product Hunt",
-      "image_alt": "Ollama Client - Chat with local LLMs — right inside your browser | Product Hunt"
+      "link": "Feature us on Product Hunt"
     },
     "items": {
       "setup": {
@@ -2626,16 +3067,16 @@
     "delete_description": "Delete the active knowledge set and its file mapping (embeddings remain).",
     "delete_button": "Delete",
     "delete_confirm": "Delete \"{{name}}\"? This cannot be undone.",
-    "prompt_label": "RAG instruction prompt",
+    "prompt_label": "Instructions for answering from files",
     "prompt_description": "Instructions that will be injected before retrieved context for this knowledge set.",
     "question_prompt_label": "Question reformulation prompt",
     "question_prompt_description": "Prompt used to rewrite follow-up questions into standalone queries for this knowledge set.",
-    "topk_label": "Retrieval top-K",
-    "topk_description": "How many chunks to retrieve for this knowledge set.",
+    "topk_label": "Passages used per answer",
+    "topk_description": "How many passages to use for this knowledge set.",
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",
-    "min_rerank_label": "Min rerank score",
-    "min_rerank_description": "Minimum reranker confidence for chunks in this knowledge set."
+    "min_rerank_label": "Minimum relevance score",
+    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring)."
   },
   "knowledge": {
     "embedding_source": {
@@ -2659,6 +3100,25 @@
       "timeout": "The extension didn't respond in time. Retry; if it keeps happening, reload the extension.",
       "internal": "Something in the extension went wrong. Reload the extension and retry.",
       "upstream_not_found": "The provider answered, but not with what was asked for. Check the base URL and model name."
+    },
+    "display": {
+      "generic": "Something went wrong",
+      "title": {
+        "network": "Network error",
+        "provider": "Provider error",
+        "storage": "Storage error",
+        "validation": "Invalid input",
+        "abort": "Cancelled",
+        "default": "Error"
+      },
+      "hint": {
+        "network": "Check that the provider server is running and the URL is reachable.",
+        "provider": "Check the selected provider, model, and provider logs.",
+        "storage": "Try again after refreshing. If it persists, export diagnostics.",
+        "validation": "Review the input and try again.",
+        "abort": "The operation was cancelled."
+      },
+      "retryable": "This may be temporary; try again."
     }
   },
   "diagnostics": {
@@ -2723,7 +3183,6 @@
     "model": {
       "title": "Choose a chat model",
       "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "Connected, but {{provider}} has no chat models yet. Install one, then select Refresh models.",
       "placeholder": "Select a model",
       "use": "Use this model",
       "refresh": "Refresh models",
@@ -2733,10 +3192,11 @@
     },
     "test_chat": {
       "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
+      "description": "Send the sample below to check that everything works. Setup completes once the response is saved.",
       "prompt": "Say hello in one sentence and tell me which model you are.",
       "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "open_chat": "Send test message",
+      "skip": "Skip test"
     },
     "provider": {
       "choose_title": "Choose a provider",
@@ -2746,6 +3206,8 @@
       "key_configured": "API key configured",
       "connect_title": "Check provider connection",
       "connect_description": "Connect to {{provider}} and discover its available models.",
+      "local_network": "Local network server",
+      "local_network_disclosure": "This check contacts a server on your local network. No prompt is sent.",
       "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
       "connection_failed": "Couldn't connect to {{provider}}",
       "title": "Connect a provider",
@@ -2754,7 +3216,7 @@
       "skip": "Skip for now",
       "open_setup": "Set up provider",
       "errors": {
-        "cors": "{{provider}} is running but blocked this extension. Restart it with the command below.",
+        "cors": "{{provider}} is running but isn't accepting this extension yet.",
         "auth": "{{provider}} rejected the API key. Check it in provider settings.",
         "not-found": "Something answered, but it isn't {{provider}}. Check the port and base URL.",
         "timeout": "{{provider}} took too long to answer. Check that it's running and the port is correct.",
@@ -2763,10 +3225,11 @@
         "cors-other": "{{provider}} is running but blocked this extension. Allow chrome-extension://* and moz-extension://* in its CORS settings, then restart it.",
         "rate-limited": "{{provider}} is limiting requests right now. Wait a moment, then retry.",
         "payment": "{{provider}} needs payment or credits. Check your account, then retry.",
-        "refused": "{{provider}} refused the request. Check the API key in provider settings, or the access rules of any proxy in front of it."
+        "refused": "{{provider}} refused the request. Check the API key in provider settings, or the access rules of any proxy in front of it.",
+        "blocked": "Something is running at {{provider}}'s address but didn't accept this extension.",
+        "blocked-other": "Something is running at {{provider}}'s address but refused this extension. Allow chrome-extension://* and moz-extension://* in its CORS settings, then restart it."
       },
       "unverified": "Connection not verified. You can try a configured model, or open provider setup to check the endpoint.",
-      "support_code": "Support code",
       "origins": {
         "os_label": "Operating system",
         "macos": "macOS",
@@ -2775,8 +3238,36 @@
         "quit_first": "Quit the Ollama app first: it already owns the port, so starting a second server will fail.",
         "macos_steps": "Run this in Terminal, then reopen the Ollama app.",
         "windows_steps": "Run this in Command Prompt or PowerShell, then quit and reopen Ollama from the system tray.",
-        "linux_steps": "For the systemd service, run sudo systemctl edit ollama and add Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\", then restart it. Otherwise stop any running server and use the command above."
-      }
+        "linux_steps": "For the systemd service, run sudo systemctl edit ollama, add a [Service] line and below it Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\", save, then run sudo systemctl restart ollama. If OLLAMA_ORIGINS already lists other origins, keep them and add these two; if an EnvironmentFile sets it, change it in that file instead. Otherwise stop any running server and use the command above.",
+        "olc_hint": "Or run olc in a terminal: it starts Ollama already set up for this extension.",
+        "lead": "Ollama needs to allow this extension. Run this once, then restart Ollama.",
+        "show_details": "Show details",
+        "hide_details": "Hide details"
+      },
+      "recheck": "Recheck"
+    },
+    "auto": {
+      "detected": "{{provider}} is already running here with models installed.",
+      "start": "Start with {{model}}",
+      "choose_other": "Choose another model or provider"
+    },
+    "load_error": {
+      "message": "Setup couldn't load. Check that the extension is running, then retry."
+    },
+    "outcome": {
+      "failed_title": "Can't connect",
+      "ready_title": "Ready to chat",
+      "ready_detail": "Found {{count}} model(s).",
+      "ready_manual_detail": "This server lists no models, so the {{count}} model ID(s) you added are used.",
+      "no_models_title": "Connected — no chat models yet",
+      "no_models_pull": "Download a chat model to start chatting.",
+      "no_models_add_ids": "Add the model IDs you want to use, then test again."
+    },
+    "resume": {
+      "title": "Setup guide",
+      "description": "Skipped the first-run setup? Run it again to choose a provider and a model.",
+      "started": "Setup will open in the side panel.",
+      "failed": "Couldn't restart setup. Try again."
     }
   }
 }

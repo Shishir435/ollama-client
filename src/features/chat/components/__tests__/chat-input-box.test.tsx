@@ -61,6 +61,8 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  useComposerScope: () => "chat",
+  useComposerAdoptsDraft: () => false,
   useChatInput: () => ({
     input: composer.input,
     setInput: composer.setInput,
@@ -91,6 +93,7 @@ vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
     processFiles: vi.fn(),
     processingStates: [],
     clearProcessingState: vi.fn(),
+    releaseProcessingState: vi.fn(),
     clearAllProcessingStates: vi.fn()
   })
 }))
@@ -113,6 +116,10 @@ vi.mock("@/features/chat/hooks/use-image-attachments", () => ({
 
 vi.mock("@/features/prompt/components/prompt-selector-sheet", () => ({
   PromptSelectorSheet: () => <dialog open>Prompt sheet open</dialog>
+}))
+
+vi.mock("@/features/prompt/hooks/use-prompt-templates", () => ({
+  usePromptTemplates: () => ({ templates: [], incrementUsageCount: vi.fn() })
 }))
 
 vi.mock("@/features/tabs/hooks/use-tab-contents", () => ({
@@ -179,6 +186,28 @@ describe("ChatInputBox", () => {
     )
 
     expect(screen.getByText("Prompt sheet open")).toBeInTheDocument()
+  })
+
+  it("opens prompt sheet on cmd slash, for macOS", () => {
+    render(<ChatInputBox onSend={vi.fn()} stopGeneration={vi.fn()} />)
+
+    fireEvent.keyDown(
+      screen.getByPlaceholderText("Type a message or ctrl + /"),
+      { key: "/", metaKey: true }
+    )
+
+    expect(screen.getByText("Prompt sheet open")).toBeInTheDocument()
+  })
+
+  it("does not open the prompt sheet for a plain slash", () => {
+    render(<ChatInputBox onSend={vi.fn()} stopGeneration={vi.fn()} />)
+
+    fireEvent.keyDown(
+      screen.getByPlaceholderText("Type a message or ctrl + /"),
+      { key: "/" }
+    )
+
+    expect(screen.queryByText("Prompt sheet open")).not.toBeInTheDocument()
   })
 
   /**

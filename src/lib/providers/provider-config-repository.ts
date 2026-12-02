@@ -1,6 +1,7 @@
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { portableSettings } from "@/lib/storage/portable-settings"
 import { sanitizeStoredProviders } from "./provider-compat-migration"
 import { parseStoredProviderConfigs } from "./provider-config-schema"
 import { DEFAULT_PROVIDERS } from "./provider-defaults"
@@ -71,7 +72,7 @@ export const getProviderConfigsUnlocked = async (): Promise<
 > => {
   await recoverProviderResetUnlocked()
   await recoverProviderPersistenceUnlocked()
-  const rawStored = await plasmoSyncStorage.get<unknown>(
+  const rawStored = await portableSettings.get<unknown>(
     ProviderStorageKey.CONFIG
   )
   const parsedStored = parseStoredProviderConfigs(rawStored)

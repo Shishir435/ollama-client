@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // The catalog-support marker is exercised for real here — the whole point of
 // it is that a second discovery pass reads what the first one wrote — so this
@@ -152,6 +152,26 @@ beforeEach(async () => {
 })
 
 describe("ProviderRpcService", () => {
+  it("refuses an automatic catalog or connection check after the stored destination changes", async () => {
+    const remote = { ...configs[0], baseUrl: "https://hosted.example/v1" }
+    mocks.getProviders.mockResolvedValue([remote])
+    mocks.getProviderConfig.mockResolvedValue(remote)
+    const request = {
+      providerId: remote.id,
+      expectedEndpoint: "http://localhost:11434"
+    }
+    await expect(
+      ProviderRpcService.testConnection({ target: "stored", ...request })
+    ).rejects.toThrow()
+    await expect(ProviderRpcService.listModels(request)).rejects.toThrow()
+    expect(mocks.getProviderWithConfig).not.toHaveBeenCalled()
+    expect(mocks.getProvider).not.toHaveBeenCalled()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it("lists public provider config without returning credentials", async () => {
     const result = await ProviderRpcService.list()
 
@@ -200,9 +220,49 @@ describe("ProviderRpcService", () => {
       reachable: true,
       // One discovered plus the declared id — the same set the model menu gets.
       modelCount: 2,
+      chatModelCount: 2,
       modelListSupported: true
     })
     expect(result).not.toHaveProperty("apiKey")
+  })
+
+  it("asks the adapter to verify credentials once a public catalog answers", async () => {
+    const refused = createAppError("API key check failed (401)", {
+      kind: "provider",
+      status: 401,
+      code: "OLC-AUTH-FAILED"
+    })
+    const verifyCredentials = vi.fn().mockRejectedValue(refused)
+    mocks.getProvider.mockImplementation(async (id: string) => ({
+      id,
+      getModels: async () => [model(`${id}-model`)],
+      verifyCredentials
+    }))
+
+    await expect(
+      ProviderRpcService.testConnection({
+        target: "stored",
+        providerId: "custom:openai:remote"
+      })
+    ).rejects.toBe(refused)
+    expect(verifyCredentials).toHaveBeenCalledOnce()
+  })
+
+  it("does not verify credentials when the catalog is absent", async () => {
+    const verifyCredentials = vi.fn()
+    mocks.getProvider.mockImplementation(async (id: string) => ({
+      id,
+      getModels: async () => {
+        throw catalogAbsent()
+      },
+      verifyCredentials
+    }))
+
+    await ProviderRpcService.testConnection({
+      target: "stored",
+      providerId: "custom:openai:remote"
+    })
+    expect(verifyCredentials).not.toHaveBeenCalled()
   })
 
   describe("a draft test's Origin rule", () => {
@@ -568,6 +628,7 @@ describe("ProviderRpcService", () => {
   })
 
   it("classifies a stopped server instead of rethrowing the fetch error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("refused")))
     mocks.getProviderWithConfig.mockResolvedValue({
       id: "ollama",
       getModels: async () => {
@@ -584,6 +645,26 @@ describe("ProviderRpcService", () => {
       code: "OLC-PROVIDER-UNREACHABLE",
       messageKey: "onboarding.provider.errors.unavailable",
       messageParams: { provider: "Ollama" }
+    })
+  })
+
+  it("names the origins fix when a host answers a bare request but not ours", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ type: "opaque" }))
+    mocks.getProviderWithConfig.mockResolvedValue({
+      id: "ollama",
+      getModels: async () => {
+        throw new TypeError("Failed to fetch")
+      }
+    })
+
+    await expect(
+      ProviderRpcService.testConnection({
+        target: "draft",
+        config: draft(configs[0])
+      })
+    ).rejects.toMatchObject({
+      code: "OLC-CORS-BLOCKED",
+      messageKey: "onboarding.provider.errors.blocked"
     })
   })
 

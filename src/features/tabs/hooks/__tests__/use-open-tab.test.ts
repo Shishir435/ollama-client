@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { browser } from "@/lib/browser-api"
 import { useOpenTabs } from "../use-open-tab"
@@ -61,6 +61,19 @@ describe("useOpenTabs", () => {
     expect(result.current.tabs).toEqual([])
 
     consoleSpy.mockRestore()
+  })
+
+  it("uses the picker’s refreshed URL in other mounted consumers", async () => {
+    const initial = [{ id: 1, url: "about:blank" }]
+    const navigated = [{ id: 1, url: "https://example.com/report.pdf" }]
+    vi.mocked(browser.runtime.sendMessage)
+      .mockResolvedValueOnce({ tabs: initial })
+      .mockResolvedValueOnce({ tabs: navigated })
+    const extractor = renderHook(() => useOpenTabs(true))
+    const picker = renderHook(() => useOpenTabs(true))
+    await waitFor(() => expect(extractor.result.current.tabs).toEqual(initial))
+    await act(() => picker.result.current.refreshTabs())
+    expect(extractor.result.current.tabs).toEqual(navigated)
   })
 
   it("should provide refreshTabs function", async () => {

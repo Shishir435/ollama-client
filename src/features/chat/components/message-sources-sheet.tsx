@@ -16,6 +16,7 @@ import { PreviewSheet } from "./preview-sheet"
 
 export interface SourceItem {
   partial?: boolean
+  citationId?: number
   id: string | number
   /** Real chunk vector id for feedback — `id` may be a compound React key. */
   chunkId?: string | number
@@ -23,12 +24,15 @@ export interface SourceItem {
   content: string
   score: number
   chunkIndex?: number
+  page?: number
   source?: string
   sectionPath?: string
   kind?: "page" | "knowledge" | "web"
   url?: string
   engine?: string
   publishedAt?: string
+  /** Who wrote a remembered chat message; older records lack it. */
+  role?: "user" | "assistant"
 }
 
 export interface MessageSourcesSheetProps {

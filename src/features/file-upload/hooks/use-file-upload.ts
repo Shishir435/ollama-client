@@ -1,13 +1,15 @@
-import { useCallback, useState, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import {
   IngestionClient,
   IngestionFailureError,
   IngestionObservationError
 } from "@/application/ingestion/ingestion-client"
+import { DRAFT_SCOPE, useScopedState } from "@/hooks/use-scoped-state"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_FILE_UPLOAD_CONFIG } from "@/lib/constants"
 import { vectorStorageFullLimit } from "@/lib/embeddings/vector-storage-full"
+import { pdfFailureCode } from "@/lib/file-processors/pdf-failure"
 import type {
   FileProcessingState,
   ProcessedFile
@@ -18,12 +20,26 @@ import {
   FileUploadValidationError,
   validateFileForUpload
 } from "./file-upload-pipeline"
+import { createUploadLimiter } from "./upload-limiter"
+
+/** Files ingested at once; the rest wait their turn in submission order. */
+export const UPLOAD_CONCURRENCY = 2
 
 export interface UseFileUploadOptions {
   onFileProcessed?: (file: ProcessedFile) => void
   onError?: (error: Error) => void
   maxFileSize?: number
+  /**
+   * The chat these files are staged for. Each scope keeps its own list, and a
+   * file still being read finishes into the scope it was added in.
+   */
+  scope?: string
+  /** True when `scope` was just created from the no-chat composer and takes over its files. */
+  adoptDraft?: boolean
 }
+
+type ScopedStates = Map<File, FileProcessingState>
+const NO_STATES: ScopedStates = new Map()
 
 const buildSubmittedStates = (
   files: File[],
@@ -58,10 +74,12 @@ const mergeProcessingStates = (
 }
 
 /** The ingestion failure as the user should read it: a known code in their language, anything else as recorded. */
-const storageFullMessage = (
+const ingestionFailureMessage = (
   message: string,
   t: (key: string, values?: Record<string, unknown>) => string
 ): string => {
+  const pdfCode = pdfFailureCode(message)
+  if (pdfCode) return t(`file_upload.errors.pdf_${pdfCode}`)
   const max = vectorStorageFullLimit(message)
   return max === undefined
     ? message
@@ -85,7 +103,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         : error instanceof IngestionObservationError
           ? t("errors.rpc.timeout")
           : error instanceof IngestionFailureError
-            ? storageFullMessage(error.message, t)
+            ? ingestionFailureMessage(error.message, t)
             : t("file_upload.errors.processing_failed"),
     [t]
   )
@@ -94,12 +112,17 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
   const {
     onFileProcessed,
     onError,
-    maxFileSize = safeConfig.maxFileSize
+    maxFileSize = safeConfig.maxFileSize,
+    scope = DRAFT_SCOPE,
+    adoptDraft = false
   } = options
 
-  const [processingStates, setProcessingStates] = useState<
-    Map<File, FileProcessingState>
-  >(new Map())
+  const {
+    scoped,
+    setByScope: setStatesByScope,
+    resolveScope
+  } = useScopedState<ScopedStates>(scope, adoptDraft)
+  const processingStates = scoped ?? NO_STATES
 
   /**
    * Files the user removed, and the controller each running file answers to.
@@ -108,18 +131,24 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
    */
   const removed = useRef(new WeakSet<File>())
   const controllers = useRef(new Map<File, AbortController>())
+  /** Shared by every `processFiles` call, so two quick drops still run two at a time. */
+  const limiter = useRef(createUploadLimiter(UPLOAD_CONCURRENCY))
 
   const setFileState = useCallback(
     (file: File, state: Omit<FileProcessingState, "file">) => {
       if (removed.current.has(file)) return
-      setProcessingStates((previous) => {
-        if (!previous.has(file)) return previous
-        const next = new Map(previous)
-        next.set(file, { file, ...state } as FileProcessingState)
-        return next
+      /** A `File` is unique, so the state is found wherever its chat is now, not where it is shown. */
+      setStatesByScope((previous) => {
+        for (const [key, states] of previous) {
+          if (!states.has(file)) continue
+          const nextStates = new Map(states)
+          nextStates.set(file, { file, ...state } as FileProcessingState)
+          return new Map(previous).set(key, nextStates)
+        }
+        return previous
       })
     },
-    []
+    [setStatesByScope]
   )
 
   const processFile = useCallback(
@@ -131,12 +160,40 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         observation.current.signal,
         controller.signal
       ])
+      /**
+       * The file is sendable once extracted; indexing for search carries on
+       * in the background and reports here. The controller stays registered
+       * while it runs so removing the chip cancels it and its vectors.
+       */
+      let indexing: FileProcessingState["indexing"]
+      let ready: ProcessedFile | undefined
+      let indexingInFlight = false
+      const progress = safeConfig.showEmbeddingProgress ? 100 : undefined
       try {
         signal.throwIfAborted()
         setFileState(file, { status: "processing" })
         const result = await IngestionClient.submitFile(file, {
           autoEmbed: safeConfig.autoEmbedFiles,
           signal,
+          cancelSignal: controller.signal,
+          onIndexing: (next, failure) => {
+            indexing = next
+            indexingInFlight = next === "pending"
+            if (next === "failed")
+              logger.warn("File indexing failed", "useFileUpload", { failure })
+            if (
+              !indexingInFlight &&
+              controllers.current.get(file) === controller
+            )
+              controllers.current.delete(file)
+            if (ready && !signal.aborted)
+              setFileState(file, {
+                status: "success",
+                progress,
+                result: ready,
+                indexing
+              })
+          },
           onStatus: () => {
             if (signal.aborted || !safeConfig.showEmbeddingProgress) return
             /** No percentage is reported yet, so none is claimed: the bar stays indeterminate. */
@@ -145,10 +202,12 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         })
 
         if (signal.aborted || removed.current.has(file)) return
+        ready = result
         setFileState(file, {
           status: "success",
-          progress: safeConfig.showEmbeddingProgress ? 100 : undefined,
-          result
+          progress,
+          result,
+          ...(indexing && { indexing })
         })
         onFileProcessed?.(result)
       } catch (error) {
@@ -158,7 +217,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         setFileState(file, { status: "error", error: errorMessage })
         onError?.(new Error(errorMessage))
       } finally {
-        if (controllers.current.get(file) === controller) {
+        if (!indexingInFlight && controllers.current.get(file) === controller) {
           controllers.current.delete(file)
         }
       }
@@ -185,45 +244,108 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
           : undefined,
         displayError
       )
-      setProcessingStates((previous) =>
-        mergeProcessingStates(previous, submittedStates)
-      )
+      const startedIn = scope
+      setStatesByScope((previous) => {
+        const target = resolveScope(startedIn)
+        return new Map(previous).set(
+          target,
+          mergeProcessingStates(
+            previous.get(target) ?? NO_STATES,
+            submittedStates
+          )
+        )
+      })
 
-      for (const file of fileArray) {
-        if (observation.current.signal.aborted) break
-        if (removed.current.has(file)) continue
-        if (submittedStates.get(file)?.status === "error") continue
-        await processFile(file)
-      }
+      const runnable = fileArray.filter(
+        (file) => submittedStates.get(file)?.status !== "error"
+      )
+      await Promise.all(
+        runnable.map((file) =>
+          limiter.current(async () => {
+            /**
+             * Re-checked at the turn, not at submission: the user may have
+             * removed the chip, or left, while it waited behind another file.
+             */
+            if (observation.current.signal.aborted) return
+            if (removed.current.has(file)) return
+            await processFile(file)
+          })
+        )
+      )
     },
-    [maxFileSize, onError, processFile, displayError]
+    [
+      maxFileSize,
+      onError,
+      processFile,
+      displayError,
+      scope,
+      setStatesByScope,
+      resolveScope
+    ]
   )
 
-  const clearProcessingState = useCallback((file: File) => {
-    removed.current.add(file)
-    controllers.current.get(file)?.abort()
-    setProcessingStates((prev) => {
-      const next = new Map(prev)
-      next.delete(file)
+  const clearProcessingState = useCallback(
+    (file: File) => {
+      removed.current.add(file)
+      controllers.current.get(file)?.abort()
+      setStatesByScope((previous) => {
+        const next = new Map(previous)
+        for (const [key, states] of previous) {
+          if (!states.has(file)) continue
+          const rest = new Map(states)
+          rest.delete(file)
+          if (rest.size > 0) next.set(key, rest)
+          else next.delete(key)
+        }
+        return next
+      })
+    },
+    [setStatesByScope]
+  )
+
+  /** Empties the chat on screen; another chat's staged files are not this call's to drop. */
+  const clearAllProcessingStates = useCallback(() => {
+    setStatesByScope((previous) => {
+      for (const file of previous.get(scope)?.keys() ?? []) {
+        removed.current.add(file)
+        controllers.current.get(file)?.abort()
+      }
+      const next = new Map(previous)
+      next.delete(scope)
       return next
     })
-  }, [])
+  }, [scope, setStatesByScope])
 
-  const clearAllProcessingStates = useCallback(() => {
-    for (const [file, controller] of controllers.current) {
+  /**
+   * A sent file leaves the composer but its indexing does not stop: the
+   * message already references it, so cancelling would delete the
+   * registration and vectors the sent message still needs. Only the chip and
+   * the tracking go; a later state write for it is ignored.
+   */
+  const releaseProcessingState = useCallback(
+    (file: File) => {
       removed.current.add(file)
-      controller.abort()
-    }
-    setProcessingStates((previous) => {
-      for (const file of previous.keys()) removed.current.add(file)
-      return new Map()
-    })
-  }, [])
+      controllers.current.delete(file)
+      setStatesByScope((previous) => {
+        const next = new Map(previous)
+        for (const [key, states] of previous) {
+          if (!states.has(file)) continue
+          const rest = new Map(states)
+          rest.delete(file)
+          if (rest.size > 0) next.set(key, rest)
+          else next.delete(key)
+        }
+        return next
+      })
+    },
+    [setStatesByScope]
+  )
 
   return {
     processFiles,
     processingStates: Array.from(processingStates.values()),
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates
   }
 }

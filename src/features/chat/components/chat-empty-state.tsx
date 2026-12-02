@@ -1,15 +1,25 @@
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { useSetting } from "@/hooks/use-setting"
+import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
 
 const PROMPT_KEYS = ["summarize", "explain", "file", "brainstorm"] as const
 
 /** What an empty chat shows above the composer: the product, and any blocker. */
-export const ChatEmptyState = () => {
+export const ChatEmptyState = ({
+  onAskAboutFile
+}: {
+  onAskAboutFile: () => void
+}) => {
   const { t } = useTranslation()
   const { status } = useProviderModels()
+  const [config, setConfig, { isLoading: configLoading }] = useSetting(
+    SETTINGS.CONTENT_EXTRACTION_CONFIG
+  )
 
   /** A chip fills the composer and focuses it; it never sends on its own. */
   const fillComposer = (text: string) => {
@@ -38,7 +48,11 @@ export const ChatEmptyState = () => {
                 variant="outline"
                 size="sm"
                 className="rounded-chip"
-                onClick={() => fillComposer(t(`welcome.prompts.${key}.text`))}>
+                onClick={
+                  key === "file"
+                    ? onAskAboutFile
+                    : () => fillComposer(t(`welcome.prompts.${key}.text`))
+                }>
                 {t(`welcome.prompts.${key}.label`)}
               </Button>
             ))}
@@ -46,6 +60,22 @@ export const ChatEmptyState = () => {
           <p className="text-center text-xs text-muted-foreground">
             {t("welcome.prompts.hint")}
           </p>
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <Switch
+              size="sm"
+              checked={config.selectionActionsEnabled}
+              /** A write before the stored config loads would replace it with defaults. */
+              disabled={configLoading}
+              onCheckedChange={(checked) =>
+                setConfig((prev) => ({
+                  ...prev,
+                  selectionActionsEnabled: checked,
+                  showSelectionButton: checked
+                }))
+              }
+            />
+            {t("welcome.selection_actions")}
+          </label>
         </div>
       )}
     </div>

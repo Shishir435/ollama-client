@@ -1,4 +1,9 @@
-import { GripHorizontal, MessageSquare, X } from "lucide-react"
+import {
+  GripHorizontal,
+  MessageSquare,
+  MessageSquarePlus,
+  X
+} from "lucide-react"
 import type { PointerEvent as ReactPointerEvent } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -8,7 +13,10 @@ import {
   TooltipActionButton
 } from "@/components/actions"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { selectionActionCommand } from "../action-commands"
+import {
+  selectionActionCommand,
+  selectionActionOptionLabel
+} from "../action-commands"
 import { SELECTION_ACTIONS } from "../actions"
 import { useSelectionOverlay } from "../selection-overlay-context"
 import type { SelectionActionId } from "../types"
@@ -24,6 +32,9 @@ const keepPageSelection = (event: ReactPointerEvent<HTMLElement>) => {
   event.stopPropagation()
 }
 
+const TURN_OFF_SITE = "turn-off:site"
+const TURN_OFF_EVERYWHERE = "turn-off:everywhere"
+
 /** Offer quick selection actions and a native picker for enabled overflow actions. */
 export function SelectionToolbar() {
   const { t } = useTranslation()
@@ -33,6 +44,7 @@ export function SelectionToolbar() {
     isOpeningChat,
     notice,
     tooltipContainer,
+    translationLanguage,
     actions: overlayActions
   } = useSelectionOverlay()
 
@@ -59,6 +71,15 @@ export function SelectionToolbar() {
     })
   )
   const toolbarActionConfigs: ActionConfig[] = [
+    {
+      key: "add-to-chat",
+      label: t("selection_button.panel.add_to_chat"),
+      onPointerDown: keepPageSelection,
+      onClick: () => overlayActions.addToChat(),
+      icon: MessageSquarePlus,
+      showLabel: true,
+      labelClassName: "sa-label"
+    },
     {
       key: "open-chat",
       disabled: isOpeningChat,
@@ -104,26 +125,42 @@ export function SelectionToolbar() {
             wrap={false}
           />
 
-          {moreActions.length > 0 && (
-            <select
-              className="sa-model-inline sa-more-select"
-              aria-label={t("selection_button.panel.more")}
-              value=""
-              onChange={(event) =>
-                overlayActions.runAction(
-                  event.target.value as SelectionActionId
-                )
-              }>
-              <option value="" disabled>
-                {t("selection_button.panel.more")}
+          <select
+            className="sa-model-inline sa-more-select"
+            aria-label={t(
+              moreActions.length > 0
+                ? "selection_button.panel.more"
+                : "selection_button.panel.turn_off_group"
+            )}
+            value=""
+            onChange={(event) => {
+              const value = event.target.value
+              if (value === TURN_OFF_SITE) overlayActions.turnOff("site")
+              else if (value === TURN_OFF_EVERYWHERE)
+                overlayActions.turnOff("everywhere")
+              else overlayActions.runAction(value as SelectionActionId)
+            }}>
+            <option value="" disabled>
+              {t(
+                moreActions.length > 0
+                  ? "selection_button.panel.more"
+                  : "selection_button.panel.turn_off_group"
+              )}
+            </option>
+            {moreActions.map((action) => (
+              <option key={action.id} value={action.id}>
+                {selectionActionOptionLabel(t, action.id, translationLanguage)}
               </option>
-              {moreActions.map((action) => (
-                <option key={action.id} value={action.id}>
-                  {t(`selection_button.actions.${action.id}.label`)}
-                </option>
-              ))}
-            </select>
-          )}
+            ))}
+            <optgroup label={t("selection_button.panel.turn_off_group")}>
+              <option value={TURN_OFF_SITE}>
+                {t("selection_button.panel.turn_off_site")}
+              </option>
+              <option value={TURN_OFF_EVERYWHERE}>
+                {t("selection_button.panel.turn_off_everywhere")}
+              </option>
+            </optgroup>
+          </select>
 
           <ActionGroup
             actions={toolbarActionConfigs}
@@ -131,10 +168,19 @@ export function SelectionToolbar() {
             wrap={false}
           />
         </div>
-        {notice === "open_chat_failed" && (
+        {(notice === "open_chat_failed" ||
+          notice === "add_to_chat_failed" ||
+          notice === "turn_off_failed") && (
           <p className="sa-notice sa-error" role="alert">
-            {t("selection_button.panel.open_chat_failed")}
+            {t(`selection_button.panel.${notice}`)}
           </p>
+        )}
+        {(notice === "added_to_chat" ||
+          notice === "turned_off_site" ||
+          notice === "turned_off_everywhere") && (
+          <output className="sa-notice">
+            {t(`selection_button.panel.${notice}`)}
+          </output>
         )}
       </div>
     </TooltipProvider>

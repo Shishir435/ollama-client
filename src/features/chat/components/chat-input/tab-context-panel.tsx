@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { TabListEmptyReason } from "@/features/chat/hooks/use-context-tab-options"
 import { cn } from "@/lib/class-names"
+import { type TabReadIssue, tabReadIssueMessageKey } from "@/lib/tab-read-issue"
 
 const trimPreview = (text: string, max = 140) => {
   const compact = text.replace(/\s+/g, " ").trim()
@@ -29,6 +30,8 @@ interface TabOptionRowProps {
   content: string | undefined
   isSelected: boolean
   isLoading: boolean
+  /** Why this tab did not read, or read without what the user wanted. */
+  issue?: TabReadIssue | null
   onToggle: () => void
   onPreview: () => void
 }
@@ -38,6 +41,7 @@ const TabOptionRow = ({
   content,
   isSelected,
   isLoading,
+  issue,
   onToggle,
   onPreview
 }: TabOptionRowProps) => {
@@ -71,20 +75,31 @@ const TabOptionRow = ({
         </>
       }
       below={
-        <button
-          type="button"
-          className={cn(
-            "w-full truncate rounded-control px-1.5 py-0.5 text-left text-2xs transition-colors",
-            content
-              ? "bg-surface-sunken text-muted-foreground hover:bg-state-hover hover:text-foreground"
-              : "text-foreground-tertiary italic hover:text-muted-foreground"
+        <>
+          {issue && (
+            <output className="px-1.5 py-0.5 text-2xs text-status-warning-text">
+              {t(tabReadIssueMessageKey(issue))}
+            </output>
           )}
-          aria-label={t("tabs.select.view_content_named", {
-            title: option.label
-          })}
-          onClick={onPreview}>
-          {content ? trimPreview(content, 90) : t("tabs.inspector.no_content")}
-        </button>
+          {(content || !issue) && (
+            <button
+              type="button"
+              className={cn(
+                "w-full truncate rounded-control px-1.5 py-0.5 text-left text-2xs transition-colors",
+                content
+                  ? "bg-surface-sunken text-muted-foreground hover:bg-state-hover hover:text-foreground"
+                  : "text-foreground-tertiary italic hover:text-muted-foreground"
+              )}
+              aria-label={t("tabs.select.view_content_named", {
+                title: option.label
+              })}
+              onClick={onPreview}>
+              {content
+                ? trimPreview(content, 90)
+                : t("tabs.inspector.no_content")}
+            </button>
+          )}
+        </>
       }>
       <ListRowTitleButton
         onClick={onToggle}
@@ -103,7 +118,11 @@ interface TabContextPanelProps {
   allVisibleSelected: boolean
   toggleAllVisible: () => void
   tabContents: Record<number, { html?: string; title?: string } | undefined>
-  getTabStatus: (id: string) => { loading: boolean }
+  getTabStatus: (id: string) => {
+    loading: boolean
+    error?: string | null
+    issue?: TabReadIssue | null
+  }
   selectedTabIds: string[]
   tabSearch: string
   setTabSearch: (value: string) => void
@@ -131,8 +150,14 @@ export const TabContextPanel = ({
 }: TabContextPanelProps) => {
   const { t } = useTranslation()
   const [confirmingAll, setConfirmingAll] = useState(false)
-  const visibleIds = new Set(filteredTabOptions.map((option) => option.value))
-  const selectedCount = selectedTabIds.filter((id) => visibleIds.has(id)).length
+  let readyCount = 0
+  let failedCount = 0
+  for (const id of selectedTabIds) {
+    const { loading, error } = getTabStatus(id)
+    if (loading) continue
+    if (error) failedCount++
+    else if (tabContents[Number(id)]?.html?.trim()) readyCount++
+  }
   const addedCount = filteredTabOptions.filter(
     (option) => !selectedTabIds.includes(option.value)
   ).length
@@ -148,16 +173,20 @@ export const TabContextPanel = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border pt-1.5">
       <div className="flex shrink-0 items-center justify-between gap-2 pl-2.5 pr-1 text-2xs font-medium text-muted-foreground">
-        {/* How many tabs are actually going into the prompt, rather than a static
-            "Select open tabs" instruction — the count is the thing that changes
-            and the thing worth checking before sending. */}
+        {/* Search only filters the list. Hidden selections still feed the next turn. */}
         <output className="min-w-0 truncate" aria-live="polite">
-          {filteredTabOptions.length > 0
+          {selectedTabIds.length > 0
             ? t("tabs.select.ready", {
-                selected: selectedCount,
-                total: filteredTabOptions.length
+                ready: readyCount,
+                selected: selectedTabIds.length
               })
             : t("tabs.select.placeholder")}
+          {failedCount > 0 && (
+            <span>
+              {" "}
+              · {t("tabs.select.unreadable", { count: failedCount })}
+            </span>
+          )}
         </output>
         <div className="flex shrink-0 items-center">
           {filteredTabOptions.length > 1 && (
@@ -248,6 +277,7 @@ export const TabContextPanel = ({
                 content={content}
                 isSelected={selectedTabIds.includes(option.value)}
                 isLoading={status.loading}
+                issue={status.issue}
                 onToggle={() => toggleTab(option.value)}
                 onPreview={() => openPreview(option.value)}
               />

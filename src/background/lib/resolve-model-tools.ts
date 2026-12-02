@@ -1,7 +1,9 @@
+import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
 import {
+  contextLengthHint,
   getModelCapabilities,
   getModelCapabilityStates,
   type ModelCapabilities,
@@ -10,17 +12,24 @@ import {
 } from "@/lib/providers/capabilities"
 import type { CapabilityProbeResult } from "@/lib/providers/capability-probe"
 import { getCapabilityProbe } from "@/lib/providers/capability-probe"
+import { withLookupDeadline } from "@/lib/providers/effective-context"
+import { ProviderFactory } from "@/lib/providers/factory"
 import { getModelCapabilityOverride } from "@/lib/providers/model-capability-overrides"
 import { discoverProviderModels } from "@/lib/providers/model-discovery"
 import type { LLMProvider } from "@/lib/providers/types"
 import type { ToolDefinition } from "@/lib/tools"
 import { getToolRegistry } from "@/lib/tools"
-import { getToolFamily } from "@/lib/tools/tool-families"
+import { withinConnectorScope } from "@/lib/tools/connector-scope"
+import {
+  getToolFamily,
+  PAGE_ACCESS_TOOL_NAMES
+} from "@/lib/tools/tool-families"
 import {
   getEffectiveToolFamilySettings,
   getToolModelOverride
 } from "@/lib/tools/tool-model-overrides"
 import { getWebSearchConfig } from "@/lib/tools/web-search"
+import { webSearchDefinition } from "@/lib/tools/web-search/web-search-tool"
 import { withWebSearchExecutionPolicy } from "@/lib/tools/web-search/web-search-tool"
 import { filterToolsForTurn } from "./tool-exposure-policy"
 
@@ -190,7 +199,9 @@ export const resolveModelTools = async (
   latestUserText?: string,
   resolvedCapabilities?: ResolvedModelCapabilities,
   signal?: AbortSignal,
-  retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
+  retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy,
+  disabledConnectorIds?: readonly string[],
+  sessionId?: string
 ): Promise<ResolvedModelTools | undefined> => {
   throwIfAborted(signal)
   if (provider.config.type === "browser") return undefined
@@ -226,8 +237,28 @@ export const resolveModelTools = async (
   )
   if (!toolSettings.enabled) return undefined
 
-  const definitions = await getToolRegistry().listDefinitions()
+  /**
+   * The chat's own connector choice narrows what the global governance below
+   * may offer; it never widens it. Applied first so a model is never shown
+   * tools of a connector the user turned off for this conversation.
+   */
+  const definitions = withinConnectorScope(
+    await getToolRegistry().listDefinitions(),
+    disabledConnectorIds
+  )
+  /**
+   * Web search and page access are per-chat switches; the device default
+   * stands in without a chat.
+   */
+  const [webSearchOn, pageAccessOn] = await Promise.all([
+    readChatContextSwitch(sessionId, "web"),
+    readChatContextSwitch(sessionId, "tabs")
+  ])
   const governed = definitions.filter((definition) => {
+    if (definition.name === webSearchDefinition.name && !webSearchOn)
+      return false
+    if (PAGE_ACCESS_TOOL_NAMES.has(definition.name) && !pageAccessOn)
+      return false
     if (toolSettings.families[getToolFamily(definition)] === false) return false
     // Vision-only tools (e.g. capture_screenshot) are useless to a model that
     // can't see images — don't offer them, or the model may call one and choke
@@ -252,5 +283,34 @@ export const resolveModelTools = async (
       withWebSearchExecutionPolicy(definition, webSearchConfig)
     ),
     mode
+  }
+}
+
+/**
+ * The window this model's capabilities name, for sizing the context built for
+ * a turn the way its chat request will be sized. Unknown on any failure but a
+ * stop: the build then falls back to the configured window, as before.
+ */
+export const resolveContextLengthHint = async (
+  modelId: string,
+  providerId: string | undefined,
+  signal?: AbortSignal
+): Promise<number | undefined> => {
+  try {
+    signal?.throwIfAborted()
+    const provider = await ProviderFactory.getProviderForModel(
+      modelId,
+      providerId
+    )
+    const resolved = await withLookupDeadline(
+      (lookupSignal) =>
+        resolveModelCapabilities(modelId, providerId, provider, lookupSignal),
+      signal
+    )
+    signal?.throwIfAborted()
+    return resolved && contextLengthHint(resolved.capabilities)
+  } catch (error) {
+    if (signal?.aborted) throw error
+    return undefined
   }
 }

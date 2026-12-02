@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useTabContents } from "../use-tab-contents"
 
 // Mock dependencies
+/** Tab access is per chat; these tests keep reading the device setting. */
+vi.mock("@/features/chat/hooks/use-chat-context-switch", async () => {
+  const { useSetting } = await import("@/hooks/use-setting")
+  const { SETTINGS } = await import("@/lib/storage/settings")
+  return { useChatContextSwitch: () => useSetting(SETTINGS.TABS_ACCESS) }
+})
+
 vi.mock("@/features/tabs/hooks/use-open-tab", () => ({
   useOpenTabs: vi.fn()
 }))
@@ -19,6 +26,9 @@ vi.mock("@/lib/browser-api", () => ({
   browser: {
     tabs: {
       sendMessage: vi.fn()
+    },
+    scripting: {
+      executeScript: vi.fn()
     }
   }
 }))
@@ -118,6 +128,26 @@ describe("useTabContents", () => {
         expect.any(Function) // Now it uses functional update
       )
     })
+  })
+
+  it("records a failed read with no message as an error, never as empty", async () => {
+    const setErrors = vi.fn()
+    vi.mocked(useSelectedTabs).mockReturnValue({
+      selectedTabIds: ["789"],
+      setSelectedTabIds: vi.fn(),
+      errors: {},
+      setErrors
+    })
+    vi.mocked(browser.tabs.sendMessage).mockRejectedValue(new Error(""))
+
+    renderHook(() => useTabContents())
+
+    await waitFor(() => expect(setErrors).toHaveBeenCalled())
+    const errors = setErrors.mock.calls
+      .map(([update]) => update)
+      .reduce<Record<number, string>>((prev, update) => update(prev), {})
+    expect(errors[789]).toBeTruthy()
+    expect(errors[789]).toContain("right now")
   })
 
   it("should get tab title from open tabs", async () => {

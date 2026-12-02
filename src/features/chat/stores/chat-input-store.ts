@@ -1,8 +1,16 @@
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
+import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
+  draftSessionId: string | null
+  /**
+   * The chat created out of the no-chat composer, which inherits what was
+   * staged there. Opening an existing chat inherits nothing: attachments
+   * staged for a new conversation must never be sent into an old one.
+   */
+  draftAdoptedBy: string | null
   promptLibraryOpen: boolean
   focused: boolean
   pendingChatSend?: string
@@ -40,6 +48,8 @@ interface ComposerState extends ChatInput {
 
 export const chatInputStore = create<ComposerState>((set, get) => ({
   input: "",
+  draftSessionId: null,
+  draftAdoptedBy: null,
   setInput: (text) => set({ input: text }),
   appendInput: (text) => set((state) => ({ input: state.input + text })),
   promptLibraryOpen: false,
@@ -58,8 +68,15 @@ export const chatInputStore = create<ComposerState>((set, get) => ({
     }),
   dropAgentFollowUp: () => set({ agentFollowUp: undefined }),
   takeAgentFollowUpRunId: (sentText, sessionId) => {
-    const followUp = get().agentFollowUp
-    set({ agentFollowUp: undefined })
+    const parked = inactiveDrafts.get(sessionId)
+    const { draftSessionId } = get()
+    if (!parked && draftSessionId && draftSessionId !== sessionId)
+      return undefined
+    const followUp = parked ? parked.agentFollowUp : get().agentFollowUp
+    if (parked) delete parked.agentFollowUp
+    else if (!followUp?.sessionId || followUp.sessionId === sessionId) {
+      set({ agentFollowUp: undefined })
+    }
     if (!followUp || followUp.text.trim() !== sentText.trim()) return undefined
     if (followUp.sessionId && followUp.sessionId !== sessionId) return undefined
     return followUp.runId
@@ -84,6 +101,48 @@ export const chatInputStore = create<ComposerState>((set, get) => ({
       )
     }))
 }))
+
+/** Park only inactive text drafts. They expire with this panel. */
+const inactiveDrafts = new Map<
+  string,
+  Pick<ComposerState, "input" | "agentFollowUp">
+>()
+
+export const selectComposerDraft = (
+  sessionId: string | null,
+  created = false
+) => {
+  const { draftSessionId, input, agentFollowUp } = chatInputStore.getState()
+  if (sessionId === draftSessionId) return
+  if (draftSessionId && input)
+    inactiveDrafts.set(draftSessionId, { input, agentFollowUp })
+  const next = sessionId ? inactiveDrafts.get(sessionId) : undefined
+  if (sessionId) inactiveDrafts.delete(sessionId)
+  // Adopt text typed before the first session exists into that session.
+  chatInputStore.setState({
+    draftSessionId: sessionId,
+    draftAdoptedBy:
+      draftSessionId === null && created && sessionId ? sessionId : null,
+    input: next?.input ?? (draftSessionId === null ? input : ""),
+    agentFollowUp:
+      next?.agentFollowUp ??
+      (draftSessionId === null ? agentFollowUp : undefined)
+  })
+}
+
+export const discardComposerDraft = (sessionId: string) => {
+  inactiveDrafts.delete(sessionId)
+}
+
+/** A delayed save may finish after the user switched chats or edited the draft. */
+export const clearSentDraft = (sessionId: string, submitted: string) => {
+  if (sessionId === chatInputStore.getState().draftSessionId) {
+    const { input, setInput } = chatInputStore.getState()
+    if (input === submitted) setInput("")
+  } else if (inactiveDrafts.get(sessionId)?.input === submitted) {
+    inactiveDrafts.delete(sessionId)
+  }
+}
 
 export const useChatInput = () => {
   return chatInputStore(
@@ -113,4 +172,16 @@ export const usePendingChatSend = () =>
       queueChatSend: state.queueChatSend,
       clearPendingChatSend: state.clearPendingChatSend
     }))
+  )
+
+/** The chat staged attachments belong to: the one whose draft the composer holds. */
+export const useComposerScope = () =>
+  chatInputStore((state) => state.draftSessionId ?? DRAFT_SCOPE)
+
+/** Whether the chat on screen was just created from the no-chat composer and inherits its attachments. */
+export const useComposerAdoptsDraft = () =>
+  chatInputStore(
+    (state) =>
+      state.draftSessionId !== null &&
+      state.draftAdoptedBy === state.draftSessionId
   )

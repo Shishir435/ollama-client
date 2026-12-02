@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   TriangleAlert
 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {
@@ -32,21 +32,41 @@ import {
   AddProviderDialog,
   type AddProviderDialogProps
 } from "@/features/model/components/add-provider-dialog"
+import { ModelPullInline } from "@/features/model/components/model-pull-inline"
+import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab, runtime } from "@/lib/browser-api"
-import { isLikelyEmbeddingModelName } from "@/lib/embeddings/model-name-filter"
-import { OLLAMA_CORS_MESSAGE_KEY } from "@/lib/onboarding/provider-connection"
+import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
+import { chatModelsOnly } from "@/lib/onboarding/chat-models"
+import { describeConnectionOutcome } from "@/lib/onboarding/connection-outcome"
+import {
+  isOriginsFixMessageKey,
+  isUnreachableMessageKey
+} from "@/lib/onboarding/provider-connection"
+import { pickStartingModel } from "@/lib/onboarding/starting-model"
 import {
   getOnboardingState,
   type OnboardingStage,
   selectOnboardingModel,
   selectOnboardingProvider,
   skipOnboarding,
-  updateOnboardingState
+  updateOnboardingState,
+  watchOnboardingState
 } from "@/lib/onboarding/state"
-import { saveSelectedModelRef } from "@/lib/providers/selected-model"
+import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import {
+  configuredEndpoint,
+  providerEndpointScope as providerScope
+} from "@/lib/providers/base-url"
+import type { EndpointScope } from "@/lib/providers/endpoint-scope"
+import {
+  readSelectedModelRef,
+  saveSelectedModelRef
+} from "@/lib/providers/selected-model"
+import { ProviderId, ProviderStorageKey } from "@/lib/providers/types"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
 const STAGES: OnboardingStage[] = [
@@ -57,17 +77,44 @@ const STAGES: OnboardingStage[] = [
   "test-chat"
 ]
 
-const isLocalProvider = (provider: PublicProviderConfig) =>
-  provider.type === "ollama" ||
-  /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])/i.test(
-    provider.baseUrl ?? ""
-  )
+/**
+ * The stages one run actually shows. A working local Ollama with a model is
+ * finished from the first screen in one click, so the run is that screen alone
+ * and carries no step counter; choosing another model or provider is the full
+ * flow, counted as such.
+ */
+export const onboardingStagesFor = (
+  autoDetected: boolean
+): OnboardingStage[] => (autoDetected ? ["privacy"] : STAGES)
 
-const chatModelsOnly = (models: ProvidersListModelsResult["models"]) =>
-  models.filter((model) => {
-    const type = model.capabilityHints?.modelType?.toLowerCase()
-    return type !== "embedding" && !isLikelyEmbeddingModelName(model.name)
-  })
+const destinationLabel = {
+  loopback: "onboarding.provider.local",
+  "local-network": "onboarding.provider.local_network",
+  remote: "onboarding.provider.remote",
+  invalid: "settings.providers.add.url_invalid"
+} satisfies Record<EndpointScope, string>
+
+const ProviderDestination = ({
+  provider
+}: {
+  provider: PublicProviderConfig
+}) => {
+  const { t } = useTranslation()
+  const scope = providerScope(provider)
+  return (
+    <span className="block break-all text-micro text-muted-foreground">
+      {t(destinationLabel[scope])}
+      {scope !== "invalid" &&
+        provider.id !== ProviderId.BROWSER &&
+        configuredEndpoint(provider) && (
+          <> · {new URL(configuredEndpoint(provider)!).origin}</>
+        )}
+      {scope !== "loopback" && provider.hasApiKey && (
+        <> · {t("onboarding.provider.key_configured")}</>
+      )}
+    </span>
+  )
+}
 
 const modelActionKey = (verified: boolean) =>
   verified ? "onboarding.model.use" : "onboarding.model.use_unverified"
@@ -136,24 +183,101 @@ export const FirstRunPermissionsDialog = () => {
   const [busy, setBusy] = useState(false)
   const [connectionVerified, setConnectionVerified] = useState(false)
   const [addProviderOpen, setAddProviderOpen] = useState(false)
-  const [errorSupportCode, setErrorSupportCode] = useState<string>()
   const [connectionError, setConnectionError] = useState<{
     messageKey?: string
     messageParams?: Record<string, string | number | boolean>
     fallback: string
   }>()
+  const [loadError, setLoadError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  /**
+   * A local Ollama that answered with at least one chat model on first open.
+   * Only found from a fresh start; a resumed run keeps the stage it was on.
+   */
+  const [detected, setDetected] = useState<{
+    providerId: string
+    models: ProvidersListModelsResult["models"]
+    /** The model the one-click path starts with. */
+    start: ProvidersListModelsResult["models"][number]
+  } | null>(null)
+  const [chooseManually, setChooseManually] = useState(false)
+  /**
+   * Bumped when the user dismisses the dialog. A load still in flight belongs
+   * to the generation it started in, so its late failure cannot reopen a
+   * dialog the user already closed.
+   */
+  const loadGeneration = useRef(0)
+  const providerRevision = useRef(0)
+  /**
+   * Set once the user moves off the first screen. Detection that answers
+   * after that would swap the flow they are in for the one-screen shortcut.
+   */
+  const navigated = useRef(false)
+  const stages = onboardingStagesFor(Boolean(detected) && !chooseManually)
   const selectedProvider = useMemo(
     () => providers.find((provider) => provider.id === providerId),
     [providerId, providers]
   )
   const providerName = selectedProvider?.name ?? providerId ?? ""
+  const selectedScope = providerScope(selectedProvider)
+  const detectedProvider = providers.find(
+    (provider) => provider.id === detected?.providerId
+  )
+
+  const detectOllama = useCallback(
+    async (list: PublicProviderConfig[], isActive: () => boolean) => {
+      const loopbackOllamas = list.filter(
+        (provider) =>
+          provider.type === "ollama" && providerScope(provider) === "loopback"
+      )
+      const ollama =
+        loopbackOllamas.find(
+          (provider) => provider.id === DEFAULT_PROVIDER_ID
+        ) ?? loopbackOllamas[0]
+      if (!ollama) return
+      try {
+        const verdict = await extensionRpcClient.call(
+          RpcMethod.ProvidersTestConnection,
+          {
+            target: "stored",
+            providerId: ollama.id,
+            expectedEndpoint: configuredEndpoint(ollama)
+          }
+        )
+        if (!verdict.reachable || !isActive()) return
+        const result = await extensionRpcClient.call(
+          RpcMethod.ProvidersListModels,
+          {
+            providerId: ollama.id,
+            expectedEndpoint: configuredEndpoint(ollama)
+          }
+        )
+        const available = chatModelsOnly(result.models)
+        const previous = await readSelectedModelRef().catch(() => null)
+        const start = pickStartingModel(available, previous)
+        if (start && isActive()) {
+          setDetected({ providerId: ollama.id, models: available, start })
+        }
+      } catch {
+        /** A server that is not there is the normal path; the connection step explains it. */
+      }
+    },
+    []
+  )
 
   useEffect(() => {
     let active = true
+    const generation = loadGeneration.current
+    const revision = providerRevision.current
+    const isActive = () =>
+      active &&
+      generation === loadGeneration.current &&
+      revision === providerRevision.current
     const load = async () => {
       try {
         const state = await getOnboardingState()
-        if (!active) return
+        if (!isActive()) return
+        setLoadError(false)
         setProviderId(state.providerId)
         setModelId(state.modelRef?.modelId ?? "")
         setTestSessionId(state.testSessionId)
@@ -164,79 +288,161 @@ export const FirstRunPermissionsDialog = () => {
           RpcMethod.ProvidersList,
           {}
         )
-        if (active) setProviders(result.providers)
-        if (state.stage === "model-choice" && state.providerId) {
+        if (!isActive()) return
+        setProviders(result.providers)
+        const savedProvider = result.providers.find(
+          (provider) => provider.id === state.providerId
+        )
+        if (
+          state.stage === "model-choice" &&
+          savedProvider &&
+          providerScope(savedProvider) === "loopback"
+        ) {
           const modelResult = await extensionRpcClient.call(
             RpcMethod.ProvidersListModels,
-            { providerId: state.providerId }
+            {
+              providerId: savedProvider.id,
+              expectedEndpoint: configuredEndpoint(savedProvider)
+            }
           )
-          if (active) setModels(chatModelsOnly(modelResult.models))
+          if (isActive()) setModels(chatModelsOnly(modelResult.models))
+        }
+        if (state.stage === "privacy" && !state.providerId) {
+          await detectOllama(
+            result.providers,
+            () => isActive() && !navigated.current
+          )
         }
       } catch {
-        if (active) setOpen(true)
+        if (isActive()) {
+          setOpen(true)
+          setLoadError(true)
+        }
       }
     }
     void load()
     return () => {
       active = false
     }
-  }, [])
+  }, [detectOllama, loadAttempt])
+
+  useEffect(() => {
+    if (!open) return
+    const invalidate = () => ++providerRevision.current
+    const refresh = async () => {
+      const pending = invalidate()
+      setConnectionVerified(false)
+      setModels([])
+      setModelId("")
+      setDetected(null)
+      try {
+        const result = await extensionRpcClient.call(
+          RpcMethod.ProvidersList,
+          {}
+        )
+        if (pending === providerRevision.current) {
+          setProviders(result.providers)
+        }
+      } catch {
+        if (pending === providerRevision.current) setLoadError(true)
+      }
+    }
+    const watch = { [ProviderStorageKey.CONFIG]: refresh }
+    plasmoSyncStorage.watch(watch)
+    const stopOverflowWatch = watchPortableOverflow(
+      ProviderStorageKey.CONFIG,
+      refresh
+    )
+    return () => {
+      invalidate()
+      stopOverflowWatch()
+      plasmoSyncStorage.unwatch(watch)
+    }
+  }, [open])
+
+  /**
+   * Setup resumed from elsewhere — the options page, or the status card —
+   * reopens a dialog the user had dismissed. Only while closed: the dialog's
+   * own stage writes land here too and must not reload what they just set.
+   */
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  }, [open])
+  useEffect(
+    () =>
+      watchOnboardingState(() => {
+        if (openRef.current) return
+        navigated.current = false
+        setDetected(null)
+        setChooseManually(false)
+        setLoadAttempt((attempt) => attempt + 1)
+      }),
+    []
+  )
 
   const persistStage = async (next: OnboardingStage) => {
+    navigated.current = true
     setStage(next)
     await updateOnboardingState({ stage: next })
   }
 
-  const chooseProvider = async (id: string) => {
+  const chooseProvider = async (chosen: PublicProviderConfig) => {
+    const { id } = chosen
+    navigated.current = true
     setProviderId(id)
     setModelId("")
     setModels([])
     setConnectionVerified(false)
-    setErrorSupportCode(undefined)
     setConnectionError(undefined)
     await selectOnboardingProvider(id)
     setStage("provider-connection")
+    if (providerScope(chosen) === "loopback") void testConnection(chosen)
   }
 
-  const testConnection = async () => {
-    if (!providerId) return
+  const testConnection = async (config = selectedProvider) => {
+    if (!config || providerScope(config) === "invalid") return
+    const revision = providerRevision.current
+    const target = config.id
+    const expectedEndpoint = configuredEndpoint(config)
     setBusy(true)
     setConnectionVerified(false)
-    setErrorSupportCode(undefined)
     setConnectionError(undefined)
     try {
       const verdict = await extensionRpcClient.call(
         RpcMethod.ProvidersTestConnection,
         {
           target: "stored",
-          providerId
+          providerId: target,
+          expectedEndpoint
         }
       )
+      if (revision !== providerRevision.current) return
       const result = await extensionRpcClient.call(
         RpcMethod.ProvidersListModels,
-        { providerId }
+        { providerId: target, expectedEndpoint }
       )
+      if (revision !== providerRevision.current) return
       const available = chatModelsOnly(result.models)
       setModels(available)
       setModelId((current) =>
-        available.some((model) => model.name === current) ? current : ""
+        available.some((model) => model.name === current)
+          ? current
+          : verdict.reachable
+            ? (available[0]?.name ?? "")
+            : ""
       )
       setConnectionVerified(verdict.reachable)
       await persistStage("model-choice")
     } catch (error) {
+      if (revision !== providerRevision.current) return
       setModels([])
       setModelId("")
       const safeError = error as {
         messageKey?: string
         messageParams?: Record<string, string | number | boolean>
         userMessage?: string
-        context?: unknown
       }
-      setErrorSupportCode(
-        safeError.context
-          ? String(safeError.context)
-          : "OLC-PROVIDER-CONNECTION-001"
-      )
       setConnectionError({
         messageKey: safeError.messageKey,
         messageParams: safeError.messageParams,
@@ -249,18 +455,26 @@ export const FirstRunPermissionsDialog = () => {
     }
   }
 
+  /** Make this the chat model: enable its provider, then record the choice. */
+  const commitModel = async (
+    targetProviderId: string,
+    targetModelId: string
+  ) => {
+    await extensionRpcClient.call(RpcMethod.ProvidersSetEnabled, {
+      providerId: targetProviderId,
+      enabled: true
+    })
+    const ref = { providerId: targetProviderId, modelId: targetModelId }
+    await saveSelectedModelRef(ref)
+    await selectOnboardingModel(ref)
+  }
+
   const chooseModel = async () => {
     if (busy || !providerId || !hasSelectedModel(models, providerId, modelId))
       return
     setBusy(true)
     try {
-      await extensionRpcClient.call(RpcMethod.ProvidersSetEnabled, {
-        providerId,
-        enabled: true
-      })
-      const ref = { providerId, modelId }
-      await saveSelectedModelRef(ref)
-      await selectOnboardingModel(ref)
+      await commitModel(providerId, modelId)
       setStage("test-chat")
     } catch {
       toast({
@@ -270,6 +484,12 @@ export const FirstRunPermissionsDialog = () => {
     } finally {
       setBusy(false)
     }
+  }
+
+  const closeAndSkip = () => {
+    loadGeneration.current += 1
+    void skipOnboarding()
+    setOpen(false)
   }
 
   const openTestChat = async () => {
@@ -282,7 +502,33 @@ export const FirstRunPermissionsDialog = () => {
       await updateOnboardingState({ testSessionId: sessionId })
     }
     queueChatSend(t("onboarding.test_chat.prompt"))
+    loadGeneration.current += 1
     setOpen(false)
+  }
+
+  /**
+   * The one-click path for a detected Ollama: record it and its first model
+   * as the choice, then open the test chat — the same writes the step-by-step
+   * flow makes, in one gesture.
+   */
+  const startWithDetected = async () => {
+    const first = detected?.start
+    if (busy || !detected || !first) return
+    setBusy(true)
+    try {
+      await selectOnboardingProvider(detected.providerId)
+      await commitModel(detected.providerId, first.name)
+      setProviderId(detected.providerId)
+      setModelId(first.name)
+      await openTestChat()
+    } catch {
+      toast({
+        variant: "destructive",
+        title: t("onboarding.model.use_failed")
+      })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const openProviderSetup = () => {
@@ -298,17 +544,13 @@ export const FirstRunPermissionsDialog = () => {
         provider
       })
       setProviders((current) => [...current, result.provider])
-      await chooseProvider(result.provider.id)
+      await chooseProvider(result.provider)
       return true
     } catch (error) {
-      const safeError = error as { userMessage?: string; context?: unknown }
-      const supportCode = safeError.context
-        ? String(safeError.context)
-        : "OLC-PROVIDER-CONNECTION-001"
-      setErrorSupportCode(supportCode)
+      const safeError = error as { userMessage?: string }
       toast({
         title: t("settings.providers.add.failed_title"),
-        description: `${safeError.userMessage ?? t("errors.rpc.provider_failed")} ${t("onboarding.provider.support_code")}: ${supportCode}`,
+        description: safeError.userMessage ?? t("errors.rpc.provider_failed"),
         variant: "destructive"
       })
       return false
@@ -316,12 +558,16 @@ export const FirstRunPermissionsDialog = () => {
   }
 
   const goBack = async () => {
-    const index = STAGES.indexOf(stage)
-    const next = STAGES[Math.max(0, index - 1)]
+    const index = stages.indexOf(stage)
+    const next = stages[Math.max(0, index - 1)]
     await persistStage(next)
   }
 
-  const stepIndex = Math.max(1, STAGES.indexOf(stage) + 1)
+  const noModelsOutcome = describeConnectionOutcome({
+    modelCount: 0,
+    isOllama: selectedProvider?.type === "ollama"
+  })
+  const stepIndex = Math.max(1, stages.indexOf(stage) + 1)
   const Icon =
     stage === "privacy"
       ? ShieldCheck
@@ -336,6 +582,17 @@ export const FirstRunPermissionsDialog = () => {
       <Dialog
         open={open}
         onOpenChange={(next) => {
+          if (!next) {
+            /**
+             * Closing is a decision, not a postponement: without recording it
+             * the dialog came back on every panel open. A close that lands
+             * while a step is working or the nested add-provider dialog is up
+             * is not one.
+             */
+            if (busy || addProviderOpen) return
+            loadGeneration.current += 1
+            void skipOnboarding()
+          }
           setOpen(next)
         }}>
         <DialogContent finalFocus={onboardingFinalFocus}>
@@ -345,9 +602,14 @@ export const FirstRunPermissionsDialog = () => {
                 <Icon className="icon-md" />
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {t("onboarding.step", { current: stepIndex, total: 5 })}
-                </span>
+                {stages.length > 1 && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("onboarding.step", {
+                      current: stepIndex,
+                      total: stages.length
+                    })}
+                  </span>
+                )}
                 {/* Skipping is offered in the same place on every stage, away
                     from the stage's own buttons, so it is never the fourth
                     button in a crowded footer. */}
@@ -355,14 +617,28 @@ export const FirstRunPermissionsDialog = () => {
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={() => {
-                    void skipOnboarding()
-                    setOpen(false)
-                  }}>
+                  onClick={closeAndSkip}>
                   {t("onboarding.provider.skip")}
                 </Button>
               </div>
             </div>
+
+            {loadError && (
+              <div
+                role="alert"
+                className="space-y-2 rounded-control bg-tint-danger p-2 text-xs text-destructive">
+                <div className="flex gap-2">
+                  <TriangleAlert className="icon-sm shrink-0" />
+                  {t("onboarding.load_error.message")}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+                  {t("common.actions.retry")}
+                </Button>
+              </div>
+            )}
 
             {stage === "privacy" && (
               <>
@@ -376,6 +652,16 @@ export const FirstRunPermissionsDialog = () => {
                   <li>{t("onboarding.privacy.remote_policy")}</li>
                   <li>{t("onboarding.privacy.permissions_jit")}</li>
                 </ul>
+                {detectedProvider && !chooseManually && (
+                  <div
+                    aria-live="polite"
+                    className="rounded-control bg-tint-success p-2 text-xs">
+                    {t("onboarding.auto.detected", {
+                      provider: detectedProvider.name
+                    })}
+                    <ProviderDestination provider={detectedProvider} />
+                  </div>
+                )}
               </>
             )}
 
@@ -390,28 +676,19 @@ export const FirstRunPermissionsDialog = () => {
                 <div className="@container">
                   <div className="grid max-h-72 gap-2 overflow-y-auto pt-2 @sm:grid-cols-2">
                     {providers.map((provider) => {
-                      const local = isLocalProvider(provider)
-                      const ProviderIcon = local ? Server : Globe
+                      const ProviderIcon =
+                        providerScope(provider) === "remote" ? Globe : Server
                       return (
                         <button
                           type="button"
                           key={provider.id}
                           className="rounded-control border p-3 text-left hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => void chooseProvider(provider.id)}>
+                          onClick={() => void chooseProvider(provider)}>
                           <div className="flex items-center gap-2 font-medium">
                             <ProviderIcon className="icon-sm" />
                             {provider.name}
                           </div>
-                          <div className="mt-1 text-micro text-muted-foreground">
-                            {t(
-                              local
-                                ? "onboarding.provider.local"
-                                : "onboarding.provider.remote"
-                            )}
-                            {!local && provider.hasApiKey
-                              ? ` · ${t("onboarding.provider.key_configured")}`
-                              : ""}
-                          </div>
+                          <ProviderDestination provider={provider} />
                         </button>
                       )
                     })}
@@ -442,33 +719,40 @@ export const FirstRunPermissionsDialog = () => {
                     provider: selectedProvider?.name ?? providerId
                   })}
                 </DialogDescription>
-                {selectedProvider && !isLocalProvider(selectedProvider) && (
+                {selectedProvider && (
+                  <ProviderDestination provider={selectedProvider} />
+                )}
+                {(selectedScope === "remote" ||
+                  selectedScope === "local-network") && (
                   <div className="rounded-control bg-tint-warning p-2 text-xs text-foreground">
-                    {t("onboarding.provider.remote_disclosure")}
+                    {t(
+                      selectedScope === "remote"
+                        ? "onboarding.provider.remote_disclosure"
+                        : "onboarding.provider.local_network_disclosure"
+                    )}
                   </div>
                 )}
-                {errorSupportCode && (
+                {connectionError && (
                   <div
                     role="alert"
-                    className="space-y-1 rounded-control bg-tint-danger p-2 text-xs text-destructive">
+                    className="space-y-2 rounded-control bg-tint-danger p-2 text-xs text-destructive">
                     <div className="flex gap-2">
                       <TriangleAlert className="icon-sm shrink-0" />
-                      {connectionError?.messageKey
+                      {connectionError.messageKey
                         ? t(connectionError.messageKey, {
                             provider: providerName,
                             ...connectionError.messageParams
                           })
-                        : (connectionError?.fallback ??
-                          t("onboarding.provider.connection_failed", {
-                            provider: providerName
-                          }))}
+                        : connectionError.fallback}
                     </div>
-                    {connectionError?.messageKey ===
-                      OLLAMA_CORS_MESSAGE_KEY && <OllamaOriginsCommand />}
-                    <div>
-                      {t("onboarding.provider.support_code")}:{" "}
-                      <code className="select-all">{errorSupportCode}</code>
-                    </div>
+                    {isOriginsFixMessageKey(connectionError.messageKey) && (
+                      <OllamaOriginsCommand />
+                    )}
+                    {selectedProvider?.type === "ollama" &&
+                      (!connectionError.messageKey ||
+                        isUnreachableMessageKey(
+                          connectionError.messageKey
+                        )) && <OllamaInstallLink />}
                   </div>
                 )}
               </>
@@ -480,16 +764,37 @@ export const FirstRunPermissionsDialog = () => {
                 <DialogDescription>
                   {t("onboarding.model.description")}
                 </DialogDescription>
+                {selectedProvider && (
+                  <ProviderDestination provider={selectedProvider} />
+                )}
                 <ModelConnectionNotice
                   verified={connectionVerified}
-                  failed={Boolean(errorSupportCode)}
+                  failed={Boolean(connectionError)}
                   provider={providerName}
                 />
                 {models.length === 0 ? (
-                  <div className="rounded-control bg-tint-warning p-2 text-xs">
-                    {connectionVerified
-                      ? t("onboarding.model.none", { provider: providerName })
-                      : t("onboarding.model.none_unverified")}
+                  <div className="space-y-3 rounded-control bg-tint-warning p-2 text-xs">
+                    {connectionVerified ? (
+                      <>
+                        <p className="font-medium">
+                          {t(noModelsOutcome.titleKey)}
+                        </p>
+                        <p>{t(noModelsOutcome.detailKey)}</p>
+                      </>
+                    ) : (
+                      <p>{t("onboarding.model.none_unverified")}</p>
+                    )}
+                    {connectionVerified &&
+                      selectedProvider?.type === "ollama" && (
+                        <ModelPullInline
+                          providerId={selectedProvider.id}
+                          onPulled={(_model, pulledProviderId) => {
+                            if (pulledProviderId === providerId) {
+                              void testConnection(selectedProvider)
+                            }
+                          }}
+                        />
+                      )}
                   </div>
                 ) : (
                   <Select
@@ -513,6 +818,14 @@ export const FirstRunPermissionsDialog = () => {
                     </SelectContent>
                   </Select>
                 )}
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto self-start px-0 text-xs"
+                  disabled={busy}
+                  onClick={openProviderSetup}>
+                  {t("onboarding.provider.open_setup")}
+                </Button>
               </>
             )}
 
@@ -525,9 +838,17 @@ export const FirstRunPermissionsDialog = () => {
                 <div className="select-all rounded-control bg-muted p-3 text-xs">
                   {t("onboarding.test_chat.prompt")}
                 </div>
-                {selectedProvider && !isLocalProvider(selectedProvider) && (
+                {selectedProvider && (
+                  <ProviderDestination provider={selectedProvider} />
+                )}
+                {(selectedScope === "remote" ||
+                  selectedScope === "local-network") && (
                   <div className="rounded-control bg-tint-warning p-2 text-xs">
-                    {t("onboarding.test_chat.cost")}
+                    {t(
+                      selectedScope === "remote"
+                        ? "onboarding.test_chat.cost"
+                        : "settings.providers.add.local_network_notice"
+                    )}
                   </div>
                 )}
               </>
@@ -544,7 +865,28 @@ export const FirstRunPermissionsDialog = () => {
                 {t("common.actions.back")}
               </Button>
             )}
-            {stage === "privacy" && (
+            {stage === "privacy" && detected && !chooseManually && (
+              <>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setChooseManually(true)
+                    void persistStage("provider-choice")
+                  }}>
+                  {t("onboarding.auto.choose_other")}
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() => void startWithDetected()}>
+                  {busy && <Loader2 className="icon-sm animate-spin" />}
+                  {t("onboarding.auto.start", {
+                    model: detected.start.name
+                  })}
+                </Button>
+              </>
+            )}
+            {stage === "privacy" && !(detected && !chooseManually) && (
               <Button onClick={() => void persistStage("provider-choice")}>
                 {t("onboarding.continue")}
               </Button>
@@ -554,23 +896,23 @@ export const FirstRunPermissionsDialog = () => {
                 <Button variant="ghost" onClick={openProviderSetup}>
                   {t("onboarding.provider.open_setup")}
                 </Button>
-                <Button disabled={busy} onClick={() => void testConnection()}>
+                <Button
+                  disabled={busy || selectedScope === "invalid"}
+                  onClick={() => void testConnection()}>
                   {busy && <Loader2 className="icon-sm animate-spin" />}
-                  {t("settings.providers.test")}
+                  {t(
+                    connectionError
+                      ? "onboarding.provider.recheck"
+                      : "settings.providers.test"
+                  )}
                 </Button>
               </>
             )}
             {stage === "model-choice" && (
               <>
                 <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={openProviderSetup}>
-                  {t("onboarding.provider.open_setup")}
-                </Button>
-                <Button
                   variant="secondary"
-                  disabled={busy}
+                  disabled={busy || selectedScope === "invalid"}
                   onClick={() => void testConnection()}>
                   {t("onboarding.model.refresh")}
                 </Button>
@@ -584,9 +926,14 @@ export const FirstRunPermissionsDialog = () => {
               </>
             )}
             {stage === "test-chat" && (
-              <Button onClick={() => void openTestChat()}>
-                {t("onboarding.test_chat.open_chat")}
-              </Button>
+              <>
+                <Button variant="ghost" onClick={closeAndSkip}>
+                  {t("onboarding.test_chat.skip")}
+                </Button>
+                <Button onClick={() => void openTestChat()}>
+                  {t("onboarding.test_chat.open_chat")}
+                </Button>
+              </>
             )}
           </DialogFooter>
         </DialogContent>

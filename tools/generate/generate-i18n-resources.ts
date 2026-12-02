@@ -33,7 +33,13 @@ type ExtensionMessages = {
   agent_task_attention: string
   agent_task_unchecked: string
   ask_selection_menu: string
+  add_selection_context_menu: string
   tool_limit_reached: string
+  knowledge_maintenance_title: string
+  knowledge_maintenance_body: string
+  embedding_model_ready_title: string
+  embedding_model_ready_body: string
+  omnibox_default_suggestion: string
 }
 
 type TranslationJson = {
@@ -55,7 +61,13 @@ function assertExtensionMessages(
     "agent_task_attention",
     "agent_task_unchecked",
     "ask_selection_menu",
-    "tool_limit_reached"
+    "add_selection_context_menu",
+    "tool_limit_reached",
+    "knowledge_maintenance_title",
+    "knowledge_maintenance_body",
+    "embedding_model_ready_title",
+    "embedding_model_ready_body",
+    "omnibox_default_suggestion"
   ] satisfies Array<keyof ExtensionMessages>
 
   const missingKeys = requiredKeys.filter((key) => !extension?.[key])
@@ -63,6 +75,29 @@ function assertExtensionMessages(
   if (missingKeys.length > 0) {
     throw new Error(
       `${locale}/translation.json is missing extension metadata: ${missingKeys.join(", ")}`
+    )
+  }
+}
+
+/**
+ * Turn `{{name}}` tokens into the `$NAME$` placeholders `chrome.i18n` expects,
+ * numbered in order of first appearance so callers pass substitutions by
+ * position. A literal `$` is doubled.
+ */
+function withPlaceholders(message: string, description: string) {
+  const names: string[] = []
+  const converted = message
+    .replace(/\$/g, "$$$$")
+    .replace(/\{\{\s*(\w+)\s*\}\}/g, (_token, name: string) => {
+      if (!names.includes(name)) names.push(name)
+      return `$${name.toUpperCase()}$`
+    })
+  if (names.length === 0) return { message, description }
+  return {
+    message: converted,
+    description,
+    placeholders: Object.fromEntries(
+      names.map((name, index) => [name, { content: `$${index + 1}` }])
     )
   }
 }
@@ -105,11 +140,36 @@ function toChromeMessages(extension: ExtensionMessages) {
       message: extension.ask_selection_menu,
       description: "Context menu item that sends selected text to the chat"
     },
+    addSelectionContextMenu: {
+      message: extension.add_selection_context_menu,
+      description:
+        "Context menu item that adds selected text to the open chat as context"
+    },
     toolLimitReached: {
       message: extension.tool_limit_reached,
       description:
         "Reply text when a tool loop stopped at its limit with no answer"
-    }
+    },
+    knowledgeMaintenanceTitle: withPlaceholders(
+      extension.knowledge_maintenance_title,
+      "Notification title when scheduled knowledge cleanup finished"
+    ),
+    knowledgeMaintenanceBody: withPlaceholders(
+      extension.knowledge_maintenance_body,
+      "Notification text naming how many duplicate entries were removed ($1)"
+    ),
+    embeddingModelReadyTitle: withPlaceholders(
+      extension.embedding_model_ready_title,
+      "Notification title when the embedding model finished downloading"
+    ),
+    embeddingModelReadyBody: withPlaceholders(
+      extension.embedding_model_ready_body,
+      "Notification text naming the downloaded model ($1)"
+    ),
+    omniboxDefaultSuggestion: withPlaceholders(
+      extension.omnibox_default_suggestion,
+      "Default suggestion shown in the address bar after the extension keyword"
+    )
   }
 }
 

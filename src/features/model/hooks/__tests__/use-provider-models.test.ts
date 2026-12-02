@@ -6,6 +6,7 @@ import React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSetting } from "@/hooks/use-setting"
 import { createAppError } from "@/lib/error-utils"
+import { ONBOARDING_STATE_SETTING } from "@/lib/onboarding/state"
 import { getProviderCapabilities } from "@/lib/providers/capabilities"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { ProviderManager } from "@/lib/providers/manager"
@@ -82,6 +83,7 @@ vi.mock("@plasmohq/storage/hook", () => ({
 
 // Mock dependencies
 vi.mock("@/lib/plasmo-global-storage", () => ({
+  plasmoDeviceStorage: {},
   plasmoSyncStorage: {
     get: vi.fn().mockResolvedValue(undefined),
     set: vi.fn().mockResolvedValue(undefined),
@@ -169,7 +171,9 @@ describe("useProviderModels", () => {
     vi.mocked(useSetting).mockImplementation(((descriptor: {
       defaultValue: unknown
     }) => [
-      descriptor.defaultValue,
+      descriptor === ONBOARDING_STATE_SETTING
+        ? { stage: "complete" }
+        : descriptor.defaultValue,
       vi.fn().mockResolvedValue(undefined),
       { isLoading: false }
     ]) as never)
@@ -447,6 +451,30 @@ describe("useProviderModels", () => {
 
       expect(result.current.models).toEqual([])
       expect(result.current.status).toBe("empty")
+    })
+
+    it("is not ready when the catalog holds only embedding models", async () => {
+      mockRpc({
+        models: [
+          {
+            ...mockModelList[0],
+            name: "nomic-embed-text:latest",
+            providerId: ProviderId.OLLAMA
+          }
+        ],
+        failures: []
+      })
+
+      const { result } = renderHook(() => useProviderModels(), {
+        wrapper: createWrapper()
+      })
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false)
+      })
+
+      expect(result.current.status).toBe("empty")
+      expect(result.current.hasAnyModel).toBe(true)
     })
 
     it("re-discovers only the provider whose configuration changed", async () => {
@@ -870,5 +898,46 @@ describe("useProviderModels", () => {
       })
       expect(queryClient.getQueryState(modelInfoKey)?.isInvalidated).toBe(true)
     })
+  })
+  it("drops cached model details when a provider is re-pointed", async () => {
+    mockRpc({ models: [], failures: [] })
+    let stored = [{ ...mockProviderConfig[0] }]
+    vi.mocked(useStorage).mockImplementation(((
+      config: any,
+      initialValue: any
+    ) =>
+      config.key === "llm_providers_config_v1"
+        ? [stored, vi.fn().mockResolvedValue(undefined), { isLoading: false }]
+        : [
+            initialValue,
+            vi.fn().mockResolvedValue(undefined),
+            { isLoading: false }
+          ]) as any)
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    })
+    const staleInfo = ["model", "info", "qwen3", "ollama"]
+    queryClient.setQueryData(staleInfo, { capabilities: ["thinking"] })
+    const invalidate = vi.spyOn(queryClient, "resetQueries")
+    const infoInvalidated = () =>
+      invalidate.mock.calls.some(
+        ([filters]) =>
+          JSON.stringify(filters?.queryKey) ===
+          JSON.stringify(queryKeys.model.infoAll())
+      )
+
+    const { rerender } = renderHook(() => useProviderModels(), {
+      wrapper: createWrapper(queryClient)
+    })
+    expect(infoInvalidated()).toBe(false)
+
+    stored = [{ ...stored[0], name: "Renamed" }]
+    rerender()
+    expect(infoInvalidated()).toBe(false)
+
+    stored = [{ ...stored[0], baseUrl: "http://other-host:11434" }]
+    rerender()
+    await waitFor(() => expect(infoInvalidated()).toBe(true))
+    expect(queryClient.getQueryData(staleInfo)).toBeUndefined()
   })
 })

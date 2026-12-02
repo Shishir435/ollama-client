@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+import {
+  localizeBuiltInTemplate,
+  withoutUntouchedTranslations
+} from "@/features/prompt/lib/localize-built-in-templates"
 import { DEFAULT_PROMPT_TEMPLATES } from "@/lib/constants"
 import {
   addPromptTemplate,
@@ -26,8 +31,13 @@ const normalizeImportedTemplate = (
   return { ...parsed.data, id } as PromptTemplate
 }
 
-export const usePromptTemplates = () => {
-  const [templates, setTemplates] = useState<PromptTemplate[]>([])
+export const usePromptTemplates = ({ enabled = true } = {}) => {
+  const { t } = useTranslation()
+  const [stored, setTemplates] = useState<PromptTemplate[]>([])
+  const templates = useMemo(
+    () => stored.map((template) => localizeBuiltInTemplate(template, t)),
+    [stored, t]
+  )
   const [isLoading, setIsLoading] = useState(true)
 
   const readTemplates = useCallback(async () => {
@@ -46,6 +56,7 @@ export const usePromptTemplates = () => {
   }, [readTemplates])
 
   useEffect(() => {
+    if (!enabled) return
     let active = true
     void readTemplates().then((next) => {
       if (!active) return
@@ -57,7 +68,7 @@ export const usePromptTemplates = () => {
       active = false
       unsubscribe()
     }
-  }, [readTemplates, reload])
+  }, [enabled, readTemplates, reload])
 
   const persist = useCallback(
     (work: () => Promise<void>) => {
@@ -83,7 +94,12 @@ export const usePromptTemplates = () => {
   )
 
   const updateTemplate = useCallback(
-    (id: string, updated: Partial<PromptTemplate>) => {
+    (id: string, edited: Partial<PromptTemplate>) => {
+      const updated = withoutUntouchedTranslations(
+        edited,
+        stored.find((template) => template.id === id),
+        t
+      )
       setTemplates((current) =>
         current.map((template) =>
           template.id === id ? { ...template, ...updated, id } : template
@@ -91,7 +107,7 @@ export const usePromptTemplates = () => {
       )
       persist(() => updatePromptTemplate(id, updated))
     },
-    [persist]
+    [persist, stored, t]
   )
 
   const deleteTemplate = useCallback(

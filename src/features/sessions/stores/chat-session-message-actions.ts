@@ -1,5 +1,6 @@
 import {
   buildSiblingsMap,
+  collectDescendantIds,
   enrichPathWithSiblingsAndAttachments,
   findLatestLeafDescendant,
   findNewestStructuralLeaf,
@@ -14,6 +15,31 @@ import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
 import type { ChatMessage, ChatSessionState } from "@/types"
 import type { ChatSessionGet, ChatSessionSet } from "./chat-session-store-types"
+
+/**
+ * How many messages Delete would remove besides the one named: every reply
+ * and follow-up below it, on every branch. Null when the tree cannot be read,
+ * so the caller says "every reply after it" rather than a number it made up.
+ */
+export const countMessageDescendants = async (
+  sessionId: string,
+  messageId: number
+): Promise<number | null> => {
+  try {
+    const tree = await repo.getMessageTreeBySession(sessionId)
+    return collectDescendantIds(tree, messageId).size - 1
+  } catch (error) {
+    logger.error(
+      "Failed to count messages below a delete",
+      "chatSessionStore",
+      {
+        error,
+        sessionId
+      }
+    )
+    return null
+  }
+}
 
 let loadSessionMessagesRequestId = 0
 let loadMoreMessagesRequestId = 0

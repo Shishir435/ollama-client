@@ -23,6 +23,9 @@ const makeActions = () => ({
   replace: vi.fn(),
   insertBelow: vi.fn(),
   openChat: vi.fn(),
+  addToChat: vi.fn(),
+  setupModel: vi.fn(),
+  turnOff: vi.fn(),
   retry: vi.fn(),
   cancel: vi.fn(),
   back: vi.fn(),
@@ -349,6 +352,20 @@ describe("toolbar reaches the context actions", () => {
     expect(actions.nudge).toHaveBeenCalledWith(12, 0)
   })
 
+  it("turns selection actions off for this site or everywhere from the menu", () => {
+    const { actions } = renderOverlay({ mode: "toolbar" })
+    const menu = screen.getByRole("combobox", {
+      name: "selection_button.panel.more"
+    })
+    fireEvent.change(menu, { target: { value: "turn-off:site" } })
+    fireEvent.change(menu, { target: { value: "turn-off:everywhere" } })
+    expect(vi.mocked(actions.turnOff).mock.calls).toEqual([
+      ["site"],
+      ["everywhere"]
+    ])
+    expect(actions.runAction).not.toHaveBeenCalled()
+  })
+
   it("hides More when every enabled action is already on the toolbar", () => {
     renderOverlay({
       mode: "toolbar",
@@ -516,6 +533,28 @@ describe("panel accessibility and feedback", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "selection_button.panel.copy_failed"
     )
+  })
+})
+
+describe("no-model recovery", () => {
+  it("offers Set up a model only for the no-model failure", () => {
+    const { actions, unmount } = renderOverlay({
+      panelState: "error",
+      errorKey: "selection_button.panel.no_model",
+      needsModelSetup: true,
+      resultText: ""
+    })
+    fireEvent.click(
+      screen.getByRole("button", { name: "selection_button.panel.setup_model" })
+    )
+    expect(actions.setupModel).toHaveBeenCalledOnce()
+    unmount()
+    renderOverlay({ panelState: "error", errorText: "boom", resultText: "" })
+    expect(
+      screen.queryByRole("button", {
+        name: "selection_button.panel.setup_model"
+      })
+    ).not.toBeInTheDocument()
   })
 })
 

@@ -7,6 +7,10 @@ import type {
 export interface ProviderConnectionStatus {
   success: boolean
   message: string
+  /** Replaces the default headline; set for outcomes the default cannot name. */
+  title?: string
+  /** A connection that works but is not ready to chat: shown as a warning, not a failure. */
+  tone?: "warning"
 }
 
 export interface ProviderDraftState {
@@ -39,7 +43,12 @@ export const initialProviderDraftState: ProviderDraftState = {
 
 export type ProviderDraftAction =
   | { type: "load-started" }
-  | { type: "load-succeeded"; providers: ProviderDraft[] }
+  | {
+      type: "load-succeeded"
+      providers: ProviderDraft[]
+      /** A provider the page was opened on (a recovery link); ignored when absent. */
+      selectedId?: string
+    }
   | { type: "load-finished" }
   | { type: "provider-selected"; providerId: string }
   | {
@@ -73,12 +82,21 @@ export const providerDraftReducer = (
   switch (action.type) {
     case "load-started":
       return { ...state, loading: true }
-    case "load-succeeded":
+    case "load-succeeded": {
+      const linked =
+        action.selectedId !== undefined &&
+        action.providers.some(
+          (provider) => String(provider.id) === action.selectedId
+        )
       return {
         ...state,
         providers: action.providers,
-        storedProviders: action.providers
+        storedProviders: action.providers,
+        ...(linked && action.selectedId !== undefined
+          ? { selectedId: action.selectedId }
+          : {})
       }
+    }
     case "load-finished":
       return { ...state, loading: false }
     case "provider-selected":

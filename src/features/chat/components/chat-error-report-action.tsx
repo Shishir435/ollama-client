@@ -1,6 +1,6 @@
 import type { DiagnosticsGetBundleResult } from "@ollama-client/contracts/diagnostics-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { Bug, Check, Copy, Loader2 } from "lucide-react"
+import { Bug, Check, ChevronDown, Copy, Loader2 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -8,16 +8,18 @@ import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown
 import {
   type ErrorRecoveryAction,
   type ErrorRecoveryContext,
-  resolveErrorRecoveryAction
+  resolveErrorRecoveryActions
 } from "@/features/chat/lib/error-recovery-actions"
+import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useNow } from "@/hooks/use-now"
 import { useToast } from "@/hooks/use-toast"
-import { openExternalUrl, openOptionsInTab, runtime } from "@/lib/browser-api"
+import { openExternalUrl } from "@/lib/browser-api"
 import { cn } from "@/lib/class-names"
 import {
   buildChatMessageErrorReportUrl,
   type SafeErrorChecks
 } from "@/lib/error-report"
+import { isAppError } from "@/lib/error-utils"
 import { sanitizeProviderBaseUrl } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -38,19 +40,6 @@ const supportChipCls = cn(
   errorChipCls,
   "shrink border-border-subtle bg-surface-sunken text-foreground hover:bg-state-hover"
 )
-
-/**
- * The registry is the whole settings catalog (about 200 KB), needed only when
- * a recovery chip opens a deep link, so it loads on that click rather than with
- * the side panel.
- */
-const settingsTabForFocusId = async (
-  focusId: string
-): Promise<string | undefined> => {
-  const { SETTINGS_REGISTRY } =
-    await import("@/features/settings/settings-registry")
-  return SETTINGS_REGISTRY.find((entry) => entry.id === focusId)?.tab
-}
 
 /**
  * Copy text that is still being produced.
@@ -92,11 +81,21 @@ const writeDiagnosticsToClipboard = async (
 export const ChatErrorReportAction = ({
   msg,
   sessionId,
-  onRetry
+  onRetry,
+  onContinue,
+  showSupportTools = true
 }: {
   msg: ChatMessage
   sessionId?: string
   onRetry?: () => void
+  /** Present only when the answer kept partial text and is the latest turn. */
+  onContinue?: () => void
+  /**
+   * Diagnostics, issue drafting and the incident code. Only the latest failed
+   * reply carries them: older failures are history, and each repeating the
+   * tooling turned a long chat into a wall of bug-report buttons.
+   */
+  showSupportTools?: boolean
 }) => {
   const { t } = useTranslation()
   const now = useNow(1_000)
@@ -105,6 +104,7 @@ export const ChatErrorReportAction = ({
   const [diagnosticsPreparing, setDiagnosticsPreparing] = useState(false)
   const [copied, setCopied] = useState(false)
   const [recoveryBusy, setRecoveryBusy] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const diagnosticsPromise = useRef<
     Promise<DiagnosticsGetBundleResult["bundle"] | undefined> | undefined
   >(undefined)
@@ -215,8 +215,17 @@ export const ChatErrorReportAction = ({
               { target: "stored", providerId }
             )
             checks.providerReachable = connection.reachable ? true : undefined
-          } catch {
-            checks.providerReachable = false
+          } catch (error) {
+            /**
+             * A refused key is an answer: the provider was reached, and the
+             * report's error line already says what it refused.
+             */
+            checks.providerReachable =
+              isAppError(error) &&
+              (Boolean(
+                error.messageKey?.startsWith("chat.errors.provider_auth")
+              ) ||
+                error.messageKey === "chat.errors.provider_forbidden")
           }
           if (msg.error?.model) {
             checks.selectedModelFound = result.models.some(
@@ -247,26 +256,16 @@ export const ChatErrorReportAction = ({
   const recoveryContext: ErrorRecoveryContext = {
     error: msg.error ?? {},
     retry: onRetry,
+    continueTurn: onContinue,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
-    openSettings: (focusId) => {
-      /**
-       * Tab comes from the settings registry, so moving a control between tabs
-       * cannot silently break this deep link.
-       */
-      void settingsTabForFocusId(focusId)
-        .catch(() => undefined)
-        .then((tab) =>
-          openOptionsInTab(
-            runtime.getURL(
-              `options.html${tab ? `?tab=${tab}&` : "?"}focus=${focusId}`
-            )
-          )
-        )
-    }
+    openSettings: (focusId, providerId) =>
+      void openSettingsFocus(focusId, { providerId })
   }
-  const recovery = resolveErrorRecoveryAction(recoveryContext)
+  const recoveries = resolveErrorRecoveryActions(recoveryContext)
   const cooldownRemainingMs = useRecoveryCooldown(
-    recovery?.cooldownMs?.(recoveryContext),
+    recoveries
+      .map((action) => action.cooldownMs?.(recoveryContext))
+      .find((cooldown) => cooldown !== undefined),
     msg.timestamp
   )
   const cooldownSeconds = Math.ceil(cooldownRemainingMs / 1000)
@@ -323,78 +322,110 @@ export const ChatErrorReportAction = ({
 
   return (
     <div className="mt-1.5 w-full max-w-full px-2 @sm:max-w-2xl">
-      {/* One row by design: the registry resolves a single primary recovery
-          chip, so this is at most three. flex-nowrap + truncate keeps long
-          locales on one line instead of wrapping the report action below. */}
-      <div className="flex w-full flex-nowrap items-center gap-1">
-        {recovery && (
+      {/* The registry resolves at most two recovery chips, so this is at most
+          four; they wrap rather than truncate once a long locale cannot fit
+          them in one row. */}
+      <div className="flex w-full flex-wrap items-center gap-1">
+        {recoveries.map((recovery) => {
+          const cooling =
+            cooldownSeconds > 0 &&
+            recovery.cooldownMs?.(recoveryContext) !== undefined
+          return (
+            <Button
+              key={recovery.id}
+              variant="ghost"
+              size="sm"
+              className={recoveryChipCls}
+              disabled={recoveryBusy || cooling}
+              onClick={() => void runRecovery(recovery)}>
+              {recoveryBusy ? (
+                <Loader2 className="icon-xs shrink-0 animate-spin" />
+              ) : (
+                <recovery.icon className="icon-xs shrink-0" />
+              )}
+              <span className="truncate">
+                {cooling
+                  ? t("chat.errors.retry_in", { seconds: cooldownSeconds })
+                  : t(
+                      recoveryBusy && recovery.busyLabelKey
+                        ? recovery.busyLabelKey
+                        : recovery.labelKey,
+                      recovery.labelParams?.(recoveryContext)
+                    )}
+              </span>
+            </Button>
+          )
+        })}
+        {showSupportTools && (
           <Button
             variant="ghost"
             size="sm"
-            className={recoveryChipCls}
-            disabled={recoveryBusy || cooldownSeconds > 0}
-            onClick={() => void runRecovery(recovery)}>
-            {recoveryBusy ? (
-              <Loader2 className="icon-xs shrink-0 animate-spin" />
-            ) : (
-              <recovery.icon className="icon-xs shrink-0" />
+            className={cn(
+              supportChipCls,
+              "border-transparent bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
             )}
-            <span className="truncate">
-              {cooldownSeconds > 0
-                ? t("chat.errors.retry_in", { seconds: cooldownSeconds })
-                : t(
-                    recoveryBusy && recovery.busyLabelKey
-                      ? recovery.busyLabelKey
-                      : recovery.labelKey,
-                    recovery.labelParams?.(recoveryContext)
-                  )}
-            </span>
+            aria-expanded={helpOpen}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => setHelpOpen((open) => !open)}>
+            <ChevronDown
+              className={cn(
+                "icon-xs shrink-0 transition-transform",
+                helpOpen && "rotate-180"
+              )}
+            />
+            <span className="truncate">{t("chat.errors.more_help")}</span>
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={supportChipCls}
-          disabled={diagnosticsPreparing}
-          onPointerEnter={prefetchDiagnostics}
-          onFocus={prefetchDiagnostics}
-          onClick={() => void copyDiagnostics()}>
-          {diagnosticsPreparing ? (
-            <Loader2 className="icon-xs shrink-0 animate-spin" />
-          ) : copied ? (
-            <Check className="icon-xs shrink-0 text-status-success-text" />
-          ) : (
-            <Copy className="icon-xs shrink-0" />
-          )}
-          <span className="truncate">
-            {copied
-              ? t("chat.errors.diagnostics_copied")
-              : t("chat.errors.copy_diagnostics")}
-          </span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(
-            supportChipCls,
-            "border-border-subtle bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
-          )}
-          disabled={preparing}
-          onPointerEnter={prefetchDiagnostics}
-          onFocus={prefetchDiagnostics}
-          onClick={() => void openIssue()}>
-          {preparing ? (
-            <Loader2 className="icon-xs shrink-0 animate-spin" />
-          ) : (
-            <Bug className="icon-xs shrink-0" />
-          )}
-          <span className="truncate">
-            {preparing
-              ? t("chat.errors.preparing_issue")
-              : t("chat.errors.open_issue")}
-          </span>
-        </Button>
       </div>
+
+      {showSupportTools && helpOpen && (
+        <div className="mt-1 flex w-full flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={supportChipCls}
+            disabled={diagnosticsPreparing}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => void copyDiagnostics()}>
+            {diagnosticsPreparing ? (
+              <Loader2 className="icon-xs shrink-0 animate-spin" />
+            ) : copied ? (
+              <Check className="icon-xs shrink-0 text-status-success-text" />
+            ) : (
+              <Copy className="icon-xs shrink-0" />
+            )}
+            <span className="truncate">
+              {copied
+                ? t("chat.errors.diagnostics_copied")
+                : t("chat.errors.copy_diagnostics")}
+            </span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              supportChipCls,
+              "border-border-subtle bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            )}
+            disabled={preparing}
+            onPointerEnter={prefetchDiagnostics}
+            onFocus={prefetchDiagnostics}
+            onClick={() => void openIssue()}>
+            {preparing ? (
+              <Loader2 className="icon-xs shrink-0 animate-spin" />
+            ) : (
+              <Bug className="icon-xs shrink-0" />
+            )}
+            <span className="truncate">
+              {preparing
+                ? t("chat.errors.preparing_issue")
+                : t("chat.errors.open_issue")}
+            </span>
+          </Button>
+        </div>
+      )}
 
       {/* The copied state is otherwise only an icon swap, which announces
           nothing to a screen reader. */}
@@ -402,15 +433,17 @@ export const ChatErrorReportAction = ({
         {copied ? t("chat.errors.diagnostics_copied") : ""}
       </span>
 
-      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-foreground-tertiary">
-        <span>{t("chat.errors.issue_draft_notice")}</span>
-        {msg.error?.code && (
-          <code className="select-all font-mono text-micro tracking-tight text-foreground-tertiary">
-            {msg.error.code}
-            {msg.error.incidentId ? ` · ${msg.error.incidentId}` : ""}
-          </code>
-        )}
-      </div>
+      {showSupportTools && helpOpen && (
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-foreground-tertiary">
+          <span>{t("chat.errors.issue_draft_notice")}</span>
+          {msg.error?.code && (
+            <code className="select-all font-mono text-micro tracking-tight text-foreground-tertiary">
+              {msg.error.code}
+              {msg.error.incidentId ? ` · ${msg.error.incidentId}` : ""}
+            </code>
+          )}
+        </div>
+      )}
     </div>
   )
 }

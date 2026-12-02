@@ -78,24 +78,23 @@ export type ProviderDraftInput = z.infer<typeof ProviderDraftInputSchema>
 export const PROVIDER_MODEL_CLOUD_DESCRIPTION_MAX_LENGTH = 2_000
 export const PROVIDER_MODEL_CLOUD_PLAN_MAX_LENGTH = 64
 
-interface ReasoningHintInput {
-  supportedEfforts: Array<
-    "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
-  >
-  canEnable: boolean
-  canDisable: boolean
-  mandatory?: boolean
-  defaultEffort?:
-    | "none"
-    | "minimal"
-    | "low"
-    | "medium"
-    | "high"
-    | "xhigh"
-    | "max"
-  defaultEnabled?: boolean
-  source: "model-metadata" | "provider-profile"
-}
+export const ReasoningEffortSupportSchema = z
+  .object({
+    supportedEfforts: z
+      .array(z.enum(["minimal", "low", "medium", "high", "xhigh", "max"]))
+      .max(10),
+    canEnable: z.boolean(),
+    canDisable: z.boolean(),
+    mandatory: z.boolean().optional(),
+    defaultEffort: z
+      .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"])
+      .optional(),
+    defaultEnabled: z.boolean().optional(),
+    source: z.enum(["model-metadata", "provider-profile"])
+  })
+  .strict()
+
+type ReasoningHintInput = z.infer<typeof ReasoningEffortSupportSchema>
 
 interface CapabilityHintsInput {
   modelType?: string | null
@@ -204,32 +203,7 @@ const ProviderModelSchema = z
         modalities: z.array(z.string()).max(50).nullish(),
         outputModalities: z.array(z.string()).max(50).nullish(),
         supportedParameters: z.array(z.string()).max(100).nullish(),
-        reasoning: z
-          .object({
-            supportedEfforts: z
-              .array(
-                z.enum(["minimal", "low", "medium", "high", "xhigh", "max"])
-              )
-              .max(10),
-            canEnable: z.boolean(),
-            canDisable: z.boolean(),
-            mandatory: z.boolean().optional(),
-            defaultEffort: z
-              .enum([
-                "none",
-                "minimal",
-                "low",
-                "medium",
-                "high",
-                "xhigh",
-                "max"
-              ])
-              .optional(),
-            defaultEnabled: z.boolean().optional(),
-            source: z.enum(["model-metadata", "provider-profile"])
-          })
-          .strict()
-          .nullish()
+        reasoning: ReasoningEffortSupportSchema.nullish()
       })
       .nullish()
   })
@@ -340,6 +314,7 @@ export const ProviderTestConnectionRequestSchema = z.discriminatedUnion(
     z
       .object({
         target: z.literal("stored"),
+        expectedEndpoint: z.string().min(1).optional(),
         providerId: z.string().min(1).max(200)
       })
       .strict(),
@@ -356,6 +331,11 @@ export const ProviderTestConnectionResultSchema = z
     providerId: z.string(),
     reachable: z.boolean(),
     modelCount: z.number().int().nonnegative(),
+    /**
+     * How many of those models can chat: embedding models answer no prompt,
+     * so a server holding only those is reachable but not ready.
+     */
+    chatModelCount: z.number().int().nonnegative().optional(),
     /**
      * False when a reachable, usable server has no model-list endpoint. This
      * is distinct from connection failure so importers do not treat catalog
@@ -388,6 +368,7 @@ export type ModelDiscoveryFailureCode =
 
 export const ProvidersListModelsRequestSchema = z
   .object({
+    expectedEndpoint: z.string().min(1).optional(),
     providerId: z.string().min(1).max(200).optional(),
     enabledOnly: z.boolean().default(true)
   })

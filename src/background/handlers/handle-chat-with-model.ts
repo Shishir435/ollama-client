@@ -28,10 +28,15 @@ import { buildToolContext } from "@/background/lib/tool-turn-context"
 import { createAppError, isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
+import { contextLengthHint } from "@/lib/providers/capabilities"
+import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import type { ChatRequest } from "@/lib/providers/types"
-import { getSession } from "@/lib/repositories/chat-history"
+import {
+  getDisabledConnectorIds,
+  getSession
+} from "@/lib/repositories/chat-history"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import {
   deleteToolLoopRun,
@@ -64,6 +69,31 @@ const getSessionSystemPrompt = async (
       { error }
     )
     return undefined
+  }
+}
+
+/**
+ * The connectors this chat switched off, read from the stored session. The
+ * request never carries it: the background owns the choice, so a stale or
+ * forged panel cannot widen what a turn may call. An unreadable choice fails
+ * closed: every connector is off for the turn.
+ */
+export const getSessionDisabledConnectorIds = async (
+  sessionId?: string
+): Promise<readonly string[]> => {
+  if (!sessionId) return []
+  try {
+    return await getDisabledConnectorIds(sessionId)
+  } catch (error) {
+    logger.warn(
+      "Failed to read per-chat connector selection; connectors are off for this turn",
+      "handleChatWithModel",
+      { error }
+    )
+    const { getToolRegistry } = await import("@/lib/tools")
+    return (await getToolRegistry().listDefinitions()).flatMap(
+      (definition) => definition.connectorId ?? []
+    )
   }
 }
 
@@ -250,6 +280,7 @@ export const handleChatWithModel = withErrorContext(
     const retrievalPolicy = msg.payload.retrievalPolicy
       ? await currentRetrievalPolicy(msg.payload.retrievalPolicy, ac.signal)
       : await resolveRetrievalPolicy({
+          sessionId: msg.payload.sessionId,
           memoryEnabled: isMemoryEnabled,
           groundedOnlyMode: false,
           signal: ac.signal
@@ -293,6 +324,9 @@ export const handleChatWithModel = withErrorContext(
       })
     }
 
+    const disabledConnectorIds = await getSessionDisabledConnectorIds(
+      msg.payload.sessionId
+    )
     const resolvedTools = imageGenerator
       ? null
       : await resolveModelTools(
@@ -302,7 +336,9 @@ export const handleChatWithModel = withErrorContext(
           latestUserText,
           resolvedCapabilities,
           ac.signal,
-          msg.payload.retrievalPolicy
+          msg.payload.retrievalPolicy,
+          disabledConnectorIds,
+          msg.payload.sessionId
         )
     /**
      * Both native modes send tool definitions; they differ only in the role a
@@ -338,16 +374,20 @@ export const handleChatWithModel = withErrorContext(
       browserContext + buildToolSystemGuidance(nativeTools)
     )
 
-    const configuredWindow =
-      modelParams.num_ctx > 0 ? modelParams.num_ctx : undefined
-    const reportedWindow =
-      capabilities.contextLength && capabilities.contextLength > 0
-        ? capabilities.contextLength
-        : undefined
-    const contextWindowTokens =
-      configuredWindow && reportedWindow
-        ? Math.min(configuredWindow, reportedWindow)
-        : (configuredWindow ?? reportedWindow ?? 4096)
+    /**
+     * One number for the wire and for budgeting, resolved the way every other
+     * request to this model resolves it, so the runner is never asked to reload
+     * for a different window between a warmup, a rewrite and the answer.
+     */
+    const contextWindowTokens = await resolveProviderNumCtx(
+      provider,
+      model,
+      modelParams.num_ctx,
+      {
+        signal: ac.signal,
+        hint: contextLengthHint(capabilities)
+      }
+    )
     let request: ChatRequest = {
       model,
       messages: preparedMessages,
@@ -357,7 +397,7 @@ export const handleChatWithModel = withErrorContext(
       repeat_penalty: modelParams.repeat_penalty,
       repeat_last_n: modelParams.repeat_last_n,
       seed: modelParams.seed,
-      num_ctx: modelParams.num_ctx,
+      num_ctx: contextWindowTokens,
       num_predict: modelParams.num_predict,
       min_p: modelParams.min_p,
       stop: modelParams.stop,
@@ -392,7 +432,12 @@ export const handleChatWithModel = withErrorContext(
       const toolResultMaxChars = await readSetting(
         SETTINGS.MAX_TOOL_RESULT_CHARS
       )
-      const ctx = buildToolContext(msg, conversationMessages, ac.signal)
+      const ctx = buildToolContext(
+        msg,
+        conversationMessages,
+        ac.signal,
+        disabledConnectorIds
+      )
       const mode: ToolLoopMode = resolvedTools.mode
       const durableRun = msg.payload.requestId
         ? await getToolLoopRun(msg.payload.requestId)

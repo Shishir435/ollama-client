@@ -5,6 +5,10 @@ import {
   useImageAttachments
 } from "@/features/chat/hooks/use-image-attachments"
 import { captureVisibleTabImage } from "@/features/chat/lib/capture-screenshot"
+import {
+  useComposerAdoptsDraft,
+  useComposerScope
+} from "@/features/chat/stores/chat-input-store"
 import { useFileUpload } from "@/features/file-upload/hooks/use-file-upload"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useSetting } from "@/hooks/use-setting"
@@ -18,13 +22,18 @@ import type { ImageAttachment } from "@/types"
 export const useChatInputAttachments = () => {
   const { t } = useTranslation()
   const { toast } = useToast()
+  const scope = useComposerScope()
+  const adoptDraft = useComposerAdoptsDraft()
 
   const {
     processFiles,
     processingStates,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates
   } = useFileUpload({
+    scope,
+    adoptDraft,
     onError: (error) => {
       logger.error("File processing error", "ChatInputBox", { error })
       toast({
@@ -66,7 +75,9 @@ export const useChatInputAttachments = () => {
     clear: clearImages
   } = useImageAttachments({
     maxSizeBytes: (maxImageSizeMb || DEFAULT_MAX_IMAGE_SIZE_MB) * 1024 * 1024,
-    onReject: handleImageReject
+    onReject: handleImageReject,
+    scope,
+    adoptDraft
   })
 
   const handleImageFiles = useCallback(
@@ -119,18 +130,30 @@ export const useChatInputAttachments = () => {
       }
     }, [visionUnsupported, fileToAttachment])
 
-  const successfulFiles = processingStates
-    .filter(
-      (state): state is typeof state & { result: ProcessedFile } =>
-        state.status === "success" && state.result !== undefined
-    )
-    .map((state) => state.result)
+  const readyStates = processingStates.filter(
+    (state): state is typeof state & { result: ProcessedFile } =>
+      state.status === "success" && state.result !== undefined
+  )
+  const successfulFiles = readyStates.map((state) => state.result)
+  /** Files still on their way to ready; a send has to wait for them. */
+  const pendingFiles = processingStates.filter(
+    (state) => state.status === "queued" || state.status === "processing"
+  )
+
+  /** Files that failed; they stay staged, and a send waits until each is removed or retried. */
+  const failedFiles = processingStates.filter(
+    (state) => state.status === "error"
+  )
 
   return {
     processFiles,
     processingStates,
+    readyStates,
     successfulFiles,
+    pendingFiles,
+    failedFiles,
     clearProcessingState,
+    releaseProcessingState,
     clearAllProcessingStates,
     images,
     handleImageFiles,

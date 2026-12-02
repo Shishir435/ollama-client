@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
+import { useToast } from "@/hooks/use-toast"
 import { logger } from "@/lib/logger"
 import { safeJsonParse } from "@/lib/safe-json-parse"
 
@@ -29,6 +30,7 @@ export const PromptTemplateActions = ({
   const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const resetDialog = useConfirmAction()
+  const { toast } = useToast()
 
   const handleResetConfirm = () => {
     resetDialog.closeDialog()
@@ -51,7 +53,10 @@ export const PromptTemplateActions = ({
         logger.error("Failed to import templates", "PromptTemplateActions", {
           error: result.error
         })
-        alert("Failed to import templates. Please check the file format.")
+        toast({
+          description: t("settings.prompts.import_failed"),
+          variant: "destructive"
+        })
         return
       }
       onImport(result.data)
@@ -66,7 +71,14 @@ export const PromptTemplateActions = ({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={t("settings.prompts.more_actions")}
+            />
+          }>
           <MoreHorizontal className="icon-xs" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

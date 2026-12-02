@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS sessions (
   updatedAt INTEGER,
   pinned INTEGER DEFAULT 0,
   systemPrompt TEXT,
-  tags TEXT
+  tags TEXT,
+  disabledConnectorIds TEXT,
+  titleSource TEXT,
+  contextOverrides TEXT
 );
 
 CREATE TABLE IF NOT EXISTS messages (

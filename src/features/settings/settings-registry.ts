@@ -103,13 +103,25 @@ export const getSettingsEntryLevel = (
       ? "power"
       : "basic")
 
-/** How many settings a level hides, for the "show all" affordance. */
-export const countHiddenSettings = (current: SettingsLevel): number =>
+/**
+ * How many settings a level hides, for the "show all" affordance. Pass `tab`
+ * to count only what the tab being viewed is holding back: a total across
+ * every tab says nothing about the page in front of the user.
+ */
+export const countHiddenSettings = (
+  current: SettingsLevel,
+  tab?: SettingsTab
+): number =>
   SETTINGS_REGISTRY.filter(
     (entry) =>
+      (tab === undefined || entry.tab === tab) &&
       !settingsLevelIncludes(current, getSettingsEntryLevel(entry)) &&
       !entry.destructive
   ).length
+
+/** Whether any control on `tab` is hidden at the lowest level. */
+export const tabHasLevelGatedSettings = (tab: SettingsTab): boolean =>
+  countHiddenSettings("basic", tab) > 0
 
 export const settingsLevelIncludes = (
   current: SettingsLevel,

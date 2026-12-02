@@ -90,6 +90,8 @@ export const ContextSettingsMenu = ({
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
+    /** The list is read at mount; tabs opened since then appear on open. */
+    if (next) void tabs.refreshTabs()
     if (!next) {
       setView("main")
       tabs.closePreview()
@@ -101,10 +103,7 @@ export const ContextSettingsMenu = ({
     tabAccess: settings.tabAccess,
     selectedTabCount: tabs.selectedTabIds.length,
     fileCount: Math.max(0, attachmentCount - images.length),
-    imageCount: images.length,
-    useRAG: settings.useRAG,
-    webSearchActive: settings.webSearchActive,
-    showWebSearch: settings.showWebSearch
+    imageCount: images.length
   }
   const contextSummary = buildContextSummary(contextInput, t)
   const contextCount = countContextSources(contextInput)
@@ -127,6 +126,7 @@ export const ContextSettingsMenu = ({
           />
         }
         label={t("tabs.context")}
+        tooltip={t("chat.context.button_tooltip")}
         icon={
           /*
            * How many sources the next message carries, readable without
@@ -258,7 +258,7 @@ export const ContextSettingsMenu = ({
                   selectedTabIds={tabs.selectedTabIds}
                   tabSearch={tabs.tabSearch}
                   setTabSearch={tabs.setTabSearch}
-                  refreshTabs={tabs.refreshTabs}
+                  refreshTabs={() => void tabs.refreshNow()}
                   toggleTab={tabs.toggleTab}
                   openPreview={tabs.openPreview}
                   remoteProvider={remoteProvider}

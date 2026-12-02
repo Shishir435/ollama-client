@@ -1,9 +1,16 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import type { ChatMessage } from "@/types"
 
-const mocks = vi.hoisted(() => ({ selector: vi.fn(), metrics: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  selector: vi.fn(),
+  metrics: vi.fn(),
+  startNewChat: vi.fn()
+}))
+vi.mock("@/features/sessions/hooks/use-start-new-chat", () => ({
+  useStartNewChat: () => mocks.startNewChat
+}))
 vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
   useSessionMetricsPreference: () => [true]
 }))
@@ -56,4 +63,12 @@ it("updates live metrics without rendering the session selector for each token",
   expect(mocks.selector).toHaveBeenCalledOnce()
   expect(mocks.metrics).toHaveBeenCalledTimes(2)
   unmount()
+})
+
+it("starts a new chat from a button in the header, without opening the history drawer", () => {
+  render(<ChatHeader />)
+  fireEvent.click(
+    screen.getByRole("button", { name: "sessions.selector.create_new" })
+  )
+  expect(mocks.startNewChat).toHaveBeenCalledOnce()
 })
