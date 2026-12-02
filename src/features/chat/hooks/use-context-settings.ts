@@ -8,11 +8,10 @@ import {
   ShieldCheck
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
-import {
-  useWebSearchActive,
-  useWebSearchConfig
-} from "@/features/web-search/stores/web-search-config-store"
+import { openSettingsFocus } from "@/features/settings/open-settings-focus"
+import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
 import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
@@ -26,10 +25,14 @@ const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 
 export interface ContextToggleAction {
   key: string
-  checked: boolean
+  /** The switch's state. Absent for a row that is not a switch, which then exposes no pressed state. */
+  checked?: boolean
   onClick: () => void
   icon: LucideIcon
   label: string
+  /** A second line saying why the row is set up the way it is. */
+  description?: string
+  disabled?: boolean
 }
 
 /**
@@ -45,8 +48,9 @@ export interface ContextToggleAction {
 export const useContextSettings = () => {
   const { t } = useTranslation()
 
-  const [useRAG, setUseRAG] = useSetting(SETTINGS.USE_RAG)
-  const [tabAccess, setTabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
+  const [tabAccess, setTabAccess, tabAccessAllowed] =
+    useChatContextSwitch("tabs")
   const [groundedOnlyMode, setGroundedOnlyMode] = useSetting(
     SETTINGS.GROUNDED_ONLY_MODE
   )
@@ -60,15 +64,18 @@ export const useContextSettings = () => {
 
   const { capabilities, isResolving } = useSelectedModelCapabilities()
   const { config: webSearchConfig } = useWebSearchConfig()
-  const { active: webSearchActive, setActive: setWebSearchActive } =
-    useWebSearchActive()
+  const [webSearchActive, setWebSearchActive] = useChatContextSwitch("web")
 
   const showAutoScreenshot = capabilities?.vision ?? false
-  // The row appears only when web search is configured in settings; its check
-  // controls the per-device active flag, never the settings switch.
-  const showWebSearch =
-    (Boolean(capabilities?.toolCalling) || isResolving) &&
-    Boolean(webSearchConfig.enabled)
+  /**
+   * The row is always there, because a row that appears only once web search
+   * is set up and the model can call tools gave no way to learn either was
+   * missing. Unconfigured it opens the setting; configured, its check controls
+   * the per-device active flag, never the settings switch; and a model that
+   * cannot call tools gets the row disabled with the reason.
+   */
+  const webSearchConfigured = Boolean(webSearchConfig.enabled)
+  const canCallTools = Boolean(capabilities?.toolCalling) || isResolving
   /**
    * The agent reaches the model as a tool, so the row is offered where tools
    * are; Firefox has no agent and folds the row away. It flips the same
@@ -83,31 +90,56 @@ export const useContextSettings = () => {
   // label do the checkmark's job in a notation nobody could read, and meant the
   // row you were looking for was worded differently depending on its state.
   const toggleActions: ContextToggleAction[] = [
-    {
-      key: "page",
-      checked: Boolean(tabAccess),
-      onClick: () => setTabAccess(!tabAccess),
-      icon: AppWindow,
-      label: t("chat.context.rows.tabs")
-    },
+    tabAccessAllowed
+      ? {
+          key: "page",
+          checked: Boolean(tabAccess),
+          onClick: () => void setTabAccess(!tabAccess),
+          icon: AppWindow,
+          label: t("chat.context.rows.tabs")
+        }
+      : {
+          /**
+           * Off in settings for every chat. A chat cannot switch a device
+           * permission back on, so the row opens the setting instead.
+           */
+          key: "page",
+          onClick: () => void openSettingsFocus("browser-tab-access"),
+          icon: AppWindow,
+          label: t("chat.context.rows.tabs"),
+          description: t("chat.context.rows.tabs_blocked")
+        },
     {
       key: "rag",
       checked: Boolean(useRAG),
-      onClick: () => setUseRAG(!useRAG),
+      onClick: () => void setUseRAG(!useRAG),
       icon: BrainCircuit,
       label: t("chat.context.rows.knowledge")
     },
-    ...(showWebSearch
-      ? [
-          {
+    !webSearchConfigured
+      ? {
+          key: "web",
+          onClick: () => void openSettingsFocus("web-search-enabled"),
+          icon: Search,
+          label: t("chat.context.rows.web_setup")
+        }
+      : !canCallTools
+        ? {
+            key: "web",
+            checked: false,
+            disabled: true,
+            onClick: () => undefined,
+            icon: Search,
+            label: t("chat.context.rows.web"),
+            description: t("chat.context.rows.web_unsupported")
+          }
+        : {
             key: "web",
             checked: webSearchActive,
-            onClick: () => setWebSearchActive(!webSearchActive),
+            onClick: () => void setWebSearchActive(!webSearchActive),
             icon: Search,
             label: t("chat.context.rows.web")
-          }
-        ]
-      : []),
+          },
     ...(showAgent
       ? [
           {
@@ -141,9 +173,6 @@ export const useContextSettings = () => {
 
   return {
     tabAccess: Boolean(tabAccess),
-    useRAG: Boolean(useRAG),
-    webSearchActive,
-    showWebSearch,
     toggleActions,
     excludedPatterns:
       config?.excludedUrlPatterns || oldPatterns || DEFAULT_EXCLUDE_URLS,

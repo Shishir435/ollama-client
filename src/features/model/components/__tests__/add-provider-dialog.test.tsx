@@ -123,7 +123,7 @@ describe("AddProviderDialog", () => {
     )
 
     expect(
-      await screen.findByText("settings.providers.add.test_ok")
+      await screen.findByText("onboarding.outcome.ready_title")
     ).toBeInTheDocument()
     expect(extensionRpcClient.call).toHaveBeenCalledWith(
       RpcMethod.ProvidersTestConnection,
@@ -287,5 +287,64 @@ describe("AddProviderDialog", () => {
     expect(
       screen.getByRole("button", { name: "settings.providers.add.submit" })
     ).toBeEnabled()
+  })
+
+  it("reports a reachable endpoint with no models as connected, not failed", async () => {
+    vi.mocked(extensionRpcClient.call).mockResolvedValue({
+      modelCount: 0
+    } as never)
+    render(
+      <TooltipProvider>
+        <AddProviderDialog open onOpenChange={vi.fn()} onAdd={vi.fn()} />
+      </TooltipProvider>
+    )
+    fireEvent.change(
+      screen.getByLabelText("settings.providers.add.name_label"),
+      { target: { value: "Home" } }
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.providers.add.test" })
+    )
+
+    expect(
+      await screen.findByText("onboarding.outcome.no_models_title")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("onboarding.outcome.no_models_add_ids")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("status")).toBeInTheDocument()
+  })
+
+  it("discards a test result that lands after the API key changed", async () => {
+    let finish: (value: unknown) => void = () => {}
+    vi.mocked(extensionRpcClient.call).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      }) as never
+    )
+    render(
+      <TooltipProvider>
+        <AddProviderDialog open onOpenChange={vi.fn()} onAdd={vi.fn()} />
+      </TooltipProvider>
+    )
+    fireEvent.change(
+      screen.getByLabelText("settings.providers.add.name_label"),
+      { target: { value: "Home" } }
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.providers.add.test" })
+    )
+    fireEvent.change(
+      screen.getByLabelText("settings.providers.add.api_key_label"),
+      { target: { value: "sk-new" } }
+    )
+    finish({ modelCount: 3 })
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "settings.providers.add.test" })
+      ).toBeEnabled()
+    )
+    expect(screen.queryByText("onboarding.outcome.ready_title")).toBeNull()
   })
 })

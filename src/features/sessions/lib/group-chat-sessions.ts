@@ -12,6 +12,10 @@ export interface GroupedChatSessions {
   sessions: ChatSession[]
 }
 
+export type SessionListRow =
+  | { type: "group"; id: SessionGroupId }
+  | { type: "session"; session: ChatSession }
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const startOfLocalDay = (time: number) => {
@@ -58,4 +62,28 @@ export const groupChatSessions = (
   }
 
   return [pinned, ...dateGroups].filter((group) => group.sessions.length > 0)
+}
+
+export const buildSessionListRows = (
+  sessions: ChatSession[],
+  query: string
+): SessionListRow[] => {
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  const filtered = normalizedQuery
+    ? sessions.filter(
+        (session) =>
+          session.title.toLocaleLowerCase().includes(normalizedQuery) ||
+          session.tags?.some((tag) =>
+            tag.toLocaleLowerCase().includes(normalizedQuery)
+          )
+      )
+    : sessions
+
+  return groupChatSessions(filtered).flatMap((group) => [
+    { type: "group", id: group.id },
+    ...group.sessions.map((session): SessionListRow => ({
+      type: "session",
+      session
+    }))
+  ])
 }

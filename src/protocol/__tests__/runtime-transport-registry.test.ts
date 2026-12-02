@@ -49,7 +49,8 @@ describe("runtime transport registry", () => {
       `port-message:${MESSAGE_KEYS.PROVIDER.START_SELECTION_ACTION}`,
       `port-message:${MESSAGE_KEYS.PROVIDER.CANCEL_SELECTION_ACTION}`,
       `message:${MESSAGE_KEYS.BROWSER.ADD_SELECTION_TO_CHAT}`,
-      `message:${MESSAGE_KEYS.BROWSER.LOAD_SELECTION_OVERLAY}`
+      `message:${MESSAGE_KEYS.BROWSER.LOAD_SELECTION_OVERLAY}`,
+      `message:${MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF}`
     ])
   })
 

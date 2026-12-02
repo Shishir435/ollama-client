@@ -17,6 +17,10 @@ import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
+import {
+  MATCH_STRENGTH_LABEL_KEYS,
+  matchStrength
+} from "@/features/chat/lib/match-strength"
 import { cn } from "@/lib/class-names"
 import { ChunkFeedbackButton } from "./chunk-feedback-button"
 import { CopyButton } from "./copy-button"
@@ -76,8 +80,19 @@ const getSourceRowMeta = (
 ): SourceRowMeta => {
   const isWeb = group === "web"
   const isChatSource = group === "knowledge" && item.source === "chat"
-  const isUserMessage = isChatSource && item.title === "User message"
-  const isAssistantMessage = isChatSource && item.title === "Assistant response"
+  /**
+   * `role` is recorded with the source. Records written before it existed
+   * carry only the title the indexer stored, so those are still read by it.
+   */
+  const role =
+    item.role ??
+    (item.title === "User message"
+      ? "user"
+      : item.title === "Assistant response"
+        ? "assistant"
+        : undefined)
+  const isUserMessage = isChatSource && role === "user"
+  const isAssistantMessage = isChatSource && role === "assistant"
   return {
     isWeb,
     isChatMessage: isUserMessage || isAssistantMessage,
@@ -147,6 +162,11 @@ const SourceDetails = ({
         <span className="block truncate text-xs font-medium text-foreground">
           {item.title}
         </span>
+        {item.page !== undefined && (
+          <span className="block text-micro text-muted-foreground">
+            {t("chat.sources.page_number", { page: item.page })}
+          </span>
+        )}
         {item.partial && (
           <span className="block text-micro text-muted-foreground">
             {t("chat.sources.partial")}
@@ -189,24 +209,56 @@ const SourceRowActions = ({
   item: SourceItem
   expanded: boolean
   onToggle: () => void
-}) => (
-  <div className="flex shrink-0 items-center gap-1">
-    {item.score > 0 && (
-      <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
-        {item.score.toFixed(2)}
-      </span>
-    )}
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={expanded}
-      className="flex size-6 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground">
-      <ChevronDown
-        className={cn("icon-xs transition-transform", expanded && "rotate-180")}
-      />
-    </button>
-  </div>
-)
+}) => {
+  const { t } = useTranslation()
+  const documentTitle = item.citationId
+    ? `[doc-${item.citationId}] ${item.title}`
+    : item.title
+  const attribution = [
+    [
+      documentTitle,
+      item.page === undefined
+        ? null
+        : t("chat.sources.page_number", { page: item.page })
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    item.url !== item.title ? item.url : null
+  ]
+    .filter(Boolean)
+    .join("\n")
+  const citation = item.content.trim()
+    ? `${item.content}\n\n${attribution}`
+    : attribution
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {item.score > 0 && (
+        <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
+          {t(MATCH_STRENGTH_LABEL_KEYS[matchStrength(item.score, "source")])}
+        </span>
+      )}
+      {expanded && (
+        <CopyButton
+          text={citation}
+          label={t("chat.sources.copy_citation", { title: item.title })}
+        />
+      )}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex size-6 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground">
+        <ChevronDown
+          className={cn(
+            "icon-xs transition-transform",
+            expanded && "rotate-180"
+          )}
+        />
+      </button>
+    </div>
+  )
+}
 
 const SourceRow = ({
   item,

@@ -1,6 +1,7 @@
 import { importInto } from "dexie-export-import"
 import JSZip from "jszip"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { browser } from "@/lib/browser-api"
 import { backupService } from "../backup-service"
 import { STORAGE_KEYS } from "../constants/keys"
 import { knowledgeDb } from "../knowledge/knowledge-sets"
@@ -208,6 +209,26 @@ describe("backupService", () => {
       expect(syncData).not.toHaveProperty("unknownInternalMarker")
       expect(localData).toEqual({})
       expect(JSON.stringify({ syncData, localData })).not.toContain("secret")
+    })
+
+    it("exports the local override in place of a stale synced provider list and strips secrets", async () => {
+      const key = ProviderStorageKey.CONFIG
+      vi.mocked(browser.storage.sync.get).mockResolvedValue({
+        [key]: JSON.stringify([{ id: "stale" }])
+      })
+      vi.mocked(browser.storage.local.get).mockResolvedValue({
+        [STORAGE_KEYS.PORTABLE_OVERFLOW[key]]: JSON.stringify([
+          { id: "current", apiKey: "hidden" }
+        ])
+      })
+      await backupService.exportAll()
+      const files = (vi.mocked(JSZip).mock.instances[0].file as any).mock.calls
+      const section = (name: string) =>
+        JSON.parse(files.find(([path]: string[]) => path === name)[1])
+      expect(section("sync-storage.json")).not.toHaveProperty(key)
+      expect(section("local-storage.json")).toEqual({
+        [key]: JSON.stringify([{ id: "current" }])
+      })
     })
 
     it("decodes plasmo-encoded values so nested secrets are stripped", async () => {

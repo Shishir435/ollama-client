@@ -27,15 +27,11 @@ vi.mock("@/lib/app-reset", () => ({
 }))
 
 vi.mock("@/lib/get-all-reset-keys", () => ({
-  getAllResetKeys: () => ({
-    THEME: ["theme"],
-    CHAT_SESSIONS: ["CHAT_SESSIONS"],
-    APP_LIFECYCLE: ["lifecycle"]
-  })
+  USER_RESET_MODULES: ["THEME", "PROVIDER"]
 }))
 
 const moduleResetButtons = () =>
-  screen.getAllByRole("button", { name: "settings.reset.reset_button" })
+  screen.getAllByRole("button", { name: /settings\.reset\.reset_named/ })
 
 describe("ResetStorage", () => {
   beforeEach(() => {
@@ -103,16 +99,13 @@ describe("ResetStorage", () => {
   it("does not delete chats when the dialog is cancelled", async () => {
     render(<ResetStorage />)
 
-    fireEvent.click(moduleResetButtons()[1])
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.reset.chat_dialog.button" })
+    )
 
     expect(
       await screen.findByText("settings.reset.chat_dialog.title")
     ).toBeInTheDocument()
-    const confirm = screen.getByRole("button", {
-      name: "settings.reset.chat_dialog.confirm"
-    })
-    expect(confirm).toHaveClass("text-destructive")
-
     fireEvent.click(screen.getByRole("button", { name: "common.cancel" }))
 
     await waitFor(() =>
@@ -121,6 +114,28 @@ describe("ResetStorage", () => {
       ).not.toBeInTheDocument()
     )
     expect(reset).not.toHaveBeenCalled()
+  })
+
+  it("deletes chats only after the typed word, and offers a backup first", async () => {
+    render(<ResetStorage />)
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.reset.chat_dialog.button" })
+    )
+    const confirm = await screen.findByRole("button", {
+      name: "settings.reset.chat_dialog.confirm"
+    })
+    expect(confirm).toBeDisabled()
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.reset.dialog.export_first" })
+    )
+    expect(exportBackup).toHaveBeenCalledTimes(1)
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "settings.reset.chat_dialog.confirm_word" }
+    })
+    expect(confirm).toBeEnabled()
+    fireEvent.click(confirm)
+    await waitFor(() => expect(reset).toHaveBeenCalledWith("CHAT_SESSIONS"))
   })
 
   it("erases everything only after a backup offer and the typed word", async () => {
@@ -179,17 +194,10 @@ describe("ResetStorage", () => {
     expect(screen.queryByText("settings.reset.done")).toBeNull()
   })
 
-  it("uses the destructive style on every module reset button", () => {
-    render(<ResetStorage />)
-    for (const button of moduleResetButtons()) {
-      expect(button).toHaveClass("bg-tint-danger")
-    }
-  })
-
-  it("names a storage group without a title in words, not its key", () => {
+  it("lists only the user-facing groups, never internal storage keys", () => {
     render(<ResetStorage />)
 
-    expect(screen.getByText("App lifecycle")).toBeInTheDocument()
-    expect(screen.queryByText("APP LIFECYCLE")).toBeNull()
+    expect(moduleResetButtons()).toHaveLength(2)
+    expect(screen.queryByText("App lifecycle")).toBeNull()
   })
 })

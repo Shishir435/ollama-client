@@ -3,21 +3,25 @@ import {
   type ProvidersListModelsResult
 } from "@ollama-client/contracts/provider-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { useStorage } from "@plasmohq/storage/hook"
 import {
   useMutation,
   useQueries,
   useQuery,
   useQueryClient
 } from "@tanstack/react-query"
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
+import { useOnboardingState } from "@/hooks/use-onboarding-state"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { createAppError, isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
-import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { isChatModel } from "@/lib/onboarding/chat-models"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
+import {
+  configuredEndpoint,
+  providerEndpointScope
+} from "@/lib/providers/base-url"
 import { getProviderCapabilities } from "@/lib/providers/capabilities"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { ProviderManager } from "@/lib/providers/manager"
@@ -27,12 +31,7 @@ import {
   resolveModelRefFromModels,
   saveSelectedModelRef
 } from "@/lib/providers/selected-model"
-import {
-  type ProviderCapabilities,
-  type ProviderConfig,
-  ProviderId,
-  ProviderStorageKey
-} from "@/lib/providers/types"
+import { type ProviderCapabilities, ProviderId } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
 import { SETTINGS } from "@/lib/storage/settings"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -42,6 +41,7 @@ import {
 } from "../lib/catalog-refresh"
 import { isEmbeddingModel } from "../lib/model-utils"
 import { UNVERIFIED_PROVIDER_CODE } from "../lib/provider-catalog-codes"
+import { useStoredProviderConfig } from "./use-stored-provider-config"
 
 /**
  * Stable identities: a fresh literal on every render would restart the effects
@@ -225,10 +225,27 @@ export const useProviderModels = () => {
   const [selectionConflictModel, setSelectionConflictModel] = useSetting(
     SETTINGS.SELECTION_CONFLICT_MODEL
   )
-  const [providerConfig] = useStorage<ProviderConfig[]>(
-    { key: ProviderStorageKey.CONFIG, instance: plasmoSyncStorage },
-    []
-  )
+  const onboarding = useOnboardingState()
+  const onboardingStage = onboarding?.stage
+  const onboardingProviderId = onboarding?.providerId
+  const providerConfig = useStoredProviderConfig()
+  /**
+   * Model details are keyed by model and provider, not by where the provider
+   * points. Re-pointing one at another server must not leave the previous
+   * server's thinking controls on screen while chat talks to the new one.
+   */
+  const endpointSignature = (providerConfig ?? [])
+    .map((provider) => `${provider.id}=${provider.baseUrl ?? ""}`)
+    .join("\n")
+  const seenEndpoints = useRef(endpointSignature)
+  useEffect(() => {
+    if (seenEndpoints.current === endpointSignature) return
+    seenEndpoints.current = endpointSignature
+    /** Reset, not invalidate: invalidation keeps showing the old answer. */
+    void queryClientInstance.resetQueries({
+      queryKey: queryKeys.model.infoAll()
+    })
+  }, [endpointSignature, queryClientInstance])
   const [storedCatalogRefreshMs] = useSetting(
     SETTINGS.PROVIDER_CATALOG_REFRESH_MS
   )
@@ -251,10 +268,20 @@ export const useProviderModels = () => {
     staleTime: 1000 * 30
   })
 
+  // Catalogs load behind the first-run dialog. Give it the first contact
+  // with a non-loopback endpoint, including an Ollama configured over sync.
   const enabledProviders = useMemo(
     () =>
-      (providerList?.providers ?? []).filter((provider) => provider.enabled),
-    [providerList]
+      (providerList?.providers ?? []).filter(
+        (provider) =>
+          provider.enabled &&
+          (onboardingStage === "complete" ||
+            (onboardingStage === "test-chat" &&
+              onboardingProviderId === provider.id) ||
+            provider.id === ProviderId.BROWSER ||
+            providerEndpointScope(provider) === "loopback")
+      ),
+    [providerList, onboardingStage, onboardingProviderId]
   )
 
   /*
@@ -276,7 +303,10 @@ export const useProviderModels = () => {
       queryKey: [...queryKeys.model.providerModels(provider.id), provider],
       queryFn: () =>
         extensionRpcClient.call(RpcMethod.ProvidersListModels, {
-          providerId: provider.id
+          providerId: provider.id,
+          ...(onboardingStage !== "complete" && {
+            expectedEndpoint: configuredEndpoint(provider)
+          })
         }),
       staleTime: catalogStaleTimeMs(catalogRefreshMs),
       /**
@@ -367,6 +397,10 @@ export const useProviderModels = () => {
     selectedModelData?.providerId ||
     DEFAULT_PROVIDER_ID
 
+  const selectedProvider = enabledProviders.find(
+    (provider) => provider.id === selectedProviderId
+  )
+
   const persistSelectedModel = useCallback(
     async (modelId: string, providerId?: string) => {
       const provider =
@@ -395,6 +429,7 @@ export const useProviderModels = () => {
       if (!selectedModel) {
         const firstChatModel = models.find(
           (model) =>
+            isChatModel(model) &&
             !isEmbeddingModel(model.name, model.details?.families || [])
         )
         if (firstChatModel?.providerId) {
@@ -434,7 +469,9 @@ export const useProviderModels = () => {
   const { data: version = null, error: versionRawError } = useQuery({
     queryKey: [...queryKeys.model.providerVersion(), selectedProviderId],
     queryFn: () => fetchProviderVersion(selectedProviderId),
-    enabled: selectedProviderId === ProviderId.OLLAMA,
+    enabled:
+      selectedProviderId === ProviderId.OLLAMA &&
+      selectedProvider !== undefined,
     staleTime: 1000 * 60 * 5,
     retry: false
   })
@@ -519,11 +556,20 @@ export const useProviderModels = () => {
   })
 
   const error = modelsError ? t("errors.failed_to_fetch_models") : null
+  /**
+   * Ready means a chat model can be selected. A catalog holding only embedding
+   * models used to read as ready, so the panel offered starter prompts and
+   * Send then failed with no model to send to. The model the user already
+   * selected stays eligible even if its name reads like an embedding model.
+   */
+  const chatModelCount = models.filter(
+    (model) => isChatModel(model) || model.name === selectedModel
+  ).length
   const status = isLoading
     ? "loading"
     : error
       ? "error"
-      : models.length === 0
+      : chatModelCount === 0
         ? "empty"
         : "ready"
 
@@ -547,15 +593,23 @@ export const useProviderModels = () => {
     toggleCloudModels,
     refreshStale,
     status,
+    /** Whether the catalogs list anything at all, chat or embedding. */
+    hasAnyModel: models.length > 0,
     version: isOllama ? version : null,
     versionError,
     deleteModel,
     selectedProviderId,
     selectedProviderCapabilities,
     /** The selected model's provider endpoint, for where-does-text-go notices. */
-    selectedProviderBaseUrl:
-      enabledProviders.find((provider) => provider.id === selectedProviderId)
-        ?.baseUrl ?? "",
+    selectedProviderBaseUrl: selectedProvider?.baseUrl ?? "",
+    canProbeSelectedProvider: selectedProvider !== undefined,
+    /**
+     * Whether the selected model's provider is actually known, rather than the
+     * Ollama fallback standing in while catalogs load or a reference is stale.
+     */
+    selectedProviderKnown:
+      (selectedRefMatchesModel || selectedModelData !== undefined) &&
+      selectedProvider !== undefined,
     unavailableProviders,
     unverifiedProviders,
     /** Each enabled provider's own catalog answer, keyed by provider id. */

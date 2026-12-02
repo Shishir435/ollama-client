@@ -1,3 +1,5 @@
+import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
+import { createDraftSession } from "@/features/sessions/stores/draft-session"
 import type { ChatSession } from "@/types"
 
 interface ChatSessionLifecycleOptions {
@@ -16,19 +18,25 @@ export const useChatSessionLifecycle = ({
   renameSessionTitle
 }: ChatSessionLifecycleOptions) => {
   const ensureSessionId = async (): Promise<string | null> => {
+    /** A switch clicked just before sending is saved before the turn reads it. */
+    const saved = contextSwitchesSaved()
     if (
       currentSessionId &&
       sessions.some((session) => session.id === currentSessionId)
     ) {
+      await saved
       return currentSessionId
     }
-    const sessionId = await createSession()
+    const sessionId = await createDraftSession(createSession)
     setCurrentSessionId(sessionId)
+    await contextSwitchesSaved()
     return sessionId
   }
 
   const autoRenameSession = async (sessionId: string, content: string) => {
-    const currentTitle = sessions.find((s) => s.id === sessionId)?.title
+    const session = sessions.find((s) => s.id === sessionId)
+    if (session?.titleSource === "manual") return
+    const currentTitle = session?.title
     // `undefined` means the session was just created (via ensureSessionId) and
     // isn't in this render's `sessions` snapshot yet — its title is still the
     // default "New Chat", so renaming is safe. This is the omnibox path, where

@@ -24,10 +24,11 @@ import {
   addStrippedProviderOrigin,
   supportsOriginStripListener
 } from "@/lib/firefox-origin-guard"
-import { providerConnectionError } from "@/lib/onboarding/provider-connection"
+import { chatModelsOnly } from "@/lib/onboarding/chat-models"
+import { diagnoseProviderConnectionFailure } from "@/lib/onboarding/provider-connection"
 import type { ChatStreamMessage } from "@/types/chat"
 import type { ProviderModel } from "@/types/model"
-import { resolveProviderBaseUrl } from "./base-url"
+import { configuredEndpoint, resolveProviderBaseUrl } from "./base-url"
 import { prepareBrowserModelHost } from "./browser-built-in/bridge"
 import { browserModelError } from "./browser-built-in/errors"
 import {
@@ -405,6 +406,17 @@ const mergeProviderModels = (
   })
 }
 
+/** Bind a disclosed destination to the same config used to instantiate the adapter. */
+const checkEndpoint = (
+  config: ProviderConfig | undefined,
+  expectedEndpoint: string
+) => {
+  if (!config || configuredEndpoint(config) !== expectedEndpoint) {
+    throw createAppError("Provider destination changed", { kind: "validation" })
+  }
+  return config
+}
+
 /** Only the latest browser enable/disable intent may pass its persistence lock. */
 let browserEnableIntent: AbortController | undefined
 
@@ -476,27 +488,24 @@ export const ProviderRpcService = {
     const startedAt = performance.now()
     let releaseDraft: (() => Promise<void>) | undefined
     try {
-      const resolved =
-        request.target === "draft"
-          ? await (async () => {
-              const stored =
-                request.config.apiKey.state === "unchanged"
-                  ? await ProviderManager.getProviderConfig(request.config.id)
-                  : undefined
-              const config = providerConfigFromDraft(request.config, stored)
-              releaseDraft = await coverDraftOrigin(config)
-              return {
-                config,
-                provider: await ProviderFactory.getProviderWithConfig(config)
-              }
-            })()
-          : {
-              config: await ProviderManager.getProviderConfig(
-                request.providerId
-              ),
-              provider: await ProviderFactory.getProvider(request.providerId)
-            }
-      const { config, provider } = resolved
+      let config: ProviderConfig | undefined
+      let provider: LLMProvider
+      if (request.target === "draft") {
+        const stored =
+          request.config.apiKey.state === "unchanged"
+            ? await ProviderManager.getProviderConfig(request.config.id)
+            : undefined
+        config = providerConfigFromDraft(request.config, stored)
+        releaseDraft = await coverDraftOrigin(config)
+        provider = await ProviderFactory.getProviderWithConfig(config)
+      } else {
+        config = await ProviderManager.getProviderConfig(request.providerId)
+        provider = request.expectedEndpoint
+          ? await ProviderFactory.getProviderWithConfig(
+              checkEndpoint(config, request.expectedEndpoint)
+            )
+          : await ProviderFactory.getProvider(request.providerId)
+      }
       /*
        * A draft test is the user pressing Test, usually right after editing the
        * config, so it always goes to the network. A stored test is the background
@@ -515,8 +524,21 @@ export const ProviderRpcService = {
        * failed". Classify it here, where the config says what was asked of whom.
        */
       if (catalog === "failed") {
-        throw providerConnectionError(error, config, String(provider.id))
+        throw await diagnoseProviderConnectionFailure(
+          error,
+          config,
+          String(provider.id),
+          signal
+        )
       }
+
+      /*
+       * A catalog that answers proves the base URL, not the key: OpenRouter
+       * serves its model list to anyone, so a missing or revoked key passed
+       * this test and failed every chat with a 401. The adapter knows whether
+       * its catalog is public and checks the key itself.
+       */
+      if (catalog === "present") await provider.verifyCredentials?.(signal)
 
       const merged = config ? mergeProviderModels(models, config) : models
       /*
@@ -540,6 +562,7 @@ export const ProviderRpcService = {
         providerId: String(provider.id),
         reachable,
         modelCount: merged.length,
+        chatModelCount: chatModelsOnly(merged).length,
         modelListSupported: catalog === "present",
         latencyMs: Math.max(0, performance.now() - startedAt)
       }
@@ -696,9 +719,14 @@ export const ProviderRpcService = {
     const failures: ProvidersListModelsResult["failures"] = []
     await Promise.all(
       selected.map(async (config) => {
+        if (request.expectedEndpoint)
+          checkEndpoint(config, request.expectedEndpoint)
         const { models: discovered, catalog } = await discoverModels(
           config,
-          () => ProviderFactory.getProvider(String(config.id)),
+          () =>
+            request.expectedEndpoint
+              ? ProviderFactory.getProviderWithConfig(config)
+              : ProviderFactory.getProvider(String(config.id)),
           signal
         )
         /*

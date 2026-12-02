@@ -1,6 +1,7 @@
 import { createRoot, type Root } from "react-dom/client"
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root"
 import { defineContentScript } from "wxt/utils/define-content-script"
+import { selectionActionsEnabledForUrl } from "@/application/selection-actions/site-policy"
 import {
   applyStoredTheme,
   createLatestSelectionConfigRefresh,
@@ -22,6 +23,7 @@ import {
   STORAGE_KEYS
 } from "@/lib/constants"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import {
   SELECTION_OVERLAY_READY_EVENT,
   SELECTION_OVERLAY_REQUEST_ID_GLOBAL,
@@ -64,6 +66,10 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       let selectionKey = 0
       let overlayOpen = false
       const panelActiveRef = { current: false }
+      /** Keeps a "turned off" confirmation on screen past the setting change it caused. */
+      const holdOpenRef = { current: false }
+      const enabledHere = (config: typeof configRef.current) =>
+        selectionActionsEnabledForUrl(config, window.location.href)
 
       // ── Shadow DOM setup ─────────────────────────────────────────────
       const ui = await createShadowRootUi(ctx, {
@@ -120,7 +126,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         (config) => {
           configRef.current = config
           renderApp()
-          if (!config.selectionActionsEnabled) hide()
+          if (!enabledHere(config) && !holdOpenRef.current) hide()
         }
       )
       const syncPanelModel = async () => {
@@ -161,6 +167,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
               renderApp()
             }}
             onClose={hide}
+            holdOpenRef={holdOpenRef}
           />
         )
       }
@@ -175,6 +182,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         if (!container) return
         const wasOpen = overlayOpen
         overlayOpen = false
+        holdOpenRef.current = false
         const shadow = container.getRootNode()
         const focusWasInside =
           shadow instanceof ShadowRoot &&
@@ -232,8 +240,8 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       // ── Selection detection ──────────────────────────────────────────
       const handleSelectionChange = () => {
         if (Date.now() < overlayInteractingUntil) return
-        if (panelActiveRef.current) return
-        if (!configRef.current.selectionActionsEnabled) {
+        if (panelActiveRef.current || holdOpenRef.current) return
+        if (!enabledHere(configRef.current)) {
           hide()
           return
         }
@@ -304,25 +312,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         }
       }
 
-      // ── Bootstrap ────────────────────────────────────────────────────
-      await Promise.all([
-        configRefresh.run(),
-        syncPanelModel(),
-        syncSelectionLanguage()
-      ])
-      ui.mount()
-      void applyTheme()
-      renderApp()
-      document.dispatchEvent(
-        new CustomEvent<SelectionOverlayReadyDetail>(
-          SELECTION_OVERLAY_READY_EVENT,
-          { detail: { requestId } }
-        )
-      )
-
-      // ── Storage watchers ─────────────────────────────────────────────
-      chrome.storage.onChanged.addListener(handleThemeChange)
-      const unwatchSystemTheme = watchSystemTheme(() => void applyTheme())
       const storageWatchCallbacks = {
         [STORAGE_KEYS.LANGUAGE]: (change: { newValue?: unknown }) => {
           const lng = change.newValue as string | undefined
@@ -345,7 +334,44 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         }
       }
       plasmoSyncStorage.watch(storageWatchCallbacks)
+      const stopOverflowWatch = watchPortableOverflow(
+        STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+        () => {
+          void configRefresh.run()
+        }
+      )
 
+      const stopConfigWatch = () => {
+        configRefresh.invalidate()
+        stopOverflowWatch()
+        plasmoSyncStorage.unwatch(storageWatchCallbacks)
+      }
+      ctx.onInvalidated(stopConfigWatch)
+      // ── Bootstrap ────────────────────────────────────────────────────
+      try {
+        await Promise.all([
+          configRefresh.run(),
+          syncPanelModel(),
+          syncSelectionLanguage()
+        ])
+      } catch (error) {
+        stopConfigWatch()
+        throw error
+      }
+      if (ctx.isInvalid) return
+      ui.mount()
+      void applyTheme()
+      renderApp()
+      document.dispatchEvent(
+        new CustomEvent<SelectionOverlayReadyDetail>(
+          SELECTION_OVERLAY_READY_EVENT,
+          { detail: { requestId } }
+        )
+      )
+
+      // ── Storage watchers ─────────────────────────────────────────────
+      chrome.storage.onChanged.addListener(handleThemeChange)
+      const unwatchSystemTheme = watchSystemTheme(() => void applyTheme())
       // ── DOM event listeners ──────────────────────────────────────────
       document.addEventListener("selectionchange", queueSelectionCheck, true)
       document.addEventListener("pointerup", queueSelectionCheck, true)
@@ -359,7 +385,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       queueSelectionCheck()
 
       ctx.onInvalidated(() => {
-        configRefresh.invalidate()
         document.removeEventListener(
           "selectionchange",
           queueSelectionCheck,
@@ -372,7 +397,6 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         window.removeEventListener("scroll", handleScroll, true)
         chrome.storage.onChanged.removeListener(handleThemeChange)
         unwatchSystemTheme()
-        plasmoSyncStorage.unwatch(storageWatchCallbacks)
         root?.unmount()
         ui.remove()
       })

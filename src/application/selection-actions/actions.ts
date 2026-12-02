@@ -48,10 +48,10 @@ export const SELECTION_ACTIONS: SelectionActionDefinition[] = [
   },
   {
     id: "translate-english",
-    label: "Translate to English",
-    shortLabel: "English",
+    label: "Translate",
+    shortLabel: "Translate",
     instruction:
-      "Translate the selected text to English. Preserve formatting meaning, names, and numbers."
+      "Translate the selected text into the target language. Preserve formatting meaning, names, and numbers."
   },
   {
     id: "custom",
@@ -60,6 +60,14 @@ export const SELECTION_ACTIONS: SelectionActionDefinition[] = [
     instruction:
       "Follow the user's custom instruction for the selected text. Preserve facts and do not invent details."
   }
+]
+
+/** Actions whose answer depends on where the text sits, so the page address is worth sending. */
+export const PAGE_AWARE_SELECTION_ACTION_IDS: readonly SelectionActionId[] = [
+  "summarize",
+  "explain",
+  "action-items",
+  "custom"
 ]
 
 export const DEFAULT_SELECTION_ACTION_IDS: SelectionActionId[] =

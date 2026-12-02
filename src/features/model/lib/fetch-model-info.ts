@@ -8,8 +8,8 @@ import type { ProviderModelDetails } from "@/types"
 
 /**
  * `/api/show` can return large license, tensor, template, and Modelfile fields.
- * The model-detail panel and capability badges only consume these three, so we
- * strip the rest to keep the query cache (and any message payload) small.
+ * Keep the fields consumed by the model-detail panel and capability controls
+ * to limit the size of the query cache.
  */
 const compactModelDetails = (
   data: ProviderModelDetails | null
@@ -18,7 +18,8 @@ const compactModelDetails = (
   return {
     ...(data.details && { details: data.details }),
     ...(data.model_info && { model_info: data.model_info }),
-    ...(data.capabilities && { capabilities: data.capabilities })
+    ...(data.capabilities && { capabilities: data.capabilities }),
+    ...(data.capabilityHints && { capabilityHints: data.capabilityHints })
   }
 }
 

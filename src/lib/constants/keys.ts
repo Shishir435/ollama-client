@@ -1,3 +1,5 @@
+import { ProviderStorageKey } from "@/lib/providers/types"
+
 /**
  * Runtime messages the background still accepts.
  *
@@ -45,6 +47,7 @@ export const MESSAGE_KEYS = {
     GET_PAGE_CONTENT: "get-page-content",
     ADD_SELECTION_TO_CHAT: "add-selection-to-chat",
     LOAD_SELECTION_OVERLAY: "load-selection-overlay",
+    SET_SELECTION_ACTIONS_OFF: "set-selection-actions-off",
     OMNIBOX_QUERY: "omnibox-query",
     SELECTION_BRIDGE_PORT: "selection-bridge-port",
     SELECTION_ACTION_CHUNK: "selection-action-chunk",
@@ -75,7 +78,7 @@ export const LEGACY_STORAGE_KEYS = {
   }
 }
 
-export const STORAGE_KEYS = {
+const BASE_STORAGE_KEYS = {
   AGENT: {
     /** Browser-session nonce; session-only, never persisted or synced. */
     UNATTENDED_BROWSER_SESSION: "agent-unattended-browser-session",
@@ -130,6 +133,12 @@ export const STORAGE_KEYS = {
     PENDING_RESET: "app_pending_reset_v1",
     /** Raw chrome.storage.local flag: reopen this options URL after reload. */
     REOPEN_OPTIONS: "app_reopen_options_v1",
+    /**
+     * Set once the selection toolbar's off-by-default change was settled.
+     * Bookkeeping, not a setting: resetting browser settings must not clear
+     * it, or the next update would turn the toolbar back on.
+     */
+    SELECTION_ACTIONS_DEFAULT_HANDLED: "selection-actions-default-handled",
     /** Raw chrome.storage.local record of the last failed scheduled reset. */
     RESET_FAILURE: "app_reset_failure_v1"
   },
@@ -212,7 +221,9 @@ export const STORAGE_KEYS = {
     CONFIG: "web-search-config",
     // Per-device "use web search in this chat" toggle. Split from CONFIG so
     // the composer toggle doesn't silently flip the settings-level enable.
-    ACTIVE: "web-search-active"
+    ACTIVE: "web-search-active",
+    // Set once the off-by-default change has been settled for this profile.
+    LEGACY_DEFAULT_HANDLED: "web-search-legacy-default-handled"
   },
   EXPORT: {
     // 0.12.x security cleanup: opt-in to loading remote http(s) images in
@@ -254,6 +265,10 @@ export const STORAGE_KEYS = {
   MEMORY: {
     ENABLED: "memory-enabled"
   },
+  CONNECTORS: {
+    /** Configured MCP connectors, their credentials and discovered tools. */
+    LIST: "mcp-connectors-v1"
+  },
   CHAT: {
     SHOW_SESSION_METRICS: "chat-show-session-metrics",
     MAX_TAB_CONTEXT_CHARS: "chat-max-tab-context-chars",
@@ -281,4 +296,22 @@ export const STORAGE_KEYS = {
     REMINDERS: "background-reminders"
   },
   SHORTCUTS: "keyboard-shortcuts"
+}
+
+/** Only these portable values can be stored locally when one sync item is too small. */
+const overflowSources = [
+  ProviderStorageKey.CONFIG,
+  ProviderStorageKey.MODEL_MAPPINGS_V2,
+  BASE_STORAGE_KEYS.BROWSER.EXCLUDE_URL_PATTERNS,
+  BASE_STORAGE_KEYS.BROWSER.PER_SITE_PROFILES,
+  BASE_STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+  BASE_STORAGE_KEYS.KNOWLEDGE.SYSTEM_PROMPT,
+  BASE_STORAGE_KEYS.KNOWLEDGE.QUESTION_PROMPT
+]
+
+export const STORAGE_KEYS = {
+  ...BASE_STORAGE_KEYS,
+  PORTABLE_OVERFLOW: Object.fromEntries(
+    overflowSources.map((key) => [key, `portable-overflow:${key}`])
+  )
 }

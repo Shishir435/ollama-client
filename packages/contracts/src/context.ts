@@ -1,14 +1,8 @@
 import { z } from "zod"
 import { ChatMessageSchema } from "./chat"
+import { ContextFileInputSchema } from "./context-file"
 
-/** Text already extracted from a user file for context construction. */
-export const ContextFileInputSchema = z.object({
-  text: z.string(),
-  metadata: z.object({
-    fileName: z.string(),
-    fileId: z.string().optional()
-  })
-})
+export { ContextFileInputSchema } from "./context-file"
 
 export type ContextFileInput = z.infer<typeof ContextFileInputSchema>
 
@@ -18,7 +12,12 @@ export const RetrievalPolicySchema = z.object({
   ragEnabled: z.boolean(),
   groundedOnlyMode: z.boolean(),
   fileIds: z.array(z.string()),
-  knowledgeSetId: z.string().optional()
+  knowledgeSetId: z.string().optional(),
+  /**
+   * The chat the policy was resolved for. Re-checks read that chat's own
+   * knowledge switch; a policy without one re-checks the device default.
+   */
+  sessionId: z.string().optional()
 })
 export type RetrievalPolicy = z.infer<typeof RetrievalPolicySchema>
 

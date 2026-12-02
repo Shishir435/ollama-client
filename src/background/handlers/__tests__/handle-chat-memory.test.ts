@@ -42,6 +42,11 @@ vi.mock("@/background/lib/retrieval-tools", () => ({
   RETRIEVAL_TOOL_NAMES: new Set(["rag_search", "file_search"])
 }))
 
+vi.mock("@/lib/repositories/chat-history", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/repositories/chat-history")>()),
+  getContextOverrides: vi.fn().mockResolvedValue({})
+}))
+
 vi.mock(
   "@/lib/repositories/model-preferences",
   () => import("@/test/model-preferences-fake")

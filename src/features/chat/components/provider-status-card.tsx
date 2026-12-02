@@ -1,20 +1,20 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { ExternalLink, PackageOpen, RefreshCw, ServerOff } from "lucide-react"
+import { PackageOpen, RefreshCw, ServerOff } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SetupGuideLink } from "@/components/setup-guide-link"
 import { Button } from "@/components/ui/button"
-import { CopyButton } from "@/features/chat/components/copy-button"
+import { ModelPullInline } from "@/features/model/components/model-pull-inline"
+import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { openExternalUrl, openOptionsInTab, runtime } from "@/lib/browser-api"
+import { openOptionsInTab, runtime } from "@/lib/browser-api"
 import { cn } from "@/lib/class-names"
-import { EXTERNAL_URLS } from "@/lib/constants/urls"
 import { isAppError } from "@/lib/error-utils"
-import { OLLAMA_CORS_MESSAGE_KEY } from "@/lib/onboarding/provider-connection"
+import { isOriginsFixMessageKey } from "@/lib/onboarding/provider-connection"
+import { resumeOnboarding } from "@/lib/onboarding/state"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
-const OLLAMA_PULL_COMMAND = "ollama pull llama3.2"
 /**
  * Runs the stored provider's connection test and returns the classified
  * failure, or null when it now succeeds or fails without a classification.
@@ -56,7 +56,8 @@ export const ProviderStatusCard = () => {
     status,
     refresh,
     unavailableProviders = [],
-    ollamaEnabled
+    ollamaEnabled,
+    hasAnyModel
   } = useProviderModels()
   const unreachableName = unavailableProviders[0]?.providerName
   const unreachableId = unavailableProviders[0]?.providerId
@@ -95,11 +96,16 @@ export const ProviderStatusCard = () => {
       ? classified
       : null
   const Icon = unreachable ? ServerOff : PackageOpen
+  /** Models are listed but none can chat: only embedding models. */
+  const onlyEmbeddings = !unreachable && Boolean(hasAnyModel)
+  const emptyKind = ollamaEnabled ? "ollama" : "generic"
   const title = unreachable
     ? t("welcome.status.connection_failed.title", {
         provider: unreachableName ?? t("welcome.status.provider_fallback")
       })
-    : t("welcome.status.no_models.title")
+    : onlyEmbeddings
+      ? t(`welcome.status.only_embeddings.title_${emptyKind}`)
+      : t("welcome.status.no_models.title")
   const message = specific
     ? t(specific.messageKey, {
         provider:
@@ -109,11 +115,13 @@ export const ProviderStatusCard = () => {
       })
     : unreachable
       ? t("welcome.status.connection_failed.message")
-      : t(
-          ollamaEnabled
-            ? "welcome.status.no_models.message"
-            : "welcome.status.no_models.message_generic"
-        )
+      : onlyEmbeddings
+        ? t(`welcome.status.only_embeddings.message_${emptyKind}`)
+        : t(
+            ollamaEnabled
+              ? "welcome.status.no_models.message"
+              : "welcome.status.no_models.message_generic"
+          )
 
   /**
    * Provider setup is the options page's providers section, not a copy of its
@@ -153,25 +161,12 @@ export const ProviderStatusCard = () => {
               <p className="text-xs text-muted-foreground">{message}</p>
             </div>
           </div>
-          {specific?.messageKey === OLLAMA_CORS_MESSAGE_KEY && (
+          {isOriginsFixMessageKey(specific?.messageKey) && (
             <OllamaOriginsCommand />
           )}
-          {showDownloadLink && (
-            <Button
-              variant="link"
-              className="h-auto self-start px-0 text-xs"
-              onClick={() => openExternalUrl(EXTERNAL_URLS.OLLAMA_DOWNLOAD)}>
-              <ExternalLink className="icon-xs" />
-              {t("welcome.status.connection_failed.download")}
-            </Button>
-          )}
+          {showDownloadLink && <OllamaInstallLink />}
           {!unreachable && ollamaEnabled && (
-            <div className="flex items-center gap-1 rounded-control bg-muted p-2 text-foreground">
-              <code className="min-w-0 flex-1 break-all font-mono text-xs select-all">
-                {OLLAMA_PULL_COMMAND}
-              </code>
-              <CopyButton text={OLLAMA_PULL_COMMAND} />
-            </div>
+            <ModelPullInline onPulled={() => refresh()} />
           )}
           <div className="flex gap-2">
             <Button className="flex-1" onClick={openProviderSetup}>
@@ -186,9 +181,19 @@ export const ProviderStatusCard = () => {
                 }
               }}>
               <RefreshCw className="icon-xs" />
-              {t("common.actions.retry")}
+              {t(
+                unreachable
+                  ? "onboarding.provider.recheck"
+                  : "common.actions.retry"
+              )}
             </Button>
           </div>
+          <Button
+            variant="link"
+            className="h-auto self-center px-0 text-xs"
+            onClick={() => void resumeOnboarding()}>
+            {t("welcome.status.resume_setup")}
+          </Button>
           <SetupGuideLink className="h-auto self-center px-0 text-xs" />
         </output>
       )}

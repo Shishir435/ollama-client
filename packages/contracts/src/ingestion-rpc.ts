@@ -60,6 +60,13 @@ export const IngestionSubmitRequestSchema = z
   .strict()
 
 /**
+ * Background search indexing, tracked apart from the file itself: a file is
+ * usable once its text is registered, and indexing may finish later or fail
+ * without taking the file with it.
+ */
+export const IngestionIndexingSchema = z.enum(["pending", "done", "failed"])
+
+/**
  * Recoverable ingestion snapshot shared by submit, get, and cancel. Status is
  * durable job state; phase identifies the last safe resume/compensation seam.
  */
@@ -69,17 +76,26 @@ export const IngestionJobResultSchema = z
     fileId: z.string(),
     status: IngestionStatusSchema,
     phase: IngestionPhaseSchema,
+    /** On a completed job, `failure` names why indexing (not the file) failed. */
     failure: z.string().max(4000).optional(),
+    /** Absent when the job does not index (auto-embed off) or failed outright. */
+    indexing: IngestionIndexingSchema.optional(),
     processedFile: ProcessedFileSchema.optional()
   })
   .strict()
 
 export const IngestionSubmitResultSchema = IngestionJobResultSchema
 export const IngestionGetRequestSchema = z
-  .object({ jobId: z.string().uuid() })
+  .object({
+    jobId: z.string().uuid(),
+    /** Skip the parse result: a caller already holding it only needs status. */
+    omitResult: z.literal(true).optional()
+  })
   .strict()
 export const IngestionGetResultSchema = IngestionJobResultSchema
-export const IngestionCancelRequestSchema = IngestionGetRequestSchema
+export const IngestionCancelRequestSchema = z
+  .object({ jobId: z.string().uuid() })
+  .strict()
 export const IngestionCancelResultSchema = IngestionJobResultSchema
 /**
  * Releases a consumed result, or unclaimed staging on an explicit cleanup request.
@@ -103,6 +119,7 @@ export const IngestionAckResultSchema = z
 export type IngestionSubmitRequest = z.infer<
   typeof IngestionSubmitRequestSchema
 >
+export type IngestionIndexing = z.infer<typeof IngestionIndexingSchema>
 export type IngestionJobResult = z.infer<typeof IngestionJobResultSchema>
 export type IngestionSubmitResult = z.infer<typeof IngestionSubmitResultSchema>
 export type IngestionGetRequest = z.infer<typeof IngestionGetRequestSchema>

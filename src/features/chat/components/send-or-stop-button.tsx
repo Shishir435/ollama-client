@@ -1,4 +1,4 @@
-import { Loader2, SendHorizontal, Square } from "lucide-react"
+import { Loader2, SendHorizontal, Square, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,8 @@ export const SendOrStopButton = ({
   stopGeneration,
   disabledSend = false,
   hasContent = false,
-  sendLabel
+  sendLabel,
+  sendBusy = disabledSend
 }: {
   onSend: () => void
   stopGeneration: () => void
@@ -26,6 +27,8 @@ export const SendOrStopButton = ({
   /** Whether the composer holds something to send; promotes Send to the primary action. */
   hasContent?: boolean
   sendLabel?: string
+  /** Whether a disabled Send is waiting on work (spinner) rather than on the user (warning). */
+  sendBusy?: boolean
 }) => {
   const { t } = useTranslation()
   const { isLoading, isStreaming } = useLoadStream()
@@ -70,7 +73,11 @@ export const SendOrStopButton = ({
       label={label}
       icon={
         disabledSend ? (
-          <Loader2 aria-hidden className="icon-sm animate-spin" />
+          sendBusy ? (
+            <Loader2 aria-hidden className="icon-sm animate-spin" />
+          ) : (
+            <TriangleAlert aria-hidden className="icon-sm" />
+          )
         ) : (
           <SendHorizontal aria-hidden className="icon-sm" />
         )

@@ -9,6 +9,112 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.1]
+
+### Added
+
+- Attach and dictate from the composer: a paperclip and a mic sit next to
+  Send, and staged files and images show as chips with their status.
+- A new-chat button in the side panel header.
+- Edit a sent message and send it again; the old answer stays as an earlier
+  version. Deleting a message can be undone for a few seconds.
+- Turn the selection toolbar off for one site or everywhere from the toolbar
+  itself. Translate uses your language instead of always English.
+- Setup links to the Ollama download when Ollama is not running, says when
+  the server has no chat model yet, and can be resumed from the Help tab.
+
+- Copy one source excerpt with its document title and page or its web address.
+- In chat history, use the arrow keys to choose a result and Enter to open it.
+- Unsent text stays with its chat while the panel is open.
+
+- Per-chat connectors: switch an MCP connector off for one chat from the
+  Context sheet, and the choice stays with that chat.
+- Answers from a PDF cite the page they came from, and PDF tabs can be read
+  as context. A scanned, locked, damaged or oversized PDF says why it was
+  not read.
+- Type `/` at the start of a line to insert a prompt template. Cmd+/ opens
+  the prompt library, like Ctrl+/.
+- Search chat history by the words in its messages from the history drawer;
+  a hit opens scrolled to that message. Chats can be renamed and exported as
+  Markdown.
+- Add selected page text to the next message as a removable quote, from the
+  selection toolbar or the context menu.
+- Ollama thinking models can turn thinking off.
+- Keenable as an opt-in web search provider (API key required).
+- Page, file search and web search switches are per chat: turning one off in
+  a chat leaves your other chats alone, and new chats start from your
+  settings.
+- The composer shows where a message goes: this computer or the server's
+  host name.
+
+### Changed
+
+- Basic settings now show web search, file search, the selection toolbar
+  switch, connectors and memory; tuning and embedding internals moved to
+  Power and Advanced.
+- Excluded sites take a plain domain or `*.example.com`; existing regular
+  expressions keep working.
+- The reset page lists nine named groups. Deleting all chats is its own action
+  and asks you to type DELETE.
+- Session token metrics are off by default and the character count is gone.
+- The composer's "Context" button is now "More". The model picker lists chat
+  models only, with one line of detail per model; the search model is chosen
+  in settings.
+- The selection toolbar is off for new installs and can be turned on from the
+  side panel's start screen. Existing installs keep their setting.
+- Built-in prompt templates appear in your language until you edit them.
+- Adding a connector starts with a server URL or the popular list; other ways
+  sit under one toggle, and a half-filled form survives a tab switch.
+  Connector and model settings warn before you leave unsaved changes.
+- Settings use plain words for file search tuning ("Pieces per file",
+  "Results to use"); the technical terms still find them in search.
+- Onboarding, web search and diagnostics are translated in every language.
+
+### Fixed
+
+- Staged files and images stay with the chat they were added to instead of
+  following you into another chat.
+- A file that failed to upload stays visible with Retry and Remove, and
+  blocks Send until you deal with it.
+- A file can be sent as soon as its text is extracted; indexing for search
+  finishes in the background and a failure no longer drops the file.
+- Number fields in settings accept what you type and check it on blur instead
+  of jumping to the minimum on every keystroke.
+- Selection actions send the page's address without its query string.
+- The built-in “Research Outline” prompt no longer contains stray text;
+  saved copies are repaired.
+- Keyboard shortcuts require a modifier key.
+- The Help tab no longer loads an image from a third-party site.
+- The tab picker shows how many selected tabs finished reading, including
+  selections hidden by the current search.
+- “Ask about a file” opens the file picker and keeps the question already typed.
+- Settings writes and backup restores check browser sync storage limits for the
+  whole batch. Oversized site rules, provider lists, model routing maps and global
+  knowledge prompts stay on this device and travel in backups. Smaller edits sync again.
+- Upgrading reads legacy model presets directly into SQLite and preserves prompts
+  from both legacy template libraries, including conflicting versions.
+
+- A file still processing shows in the composer, and Enter and Send wait for
+  it. Attachments are cleared only once the message is saved, so a failed
+  send (no model selected, for example) keeps them.
+- The local bridge config no longer shows tokens on screen until you reveal
+  it; Copy and Download still work.
+- Refresh in the tab list re-reads the selected tabs, so a tab that failed to
+  read can be retried after reloading it.
+- Semantic chat search scrolls to the message it found, every time it is
+  opened.
+- "Open settings" on a provider error opens the provider that failed and its
+  connection test, not the default provider.
+- New chat, or picking a chat, closes the history drawer and puts the caret
+  in the composer.
+- The OpenRouter connection test checks the API key, and a missing key is
+  named as missing rather than rejected.
+- First-run setup checks a local-network or hosted provider only when asked,
+  and says where the check goes.
+- Safe search is no longer offered for Tavily, which never sent it.
+- CI browser jobs run on Ubuntu 24.04; Playwright 1.60 has no Chromium build
+  for Ubuntu 26.04.
+
 ## [0.15.0]
 
 ### Added

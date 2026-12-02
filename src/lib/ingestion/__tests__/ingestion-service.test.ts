@@ -266,24 +266,7 @@ describe("IngestionService", () => {
     expect(mocks.payloads.has(submitted.jobId)).toBe(true)
   })
 
-  it("keeps page-aware text in the host while returning only the UI text", async () => {
-    const submitted = await IngestionService.submit(stageRequest())
-    await vi.waitFor(async () =>
-      expect((await IngestionService.get(submitted.jobId)).status).toBe(
-        "completed"
-      )
-    )
-    const payload = mocks.payloads.get(submitted.jobId) as any
-    payload.processedFile.pages = [{ pageNumber: 1, text: "page text" }]
-    const result = await IngestionService.get(submitted.jobId)
-    expect(result.processedFile?.text).toBe("durable content")
-    expect(result.processedFile).not.toHaveProperty("pages")
-    expect(payload.processedFile.pages).toEqual([
-      { pageNumber: 1, text: "page text" }
-    ])
-  })
-
-  it("embeds a paged file with its page numbers and returns rebuilt text to the UI", async () => {
+  it("embeds a paged file with its page numbers and returns page text once over RPC", async () => {
     const staged = stageRequest()
     const payload = mocks.payloads.get(staged.jobId) as any
     const { text: _text, ...paged } = payload.processedFile
@@ -312,10 +295,13 @@ describe("IngestionService", () => {
       })
     )
     const result = await IngestionService.get(submitted.jobId)
-    expect(result.processedFile?.text).toBe(
-      "--- Page 2 ---\nsecond\n\n--- Page 5 ---\nfifth"
-    )
-    expect(result.processedFile).not.toHaveProperty("pages")
+    expect(result.processedFile).toMatchObject({
+      text: "",
+      pages: [
+        { pageNumber: 2, text: "second" },
+        { pageNumber: 5, text: "fifth" }
+      ]
+    })
   })
 
   it("keeps a completed result readable until it is acknowledged", async () => {
@@ -405,7 +391,7 @@ describe("IngestionService", () => {
     expect(mocks.payloads.has(jobId)).toBe(false)
   })
 
-  it("compensates metadata and partial vectors when embedding fails", async () => {
+  it("keeps the file and records the failure when indexing fails", async () => {
     mocks.processKnowledge.mockResolvedValueOnce({
       success: false,
       vectorIds: [],
@@ -418,14 +404,115 @@ describe("IngestionService", () => {
       await expect(
         IngestionService.get(submitted.jobId)
       ).resolves.toMatchObject({
-        status: "failed",
+        status: "completed",
         phase: "completed",
-        failure: "provider unavailable"
+        failure: "provider unavailable",
+        indexing: "failed",
+        processedFile: { text: "durable content" }
       })
     })
 
+    expect(mocks.removeFile).not.toHaveBeenCalled()
+    expect(mocks.markEmbedded).not.toHaveBeenCalled()
+    // Once before embedding, once to drop whatever was partially stored.
+    expect(mocks.deleteVectors).toHaveBeenCalledTimes(2)
+    expect(mocks.payloads.has(submitted.jobId)).toBe(true)
+  })
+
+  it("keeps the file when the store is full during indexing", async () => {
+    mocks.processKnowledge.mockResolvedValueOnce({
+      success: false,
+      vectorIds: [],
+      chunkCount: 0,
+      error: "vector_storage_full:512"
+    })
+    const submitted = await IngestionService.submit(stageRequest())
+    await vi.waitFor(async () => {
+      await expect(
+        IngestionService.get(submitted.jobId)
+      ).resolves.toMatchObject({
+        status: "completed",
+        indexing: "failed",
+        failure: "vector_storage_full:512"
+      })
+    })
+    expect(mocks.removeFile).not.toHaveBeenCalled()
+  })
+
+  it("hands out the parse result while embedding is still running", async () => {
+    let finishEmbedding!: () => void
+    mocks.processKnowledge.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishEmbedding = () =>
+            resolve({ success: true, vectorIds: [1], chunkCount: 1 })
+        })
+    )
+    const submitted = await IngestionService.submit(stageRequest())
+    await vi.waitFor(() =>
+      expect(mocks.processKnowledge).toHaveBeenCalledOnce()
+    )
+
+    await expect(IngestionService.get(submitted.jobId)).resolves.toMatchObject({
+      status: "running",
+      phase: "embedding",
+      indexing: "pending",
+      processedFile: { text: "durable content" }
+    })
+    const bare = await IngestionService.get(submitted.jobId, true)
+    expect(bare.processedFile).toBeUndefined()
+
+    finishEmbedding()
+    await vi.waitFor(async () => {
+      await expect(
+        IngestionService.get(submitted.jobId)
+      ).resolves.toMatchObject({ status: "completed", indexing: "done" })
+    })
+  })
+
+  it("withholds the parse result before the file is registered", async () => {
+    let finishRegistering!: () => void
+    mocks.addFile.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRegistering = resolve
+        })
+    )
+    const submitted = await IngestionService.submit(stageRequest())
+    await vi.waitFor(() => expect(mocks.addFile).toHaveBeenCalledOnce())
+    const early = await IngestionService.get(submitted.jobId)
+    expect(early.phase).toBe("registering")
+    expect(early.processedFile).toBeUndefined()
+    finishRegistering()
+    await vi.waitFor(async () =>
+      expect((await IngestionService.get(submitted.jobId)).status).toBe(
+        "completed"
+      )
+    )
+  })
+
+  it("compensates the file and vectors when removal cancels in-flight indexing", async () => {
+    mocks.processKnowledge.mockImplementationOnce(
+      async ({ signal }: { signal: AbortSignal }) =>
+        new Promise((_, reject) => {
+          signal.addEventListener(
+            "abort",
+            () => reject(new DOMException("Stopped", "AbortError")),
+            { once: true }
+          )
+        })
+    )
+    const submitted = await IngestionService.submit(stageRequest())
+    await vi.waitFor(() =>
+      expect(mocks.processKnowledge).toHaveBeenCalledOnce()
+    )
+
+    await expect(
+      IngestionService.cancel(submitted.jobId)
+    ).resolves.toMatchObject({ status: "cancelled" })
     expect(mocks.removeFile).toHaveBeenCalledWith("file-1")
     expect(mocks.deleteVectors).toHaveBeenCalledTimes(2)
+    expect(mocks.payloads.has(submitted.jobId)).toBe(false)
   })
 
   it("replays an interrupted embedding phase from a clean partition", async () => {

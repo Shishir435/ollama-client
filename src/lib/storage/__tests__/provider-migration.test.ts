@@ -42,6 +42,20 @@ describe("0.10.3 provider storage upgrade", () => {
     )
   })
 
+  it("leaves large legacy model presets for their SQLite importer", async () => {
+    const presets = Object.fromEntries(
+      Array.from({ length: 400 }, (_, i) => [
+        `model-${i}`,
+        { temperature: 0.2 }
+      ])
+    )
+    const key = LEGACY_STORAGE_KEYS.OLLAMA.MODEL_CONFIGS
+    const { storage, values } = createStorage({ [key]: presets })
+    await migrateLegacyProviderStorage(storage as never)
+    expect(values.get(key)).toEqual(presets)
+    expect(storage.set).not.toHaveBeenCalled()
+  })
+
   it("leaves base URL migration to the canonical provider config migration", async () => {
     const { storage, values } = createStorage({
       [LEGACY_STORAGE_KEYS.OLLAMA.BASE_URL]: "http://legacy:11434",

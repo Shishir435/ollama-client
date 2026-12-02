@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { count?: number }) =>
+    t: (key: string, values?: { count?: number; mode?: string }) =>
       ({
         "prompts.selector.title": "Prompt Templates",
         "prompts.selector.description": `${values?.count ?? 0} templates`,
@@ -24,7 +24,9 @@ vi.mock("react-i18next", () => ({
         "prompts.selector.preview_user_prompt": "User Prompt",
         "prompts.selector.use_template": "Use Template",
         "prompts.selector.copy": "Copy",
-        "tabs.select.view_content": "View extracted content",
+        "prompts.selector.preview": "Preview template",
+        "prompts.selector.copied": "Copied",
+        "prompts.selector.sort_by": `Sort: ${values?.mode}`,
         "common.settings.aria_label": "Settings",
         "common.settings.tooltip": "Settings",
         "common.settings.label": "Settings"
@@ -89,9 +91,7 @@ describe("PromptSelectorSheet", () => {
     expect(screen.getByText("Summarize Content")).toBeInTheDocument()
     expect(screen.queryByText("Translate")).not.toBeInTheDocument()
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "View extracted content" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Preview template" }))
     expect(screen.getByText("User Prompt")).toBeInTheDocument()
     expect(
       screen.getAllByText("Summarize selected text").length
@@ -105,5 +105,24 @@ describe("PromptSelectorSheet", () => {
     await waitFor(() =>
       expect(mocks.incrementUsageCount).toHaveBeenCalledWith("summarize")
     )
+  })
+
+  it("names the sort mode on the icon-only button and updates it on click", () => {
+    render(<PromptSelectorSheet open onSelect={vi.fn()} onClose={vi.fn()} />)
+    const sort = screen.getByRole("button", { name: "Sort: Recent" })
+    fireEvent.click(sort)
+    expect(
+      screen.getByRole("button", { name: "Sort: Popular" })
+    ).toBeInTheDocument()
+  })
+
+  it("confirms a copy", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
+    render(<PromptSelectorSheet open onSelect={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[0])
+    expect(
+      await screen.findByRole("button", { name: "Copied" })
+    ).toBeInTheDocument()
   })
 })

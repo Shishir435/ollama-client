@@ -19,6 +19,11 @@ vi.mock("../config", async () => {
   }
 })
 
+const chatWebSwitch = { on: true }
+vi.mock("@/application/context/chat-context-switches", () => ({
+  readChatContextSwitch: vi.fn(async () => chatWebSwitch.on)
+}))
+
 const resultsState: { current: Array<Record<string, unknown>> } = {
   current: [
     {
@@ -33,9 +38,11 @@ const resultsState: { current: Array<Record<string, unknown>> } = {
 const lastQuery: { current: Record<string, unknown> | null } = { current: null }
 
 vi.mock("../registry", () => ({
-  getWebSearchBackend: vi.fn(() => ({
-    id: "searxng",
-    labelKey: "settings.web_search.providers.searxng",
+  getWebSearchBackend: vi.fn((id: string) => ({
+    id,
+    labelKey: `settings.web_search.providers.${id}`,
+    fields: [],
+    supports: { safeSearch: true, timeRange: id !== "ollama" },
     validateConfig: vi.fn((config: WebSearchProviderConfig) =>
       config.endpoint ? { ok: true } : { ok: false, errorKey: "missing" }
     ),
@@ -101,6 +108,25 @@ describe("web_search tool", () => {
       await import("../web-search-tool-source")
     const tools = await createWebSearchToolSource().listTools()
     expect(tools.map((tool) => tool.name)).toEqual(["web_search"])
+  })
+
+  it("is listed while configured and refused for a chat that switched it off", async () => {
+    configState.current.enabled = true
+    chatWebSwitch.on = false
+    const { createWebSearchToolSource } =
+      await import("../web-search-tool-source")
+    const source = createWebSearchToolSource()
+    expect((await source.listTools()).map((tool) => tool.name)).toEqual([
+      "web_search"
+    ])
+    const result = await source.callTool(
+      "web_search",
+      { query: "news" },
+      { sessionId: "chat-1" }
+    )
+    expect(result.isError).toBe(true)
+    expect(lastQuery.current).toBeNull()
+    chatWebSwitch.on = true
   })
 
   it("lists native intent without requiring a client backend", async () => {

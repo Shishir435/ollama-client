@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from "react"
+import type { Tabs } from "webextension-polyfill"
 import { create } from "zustand"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import {
   useSelectedTabs,
@@ -12,7 +14,9 @@ import {
 } from "@/lib/browser-tab-access"
 import { TAB_CONTENT_REFRESH_INTERVAL_MS } from "@/lib/constants"
 import { getDisplayErrorMessage } from "@/lib/error-display"
+import { PERMANENT_ISSUES } from "@/lib/pdf-tab/pdf-tab-client"
 import { SETTINGS } from "@/lib/storage/settings"
+import type { TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
 import type { ChromeResponse } from "@/types"
 
@@ -28,6 +32,12 @@ interface TabFetchingState {
   loadingIds: Record<number, boolean>
   fetchedIds: number[]
   updatedIds: Record<number, boolean>
+  /**
+   * What the user should be told about a tab that did not read, or read
+   * without the part they probably wanted. The model's own text for the same
+   * failure lives in the selection store's `errors`, unchanged.
+   */
+  issues: Record<number, TabReadIssue>
   fetchTabContent: (
     tabId: number,
     fallbackTitle: string,
@@ -46,11 +56,25 @@ interface TabFetchingState {
   ) => void
 }
 
+/** The issues map with this tab's entry set, or cleared when there is none. */
+const withIssue = (
+  issues: Record<number, TabReadIssue>,
+  tabId: number,
+  issue: TabReadIssue | undefined
+): Record<number, TabReadIssue> => {
+  if (issue)
+    return issues[tabId] === issue ? issues : { ...issues, [tabId]: issue }
+  if (!(tabId in issues)) return issues
+  const { [tabId]: _cleared, ...rest } = issues
+  return rest
+}
+
 const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
   tabContents: {},
   loadingIds: {},
   fetchedIds: [],
   updatedIds: {},
+  issues: {},
 
   fetchTabContent: async (
     tabId,
@@ -72,6 +96,7 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         ...prev,
         [tabId]: blockedTabAccessMessage(`"${fallbackTitle || "this tab"}"`)
       }))
+      set((s) => ({ issues: { ...s.issues, [tabId]: "restricted" } }))
       return
     }
 
@@ -85,7 +110,37 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
     try {
       // Recovers from "Receiving end does not exist" (stale tab from before the
       // extension loaded) by injecting the content script and retrying once.
-      const response = await requestPageContentWithRecovery(tabId)
+      const response = await requestPageContentWithRecovery(tabId, "read", {
+        force
+      })
+
+      /** Failed reads may include a model-facing explanation in place of page text. */
+      if (response?.success === false) {
+        const { issue } = response
+        const model =
+          response.html ||
+          `Can't read "${fallbackTitle || "this tab"}" right now — reload that tab and refresh the context.`
+        setErrors((prev) => ({ ...prev, [tabId]: model }))
+        set((s) => {
+          const { [tabId]: _removed, ...tabContents } = s.tabContents
+          return {
+            tabContents,
+            issues: withIssue(s.issues, tabId, issue),
+            loadingIds: { ...s.loadingIds, [tabId]: false },
+            /** A permanent failure stays fetched, so it is not re-downloaded. */
+            fetchedIds:
+              issue && PERMANENT_ISSUES.has(issue)
+                ? s.fetchedIds
+                : s.fetchedIds.filter((id) => id !== tabId)
+          }
+        })
+        return
+      }
+      setErrors((prev) => {
+        if (!(tabId in prev)) return prev
+        const { [tabId]: _cleared, ...rest } = prev
+        return rest
+      })
 
       const html = response?.html || ""
       const title = response?.title || fallbackTitle || "Untitled"
@@ -103,11 +158,15 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         prevHash === nextHash &&
         previous.title === title
       ) {
-        set((s) => ({ loadingIds: { ...s.loadingIds, [tabId]: false } }))
+        set((s) => ({
+          loadingIds: { ...s.loadingIds, [tabId]: false },
+          issues: withIssue(s.issues, tabId, response?.issue)
+        }))
         return
       }
 
       set((s) => ({
+        issues: withIssue(s.issues, tabId, response?.issue),
         tabContents: {
           ...s.tabContents,
           [tabId]: {
@@ -123,19 +182,28 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         }
       }))
     } catch (err) {
-      // Raw Chrome messaging errors ("Could not establish connection.
-      // Receiving end does not exist.") read like a crash; this string ends up
-      // in the model's context, so keep it calm and actionable instead.
-      const raw = getDisplayErrorMessage(err)
-      const errorMessage =
+      /**
+       * Raw Chrome messaging errors ("Could not establish connection.
+       * Receiving end does not exist.") read like a crash; this string ends up
+       * in the model's context, so keep it calm and actionable instead. It is
+       * also the fallback for an error with no message: an empty entry is
+       * falsy and would read as a tab that loaded fine.
+       */
+      const unreadable = `Can't read "${fallbackTitle || "this tab"}" right now — reload that tab and refresh the context.`
+      const raw = getDisplayErrorMessage(err, unreadable)
+      const needsReload =
         /receiving end does not exist|could not establish connection/i.test(raw)
-          ? `Can't read "${fallbackTitle || "this tab"}" right now — reload that tab and refresh the context.`
-          : raw
+      const errorMessage = needsReload ? unreadable : raw
       setErrors((prev) => ({ ...prev, [tabId]: errorMessage }))
       set((s) => {
         const newLoading = { ...s.loadingIds }
         delete newLoading[tabId]
         return {
+          issues: withIssue(
+            s.issues,
+            tabId,
+            needsReload ? "tab_reload" : undefined
+          ),
           loadingIds: newLoading,
           fetchedIds: s.fetchedIds.filter((id) => id !== tabId)
         }
@@ -172,12 +240,22 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
           delete nextUpdated[id]
         }
       }
+      const nextIssues = { ...s.issues }
+      let issuesChanged = false
+      for (const idStr in nextIssues) {
+        const id = parseInt(idStr, 10)
+        if (!currentTabIds.includes(id)) {
+          delete nextIssues[id]
+          issuesChanged = true
+        }
+      }
 
-      return contentsChanged || fetchedChanged
+      return contentsChanged || fetchedChanged || issuesChanged
         ? {
             tabContents: nextContents,
             fetchedIds: nextFetched,
-            updatedIds: nextUpdated
+            updatedIds: nextUpdated,
+            issues: nextIssues
           }
         : s
     })
@@ -283,12 +361,13 @@ export const useTabContents = () => {
     tabContents,
     loadingIds,
     updatedIds,
+    issues,
     fetchTabContent,
     clearUpdatedFlag,
     cleanupRemovedTabs
   } = useTabFetchingStore()
 
-  const [tabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [tabAccess] = useChatContextSwitch("tabs")
 
   const { tabs: openTabs } = useOpenTabs(tabAccess)
 
@@ -342,15 +421,23 @@ export const useTabContents = () => {
     return subscribeAutoRefresh()
   }, [autoRefreshTabContext])
 
-  const refreshSelectedTabContents = async () => {
+  /**
+   * `freshTabs` is a tab list read just now. A page that was restricted when
+   * this hook last listed tabs may since have navigated somewhere readable,
+   * and the URL guard must check the page the tab shows now.
+   */
+  const refreshSelectedTabContents = async (
+    freshTabs?: readonly Tabs.Tab[] | null
+  ) => {
     await Promise.all(
       selectedTabIds.map(async (id) => {
         const tabId = parseInt(id, 10)
+        const fresh = freshTabs?.find((tab) => tab.id === tabId)
         clearUpdatedFlag(tabId)
         await fetchTabContent(
           tabId,
-          getTabTitle(tabId),
-          getTabUrl(tabId),
+          fresh ? fresh.title || "" : getTabTitle(tabId),
+          fresh ? fresh.url : getTabUrl(tabId),
           setErrors,
           true
         )
@@ -362,6 +449,7 @@ export const useTabContents = () => {
     tabContents,
     loadingIds,
     updatedIds,
+    issues,
     errors,
     clearUpdatedFlag,
     refreshSelectedTabContents

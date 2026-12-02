@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { ChatErrorReportAction } from "@/features/chat/components/chat-error-report-action"
 import { openExternalUrl, openOptionsInTab } from "@/lib/browser-api"
+import { createAppError } from "@/lib/error-utils"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
 vi.mock("react-i18next", () => ({
@@ -23,6 +24,53 @@ vi.mock("@/protocol/extension-client", () => ({
 }))
 
 describe("ChatErrorReportAction", () => {
+  it("keeps diagnostics, the issue draft and the incident code behind More help", () => {
+    render(
+      <ChatErrorReportAction
+        msg={{
+          role: "assistant",
+          content: "failed",
+          timestamp: 1,
+          error: {
+            kind: "provider",
+            code: "OLC-MODEL-NOT-FOUND",
+            incidentId: "abc"
+          }
+        }}
+      />
+    )
+
+    expect(
+      screen.queryByRole("button", { name: "chat.errors.open_issue" })
+    ).toBeNull()
+    expect(screen.queryByText("OLC-MODEL-NOT-FOUND · abc")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
+    expect(
+      screen.getByRole("button", { name: "chat.errors.open_issue" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("OLC-MODEL-NOT-FOUND · abc")).toBeInTheDocument()
+  })
+
+  it("offers no support tooling on an older failed reply", () => {
+    render(
+      <ChatErrorReportAction
+        showSupportTools={false}
+        msg={{
+          role: "assistant",
+          content: "failed",
+          timestamp: 1,
+          error: { kind: "provider" }
+        }}
+      />
+    )
+
+    expect(
+      screen.queryByRole("button", { name: "chat.errors.more_help" })
+    ).toBeNull()
+  })
+
   it("collects safe diagnostics only when asked, and includes incident data", async () => {
     ;(extensionRpcClient.call as any).mockImplementation(
       async (method: RpcMethod) => {
@@ -91,6 +139,9 @@ describe("ChatErrorReportAction", () => {
           }
         }}
       />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
     )
 
     // The bundle runs the whole diagnostic suite, so mounting a failed message
@@ -167,6 +218,9 @@ describe("ChatErrorReportAction", () => {
         }}
       />
     )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
 
     const copyButton = await screen.findByRole("button", {
       name: "chat.errors.copy_diagnostics"
@@ -219,6 +273,9 @@ describe("ChatErrorReportAction", () => {
         msg={{ role: "assistant", content: "failed", error: {} }}
       />
     )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
 
     fireEvent.click(
       screen.getByRole("button", { name: "chat.errors.copy_diagnostics" })
@@ -259,6 +316,9 @@ describe("ChatErrorReportAction", () => {
           sessionId="session-123"
           msg={{ role: "assistant", content: "failed", error: {} }}
         />
+      )
+      fireEvent.click(
+        screen.getByRole("button", { name: "chat.errors.more_help" })
       )
 
       fireEvent.click(
@@ -425,6 +485,9 @@ describe("ChatErrorReportAction", () => {
         }}
       />
     )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
 
     const copyButton = await screen.findByRole("button", {
       name: "chat.errors.copy_diagnostics"
@@ -476,6 +539,9 @@ describe("ChatErrorReportAction", () => {
           }
         }}
       />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
     )
 
     fireEvent.click(
@@ -529,6 +595,9 @@ describe("ChatErrorReportAction", () => {
         }}
       />
     )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
 
     fireEvent.click(
       screen.getByRole("button", { name: "chat.errors.open_issue" })
@@ -569,6 +638,9 @@ describe("ChatErrorReportAction", () => {
         }}
       />
     )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
 
     fireEvent.click(
       screen.getByRole("button", { name: "chat.errors.open_issue" })
@@ -580,6 +652,53 @@ describe("ChatErrorReportAction", () => {
         "body"
       ) || ""
     expect(body).toContain("- Provider reachable: no")
+  })
+
+  it("reports a refused key as reachable rather than unreachable", async () => {
+    ;(extensionRpcClient.call as any).mockImplementation(
+      async (method: RpcMethod) => {
+        if (method === RpcMethod.ProvidersListModels) {
+          return { models: [{ name: "free-model" }], failures: [] }
+        }
+        if (method === RpcMethod.ProvidersTestConnection) {
+          throw createAppError("API key check failed", {
+            kind: "provider",
+            status: 401,
+            messageKey: "chat.errors.provider_auth"
+          })
+        }
+        return { bundle: undefined }
+      }
+    )
+
+    render(
+      <ChatErrorReportAction
+        msg={{
+          role: "assistant",
+          content: "OpenRouter refused",
+          error: {
+            code: "OLC-AUTH-FAILED",
+            status: 401,
+            providerId: "custom:openai:openrouter",
+            model: "free-model"
+          }
+        }}
+      />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.more_help" })
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.open_issue" })
+    )
+
+    await waitFor(() => expect(openExternalUrl).toHaveBeenCalledOnce())
+    const body =
+      new URL(vi.mocked(openExternalUrl).mock.calls[0][0]).searchParams.get(
+        "body"
+      ) || ""
+    expect(body).toContain("- Provider reachable: yes")
   })
 
   it("drops a config-mutating recovery action once the failure is stale", () => {

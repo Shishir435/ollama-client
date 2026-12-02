@@ -13,13 +13,15 @@ export type ToolFamily =
   | "history"
   | "web"
   | "automation"
+  | "connectors"
 
 export const TOOL_FAMILIES: ToolFamily[] = [
   "browser",
   "knowledge",
   "history",
   "web",
-  "automation"
+  "automation",
+  "connectors"
 ]
 
 /** Explicit family per known tool name — the source of truth for built-ins. */
@@ -44,6 +46,22 @@ const FAMILY_BY_TOOL_NAME: Record<string, ToolFamily> = {
 }
 
 /**
+ * Tools that read the user's pages: their text, titles, addresses, a
+ * screenshot or the selection. A chat with its Page switch off is offered none
+ * of them and a call to one is refused. `browser_task` is not here; it acts
+ * rather than reads and has its own opt-in and approval.
+ */
+export const PAGE_ACCESS_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "current_tab",
+  "read_tab",
+  "list_tabs",
+  "list_tab_groups",
+  "read_tab_group",
+  "capture_screenshot",
+  "selected_text"
+])
+
+/**
  * Fallback family by `category`, for tools not in the explicit map (e.g. future
  * MCP tools). Keeps the gate deterministic instead of silently dropping tools.
  */
@@ -54,7 +72,7 @@ const FAMILY_BY_CATEGORY: Record<ToolCategory, ToolFamily> = {
   files: "knowledge",
   web: "web",
   system: "automation",
-  external: "automation"
+  external: "connectors"
 }
 
 /** Resolve the governance family for a tool. Never throws; defaults to automation. */

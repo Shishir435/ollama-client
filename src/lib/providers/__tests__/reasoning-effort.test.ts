@@ -3,6 +3,7 @@ import {
   anthropicSupportsAdaptiveThinking,
   buildOpenAIReasoningFields,
   isReasoningEffortActive,
+  resolveOllamaReasoningSupport,
   resolveReasoningEffortSupport,
   toOllamaThink
 } from "../reasoning-effort"
@@ -140,6 +141,52 @@ describe("reasoning effort capability resolution", () => {
   })
 })
 
+describe("Ollama thinking metadata", () => {
+  it.each([
+    { capabilities: undefined },
+    { capabilities: [] },
+    { capabilities: ["completion"] }
+  ])(
+    "requires the thinking capability even for the gpt-oss family ($capabilities)",
+    ({ capabilities }) => {
+      expect(
+        resolveOllamaReasoningSupport({
+          capabilities,
+          model_info: { "general.architecture": "gptoss" }
+        })
+      ).toBeUndefined()
+    }
+  )
+
+  it("offers boolean controls for ordinary thinking models", () => {
+    expect(
+      resolveOllamaReasoningSupport({
+        capabilities: ["completion", "thinking"],
+        model_info: { "general.architecture": "gemma4" }
+      })
+    ).toEqual({
+      canEnable: true,
+      canDisable: true,
+      supportedEfforts: [],
+      source: "model-metadata"
+    })
+  })
+
+  it("offers the three effort levels for thinking gpt-oss models", () => {
+    expect(
+      resolveOllamaReasoningSupport({
+        capabilities: ["thinking"],
+        model_info: { "general.architecture": "gptoss" }
+      })
+    ).toMatchObject({
+      supportedEfforts: ["low", "medium", "high"],
+      canEnable: false,
+      canDisable: false,
+      mandatory: true
+    })
+  })
+})
+
 describe("reasoning effort request mapping", () => {
   it("uses each provider's documented OpenAI-compatible request shape", () => {
     expect(
@@ -165,12 +212,89 @@ describe("reasoning effort request mapping", () => {
     ).toEqual({ thinking: { type: "enabled" } })
   })
 
-  it("keeps Auto absent and maps unsupported Ollama aliases conservatively", () => {
+  it("keeps Auto absent from OpenAI-compatible requests", () => {
     expect(
       buildOpenAIReasoningFields(config("https://api.openai.com/v1"), "auto")
     ).toEqual({})
-    expect(toOllamaThink("minimal")).toBe("low")
-    expect(toOllamaThink("xhigh")).toBe("high")
+  })
+
+  it("maps Ollama preferences to the values each model supports", () => {
+    const boolean = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"]
+    })
+    const levels = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      model_info: { "general.architecture": "gptoss" }
+    })
+
+    expect(toOllamaThink("auto", boolean)).toBeUndefined()
+    expect(toOllamaThink(undefined, levels)).toBeUndefined()
+    expect(toOllamaThink("high", undefined)).toBeUndefined()
+    expect(toOllamaThink("none", boolean)).toBe(false)
+    expect(toOllamaThink("enabled", boolean)).toBe(true)
+    expect(toOllamaThink("high", boolean)).toBe(true)
+    expect(toOllamaThink("none", levels)).toBeUndefined()
+    expect(toOllamaThink("minimal", levels)).toBe("low")
+    expect(toOllamaThink("medium", levels)).toBe("medium")
+    expect(toOllamaThink("xhigh", levels)).toBe("high")
+    expect(toOllamaThink("max", levels)).toBe("high")
+  })
+
+  it("takes the values a current Ollama reports over the family guess", () => {
+    const mixed = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      thinking: { values: [false, "low", "medium", "xhigh"], default: "medium" }
+    })
+    expect(mixed).toMatchObject({
+      supportedEfforts: ["low", "medium", "xhigh"],
+      canEnable: false,
+      canDisable: true,
+      defaultEffort: "medium"
+    })
+    expect(mixed?.mandatory).toBeUndefined()
+    expect(toOllamaThink("none", mixed)).toBe(false)
+    expect(toOllamaThink("xhigh", mixed)).toBe("xhigh")
+    expect(toOllamaThink("high", mixed)).toBe("medium")
+    expect(toOllamaThink("max", mixed)).toBe("xhigh")
+    expect(toOllamaThink("enabled", mixed)).toBeUndefined()
+
+    const boolean = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      details: {
+        parent_model: "",
+        format: "gguf",
+        family: "gptoss",
+        families: [],
+        parameter_size: "",
+        quantization_level: ""
+      },
+      thinking: { values: [false, true], default: true }
+    })
+    expect(boolean).toMatchObject({
+      supportedEfforts: [],
+      canEnable: true,
+      canDisable: true,
+      defaultEnabled: true
+    })
+
+    const levelsOnly = resolveOllamaReasoningSupport({
+      capabilities: ["thinking"],
+      thinking: { values: ["low", "medium", "high"] }
+    })
+    expect(levelsOnly).toMatchObject({ mandatory: true, canDisable: false })
+    expect(toOllamaThink("none", levelsOnly)).toBeUndefined()
+  })
+
+  it("offers no control when Ollama reports only values it cannot name", () => {
+    expect(
+      resolveOllamaReasoningSupport({
+        capabilities: ["thinking"],
+        thinking: { values: [false, "turbo"] }
+      })
+    ).toBeUndefined()
+    expect(
+      resolveOllamaReasoningSupport({ thinking: { values: [false, true] } })
+    ).toBeUndefined()
   })
 
   it("uses documented defaults to identify active Auto reasoning", () => {

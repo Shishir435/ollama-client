@@ -420,7 +420,13 @@
     "agent_task_attention": "一時停止",
     "agent_task_unchecked": "完了（一部未確認）",
     "ask_selection_menu": "これについて Ollama Client に質問",
-    "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。"
+    "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
+    "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加",
+    "knowledge_maintenance_title": "ナレッジのメンテナンスが完了しました",
+    "knowledge_maintenance_body": "ローカルのナレッジから削除した重複項目: {{count}}",
+    "embedding_model_ready_title": "埋め込みモデルの準備ができました",
+    "embedding_model_ready_body": "{{model}}のダウンロードが完了しました。ファイルの検索を使えます。",
+    "omnibox_default_suggestion": "Ollama Clientに質問"
   },
   "selection_button": {
     "actions": {
@@ -449,8 +455,9 @@
         "short": "ToDo"
       },
       "translate-english": {
-        "label": "英語に翻訳する",
-        "short": "翻訳"
+        "label": "翻訳",
+        "short": "翻訳",
+        "tooltip": "{{language}}に翻訳"
       },
       "custom": {
         "label": "カスタムプロンプト",
@@ -504,12 +511,23 @@
       "refine": "調整",
       "refine_label": "この結果を調整",
       "refine_placeholder": "短くする、文体を変える…",
-      "open_chat_failed": "新しいチャットを開けませんでした。もう一度お試しください。"
+      "open_chat_failed": "新しいチャットを開けませんでした。もう一度お試しください。",
+      "add_to_chat": "チャットに追加",
+      "added_to_chat": "チャットに追加しました",
+      "add_to_chat_failed": "選択範囲をチャットに追加できませんでした。",
+      "setup_model": "モデルを設定",
+      "setup_failed": "サイドパネルを開けませんでした。ツールバーのアイコンから開いてください。",
+      "turn_off_group": "選択アクションをオフにする",
+      "turn_off_site": "このサイトでオフにする",
+      "turn_off_everywhere": "すべてのサイトでオフにする",
+      "turned_off_site": "このサイトでオフにしました。設定で変更できます。",
+      "turned_off_everywhere": "選択アクションをオフにしました。設定でオンに戻せます。",
+      "turn_off_failed": "設定を保存できませんでした。もう一度お試しください。"
     }
   },
   "welcome": {
     "title": "Ollama Client",
-    "subtitle": "ローカル LLM チャットとブラウザエージェント",
+    "subtitle": "お使いのコンピューター上の AI モデルとチャット",
     "status": {
       "connection_failed": {
         "title": "{{provider}} に接続できません",
@@ -521,7 +539,14 @@
         "message": "下のコマンドでモデルを取得し、もう一度確認してください。",
         "message_generic": "プロバイダーでチャットモデルをインストールまたは読み込んでから、もう一度確認してください。"
       },
-      "provider_fallback": "プロバイダー"
+      "provider_fallback": "プロバイダー",
+      "resume_setup": "セットアップを再開",
+      "only_embeddings": {
+        "title_ollama": "チャットモデルをダウンロード",
+        "title_generic": "チャットモデルを選択",
+        "message_ollama": "現在のモデルはテキストの索引付けにしか使えず、チャットはできません。下からチャットモデルをダウンロードして、もう一度確認してください。",
+        "message_generic": "プロバイダーにはチャットできないモデルしかありません。チャットモデルをインストールまたは読み込んでから、もう一度確認してください。"
+      }
     },
     "setup_guide": {
       "full_guide_link": "完全なセットアップガイド",
@@ -529,7 +554,7 @@
     },
     "performance_notice": {
       "title": "パフォーマンスに関する注意",
-      "message": "チャットの回答は選択したプロバイダーが生成します。内蔵の埋め込みはこの端末上で計算します。速度はモデルと実行するハードウェアによって異なります。"
+      "message": "チャットの回答は選んだプロバイダーから届きます。ファイル検索は、設定で別のものを選ばない限り、このデバイス上の内蔵検索モデルを使います。速度はモデルと、それを動かすハードウェアによって変わります。"
     },
     "prompts": {
       "label": "おすすめのプロンプト",
@@ -550,18 +575,20 @@
         "label": "アイデア出し",
         "text": "次についてアイデアを出してください："
       }
-    }
+    },
+    "selection_actions": "テキストを選択したらクイック操作を表示"
   },
   "chat": {
     "scroll_to_bottom": "一番下までスクロール",
     "input": {
-      "placeholder": "何でも質問",
+      "placeholder": "何でも質問、または / でプロンプトを選択",
+      "message_label": "メッセージ",
       "switch_model": "モデルを切り替え",
       "chars": "文字",
       "enter_to_send": "送信",
       "enter_key": "Enter キー",
       "rag_toggle_tooltip": "スマートコンテキスト (ベータ): ファイルとチャットのコンテキストを使用",
-      "web_search_toggle_tooltip": "Web search",
+      "web_search_toggle_tooltip": "ウェブ検索",
       "web_search_requires_tools": "ウェブ検索にはツール呼び出しが必要ですが、このモデルは対応していません。モデル設定でツールフォールバックを有効にしてください。",
       "drop_files_here": "ここにファイルをドロップ",
       "images": {
@@ -578,8 +605,17 @@
       "reading_tabs_body_one": "{{count}} 個のタブをまだ読み込んでいます。少ししてからもう一度送信してください。",
       "reading_tabs_body_other": "{{count}} 個のタブをまだ読み込んでいます。少ししてからもう一度送信してください。",
       "reading_tabs_button": "タブを読み込み中…",
+      "processing_files_title": "ファイルを処理中",
+      "processing_files_body_one": "{{count}} 個のファイルをまだ処理しています。準備ができたらもう一度送信してください。",
+      "processing_files_body_other": "{{count}} 個のファイルをまだ処理しています。準備ができたらもう一度送信してください。",
+      "processing_files_button": "ファイルを処理中…",
+      "staged_attachments_label": "このメッセージの添付ファイル",
+      "failed_files_title": "ファイルの処理に失敗しました",
+      "failed_files_body": "送信する前に、失敗したファイルを削除するか再試行してください。",
+      "failed_files_button": "送信するには、失敗したファイルを削除するか再試行してください",
       "attachments_one": "添付 {{count}} 件",
-      "attachments_other": "添付 {{count}} 件"
+      "attachments_other": "添付 {{count}} 件",
+      "web_search_requires_tools_open": "選ぶとその設定を開きます。"
     },
     "context_preview": {
       "files": "添付ファイル",
@@ -588,25 +624,31 @@
     },
     "editor": {
       "placeholder": "メッセージを編集...",
-      "label": "メッセージを編集"
+      "label": "メッセージを編集",
+      "send": "送信",
+      "save_without_resending": "再送信せずに保存"
     },
     "actions": {
       "copy": "コピー",
       "copied": "コピー済み",
       "switch_model_tooltip": "モデル切り替え",
-      "fork": "分岐",
       "edit": "編集",
       "more": "もっと見る",
       "delete": "メッセージを削除",
       "export": "エクスポート",
       "export_format_json": "JSON",
       "export_format_pdf": "PDF",
-      "previous_branch": "前のブランチ",
-      "next_branch": "次のブランチ",
+      "previous_version": "前のバージョン",
+      "next_version": "次のバージョン",
+      "version_position": "バージョン {{current}} / {{total}}",
       "preview": "プレビュー",
       "download": "ダウンロード",
       "delete_confirm_title": "このメッセージを削除しますか?",
       "delete_confirm_description": "会話から完全に削除されます。",
+      "delete_confirm_description_unknown": "このメッセージと、その後のすべての返信が完全に削除されます。",
+      "delete_confirm_description_later_one": "このメッセージと、その後の{{count}}件のメッセージが完全に削除されます。",
+      "delete_confirm_description_later_other": "このメッセージと、その後の{{count}}件のメッセージが完全に削除されます。",
+      "deleted": "メッセージを削除しました",
       "regenerate": "再生成",
       "regenerate_with_model": "別のモデルで再生成"
     },
@@ -672,8 +714,8 @@
         "page_context": "選択したページのコンテキストを読取中",
         "searching_memory": "メモリを検索中",
         "searching_context": "コンテキストを検索中",
-        "no_matching_page_chunks": "一致するページのチャンクはありません",
-        "no_matching_file_chunks": "一致するファイルのチャンクはありません",
+        "no_matching_page_chunks": "一致するページの箇所はありません",
+        "no_matching_file_chunks": "一致するファイルの箇所はありません",
         "recalled_past_conversation": "過去の会話コンテキストを呼び出しました",
         "no_matching_memory": "一致するメモリはありません",
         "previous_conversation": "以前の会話",
@@ -685,7 +727,8 @@
         "cancel_reminder": "リマインダーをキャンセル中",
         "browser_task": "ブラウザータスク"
       },
-      "debug": "思考を表示"
+      "debug": "思考を表示",
+      "loading_model": "モデルをメモリに読み込んでいます…"
     },
     "feedback": {
       "helpful_tooltip": "役に立った",
@@ -695,8 +738,8 @@
       "was_this_helpful": "役に立ちましたか？",
       "helpful_aria": "役に立った",
       "not_helpful_aria": "役に立たなかった",
-      "rag_source_one": "{{count}}件のRAGソース",
-      "rag_source_other": "{{count}}件のRAGソース",
+      "rag_source_one": "{{count}}件のファイルソース",
+      "rag_source_other": "{{count}}件のファイルソース",
       "view_retrieved_one": "{{count}}件の取得ソースを表示",
       "view_retrieved_other": "{{count}}件の取得ソースを表示",
       "retrieved_title": "取得ソース ({{count}})",
@@ -706,8 +749,8 @@
       "used_context_title": "使用されたコンテキスト ({{count}})",
       "tab_context_label": "タブコンテキスト ({{count}})",
       "tab_context": "選択したタブのコンテキスト",
-      "rag_context_label": "RAGコンテキスト ({{count}})",
-      "char_counts": "タブ文字数: {{tab}} | RAG文字数: {{rag}}",
+      "rag_context_label": "ファイルから ({{count}})",
+      "char_counts": "ページ文字数: {{tab}} | ファイル文字数: {{rag}}",
       "trimmed": "切り詰め済み",
       "web_engine": "{{engine}} 経由",
       "web_published": "公開日: {{date}}",
@@ -717,6 +760,8 @@
       "unified_tooltip": "{{count}} 件のソース",
       "unified_aria": "{{count}} 件のソースを表示",
       "unified_title": "ソース ({{count}})",
+      "page_number": "{{page}} ページ",
+      "copy_citation": "「{{title}}」の引用をコピー",
       "unified_page": "ページとタブ ({{count}})",
       "unified_knowledge": "ナレッジ ({{count}})",
       "unified_web": "Web ({{count}})",
@@ -733,7 +778,7 @@
     "search": {
       "button_title": "チャット履歴を検索 (セマンティック検索)",
       "button_label": "チャット検索",
-      "dialog_title": "セマンティックチャット検索",
+      "dialog_title": "トピックで検索",
       "dialog_description": "キーワードだけでなく、意味でチャット履歴を検索します",
       "placeholder": "意味で会話を検索...",
       "scope_all": "全チャット",
@@ -759,7 +804,7 @@
     },
     "backfill": {
       "title": "チャット履歴のバックフィル",
-      "description": "既存のすべてのチャットメッセージに対してエンベディングを生成し、セマンティック検索を有効にします",
+      "description": "既存のチャットメッセージを意味で検索できるように準備します",
       "error_label": "エラー",
       "completed_label": "完了！",
       "completed_message": "{{count}} セッションにわたる {{current}} メッセージの埋め込みに成功しました。",
@@ -859,6 +904,8 @@
       "context_retrieval_warning_description": "保存済みのコンテキストの一部を検索できませんでした。回答に関連情報が含まれない可能性があります。",
       "interrupted": "応答が中断されました",
       "provider_auth": "{{provider}} が API キーを拒否しました。プロバイダー設定で確認してください。",
+      "provider_auth_missing": "{{provider}} には API キーが必要ですが、このブラウザーでは設定されていません。プロバイダー設定で追加してください。API キーはブラウザーごとに保存され、デバイス間で同期されません。",
+      "provider_upstream_signin": "{{provider}} は中継先のサービスにサインインしていません。実行しているマシンでサインインしてから、もう一度お試しください。",
       "provider_cors": "{{provider}} がこの拡張機能をブロックしました。OLLAMA_ORIGINS を設定して再起動してください。詳しくは[セットアップガイド]({{setupGuideUrl}})を参照してください。",
       "provider_refused": "モデルがこのリクエストを拒否しました。タスクを変更するか、別のモデルを選んでください。",
       "unknown_error_generic": "リクエストに失敗しました: {{message}}。しばらくしてから再試行してください。",
@@ -879,28 +926,42 @@
       "image_generation_unsupported": "このバージョンの Ollama では画像を生成できません。チャットモデルを選ぶか、画像モデルに対応した Ollama のバージョンを使用してください。",
       "image_generation_not_offered": "{{provider}} は {{model}} で画像を生成できません。チャットモデルを選ぶか、画像を生成できるプロバイダーとモデルを選んでください。",
       "request_context_limit": "このリクエストはモデルのコンテキスト上限を超えているため送信されませんでした。会話や添付ファイルを短くするか、出力上限を減らすか、より大きなコンテキストを選択してください。",
-      "replay_context_unavailable": "元のソースを利用できないか、内容が変更されています。現在のコンテキストで新しいメッセージを送信しますか？"
+      "replay_context_unavailable": "元のソースを利用できないか、内容が変更されています。現在のコンテキストで新しいメッセージを送信しますか？",
+      "continue": "続ける",
+      "continue_prompt": "中断したところから続けてください。",
+      "provider_server_error_quick": "{{model}} の起動直後に {{provider}} がエラーを返しました。モデルがメモリに収まらない可能性がありますが、確実ではありません。モデル設定でより小さいモデルまたは小さいコンテキストサイズを試してから、再試行してください。",
+      "more_help": "詳しいヘルプ"
     },
     "composer": {
       "rag": "ファイル",
       "tabs": "ページ",
       "web": "Web"
     },
+    "destination": {
+      "device": "このコンピューターに送信",
+      "device_hint": "メッセージはこのコンピューター上で動いているサーバーに送られます。そのサーバーがさらに転送しているかどうかは、拡張機能からは分かりません。",
+      "remote": "{{host}} に送信",
+      "remote_hint": "メッセージはネットワーク経由で {{host}} に送られ、そこで回答されます。"
+    },
     "context": {
-      "none": "追加コンテキストなし",
-      "page": "ページ",
+      "none": "添付なし",
       "tabs": "{{count}} 個のタブ",
       "files": "{{count}} 個のファイル",
-      "knowledge": "ナレッジ",
       "images": "{{count}} 枚の画像",
-      "web": "Web",
       "rows": {
         "tabs": "ページとタブのコンテキスト",
         "knowledge": "アップロードしたファイルを検索",
         "web": "ウェブ検索",
-        "agent": "ブラウザエージェント（試験運用）"
+        "web_setup": "ウェブ検索を設定",
+        "web_unsupported": "このモデルはウェブを検索できません",
+        "agent": "ブラウザエージェント（試験運用）",
+        "tabs_blocked": "設定ですべてのチャットに対してオフになっています"
       },
-      "button_label": "コンテキスト：{{count}}"
+      "button_label": "その他：{{count}}",
+      "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
+      "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
+      "trimmed_action": "コンテキストサイズの設定",
+      "per_chat_note": "ページ、ファイル検索、ウェブ検索はこのチャットだけに適用されます。新しいチャットは設定の内容から始まります。"
     },
     "artifacts": {
       "empty": "アーティファクトの内容がありません"
@@ -965,6 +1026,32 @@
     "connection": {
       "provider": "チャットモデル",
       "embeddings": "埋め込み"
+    },
+    "selection_context": {
+      "label": "選択したページのテキスト",
+      "remove": "選択したテキストを削除: {{text}}"
+    },
+    "connector_picker": {
+      "title": "コネクタ",
+      "description": "このチャットで使えるコネクタを選択します。次のメッセージから反映されます。"
+    },
+    "live": {
+      "generating": "返信を生成中",
+      "finished": "返信が完了しました",
+      "failed": "返信に失敗しました",
+      "stopped": "停止しました"
+    },
+    "match": {
+      "strong": "強い一致",
+      "good": "良い一致",
+      "weak": "弱い一致"
+    },
+    "artifact": {
+      "characters": "{{chars}} 文字"
+    },
+    "attachment": {
+      "load_failed": "内容の読み込みに失敗しました。もう一度お試しください。",
+      "processed_at": "処理日時 {{date}}"
     }
   },
   "file_upload": {
@@ -978,7 +1065,9 @@
     },
     "preview": {
       "remove_aria_label": "ファイルを削除",
-      "generating_embeddings": "エンベディングを生成中...",
+      "remove_named": "{{name}} を削除",
+      "retry_named": "{{name}} を再試行",
+      "generating_embeddings": "検索用に準備中...",
       "extracting_pdf": "PDFからテキストを抽出中...",
       "processing_docx": "DOCXドキュメントを処理中...",
       "processing_file": "ファイルを処理中...",
@@ -1010,18 +1099,22 @@
       "processing_failed": "ファイルの処理またはインデックス作成に失敗しました。埋め込み設定と空き容量を確認して再試行してください。",
       "storage_full": "このファイルはインデックスされませんでした。ナレッジストアがいっぱいです（{{max}} MB）。何も削除されていません。不要なファイルを削除するか、設定でストレージ上限を引き上げてから、もう一度お試しください。",
       "unsupported_type": "{{name}} のファイル形式は未対応です。テキスト、PDF、DOCX、CSV/TSV、HTML を使用してください。",
-      "too_large": "{{name}} はファイルサイズの上限 {{max}} MB を超えています。"
+      "too_large": "{{name}} はファイルサイズの上限 {{max}} MB を超えています。",
+      "pdf_no_text": "このPDFには選択可能なテキストがありません(スキャンの可能性があります)。OCRには対応していません。",
+      "pdf_password": "このPDFはパスワードで保護されています。パスワードを解除してからもう一度お試しください。",
+      "pdf_timeout": "このPDFを開くのに時間がかかりすぎました。より小さいファイルをお試しください。",
+      "pdf_corrupt": "このPDFを読み取れませんでした。ファイルが破損している可能性があります。"
     }
   },
   "model": {
     "embedding_status": {
       "checking": "状態を確認中...",
       "downloading": "{{model}} をダウンロード中... {{progress}}",
-      "ready": "RAG/検索用エンベディングモデル準備完了: {{model}}",
-      "missing": "RAG/検索用エンベディングモデルがありません: {{model}}",
-      "checking_model": "RAG/検索用エンベディングモデルを確認中...",
+      "ready": "ファイル検索モデル準備完了: {{model}}",
+      "missing": "ファイル検索モデルがありません: {{model}}",
+      "checking_model": "ファイル検索モデルを確認中...",
       "error": "ステータスを確認できませんでした。再試行するにはクリックしてください。",
-      "required_for_rag": "エンベディングモデルはRAG機能に必要です。",
+      "required_for_rag": "ファイルを検索するには検索モデルが必要です。",
       "download_button": "モデルをダウンロード",
       "unavailable": "埋め込みプロバイダーを利用できません。接続を確認して再試行してください。",
       "unverified": "埋め込みモデルは未確認です。このプロバイダーにはモデル一覧がありません。",
@@ -1031,8 +1124,7 @@
       "cancel_button": "ダウンロードをキャンセル"
     },
     "menu": {
-      "choose_embedding_model": "埋め込みモデルを選択",
-      "choose_chat_models": "チャットモデルを選択",
+      "search_model_settings": "検索モデルの設定…",
       "select_placeholder": "モデルを選択...",
       "models_label": "モデル",
       "refresh_aria_label": "モデルを更新",
@@ -1077,23 +1169,26 @@
       "no_overrides_hint": "パターンを追加して、特定のサイトの抽出設定をカスタマイズします",
       "scroll_strategy_label": "スクロール方法",
       "scroll_depth_label": "スクロール深度",
-      "add_button": "追加"
+      "add_button": "追加",
+      "remove_site": "{{pattern}} の上書きを削除"
     },
     "exclude_urls": {
       "title": "除外URL",
-      "description": "正規表現パターンを使用して、機密ページからの拡張機能アクセスをブロックします",
-      "add_pattern_label": "URL パターンを追加",
-      "pattern_placeholder": "^https://example\\.com/private.*",
+      "description": "機密性の高いページをアシスタントから遠ざけます。一致したページは読み取られません。",
+      "add_pattern_label": "サイトまたはアドレスを追加",
+      "pattern_placeholder": "bank.com",
       "pattern_empty_error": "パターンを空にすることはできません",
       "pattern_exists_error": "パターンは既に存在します",
-      "pattern_invalid_error": "無効な正規表現パターンです",
-      "examples": "正規表現を使用してURLを一致させます。例: <0>^https://bank\\.</0> または <0>.*\\.private\\..*</0>",
+      "pattern_invalid_error": "無効な入力です。bank.com のようなサイト、*.example.com のようなワイルドカード、または有効な正規表現を使ってください。",
+      "examples": "<code>bank.com</code> のようなサイトを入力します（サブドメインも対象）。* をワイルドカードとして <code>*.example.com</code> や <code>example.com/private/*</code> のようにも使えます。上級者向け：正規表現も使えます。",
       "active_patterns": "有効なパターン",
       "pattern_count": "{{count}} パターン",
       "pattern_count_plural": "{{count}} パターン",
       "no_patterns": "URLパターンが構成されていません",
       "default_badge": "デフォルト",
-      "add_button": "追加"
+      "add_button": "追加",
+      "pattern_too_broad_error": "* だけではすべてのページが除外されます。サイト名も追加してください。",
+      "remove_pattern": "除外サイトから {{pattern}} を削除"
     },
     "embedding_config": {
       "title": "埋め込みモデル、チャンク分割、検索、ストレージ",
@@ -1112,26 +1207,26 @@
       "clear_all_button": "すべてのエンベディングを消去",
       "clear_all_description": "すべてのエンベディング（チャット、ファイル、Webページ）を削除します。この操作は取り消せません",
       "database_management": {
-        "remove_duplicates_confirm": "重複した埋め込みを削除しますか？各ユニークなメッセージの最初の出現のみが保持されます。",
+        "remove_duplicates_confirm": "保存済みの各メッセージの最初の1件だけを残し、残りの重複を削除します。",
         "remove_duplicates_success": "{{deleted}}個の重複を削除しました。{{kept}}個のユニークな埋め込みを保持しました。",
         "remove_duplicates_error": "重複を削除できませんでした。拡張機能を再読み込みして、もう一度お試しください。",
-        "clear_chat_confirm": "すべてのチャットの埋め込みを消去しますか？これにより、チャットのすべてのセマンティック検索データが削除されます。後でバックフィルが可能です。",
+        "clear_chat_confirm": "すべてのチャットの検索データを削除します。チャット自体は残り、後からバックフィルでデータを再生成できます。",
         "clear_chat_success": "{{count}}個のチャットの埋め込みを消去しました。",
         "clear_chat_error": "チャットの検索データを消去できませんでした。拡張機能を再読み込みして、もう一度お試しください。",
-        "clear_all_confirm": "すべてのエンベディングを消去しますか？セマンティック検索データ（チャット、ファイル、ウェブページ）がすべて削除され、元に戻せません。",
+        "clear_all_confirm": "チャット、アップロード済みファイル、保存したウェブページの検索データを削除します。ファイルを検索するには再度追加が必要です。元に戻せません。",
         "clear_all_success": "すべての埋め込みを消去しました。",
         "clear_all_error": "検索データを消去できませんでした。拡張機能を再読み込みして、もう一度お試しください。"
       },
-      "chunking_title": "チャンク設定",
-      "chunking_description": "テキストをエンベディング用にチャンク分割する方法を設定します",
-      "chunk_size_label": "チャンクサイズ (トークン)",
-      "chunk_size_description": "チャンクごとのトークン数。大きなチャンクはより多くの文脈を保持しますが、焦点が絞られにくくなる場合があります。",
-      "chunk_overlap_label": "チャンクの重なり (トークン)",
-      "chunk_overlap_description": "チャンク間の重複。チャンクの境界を越えて文脈を保持するのに役立ちます。",
-      "chunking_strategy_label": "チャンク分割方法",
+      "chunking_title": "ファイルの分割方法",
+      "chunking_description": "検索の前にテキストをどのように断片へ分けるかを選びます",
+      "chunk_size_label": "断片のサイズ (トークン)",
+      "chunk_size_description": "各テキスト断片の長さです。長いほど文脈は保てますが、焦点がぼやけることがあります。",
+      "chunk_overlap_label": "断片どうしの重なり (トークン)",
+      "chunk_overlap_description": "隣り合う断片がどれだけ共有するかです。切れ目をまたいで文脈を保つのに役立ちます。",
+      "chunking_strategy_label": "テキストの分割方法",
       "strategy_fixed": "固定サイズ",
-      "strategy_semantic": "意味の区切り",
-      "strategy_hybrid": "ハイブリッド",
+      "strategy_semantic": "自然な区切り",
+      "strategy_hybrid": "ミックス",
       "strategy_markdown": "Markdown 構造",
       "embedding_gen_title": "エンベディング生成",
       "embedding_gen_description": "エンベディング生成のパフォーマンスを設定します",
@@ -1141,49 +1236,49 @@
       "enable_caching_description": "再生成を避けるため、同一コンテンツのエンベディングをキャッシュします",
       "limits_title": "上限とストレージ",
       "limits_description": "ストレージ制限とクリーンアップポリシーを設定します",
-      "max_embeddings_label": "ファイルあたりの最大エンベディング数",
-      "max_embeddings_description": "ファイルごとの最大エンベディング数（0 = 無制限）。非常に大きなファイルでのメモリ問題を防ぐのに役立ちます。",
+      "max_embeddings_label": "ファイルあたりの最大断片数",
+      "max_embeddings_description": "ファイルごとに保持する断片の最大数です (0 = 無制限)。非常に大きなファイルでのメモリ不足を防ぎます。",
       "max_storage_label": "最大ストレージサイズ (MB)",
       "max_storage_description": "MB単位の最大ストレージサイズ（0 = 無制限）。上限に達すると、新しいファイルはインデックスされず、何も削除されません。",
       "auto_cleanup_label": "自動クリーンアップ",
-      "auto_cleanup_description": "古いエンベディングを自動的に削除します",
+      "auto_cleanup_description": "古い保存済みの検索データを自動的に削除します",
       "cleanup_age_label": "クリーンアップまでの日数",
-      "cleanup_age_description": "指定した日数より古いエンベディングを削除します",
+      "cleanup_age_description": "この日数より古い保存済みの検索データを削除します",
       "search_settings_title": "検索設定",
-      "search_settings_description": "セマンティック検索のデフォルトパラメータ",
-      "search_limit_label": "デフォルトの検索件数",
-      "search_limit_description": "セマンティック検索から返す結果のデフォルト数",
+      "search_settings_description": "ファイルとチャットを検索する際の既定の設定",
+      "search_limit_label": "使用する結果の数",
+      "search_limit_description": "回答に取り込む一致箇所のデフォルト数",
       "min_similarity_label": "類似度の最小しきい値",
-      "min_similarity_description": "最小コサイン類似度スコア (0-1)。セマンティック検索の場合、0.4-0.6が推奨されます。値が高いほど関連性は高くなりますが、結果は少なくなります。",
+      "min_similarity_description": "質問とどれだけ近い文章を使うかを0〜1で指定します。0.4〜0.6が目安です。高くすると件数は減りますが、より関連性の高い結果になります。",
       "cache_ttl_label": "検索キャッシュの TTL (分)",
       "cache_ttl_description": "検索結果をキャッシュする時間（1-60分）。キャッシュされたクエリは即座に返されます。",
       "cache_max_size_label": "キャッシュするクエリの最大数",
       "cache_max_size_description": "キャッシュする検索クエリの最大数（10-200）。制限に達すると、古いエントリは自動的に削除されます。",
-      "enhanced_chunking_label": "拡張チャンク分割",
-      "enhanced_chunking_description": "高度な再帰的文字分割を使用して、より良いコンテキストを維持します",
-      "enhanced_chunking_info": "拡張チャンキングは、テキストを階層的に分割（段落→文→単語）し、セマンティックな意味を保持します。RAGに推奨されます。",
-      "rag_settings_title": "RAG（検索拡張生成）",
+      "enhanced_chunking_label": "よりよい分割",
+      "enhanced_chunking_description": "文脈を保つため、段落や文の区切りで分割します",
+      "enhanced_chunking_info": "テキストをまず段落、次に文、最後に単語で分け、各断片の意味を保ちます。ファイル検索におすすめです。",
+      "rag_settings_title": "アップロードしたファイルを検索",
       "rag_settings_description": "取得されたコンテキストを使用して、ファイルに関する質問に答える方法を設定します",
-      "rag_enable_label": "RAGを有効にする",
-      "rag_enable_description": "取得されたコンテキストを使用して、ファイルに関する質問に答えます",
+      "rag_enable_label": "アップロードしたファイルを検索する",
+      "rag_enable_description": "ファイルに関する質問に、ファイル内の該当箇所を使って答えます",
       "reranking_label": "関連度の再スコアリング",
-      "reranking_description": "クエリとの埋め込み類似度に基づいて検索結果を再スコアリングします。ごくわずかなコストで並び順を改善します。",
+      "reranking_description": "見つかった箇所を質問との一致度で並べ替えます。ほとんど負荷なしで順序が改善されます。",
       "embedding_source_label": "エンベディングの生成元",
       "embedding_source_description": "埋め込みはローカルプロバイダー（既定はOllama）で生成されます",
       "embedding_source_default_provider": "既定のプロバイダー（Ollama）",
       "feedback_learning_title": "ユーザーフィードバック学習",
       "feedback_learning_description": "フィードバックから学習して検索品質を改善します。",
       "feedback_enable_label": "フィードバック収集を有効にする",
-      "feedback_enable_description": "どのチャンクが役立ったかを記憶し、今後の検索を改善します。",
-      "feedback_show_chunks_label": "取得したチャンクを表示",
-      "feedback_show_chunks_description": "チャット内にソースチャンクとフィードバックボタンを表示します。",
+      "feedback_enable_description": "役に立った箇所を記憶し、今後の結果を改善します",
+      "feedback_show_chunks_label": "出典の箇所を表示",
+      "feedback_show_chunks_description": "使用した箇所をフィードバックボタン付きでチャットに表示します",
       "feedback_export_button": "フィードバックデータをエクスポート",
       "feedback_clear_button": "すべてのフィードバックを消去",
       "feedback_privacy_note": "すべてのフィードバックはローカルに保存されます。クエリはプライバシー保護のためハッシュ化されます。データがデバイス外に出ることはありません。",
       "feedback_stats_title": "フィードバック統計",
       "feedback_stats_total": "フィードバック合計",
       "feedback_stats_helpful": "役立った割合",
-      "feedback_stats_chunks": "フィードバック付きチャンク",
+      "feedback_stats_chunks": "一意の箇所",
       "feedback_stats_queries": "フィードバック付きクエリ",
       "feedback_privacy_title": "フィードバックのプライバシー",
       "feedback_export_success": "フィードバックデータをエクスポートしました",
@@ -1191,7 +1286,8 @@
       "feedback_clear_confirm_title": "すべてのフィードバックを削除しますか？",
       "feedback_clear_confirm_description": "保存済みのフィードバックデータがすべて削除されます。この操作は元に戻せません。",
       "feedback_clear_success": "フィードバックデータを削除しました",
-      "feedback_clear_error": "フィードバックを消去できませんでした。もう一度お試しください。"
+      "feedback_clear_error": "フィードバックを消去できませんでした。もう一度お試しください。",
+      "search_limit_value": "最大{{limit}}件"
     },
     "provider_status": {
       "checking": "プロバイダーを確認中…",
@@ -1252,6 +1348,14 @@
           "desc": "RAG と検索用の埋め込みベクトルを生成します。"
         }
       }
+    },
+    "pull": {
+      "open": "モデルを取得",
+      "name_label": "取得するモデル",
+      "action": "取得",
+      "cancel": "キャンセル",
+      "suggestion": "最初におすすめの小型モデル: {{model}}（約 2 GB）。",
+      "command_hint": "または、ターミナルで次を実行します:"
     }
   },
   "prompts": {
@@ -1271,21 +1375,80 @@
       "preview_user_prompt": "ユーザープロンプト",
       "preview_tags": "タグ",
       "use_template": "テンプレートを使用",
-      "copy": "コピー"
+      "copy": "コピー",
+      "sort_by": "並べ替え: {{mode}}。クリックで切り替え。",
+      "copied": "コピーしました",
+      "preview": "テンプレートをプレビュー"
+    },
+    "slash": {
+      "title": "プロンプトテンプレート",
+      "hint": "↑↓で選択 · Enterで挿入 · Escで閉じる"
+    },
+    "built_in": {
+      "summarize": {
+        "title": "内容を要約",
+        "description": "どんな内容も箇条書きで簡潔に要約します",
+        "category": "分析",
+        "userPrompt": "次の内容を箇条書きで要約し、重要な情報と主なポイントを強調してください。"
+      },
+      "explain_code": {
+        "title": "コードを解説",
+        "description": "コードを一歩ずつ詳しく解説します",
+        "category": "開発",
+        "userPrompt": "次のコードを一歩ずつ解説し、各部分が何をして、全体としてどう連携しているかを説明してください。"
+      },
+      "translate": {
+        "title": "テキストを翻訳",
+        "description": "言語間でテキストを翻訳します",
+        "category": "言語",
+        "userPrompt": "次のテキストを、私が指定する言語に翻訳してください:"
+      },
+      "critique": {
+        "title": "内容を講評",
+        "description": "建設的なフィードバックと改善案を得ます",
+        "category": "レビュー",
+        "userPrompt": "この内容について建設的な講評をお願いします。良い点と改善できる点を挙げ、具体的な提案もしてください。"
+      },
+      "brainstorm": {
+        "title": "アイデア出し",
+        "description": "創造的なアイデアや解決策を生み出します",
+        "category": "クリエイティブ",
+        "userPrompt": "次のテーマについて、創造的なアイデアを出してください。多様で斬新な案を10個以上お願いします。"
+      },
+      "debug_code": {
+        "title": "コードの問題を修正",
+        "description": "コードの問題を見つけて直します",
+        "category": "開発",
+        "userPrompt": "このコードのデバッグを手伝ってください。問題点を見つけ、何が間違っているかを説明し、修正版を示してください。"
+      },
+      "email_professional": {
+        "title": "ビジネスメール",
+        "description": "丁寧なビジネスメールを作成します",
+        "category": "コミュニケーション",
+        "userPrompt": "次の状況に合わせたビジネスメールの作成を手伝ってください。分かりやすく簡潔で、適度にフォーマルな文面にしてください。"
+      },
+      "research_outline": {
+        "title": "リサーチの構成案",
+        "description": "構造化されたリサーチ構成案を作成します",
+        "category": "リサーチ",
+        "userPrompt": "次のテーマについて、主なセクション、重要な問い、考えられる情報源を含む包括的なリサーチ構成案を作成してください。"
+      }
     }
   },
   "sessions": {
     "selector": {
       "title": "チャットセッション",
       "create_new": "新しいチャット",
-      "search_placeholder": "タイトルでチャットを検索...",
+      "search_placeholder": "チャットとメッセージを検索...",
       "clear_search": "チャット検索をクリア",
       "no_sessions": "チャットはまだありません",
       "no_matches": "一致するチャットはありません",
       "no_matches_hint": "別のタイトルを試してください。",
       "session_count": "{{count}} セッション",
       "session_count_plural": "{{count}} セッション",
-      "search_messages": "メッセージ内で「{{query}}」を検索"
+      "search_by_meaning": "意味で検索",
+      "search_keyboard_hint": "矢印キーで結果を選び、Enter キーで開きます。",
+      "search_active_result": "{{result}}、{{total}} 件中 {{position}} 件目"
     },
     "delete": {
       "aria_label": "チャットセッションを削除: {{title}}",
@@ -1306,7 +1469,13 @@
       "role_assistant": "AIアシスタント",
       "remote_image_blocked": "リモート画像をブロックしました",
       "role_agent": "エージェント",
-      "agent_no_result": "エージェントの実行は結果を記録しませんでした。"
+      "agent_no_result": "エージェントの実行は結果を記録しませんでした。",
+      "format_markdown": "Markdown",
+      "md_model": "モデル",
+      "md_created": "作成",
+      "md_updated": "更新",
+      "md_attachments": "添付ファイル",
+      "md_sources": "ソース"
     },
     "actions": {
       "more": "{{title}} のその他のアクション",
@@ -1329,13 +1498,26 @@
       "yesterday": "昨日",
       "last7Days": "過去 7 日間",
       "older": "それ以前"
+    },
+    "rename": {
+      "action": "名前を変更",
+      "tooltip": "チャット名を変更",
+      "input_label": "チャットのタイトル",
+      "failed": "チャットの名前を変更できませんでした。タイトルは入力欄に残っています。"
+    },
+    "search": {
+      "messages_heading": "メッセージ",
+      "titles_heading": "チャット",
+      "searching": "メッセージを検索中…",
+      "open_result": "{{title}} の{{role}}のメッセージを開く"
     }
   },
   "tabs": {
     "select": {
       "placeholder": "開いているタブを選択",
       "search_placeholder": "タブを検索...",
-      "ready": "{{selected}}/{{total}} タブ準備完了",
+      "ready": "選択したタブ {{selected}} 件中 {{ready}} 件の準備が完了",
+      "unreadable": "読み取り失敗 {{count}} 件",
       "updated": "更新済み",
       "view_content": "抽出されたコンテンツを表示",
       "refresh_now": "コンテキストを今すぐ更新",
@@ -1349,7 +1531,7 @@
       "remote_confirm_apply": "{{count}} 個のタブを追加",
       "remote_confirm_cancel": "キャンセル"
     },
-    "context": "コンテキスト",
+    "context": "その他",
     "inspector": {
       "title": "抽出されたタブコンテキスト",
       "description": "送信前にタブコンテキストとして正確に使用される内容を確認します。",
@@ -1358,9 +1540,19 @@
       "reliable": "{{percent}}% 信頼性",
       "low_reliability": "抽出の信頼性が低いです。試すこと: スクレイパーを変更、スクロール深度を調整、または手動選択コンテキストを使用。",
       "no_content": "(抽出されたコンテンツはまだありません)"
+    },
+    "read_issue": {
+      "restricted": "ブラウザは拡張機能によるこのページの読み取りを許可していません。",
+      "tab_reload": "このタブを今は読み取れません。再読み込みしてから更新してください。",
+      "pdf_file_access": "ローカルのPDFを読み取るには、ブラウザの拡張機能設定でこの拡張機能の「ファイルのURLへのアクセスを許可する」をオンにしてください。",
+      "pdf_too_large": "このPDFは大きすぎて読み取れません。",
+      "pdf_unreachable": "このPDFをダウンロードして読み取れませんでした。接続を確認してから更新してください。",
+      "transcript_no_captions": "この動画には字幕がないため、読み取れる文字起こしがありません。",
+      "transcript_failed": "この動画の文字起こしを読み込めませんでした。更新してもう一度お試しください。"
     }
   },
   "settings": {
+    "write_failed": "設定を保存できませんでした。以前の値が引き続き使用されます。",
     "disclosure": {
       "title": "設定レベル",
       "description": "表示する設定の量を選びます。検索すると非表示の設定も自動的に開きます。",
@@ -1369,8 +1561,9 @@
         "power": "詳細",
         "advanced": "すべて"
       },
-      "hidden_count": "このレベルでは {{count}} 件の設定が非表示です。",
-      "show_all": "すべて表示"
+      "hidden_count": "このレベルでは、このページの設定があと{{count}}件非表示になっています。",
+      "show_all": "すべて表示",
+      "promoted": "開いた設定を表示するため、「{{level}}」に切り替えました。"
     },
     "privacy_spine": {
       "local_chip": "ローカル",
@@ -1402,12 +1595,12 @@
     },
     "prompt_context_limits": {
       "title": "プロンプトのコンテキスト上限",
-      "description": "各リクエストに挿入されるタブとRAGコンテキストの量を制御します。",
-      "max_tab_context_chars": "最大タブコンテキスト文字数",
-      "max_rag_context_chars": "最大RAGコンテキスト文字数",
+      "description": "メッセージごとにモデルへ送るページ・ファイル・ツールのテキスト量を設定します。少ないほど高速、多いほど詳細が残ります。",
+      "max_tab_context_chars": "モデルが各ページから読み取る量（文字数）",
+      "max_rag_context_chars": "モデルがファイルから読み取るテキスト量（文字数）",
       "auto_refresh_label": "選択したタブコンテキストを自動更新",
       "auto_refresh_description": "有効にすると、選択したタブが定期的に変更されていないか確認されます。",
-      "max_tool_result_chars": "ツール結果の最大文字数",
+      "max_tool_result_chars": "モデルが各ツール結果から読み取る量（文字数）",
       "max_tool_result_chars_hint": "各ツール結果（ページテキスト、文字起こし、ドキュメント検索）は、モデルが読み取る前にこの文字数まで切り詰められます。値を下げるとノートパソコンでは高速になります。回答に詳細が欠ける場合は値を上げてください。"
     },
     "grounding_mode": {
@@ -1431,7 +1624,7 @@
       "open_settings_desc": "設定ページを開く",
       "toggle_theme": "テーマの切り替え",
       "toggle_theme_desc": "ライト/ダークモードを切り替え",
-      "toggle_rag": "RAG切り替え",
+      "toggle_rag": "ファイル検索を切り替え",
       "toggle_rag_desc": "コンテキスト取得を有効/無効にする",
       "toggle_speech": "読み上げの切り替え",
       "toggle_speech_desc": "最後のAI応答の読み上げを開始/停止",
@@ -1462,7 +1655,8 @@
         "toggles": "切り替え"
       },
       "search_placeholder": "ショートカットを検索",
-      "conflict": "\"{{label}}\" で使用中です。別のキーを選んでください。"
+      "conflict": "\"{{label}}\" で使用中です。別のキーを選んでください。",
+      "needs_modifier": "Ctrl/Cmd または Alt を加えてください。単独のキーはチャット入力中に反応してしまいます。"
     },
     "content_extraction": {
       "title": "コンテンツ抽出",
@@ -1475,18 +1669,18 @@
         "label": "コンテンツスクレイパー",
         "auto": {
           "label": "自動",
-          "description": "スマートフォールバック: Defuddle、次にReadability",
-          "detail": "ほとんどのサイトに適しています。最初にDefuddleを使用してMarkdownとコードのフォーマットを改善し、必要に応じてReadabilityにフォールバックします。"
+          "description": "ページごとに最適な方法を選びます（推奨）",
+          "detail": "ほとんどのサイトで機能します。まずコードと書式を保つ方法を試し、何も取れなければ2つ目の方法を試します。"
         },
         "defuddle": {
-          "label": "Defuddle",
-          "description": "技術的で高度にコード化されたコンテンツ",
-          "detail": "GitHub、ドキュメント、Stack Overflow、開発者ブログに最適です。コードブロックとMarkdown構造を保持します。"
+          "label": "コード向け",
+          "description": "ドキュメント、GitHub、開発者向けサイト用 (Defuddle を使用)",
+          "detail": "コードブロックと書式をそのまま保ちます。"
         },
         "readability": {
-          "label": "Readability",
-          "description": "記事とブログ投稿",
-          "detail": "ニュース記事、Mediumの投稿、従来のブログコンテンツに適しています。"
+          "label": "記事向け",
+          "description": "ニュースやブログ記事用 (Readability を使用)",
+          "detail": "記事の本文を抜き出し、メニューや広告を除きます。"
         }
       },
       "scroll_strategy": {
@@ -1513,10 +1707,10 @@
         "description": "スクロールするページの割合（高い＝より多くのコンテンツ、低速）"
       },
       "timeout": {
-        "scroll_delay": "スクロール遅延（ミリ秒）",
-        "mutation_timeout": "Mutation Observer のタイムアウト（ミリ秒）",
-        "network_timeout": "ネットワークアイドルタイムアウト（ミリ秒）",
-        "max_wait": "最大待機時間（ミリ秒）",
+        "scroll_delay": "スクロール間の待ち時間",
+        "mutation_timeout": "ページの変化が落ち着くまで待つ",
+        "network_timeout": "ページの読み込み完了まで待つ",
+        "max_wait": "1ページあたりの最長待ち時間",
         "section_title": "ページ読み込みのタイムアウト（詳細設定）"
       },
       "badges": {
@@ -1601,7 +1795,7 @@
           "diverse": "多角的"
         },
         "top_k": {
-          "label": "Top-k",
+          "label": "単語の候補数 (top-k)",
           "validation_min": "少なくとも {{min}} である必要があります"
         },
         "min_p": {
@@ -1617,7 +1811,10 @@
           "label": "コンテキストサイズ",
           "validation_min": "少なくとも {{min}} である必要があります",
           "vram_warning_title": "大きなコンテキストウィンドウ",
-          "vram_warning": "これほど大きなコンテキストはGPUやシステムメモリを数GB単位で使用し、モデルが読み込めなくなったり遅くなったりすることがあります。必要な場合のみ上げてください。"
+          "vram_warning": "これほど大きなコンテキストはGPUやシステムメモリを数GB単位で使用し、モデルが読み込めなくなったり遅くなったりすることがあります。必要な場合のみ上げてください。",
+          "auto": "自動 · {{value}}",
+          "effective": "自動は {{value}} トークンを要求します（モデルが報告する上限、最大 {{cap}}）。任意の値を入力すると自分で指定できます。",
+          "capped": "リクエストは {{value}} トークンを使用します。モデルはそれ以上保持できないと報告しています。"
         },
         "num_predict": {
           "label": "最大トークン数",
@@ -1722,7 +1919,7 @@
         "memory_disabled": "メモリがオフのため、チャット Embedding は再構築されませんでした。",
         "action": "Embedding を再構築",
         "action_rebuilding": "再構築中...",
-        "confirm": "Embedding を再構築しますか？すべての Embedding が削除され、チャット履歴が再度 Embedding 化されます。知識を復元するにはファイルを再アップロードする必要があります。",
+        "confirm": "Embedding を再構築しますか？",
         "progress": "チャット Embedding を再構築中（{{current}}/{{total}}）",
         "success": "Embedding を正常に再構築しました。",
         "error": "エンベディングを再構築できませんでした。エンベディングモデルに接続できるか確認して、もう一度お試しください。"
@@ -1742,86 +1939,310 @@
     },
     "web_search": {
       "title": "ウェブ検索",
-      "description": "Let supported models search the web using built-in or configured search.",
+      "description": "対応モデルが、内蔵または設定済みの検索でウェブを検索できるようにします。",
       "execution_source": {
-        "label": "Search source",
-        "description": "Choose the model's built-in search or a provider you configure.",
-        "client": "Configured provider",
-        "auto": "Built-in, then configured fallback",
-        "native": "Model's built-in search"
+        "label": "検索ソース",
+        "description": "モデルの内蔵検索か、設定したプロバイダーを選択します。",
+        "client": "設定済みプロバイダー",
+        "auto": "内蔵検索、次に設定済みのフォールバック",
+        "native": "モデルの内蔵検索"
       },
       "native_mode": {
-        "label": "Search freshness",
-        "description": "How fresh built-in search should be. The runtime may enforce a stricter limit.",
-        "cached": "Cached (fastest)",
-        "indexed": "Indexed (balanced)",
-        "live": "Live (freshest)",
+        "label": "検索の鮮度",
+        "description": "内蔵検索の鮮度を指定します。ランタイムがより厳しい制限を適用する場合があります。",
+        "cached": "キャッシュ(最速)",
+        "indexed": "インデックス(バランス)",
+        "live": "ライブ(最新)",
         "cached_hint": "最近の結果を再利用します。最速ですが、少し古い場合があります。",
         "indexed_hint": "構築済みのインデックスを検索します。速度と鮮度のバランス型です。",
         "live_hint": "ページをリアルタイムで取得します。最新ですが遅くなります。"
       },
       "privacy": {
-        "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
-        "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
-        "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
+        "title": "クエリの送信先",
+        "client": "クエリは設定済みの SearXNG、Brave、または Tavily / Ollama バックエンドにのみ送られます。",
+        "auto": "利用可能な場合はモデルの内蔵検索を使い、そうでなければ設定済みプロバイダーを使います。",
+        "native": "クエリは、選択したモデルプロバイダーまたはその検索パートナーを通じてこのデバイスの外に出る場合があります。内蔵検索が使えないときは、設定済みプロバイダーに黙って切り替えず、リクエストが失敗します。"
       },
       "enable": {
-        "label": "Enable web search",
-        "description": "Allow supported models to search when the chat web toggle is on."
+        "label": "ウェブ検索を有効にする",
+        "description": "チャットのウェブ切り替えがオンのとき、対応モデルによる検索を許可します。"
       },
       "provider": {
-        "label": "Configured provider",
-        "description": "Used directly, or as fallback after built-in search."
+        "label": "設定済みプロバイダー",
+        "description": "直接使用するか、内蔵検索のフォールバックとして使用します。"
       },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
-        "ollama": "Ollama"
+        "ollama": "Ollama",
+        "keenable": "Keenable"
       },
       "endpoint": {
-        "label": "SearXNG endpoint",
-        "description": "Base URL for your self-hosted SearXNG instance."
+        "label": "SearXNG エンドポイント",
+        "description": "セルフホストした SearXNG インスタンスのベース URL。"
       },
       "api_key": {
-        "label": "API key",
-        "description": "Stored locally on this device and masked in the UI."
+        "label": "API キー",
+        "description": "このデバイスにローカル保存され、UI ではマスク表示されます。",
+        "remove_pending": "キーは数秒後に削除されます。"
       },
       "safe_search": {
-        "label": "Safe search",
-        "description": "Provider safety filter for search results.",
+        "label": "セーフサーチ",
+        "description": "検索結果に対するプロバイダーの安全フィルター。",
         "off": "Off",
         "moderate": "Moderate",
         "strict": "Strict"
       },
       "result_count": {
-        "label": "Result count",
-        "description": "Maximum results returned to the model.",
+        "label": "結果数",
+        "description": "モデルに返す結果の最大数。",
         "value": "{{count}} results"
       },
       "test": {
-        "button": "Test search",
-        "success": "Search test completed ({{count}} result)",
-        "success_title": "Web search test succeeded.",
-        "error": "Web search test failed.",
-        "error_title": "Web search test failed."
+        "button": "検索をテスト",
+        "success": "検索テストが完了しました({{count}} 件)",
+        "success_title": "ウェブ検索のテストに成功しました。",
+        "error": "テストで結果が返らず、原因を特定できませんでした。エンドポイントまたは API キーを確認して、もう一度テストしてください。",
+        "error_title": "ウェブ検索のテストに失敗しました。",
+        "enabled_after_success": "ウェブ検索が有効になりました。チャット欄の地球儀アイコンで、チャットごとにオン／オフを切り替えられます。"
       },
       "errors": {
-        "endpoint_required": "Enter a valid SearXNG endpoint.",
-        "api_key_required": "Enter an API key.",
+        "endpoint_required": "有効な SearXNG エンドポイントを入力してください。",
+        "api_key_required": "API キーを入力してください。",
         "searxng_json_disabled": "SearXNG が JSON 形式の結果を拒否しました。settings.yml の search.formats に json を追加して再起動してください。ログインやプロキシの背後にある場合は、この拡張機能のアクセスを許可してください。"
       },
       "base_url": {
-        "label": "API base URL",
-        "description": "Shown for transparency. This endpoint is fixed by the selected provider."
+        "label": "API ベース URL",
+        "description": "透明性のために表示しています。このエンドポイントは選択したプロバイダーによって固定されています。"
       },
       "searxng_pages": {
-        "label": "SearXNG pages",
-        "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
+        "label": "SearXNG ページ数",
+        "description": "結果数の上限を適用する前に SearXNG から取得する検索結果ページ数。",
         "value": "{{count}} page"
       },
-      "ollama_description": "ollama.com/settings/keysのOllama APIキーを使用します（無料アカウント対応）。ローカル・クラウドモデルの検索クエリはOllamaに送信されます。セーフサーチと日付フィルターには対応していません。"
+      "ollama_description": "ollama.com/settings/keysのOllama APIキーを使用します（無料アカウント対応）。ローカル・クラウドモデルの検索クエリはOllamaに送信されます。セーフサーチと日付フィルターには対応していません。",
+      "failures": {
+        "unreachable": "検索バックエンドに接続できません。起動していること、エンドポイントのアドレスが正しいことを確認して、もう一度テストしてください。",
+        "searxng_unreachable": "SearXNG のアドレスで応答がありません。`olc -b searxng` で起動する（Docker で 127.0.0.1:8080 に SearXNG が立ち上がります）か、エンドポイントを自分のインスタンスに向けてください。",
+        "timeout": "検索バックエンドの応答に時間がかかりすぎました。起動していて過負荷でないことを確認して、もう一度テストしてください。",
+        "auth": "検索プロバイダーが API キーを拒否しました。キーと、アカウントに検索へのアクセス権があることを確認してください。",
+        "forbidden": "検索プロバイダーがリクエストを拒否しました（HTTP 403）。API キー、プランのアクセス権、手前にあるプロキシを確認してください。",
+        "not_found": "検索バックエンドは応答しましたが、このアドレスではありません（HTTP 404）。エンドポイントの URL を確認してください。",
+        "rate_limited": "検索プロバイダーが現在リクエストを制限しています。しばらく待ってから、もう一度テストしてください。",
+        "http": "検索バックエンドがエラーを返しました（HTTP {{status}}）。ログやステータスページを確認して、もう一度テストしてください。",
+        "not_json": "検索バックエンドが検索結果以外を返しました。エンドポイントが検索 API を指していることを確認してください。"
+      }
+    },
+    "connectors": {
+      "title": "コネクタ",
+      "description": "メール、ドキュメント、ファイルなど、自分で動かす MCP サーバーのツールをモデルが使えるようにします。すべての呼び出しは引き続きツールの承認を経由します。",
+      "empty": "コネクタはまだありません。",
+      "refreshed_one": "接続しました: {{count}} 個のツールが見つかりました",
+      "refreshed_other": "接続しました: {{count}} 個のツールが見つかりました",
+      "types": {
+        "mcp_local": {
+          "label": "ローカル stdio サーバー(ブリッジ)",
+          "description": "このコンピューター上の stdio MCP サーバー。olc mcp などのブリッジが HTTP で提供します。"
+        },
+        "mcp_http": {
+          "label": "MCP サーバー (HTTP)",
+          "description": "Streamable HTTP に対応した任意の MCP サーバー。"
+        }
+      },
+      "fields": {
+        "type": {
+          "label": "種類"
+        },
+        "name": {
+          "label": "名前",
+          "description": "設定に表示され、このコネクタのツール名のプレフィックスとして使われます。",
+          "placeholder": "メール"
+        },
+        "url": {
+          "label": "サーバー URL",
+          "description": "サーバーの MCP エンドポイント。例: http://127.0.0.1:8000/mcp。",
+          "description_local": "http://127.0.0.1:8086/mcp/ の後に、olc mcp の設定にあるサーバー名を付けます。"
+        },
+        "auth": {
+          "label": "認証",
+          "none": "なし",
+          "bearer": "Bearer トークン",
+          "header": "カスタムヘッダー"
+        },
+        "header_name": {
+          "label": "ヘッダー名"
+        },
+        "secret": {
+          "label": "トークン",
+          "description": "このデバイスにのみ保存されます。同期されず、再表示もされません。",
+          "label_local": "ブリッジトークン",
+          "description_local": "olc mcp が起動時に表示したトークン。このデバイスにのみ保存されます。"
+        },
+        "enabled": {
+          "label": "オン"
+        }
+      },
+      "actions": {
+        "add_and_connect": "追加して接続",
+        "save": "保存",
+        "cancel": "キャンセル",
+        "refresh": "更新",
+        "edit": "コネクタを編集",
+        "remove": "コネクタを削除",
+        "show_tools": "ツールを表示",
+        "hide_tools": "ツールを非表示",
+        "discard": "変更を破棄"
+      },
+      "remove_dialog": {
+        "title": "{{name}} を削除しますか?",
+        "description": "このコネクタのツールはモデルに提供されなくなり、保存されたトークンは削除されます。"
+      },
+      "tools": {
+        "count_one": "{{count}} 個中 {{enabled}} 個のツールがオン",
+        "count_other": "{{count}} 個中 {{enabled}} 個のツールがオン",
+        "empty": "ツールが見つかりません。サーバーの起動後に更新してください。",
+        "read_only": "読み取り専用",
+        "may_change_data": "データを変更する可能性あり",
+        "risk_label": "実行前に確認するタイミング",
+        "risk_suggested": "推奨: {{risk}}",
+        "risk": {
+          "low": "確認しない",
+          "medium": "チャットごとに1回確認",
+          "high": "毎回確認",
+          "critical": "常に確認(例外なし)"
+        },
+        "risk_hint": {
+          "low": "モデルが呼び出すとすぐに実行されます。",
+          "medium": "1回の承認は、新しいページ内容が届くまでチャットの残りに有効です。",
+          "high": "呼び出しごとに承認が必要です。チャット単位、または常に許可できます。",
+          "critical": "呼び出しごとに承認が必要で、どの許可でも省略できません。"
+        }
+      },
+      "status_short": {
+        "unknown": "未確認",
+        "ok": "接続済み",
+        "unreachable": "到達不可",
+        "unauthorized": "未認可",
+        "not_mcp": "MCP ではありません",
+        "unsupported_version": "未対応",
+        "timeout": "タイムアウト",
+        "server_error": "サーバーエラー"
+      },
+      "status": {
+        "unknown": "このコネクタはまだ確認されていません。",
+        "ok": "接続済みです。",
+        "unreachable": "この URL から応答がありません。サーバーまたは olc mcp が起動しているか確認してください。",
+        "unauthorized": "サーバーがトークンを拒否しました。トークンを確認して、もう一度保存してください。",
+        "not_mcp": "応答はありましたが、MCP サーバーではありません。エンドポイント URL を確認してください。",
+        "unsupported_version": "サーバーが、この拡張機能が対応していない MCP バージョンを使っています。",
+        "timeout": "サーバーの応答に時間がかかりすぎました。",
+        "server_error": "サーバーが応答中に失敗しました。ログを確認してください。"
+      },
+      "errors": {
+        "load": "コネクタを読み込めませんでした。",
+        "save": "コネクタを保存できませんでした。",
+        "not_found": "そのコネクタはもう存在しません。設定を再読み込みしてください。",
+        "too_many": "コネクタの上限(20 個)に達しました。",
+        "auth_kind": "このコネクタの種類は、その認証方式に対応していません。"
+      },
+      "add_title": "サーバーを追加",
+      "modes": {
+        "popular": "人気",
+        "import": "設定を貼り付け",
+        "registry": "MCP Registry",
+        "manual": "サーバー URL",
+        "bridge": "ローカルブリッジ"
+      },
+      "import": {
+        "label": "MCP 設定",
+        "description": "サーバーの README にある \"mcpServers\" の JSON、または Claude Desktop、Cursor、VS Code の設定を貼り付けます。URL があるサーバーはそのまま追加され、コマンドがあるサーバーはローカルブリッジの設定に入ります。",
+        "button": "インポート",
+        "notes_title": "一部のエントリはインポートされませんでした",
+        "skipped": "{{name}}: {{reason}}",
+        "errors": {
+          "invalid_json": "有効な JSON ではありません。",
+          "no_servers": "その設定に MCP サーバーが見つかりません。"
+        },
+        "reasons": {
+          "disabled": "設定で無効になっています",
+          "invalid_name": "名前に使えるのは英数字、ドット、ハイフン、アンダースコアのみです",
+          "invalid_url": "URL が有効な http(s) アドレスではありません",
+          "sse_only": "古い SSE トランスポートを使っており、非対応です",
+          "no_command": "コマンドも URL もありません",
+          "too_many_headers": "ヘッダーが複数必要ですが、コネクタはまだ保持できません",
+          "save_failed": "サーバーを保存できませんでした。修正してからもう一度インポートしてください"
+        },
+        "done": "インポート完了: ローカル {{local}} 件、リモート {{remote}} 件"
+      },
+      "catalog": {
+        "description": "このコンピューターで動く定番のサーバー。それぞれローカルブリッジの設定に追加されます。ブリッジを起動するまで何もインストールされません。",
+        "docs": "ドキュメント",
+        "add": "ブリッジに追加",
+        "update": "ブリッジで更新",
+        "items": {
+          "filesystem": "選んだ 1 つのフォルダー内のファイルを読み取り、書き込み、検索します。",
+          "memory": "モデルが事実を保存して思い出せる、ローカルのナレッジグラフ。",
+          "fetch": "Web ページを取得して Markdown に変換します。uv が必要です。",
+          "git": "1 つの Git リポジトリの履歴、差分、状態を読み取ります。uv が必要です。",
+          "time": "現在時刻とタイムゾーンの変換。uv が必要です。",
+          "sequential_thinking": "段階的に問題を解くためのスクラッチパッドツール。",
+          "playwright": "別のブラウザーを操作します: ページを開き、クリックして入力します。",
+          "github": "GitHub の Issue、プルリクエスト、コード。Docker と個人用アクセストークンが必要です。"
+        },
+        "params": {
+          "folder": "フォルダー",
+          "repository": "リポジトリのパス",
+          "timezone": "タイムゾーン(任意)",
+          "github_token": "GitHub 個人用アクセストークン"
+        }
+      },
+      "registry": {
+        "privacy_title": "検索は MCP Registry に送信されます",
+        "privacy": "検索を押すと、入力した検索テキストが {{host}} に送信されます。それ以外は何も送信されず、検索するまでは何も送信されません。",
+        "label": "MCP Registry を検索",
+        "placeholder": "例: メモ、カレンダー、データベース",
+        "search": "検索",
+        "failed": "MCP Registry に接続できませんでした。",
+        "empty": "一致するサーバーはありません。",
+        "add": "追加",
+        "kind": {
+          "local": "ローカルで実行",
+          "remote": "リモート URL",
+          "unsupported": "非対応"
+        },
+        "needs_env": "実行する前に、ブリッジの設定で {{names}} を設定してください。",
+        "needs_token": "トークンが必要です: オフの状態で追加されます。編集してトークンを入力し、オンにしてください。",
+        "trust": "MCP Registry のサーバーは作者が公開したもので、審査されていません。実行する前にサーバーのリポジトリを確認してください。",
+        "repository": "リポジトリ"
+      },
+      "bridge": {
+        "step_config": "1. ブリッジの設定",
+        "empty_plan": "人気、設定を貼り付け、MCP Registry からサーバーを追加すると、ここに 1 つの mcp.json としてまとまります。",
+        "reveal_config": "設定を表示",
+        "hide_config": "設定を隠す",
+        "download": "mcp.json をダウンロード",
+        "copy_config": "設定をコピー",
+        "copied": "コピーしました",
+        "copy_failed": "クリップボードにコピーできませんでした。",
+        "remove_entry": "{{name}} を削除",
+        "step_run": "2. ブリッジを起動",
+        "copy_command": "コマンドをコピー",
+        "run_hint": "olc mcp はファイル内のすべてのサーバーを起動し、トークンを表示します。Streamable HTTP を提供する他のブリッジも使えます。その URL をそれぞれサーバー URL に追加してください。",
+        "step_connect": "3. 接続",
+        "url_label": "ブリッジ URL",
+        "token_hint": "olc mcp が表示したトークン。このブリッジ用にすでに保存されているトークンを使う場合は空のままにします。",
+        "connect": "ブリッジを接続",
+        "synced_one": "ブリッジに接続しました: {{count}} 個のサーバー",
+        "synced_other": "ブリッジに接続しました: {{count}} 個のサーバー",
+        "added_to_plan": "{{name}} をブリッジの設定に追加しました",
+        "pending_one": "{{count}} 個のサーバーがブリッジの設定で待機中です",
+        "pending_other": "{{count}} 個のサーバーがブリッジの設定で待機中です",
+        "open": "ブリッジの設定を開く",
+        "skipped_one": "{{count}} 件のサーバーを追加できませんでした：コネクタの上限 20 件に達しています",
+        "skipped_other": "{{count}} 件のサーバーを追加できませんでした：コネクタの上限 20 件に達しています"
+      },
+      "other_ways": "その他の追加方法"
     },
     "memory": {
       "title": "コンテキストメモリ",
@@ -1887,7 +2308,7 @@
     },
     "embeddings": {
       "title": "保存済みナレッジ",
-      "description": "エンベディングにより、セマンティック検索、RAG（検索拡張生成）、およびファイルアップロードやチャット履歴のコンテキスト認識機能が可能になります。",
+      "description": "エンベディング (テキストの数値的な指紋) により、拡張機能は意味でファイルやチャットを見つけ、回答に活用できます。",
       "test_generation": {
         "title": "エンベディング生成をテスト",
         "description": "テストエンベディングを生成して、エンベディングモデルが正しく動作していることを確認します。",
@@ -1913,9 +2334,9 @@
       },
       "what_are_embeddings": {
         "title": "エンベディングとは？",
-        "point_1": "テキストを意味的な意味を捉えた数値ベクトルに変換します",
+        "point_1": "テキストを意味を捉えた数値に変換します",
         "point_2": "チャット履歴やアップロードされたファイル全体でセマンティック検索を有効にします",
-        "point_3": "コンテキスト認識応答のためのRAGを強化します",
+        "point_3": "回答がファイルやチャットを活用できるようにします",
         "point_4": "AIの応答を改善するために、ファイルから関連するコンテキストを提供します"
       },
       "model_select": {
@@ -1968,7 +2389,9 @@
         "not_indexed_help": "このモデルを使う保存済みの埋め込みはまだないため、ファイル検索では何も見つかりません。このモデルでファイルをインデックスするには再構築してください。",
         "switch_to": "{{model}} に切り替え",
         "switch_note": "保存済みの埋め込みを再構築します。完了するまで現在の設定が有効です。"
-      }
+      },
+      "group_title": "検索インデックスと保存領域",
+      "group_summary": "ファイルやチャットが検索用にどう索引化されるか、使用容量、再構築や削除の方法を確認できます。"
     },
     "prompts": {
       "title": "プロンプトテンプレート",
@@ -2021,7 +2444,9 @@
       "variables": {
         "title": "変数",
         "description": "テンプレートで変数を使えます。未対応の変数はカスタムフィールド対応までそのまま残ります。"
-      }
+      },
+      "import_failed": "テンプレートをインポートできませんでした。ファイル形式を確認してください。",
+      "more_actions": "その他のテンプレート操作"
     },
     "reset": {
       "title": "データのリセット",
@@ -2046,8 +2471,8 @@
           "description": "ライト/ダークの設定が既定に戻ります。他は変わりません。"
         },
         "browser": {
-          "title": "ブラウザ設定",
-          "description": "タブアクセスとURLパターン"
+          "title": "ページとタブへのアクセス",
+          "description": "アシスタントが読めるページ、除外サイト、サイトごとのルール、ページ読み取りの設定が初期値に戻ります。"
         },
         "tts": {
           "title": "音声読み上げ",
@@ -2057,20 +2482,31 @@
           "title": "チャット履歴",
           "description": "このデバイス上のすべてのチャットとメッセージの記憶を削除します。設定とプロバイダーは残ります。"
         },
-        "default": {
-          "description": "モジュール設定"
-        },
         "provider": {
           "title": "プロバイダー設定",
           "description": "すべてのプロバイダー接続（カスタム含む）、保存済みの API キー、モデルとプロバイダーの対応、選択中のモデル、モデルごとのパラメーターを削除します。チャットは残ります。"
         },
         "feedback": {
-          "title": "ユーザーフィードバック",
-          "description": "すべての学習および取得されたチャックのフィードバックをクリアする"
+          "title": "ソースの評価",
+          "description": "取得した文章に付けた高評価・低評価を削除します。これらは今後の結果の並べ替えに使われます。"
+        },
+        "app_settings": {
+          "title": "チャットとアプリの設定",
+          "description": "言語、チャット表示、コンテキストとアップロードの上限、メモリのスイッチが初期値に戻ります。チャット、プロバイダー、ナレッジは残ります。"
+        },
+        "web_search": {
+          "title": "ウェブ検索",
+          "description": "検索プロバイダー、アドレス、APIキーが削除され、ウェブ検索は再びオフになります。"
+        },
+        "connectors": {
+          "title": "コネクタ",
+          "description": "追加したすべてのコネクタと保存済みのアクセストークンを削除します。それらが提供していたツールは使えなくなります。"
+        },
+        "tools": {
+          "title": "ツールの権限",
+          "description": "「常に許可」したツールとモデルごとのツール設定を忘れます。次回は再び確認されます。"
         }
       },
-      "item_count": "{{count}} 項目",
-      "item_count_plural": "{{count}} 項目",
       "reset_button": "リセット",
       "failure_notice": {
         "title": "前回のリセットが完了しませんでした",
@@ -2079,7 +2515,9 @@
       "chat_dialog": {
         "title": "すべてのチャットを削除しますか？",
         "description": "このデバイス上のすべてのチャットを削除します。元に戻せません。チャットは開いているページがロックしているデータベースにあるため、安全に置き換えるには拡張機能が一度それらを閉じて再起動し、このページを開き直します。",
-        "confirm": "チャットを削除"
+        "confirm": "すべてのチャットを削除",
+        "button": "すべてのチャットを削除",
+        "confirm_word": "削除"
       },
       "module_dialog": {
         "title": "{{module}} をリセットしますか？",
@@ -2087,7 +2525,8 @@
         "confirm": "リセット"
       },
       "done": "リセットしました。",
-      "dismiss": "閉じる"
+      "dismiss": "閉じる",
+      "reset_named": "{{module}}をリセット"
     },
     "providers": {
       "default": "デフォルト",
@@ -2108,7 +2547,6 @@
       "custom_models": "モデル ID",
       "custom_models_description": "自動検出リストに表示されない場合は、モデルを手動で追加してください。",
       "test_connection": {
-        "success_title": "接続しました",
         "success_description": "{{url}} の {{name}} に正常に接続しました。{{count}} 個のモデルが見つかりました。",
         "success_description_manual": "{{url}} の {{name}} に正常に接続しました。モデル一覧は公開されていないため、追加した {{count}} 件のモデルIDを使用します。",
         "failed_title": "接続できませんでした",
@@ -2116,10 +2554,6 @@
         "no_model_list_title": "モデル一覧がありません",
         "no_models_description": "{{url}} には到達できましたが、モデルは返されませんでした。プロバイダーが実行中で、ベースURLが正しく、少なくとも1つのモデルがインストールまたはロードされていることを確認してください。",
         "no_model_list_description": "{{url}} には到達できましたが、このエンドポイントはモデル一覧を公開していません。使用したいモデルIDを「モデルID」に追加してから、もう一度テストしてください。",
-        "inline_success": "{{url}} に接続しました。{{count}} 個のモデルが見つかりました。",
-        "inline_success_manual": "{{url}} に接続しました。モデル一覧は公開されていないため、追加した {{count}} 件のモデルIDを使用します。",
-        "inline_no_models": "{{url}} には到達できましたが、モデルは返されませんでした。プロバイダーが実行中で、モデルがインストールまたはロードされていることを確認してください。",
-        "inline_no_model_list": "{{url}} には到達できましたが、モデル一覧は公開されていません。使用したいモデルIDを「モデルID」に追加してください。",
         "default_url": "デフォルト URL",
         "api_key_required_title": "APIキーが必要です",
         "api_key_required": "接続をテストする前に、{{name}} のAPIキーを追加してください。",
@@ -2159,8 +2593,6 @@
         "remove_confirm_description": "接続設定とモデルの割り当てが削除されます。チャットは保持されます。",
         "custom_badge": "カスタム",
         "test": "接続をテスト",
-        "test_ok": "接続しました。{{count}} 件のモデルが見つかりました。",
-        "test_ok_no_models": "接続しましたが、サーバーがモデルを返しませんでした。下にモデルIDを追加してください。",
         "test_failed": "このサーバーに接続できませんでした。",
         "url_scheme_missing": "アドレスの先頭に http:// または https:// が必要です。",
         "url_use_suggestion": "{{url}} を使う",
@@ -2251,10 +2683,11 @@
         "button": "バックアップをインポート"
       },
       "import_confirm": {
-        "title": "本当によろしいですか？",
+        "title": "このバックアップでデータを置き換えますか？",
         "description": "この操作により、移行可能な設定、チャット履歴、データベースが上書きされます。プロバイダーのAPIキーは復元されず、再入力が必要な場合があります。この操作は元に戻せません。",
         "file_description": "「{{name}}」をインポートしますか？ 現在のポータブル設定、チャット履歴、データベースが上書きされ、元に戻せません。プロバイダーのAPIキーは復元されないため、再入力が必要になる場合があります。",
-        "export_first": "先に現在のデータをエクスポート"
+        "export_first": "先に現在のデータをエクスポート",
+        "confirm": "データを置き換える"
       },
       "import_result": {
         "title": "インポート結果",
@@ -2298,8 +2731,8 @@
       "fields": {
         "auto_embed_chat": "メモリ用にチャット履歴を自動で埋め込む",
         "auto_refresh_tab": "開いているタブからコンテキストを自動で更新する",
-        "chunk_overlap": "隣接するチャンク間のオーバーラップ",
-        "chunk_size": "テキスト分割時の 1 チャンクあたりの文字数",
+        "chunk_overlap": "隣り合う断片の重なり",
+        "chunk_size": "テキストを分割するときの1つあたりのトークン数",
         "chunking_strategy": "検索のためのドキュメントの分割方法",
         "enhanced_chunking": "構造を考慮した、よりスマートなテキスト分割",
         "global_auto_embed": "すべてのチャットでコンテンツを自動埋め込み",
@@ -2308,7 +2741,7 @@
         "max_tab_chars": "プロンプト内のタブコンテキストの文字数バジェット",
         "max_tool_chars": "モデルに返すツール結果ごとの文字数上限",
         "min_rerank": "結果を保持するために超える必要のある最小スコア",
-        "search_limit": "検索が返す結果の件数（上位 K 件）",
+        "search_limit": "1回の回答に使う結果の数",
         "tab_access": "モデルが他の開いているタブを読み取ることを許可する",
         "use_reranking": "関連性を高めるために検索結果を再スコアリングする",
         "web_search": "ツール対応モデルがライブのウェブを検索できるようにする",
@@ -2451,6 +2884,10 @@
           "automation": {
             "label": "自動化",
             "description": "リマインダーなどの予約された操作。"
+          },
+          "connectors": {
+            "label": "コネクタ",
+            "description": "コンテキスト設定で接続した MCP サーバーのツール。"
           }
         },
         "inventory": {
@@ -2556,6 +2993,10 @@
       "backup_description": "データを別のブラウザーへ移したりコピーを保管したりし、エクスポートに含める内容を決めます。",
       "reset": "リセットと消去",
       "reset_description": "1つの領域を既定に戻すか、このデバイスのすべてを消去します。元に戻せません。"
+    },
+    "number_field": {
+      "range": "入力できる範囲: {{min}}〜{{max}}{{unit}}",
+      "out_of_range": "{{min}}〜{{max}}{{unit}}の数値を入力してください。何も保存されていません。"
     }
   },
   "guides": {
@@ -2564,7 +3005,7 @@
     "support": {
       "title": "プロジェクトを支援",
       "description": "Product HuntでOllama Clientを取り上げて、成長を支援してください",
-      "image_alt": "Ollama Client - ローカルLLMとチャット — ブラウザ内で完結 | Product Hunt"
+      "link": "Product Hunt で応援する"
     },
     "items": {
       "setup": {
@@ -2626,16 +3067,16 @@
     "delete_description": "アクティブなナレッジセットとファイル関連付けを削除します（埋め込みは残ります）。",
     "delete_button": "削除",
     "delete_confirm": "「{{name}}」を削除しますか？元に戻せません。",
-    "prompt_label": "RAG 指示プロンプト",
+    "prompt_label": "ファイルから回答するための指示",
     "prompt_description": "このセットの取得コンテキストの前に挿入される指示。",
     "question_prompt_label": "質問の再定式化プロンプト",
     "question_prompt_description": "フォローアップ質問を独立した質問に書き換えるためのプロンプト。",
-    "topk_label": "取得 Top‑K",
-    "topk_description": "このセットで取得するチャンク数。",
+    "topk_label": "回答ごとに使う文章数",
+    "topk_description": "このセットで使う箇所の数。",
     "min_similarity_label": "最小類似度",
     "min_similarity_description": "このセットのチャンクに対する最小類似度しきい値。",
-    "min_rerank_label": "最小再ランクスコア",
-    "min_rerank_description": "このセットのチャンクに対する再ランカーの最小信頼度。"
+    "min_rerank_label": "最小関連度スコア",
+    "min_rerank_description": "このセットの箇所が使われるために必要な最小の関連度 (再スコアリング)。"
   },
   "knowledge": {
     "embedding_source": {
@@ -2659,36 +3100,55 @@
       "timeout": "拡張機能が時間内に応答しませんでした。再試行してください。繰り返し発生する場合は、拡張機能を再読み込みしてください。",
       "internal": "拡張機能内で問題が発生しました。拡張機能を再読み込みして再試行してください。",
       "upstream_not_found": "プロバイダーは応答しましたが、要求した内容ではありませんでした。ベース URL とモデル名を確認してください。"
+    },
+    "display": {
+      "generic": "問題が発生しました",
+      "title": {
+        "network": "ネットワークエラー",
+        "provider": "プロバイダーエラー",
+        "storage": "ストレージエラー",
+        "validation": "入力が無効です",
+        "abort": "キャンセルしました",
+        "default": "エラー"
+      },
+      "hint": {
+        "network": "プロバイダーのサーバーが動作しており、URL に到達できることを確認してください。",
+        "provider": "選択したプロバイダー、モデル、およびプロバイダーのログを確認してください。",
+        "storage": "更新してからもう一度お試しください。解決しない場合は診断情報をエクスポートしてください。",
+        "validation": "入力内容を確認して、もう一度お試しください。",
+        "abort": "操作はキャンセルされました。"
+      },
+      "retryable": "一時的な問題かもしれません。もう一度お試しください。"
     }
   },
   "diagnostics": {
-    "title": "Diagnostics & support",
-    "description": "Run local self-tests and preview a privacy-safe support bundle. Nothing uploads automatically.",
-    "run": "Run diagnostics",
-    "preview": "Preview support bundle",
-    "copy": "Copy bundle",
-    "download": "Download bundle",
-    "open_issue": "Open GitHub issue",
-    "clear": "Clear diagnostic history",
-    "copied": "Support bundle copied",
-    "cleared": "Diagnostic history cleared",
+    "title": "診断とサポート",
+    "description": "ローカルでセルフテストを実行し、プライバシーに配慮したサポートバンドルをプレビューします。自動でアップロードされることはありません。",
+    "run": "診断を実行",
+    "preview": "サポートバンドルをプレビュー",
+    "copy": "バンドルをコピー",
+    "download": "バンドルをダウンロード",
+    "open_issue": "GitHub の Issue を開く",
+    "clear": "診断履歴を消去",
+    "copied": "サポートバンドルをコピーしました",
+    "cleared": "診断履歴を消去しました",
     "failed": "診断を実行できませんでした。もう一度お試しください。",
-    "privacy_notice": "Review before sharing. Bundle excludes chats, prompts, files, page content, credentials, cookies, and full endpoints.",
+    "privacy_notice": "共有する前に内容を確認してください。バンドルにはチャット、プロンプト、ファイル、ページの内容、認証情報、Cookie、完全なエンドポイントは含まれません。",
     "status": {
       "pass": "Pass",
       "fail": "Fail",
-      "action": "Action needed",
+      "action": "対応が必要",
       "unsupported": "Unsupported"
     },
     "tests": {
-      "runtime_version": "Runtime version",
-      "browser_apis": "Browser APIs",
-      "permissions": "Browser permissions",
+      "runtime_version": "ランタイムのバージョン",
+      "browser_apis": "ブラウザー API",
+      "permissions": "ブラウザーの権限",
       "sync_storage": "同期された設定",
       "local_storage": "デバイスの設定",
       "chat_repository": "保存済みチャット",
       "vector_store": "保存済みナレッジ",
-      "provider_discovery": "Provider and model discovery",
+      "provider_discovery": "プロバイダーとモデルの検出",
       "migration": "チャットストレージのアップグレード",
       "dnr_rules": "ローカルサーバーへのアクセスルール",
       "turn_checkpoint": "応答の復旧",
@@ -2704,12 +3164,12 @@
     "step": "{{total}} ステップ中 {{current}}",
     "continue": "続ける",
     "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
+      "title": "デフォルトでプライベート",
+      "description": "会話を処理する場所を選びます。Ollama Client には製品テレメトリーがありません。",
+      "local_storage": "チャットと設定はこのブラウザープロファイルに保存されます。",
+      "no_telemetry": "プロンプト、応答、エラーは Ollama Client のサーバーにアップロードされません。",
+      "remote_policy": "リモートプロバイダーはリクエストを直接受け取り、各社のデータポリシーが適用されます。",
+      "permissions_jit": "任意のブラウザーアクセスは、関連する機能を使うときにだけ要求されます。",
       "host_access": "ページアクセスにより、依頼したサイトを拡張機能が読み取れます。リモートプロバイダーを設定しない限り、外部には送信されません。"
     },
     "permissions": {
@@ -2721,32 +3181,34 @@
       "dismiss": "後で"
     },
     "model": {
-      "title": "Choose a chat model",
-      "description": "Embedding-only models are hidden. You can change this choice later.",
-      "none": "接続しましたが、{{provider}} にはまだチャットモデルがありません。モデルをインストールしてから「モデル一覧を更新」を選択してください。",
-      "placeholder": "Select a model",
-      "use": "Use this model",
+      "title": "チャットモデルを選択",
+      "description": "埋め込み専用モデルは表示されません。この選択は後から変更できます。",
+      "placeholder": "モデルを選択",
+      "use": "このモデルを使う",
       "refresh": "モデル一覧を更新",
       "use_unverified": "このモデルを試す",
       "none_unverified": "チャットモデルが見つかりません。プロバイダー設定で接続を確認してから、「モデル一覧を更新」を選択してください。",
       "use_failed": "このモデルに切り替えられませんでした。再試行するか、別のモデルを選んでください。"
     },
     "test_chat": {
-      "title": "Send your first message",
-      "description": "Close setup and send the sample below. Setup completes only after the response is saved.",
-      "prompt": "Say hello in one sentence and tell me which model you are.",
-      "cost": "A remote request may incur a small provider charge.",
-      "open_chat": "Open chat"
+      "title": "最初のメッセージを送信",
+      "description": "下のサンプルを送信して、すべて動作するか確認します。応答が保存されるとセットアップが完了します。",
+      "prompt": "一文で挨拶して、あなたがどのモデルか教えてください。",
+      "cost": "リモートへのリクエストでは、プロバイダー側でわずかな料金が発生する場合があります。",
+      "open_chat": "テストメッセージを送信",
+      "skip": "テストをスキップ"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
-      "local": "Local provider",
-      "remote": "Remote provider",
-      "key_configured": "API key configured",
-      "connect_title": "Check provider connection",
-      "connect_description": "Connect to {{provider}} and discover its available models.",
-      "remote_disclosure": "This check contacts the remote provider directly. No prompt is sent.",
+      "choose_title": "プロバイダーを選択",
+      "choose_description": "ローカルプロバイダーはデバイス上で処理します。リモートプロバイダーは送信した内容を受け取ります。",
+      "local": "ローカルプロバイダー",
+      "remote": "リモートプロバイダー",
+      "key_configured": "API キー設定済み",
+      "connect_title": "プロバイダー接続を確認",
+      "connect_description": "{{provider}} に接続し、利用可能なモデルを検出します。",
+      "local_network": "ローカルネットワーク上のサーバー",
+      "local_network_disclosure": "この確認ではローカルネットワーク上のサーバーに接続します。プロンプトは送信されません。",
+      "remote_disclosure": "この確認はリモートプロバイダーに直接接続します。プロンプトは送信されません。",
       "connection_failed": "{{provider}} に接続できませんでした",
       "title": "プロバイダーを接続",
       "description": "既定の Ollama エンドポイントを確認します。後で変更したり、別のプロバイダーを設定したりできます。",
@@ -2754,7 +3216,7 @@
       "skip": "今はスキップ",
       "open_setup": "プロバイダーを設定",
       "errors": {
-        "cors": "{{provider}} は実行中ですが、この拡張機能をブロックしました。以下のコマンドで再起動してください。",
+        "cors": "{{provider}} は動作していますが、この拡張機能をまだ受け付けていません。",
         "auth": "{{provider}} が API キーを拒否しました。プロバイダー設定で確認してください。",
         "not-found": "応答はありましたが、{{provider}} ではありません。ポートとベース URL を確認してください。",
         "timeout": "{{provider}} の応答に時間がかかりすぎました。実行中か、ポートが正しいか確認してください。",
@@ -2763,10 +3225,11 @@
         "cors-other": "{{provider}} は動作していますが、この拡張機能をブロックしました。CORS 設定で chrome-extension://* と moz-extension://* を許可してから再起動してください。",
         "rate-limited": "{{provider}} は現在リクエストを制限しています。少し待ってから再試行してください。",
         "payment": "{{provider}} には支払いまたはクレジットが必要です。アカウントを確認してから再試行してください。",
-        "refused": "{{provider}} がリクエストを拒否しました。プロバイダー設定の API キー、または前段にあるプロキシのアクセスルールを確認してください。"
+        "refused": "{{provider}} がリクエストを拒否しました。プロバイダー設定の API キー、または前段にあるプロキシのアクセスルールを確認してください。",
+        "blocked": "{{provider}} のアドレスで何かが動作していますが、この拡張機能は受け付けられませんでした。",
+        "blocked-other": "{{provider}} のアドレスで何かが動作していますが、この拡張機能を拒否しました。CORS 設定で chrome-extension://* と moz-extension://* を許可してから再起動してください。"
       },
       "unverified": "接続は未確認です。設定済みのモデルを試すか、プロバイダー設定を開いて接続先を確認してください。",
-      "support_code": "サポートコード",
       "origins": {
         "os_label": "オペレーティングシステム",
         "macos": "macOS",
@@ -2775,8 +3238,36 @@
         "quit_first": "先にOllamaアプリを終了してください。アプリがすでにポートを使用しているため、2つ目のサーバーは起動できません。",
         "macos_steps": "ターミナルで実行し、Ollamaアプリを開き直してください。",
         "windows_steps": "コマンドプロンプトまたはPowerShellで実行し、システムトレイからOllamaを終了して再起動してください。",
-        "linux_steps": "systemdサービスの場合は sudo systemctl edit ollama を実行し、Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\" を追加して再起動してください。それ以外は、実行中のサーバーを停止して上のコマンドを使ってください。"
-      }
+        "linux_steps": "systemdサービスの場合は sudo systemctl edit ollama を実行し、[Service] の行を追加してその下に Environment=\"OLLAMA_ORIGINS=chrome-extension://*,moz-extension://*\" を追加し、保存してから sudo systemctl restart ollama を実行してください。OLLAMA_ORIGINS に既に他のオリジンがある場合は残したままこの2つを追加し、EnvironmentFile で設定されている場合はそのファイルで変更してください。それ以外は、実行中のサーバーを停止して上のコマンドを使ってください。",
+        "olc_hint": "または、ターミナルで olc を実行します。この拡張機能向けに設定済みの Ollama が起動します。",
+        "lead": "Ollama でこの拡張機能を許可する必要があります。これを一度実行してから、Ollama を再起動してください。",
+        "show_details": "詳細を表示",
+        "hide_details": "詳細を非表示"
+      },
+      "recheck": "再確認"
+    },
+    "auto": {
+      "detected": "{{provider}} はすでにここで動作しており、モデルがインストールされています。",
+      "start": "{{model}} で始める",
+      "choose_other": "別のモデルまたはプロバイダーを選ぶ"
+    },
+    "load_error": {
+      "message": "セットアップを読み込めませんでした。拡張機能が動作していることを確認して、再試行してください。"
+    },
+    "outcome": {
+      "failed_title": "接続できません",
+      "ready_title": "チャットできます",
+      "ready_detail": "{{count}} 個のモデルが見つかりました。",
+      "ready_manual_detail": "このサーバーはモデル一覧を公開していないため、追加した {{count}} 個のモデル ID を使用します。",
+      "no_models_title": "接続済み — チャットモデルはまだありません",
+      "no_models_pull": "チャットを始めるには、チャットモデルをダウンロードしてください。",
+      "no_models_add_ids": "使いたいモデル ID を追加して、もう一度テストしてください。"
+    },
+    "resume": {
+      "title": "セットアップガイド",
+      "description": "初回セットアップをスキップしましたか？もう一度実行して、プロバイダーとモデルを選べます。",
+      "started": "セットアップがサイドパネルで開きます。",
+      "failed": "セットアップを再開できませんでした。もう一度お試しください。"
     }
   }
 }

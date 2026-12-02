@@ -1,9 +1,17 @@
-import { BookOpen, Globe, Scissors, ShieldCheck, Upload } from "lucide-react"
+import {
+  BookOpen,
+  Globe,
+  Plug,
+  Scissors,
+  ShieldCheck,
+  Upload
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SectionStack, TwoColumnGrid } from "@/components/layout"
 import { SettingsCard, SettingsSwitch } from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { ChatBackfillCard } from "@/features/chat/components/chat-backfill-card"
+import { ConnectorsSettings } from "@/features/connectors/components/connectors-settings"
 import { GroundingModeSettings } from "@/features/context/components/grounding-mode-settings"
 import { PromptContextLimitsSettings } from "@/features/context/components/prompt-context-limits-settings"
 import { FileUploadSettings } from "@/features/file-upload/components/file-upload-settings"
@@ -70,30 +78,45 @@ export const ContextSettings = () => {
         </SettingsCard>
       </SettingsLevelGate>
 
-      <SettingsLevelGate settingId="web-search-enabled">
-        <TwoColumnGrid>
+      <TwoColumnGrid>
+        <SettingsLevelGate settingId="web-search-enabled">
           <SettingsCard
             icon={Globe}
             title={t("settings.web_search.title")}
             description={t("settings.web_search.description")}>
             <WebSearchSettings />
           </SettingsCard>
+        </SettingsLevelGate>
+        <SettingsLevelGate settingId="rag-enabled">
           <SettingsCard
             icon={BookOpen}
             title={t("model.embedding_config.rag_settings_title")}
             description={t("model.embedding_config.rag_settings_description")}>
             <RAGSettings />
           </SettingsCard>
-        </TwoColumnGrid>
+        </SettingsLevelGate>
+      </TwoColumnGrid>
+
+      <SettingsLevelGate settingId="connectors">
+        <SettingsCard
+          icon={Plug}
+          focusId="connectors"
+          title={t("settings.connectors.title")}
+          description={t("settings.connectors.description")}
+          badge={t("agent.experimental_badge")}>
+          <ConnectorsSettings />
+        </SettingsCard>
       </SettingsLevelGate>
 
       <TwoColumnGrid>
-        <SettingsCard
-          icon={Upload}
-          title={t("settings.context.file_upload.title")}
-          description={t("settings.context.file_upload.description")}>
-          <FileUploadSettings />
-        </SettingsCard>
+        <SettingsLevelGate settingId="max-file-size-mb">
+          <SettingsCard
+            icon={Upload}
+            title={t("settings.context.file_upload.title")}
+            description={t("settings.context.file_upload.description")}>
+            <FileUploadSettings />
+          </SettingsCard>
+        </SettingsLevelGate>
 
         <SettingsLevelGate settingId="chunk-size">
           <SettingsCard

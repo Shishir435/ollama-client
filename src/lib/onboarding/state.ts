@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { STORAGE_KEYS } from "@/lib/constants"
+import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { defineSetting } from "@/lib/storage/setting-descriptor"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
@@ -41,10 +42,12 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
   stage: "privacy"
 }
 
-const ONBOARDING_STATE_SETTING = defineSetting<OnboardingState>(
-  STORAGE_KEYS.ONBOARDING.STATE,
-  { parser: OnboardingStateSchema }
-)
+export const ONBOARDING_STATE_SETTING = defineSetting<
+  OnboardingState | undefined
+>(STORAGE_KEYS.ONBOARDING.STATE, {
+  defaultValue: undefined,
+  parser: OnboardingStateSchema
+})
 const LEGACY_ONBOARDING_SEEN_SETTING = defineSetting<boolean>(
   STORAGE_KEYS.ONBOARDING_PERMISSIONS_SEEN
 )
@@ -60,7 +63,7 @@ const readStoredState = async (): Promise<OnboardingState | undefined> => {
  * are treated as complete so an upgrade never forces established users back
  * through first-run setup.
  */
-export const getOnboardingState = async (): Promise<OnboardingState> => {
+const readOrMigrateOnboardingState = async (): Promise<OnboardingState> => {
   const current = await readStoredState()
   if (current) return current
 
@@ -72,11 +75,14 @@ export const getOnboardingState = async (): Promise<OnboardingState> => {
   return migrated
 }
 
+export const getOnboardingState = () =>
+  withStorageWriteLock(ONBOARDING_LOCK, readOrMigrateOnboardingState)
+
 export const updateOnboardingState = async (
   update: Partial<Omit<OnboardingState, "version">>
 ): Promise<OnboardingState> =>
   withStorageWriteLock(ONBOARDING_LOCK, async () => {
-    const current = await getOnboardingState()
+    const current = await readOrMigrateOnboardingState()
     if (current.stage === "complete") return current
     const next = OnboardingStateSchema.parse({
       ...current,
@@ -107,7 +113,7 @@ export const completeOnboardingAfterFirstResponse = async (
   sessionId: string | null
 ): Promise<boolean> =>
   withStorageWriteLock(ONBOARDING_LOCK, async () => {
-    const current = await getOnboardingState()
+    const current = await readOrMigrateOnboardingState()
     if (
       current.stage !== "test-chat" ||
       !sessionId ||
@@ -125,3 +131,28 @@ export const completeOnboardingAfterFirstResponse = async (
 
 export const skipOnboarding = () =>
   updateOnboardingState({ stage: "complete", skippedAt: Date.now() })
+
+/**
+ * Reopen guided setup after it was skipped, at the provider choice: the
+ * privacy screen was already read, and the user is back because something
+ * did not work. A run still in progress is left where it is.
+ */
+export const resumeOnboarding = (): Promise<OnboardingState> =>
+  withStorageWriteLock(ONBOARDING_LOCK, async () => {
+    const current = await readOrMigrateOnboardingState()
+    if (current.stage !== "complete") return current
+    const next: OnboardingState = { version: 2, stage: "provider-choice" }
+    await writeSetting(ONBOARDING_STATE_SETTING, next)
+    return next
+  })
+
+/**
+ * Call `onChange` when another page changes the onboarding state, such as the
+ * options page resuming a skipped setup. Returns the unsubscribe.
+ */
+export const watchOnboardingState = (onChange: () => void): (() => void) => {
+  const storage = getPlasmoStorageForKey(STORAGE_KEYS.ONBOARDING.STATE)
+  const watch = { [STORAGE_KEYS.ONBOARDING.STATE]: onChange }
+  storage.watch(watch)
+  return () => storage.unwatch(watch)
+}

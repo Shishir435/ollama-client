@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react"
+import { useCallback } from "react"
+import { DRAFT_SCOPE, useScopedState } from "@/hooks/use-scoped-state"
 import {
   HEIC_EXTENSION_PATTERN,
   HEIC_MIME_TYPES,
@@ -12,7 +13,13 @@ export type ImageRejectReason = "type" | "size" | "heic"
 interface UseImageAttachmentsOptions {
   maxSizeBytes: number
   onReject?: (reason: ImageRejectReason, file: File) => void
+  /** The chat the staged images belong to; each chat keeps its own. */
+  scope?: string
+  /** True when `scope` was just created from the no-chat composer and takes over its images. */
+  adoptDraft?: boolean
 }
+
+const NO_IMAGES: ImageAttachment[] = []
 
 const isSupportedImage = (type: string): boolean =>
   (SUPPORTED_IMAGE_MIME_TYPES as readonly string[]).includes(type)
@@ -35,9 +42,14 @@ const readFileAsBase64 = (file: File): Promise<string> =>
  */
 export const useImageAttachments = ({
   maxSizeBytes,
-  onReject
+  onReject,
+  scope = DRAFT_SCOPE,
+  adoptDraft = false
 }: UseImageAttachmentsOptions) => {
-  const [images, setImages] = useState<ImageAttachment[]>([])
+  const { scoped, setByScope, resolveScope } = useScopedState<
+    ImageAttachment[]
+  >(scope, adoptDraft)
+  const images = scoped ?? NO_IMAGES
 
   // Validate + read one file into an ImageAttachment, or null. Does NOT stage it
   // — callers that want it staged use addFiles. `notify` controls the onReject
@@ -77,25 +89,51 @@ export const useImageAttachments = ({
     [maxSizeBytes, onReject]
   )
 
+  /** Images land in the chat they were added in, even if the user has left it while they were read. */
   const addFiles = useCallback(
     async (files: File[]) => {
+      const startedIn = scope
       const accepted: ImageAttachment[] = []
       for (const file of files) {
         const attachment = await fileToAttachment(file)
         if (attachment) accepted.push(attachment)
       }
       if (accepted.length > 0) {
-        setImages((prev) => [...prev, ...accepted])
+        const target = resolveScope(startedIn)
+        setByScope((prev) => {
+          const next = new Map(prev)
+          next.set(target, [...(prev.get(target) ?? NO_IMAGES), ...accepted])
+          return next
+        })
       }
     },
-    [fileToAttachment]
+    [fileToAttachment, scope, setByScope, resolveScope]
   )
 
-  const remove = useCallback((imageId: string) => {
-    setImages((prev) => prev.filter((img) => img.imageId !== imageId))
-  }, [])
+  /** A send clears what it took after the user may have moved on, so it looks in every chat. */
+  const remove = useCallback(
+    (imageId: string) => {
+      setByScope((prev) => {
+        const next = new Map(prev)
+        for (const [key, list] of prev) {
+          if (!list.some((img) => img.imageId === imageId)) continue
+          const rest = list.filter((img) => img.imageId !== imageId)
+          if (rest.length > 0) next.set(key, rest)
+          else next.delete(key)
+        }
+        return next
+      })
+    },
+    [setByScope]
+  )
 
-  const clear = useCallback(() => setImages([]), [])
+  const clear = useCallback(() => {
+    setByScope((prev) => {
+      const next = new Map(prev)
+      next.delete(scope)
+      return next
+    })
+  }, [scope, setByScope])
 
   return { images, addFiles, fileToAttachment, remove, clear }
 }

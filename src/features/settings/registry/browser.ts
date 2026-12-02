@@ -15,7 +15,8 @@ export const BROWSER_SETTINGS = [
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.scraper.label",
     level: "power",
-    keywords: ["scraper", "extraction", "engine"]
+    keywords: ["scraper", "extraction", "engine"],
+    aliases: ["Defuddle", "Readability", "code-friendly", "article-focused"]
   },
   {
     id: "scroll-strategy",
@@ -60,7 +61,6 @@ export const BROWSER_SETTINGS = [
     sectionId: "selection-actions",
     labelKey: "settings.content_extraction.selection_actions.label",
     descriptionKey: "settings.content_extraction.selection_actions.description",
-    level: "power",
     keywords: ["selection", "actions", "highlight", "toolbar"]
   },
   {

@@ -1,3 +1,4 @@
+import { ModelsGetDetailsResultSchema } from "@ollama-client/contracts/model-rpc"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -97,12 +98,21 @@ describe("ModelRpcService.getDetails", () => {
   })
 
   it("strips the fields the model card never renders", async () => {
+    const capabilityHints = {
+      reasoning: {
+        supportedEfforts: [],
+        canEnable: true,
+        canDisable: true,
+        source: "model-metadata"
+      }
+    }
     ollama.getModelDetails.mockResolvedValue({
       license: "a".repeat(10_000),
       modelfile: "FROM llama",
       template: "{{ .Prompt }}",
       details: { family: "llama" },
-      capabilities: ["completion", "tools"]
+      capabilities: ["completion", "thinking"],
+      capabilityHints
     })
 
     const result = await ModelRpcService.getDetails({ model: "llama3" })
@@ -110,8 +120,12 @@ describe("ModelRpcService.getDetails", () => {
     expect(result.supportsDetails).toBe(true)
     expect(result.details).toEqual({
       details: { family: "llama" },
-      capabilities: ["completion", "tools"]
+      capabilities: ["completion", "thinking"],
+      capabilityHints
     })
+    expect(
+      ModelsGetDetailsResultSchema.parse(result).details?.capabilityHints
+    ).toEqual(capabilityHints)
   })
 })
 
@@ -226,7 +240,7 @@ describe("ModelRpcService.warmup", () => {
       "ctx-model": {
         warm_on_select: true,
         keep_alive: "30m",
-        num_ctx: 65536,
+        num_ctx: 32768,
         num_gpu: 99
       }
     })
@@ -236,7 +250,7 @@ describe("ModelRpcService.warmup", () => {
     expect(ollama.modelLifecycle.warmModel).toHaveBeenCalledWith(
       "ctx-model",
       expect.objectContaining({
-        num_ctx: 65536,
+        num_ctx: 32768,
         num_gpu: 99,
         keep_alive: "30m"
       }),

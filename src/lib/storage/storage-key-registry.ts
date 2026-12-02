@@ -12,6 +12,18 @@ const DEVELOPMENT = process.env.NODE_ENV !== "production"
 
 /** Descriptor explanations are development documentation; only scopes ship to users. */
 export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
+  ...Object.fromEntries(
+    Object.values(STORAGE_KEYS.PORTABLE_OVERFLOW).map((key) => [
+      key,
+      {
+        key,
+        scope: "device-local" as const,
+        reason: DEVELOPMENT
+          ? "This portable setting exceeds the browser sync item limit. Backups carry it under its logical key."
+          : ""
+      }
+    ])
+  ),
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",
@@ -493,11 +505,32 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Web-search API keys and self-hosted endpoints are device-local secrets."
       : ""
   },
+  [STORAGE_KEYS.CONNECTORS.LIST]: {
+    key: STORAGE_KEYS.CONNECTORS.LIST,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "MCP connector endpoints and their credentials name servers this machine talks to; a token must never sync."
+      : ""
+  },
   [STORAGE_KEYS.WEB_SEARCH.ACTIVE]: {
     key: STORAGE_KEYS.WEB_SEARCH.ACTIVE,
     scope: "device-local",
     reason: DEVELOPMENT
       ? "Per-device chat toggle for web search; backend config stays in web-search-config."
+      : ""
+  },
+  [STORAGE_KEYS.APP_LIFECYCLE.SELECTION_ACTIONS_DEFAULT_HANDLED]: {
+    key: STORAGE_KEYS.APP_LIFECYCLE.SELECTION_ACTIONS_DEFAULT_HANDLED,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Whether this profile's selection-toolbar default was settled; a synced copy would settle another device's."
+      : ""
+  },
+  [STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]: {
+    key: STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Whether this profile's web-search default was settled; a synced copy would settle another device's."
       : ""
   },
   [STORAGE_KEYS.TOOLS.FAMILIES]: {

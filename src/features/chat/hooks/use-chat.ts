@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useChatConfig } from "@/features/chat/hooks/use-chat-config"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
 import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-lifecycle"
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
 import { useChatTurnController } from "@/features/chat/hooks/use-chat-turn-controller"
-import { useChatInput } from "@/features/chat/stores/chat-input-store"
+import {
+  clearSentDraft,
+  useChatInput
+} from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
@@ -21,15 +25,17 @@ import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
+const NO_TAB_IDS: string[] = []
+const NO_TAB_DOCUMENTS: ReturnType<typeof useTabContent>["documents"] = []
 
 export const useChat = () => {
   const config = useChatConfig()
   const { toast } = useToast()
 
-  const { input, setInput } = useChatInput()
+  const { input } = useChatInput()
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
   const { builtContent: contextText, documents: tabDocuments } = useTabContent()
-  const [tabAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const [tabAccess] = useChatContextSwitch("tabs")
   const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
   const { tabs: openTabs } = useOpenTabs(Boolean(tabAccess))
   const perSiteProfileList =
@@ -122,10 +128,11 @@ export const useChat = () => {
   const { pendingActivityEvents, sendMessage } = useChatTurnController({
     config: effectiveConfig,
     input,
-    setInput,
-    selectedTabIds,
-    contextText,
-    tabDocuments,
+    clearSentDraft,
+    /** A chat with Page off sends no page text, whatever is still selected. */
+    selectedTabIds: tabAccess ? selectedTabIds : NO_TAB_IDS,
+    contextText: tabAccess ? contextText : "",
+    tabDocuments: tabAccess ? tabDocuments : NO_TAB_DOCUMENTS,
     messages,
     setIsLoading,
     setIsStreaming,

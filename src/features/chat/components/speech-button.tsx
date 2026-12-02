@@ -1,4 +1,4 @@
-import { Mic, MicOff } from "lucide-react"
+import { Square, Volume2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { useSpeechSynthesis } from "@/features/chat/hooks/use-speech-synthesis"
@@ -33,9 +33,9 @@ export const SpeechButton = ({ text }: SpeakButtonProps) => {
       type="button"
       icon={
         speaking ? (
-          <MicOff className="icon-xs text-destructive" />
+          <Square className="icon-xs fill-current text-destructive" />
         ) : (
-          <Mic className="icon-xs" />
+          <Volume2 className="icon-xs" />
         )
       }
     />

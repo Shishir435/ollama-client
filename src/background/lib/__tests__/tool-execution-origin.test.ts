@@ -254,6 +254,46 @@ describe("a call's own confirmation demand", () => {
     expect(seen[0]?.confirmedNotes).toEqual(["agent.start_gate.routine"])
     expect(seen[0]?.toolCallId).toBe("c1")
   })
+
+  it("marks a declined call so it does not count as having run", async () => {
+    let called = false
+    const reg = new ToolRegistry()
+    const definition = demanding(() => ({ always: true }))
+    reg.register({
+      id: "test",
+      listTools: () => [definition],
+      callTool: async (): Promise<ToolResult> => {
+        called = true
+        return { content: "ok" }
+      }
+    })
+    const prepared = await prepareToolCall(reg, call, undefined, {
+      sessionId: "s1"
+    })
+    const confirmations = await import("../tool-confirmation-registry")
+    const running = runPreparedToolCall(prepared, reg, { sessionId: "s1" })
+    confirmations.resolveToolConfirmation("c1", false)
+    await running
+
+    expect(called).toBe(false)
+    expect(prepared.run.status).toBe("error")
+    expect(prepared.run.declined).toBe(true)
+
+    // A later call reusing the same run id that the user approves did run.
+    const again = runPreparedToolCall(prepared, reg, { sessionId: "s1" })
+    confirmations.resolveToolConfirmation("c1", true)
+    await again
+
+    expect(called).toBe(true)
+    expect(prepared.run.status).toBe("done")
+    expect(prepared.run.declined).toBeUndefined()
+
+    // A refused repeat under that id must not hide that the tool already ran.
+    const refused = runPreparedToolCall(prepared, reg, { sessionId: "s1" })
+    confirmations.resolveToolConfirmation("c1", false)
+    await refused
+    expect(prepared.run).toMatchObject({ declined: true, executed: true })
+  })
 })
 
 describe("a tool whose chat grant is the chat itself", () => {
@@ -291,5 +331,42 @@ describe("a tool whose chat grant is the chat itself", () => {
       { sessionId: "s1" }
     )
     expect(prepared.requiresConfirmation).toBe(true)
+  })
+})
+
+describe("connector scope in the tool loop", () => {
+  const connectorDef: ToolDefinition = {
+    name: "mail_send",
+    description: "",
+    parameters: { type: "object", properties: {} },
+    risk: "high",
+    connectorId: "c_mail"
+  }
+
+  it("treats a switched-off connector's tool as unknown: no approval prompt, no run", async () => {
+    const callTool = vi.fn(async (): Promise<ToolResult> => ({
+      content: "ran"
+    }))
+    const registry = new ToolRegistry()
+    registry.register({
+      id: "connectors",
+      listTools: () => [connectorDef],
+      callTool
+    })
+    const ctx: ToolContext = {
+      sessionId: "s1",
+      disabledConnectorIds: ["c_mail"]
+    }
+    const forged = { id: "c1", name: "mail_send", arguments: {} }
+
+    const prepared = await prepareToolCall(registry, forged, undefined, ctx)
+    expect(prepared.requiresConfirmation).toBe(false)
+    expect((await registry.call("mail_send", {}, ctx)).isError).toBe(true)
+    expect(callTool).not.toHaveBeenCalled()
+
+    const allowed = await prepareToolCall(registry, forged, undefined, {
+      sessionId: "s1"
+    })
+    expect(allowed.requiresConfirmation).toBe(true)
   })
 })

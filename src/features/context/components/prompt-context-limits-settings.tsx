@@ -1,27 +1,17 @@
 import { useTranslation } from "react-i18next"
 import { FormGrid } from "@/components/layout"
 import {
+  CommittedNumberField,
   SectionResetButton,
   SettingsCard,
   SettingsFormField,
   SettingsSwitch
 } from "@/components/settings"
-import { Input } from "@/components/ui/input"
 import { useSetting } from "@/hooks/use-setting"
-import {
-  DEFAULT_MAX_RAG_CONTEXT_CHARS,
-  DEFAULT_MAX_TAB_CONTEXT_CHARS,
-  DEFAULT_MAX_TOOL_RESULT_CHARS
-} from "@/lib/constants"
 import { SETTINGS } from "@/lib/storage/settings"
 
 const MIN_LIMIT = 2000
 const MAX_LIMIT = 120000
-
-const normalizeLimit = (value: number, fallback: number) => {
-  if (!Number.isFinite(value)) return fallback
-  return Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, Math.round(value)))
-}
 
 export const PromptContextLimitsSettings = () => {
   const { t } = useTranslation()
@@ -47,19 +37,13 @@ export const PromptContextLimitsSettings = () => {
           htmlFor="max-tab-context-chars"
           focusId="max-tab-context-chars"
           label={t("settings.prompt_context_limits.max_tab_context_chars")}>
-          <Input
+          <CommittedNumberField
             id="max-tab-context-chars"
-            type="number"
             min={MIN_LIMIT}
             max={MAX_LIMIT}
             step={500}
             value={maxTabContextChars}
-            onChange={(e) => {
-              const next = parseInt(e.target.value, 10)
-              setMaxTabContextChars(
-                normalizeLimit(next, DEFAULT_MAX_TAB_CONTEXT_CHARS)
-              )
-            }}
+            onCommit={setMaxTabContextChars}
           />
         </SettingsFormField>
 
@@ -67,19 +51,13 @@ export const PromptContextLimitsSettings = () => {
           htmlFor="max-rag-context-chars"
           focusId="max-rag-context-chars"
           label={t("settings.prompt_context_limits.max_rag_context_chars")}>
-          <Input
+          <CommittedNumberField
             id="max-rag-context-chars"
-            type="number"
             min={MIN_LIMIT}
             max={MAX_LIMIT}
             step={500}
             value={maxRagContextChars}
-            onChange={(e) => {
-              const next = parseInt(e.target.value, 10)
-              setMaxRagContextChars(
-                normalizeLimit(next, DEFAULT_MAX_RAG_CONTEXT_CHARS)
-              )
-            }}
+            onCommit={setMaxRagContextChars}
           />
         </SettingsFormField>
 
@@ -93,19 +71,13 @@ export const PromptContextLimitsSettings = () => {
             description={t(
               "settings.prompt_context_limits.max_tool_result_chars_hint"
             )}>
-            <Input
+            <CommittedNumberField
               id="max-tool-result-chars"
-              type="number"
               min={MIN_LIMIT}
               max={MAX_LIMIT}
               step={500}
               value={maxToolResultChars}
-              onChange={(e) => {
-                const next = parseInt(e.target.value, 10)
-                setMaxToolResultChars(
-                  normalizeLimit(next, DEFAULT_MAX_TOOL_RESULT_CHARS)
-                )
-              }}
+              onCommit={setMaxToolResultChars}
             />
           </SettingsFormField>
         </div>

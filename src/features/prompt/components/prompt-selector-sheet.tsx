@@ -1,5 +1,15 @@
-import { Clock, Copy, Eye, Filter, Search, Star, Tag, Zap } from "lucide-react"
-import { useMemo, useState } from "react"
+import {
+  Check,
+  Clock,
+  Copy,
+  Eye,
+  Filter,
+  Search,
+  Star,
+  Tag,
+  Zap
+} from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { SettingsButton } from "@/components/settings-button"
@@ -83,15 +93,24 @@ export function PromptSelectorSheet({
     incrementUsageCount(template.id)
   }
 
-  const copyToClipboard = async (text: string) => {
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const copiedTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
+
+  const copyToClipboard = async (id: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text)
+      setCopiedId(id)
+      window.clearTimeout(copiedTimer.current)
+      copiedTimer.current = window.setTimeout(() => setCopiedId(null), 1500)
     } catch (err) {
       logger.error("Failed to copy text", "PromptSelectorSheet", {
         error: err
       })
     }
   }
+
+  const sortLabel = t(`prompts.selector.sort_${sortBy}`)
 
   const cycleSort = () => {
     setSortBy((current) =>
@@ -139,16 +158,13 @@ export function PromptSelectorSheet({
             variant="outline"
             size="sm"
             className="h-8 shrink-0 gap-1 rounded-control px-2 text-xs"
+            aria-label={t("prompts.selector.sort_by", { mode: sortLabel })}
+            title={t("prompts.selector.sort_by", { mode: sortLabel })}
             onClick={cycleSort}>
             {sortBy === "recent" && <Clock className="icon-sm" />}
             {sortBy === "popular" && <Star className="icon-sm" />}
             {sortBy === "alphabetical" && <Filter className="icon-sm" />}
-            <span className="hidden min-[28rem]:inline">
-              {sortBy === "recent" && t("prompts.selector.sort_recent")}
-              {sortBy === "popular" && t("prompts.selector.sort_popular")}
-              {sortBy === "alphabetical" &&
-                t("prompts.selector.sort_alphabetical")}
-            </span>
+            <span className="hidden min-[28rem]:inline">{sortLabel}</span>
           </Button>
         </div>
 
@@ -264,16 +280,28 @@ export function PromptSelectorSheet({
                       onClick={() =>
                         setPreviewTemplate(isPreviewed ? null : template)
                       }
-                      label={t("tabs.select.view_content")}
+                      label={t("prompts.selector.preview")}
                       icon={<Eye className="icon-sm" />}
                     />
                     <TooltipActionButton
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => copyToClipboard(previewPrompt(template))}
-                      label={t("prompts.selector.copy")}
-                      icon={<Copy className="icon-sm" />}
+                      onClick={() =>
+                        copyToClipboard(template.id, previewPrompt(template))
+                      }
+                      label={
+                        copiedId === template.id
+                          ? t("prompts.selector.copied")
+                          : t("prompts.selector.copy")
+                      }
+                      icon={
+                        copiedId === template.id ? (
+                          <Check className="icon-sm" />
+                        ) : (
+                          <Copy className="icon-sm" />
+                        )
+                      }
                     />
                   </div>
                 </div>

@@ -1,11 +1,11 @@
 import { Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import {
+  CommittedNumberField,
   SettingsFormField,
   SettingsSection,
   SettingsSwitch
 } from "@/components/settings"
-import { Input } from "@/components/ui/input"
 import type { EmbeddingConfig } from "@/lib/constants"
 
 export interface EmbeddingGenerationConfigProps {
@@ -30,18 +30,12 @@ export const EmbeddingGenerationConfig = ({
           focusId="embeddings-batch-size"
           label={t("model.embedding_config.batch_size_label")}
           description={t("model.embedding_config.batch_size_description")}>
-          <Input
+          <CommittedNumberField
             id="batchSize"
-            type="number"
-            value={config.batchSize}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10)
-              if (!Number.isNaN(val) && val >= 1 && val <= 20) {
-                updateConfig({ batchSize: val })
-              }
-            }}
             min={1}
             max={20}
+            value={config.batchSize}
+            onCommit={(value) => updateConfig({ batchSize: value })}
           />
         </SettingsFormField>
 

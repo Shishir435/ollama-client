@@ -11,6 +11,11 @@
  * translating it for every locale and this fails — translate the new keys (or
  * temporarily run without `--strict`) rather than letting a backlog accumulate.
  *
+ * It also fails when a prose string is still the English text in at least
+ * seven of the eight other locales: the key exists, so the key check passes,
+ * but the user reads English. Strings meant to stay English everywhere (brand
+ * names, commands) go in `ENGLISH_EVERYWHERE`.
+ *
  * Run: pnpm check:i18n            (strict — fails on any missing key)
  *      npx tsx tools/checks/check-i18n-drift.ts   (warn-only — report without failing)
  */
@@ -26,6 +31,68 @@ const LOCALES_DIR = path.join(__dirname, "../../src/locales")
 const REFERENCE_LOCALE = "en"
 
 type Json = Record<string, unknown>
+
+/** Keys whose English text is deliberately shown unchanged in every locale. */
+const ENGLISH_EVERYWHERE = new Set<string>([
+  "extension.short_name",
+  "welcome.title",
+  "settings.web_search.providers.brave",
+  "settings.connectors.modes.registry"
+])
+/** A string counts as untranslated when this many non-English locales repeat it verbatim. */
+const UNTRANSLATED_LOCALE_THRESHOLD = 7
+
+/**
+ * Prose, as opposed to a brand, an example host or a command: at least two
+ * words once placeholders, tags, code spans and URLs are removed.
+ */
+function isProse(value: unknown): boolean {
+  if (typeof value !== "string") return false
+  const text = value.replace(
+    /\{\{[^}]*\}\}|<[^>]+>|`[^`]*`|https?:\/\/\S+/g,
+    " "
+  )
+  if (!/\s/.test(text.trim())) return false
+  return (text.match(/\p{L}{2,}/gu) ?? []).length >= 2
+}
+
+/** Flatten to leaf key → value. */
+function flattenValues(
+  obj: Json,
+  prefix = "",
+  out = new Map<string, unknown>()
+): Map<string, unknown> {
+  for (const [key, value] of Object.entries(obj)) {
+    const full = prefix ? `${prefix}.${key}` : key
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenValues(value as Json, full, out)
+    } else {
+      out.set(full, value)
+    }
+  }
+  return out
+}
+
+function loadValues(locale: string): Map<string, unknown> {
+  const file = path.join(LOCALES_DIR, locale, "translation.json")
+  return flattenValues(JSON.parse(fs.readFileSync(file, "utf-8")) as Json)
+}
+
+/** Prose keys still carrying the English text in nearly every other locale. */
+function findUntranslated(locales: string[]): string[] {
+  const english = loadValues(REFERENCE_LOCALE)
+  const others = locales
+    .filter((locale) => locale !== REFERENCE_LOCALE)
+    .map(loadValues)
+  return [...english]
+    .filter(([key, value]) => {
+      if (ENGLISH_EVERYWHERE.has(key) || !isProse(value)) return false
+      const same = others.filter((values) => values.get(key) === value).length
+      return same >= UNTRANSLATED_LOCALE_THRESHOLD
+    })
+    .map(([key]) => key)
+    .sort()
+}
 
 /** Flatten a nested translation object to a set of dot-joined leaf keys. */
 function flattenKeys(
@@ -90,8 +157,17 @@ function main(): void {
     }
   }
 
+  const untranslated = findUntranslated(locales)
+  if (untranslated.length > 0) {
+    console.log(
+      `\n${untranslated.length} prose key(s) still English in ${UNTRANSLATED_LOCALE_THRESHOLD}+ locales:`
+    )
+    for (const k of untranslated) console.log(`  - untranslated: ${k}`)
+    hasMissing = true
+  }
+
   if (hasMissing) {
-    const msg = `i18n drift: one or more locales are missing keys present in "${REFERENCE_LOCALE}".`
+    const msg = `i18n drift: one or more locales are missing or have not translated keys present in "${REFERENCE_LOCALE}".`
     if (strict) {
       console.error(`\n✗ ${msg}`)
       process.exit(1)

@@ -240,4 +240,106 @@ describe("IngestionClient", () => {
       expect.objectContaining({ jobId: expect.any(String) })
     )
   })
+
+  describe("readiness before indexing finishes", () => {
+    const ready = {
+      jobId: "job-1",
+      fileId: "file-1",
+      status: "running",
+      phase: "embedding",
+      indexing: "pending",
+      processedFile: {
+        text: "hello",
+        metadata: {
+          fileName: "a.txt",
+          fileType: "text/plain",
+          fileSize: 5,
+          processedAt: 1,
+          fileId: "file-1",
+          knowledgeSetId: "knowledge-default"
+        }
+      }
+    }
+    const file = () => new File(["hello"], "a.txt", { type: "text/plain" })
+
+    it("resolves at ready and reports the indexing outcome later", async () => {
+      vi.useFakeTimers()
+      const calls: unknown[][] = []
+      vi.mocked(extensionRpcClient.call).mockImplementation(
+        async (method, request) => {
+          calls.push([method, request])
+          if (method === RpcMethod.IngestionSubmit)
+            return { ...ready, processedFile: undefined } as never
+          if (method === RpcMethod.IngestionGet) {
+            const bare = (request as { omitResult?: true }).omitResult
+            return (
+              bare
+                ? {
+                    ...ready,
+                    status: "completed",
+                    phase: "completed",
+                    indexing: "done",
+                    processedFile: undefined
+                  }
+                : ready
+            ) as never
+          }
+          return { jobId: "job-1", released: true } as never
+        }
+      )
+      const onIndexing = vi.fn()
+      const submitting = IngestionClient.submitFile(file(), {
+        autoEmbed: true,
+        onIndexing
+      })
+      await vi.advanceTimersByTimeAsync(300)
+      await expect(submitting).resolves.toMatchObject({ text: "hello" })
+      expect(onIndexing).toHaveBeenCalledWith("pending")
+      // Not acknowledged while embedding still needs the staged copy.
+      expect(calls.some(([m]) => m === RpcMethod.IngestionAck)).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(600)
+      expect(onIndexing).toHaveBeenLastCalledWith("done", undefined)
+      expect(calls.some(([m]) => m === RpcMethod.IngestionAck)).toBe(true)
+    })
+
+    it("reports a failed indexing without rejecting the ready file", async () => {
+      vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
+        if (method === RpcMethod.IngestionSubmit)
+          return {
+            ...ready,
+            status: "completed",
+            phase: "completed",
+            indexing: "failed",
+            failure: "provider down"
+          } as never
+        return { jobId: "job-1", released: true } as never
+      })
+      const onIndexing = vi.fn()
+      await expect(
+        IngestionClient.submitFile(file(), { autoEmbed: true, onIndexing })
+      ).resolves.toMatchObject({ text: "hello" })
+      expect(onIndexing).toHaveBeenCalledWith("failed", "provider down")
+    })
+
+    it("cancels the durable job when the user removes the file", async () => {
+      vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
+        if (method === RpcMethod.IngestionSubmit) return ready as never
+        if (method === RpcMethod.IngestionGet)
+          return { ...ready, processedFile: undefined } as never
+        return { jobId: "job-1", released: true } as never
+      })
+      const removal = new AbortController()
+      await IngestionClient.submitFile(file(), {
+        autoEmbed: true,
+        cancelSignal: removal.signal,
+        signal: removal.signal
+      })
+      removal.abort()
+      expect(extensionRpcClient.call).toHaveBeenCalledWith(
+        RpcMethod.IngestionCancel,
+        { jobId: expect.any(String) }
+      )
+    })
+  })
 })

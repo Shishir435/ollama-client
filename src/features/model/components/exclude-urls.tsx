@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/class-names"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
+import { validateExclusionPattern } from "@/lib/url-exclusion-pattern"
 
 export interface ExcludedUrlsProps {
   patterns: string[]
@@ -34,18 +35,18 @@ export const ExcludedUrls = ({
       setError(t("model.exclude_urls.pattern_empty_error"))
       return
     }
-    try {
-      new RegExp(trimmed)
-      if (!patterns.includes(trimmed)) {
-        onAdd(trimmed)
-        setInput("")
-        setError("")
-      } else {
-        setError(t("model.exclude_urls.pattern_exists_error"))
-      }
-    } catch {
-      setError(t("model.exclude_urls.pattern_invalid_error"))
+    const problem = validateExclusionPattern(trimmed)
+    if (problem) {
+      setError(t(`model.exclude_urls.pattern_${problem}_error`))
+      return
     }
+    if (patterns.includes(trimmed)) {
+      setError(t("model.exclude_urls.pattern_exists_error"))
+      return
+    }
+    onAdd(trimmed)
+    setInput("")
+    setError("")
   }
 
   const handleRemove = (pattern: string) => {
@@ -77,7 +78,9 @@ export const ExcludedUrls = ({
         description={
           <Trans
             i18nKey="model.exclude_urls.examples"
-            components={[<code key="code" className="rounded bg-muted px-1" />]}
+            components={{
+              code: <code className="rounded bg-muted px-1" />
+            }}
           />
         }>
         <SettingsActionRow>
@@ -86,6 +89,7 @@ export const ExcludedUrls = ({
               id="exclude-url"
               value={input}
               onChange={handleInputChange}
+              aria-invalid={error ? true : undefined}
               placeholder={t("model.exclude_urls.pattern_placeholder")}
               className={cn(
                 "h-9 font-mono text-sm",
@@ -99,7 +103,9 @@ export const ExcludedUrls = ({
               }}
             />
             {error && (
-              <div className="mt-1 flex items-center gap-1 text-xs text-destructive">
+              <div
+                role="alert"
+                className="mt-1 flex items-center gap-1 text-xs text-destructive">
                 <AlertCircle className="icon-xs" />
                 {error}
               </div>
@@ -154,6 +160,9 @@ export const ExcludedUrls = ({
                     size="sm"
                     variant="ghost"
                     className="size-8 p-0 opacity-60 transition-all hover:bg-tint-danger-hover hover:text-destructive group-hover:opacity-100"
+                    aria-label={t("model.exclude_urls.remove_pattern", {
+                      pattern
+                    })}
                     onClick={() => handleRemove(pattern)}>
                     <Trash2 className="icon-xs" />
                   </Button>

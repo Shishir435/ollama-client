@@ -33,6 +33,7 @@ export const MODELS_SETTINGS = [
   {
     id: "stop-sequences",
     sectionId: "model-system",
+    level: "power",
     labelKey: "settings.model.system.stop_sequences_label",
     keywords: ["stop", "sequences"]
   },
@@ -66,7 +67,8 @@ export const MODELS_SETTINGS = [
     sectionId: "model-parameters",
     labelKey: "settings.model.parameters.top_k.label",
     advanced: true,
-    keywords: ["top k", "sampling"]
+    keywords: ["top k", "sampling"],
+    aliases: ["top-K", "top k sampling", "token candidates"]
   },
   {
     id: "min-p",
@@ -228,6 +230,7 @@ export const MODELS_SETTINGS = [
   {
     id: "provider-icon-lookup",
     sectionId: "providers",
+    level: "power",
     labelKey: "settings.providers.icon_lookup.label",
     descriptionKey: "settings.providers.icon_lookup.description",
     aliases: [

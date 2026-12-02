@@ -14,9 +14,9 @@ import {
   ListRowTitle
 } from "@/components/layout"
 import type { ContextToggleAction } from "@/features/chat/hooks/use-context-settings"
+import { ChatConnectorPicker } from "@/features/connectors/components/chat-connector-picker"
 import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
 import { SessionInstructionsField } from "./session-instructions-field"
-import { VoiceInputButton } from "./voice-input-button"
 
 interface ContextMainViewProps {
   toggleActions: ContextToggleAction[]
@@ -143,7 +143,14 @@ export const ContextMainView = ({
             <ListRowButton
               key={action.key}
               active={action.checked}
+              aria-pressed={action.checked}
+              disabled={action.disabled}
               leading={<Icon className="icon-sm" />}
+              description={
+                action.description ? (
+                  <ListRowDescription>{action.description}</ListRowDescription>
+                ) : undefined
+              }
               trailing={
                 action.checked ? (
                   <CheckIcon className="icon-sm text-app-primary" />
@@ -156,13 +163,11 @@ export const ContextMainView = ({
             </ListRowButton>
           )
         })}
+        <p className="px-2 pt-0.5 text-2xs text-muted-foreground">
+          {t("chat.context.per_chat_note")}
+        </p>
       </div>
-      {/* Voice lives here, not in the composer row. Reasoning effort sits in
-          the row beside the model it tunes, so a model change shows its
-          levels without opening this sheet. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-t border-border pt-1.5">
-        <VoiceInputButton disabled={disabled} />
-      </div>
+      <ChatConnectorPicker disabled={disabled} />
       {/* Its own group behind a rule. Sharing the toggle stack made it read as a
           switch that never turned on, when it opens another sheet — hence the
           chevron, which is the sheet's only navigation affordance. */}

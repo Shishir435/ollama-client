@@ -61,6 +61,23 @@ describe("providerDraftReducer", () => {
     expect(saved.savedRevision).toBe(1)
   })
 
+  it("opens on the provider a link names, and on the default otherwise", () => {
+    const custom = { ...ollama, id: "custom:openai:lab", name: "Lab" }
+    const linked = providerDraftReducer(initialProviderDraftState, {
+      type: "load-succeeded",
+      providers: [ollama, custom],
+      selectedId: "custom:openai:lab"
+    })
+    expect(linked.selectedId).toBe("custom:openai:lab")
+
+    const unknown = providerDraftReducer(initialProviderDraftState, {
+      type: "load-succeeded",
+      providers: [ollama, custom],
+      selectedId: "custom:openai:gone"
+    })
+    expect(unknown.selectedId).toBe(ProviderId.OLLAMA)
+  })
+
   it("discards a draft back to the last stored copy", () => {
     const loaded = providerDraftReducer(initialProviderDraftState, {
       type: "load-succeeded",

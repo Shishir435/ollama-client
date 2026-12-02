@@ -15,6 +15,7 @@ import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ActivityEvent, ChatMessage } from "@/types"
 import { ChatMessageBubble } from "./chat-message-bubble"
+import { getActivityEventLabel } from "./reasoning-trace-events"
 
 export interface ChatMessageListProps {
   messages: ChatMessage[]
@@ -32,6 +33,8 @@ export interface ChatMessageListProps {
     enable?: boolean
   ) => Promise<PermissionResumeResult>
   onNavigate?: (nodeId: number | string) => void
+  /** Ask the model to continue after the latest answer failed part-way. */
+  onContinue?: () => void
   hasMore: boolean
   onLoadMore: () => void
 }
@@ -63,10 +66,17 @@ export const ChatMessageList = ({
   onForkMessage,
   onDeleteMessage,
   onResolvePermission,
-  onNavigate
+  onNavigate,
+  onContinue
 }: ChatMessageListProps) => {
   const { t } = useTranslation()
   const [firstItemIndex, setFirstItemIndex] = useState(10000)
+  /**
+   * The same figure, current inside an effect of the commit that prepended:
+   * a search hit's highlight can land with the page that holds it, and the
+   * state value would still name the index from before the prepend.
+   */
+  const firstItemIndexRef = useRef(firstItemIndex)
   const virtuosoRef = useRef<VirtuosoHandle>(null)
   const [isAtBottom, setIsAtBottom] = useState(true)
   const [userDetachedFromBottom, setUserDetachedFromBottom] = useState(false)
@@ -123,12 +133,69 @@ export const ChatMessageList = ({
         oldMessages.length > 0 && newMessages[diff] === oldMessages[0]
 
       if (isPrepend) {
-        setFirstItemIndex((prev) => prev - diff)
+        firstItemIndexRef.current -= diff
+        setFirstItemIndex(firstItemIndexRef.current)
       }
     }
 
     internalMessagesRef.current = newMessages
   }, [filteredMessages])
+
+  /**
+   * Bring a message opened from search into view. Virtuoso renders only the
+   * rows near the viewport, so the highlight alone would sit off screen in a
+   * long chat. Each opening sets a new highlight object, which scrolls once,
+   * as soon as its message is in the list; later list changes must not pull
+   * the view back.
+   */
+  const scrolledFor = useRef<ChatMessage | null>(null)
+  useEffect(() => {
+    const id = highlightedMessage?.id
+    if (!highlightedMessage || id === undefined) return
+    if (scrolledFor.current === highlightedMessage) return
+    const index = displayMessages.findIndex((msg) => msg.id === id)
+    if (index < 0) return
+    scrolledFor.current = highlightedMessage
+    /** Virtuoso reads this as a position in `data`; `firstItemIndex` offsets only rendered indices. */
+    virtuosoRef.current?.scrollToIndex({ index, align: "center" })
+  }, [highlightedMessage, displayMessages])
+
+  /**
+   * One polite status region for the whole list. Tokens are never read out;
+   * only the start, a change of phase, and the way the reply ended are.
+   */
+  const busy = isLoading || isStreaming
+  const lastAssistant = [...filteredMessages]
+    .reverse()
+    .find((msg) => msg.role === "assistant")
+  const phaseEvents =
+    lastAssistant?.metrics?.activityEvents ?? pendingActivityEvents ?? []
+  const phaseEvent = phaseEvents[phaseEvents.length - 1]
+  const phaseLabel = phaseEvent ? getActivityEventLabel(phaseEvent, t) : ""
+  const outcomeKey = lastAssistant?.error
+    ? "chat.live.failed"
+    : lastAssistant?.metrics?.interrupted
+      ? "chat.live.stopped"
+      : "chat.live.finished"
+  const [announcement, setAnnouncement] = useState("")
+  const wasBusy = useRef(false)
+  const announcedPhase = useRef("")
+  useEffect(() => {
+    if (busy) {
+      if (!wasBusy.current) {
+        wasBusy.current = true
+        announcedPhase.current = phaseLabel
+        setAnnouncement(t("chat.live.generating"))
+      } else if (phaseLabel && phaseLabel !== announcedPhase.current) {
+        announcedPhase.current = phaseLabel
+        setAnnouncement(phaseLabel)
+      }
+    } else if (wasBusy.current) {
+      wasBusy.current = false
+      announcedPhase.current = ""
+      setAnnouncement(t(outcomeKey))
+    }
+  }, [busy, phaseLabel, outcomeKey, t])
 
   const handleAtBottomStateChange = useCallback((bottom: boolean) => {
     if (!bottom) {
@@ -143,6 +210,9 @@ export const ChatMessageList = ({
 
   return (
     <div className="relative h-full flex-1 px-3 py-2 @lg:px-4">
+      <output aria-live="polite" className="sr-only">
+        {announcement}
+      </output>
       <Virtuoso
         ref={virtuosoRef}
         firstItemIndex={firstItemIndex}
@@ -229,6 +299,11 @@ export const ChatMessageList = ({
                       : undefined
                   }
                   onNavigate={onNavigate}
+                  onContinue={
+                    isLastAssistantMessage && !isLoading && !isStreaming
+                      ? onContinue
+                      : undefined
+                  }
                 />
               </div>
             </div>

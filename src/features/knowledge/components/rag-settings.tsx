@@ -248,7 +248,9 @@ export const RAGSettings = () => {
         <SettingsSliderField
           focusId="search-limit-topk"
           label={t("model.embedding_config.search_limit_label")}
-          valueLabel={`Top-K: ${topK}`}
+          valueLabel={t("model.embedding_config.search_limit_value", {
+            limit: topK
+          })}
           description={t("model.embedding_config.search_limit_description")}
           value={topK}
           min={1}
@@ -278,140 +280,144 @@ export const RAGSettings = () => {
         />
       </SettingsLevelGate>
 
-      <Accordion className="w-full">
-        <AccordionItem value="knowledge-sets">
-          <AccordionTrigger>{t("knowledge_sets.title")}</AccordionTrigger>
-          <AccordionContent className="space-y-6 pt-4">
-            <SettingsFormField
-              focusId="active-knowledge-set"
-              htmlFor="active-knowledge-set-select"
-              label={t("knowledge_sets.active_label")}
-              description={t("knowledge_sets.active_description")}>
-              <Select
-                value={activeKnowledgeSetId}
-                onValueChange={(value) => {
-                  if (value !== null) void handleKnowledgeSetChange(value)
-                }}>
-                <SelectTrigger id="active-knowledge-set-select">
-                  <SelectValue
-                    placeholder={t("knowledge_sets.active_placeholder")}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {knowledgeSets.map((set) => (
-                      <SelectItem key={set.id} value={set.id}>
-                        {set.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </SettingsFormField>
-
-            <SettingsFormField
-              label={t("knowledge_sets.create_label")}
-              description={t("knowledge_sets.create_description")}>
-              <SettingsActionRow>
-                <Input
-                  value={newSetName}
-                  placeholder={t("knowledge_sets.create_placeholder")}
-                  onChange={(e) => setNewSetName(e.target.value)}
-                />
-                <Button type="button" onClick={handleCreateKnowledgeSet}>
-                  {t("knowledge_sets.create_button")}
-                </Button>
-              </SettingsActionRow>
-            </SettingsFormField>
-
-            {activeSet && (
-              <>
-                <SettingsFormField
-                  label={t("knowledge_sets.rename_label")}
-                  description={t("knowledge_sets.rename_description")}>
-                  <SettingsActionRow>
-                    <Input
-                      value={knowledgeSetName}
-                      placeholder={t("knowledge_sets.rename_placeholder")}
-                      onChange={(e) => setKnowledgeSetName(e.target.value)}
-                      disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}
+      <SettingsLevelGate settingId="active-knowledge-set">
+        <Accordion className="w-full">
+          <AccordionItem value="knowledge-sets">
+            <AccordionTrigger>{t("knowledge_sets.title")}</AccordionTrigger>
+            <AccordionContent className="space-y-6 pt-4">
+              <SettingsFormField
+                focusId="active-knowledge-set"
+                htmlFor="active-knowledge-set-select"
+                label={t("knowledge_sets.active_label")}
+                description={t("knowledge_sets.active_description")}>
+                <Select
+                  value={activeKnowledgeSetId}
+                  onValueChange={(value) => {
+                    if (value !== null) void handleKnowledgeSetChange(value)
+                  }}>
+                  <SelectTrigger id="active-knowledge-set-select">
+                    <SelectValue
+                      placeholder={t("knowledge_sets.active_placeholder")}
                     />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {knowledgeSets.map((set) => (
+                        <SelectItem key={set.id} value={set.id}>
+                          {set.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </SettingsFormField>
+
+              <SettingsFormField
+                label={t("knowledge_sets.create_label")}
+                description={t("knowledge_sets.create_description")}>
+                <SettingsActionRow>
+                  <Input
+                    value={newSetName}
+                    placeholder={t("knowledge_sets.create_placeholder")}
+                    onChange={(e) => setNewSetName(e.target.value)}
+                  />
+                  <Button type="button" onClick={handleCreateKnowledgeSet}>
+                    {t("knowledge_sets.create_button")}
+                  </Button>
+                </SettingsActionRow>
+              </SettingsFormField>
+
+              {activeSet && (
+                <>
+                  <SettingsFormField
+                    label={t("knowledge_sets.rename_label")}
+                    description={t("knowledge_sets.rename_description")}>
+                    <SettingsActionRow>
+                      <Input
+                        value={knowledgeSetName}
+                        placeholder={t("knowledge_sets.rename_placeholder")}
+                        onChange={(e) => setKnowledgeSetName(e.target.value)}
+                        disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleRenameKnowledgeSet}
+                        disabled={
+                          activeSet.id === DEFAULT_KNOWLEDGE_SET_ID ||
+                          !knowledgeSetName.trim()
+                        }>
+                        {t("knowledge_sets.rename_button")}
+                      </Button>
+                    </SettingsActionRow>
+                  </SettingsFormField>
+
+                  <SettingsFormField
+                    label={t("knowledge_sets.delete_label")}
+                    description={t("knowledge_sets.delete_description")}>
                     <Button
                       type="button"
-                      onClick={handleRenameKnowledgeSet}
-                      disabled={
-                        activeSet.id === DEFAULT_KNOWLEDGE_SET_ID ||
-                        !knowledgeSetName.trim()
-                      }>
-                      {t("knowledge_sets.rename_button")}
+                      variant="destructive"
+                      onClick={deleteSetDialog.openDialog}
+                      disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}>
+                      {t("knowledge_sets.delete_button")}
                     </Button>
-                  </SettingsActionRow>
-                </SettingsFormField>
+                  </SettingsFormField>
 
-                <SettingsFormField
-                  label={t("knowledge_sets.delete_label")}
-                  description={t("knowledge_sets.delete_description")}>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={deleteSetDialog.openDialog}
-                    disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}>
-                    {t("knowledge_sets.delete_button")}
-                  </Button>
-                </SettingsFormField>
+                  <SettingsFormField
+                    label={t("knowledge_sets.prompt_label")}
+                    description={t("knowledge_sets.prompt_description")}>
+                    <Textarea
+                      value={knowledgePrompt}
+                      onChange={handleKnowledgePromptChange}
+                      className="min-h-40"
+                    />
+                  </SettingsFormField>
 
-                <SettingsFormField
-                  label={t("knowledge_sets.prompt_label")}
-                  description={t("knowledge_sets.prompt_description")}>
-                  <Textarea
-                    value={knowledgePrompt}
-                    onChange={handleKnowledgePromptChange}
-                    className="min-h-40"
+                  <SettingsFormField
+                    label={t("knowledge_sets.question_prompt_label")}
+                    description={t(
+                      "knowledge_sets.question_prompt_description"
+                    )}>
+                    <Textarea
+                      value={knowledgeQuestionPrompt}
+                      onChange={handleKnowledgeQuestionPromptChange}
+                      className="min-h-40"
+                    />
+                  </SettingsFormField>
+
+                  <SettingsSliderField
+                    label={t("knowledge_sets.topk_label")}
+                    valueLabel={knowledgeTopK}
+                    description={t("knowledge_sets.topk_description")}
+                    value={knowledgeTopK}
+                    min={1}
+                    max={20}
+                    step={1}
+                    onValueChange={(next) => {
+                      setKnowledgeTopK(next)
+                      updateKnowledgeRetrieval({ topK: next })
+                    }}
                   />
-                </SettingsFormField>
 
-                <SettingsFormField
-                  label={t("knowledge_sets.question_prompt_label")}
-                  description={t("knowledge_sets.question_prompt_description")}>
-                  <Textarea
-                    value={knowledgeQuestionPrompt}
-                    onChange={handleKnowledgeQuestionPromptChange}
-                    className="min-h-40"
+                  <SettingsSliderField
+                    label={t("knowledge_sets.min_similarity_label")}
+                    valueLabel={knowledgeMinSimilarity.toFixed(2)}
+                    description={t("knowledge_sets.min_similarity_description")}
+                    value={knowledgeMinSimilarity}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    onValueChange={(next) => {
+                      setKnowledgeMinSimilarity(next)
+                      updateKnowledgeRetrieval({ minSimilarity: next })
+                    }}
                   />
-                </SettingsFormField>
-
-                <SettingsSliderField
-                  label={t("knowledge_sets.topk_label")}
-                  valueLabel={knowledgeTopK}
-                  description={t("knowledge_sets.topk_description")}
-                  value={knowledgeTopK}
-                  min={1}
-                  max={20}
-                  step={1}
-                  onValueChange={(next) => {
-                    setKnowledgeTopK(next)
-                    updateKnowledgeRetrieval({ topK: next })
-                  }}
-                />
-
-                <SettingsSliderField
-                  label={t("knowledge_sets.min_similarity_label")}
-                  valueLabel={knowledgeMinSimilarity.toFixed(2)}
-                  description={t("knowledge_sets.min_similarity_description")}
-                  value={knowledgeMinSimilarity}
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  onValueChange={(next) => {
-                    setKnowledgeMinSimilarity(next)
-                    updateKnowledgeRetrieval({ minSimilarity: next })
-                  }}
-                />
-              </>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
+                </>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </SettingsLevelGate>
       <ConfirmActionDialog
         {...deleteSetDialog}
         title={t("knowledge_sets.delete_confirm", {

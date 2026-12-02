@@ -152,6 +152,7 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  clearSentDraft: vi.fn(),
   useChatInput: vi.fn(() => ({
     input: "",
     setInput: vi.fn()
@@ -187,6 +188,9 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
       }
     ],
     renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+    setSessionTitle: vi.fn().mockResolvedValue(true),
+    setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+    setSessionContextSwitch: vi.fn(),
     createSession: vi.fn().mockResolvedValue("session-1"),
     setCurrentSessionId: vi.fn(),
     hasSession: true,
@@ -281,6 +285,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,
@@ -364,6 +371,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,
@@ -444,6 +454,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,
@@ -498,6 +511,9 @@ describe("useChat", () => {
       highlightedMessage: null,
       setHighlightedMessage: vi.fn(),
       renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession,
       setCurrentSessionId,
       addMessage: vi.fn().mockResolvedValue(123),
@@ -539,6 +555,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle,
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,
@@ -589,6 +608,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle,
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,
@@ -771,6 +793,9 @@ describe("useChat", () => {
         }
       ],
       renameSessionTitle: vi.fn().mockResolvedValue(undefined),
+      setSessionTitle: vi.fn().mockResolvedValue(true),
+      setSessionDisabledConnectors: vi.fn().mockResolvedValue(undefined),
+      setSessionContextSwitch: vi.fn(),
       createSession: vi.fn().mockResolvedValue("session-1"),
       setCurrentSessionId: vi.fn(),
       hasSession: true,

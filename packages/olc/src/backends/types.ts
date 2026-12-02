@@ -121,6 +121,12 @@ export interface TurnError {
   type: string
   status?: number
   retryAfterSeconds?: number
+  /**
+   * A machine-readable reason a client can act on without reading `message`.
+   * `upstream_auth_required`: the backend the proxy relays to is not signed
+   * in, so nothing the client sends can fix it.
+   */
+  code?: string
 }
 
 export interface TurnRunSignals {

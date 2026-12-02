@@ -1,5 +1,6 @@
 import type {
   IngestionAckResult,
+  IngestionIndexing,
   IngestionJobResult,
   IngestionSubmitRequest
 } from "@ollama-client/contracts/ingestion-rpc"
@@ -76,12 +77,35 @@ const runFromPayload = (payload: IngestionPayload): IngestionRun => ({
   updatedAt: payload.createdAt
 })
 
+/**
+ * Indexing is its own question once a file is registered. A completed run that
+ * carries a failure is the recorded outcome of indexing alone: the file stayed.
+ */
+const indexingOf = (run: IngestionRun): IngestionIndexing | undefined => {
+  if (!run.autoEmbed) return undefined
+  if (run.status === "completed") return run.failure ? "failed" : "done"
+  if (run.status === "queued" || run.status === "running")
+    return run.phase === "compensating" ? undefined : "pending"
+  return undefined
+}
+
+/**
+ * The parse result is final, and the file registered, from the embedding
+ * phase on (committing when not indexing). Earlier phases can still fail and
+ * compensate, so nothing is handed out for them.
+ */
+const isReady = (run: IngestionRun): boolean =>
+  run.status === "completed" ||
+  (run.status === "running" &&
+    (run.phase === "embedding" || run.phase === "committing"))
+
 const resultFromRun = (run: IngestionRun): IngestionJobResult => ({
   jobId: run.id,
   fileId: run.fileId,
   status: run.status,
   phase: run.phase,
-  ...(run.failure && { failure: run.failure })
+  ...(run.failure && { failure: run.failure }),
+  ...(indexingOf(run) && { indexing: indexingOf(run) })
 })
 
 /**
@@ -95,19 +119,23 @@ const isTerminal = (run: IngestionRun): boolean =>
   run.status === "failed" ||
   run.status === "cancelled"
 
-/** Completed runs carry the parse result until the caller acknowledges it. */
+/** Ready runs carry the parse result until the caller acknowledges it. */
 const resultWithPayload = async (
-  run: IngestionRun
+  run: IngestionRun,
+  omitResult?: true
 ): Promise<IngestionJobResult> => {
   const result = resultFromRun(run)
-  if (run.status !== "completed") return result
+  if (omitResult || !isReady(run)) return result
   const payload = await ingestionPayloadDb.payloads.get(run.id)
   if (payload?.kind !== "processed") return result
-  // Page text is retained in the host for page-aware chunking, not duplicated in the UI.
-  const { pages: _pages, ...durable } = payload.processedFile
+  const { processedFile } = payload
+  // The page-aware result crosses the RPC boundary once. The panel rebuilds its preview.
   return {
     ...result,
-    processedFile: { ...durable, text: durableFileText(payload.processedFile) }
+    processedFile: {
+      ...processedFile,
+      text: processedFile.pages?.length ? "" : durableFileText(processedFile)
+    }
   }
 }
 
@@ -163,6 +191,8 @@ const execute = async (
   recoverySignal?: AbortSignal
 ): Promise<void> => {
   let run = initialRun
+  /** From here the file is usable; only indexing can still go wrong. */
+  let registered = false
   try {
     if (run.phase === "compensating") {
       await compensate(run, recoverySignal)
@@ -211,6 +241,7 @@ const execute = async (
       fileSize: processedFile.metadata.fileSize,
       createdAt: processedFile.metadata.processedAt || Date.now()
     })
+    registered = true
     recoverySignal?.throwIfAborted()
 
     if (run.autoEmbed) {
@@ -250,6 +281,21 @@ const execute = async (
     const cancelled = signal.aborted
     const failure = cancelled ? undefined : getErrorMessage(error)
     try {
+      if (registered && !cancelled) {
+        /**
+         * Indexing failed, the file did not. Keep it registered and its
+         * parse result readable; drop only the partial vectors. The run
+         * completes carrying the failure, and the knowledge file has no
+         * `lastEmbeddedAt`, which is what marks it as not searchable yet.
+         */
+        logger.warn("Background indexing failed", "IngestionService", {
+          jobId: run.id,
+          error
+        })
+        await deleteVectors({ fileId: run.fileId })
+        await checkpoint(run, "completed", "completed", failure)
+        return
+      }
       run = await checkpoint(run, "running", "compensating", failure)
       await compensate(run)
       await ingestionPayloadDb.payloads.delete(run.id)
@@ -335,7 +381,7 @@ export const IngestionService = {
     })
   },
 
-  async get(jobId: string): Promise<IngestionJobResult> {
+  async get(jobId: string, omitResult?: true): Promise<IngestionJobResult> {
     const run = await getIngestionRun(jobId)
     if (!run) {
       throw createAppError("Ingestion job not found", {
@@ -343,7 +389,7 @@ export const IngestionService = {
         status: 404
       })
     }
-    return resultWithPayload(run)
+    return resultWithPayload(run, omitResult)
   },
 
   /** Releases consumed results, or staging that no background owner has claimed. */

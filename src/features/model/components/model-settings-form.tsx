@@ -1,4 +1,4 @@
-import { Check, Settings, TriangleAlert } from "lucide-react"
+import { Check, Settings, TriangleAlert, Undo2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -6,6 +6,7 @@ import { StatusCallout } from "@/components/feedback"
 import { SectionStack } from "@/components/layout"
 import { SettingsCard } from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
+import { Button } from "@/components/ui/button"
 import { LoadedModelsInfo } from "@/features/model/components/loaded-models-info"
 import { ModelInfo } from "@/features/model/components/model-info"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -15,14 +16,22 @@ import { ModelSystemCard } from "@/features/model/components/model-system-card"
 import { ProviderStatusIndicator } from "@/features/model/components/provider-status-indicator"
 import { ProviderVersion } from "@/features/model/components/provider-version"
 import { useModelConfig } from "@/features/model/hooks/use-model-config"
+import { useModelInfo } from "@/features/model/hooks/use-model-info"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import {
   type FormValues,
   fieldValidations,
   LARGE_NUM_CTX
 } from "@/features/model/lib/model-form-config"
+import { useReportUnsavedChanges } from "@/features/settings/stores/unsaved-changes-store"
 import { useDebounce } from "@/hooks/use-debounce"
 import { DEFAULT_MODEL_CONFIG } from "@/lib/constants"
+import {
+  autoContextCap,
+  isAutoContext,
+  reportedContextLengthFromModelInfo,
+  resolveEffectiveContext
+} from "@/lib/model-context"
 
 const MODEL_CONFIG_FORM_KEYS: (keyof FormValues)[] = [
   "system",
@@ -61,6 +70,11 @@ export const ModelSettingsForm = () => {
     (model) =>
       model.model === selectedModel && model.providerId === selectedProviderId
   )
+
+  const { modelInfo } = useModelInfo(selectedModel, selectedProviderId)
+  const reportedContext =
+    reportedContextLengthFromModelInfo(modelInfo?.model_info) ??
+    selectedModelInfo?.capabilityHints?.contextLength
 
   const methods = useForm<FormValues>({
     defaultValues: {
@@ -113,35 +127,34 @@ export const ModelSettingsForm = () => {
   const watchedRepeatPenalty = useWatch({ control, name: "repeat_penalty" })
   const watchedRepeatLastN = useWatch({ control, name: "repeat_last_n" })
 
-  const debouncedValues = useDebounce(
-    useMemo(
-      () => ({
-        system: watchedSystem,
-        temperature: watchedTemperature,
-        top_k: watchedTopK,
-        top_p: watchedTopP,
-        min_p: watchedMinP,
-        seed: watchedSeed,
-        num_ctx: watchedNumCtx,
-        num_predict: watchedNumPredict,
-        repeat_penalty: watchedRepeatPenalty,
-        repeat_last_n: watchedRepeatLastN
-      }),
-      [
-        watchedSystem,
-        watchedTemperature,
-        watchedTopK,
-        watchedTopP,
-        watchedMinP,
-        watchedSeed,
-        watchedNumCtx,
-        watchedNumPredict,
-        watchedRepeatPenalty,
-        watchedRepeatLastN
-      ]
-    ),
-    500
+  const watchedValues = useMemo(
+    () => ({
+      system: watchedSystem,
+      temperature: watchedTemperature,
+      top_k: watchedTopK,
+      top_p: watchedTopP,
+      min_p: watchedMinP,
+      seed: watchedSeed,
+      num_ctx: watchedNumCtx,
+      num_predict: watchedNumPredict,
+      repeat_penalty: watchedRepeatPenalty,
+      repeat_last_n: watchedRepeatLastN
+    }),
+    [
+      watchedSystem,
+      watchedTemperature,
+      watchedTopK,
+      watchedTopP,
+      watchedMinP,
+      watchedSeed,
+      watchedNumCtx,
+      watchedNumPredict,
+      watchedRepeatPenalty,
+      watchedRepeatLastN
+    ]
   )
+  /** Only the save waits; the unsaved-changes guard reads the form as it is. */
+  const debouncedValues = useDebounce(watchedValues, 500)
 
   const saveFormChanges = useCallback(
     ({ announce = true }: { announce?: boolean } = {}) => {
@@ -201,6 +214,27 @@ export const ModelSettingsForm = () => {
     [saveFormChanges]
   )
 
+  /**
+   * Valid edits are written on their own, so the only edits a tab switch could
+   * lose are the ones refused for being out of bounds. Those count as unsaved,
+   * the same way a provider draft does.
+   */
+  const hasRefusedEdits = MODEL_CONFIG_FORM_KEYS.some((key) => {
+    const value = watchedValues[key]
+    const validation = fieldValidations[key]
+    return (
+      value !== config[key as keyof typeof config] &&
+      validation !== undefined &&
+      !validation(value)
+    )
+  })
+  useReportUnsavedChanges("model-parameters", hasRefusedEdits)
+
+  const handleDiscardRefusedEdits = useCallback(() => {
+    reset({ ...config } as FormValues)
+    setSaveStatus({ kind: "idle" })
+  }, [config, reset])
+
   const handleResetSystemPrompt = useCallback(() => {
     methods.setValue("system", DEFAULT_MODEL_CONFIG.system, {
       shouldDirty: true,
@@ -209,6 +243,13 @@ export const ModelSettingsForm = () => {
     updateConfig({ system: DEFAULT_MODEL_CONFIG.system })
     setSaveStatus({ kind: "saved" })
   }, [methods, updateConfig])
+
+  const contextCap = autoContextCap(selectedProviderId)
+  const effectiveContext = resolveEffectiveContext({
+    configured: Number(watchedNumCtx),
+    reported: reportedContext,
+    cap: contextCap
+  })
 
   if (!selectedModel) {
     return (
@@ -250,7 +291,10 @@ export const ModelSettingsForm = () => {
             <LoadedModelsInfo />
           </div>
         </SettingsCard>
-        <ParameterSaveNotice status={saveStatus} />
+        <ParameterSaveNotice
+          status={saveStatus}
+          onDiscard={hasRefusedEdits ? handleDiscardRefusedEdits : undefined}
+        />
         <ModelSystemCard
           config={config}
           updateConfig={updateConfig}
@@ -263,9 +307,19 @@ export const ModelSettingsForm = () => {
         <SettingsLevelGate settingId="temperature">
           <ModelParametersCard
             reasoningEffort={config.reasoning_effort}
-            reasoningSupport={selectedModelInfo?.capabilityHints?.reasoning}
+            reasoningSupport={
+              modelInfo?.capabilityHints?.reasoning ??
+              selectedModelInfo?.capabilityHints?.reasoning
+            }
             onReasoningEffortChange={(reasoning_effort) =>
               updateConfig({ reasoning_effort })
+            }
+            effectiveContext={effectiveContext}
+            contextCap={contextCap}
+            contextAuto={isAutoContext(Number(watchedNumCtx))}
+            contextCapped={
+              !isAutoContext(Number(watchedNumCtx)) &&
+              effectiveContext < Number(watchedNumCtx)
             }
           />
         </SettingsLevelGate>
@@ -282,7 +336,14 @@ export const ModelSettingsForm = () => {
   )
 }
 
-const ParameterSaveNotice = ({ status }: { status: ParameterSaveStatus }) => {
+const ParameterSaveNotice = ({
+  status,
+  onDiscard
+}: {
+  status: ParameterSaveStatus
+  /** Present while refused edits are pending: puts the stored values back. */
+  onDiscard?: () => void
+}) => {
   const { t } = useTranslation()
   if (status.kind === "idle") return null
   return (
@@ -302,6 +363,12 @@ const ParameterSaveNotice = ({ status }: { status: ParameterSaveStatus }) => {
               .map((field) => t(`settings.model.parameters.${field}.label`))
               .join(", ")
           })}
+          {onDiscard && (
+            <Button variant="ghost" size="sm" onClick={onDiscard}>
+              <Undo2 className="icon-sm mr-1" />
+              {t("settings.providers.discard")}
+            </Button>
+          )}
         </>
       )}
     </output>

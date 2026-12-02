@@ -16,6 +16,12 @@ export type SelectionOverlayNotice =
   | "undone"
   | "undo_failed"
   | "open_chat_failed"
+  | "added_to_chat"
+  | "add_to_chat_failed"
+  | "turned_off_site"
+  | "turned_off_everywhere"
+  | "turn_off_failed"
+  | "setup_failed"
 
 /**
  * What the overlay is currently showing. Every field is derived in
@@ -39,6 +45,10 @@ export interface SelectionOverlayView {
   notice: SelectionOverlayNotice | null
   isThinking: boolean
   thinkingText: string
+  /** Language "Translate" writes, named in the interface language; empty until read. */
+  translationLanguage?: string
+  /** True when the failure is "no model chosen", so the panel can offer setup. */
+  needsModelSetup?: boolean
   availableModels: ProviderModel[]
   panelModel: string
   panelProviderId?: string
@@ -65,6 +75,12 @@ export interface SelectionOverlayActions {
   replace: () => void
   insertBelow: () => void
   openChat: () => void
+  /** Quote the selection into the open chat as removable context. */
+  addToChat: () => void
+  /** Open the side panel, with the selection kept, so a model can be connected. */
+  setupModel: () => void
+  /** Switch selection actions off for this site or everywhere, then close. */
+  turnOff: (scope: "site" | "everywhere") => void
   retry: () => void
   cancel: () => void
   back: () => void
