@@ -8,7 +8,7 @@ vi.mock("@/application/file-processing/processors/pdf-processor", () => ({
   }
 }))
 
-import { FILE_UPLOAD } from "@/lib/constants"
+import { FILE_UPLOAD, PDF_LOAD_TIMEOUT_MS } from "@/lib/constants"
 import { PdfFailureError } from "@/lib/file-processors/pdf-failure"
 import { extractPdfFromUrl } from "../pdf-tab-host"
 
@@ -32,14 +32,21 @@ describe("extractPdfFromUrl", () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
   it("downloads the document and returns its pages", async () => {
     const fetchMock = respond(pdfBytes())
     vi.stubGlobal("fetch", fetchMock)
 
-    const result = await extractPdfFromUrl("https://example.com/paper.pdf")
+    const controller = new AbortController()
+    vi.stubGlobal("AbortSignal", { timeout: AbortSignal.timeout })
+    const result = await extractPdfFromUrl(
+      "https://example.com/paper.pdf",
+      controller.signal
+    )
 
     expect(result).toEqual({
       ok: true,
@@ -92,21 +99,17 @@ describe("extractPdfFromUrl", () => {
     expect(process).not.toHaveBeenCalled()
   })
 
-  it("stops at a redirect and names where it leads, reading nothing", async () => {
-    const redirected = new Response(pdfBytes() as BodyInit)
-    Object.defineProperties(redirected, {
-      redirected: { value: true },
-      url: { value: "https://excluded.example/a.pdf" }
-    })
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(redirected))
+  it("rejects redirects at the fetch boundary before parsing", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("Redirect"))
+    vi.stubGlobal("fetch", fetchMock)
 
     await expect(
       extractPdfFromUrl("https://example.com/a.pdf")
-    ).resolves.toEqual({
-      ok: false,
-      code: "redirected",
-      url: "https://excluded.example/a.pdf"
-    })
+    ).resolves.toEqual({ ok: false, code: "unreachable" })
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      "https://example.com/a.pdf",
+      expect.objectContaining({ redirect: "error" })
+    )
     expect(process).not.toHaveBeenCalled()
   })
 
@@ -212,21 +215,21 @@ describe("extractPdfFromUrl", () => {
   })
 
   it("gives up on a download that outlasts the budget", async () => {
-    const expired = new AbortController()
-    expired.abort(new DOMException("timed out", "TimeoutError"))
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(expired.signal)
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, init: RequestInit) => {
-        init.signal?.throwIfAborted()
-        return new Response(pdfBytes() as unknown as BodyInit)
-      })
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(
+      (_url: string, { signal }: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          signal?.addEventListener("abort", () => reject(signal.reason), {
+            once: true
+          })
+        )
     )
+    vi.stubGlobal("fetch", fetchMock)
+    const read = extractPdfFromUrl("https://example.com/a.pdf")
 
-    await expect(
-      extractPdfFromUrl("https://example.com/a.pdf")
-    ).resolves.toEqual({ ok: false, code: "timeout" })
-    vi.restoreAllMocks()
+    await vi.advanceTimersByTimeAsync(PDF_LOAD_TIMEOUT_MS * 4)
+    await expect(read).resolves.toEqual({ ok: false, code: "timeout" })
+    expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true)
   })
 
   it("reads a local file address the same way", async () => {

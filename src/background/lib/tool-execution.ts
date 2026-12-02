@@ -62,6 +62,8 @@ export interface PreparedToolCall {
   originScoped: boolean
   /** Static fallback used when the tool result does not classify itself. */
   resultProvenance: ToolResultProvenance
+  /** A connector may finish a remote action after its request is aborted. */
+  isConnector: boolean
 }
 
 /** Raw fallback label when the reasoning trace has no translated tool id. */
@@ -88,40 +90,40 @@ export const isAuthorizationIndependentParallelCall = async (
   return policy.parallelizable && effectiveRisk(definition) === "low"
 }
 
-/** Race a tool call against a timeout so a hung tool can't stall the stream. */
-export const callWithTimeout = (
-  run: Promise<ToolResult>,
+/** Bound the call and let a connector's transport share that deadline. */
+const callWithTimeout = (
+  run: (signal: AbortSignal) => Promise<ToolResult>,
   name: string,
   timeoutMs: number,
+  isConnector: boolean,
   signal?: AbortSignal
 ): Promise<ToolResult> => {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined
-  let abortHandler: (() => void) | undefined
+  const stopped = `Tool "${name}" was stopped by the user.`
+  if (signal?.aborted)
+    return Promise.resolve({ content: stopped, isError: true })
 
-  const timeoutPromise = new Promise<ToolResult>((resolve) => {
-    timeoutId = setTimeout(
-      () =>
-        resolve({
-          content: `Tool "${name}" timed out after ${timeoutMs / 1000}s.`,
-          isError: true
-        }),
+  const controller = new AbortController()
+  const outcomeWarning = isConnector
+    ? " It may already have run. Check with the user before retrying."
+    : ""
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let onAbort: (() => void) | undefined
+  const interrupted = new Promise<ToolResult>((resolve) => {
+    const stop = (content: string) => {
+      resolve({ content: content + outcomeWarning, isError: true })
+      controller.abort(signal?.reason)
+    }
+    timer = setTimeout(
+      () => stop(`Tool "${name}" timed out after ${timeoutMs / 1000}s.`),
       timeoutMs
     )
+    onAbort = () => stop(stopped)
+    signal?.addEventListener("abort", onAbort, { once: true })
   })
 
-  const abortPromise = new Promise<ToolResult>((resolve) => {
-    abortHandler = () =>
-      resolve({
-        content: `Tool "${name}" was stopped by the user.`,
-        isError: true
-      })
-    if (signal?.aborted) abortHandler()
-    else signal?.addEventListener("abort", abortHandler, { once: true })
-  })
-
-  return Promise.race([run, timeoutPromise, abortPromise]).finally(() => {
-    if (timeoutId) clearTimeout(timeoutId)
-    if (abortHandler) signal?.removeEventListener("abort", abortHandler)
+  return Promise.race([run(controller.signal), interrupted]).finally(() => {
+    clearTimeout(timer)
+    if (onAbort) signal?.removeEventListener("abort", onAbort)
   })
 }
 
@@ -238,6 +240,7 @@ export const prepareToolCall = async (
     originScoped,
     ...(chatScoped ? { chatScopedGrant: true } : {}),
     resultProvenance: definition?.resultProvenance ?? "trusted",
+    isConnector: definition?.connectorId !== undefined,
     run: {
       toolId: call.name,
       callId: call.id,
@@ -336,13 +339,20 @@ export const runPreparedToolCall = async (
       : {})
   }
 
-  if (policy.enabled) run.executed = true
   const rawResult = policy.enabled
     ? await callWithTimeout(
-        registry.call(call.name, call.arguments, runCtx),
+        (callSignal) => {
+          run.executed = true
+          return registry.call(
+            call.name,
+            call.arguments,
+            prepared.isConnector ? { ...runCtx, signal: callSignal } : runCtx
+          )
+        },
         call.name,
         policy.timeoutMs,
-        signal
+        prepared.isConnector,
+        signal ?? ctx.signal
       )
     : { content: `Tool "${call.name}" is disabled.`, isError: true }
   const result: ToolResult = {

@@ -5,7 +5,13 @@ vi.mock("@/lib/browser-api", () => ({
   browser: { runtime: { getManifest: () => ({ version: "0.16.0" }) } }
 }))
 
+import {
+  prepareToolCall,
+  runPreparedToolCall
+} from "@/background/lib/tool-execution"
 import { getToolFamily } from "@/lib/tools/tool-families"
+import { DEFAULT_TOOL_TIMEOUT_MS } from "@/lib/tools/tool-policy"
+import { ToolRegistry } from "@/lib/tools/tool-registry"
 import { ConnectorClientPool } from "../connector-clients"
 import {
   effectiveConnectorRisk,
@@ -248,6 +254,59 @@ describe("connector tool source", () => {
     expect(
       server.executions.filter((execution) => execution.name === "send")
     ).toHaveLength(1)
+  })
+
+  it("aborts an in-flight MCP request at the chat deadline and warns against replay", async () => {
+    vi.useFakeTimers()
+    try {
+      let markDispatched!: (signal: AbortSignal) => void
+      const dispatched = new Promise<AbortSignal>((resolve) => {
+        markDispatched = resolve
+      })
+      const clients = new ConnectorClientPool(async (url, init) => {
+        const response = await server.fetch(url, init)
+        if (JSON.parse(String(init?.body)).method !== "tools/call") {
+          return response
+        }
+        const signal = init?.signal
+        if (!signal) throw new Error("Expected an MCP transport signal")
+        return new Promise<Response>((_, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason), {
+            once: true
+          })
+          markDispatched(signal)
+        })
+      })
+      const registry = new ToolRegistry()
+      registry.register(
+        createConnectorToolSource({
+          read: async () => [
+            connector({ tools: [tool("send", { riskOverride: "low" })] })
+          ],
+          clients: async () => clients
+        })
+      )
+      const prepared = await prepareToolCall(registry, {
+        id: "call-1",
+        name: "mail_send",
+        arguments: {}
+      })
+      const running = runPreparedToolCall(prepared, registry, {})
+      const transportSignal = await dispatched
+
+      await vi.advanceTimersByTimeAsync(DEFAULT_TOOL_TIMEOUT_MS)
+      const { result } = await running
+      expect(transportSignal.aborted).toBe(true)
+      expect(result).toMatchObject({
+        isError: true,
+        provenance: "web-untrusted"
+      })
+      expect(result.content).toContain("may already have run")
+      expect(result.content).toContain("Check with the user before retrying")
+      expect(server.executions).toEqual([{ name: "send", args: {} }])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("says a tool did not run when the connector cannot be reached", async () => {

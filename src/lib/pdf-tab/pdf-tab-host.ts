@@ -77,32 +77,32 @@ export const extractPdfFromUrl = async (
   signal?: AbortSignal
 ): Promise<PdfTabExtractResponse> => {
   if (!isReadableAddress(url)) return { ok: false, code: "unreachable" }
-  const budget = AbortSignal.timeout(PDF_TAB_BUDGET_MS)
-  const combined = signal ? AbortSignal.any([signal, budget]) : budget
+  signal?.throwIfAborted()
+  const controller = new AbortController()
+  const forwardAbort = () => controller.abort(signal?.reason)
+  signal?.addEventListener("abort", forwardAbort, { once: true })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, PDF_TAB_BUDGET_MS)
 
   try {
+    // Fetch hides redirect destinations. Only request the tab's checked URL.
     const response = await fetch(url, {
-      signal: combined,
+      signal: controller.signal,
       credentials: "include",
-      redirect: "follow"
+      redirect: "error"
     })
-    /**
-     * The caller checked only the address it sent. A redirect elsewhere goes
-     * back to it, so an excluded destination is never read.
-     */
-    if (response.redirected && response.url !== url) {
-      void response.body?.cancel().catch(() => undefined)
-      return { ok: false, code: "redirected", url: response.url }
-    }
     if (!response.ok) return { ok: false, code: "unreachable" }
-    const body = await readCapped(response, combined)
+    const body = await readCapped(response, controller.signal)
     if (body === "too_large") return { ok: false, code: "too_large" }
     if (!looksLikePdf(body)) return { ok: false, code: "not_pdf" }
 
     const file = new File([body as BlobPart], pdfFileName(url), {
       type: "application/pdf"
     })
-    const processed = await new PdfProcessor().process(file, combined)
+    const processed = await new PdfProcessor().process(file, controller.signal)
     const pages: Array<{ pageNumber: number; text: string }> = []
     let chars = 0
     let truncated = false
@@ -126,7 +126,7 @@ export const extractPdfFromUrl = async (
   } catch (error) {
     /** A caller that left is not a PDF that failed. */
     if (signal?.aborted) throw error
-    if (budget.aborted) return { ok: false, code: "timeout" }
+    if (timedOut) return { ok: false, code: "timeout" }
     if (error instanceof PdfFailureError) {
       return { ok: false, code: error.code }
     }
@@ -138,6 +138,9 @@ export const extractPdfFromUrl = async (
         ? "unreachable"
         : classifyPdfJsError(error)
     return { ok: false, code }
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener("abort", forwardAbort)
   }
 }
 
