@@ -307,7 +307,8 @@ const budgets: Budget[] = [
     /** The packages measure 24,583,330 bytes on Firefox and 23,851,302 on Chrome with those fixes. */
     /** The same remaining UX fixes package to 24,592,037 bytes on Firefox and 23,860,098 on Chrome. */
     /** The same follow-ups package to 24,593,303 bytes on Firefox and 23,861,346 on Chrome. */
-    max: isFirefox ? 24_594_300 : 23_862_300
+    /** The settings home, routed settings URLs and the staged page summary package to 24,599,392 bytes on Firefox and 23,866,359 on Chrome. */
+    max: isFirefox ? 24_600_400 : 23_867_400
   },
   {
     metric: "background",
