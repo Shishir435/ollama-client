@@ -312,7 +312,8 @@ const budgets: Budget[] = [
     /** The same follow-ups package to 24,593,303 bytes on Firefox and 23,861,346 on Chrome. */
     /** The settings home, routed settings URLs and the staged page summary package to 24,599,392 bytes on Firefox and 23,866,359 on Chrome. */
     /** The same review fixes package to 24,601,367 bytes on Firefox and 23,868,212 on Chrome. */
-    max: isFirefox ? 24_602_400 : 23_869_200
+    /** The settings redesign and its nine-locale copy package to 24,633,409 bytes on Firefox and 23,898,842 on Chrome. */
+    max: isFirefox ? 24_634_400 : 23_899_900
   },
   {
     metric: "background",
