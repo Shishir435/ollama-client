@@ -249,7 +249,7 @@ Four systems hold live values. Each value has exactly one owner; the rest read i
 | System | Owns | Never holds |
 |---|---|---|
 | **SQLite** (`chat-history.ts` facade) | chats, sessions, messages, attachments, prompt templates, per-model preferences (`model_preferences`: parameter presets, capability and tool overrides), tool-loop checkpoints, durable job runs | anything a UI needs synchronously on first paint |
-| **Dexie / IndexedDB** (`lib/embeddings/`, `lib/knowledge/`) | vectors, the keyword index source rows, knowledge sets, chunk feedback | anything SQLite already owns — chat rows never live in both |
+| **Dexie / IndexedDB** (`lib/embeddings/`, `lib/knowledge/`, `lib/settings-history/`) | vectors, the keyword index source rows, knowledge sets, chunk feedback, the settings change history | anything SQLite already owns — chat rows never live in both |
 | **`chrome.storage`** via `plasmoSyncStorage` / `plasmoDeviceStorage` | settings, provider config and mappings, approval grants, handoff flags, persistence markers, the migration receipt | bulk data, per-model preferences (device-local capability probe caches are allowed), and anything large enough to matter against the sync quota (8 KB per item) |
 | **Zustand stores** | ephemeral UI state: selected tabs, input draft, stream progress, speech, search dialog | durable values, unless the store explicitly reads and writes through one of the systems above |
 
@@ -260,6 +260,7 @@ Four systems hold live values. Each value has exactly one owner; the rest read i
   `plasmoGlobalStorage`, which was the sync handle under a name that said
   nothing about where it wrote — which is exactly what made it the default
   people reached for. It is gone; the boundary test keeps it gone.
+- **The settings change history is IndexedDB, never `chrome.storage`.** The background records it from `storage.onChanged`, so changes made in the side panel count too. It keeps switches and numbers only — never text, so no endpoint, key or prompt lands in it — skips removals (a module reset or an erase has nothing to undo to), holds the last 100, and is cleared by "erase everything". Undo refuses when the setting has moved on since.
 - **Every `chrome.storage` key needs a descriptor** in `src/lib/storage/storage-key-registry.ts` with its sync scope and a `reason`. `storage-key-registry.test.ts` asserts registry and `STORAGE_KEYS` match exactly.
 - **Two stores are durable-backed and say so:** `stores/theme.ts` and `stores/shortcut-store.ts`. Every other store dies with the page — do not add a durable value to one.
 - **`MESSAGE_KEYS` are not storage keys.** They name runtime ports and one-way events, hold nothing, and stay out of the storage registry.

@@ -1,6 +1,9 @@
 import type { PublicConnector } from "@ollama-client/contracts/connector-rpc"
-import { useEffect, useMemo, useState } from "react"
-import { loadConnectors } from "@/features/connectors/hooks/connector-commands"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  loadConnectors,
+  saveConnector
+} from "@/features/connectors/hooks/connector-commands"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { configuredEndpoint } from "@/lib/providers/base-url"
@@ -60,7 +63,8 @@ const describeAddress = (
  */
 export const useDataDestinations = () => {
   const { enabledProviders = [] } = useProviderModels()
-  const { config: webSearch } = useWebSearchConfig()
+  const { config: webSearch, updateConfig: updateWebSearch } =
+    useWebSearchConfig()
   /** The normalized config is a new object each render; key on its parts. */
   const searchEnabled = webSearch.enabled
   const searchProvider = webSearch.provider
@@ -140,7 +144,42 @@ export const useDataDestinations = () => {
     connectors
   ])
 
+  /**
+   * Stops sending to a web search service or a connector from this list. A
+   * provider is turned off on Models instead: switching off the chat model's
+   * own server deserves its page, its draft and its test.
+   */
+  const turnOff = useCallback(
+    async (destination: DataDestination) => {
+      if (destination.kind === "web-search") {
+        updateWebSearch({ enabled: false })
+        return
+      }
+      if (destination.kind !== "connector") return
+      const connector = connectors?.find(
+        (item) => `connector:${item.id}` === destination.id
+      )
+      if (!connector) return
+      const saved = await saveConnector({
+        id: connector.id,
+        type: connector.type,
+        name: connector.name,
+        url: connector.url,
+        enabled: false,
+        auth: connector.auth,
+        secret: { state: "unchanged" }
+      })
+      setConnectors(
+        (current) =>
+          current?.map((item) => (item.id === saved.id ? saved : item)) ??
+          current
+      )
+    },
+    [connectors, updateWebSearch]
+  )
+
   return {
+    turnOff,
     destinations,
     /** Connectors are read once; until then the list may be missing them. */
     loading: connectors === null,

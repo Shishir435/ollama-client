@@ -1605,7 +1605,11 @@
           "internet": "Internet"
         },
         "manage": "Gestionar",
-        "manage_named": "Gestionar {{name}}"
+        "manage_named": "Gestionar {{name}}",
+        "turn_off": "Desactivar",
+        "turn_off_named": "Desactivar {{name}}",
+        "turned_off": "{{name}} está desactivado. Ya no se envía nada allí.",
+        "turn_off_failed": "No se pudo desactivar. Inténtalo de nuevo desde su propia página."
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "Restablecer {{name}}",
       "reset_all_one": "Restablecer {{count}} ajuste",
       "reset_all_other": "Restablecer los {{count}} ajustes"
+    },
+    "history": {
+      "title": "Cambios recientes",
+      "empty": "Aún no hay cambios. Los ajustes que cambies aquí o en el panel lateral aparecerán aquí.",
+      "undo": "Deshacer",
+      "undo_named": "Deshacer el cambio en {{name}}",
+      "undo_stale": "Ese ajuste se volvió a cambiar después, así que no se deshizo nada.",
+      "changed_ago": "cambiado {{ago}}"
     }
   },
   "guides": {

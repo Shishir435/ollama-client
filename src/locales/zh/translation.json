@@ -1605,7 +1605,11 @@
           "internet": "互联网"
         },
         "manage": "管理",
-        "manage_named": "管理 {{name}}"
+        "manage_named": "管理 {{name}}",
+        "turn_off": "关闭",
+        "turn_off_named": "关闭 {{name}}",
+        "turned_off": "{{name}} 已关闭。不会再向那里发送任何内容。",
+        "turn_off_failed": "无法关闭。请在它自己的页面上重试。"
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "重置 {{name}}",
       "reset_all_one": "重置全部 {{count}} 项设置",
       "reset_all_other": "重置全部 {{count}} 项设置"
+    },
+    "history": {
+      "title": "最近更改",
+      "empty": "还没有更改。你在这里或侧边栏中更改的设置会显示在这里。",
+      "undo": "撤销",
+      "undo_named": "撤销对 {{name}} 的更改",
+      "undo_stale": "该设置之后又被更改过，因此未撤销任何内容。",
+      "changed_ago": "{{ago}}更改"
     }
   },
   "guides": {

@@ -1605,7 +1605,11 @@
           "internet": "インターネット"
         },
         "manage": "管理",
-        "manage_named": "{{name}} を管理"
+        "manage_named": "{{name}} を管理",
+        "turn_off": "オフにする",
+        "turn_off_named": "{{name}} をオフにする",
+        "turned_off": "{{name}} はオフです。今後そこには何も送信されません。",
+        "turn_off_failed": "オフにできませんでした。専用のページからもう一度お試しください。"
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "{{name}} をリセット",
       "reset_all_one": "{{count}} 件の設定をすべてリセット",
       "reset_all_other": "{{count}} 件の設定をすべてリセット"
+    },
+    "history": {
+      "title": "最近の変更",
+      "empty": "まだ変更はありません。ここやサイドパネルで変更した設定がここに表示されます。",
+      "undo": "元に戻す",
+      "undo_named": "{{name}} の変更を元に戻す",
+      "undo_stale": "その設定はその後再び変更されたため、元に戻していません。",
+      "changed_ago": "{{ago}}に変更"
     }
   },
   "guides": {

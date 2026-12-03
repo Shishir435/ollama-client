@@ -9,11 +9,15 @@ const mocks = vi.hoisted(() => ({
   offDevice: [] as { host: string }[],
   changed: [] as unknown[],
   testWebSearch: vi.fn(),
+  recent: [] as unknown[],
+  undo: vi.fn(),
+  toast: vi.fn(),
   status: { checks: [], health: {}, attention: [] } as unknown
 }))
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
+    i18n: { language: "en" },
     t: (key: string, values?: Record<string, unknown>) =>
       values ? `${key}:${JSON.stringify(values)}` : key
   })
@@ -29,6 +33,17 @@ vi.mock("@/features/privacy/hooks/use-data-destinations", () => ({
 }))
 vi.mock("@/features/settings/use-changed-settings", () => ({
   useChangedSettings: () => ({ changed: mocks.changed, loading: false })
+}))
+vi.mock("@/features/settings/use-recent-setting-changes", () => ({
+  formatChangedAgo: () => "yesterday",
+  useRecentSettingChanges: () => ({
+    recent: mocks.recent,
+    loading: false,
+    undo: mocks.undo
+  })
+}))
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({ toast: mocks.toast })
 }))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   useWebSearchConfig: () => ({ config: { enabled: true, provider: "searxng" } })
@@ -160,6 +175,37 @@ describe("SettingsStatusPanel", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "settings.status.changed.action" })
     )
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledWith("all"))
+    await waitFor(() =>
+      expect(navigateTo).toHaveBeenCalledWith("all", undefined)
+    )
+  })
+
+  it("undoes a recent change, and says so when it was changed again since", async () => {
+    const item = {
+      change: { id: 1, at: 1, storageKey: "k", from: false, to: true },
+      setting: {
+        storageKey: "k",
+        defaultValue: false,
+        entry: { labelKey: "label.grounded" }
+      }
+    }
+    mocks.recent = [item]
+    mocks.undo.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    renderPanel([check("chat", "success", "models")])
+    const undo = screen.getByRole("button", {
+      name: 'settings.history.undo_named:{"name":"label.grounded"}'
+    })
+
+    fireEvent.click(undo)
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(item))
+    expect(mocks.toast).not.toHaveBeenCalled()
+
+    fireEvent.click(undo)
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith({
+        description: "settings.history.undo_stale"
+      })
+    )
+    mocks.recent = []
   })
 })

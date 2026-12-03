@@ -10,12 +10,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
+    i18n: { language: "en" },
     t: (key: string, values?: Record<string, unknown>) =>
       values ? `${key}:${JSON.stringify(values)}` : key
   })
 }))
 vi.mock("@/components/settings", () => ({
   PresetPicker: () => <div>profiles</div>
+}))
+vi.mock("@/features/settings/use-recent-setting-changes", () => ({
+  formatChangedAgo: () => "yesterday",
+  useRecentSettingChanges: () => ({ recent: [], loading: false, undo: vi.fn() })
 }))
 vi.mock("@/features/settings/use-changed-settings", () => ({
   useChangedSettings: () => ({

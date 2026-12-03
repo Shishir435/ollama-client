@@ -1605,7 +1605,11 @@
           "internet": "Internet"
         },
         "manage": "Manage",
-        "manage_named": "Manage {{name}}"
+        "manage_named": "Manage {{name}}",
+        "turn_off": "Turn off",
+        "turn_off_named": "Turn off {{name}}",
+        "turned_off": "{{name}} is off. Nothing more is sent there.",
+        "turn_off_failed": "Couldn’t turn that off. Try again from its own page."
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "Reset {{name}}",
       "reset_all_one": "Reset {{count}} setting",
       "reset_all_other": "Reset all {{count}} settings"
+    },
+    "history": {
+      "title": "Recently changed",
+      "empty": "No changes yet. Settings you change, here or in the side panel, show up here.",
+      "undo": "Undo",
+      "undo_named": "Undo the change to {{name}}",
+      "undo_stale": "That setting was changed again since, so nothing was undone.",
+      "changed_ago": "changed {{ago}}"
     }
   },
   "guides": {

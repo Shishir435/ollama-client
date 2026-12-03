@@ -273,7 +273,8 @@ const budgets: Budget[] = [
     /** The settings home, routed settings URLs and the staged "Summarize this page" snapshot with nine-locale copy measure 51,255,315 bytes on Firefox and 49,816,175 on Chrome. */
     /** Its review fixes (parked sent pages, the provider URL, the revealed-level count, the embedding filter) measure 51,257,112 bytes on Firefox and 49,818,014 on Chrome. */
     /** The settings redesign — Status, the privacy ledger, All settings, answer styles and nine-locale copy — measures 51,345,209 bytes on Firefox and 49,904,750 on Chrome. */
-    max: isFirefox ? 51_346_300 : 49_905_800
+    /** The settings change history, its Undo and the privacy list's turn-off measure 51,360,921 bytes on Firefox and 49,920,531 on Chrome. */
+    max: isFirefox ? 51_362_000 : 49_921_600
   },
   {
     metric: "zip",
@@ -379,7 +380,8 @@ const budgets: Budget[] = [
     /** The per-chat context switch reader, its session column migration and the selection-default settle measure 268,659 gzip bytes on Firefox and 430,715 on Chrome. */
     /** Replay's chat-switch checks measure 268,858 gzip bytes on Firefox. */
     /** The expected-URL guard on page reads measures 430,885 gzip bytes on Chrome; Firefox is within its ceiling. */
-    max: isFirefox ? 268_950 : 430_950
+    /** The settings change recorder measures 431,921 gzip bytes on Chrome and 269,910 on Firefox. */
+    max: isFirefox ? 270_050 : 432_050
   }
 ]
 

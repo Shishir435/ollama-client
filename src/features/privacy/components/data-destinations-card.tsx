@@ -1,8 +1,10 @@
 import { Bot, Globe, Plug, Send } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SettingsCard, SettingsRow } from "@/components/settings"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import {
   type DataDestination,
   type DestinationKind,
@@ -29,7 +31,28 @@ export const DataDestinationsCard = ({
   onManage?: (kind: DestinationKind) => void
 }) => {
   const { t } = useTranslation()
-  const { destinations, loading } = useDataDestinations()
+  const { destinations, loading, turnOff } = useDataDestinations()
+  const { toast } = useToast()
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const stop = async (item: DataDestination) => {
+    setBusy(item.id)
+    try {
+      await turnOff(item)
+      toast({
+        description: t("settings.privacy_spine.destinations.turned_off", {
+          name: name(item)
+        })
+      })
+    } catch {
+      toast({
+        variant: "destructive",
+        description: t("settings.privacy_spine.destinations.turn_off_failed")
+      })
+    } finally {
+      setBusy(null)
+    }
+  }
   const offDevice = destinations.filter((item) => item.scope !== "device")
 
   const name = (item: DataDestination) =>
@@ -79,19 +102,35 @@ export const DataDestinationsCard = ({
                   </Badge>
                 }
                 control={
-                  onManage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-label={t(
-                        "settings.privacy_spine.destinations.manage_named",
-                        { name: name(item) }
-                      )}
-                      onClick={() => onManage(item.kind)}>
-                      {t("settings.privacy_spine.destinations.manage")}
-                    </Button>
-                  ) : undefined
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {item.kind !== "provider" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy === item.id}
+                        aria-label={t(
+                          "settings.privacy_spine.destinations.turn_off_named",
+                          { name: name(item) }
+                        )}
+                        onClick={() => void stop(item)}>
+                        {t("settings.privacy_spine.destinations.turn_off")}
+                      </Button>
+                    )}
+                    {onManage && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={t(
+                          "settings.privacy_spine.destinations.manage_named",
+                          { name: name(item) }
+                        )}
+                        onClick={() => onManage(item.kind)}>
+                        {t("settings.privacy_spine.destinations.manage")}
+                      </Button>
+                    )}
+                  </div>
                 }
               />
             </li>

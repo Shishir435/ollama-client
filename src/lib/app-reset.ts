@@ -17,6 +17,7 @@ import {
   clearModelPreferences,
   type ModelPreferenceKind
 } from "@/lib/repositories/model-preferences"
+import { clearSettingChanges } from "@/lib/settings-history/settings-history"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
 
 export type ResetKey =
@@ -172,6 +173,7 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.clear()
     }
+    await clearSettingChanges()
   } else if (key !== "CHAT_SESSIONS" && key !== "FEEDBACK") {
     const keysToRemove = allKeys[key] || []
     if (keysToRemove.length > 0) {

@@ -1605,7 +1605,11 @@
           "internet": "Internet"
         },
         "manage": "Verwalten",
-        "manage_named": "{{name}} verwalten"
+        "manage_named": "{{name}} verwalten",
+        "turn_off": "Ausschalten",
+        "turn_off_named": "{{name}} ausschalten",
+        "turned_off": "{{name}} ist aus. Dorthin wird nichts mehr gesendet.",
+        "turn_off_failed": "Das ließ sich nicht ausschalten. Versuche es auf der zugehörigen Seite erneut."
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "{{name}} zurücksetzen",
       "reset_all_one": "{{count}} Einstellung zurücksetzen",
       "reset_all_other": "Alle {{count}} Einstellungen zurücksetzen"
+    },
+    "history": {
+      "title": "Zuletzt geändert",
+      "empty": "Noch keine Änderungen. Einstellungen, die du hier oder im Seitenbereich änderst, erscheinen hier.",
+      "undo": "Rückgängig",
+      "undo_named": "Änderung an {{name}} rückgängig machen",
+      "undo_stale": "Diese Einstellung wurde seitdem erneut geändert, daher wurde nichts rückgängig gemacht.",
+      "changed_ago": "geändert {{ago}}"
     }
   },
   "guides": {

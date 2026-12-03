@@ -1605,7 +1605,11 @@
           "internet": "Internet"
         },
         "manage": "Gestisci",
-        "manage_named": "Gestisci {{name}}"
+        "manage_named": "Gestisci {{name}}",
+        "turn_off": "Disattiva",
+        "turn_off_named": "Disattiva {{name}}",
+        "turned_off": "{{name}} è disattivato. Lì non viene più inviato nulla.",
+        "turn_off_failed": "Impossibile disattivarlo. Riprova dalla sua pagina."
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "Ripristina {{name}}",
       "reset_all_one": "Ripristina {{count}} impostazione",
       "reset_all_other": "Ripristina tutte le {{count}} impostazioni"
+    },
+    "history": {
+      "title": "Modificati di recente",
+      "empty": "Ancora nessuna modifica. Le impostazioni che cambi qui o nel pannello laterale compaiono qui.",
+      "undo": "Annulla",
+      "undo_named": "Annulla la modifica a {{name}}",
+      "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",
+      "changed_ago": "modificato {{ago}}"
     }
   },
   "guides": {

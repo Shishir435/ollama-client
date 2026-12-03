@@ -1,4 +1,4 @@
-import { RotateCcw, Search } from "lucide-react"
+import { RotateCcw, Search, Undo2 } from "lucide-react"
 import { useDeferredValue, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SectionStack } from "@/components/layout"
@@ -18,7 +18,14 @@ import {
   type ChangedSetting,
   useChangedSettings
 } from "@/features/settings/use-changed-settings"
+import {
+  formatChangedAgo,
+  type RecentSettingChange,
+  useRecentSettingChanges
+} from "@/features/settings/use-recent-setting-changes"
+import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/class-names"
+import { humanizeField, SettingValue } from "../setting-value"
 
 type Navigate = (tab: SettingsTab, focusId?: string) => void
 type Filter = "everything" | "changed" | "advanced"
@@ -42,28 +49,6 @@ const HIDDEN_ENTRIES = new Set([
   "settings-disclosure-level"
 ])
 
-/** camelCase / kebab → "Sentence case", for a field inside a config object. */
-const humanize = (raw: string) => {
-  const spaced = raw
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[-_]/g, " ")
-    .toLowerCase()
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
-}
-
-const ValueText = ({ value }: { value: unknown }) => {
-  const { t } = useTranslation()
-  const text =
-    typeof value === "boolean"
-      ? t(value ? "common.toggle.on" : "common.toggle.off")
-      : String(value)
-  return (
-    <span className="rounded-control border border-border bg-surface-sunken px-2 py-0.5 font-mono text-xs">
-      {text}
-    </span>
-  )
-}
-
 const ChangedList = ({
   changed,
   onReset,
@@ -73,7 +58,19 @@ const ChangedList = ({
   onReset: (settings: ChangedSetting[]) => void
   onOpen: (entry: SettingsEntry) => void
 }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { toast } = useToast()
+  const { recent, undo } = useRecentSettingChanges()
+  const latest = new Map(
+    recent.map((item) => [
+      `${item.change.storageKey}.${item.change.field ?? ""}`,
+      item
+    ])
+  )
+  const runUndo = async (item: RecentSettingChange) => {
+    const done = await undo(item).catch(() => false)
+    if (!done) toast({ description: t("settings.history.undo_stale") })
+  }
   if (changed.length === 0) {
     return (
       <p className="px-4 py-6 text-center text-sm text-muted-foreground">
@@ -87,8 +84,11 @@ const ChangedList = ({
         {changed.map((setting) => {
           const label = t(setting.entry.labelKey)
           const name = setting.field
-            ? `${label} · ${humanize(setting.field)}`
+            ? `${label} · ${humanizeField(setting.field)}`
             : label
+          const history = latest.get(
+            `${setting.storageKey}.${setting.field ?? ""}`
+          )
           return (
             <li
               key={`${setting.storageKey}.${setting.field ?? ""}`}
@@ -105,11 +105,32 @@ const ChangedList = ({
                   {name}
                 </button>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <ValueText value={setting.value} />
+                  <SettingValue value={setting.value} />
                   {t("settings.all.default_was")}
-                  <ValueText value={setting.defaultValue} />
+                  <SettingValue value={setting.defaultValue} />
+                  {history && (
+                    <span>
+                      ·{" "}
+                      {t("settings.history.changed_ago", {
+                        ago: formatChangedAgo(history.change.at, i18n.language)
+                      })}
+                    </span>
+                  )}
                 </p>
               </div>
+              {history &&
+                history.change.from !== undefined &&
+                history.change.from !== setting.defaultValue && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t("settings.history.undo_named", { name })}
+                    onClick={() => void runUndo(history)}>
+                    <Undo2 className="icon-sm" />
+                    {t("settings.history.undo")}
+                  </Button>
+                )}
               <Button
                 type="button"
                 variant="ghost"

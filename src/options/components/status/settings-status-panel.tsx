@@ -13,7 +13,6 @@ import {
   Plug,
   RefreshCw,
   Send,
-  SlidersHorizontal,
   TriangleAlert
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -34,6 +33,7 @@ import { useWebSearchConfig } from "@/features/web-search/stores/web-search-conf
 import { cn } from "@/lib/class-names"
 import { isChatModel } from "@/lib/onboarding/chat-models"
 import { ProviderId } from "@/lib/providers/types"
+import { RecentChangesCard } from "./recent-changes-card"
 import {
   needsAttention,
   type StatusCheck,
@@ -402,18 +402,9 @@ export default function SettingsStatusPanel({
             action={t("settings.status.data.action")}
             onAction={() => navigateTo("privacy")}
           />
-          <SideCard
-            icon={SlidersHorizontal}
-            title={t("settings.status.changed.title")}
-            body={
-              changedLoading
-                ? t("settings.status.checking")
-                : changed.length === 0
-                  ? t("settings.status.changed.none")
-                  : t("settings.status.changed.some", { count: changed.length })
-            }
-            action={t("settings.status.changed.action")}
-            onAction={() => navigateTo("all")}
+          <RecentChangesCard
+            changedCount={changedLoading ? 0 : changed.length}
+            onReview={() => navigateTo("all", undefined)}
           />
         </div>
       </div>

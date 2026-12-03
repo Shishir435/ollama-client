@@ -1605,7 +1605,11 @@
           "internet": "Internet"
         },
         "manage": "Gérer",
-        "manage_named": "Gérer {{name}}"
+        "manage_named": "Gérer {{name}}",
+        "turn_off": "Désactiver",
+        "turn_off_named": "Désactiver {{name}}",
+        "turned_off": "{{name}} est désactivé. Plus rien n’y est envoyé.",
+        "turn_off_failed": "Impossible de le désactiver. Réessayez depuis sa propre page."
       }
     },
     "chat_display": {
@@ -3123,6 +3127,14 @@
       "reset_named": "Réinitialiser {{name}}",
       "reset_all_one": "Réinitialiser {{count}} réglage",
       "reset_all_other": "Réinitialiser les {{count}} réglages"
+    },
+    "history": {
+      "title": "Modifié récemment",
+      "empty": "Aucune modification pour l’instant. Les réglages que vous modifiez ici ou dans le panneau latéral apparaissent ici.",
+      "undo": "Annuler",
+      "undo_named": "Annuler la modification de {{name}}",
+      "undo_stale": "Ce réglage a été modifié de nouveau depuis, rien n’a donc été annulé.",
+      "changed_ago": "modifié {{ago}}"
     }
   },
   "guides": {

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useDataDestinations } from "../use-data-destinations"
 
@@ -8,17 +8,23 @@ const state = vi.hoisted(() => ({
     string,
     unknown
   >,
-  connectors: [] as unknown[]
+  connectors: [] as unknown[],
+  updateConfig: vi.fn(),
+  saveConnector: vi.fn()
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => ({ enabledProviders: state.providers })
 }))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
-  useWebSearchConfig: () => ({ config: state.web })
+  useWebSearchConfig: () => ({
+    config: state.web,
+    updateConfig: state.updateConfig
+  })
 }))
 vi.mock("@/features/connectors/hooks/connector-commands", () => ({
-  loadConnectors: async () => state.connectors
+  loadConnectors: async () => state.connectors,
+  saveConnector: state.saveConnector
 }))
 
 describe("useDataDestinations", () => {
@@ -93,5 +99,43 @@ describe("useDataDestinations", () => {
       name: "GitHub",
       host: "api.github.com"
     })
+  })
+
+  it("turns web search and a connector off, keeping the connector's secret", async () => {
+    state.web = {
+      enabled: true,
+      provider: "searxng",
+      endpoint: "http://searx.lan"
+    }
+    const github = {
+      id: "a",
+      type: "mcp-http",
+      name: "GitHub",
+      url: "https://api.github.com/mcp",
+      enabled: true,
+      auth: { kind: "bearer" }
+    }
+    state.connectors = [github]
+    state.saveConnector.mockResolvedValue({ ...github, enabled: false })
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.destinations).toHaveLength(2))
+
+    const [search, connector] = result.current.destinations
+    await act(() => result.current.turnOff(search as never))
+    expect(state.updateConfig).toHaveBeenCalledWith({ enabled: false })
+
+    await act(() => result.current.turnOff(connector as never))
+    expect(state.saveConnector).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "a",
+        enabled: false,
+        secret: { state: "unchanged" }
+      })
+    )
+    await waitFor(() =>
+      expect(
+        result.current.destinations.some((item) => item.kind === "connector")
+      ).toBe(false)
+    )
   })
 })
