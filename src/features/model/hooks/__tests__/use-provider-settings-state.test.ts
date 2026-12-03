@@ -548,6 +548,34 @@ describe("useProviderSettingsState", () => {
     expect(mocks.toast).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { baseUrl: "http://localhost:11434", install: true, remote: false },
+    { baseUrl: "http://192.168.1.51:11434", install: false, remote: true }
+  ])(
+    "answers an unreachable Ollama at $baseUrl with the fix for where it runs",
+    async ({ baseUrl, install, remote }) => {
+      const target = { ...ollama, baseUrl }
+      vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
+        if (method === RpcMethod.ProvidersList) {
+          return { providers: [target, custom] } as never
+        }
+        if (method === RpcMethod.ProvidersTestConnection) {
+          throw createAppError("unreachable", {
+            kind: "provider",
+            messageKey: "onboarding.provider.errors.unavailable",
+            messageParams: { provider: "Ollama" }
+          })
+        }
+        throw new Error(`Unexpected method: ${method}`)
+      })
+
+      const hook = await testConnectionFor(target.id)
+
+      expect(hook.result.current.connectionInstallLink).toBe(install)
+      expect(hook.result.current.connectionRemoteHost).toBe(remote)
+    }
+  )
+
   it("names a failed save by provider instead of a bare Error", async () => {
     vi.mocked(extensionRpcClient.call).mockImplementation(async (method) => {
       if (method === RpcMethod.ProvidersList) {

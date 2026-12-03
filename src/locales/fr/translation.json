@@ -1557,28 +1557,16 @@
   },
   "settings": {
     "home": {
-      "nav": "Accueil",
-      "chat_model": "Modèle de chat",
       "change_model": "Changer de modèle",
-      "choose_model": "Choisir un modèle",
-      "provider_settings": "Paramètres des fournisseurs",
-      "set_up_provider": "Configurer un fournisseur",
-      "chat_context": "Contexte des chats",
-      "chat_context_description": "Gérez la façon dont les chats utilisent la mémoire, les fichiers importés, la recherche sur le Web et les outils connectés.",
-      "manage_context": "Choisir ce que les chats peuvent utiliser",
-      "chat_backup": "Sauvegarder les chats"
+      "choose_model": "Choisir un modèle"
     },
     "write_failed": "Impossible d’enregistrer ce réglage. La valeur précédente reste utilisée.",
     "disclosure": {
-      "title": "Niveau de configuration",
       "description": "Choisissez le niveau de configuration à afficher. La recherche ouvre automatiquement les réglages masqués.",
-      "levels": {
-        "basic": "L'essentiel",
-        "power": "Plus d'options",
-        "advanced": "Tout"
-      },
-      "hidden_count": "{{count}} réglages supplémentaires sont masqués sur cette page à ce niveau.",
-      "show_all": "Tout afficher"
+      "switch_label": "Afficher les options avancées",
+      "switch_hidden_one": "{{count}} autre réglage de cette page est masqué.",
+      "switch_hidden_other": "{{count}} autres réglages de cette page sont masqués.",
+      "switch_all_shown": "Tout ce qui se trouve sur cette page est affiché."
     },
     "privacy_spine": {
       "local_chip": "Local",
@@ -1600,6 +1588,24 @@
         "preferences_description": "Réglages d’affichage et de comportement synchronisés par le navigateur",
         "loading": "Comptage…",
         "unavailable": "Lecture impossible pour le moment."
+      },
+      "destinations": {
+        "title": "Ce qui quitte cet ordinateur",
+        "none": "Rien. Chaque modèle, recherche et outil que vous utilisez s’exécute sur cet ordinateur.",
+        "description_one": "{{count}} adresse extérieure à cet ordinateur reçoit des données. Désactivez une fonction et elle disparaît de cette liste.",
+        "description_other": "{{count}} adresses extérieures à cet ordinateur reçoivent des données. Désactivez une fonction et elle disparaît de cette liste.",
+        "sends": {
+          "provider": "Vos messages, ainsi que le texte des pages et les extraits de fichiers que vous ajoutez, à chaque message.",
+          "web-search": "Les requêtes de recherche rédigées par le modèle, uniquement dans les chats où la recherche web est activée.",
+          "connector": "Les requêtes d’outils que vous approuvez, comme une recherche sur ce service."
+        },
+        "scope": {
+          "device": "Cet ordinateur",
+          "network": "Votre réseau",
+          "internet": "Internet"
+        },
+        "manage": "Gérer",
+        "manage_named": "Gérer {{name}}"
       }
     },
     "chat_display": {
@@ -1846,6 +1852,25 @@
         },
         "autosave_saved": "Enregistré",
         "autosave_rejected": "Non enregistré, hors limites : {{fields}}"
+      },
+      "answer_style": {
+        "title": "Façon de répondre",
+        "description": "Enregistré pour ce modèle uniquement.",
+        "custom": "Votre propre dosage (température {{temperature}}, top-p {{topP}}). Choisissez un style pour le remplacer.",
+        "styles": {
+          "precise": {
+            "label": "Précis",
+            "description": "S’en tient aux mots les plus probables. Idéal pour les faits, le code et les résumés de ce que vous fournissez."
+          },
+          "balanced": {
+            "label": "Équilibré",
+            "description": "Le dosage par défaut. Convient aux questions de tous les jours."
+          },
+          "creative": {
+            "label": "Créatif",
+            "description": "Formulations et idées plus variées. Utile pour le brainstorming et l’écriture ; vérifie moins les faits."
+          }
+        }
       }
     },
     "base_url": {
@@ -1909,18 +1934,12 @@
     },
     "tabs": {
       "general": "Chat",
-      "prompts": "Bibliothèque de prompts",
-      "models": "Fournisseurs et modèles",
       "extraction": "Page et onglets",
       "agent": "Agent",
       "context": "Connaissances et web",
       "embeddings": "Connaissances enregistrées",
       "providers": "Fournisseurs",
-      "voices": "Voix",
-      "reset": "Données et sauvegarde",
-      "guides": "Aide",
-      "shortcuts": "Raccourcis",
-      "permissions": "Confidentialité et autorisations"
+      "voices": "Voix"
     },
     "context": {
       "file_upload": {
@@ -2282,16 +2301,9 @@
       "description": "Connectez un serveur de modèles, puis choisissez le fonctionnement des chats, des pages et des connaissances."
     },
     "sections": {
-      "app": "Application",
-      "ai_models": "IA et modèles",
-      "customize": "Personnaliser",
-      "system": "Système",
-      "setup": "Configuration",
-      "chat": "Chat",
-      "knowledge": "Connaissances",
-      "page_tabs": "Page et onglets",
-      "privacy": "Confidentialité",
-      "more": "Plus"
+      "overview": "Vue d’ensemble",
+      "uses": "Ce qu’il peut utiliser",
+      "you": "Vous"
     },
     "speech": {
       "title": "Paramètres vocaux",
@@ -3012,6 +3024,105 @@
     "number_field": {
       "range": "Valeurs autorisées : de {{min}} à {{max}}{{unit}}",
       "out_of_range": "Saisissez un nombre de {{min}} à {{max}}{{unit}}. Rien n'a été enregistré."
+    },
+    "nav": {
+      "pages": {
+        "general": "Chat et apparence",
+        "models": "Modèles",
+        "knowledge": "Vos fichiers et mémoire",
+        "web": "Recherche web",
+        "tools": "Outils et connecteurs",
+        "browser": "Cette page et onglets",
+        "agent": "Agent de navigateur",
+        "privacy": "Confidentialité et données",
+        "all": "Tous les réglages",
+        "help": "Aide"
+      }
+    },
+    "status": {
+      "nav": "État",
+      "title": "État",
+      "description": "Chaque ligne est vérifiée à partir du même état que celui du panneau latéral, dans l’ordre où un message circule.",
+      "checking": "Vérification…",
+      "checks": {
+        "chat": "Modèle de chat",
+        "files": "Vos fichiers et mémoire",
+        "pages": "Lecture des pages",
+        "web": "Recherche web",
+        "tools": "Outils et connecteurs",
+        "agent": "Agent de navigateur"
+      },
+      "pages": {
+        "on": "Lit la page dont vous parlez. Ne lit jamais les onglets de navigation privée.",
+        "on_excluded_one": "Lit la page dont vous parlez, sauf sur {{count}} site que vous avez exclu. Ne lit jamais les onglets de navigation privée.",
+        "on_excluded_other": "Lit la page dont vous parlez, sauf sur {{count}} sites que vous avez exclus. Ne lit jamais les onglets de navigation privée.",
+        "off": "Désactivé. Le modèle ne peut pas lire la page où vous êtes tant que ce n’est pas activé."
+      },
+      "web": {
+        "on": "Activée, avec {{provider}}. Le modèle ne cherche que dans les chats où la recherche web est activée.",
+        "off": "Désactivée. Activez-la pour que le modèle consulte des informations récentes.",
+        "tested_one": "Fonctionne : la recherche de test a renvoyé {{count}} résultat.",
+        "tested_other": "Fonctionne : la recherche de test a renvoyé {{count}} résultats."
+      },
+      "tools": {
+        "on_one": "{{count}} connecteur avec {{tools}} outils que le modèle peut utiliser.",
+        "on_other": "{{count}} connecteurs avec {{tools}} outils que le modèle peut utiliser.",
+        "off": "Aucun connecteur pour le moment. Ajoutez GitHub, vos fichiers ou n’importe quel serveur MCP pour que le modèle puisse agir à votre place.",
+        "failing": "{{name}} : {{reason}}"
+      },
+      "agent": {
+        "on": "Activé. Le modèle peut cliquer et saisir du texte dans un onglet, et demande avant chaque étape.",
+        "off": "Désactivé. Une fois activé, le modèle peut cliquer et saisir du texte dans un onglet pour vous."
+      },
+      "actions": {
+        "servers": "Serveurs de modèles",
+        "test": "Tester",
+        "test_again": "Tester à nouveau",
+        "open": "Ouvrir",
+        "open_named": "Ouvrir les réglages de {{name}}",
+        "turn_on": "Configurer",
+        "check_again": "Vérifier à nouveau"
+      },
+      "summary": {
+        "attention_one": "{{count}} point demande votre attention.",
+        "attention_other": "{{count}} points demandent votre attention.",
+        "ok": "Tout ce que vous avez activé fonctionne."
+      },
+      "data": {
+        "title": "Où vont vos données",
+        "none": "Avec vos réglages actuels, rien ne quitte cet ordinateur.",
+        "some_one": "Tout reste sur cet ordinateur, sauf ce qui part vers {{hosts}}.",
+        "some_other": "Tout reste sur cet ordinateur, sauf ce qui part vers {{count}} adresses : {{hosts}}.",
+        "action": "Voir ce qui est envoyé et stocké"
+      },
+      "changed": {
+        "title": "Modifié par vous",
+        "none": "Tous les réglages ont leur valeur par défaut.",
+        "some_one": "{{count}} réglage diffère de sa valeur par défaut.",
+        "some_other": "{{count}} réglages diffèrent de leur valeur par défaut.",
+        "action": "Vérifier et réinitialiser"
+      },
+      "chat": {
+        "detail": "{{model}} sur {{provider}}. {{status}}"
+      }
+    },
+    "all": {
+      "search_label": "Rechercher dans tous les réglages",
+      "search_placeholder": "Rechercher parmi {{count}} réglages, par nom ou par terme comme num_ctx",
+      "filters": {
+        "label": "Afficher",
+        "everything": "Tout",
+        "changed": "Modifiés par vous",
+        "advanced": "Avancés uniquement"
+      },
+      "no_results": "Aucun réglage ne correspond. Essayez un mot plus court.",
+      "changed_empty": "Tous les réglages ont leur valeur par défaut.",
+      "changed_marker": "(modifié)",
+      "default_was": "par défaut",
+      "reset": "Réinitialiser",
+      "reset_named": "Réinitialiser {{name}}",
+      "reset_all_one": "Réinitialiser {{count}} réglage",
+      "reset_all_other": "Réinitialiser les {{count}} réglages"
     }
   },
   "guides": {
@@ -3259,7 +3370,11 @@
         "show_details": "Afficher les détails",
         "hide_details": "Masquer les détails"
       },
-      "recheck": "Revérifier"
+      "recheck": "Revérifier",
+      "remote_host": {
+        "lead": "Ollama sur cet ordinateur est probablement lancé, mais ne répond qu’à lui-même. Sur l’ordinateur qui exécute Ollama, lancez ceci, puis quittez et rouvrez Ollama :",
+        "after": "Toujours pas de réponse ? Autorisez le port 11434 dans le pare-feu de cet ordinateur et vérifiez que les deux ordinateurs sont sur le même réseau."
+      }
     },
     "auto": {
       "detected": "{{provider}} est déjà en cours d'exécution ici, avec des modèles installés.",

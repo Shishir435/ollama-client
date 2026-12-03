@@ -10,6 +10,7 @@ export const SETTINGS_REGISTRY_ORDER = [
   "language-select",
   "show-session-metrics",
   "settings-presets",
+  "answer-style",
   "system-prompt",
   "stop-sequences",
   "reasoning-effort",

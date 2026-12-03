@@ -38,6 +38,19 @@ export const MODELS_SETTINGS = [
     keywords: ["stop", "sequences"]
   },
 
+  {
+    id: "answer-style",
+    sectionId: "model-answer-style",
+    labelKey: "settings.model.answer_style.title",
+    descriptionKey: "settings.model.answer_style.description",
+    searchKeys: [
+      "settings.model.answer_style.styles.precise.label",
+      "settings.model.answer_style.styles.balanced.label",
+      "settings.model.answer_style.styles.creative.label"
+    ],
+    keywords: ["creativity", "randomness", "precise", "creative", "style"]
+  },
+
   // ---- Models: sampling parameters (advanced) ----------------------------
   {
     id: "reasoning-effort",

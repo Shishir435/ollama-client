@@ -23,21 +23,19 @@ import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
-  toWebSearchError,
   type NativeWebSearchMode,
   type WebSearchExecutionSource,
   type WebSearchProviderConfig,
   type WebSearchProviderId,
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
+import { testWebSearch } from "../lib/test-web-search"
 import { useWebSearchConfig } from "../stores/web-search-config-store"
 import {
   queueWebSearchKeyRemoval,
   undoWebSearchKeyRemoval,
   usePendingWebSearchKeyRemoval
 } from "../stores/web-search-key-removal"
-
-const TEST_QUERY = "web search test"
 
 const safeSearchValues: WebSearchSafeSearch[] = ["off", "moderate", "strict"]
 const executionSources: WebSearchExecutionSource[] = [
@@ -145,29 +143,13 @@ export const WebSearchSettings = () => {
     setIsTesting(true)
     setTestState(null)
     try {
-      const activeBackend = getWebSearchBackend(config.provider)
-      if (!activeBackend) {
-        setTestFailure({ key: "settings.web_search.test.error" })
-        setTestState("error")
-        return
-      }
-      const validation = activeBackend.validateConfig(config)
-      if (!validation.ok) {
-        const errorKey = validation.errorKey ?? "settings.web_search.test.error"
-        setTestFailure({ key: errorKey })
-        setTestState("error")
-        return
-      }
-      const results = await activeBackend.search(
-        {
-          query: TEST_QUERY,
-          count: 1,
-          safeSearch: config.safeSearch
-        },
-        config,
-        signal
-      )
+      const result = await testWebSearch(config, signal)
       if (signal.aborted) return
+      if (!result.ok) {
+        setTestFailure({ key: result.key, params: result.params })
+        setTestState("error")
+        return
+      }
       setTestState("success")
       /**
        * Web search starts off because nothing says its backend is there. A test
@@ -177,19 +159,9 @@ export const WebSearchSettings = () => {
        */
       const enabledByTest = !latestEnabled.current
       if (enabledByTest) updateConfig({ enabled: true })
-      setTestSuccess({ count: results.length, enabledByTest })
-    } catch (error) {
-      if (signal.aborted) return
-      const classified = toWebSearchError(error, {
-        provider: config.provider,
-        endpoint: config.endpoint
-      })
-      const failure = {
-        key: classified?.messageKey ?? "settings.web_search.test.error",
-        params: classified?.messageParams
-      }
-      setTestFailure(failure)
-      setTestState("error")
+      setTestSuccess({ count: result.count, enabledByTest })
+    } catch {
+      /** Only an aborted test throws, and its result is no longer wanted. */
     } finally {
       if (!signal.aborted) setIsTesting(false)
     }

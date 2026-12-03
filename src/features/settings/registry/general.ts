@@ -5,7 +5,7 @@ export const GENERAL_SETTINGS = [
   {
     id: "settings-disclosure-level",
     sectionId: "general",
-    labelKey: "settings.disclosure.title",
+    labelKey: "settings.disclosure.switch_label",
     descriptionKey: "settings.disclosure.description",
     storageKey: STORAGE_KEYS.UI.SETTINGS_LEVEL,
     aliases: ["basic settings", "power settings", "advanced settings"]

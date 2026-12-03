@@ -34,6 +34,8 @@ const LEGACY_TAB_MAP = {
   "model-behavior": "models",
   providers: "models",
   "knowledge-web": "knowledge",
+  "web-search": "web",
+  connectors: "tools",
   "saved-knowledge": "knowledge",
   "page-tabs": "browser",
   "prompt-library": "general",
@@ -58,10 +60,29 @@ const withTab = (
       : undefined
   }))
 
+/**
+ * Sections that have a page of their own. Their entries stay in the module of
+ * the tab they grew up in, so moving a page never reorders search results.
+ */
+const SECTION_PAGES: Readonly<Record<string, SettingsTab>> = {
+  "web-search": "web",
+  connectors: "tools",
+  presets: "all"
+}
+
+const withPages = (
+  tab: SettingsTab,
+  entries: readonly SettingsEntryDefinition[]
+): SettingsEntry[] =>
+  withTab(tab, entries).map((entry) => ({
+    ...entry,
+    tab: SECTION_PAGES[entry.sectionId] ?? entry.tab
+  }))
+
 const SETTINGS_REGISTRY_BY_TAB: SettingsEntry[] = [
-  ...withTab("general", GENERAL_SETTINGS),
+  ...withPages("general", GENERAL_SETTINGS),
   ...withTab("models", MODELS_SETTINGS),
-  ...withTab("knowledge", KNOWLEDGE_SETTINGS),
+  ...withPages("knowledge", KNOWLEDGE_SETTINGS),
   ...withTab("browser", BROWSER_SETTINGS),
   /** Firefox has no agent, so its settings are neither a tab nor a search hit. */
   ...(AGENT_PREVIEW_COMPILED ? withTab("agent", AGENT_SETTINGS) : []),
@@ -164,13 +185,16 @@ export const getSectionEntries = (sectionId: string): SettingsEntry[] =>
 
 /** Registry tab key → the i18n key of that tab's current nav label. */
 export const SETTINGS_TAB_LABEL_KEYS: Record<SettingsTab, string> = {
-  general: "settings.tabs.general",
-  models: "settings.tabs.models",
-  knowledge: "settings.tabs.context",
-  browser: "settings.tabs.extraction",
-  agent: "settings.tabs.agent",
-  privacy: "settings.tabs.permissions",
-  help: "settings.tabs.guides"
+  general: "settings.nav.pages.general",
+  models: "settings.nav.pages.models",
+  knowledge: "settings.nav.pages.knowledge",
+  web: "settings.nav.pages.web",
+  tools: "settings.nav.pages.tools",
+  browser: "settings.nav.pages.browser",
+  agent: "settings.nav.pages.agent",
+  privacy: "settings.nav.pages.privacy",
+  all: "settings.nav.pages.all",
+  help: "settings.nav.pages.help"
 }
 
 /** The logical section a deep-linked control lives in, if the id is known. */

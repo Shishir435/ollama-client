@@ -20,7 +20,7 @@ const messages: Record<string, string> = {
   "settings.providers.base_url_default": "Default",
   "settings.reset.modules.browser.title": "Browser Settings",
   "settings.reset.modules.browser.description": "Tab access & URL patterns",
-  "settings.tabs.permissions": "Permissions",
+  "settings.nav.pages.privacy": "Privacy & data",
   "settings.permissions.title": "Permissions & privacy",
   "settings.permissions.description":
     "See and control what this extension can access.",
@@ -191,8 +191,8 @@ describe("SettingsSearch", () => {
     const input = screen.getByRole("combobox")
     fireEvent.change(input, { target: { value: "bookmarks" } })
     const option = screen.getByRole("option")
-    // "Bookmarks" lives on the Privacy tab, whose nav label is "Permissions" here.
-    expect(option).toHaveTextContent("Permissions")
+    // "Bookmarks" lives on the Privacy page, named by its sidebar label.
+    expect(option).toHaveTextContent("Privacy & data")
   })
 
   it("lists more than the first page of results on request", () => {

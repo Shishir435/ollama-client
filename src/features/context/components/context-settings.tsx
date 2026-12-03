@@ -1,17 +1,9 @@
-import {
-  BookOpen,
-  Globe,
-  Plug,
-  Scissors,
-  ShieldCheck,
-  Upload
-} from "lucide-react"
+import { BookOpen, Scissors, ShieldCheck, Upload } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SectionStack, TwoColumnGrid } from "@/components/layout"
 import { SettingsCard, SettingsSwitch } from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { ChatBackfillCard } from "@/features/chat/components/chat-backfill-card"
-import { ConnectorsSettings } from "@/features/connectors/components/connectors-settings"
 import { GroundingModeSettings } from "@/features/context/components/grounding-mode-settings"
 import { PromptContextLimitsSettings } from "@/features/context/components/prompt-context-limits-settings"
 import { FileUploadSettings } from "@/features/file-upload/components/file-upload-settings"
@@ -20,7 +12,6 @@ import {
   TextSplittingSettings
 } from "@/features/knowledge/components"
 import { MemorySettings } from "@/features/memory/components/memory-settings"
-import { WebSearchSettings } from "@/features/web-search/components/web-search-settings"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
 
@@ -41,8 +32,8 @@ const AutoScreenshotSettings = () => {
 }
 
 /**
- * Context tab: conversation context, prompt budget, grounding, web search,
- * retrieval, and file/chunking controls.
+ * Files & memory: conversation context, prompt budget, grounding, retrieval,
+ * and file/chunking controls. Web search and connectors have pages of their own.
  *
  * Vector-store/embedding-store controls (storage stats, database maintenance,
  * embedding limits, index rebuild, and the embedding-health alert) live on the
@@ -78,33 +69,12 @@ export const ContextSettings = () => {
         </SettingsCard>
       </SettingsLevelGate>
 
-      <TwoColumnGrid>
-        <SettingsLevelGate settingId="web-search-enabled">
-          <SettingsCard
-            icon={Globe}
-            title={t("settings.web_search.title")}
-            description={t("settings.web_search.description")}>
-            <WebSearchSettings />
-          </SettingsCard>
-        </SettingsLevelGate>
-        <SettingsLevelGate settingId="rag-enabled">
-          <SettingsCard
-            icon={BookOpen}
-            title={t("model.embedding_config.rag_settings_title")}
-            description={t("model.embedding_config.rag_settings_description")}>
-            <RAGSettings />
-          </SettingsCard>
-        </SettingsLevelGate>
-      </TwoColumnGrid>
-
-      <SettingsLevelGate settingId="connectors">
+      <SettingsLevelGate settingId="rag-enabled">
         <SettingsCard
-          icon={Plug}
-          focusId="connectors"
-          title={t("settings.connectors.title")}
-          description={t("settings.connectors.description")}
-          badge={t("agent.experimental_badge")}>
-          <ConnectorsSettings />
+          icon={BookOpen}
+          title={t("model.embedding_config.rag_settings_title")}
+          description={t("model.embedding_config.rag_settings_description")}>
+          <RAGSettings />
         </SettingsCard>
       </SettingsLevelGate>
 

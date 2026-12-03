@@ -1,11 +1,10 @@
 import { createContext, type ReactNode, useContext } from "react"
 import { useTranslation } from "react-i18next"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Switch } from "@/components/ui/switch"
 import {
   countHiddenSettings,
   getSettingsEntry,
   getSettingsEntryLevel,
-  SETTINGS_LEVELS,
   type SettingsLevel,
   type SettingsTab,
   settingsLevelIncludes,
@@ -48,6 +47,11 @@ export const SettingsLevelGate = ({
   return settingsLevelIncludes(disclosure.level, required) ? children : null
 }
 
+/**
+ * One switch per page: the essentials, or everything. A search hit that needs
+ * an advanced control raises what is shown without moving the switch, so the
+ * count reads from what is on screen.
+ */
 export const SettingsDisclosureControl = ({
   level,
   shownLevel = level,
@@ -73,43 +77,26 @@ export const SettingsDisclosureControl = ({
       data-settings-focus="true"
       data-settings-focus-id="settings-disclosure-level"
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-panel border border-border bg-surface-sunken p-3 lg:flex-row lg:items-center lg:justify-between",
+        "flex min-w-0 items-center justify-between gap-4 rounded-panel border border-border bg-surface-sunken px-4 py-3",
         className
       )}>
       <div className="min-w-0 space-y-0.5">
-        <p className="text-sm font-medium">{t("settings.disclosure.title")}</p>
+        <label htmlFor="settings-show-advanced" className="text-sm font-medium">
+          {t("settings.disclosure.switch_label")}
+        </label>
         <p className="text-xs text-muted-foreground">
-          {t("settings.disclosure.description")}
+          {hidden > 0
+            ? t("settings.disclosure.switch_hidden", { count: hidden })
+            : t("settings.disclosure.switch_all_shown")}
         </p>
-        {hidden > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t("settings.disclosure.hidden_count", { count: hidden })}{" "}
-            <button
-              type="button"
-              className="rounded-control font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              onClick={() => onLevelChange("advanced")}>
-              {t("settings.disclosure.show_all")}
-            </button>
-          </p>
-        )}
       </div>
-      <Tabs
-        value={level}
-        onValueChange={(value) => onLevelChange(value as SettingsLevel)}
-        className="min-w-0 lg:max-w-sm">
-        <TabsList
-          aria-label={t("settings.disclosure.title")}
-          className="h-auto w-full flex-wrap bg-background p-1">
-          {SETTINGS_LEVELS.map((option) => (
-            <TabsTrigger
-              key={option}
-              value={option}
-              className="h-auto min-w-[6rem] whitespace-normal py-1 text-center">
-              {t(`settings.disclosure.levels.${option}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <Switch
+        id="settings-show-advanced"
+        checked={level !== "basic"}
+        onCheckedChange={(checked) =>
+          onLevelChange(checked ? "advanced" : "basic")
+        }
+      />
     </div>
   )
 }

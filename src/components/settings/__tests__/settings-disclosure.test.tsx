@@ -35,7 +35,7 @@ describe("settings disclosure", () => {
     expect(screen.queryByText("advanced content")).toBeNull()
   })
 
-  it("changes the selected tab and visible settings", () => {
+  it("shows everything when the switch is turned on", () => {
     const onLevelChange = vi.fn()
 
     const Harness = () => {
@@ -61,56 +61,27 @@ describe("settings disclosure", () => {
 
     render(<Harness />)
 
-    // The explanation is visible, not hidden behind a tooltip.
-    expect(
-      screen.getByText("settings.disclosure.description")
-    ).toBeInTheDocument()
-    expect(screen.getByText(/settings.disclosure.hidden_count:/)).toBeVisible()
-    expect(screen.getByRole("tablist")).toHaveAccessibleName(
-      "settings.disclosure.title"
-    )
-
-    const advancedTab = screen.getByRole("tab", {
-      name: "settings.disclosure.levels.advanced"
+    const toggle = screen.getByRole("switch", {
+      name: "settings.disclosure.switch_label"
     })
-
-    expect(advancedTab).toHaveAttribute("aria-selected", "false")
-    expect(advancedTab).toHaveClass("data-active:bg-state-selected")
-    expect(advancedTab).not.toHaveClass("data-active:bg-primary")
+    expect(toggle).not.toBeChecked()
+    expect(screen.getByText(/settings.disclosure.switch_hidden:/)).toBeVisible()
     expect(screen.queryByText("advanced content")).toBeNull()
 
-    fireEvent.click(advancedTab)
+    fireEvent.click(toggle)
 
     expect(onLevelChange).toHaveBeenCalledWith("advanced")
-    expect(advancedTab).toHaveAttribute("aria-selected", "true")
+    expect(toggle).toBeChecked()
     expect(screen.getByText("advanced content")).toBeInTheDocument()
+    expect(
+      screen.getByText("settings.disclosure.switch_all_shown")
+    ).toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    expect(onLevelChange).toHaveBeenLastCalledWith("basic")
   })
 
-  it("offers show all, which jumps to the top level and hides the count", () => {
-    const onLevelChange = vi.fn()
-    const { rerender } = render(
-      <SettingsDisclosureControl
-        tab="general"
-        level="basic"
-        onLevelChange={onLevelChange}
-      />
-    )
-    fireEvent.click(
-      screen.getByRole("button", { name: "settings.disclosure.show_all" })
-    )
-    expect(onLevelChange).toHaveBeenCalledWith("advanced")
-
-    rerender(
-      <SettingsDisclosureControl
-        tab="general"
-        level="advanced"
-        onLevelChange={onLevelChange}
-      />
-    )
-    expect(screen.queryByText(/settings.disclosure.hidden_count/)).toBeNull()
-  })
-
-  it("counts from what a search hit revealed while keeping the chosen level", () => {
+  it("counts from what a search hit revealed while keeping the switch off", () => {
     render(
       <SettingsDisclosureControl
         tab="general"
@@ -119,9 +90,9 @@ describe("settings disclosure", () => {
         onLevelChange={vi.fn()}
       />
     )
-    expect(screen.queryByText(/settings.disclosure.hidden_count/)).toBeNull()
+    expect(screen.queryByText(/settings.disclosure.switch_hidden/)).toBeNull()
     expect(
-      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
-    ).toHaveAttribute("aria-selected", "true")
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
+    ).not.toBeChecked()
   })
 })

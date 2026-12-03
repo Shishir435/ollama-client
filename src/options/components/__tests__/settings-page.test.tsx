@@ -25,6 +25,41 @@ vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels
 }))
 
+const statusChecks = vi.hoisted(() => ({ attention: [] as unknown[] }))
+vi.mock("../status/status-attention-probe", async () => {
+  const { useEffect } = await import("react")
+  return {
+    default: ({ onAttention }: { onAttention: (count: number) => void }) => {
+      useEffect(() => onAttention(statusChecks.attention.length), [onAttention])
+      return null
+    }
+  }
+})
+vi.mock("../status/settings-status-panel", () => ({
+  default: ({
+    navigateTo
+  }: {
+    navigateTo: (tab: string, focusId?: string) => void
+  }) => (
+    <div>
+      <p>status panel</p>
+      <button
+        type="button"
+        onClick={() => navigateTo("models", "provider-picker")}>
+        open providers
+      </button>
+      <button
+        type="button"
+        onClick={() => navigateTo("privacy", "privacy-section-backup")}>
+        open backup
+      </button>
+    </div>
+  )
+}))
+vi.mock("@/features/privacy/components/data-destinations-card", () => ({
+  DataDestinationsCard: () => null
+}))
+
 vi.mock("@/features/model/components/model-menu", () => ({
   ModelMenu: ({ trigger }: { trigger: React.ReactElement }) => trigger
 }))
@@ -134,99 +169,48 @@ describe("SettingsPage", () => {
     window.history.replaceState({}, "", "/")
   })
 
-  it("opens Home with a provider setup action when no chat models are available", async () => {
+  it("opens Status by default and links into a page", async () => {
     render(<SettingsPage />)
 
-    const setup = await screen.findByRole("button", {
-      name: "settings.home.set_up_provider"
-    })
+    expect(await screen.findByText("status panel")).toBeInTheDocument()
     expect(window.location.search).toBe("")
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
-      "settings.home.nav"
+      "settings.status.nav"
     )
 
-    fireEvent.click(setup)
+    fireEvent.click(screen.getByRole("button", { name: "open providers" }))
     await screen.findByText("provider picker")
     const params = new URLSearchParams(window.location.search)
     expect(params.get("tab")).toBe("models")
     expect(params.get("focus")).toBe("provider-picker")
   })
 
-  it("offers a model download when Ollama answers with only embedding models", async () => {
-    useProviderModels.mockReturnValue({
-      ...noModels,
-      models: [{ name: "nomic-embed-text", providerId: "ollama" }],
-      providerCatalogs: {
-        ollama: { providerName: "Ollama", state: { status: "listed" } }
-      }
-    })
-    render(<SettingsPage />)
-    const download = await screen.findByRole("button", {
-      name: "settings.model_management.download"
-    })
-    expect(screen.queryByText("settings.home.choose_model")).toBeNull()
-    fireEvent.click(download)
-    expect(new URLSearchParams(window.location.search).get("focus")).toBe(
-      "model-download"
-    )
+  it("marks Status in the sidebar while a check needs attention", async () => {
+    statusChecks.attention = [{ id: "web" }]
+    try {
+      render(<SettingsPage />)
+      expect(
+        (await screen.findAllByText("settings.status.summary.attention")).length
+      ).toBeGreaterThan(0)
+    } finally {
+      statusChecks.attention = []
+    }
   })
 
-  it("offers model selection when a catalog is ready and no model is selected", async () => {
-    useProviderModels.mockReturnValue({
-      ...noModels,
-      models: [{ name: "llama3.2", providerId: "ollama" }]
-    })
+  it("gives web search, tools and all settings their own pages", async () => {
     render(<SettingsPage />)
-    expect(
-      await screen.findByRole("button", { name: "settings.home.choose_model" })
-    ).toBeInTheDocument()
-  })
-
-  it("shows the selected model and its exact provider when model names collide", async () => {
-    useProviderModels.mockReturnValue({
-      ...noModels,
-      models: [
-        { name: "llama3.2", providerId: "ollama", providerName: "Ollama" },
-        { name: "llama3.2", providerId: "custom:lab", providerName: "Lab" }
-      ],
-      selectedModel: "llama3.2",
-      selectedModelRef: { modelId: "llama3.2", providerId: "custom:lab" },
-      selectedProviderId: "custom:lab",
-      selectedProviderKnown: true
-    })
-    render(<SettingsPage />)
-
-    expect(await screen.findByText("llama3.2")).toBeInTheDocument()
-    expect(screen.getByText("Lab")).toBeInTheDocument()
-    expect(screen.queryByText("Ollama")).toBeNull()
-    expect(
-      screen.getByRole("button", { name: "settings.home.change_model" })
-    ).toBeInTheDocument()
-  })
-
-  it("keeps shortcuts available during a provider error", async () => {
-    useProviderModels.mockReturnValue({
-      ...noModels,
-      providersKnown: false,
-      error: "Catalog unavailable"
-    })
-    render(<SettingsPage />)
-
-    expect(
-      await screen.findByText("model.provider_status.error")
-    ).toBeInTheDocument()
-    expect(window.location.search).toBe("")
-    fireEvent.click(
-      screen.getByRole("button", { name: "settings.home.manage_context" })
-    )
-    expect(await screen.findByText("context")).toBeInTheDocument()
+    for (const key of ["web", "tools", "all"]) {
+      expect(
+        screen.getAllByRole("button", {
+          name: new RegExp(`^settings\\.nav\\.pages\\.${key}`)
+        }).length
+      ).toBeGreaterThan(0)
+    }
   })
 
   it("returns Home on Back and restores the backup anchor on Forward", async () => {
     render(<SettingsPage />)
-    fireEvent.click(
-      await screen.findByRole("button", { name: "settings.home.chat_backup" })
-    )
+    fireEvent.click(await screen.findByRole("button", { name: "open backup" }))
     expect(
       await screen.findByTestId("backup-controls", undefined, {
         timeout: 3_000
@@ -237,9 +221,7 @@ describe("SettingsPage", () => {
     )
 
     act(() => window.history.back())
-    expect(
-      await screen.findByText("settings.home.chat_model")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("status panel")).toBeInTheDocument()
     expect(window.location.search).toBe("")
 
     act(() => window.history.forward())
@@ -249,7 +231,7 @@ describe("SettingsPage", () => {
       })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("tab", { name: "settings.tabs.reset" })
+      screen.getByRole("tab", { name: "settings.nav.pages.privacy" })
     ).toHaveAttribute("aria-selected", "true")
   })
 
@@ -346,11 +328,11 @@ describe("SettingsPage", () => {
     expect(header).not.toBeNull()
     expect(main).not.toBeNull()
     expect(
-      within(main as HTMLElement).getByRole("tablist", {
-        name: "settings.disclosure.title"
+      within(main as HTMLElement).getByRole("switch", {
+        name: "settings.disclosure.switch_label"
       })
     ).toBeInTheDocument()
-    expect(within(header as HTMLElement).queryByRole("tablist")).toBeNull()
+    expect(within(header as HTMLElement).queryByRole("switch")).toBeNull()
     expect(
       document.querySelectorAll(
         '[data-settings-focus-id="settings-disclosure-level"]'
@@ -376,7 +358,7 @@ describe("SettingsPage", () => {
     act(() => useUnsavedChangesStore.getState().setDirty("providers", true))
 
     fireEvent.click(
-      screen.getAllByRole("button", { name: "settings.tabs.context" })[0]
+      screen.getAllByRole("button", { name: "settings.nav.pages.knowledge" })[0]
     )
     expect(
       await screen.findByText("settings.unsaved_guard.title")
@@ -453,11 +435,11 @@ describe("SettingsPage", () => {
     })
     await waitFor(() => expect(control).toHaveFocus())
     expect(
-      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
-    ).toHaveAttribute("aria-selected", "true")
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
+    ).not.toBeChecked()
 
     fireEvent.click(
-      screen.getByRole("button", { name: "settings.tabs.models" })
+      screen.getByRole("button", { name: "settings.nav.pages.models" })
     )
     expect(screen.queryByText("temperature control")).toBeNull()
     expect(new URLSearchParams(window.location.search).has("focus")).toBe(false)
@@ -480,14 +462,14 @@ describe("SettingsPage", () => {
       "browser"
     )
     expect(
-      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
-    ).toHaveAttribute("aria-selected", "true")
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
+    ).not.toBeChecked()
   })
 
   it("holds browser Back while a draft is unsaved", async () => {
     render(<SettingsPage />)
     fireEvent.click(
-      screen.getByRole("button", { name: "settings.tabs.models" })
+      screen.getByRole("button", { name: "settings.nav.pages.models" })
     )
     await screen.findByText("providers")
     act(() => useUnsavedChangesStore.getState().setDirty("providers", true))
@@ -515,13 +497,11 @@ describe("SettingsPage", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "settings.unsaved_guard.discard" })
     )
-    expect(
-      await screen.findByText("settings.home.chat_model")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("status panel")).toBeInTheDocument()
     expect(window.location.search).toBe("")
   })
 
-  it("shows power-only settings when the Power tab is selected", async () => {
+  it("shows more settings when advanced options are switched on", async () => {
     window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
 
@@ -529,9 +509,7 @@ describe("SettingsPage", () => {
     expect(screen.queryByText(powerSummary)).toBeNull()
 
     fireEvent.click(
-      screen.getByRole("tab", {
-        name: "settings.disclosure.levels.power"
-      })
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
     )
 
     expect(await screen.findByText(powerSummary)).toBeInTheDocument()
@@ -548,15 +526,25 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />)
 
-    const advancedTab = screen.getByRole("tab", {
-      name: "settings.disclosure.levels.advanced"
+    const toggle = screen.getByRole("switch", {
+      name: "settings.disclosure.switch_label"
     })
-    fireEvent.click(advancedTab)
+    fireEvent.click(toggle)
     resolveStoredLevel("basic")
 
     await waitFor(() => {
-      expect(advancedTab).toHaveAttribute("aria-selected", "true")
+      expect(toggle).toBeChecked()
     })
+  })
+
+  it("reads the old middle level as advanced options switched on", async () => {
+    window.history.replaceState({}, "", "/?tab=models")
+    vi.mocked(getPlasmoStoredValue).mockResolvedValueOnce("power")
+    render(<SettingsPage />)
+    expect(await screen.findByText("temperature control")).toBeInTheDocument()
+    expect(
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
+    ).toBeChecked()
   })
 
   it("applies the stored level independently of a deep link", async () => {
@@ -571,20 +559,18 @@ describe("SettingsPage", () => {
     render(<SettingsPage />)
 
     expect(
-      screen.getByRole("tab", {
-        name: "settings.disclosure.levels.basic"
-      })
-    ).toHaveAttribute("aria-selected", "true")
+      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
+    ).not.toBeChecked()
     expect(screen.getByText("speech")).toBeInTheDocument()
 
     resolveStoredLevel("advanced")
 
     await waitFor(() => {
       expect(
-        screen.getByRole("tab", {
-          name: "settings.disclosure.levels.advanced"
+        screen.getByRole("switch", {
+          name: "settings.disclosure.switch_label"
         })
-      ).toHaveAttribute("aria-selected", "true")
+      ).toBeChecked()
     })
     expect(setPlasmoStoredValue).not.toHaveBeenCalledWith(
       STORAGE_KEYS.UI.SETTINGS_LEVEL,

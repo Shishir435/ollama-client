@@ -1,14 +1,16 @@
 import {
-  BookOpen,
+  Activity,
   Bot,
-  Brain,
-  FileText,
+  BookOpen,
+  FolderOpen,
   Github,
-  HardDrive,
-  House,
+  Globe,
   Lock,
   MessageSquare,
-  MousePointerClick
+  MousePointerClick,
+  PanelTop,
+  Plug,
+  SlidersHorizontal
 } from "lucide-react"
 import {
   lazy,
@@ -45,7 +47,9 @@ import {
   isSettingsLevel,
   isSettingsTab,
   maxSettingsLevel,
-  type SettingsLevel
+  SETTINGS_TAB_LABEL_KEYS,
+  type SettingsLevel,
+  type SettingsTab
 } from "@/features/settings/settings-registry"
 import type { SettingsSearchRecord } from "@/features/settings/settings-search-index"
 import {
@@ -59,10 +63,12 @@ import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import GeneralSettingsTab from "@/options/components/tabs/general-settings-tab"
-import { PRIVACY_SECTION_IDS } from "@/options/components/tabs/privacy-section-ids"
 import { useSettingsRoute } from "./use-settings-route"
 
-const SettingsHomePanel = lazy(() => import("./settings-home-panel"))
+const SettingsStatusPanel = lazy(() => import("./status/settings-status-panel"))
+const StatusAttentionProbe = lazy(
+  () => import("./status/status-attention-probe")
+)
 const ModelsSettingsTab = lazy(
   () => import("@/options/components/tabs/models-settings-tab")
 )
@@ -78,6 +84,15 @@ const AgentSettingsTab =
     : undefined
 const KnowledgeSettingsTab = lazy(
   () => import("@/options/components/tabs/knowledge-settings-tab")
+)
+const WebSettingsTab = lazy(
+  () => import("@/options/components/tabs/web-settings-tab")
+)
+const ToolsSettingsTab = lazy(
+  () => import("@/options/components/tabs/tools-settings-tab")
+)
+const AllSettingsTab = lazy(
+  () => import("@/options/components/tabs/all-settings-tab")
 )
 const PrivacySettingsTab = lazy(
   () => import("@/options/components/tabs/privacy-settings-tab")
@@ -118,8 +133,7 @@ export const SettingsPage = () => {
     activeFocusId ? getSettingsEntry(activeFocusId) : undefined
   )
   const displayLevel = maxSettingsLevel(settingsLevel, requiredLevel)
-  const activeNavKey =
-    route.focusId === PRIVACY_SECTION_IDS.backup ? "privacy-backup" : route.tab
+  const activeNavKey = route.tab
 
   useEffect(() => {
     let active = true
@@ -130,7 +144,8 @@ export const SettingsPage = () => {
           !userSelectedLevelRef.current &&
           isSettingsLevel(stored)
         ) {
-          setSettingsLevel(stored)
+          /** The old middle level reads as the switch being on. */
+          setSettingsLevel(stored === "power" ? "advanced" : stored)
         }
       })
       .catch(() => undefined)
@@ -146,36 +161,44 @@ export const SettingsPage = () => {
     void writeSetting(SETTINGS.SETTINGS_LEVEL, next)
   }
 
+  const [attentionCount, setAttentionCount] = useState(0)
+  const navLabel = (tab: SettingsTab) => t(SETTINGS_TAB_LABEL_KEYS[tab])
+
   const navSections: NavSection[] = [
     {
-      title: t("settings.sections.setup"),
+      title: t("settings.sections.overview"),
       items: [
-        { key: "home", label: t("settings.home.nav"), icon: House },
         {
-          key: "general",
-          label: t("settings.tabs.general"),
-          icon: MessageSquare
+          key: "home",
+          label: t("settings.status.nav"),
+          icon: Activity,
+          attention:
+            attentionCount > 0
+              ? t("settings.status.summary.attention", {
+                  count: attentionCount
+                })
+              : undefined
         },
+        { key: "models", label: navLabel("models"), icon: Bot }
+      ]
+    },
+    {
+      title: t("settings.sections.uses"),
+      items: [
+        { key: "browser", label: navLabel("browser"), icon: PanelTop },
+        { key: "knowledge", label: navLabel("knowledge"), icon: FolderOpen },
+        { key: "web", label: navLabel("web"), icon: Globe },
         {
-          key: "models",
-          label: t("settings.tabs.models"),
-          icon: Bot
-        },
-        {
-          key: "knowledge",
-          label: t("settings.tabs.context"),
-          icon: Brain
-        },
-        {
-          key: "browser",
-          label: t("settings.tabs.extraction"),
-          icon: FileText
+          key: "tools",
+          label: navLabel("tools"),
+          icon: Plug,
+          badge: t("agent.experimental_badge")
         },
         ...(AgentSettingsTab
           ? [
               {
                 key: "agent",
-                label: t("settings.tabs.agent"),
+                label: navLabel("agent"),
                 icon: MousePointerClick,
                 badge: t("agent.experimental_badge")
               }
@@ -184,29 +207,23 @@ export const SettingsPage = () => {
       ]
     },
     {
-      title: t("settings.sections.privacy"),
+      title: t("settings.sections.you"),
       items: [
-        {
-          key: "privacy",
-          label: t("settings.tabs.permissions"),
-          icon: Lock
-        },
-        {
-          key: "privacy-backup",
-          label: t("settings.tabs.reset"),
-          icon: HardDrive,
-          target: { tab: "privacy", anchorId: PRIVACY_SECTION_IDS.backup }
-        }
+        { key: "privacy", label: navLabel("privacy"), icon: Lock },
+        { key: "general", label: navLabel("general"), icon: MessageSquare },
+        { key: "all", label: navLabel("all"), icon: SlidersHorizontal },
+        { key: "help", label: navLabel("help"), icon: BookOpen }
       ]
-    },
-    {
-      title: t("settings.sections.more"),
-      items: [{ key: "help", label: t("settings.tabs.guides"), icon: BookOpen }]
     }
   ]
 
   const tabContent: Record<string, ReactNode> = {
-    home: <SettingsHomePanel navigateTo={navigateTo} />,
+    home: (
+      <SettingsStatusPanel
+        navigateTo={navigateTo}
+        agentAvailable={Boolean(AgentSettingsTab)}
+      />
+    ),
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
     models: (
       <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
@@ -214,7 +231,10 @@ export const SettingsPage = () => {
     browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
     ...(AgentSettingsTab ? { agent: <AgentSettingsTab /> } : {}),
     knowledge: <KnowledgeSettingsTab activeFocusId={activeFocusId} />,
-    privacy: <PrivacySettingsTab />,
+    web: <WebSettingsTab />,
+    tools: <ToolsSettingsTab />,
+    privacy: <PrivacySettingsTab navigateTo={navigateTo} />,
+    all: <AllSettingsTab navigateTo={navigateTo} />,
     help: <HelpSettingsTab />
   }
 
@@ -415,6 +435,12 @@ export const SettingsPage = () => {
             </main>
           </div>
         </PageContainer>
+        <Suspense fallback={null}>
+          <StatusAttentionProbe
+            agentAvailable={Boolean(AgentSettingsTab)}
+            onAttention={setAttentionCount}
+          />
+        </Suspense>
         <ConfirmActionDialog
           open={heldNavigation !== null}
           onOpenChange={(open) => {

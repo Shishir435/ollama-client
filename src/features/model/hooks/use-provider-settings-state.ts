@@ -110,6 +110,8 @@ export const useProviderSettingsState = () => {
   const [connectionFixCommand, setConnectionFixCommand] = useState<string>()
   /** The failure was an Ollama that is not answering, so installing it is the way out. */
   const [connectionInstallLink, setConnectionInstallLink] = useState(false)
+  /** The failure was an Ollama elsewhere that answers only its own computer. */
+  const [connectionRemoteHost, setConnectionRemoteHost] = useState(false)
 
   const setConnectionFailure = (message: string): void => {
     dispatch({
@@ -173,11 +175,17 @@ export const useProviderSettingsState = () => {
         ? OLLAMA_CORS_COMMAND
         : undefined
     )
-    setConnectionInstallLink(
+    const ollamaUnreachable =
       activeConfig?.type === ProviderType.OLLAMA &&
-        isAppError(error) &&
-        isUnreachableMessageKey(error.messageKey)
-    )
+      isAppError(error) &&
+      isUnreachableMessageKey(error.messageKey)
+    /**
+     * Installing Ollama fixes nothing when it runs on another computer: there
+     * it is usually running and only answering itself.
+     */
+    const elsewhere = isRemoteEndpoint || isLocalNetworkEndpoint
+    setConnectionInstallLink(ollamaUnreachable && !elsewhere)
+    setConnectionRemoteHost(ollamaUnreachable && elsewhere)
     setConnectionFailure(
       unreachable && cspCompatibilityHint
         ? `${errorMessage} ${cspCompatibilityHint}`
@@ -196,6 +204,7 @@ export const useProviderSettingsState = () => {
     dispatch({ type: "connection-test-started" })
     setConnectionFixCommand(undefined)
     setConnectionInstallLink(false)
+    setConnectionRemoteHost(false)
     try {
       const command = await testProviderConnection(activeConfig)
       if (command.kind === "api-key-required") {
@@ -378,6 +387,7 @@ export const useProviderSettingsState = () => {
     )
     setConnectionFixCommand(undefined)
     setConnectionInstallLink(false)
+    setConnectionRemoteHost(false)
     dispatch({ type: "draft-discarded", providerId })
   }
 
@@ -395,6 +405,9 @@ export const useProviderSettingsState = () => {
     testingConnection,
     connectionStatus,
     connectionInstallLink,
+    connectionRemoteHost: connectionStatus?.success
+      ? false
+      : connectionRemoteHost,
     connectionFixCommand: connectionStatus?.success
       ? undefined
       : connectionFixCommand,

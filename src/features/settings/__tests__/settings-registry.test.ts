@@ -25,11 +25,16 @@ describe("settings-registry", () => {
     })
   })
 
-  it("uses seven intent tabs and redirects legacy deep links", () => {
-    expect(SETTINGS_TABS).toHaveLength(7)
+  it("gives web search, connectors and profiles pages of their own", () => {
+    expect(SETTINGS_TABS).toHaveLength(10)
     expect(resolveSettingsTab("providers")).toBe("models")
     expect(resolveSettingsTab("saved-knowledge")).toBe("knowledge")
     expect(resolveSettingsTab("data-backup")).toBe("privacy")
+    expect(resolveSettingsTab("connectors")).toBe("tools")
+    expect(getSettingsEntry("web-search-enabled")?.tab).toBe("web")
+    expect(getSettingsEntry("connectors")?.tab).toBe("tools")
+    expect(getSettingsEntry("settings-presets")?.tab).toBe("all")
+    expect(getSettingsEntry("rag-enabled")?.tab).toBe("knowledge")
   })
 
   it("has no duplicate ids", () => {
@@ -301,7 +306,7 @@ describe("settings-registry", () => {
 
   it("names every registry tab with a current nav label key", () => {
     for (const tab of SETTINGS_TABS) {
-      expect(SETTINGS_TAB_LABEL_KEYS[tab]).toMatch(/^settings\.tabs\./)
+      expect(SETTINGS_TAB_LABEL_KEYS[tab]).toMatch(/^settings\.nav\.pages\./)
     }
     // Legacy tab names such as "Saved knowledge" must not come back.
     expect(Object.values(SETTINGS_TAB_LABEL_KEYS)).not.toContain(

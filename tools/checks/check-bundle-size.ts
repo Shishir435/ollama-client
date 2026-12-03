@@ -66,7 +66,8 @@ const sharedBudgets: Budget[] = [
   /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
   { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 650_450 },
+  /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 653_600 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }
@@ -271,7 +272,8 @@ const budgets: Budget[] = [
     /** The CodeRabbit follow-ups (page text gating, optimistic switches, copy) measure 51,242,214 bytes on Firefox and 49,803,795 on Chrome. */
     /** The settings home, routed settings URLs and the staged "Summarize this page" snapshot with nine-locale copy measure 51,255,315 bytes on Firefox and 49,816,175 on Chrome. */
     /** Its review fixes (parked sent pages, the provider URL, the revealed-level count, the embedding filter) measure 51,257,112 bytes on Firefox and 49,818,014 on Chrome. */
-    max: isFirefox ? 51_258_100 : 49_819_000
+    /** The settings redesign — Status, the privacy ledger, All settings, answer styles and nine-locale copy — measures 51,345,209 bytes on Firefox and 49,904,750 on Chrome. */
+    max: isFirefox ? 51_346_300 : 49_905_800
   },
   {
     metric: "zip",

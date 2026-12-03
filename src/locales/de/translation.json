@@ -1557,28 +1557,16 @@
   },
   "settings": {
     "home": {
-      "nav": "Start",
-      "chat_model": "Chatmodell",
       "change_model": "Modell wechseln",
-      "choose_model": "Modell auswählen",
-      "provider_settings": "Anbietereinstellungen",
-      "set_up_provider": "Anbieter einrichten",
-      "chat_context": "Chatkontext",
-      "chat_context_description": "Legen Sie fest, wie Chats den Speicher, hochgeladene Dateien, die Websuche und verbundene Werkzeuge nutzen.",
-      "manage_context": "Festlegen, was Chats nutzen dürfen",
-      "chat_backup": "Chats sichern"
+      "choose_model": "Modell auswählen"
     },
     "write_failed": "Die Einstellung konnte nicht gespeichert werden. Der bisherige Wert gilt weiterhin.",
     "disclosure": {
-      "title": "Konfigurationsebene",
       "description": "Wähle, wie viele Optionen angezeigt werden. Die Suche öffnet ausgeblendete Einstellungen automatisch.",
-      "levels": {
-        "basic": "Das Wichtigste",
-        "power": "Mehr Optionen",
-        "advanced": "Alles"
-      },
-      "hidden_count": "{{count}} weitere Einstellungen sind auf dieser Seite auf dieser Stufe ausgeblendet.",
-      "show_all": "Alle anzeigen"
+      "switch_label": "Erweiterte Optionen anzeigen",
+      "switch_hidden_one": "{{count}} weitere Einstellung auf dieser Seite ist ausgeblendet.",
+      "switch_hidden_other": "{{count}} weitere Einstellungen auf dieser Seite sind ausgeblendet.",
+      "switch_all_shown": "Alles auf dieser Seite wird angezeigt."
     },
     "privacy_spine": {
       "local_chip": "Lokal",
@@ -1600,6 +1588,24 @@
         "preferences_description": "Anzeige- und Verhaltenseinstellungen in Browser Sync",
         "loading": "Wird gezählt …",
         "unavailable": "Konnte gerade nicht gelesen werden."
+      },
+      "destinations": {
+        "title": "Was diesen Computer verlässt",
+        "none": "Nichts. Jedes Modell, jede Suche und jedes Tool, das du nutzt, läuft auf diesem Computer.",
+        "description_one": "{{count}} Adresse außerhalb dieses Computers erhält Daten. Schalte eine Funktion aus, und sie verschwindet aus dieser Liste.",
+        "description_other": "{{count}} Adressen außerhalb dieses Computers erhalten Daten. Schalte eine Funktion aus, und sie verschwindet aus dieser Liste.",
+        "sends": {
+          "provider": "Deine Nachrichten sowie der Seitentext und die Dateiauszüge, die du hinzufügst, bei jeder Nachricht.",
+          "web-search": "Die Suchanfragen, die das Modell formuliert, nur in Chats mit eingeschalteter Websuche.",
+          "connector": "Die Tool-Anfragen, die du freigibst, etwa eine Suche bei diesem Dienst."
+        },
+        "scope": {
+          "device": "Dieser Computer",
+          "network": "Dein Netzwerk",
+          "internet": "Internet"
+        },
+        "manage": "Verwalten",
+        "manage_named": "{{name}} verwalten"
       }
     },
     "chat_display": {
@@ -1846,6 +1852,25 @@
         },
         "autosave_saved": "Gespeichert",
         "autosave_rejected": "Nicht gespeichert, außerhalb des Bereichs: {{fields}}"
+      },
+      "answer_style": {
+        "title": "Wie geantwortet wird",
+        "description": "Nur für dieses Modell gespeichert.",
+        "custom": "Deine eigene Mischung (Temperatur {{temperature}}, top-p {{topP}}). Wähle einen Stil, um sie zu ersetzen.",
+        "styles": {
+          "precise": {
+            "label": "Präzise",
+            "description": "Bleibt bei den wahrscheinlichsten Wörtern. Am besten für Fakten, Code und Zusammenfassungen dessen, was du lieferst."
+          },
+          "balanced": {
+            "label": "Ausgewogen",
+            "description": "Die Standardmischung. Passt gut zu alltäglichen Fragen."
+          },
+          "creative": {
+            "label": "Kreativ",
+            "description": "Abwechslungsreichere Formulierungen und Ideen. Gut zum Brainstorming und Schreiben; prüft Fakten weniger."
+          }
+        }
       }
     },
     "base_url": {
@@ -1909,18 +1934,12 @@
     },
     "tabs": {
       "general": "Chat",
-      "prompts": "Prompt-Bibliothek",
-      "models": "Anbieter und Modelle",
       "extraction": "Seite & Tabs",
       "agent": "Agent",
       "context": "Wissen & Web",
       "embeddings": "Gespeichertes Wissen",
       "providers": "Anbieter",
-      "voices": "Sprache",
-      "reset": "Daten & Backup",
-      "guides": "Hilfe",
-      "shortcuts": "Tastaturkürzel",
-      "permissions": "Datenschutz & Berechtigungen"
+      "voices": "Sprache"
     },
     "context": {
       "file_upload": {
@@ -2282,16 +2301,9 @@
       "description": "Verbinden Sie einen Modellserver und legen Sie dann fest, wie Chats, Seiten und Wissen funktionieren."
     },
     "sections": {
-      "app": "App",
-      "ai_models": "KI und Modelle",
-      "customize": "Anpassen",
-      "system": "System",
-      "setup": "Einrichtung",
-      "chat": "Chat",
-      "knowledge": "Wissen",
-      "page_tabs": "Seite & Tabs",
-      "privacy": "Datenschutz",
-      "more": "Mehr"
+      "overview": "Übersicht",
+      "uses": "Was genutzt werden kann",
+      "you": "Du"
     },
     "speech": {
       "title": "Spracheinstellungen",
@@ -3012,6 +3024,105 @@
     "number_field": {
       "range": "Erlaubt: {{min}} bis {{max}}{{unit}}",
       "out_of_range": "Geben Sie eine Zahl von {{min}} bis {{max}}{{unit}} ein. Es wurde nichts gespeichert."
+    },
+    "nav": {
+      "pages": {
+        "general": "Chat & Darstellung",
+        "models": "Modelle",
+        "knowledge": "Deine Dateien & Gedächtnis",
+        "web": "Websuche",
+        "tools": "Tools & Konnektoren",
+        "browser": "Diese Seite & Tabs",
+        "agent": "Browser-Agent",
+        "privacy": "Datenschutz & Daten",
+        "all": "Alle Einstellungen",
+        "help": "Hilfe"
+      }
+    },
+    "status": {
+      "nav": "Status",
+      "title": "Status",
+      "description": "Jede Zeile wird aus demselben Zustand geprüft wie im Seitenbereich, in der Reihenfolge, in der eine Nachricht läuft.",
+      "checking": "Wird geprüft…",
+      "checks": {
+        "chat": "Chat-Modell",
+        "files": "Deine Dateien & Gedächtnis",
+        "pages": "Seiten lesen",
+        "web": "Websuche",
+        "tools": "Tools & Konnektoren",
+        "agent": "Browser-Agent"
+      },
+      "pages": {
+        "on": "Liest die Seite, nach der du fragst. Liest nie Inkognito-Tabs.",
+        "on_excluded_one": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Website. Liest nie Inkognito-Tabs.",
+        "on_excluded_other": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Websites. Liest nie Inkognito-Tabs.",
+        "off": "Aus. Das Modell kann die Seite, auf der du bist, nicht lesen, bis du dies einschaltest."
+      },
+      "web": {
+        "on": "An, mit {{provider}}. Das Modell sucht nur in Chats, in denen die Websuche eingeschaltet ist.",
+        "off": "Aus. Schalte sie ein, damit das Modell aktuelle Fakten nachschlagen kann.",
+        "tested_one": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnis.",
+        "tested_other": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnisse."
+      },
+      "tools": {
+        "on_one": "{{count}} Konnektor mit {{tools}} Tools, die das Modell nutzen kann.",
+        "on_other": "{{count}} Konnektoren mit {{tools}} Tools, die das Modell nutzen kann.",
+        "off": "Noch keine Konnektoren. Füge GitHub, deine Dateien oder einen MCP-Server hinzu, damit das Modell für dich handeln kann.",
+        "failing": "{{name}}: {{reason}}"
+      },
+      "agent": {
+        "on": "An. Das Modell kann in einem Tab klicken und tippen und fragt vor jedem Schritt nach.",
+        "off": "Aus. Wenn an, kann das Modell für dich in einem Tab klicken und tippen."
+      },
+      "actions": {
+        "servers": "Modellserver",
+        "test": "Testen",
+        "test_again": "Erneut testen",
+        "open": "Öffnen",
+        "open_named": "Einstellungen für {{name}} öffnen",
+        "turn_on": "Einrichten",
+        "check_again": "Erneut prüfen"
+      },
+      "summary": {
+        "attention_one": "{{count}} Sache braucht deine Aufmerksamkeit.",
+        "attention_other": "{{count}} Dinge brauchen deine Aufmerksamkeit.",
+        "ok": "Alles, was du eingeschaltet hast, funktioniert."
+      },
+      "data": {
+        "title": "Wohin deine Daten gehen",
+        "none": "Mit deinen aktuellen Einstellungen verlässt nichts diesen Computer.",
+        "some_one": "Alles bleibt auf diesem Computer, außer dem, was an {{hosts}} geht.",
+        "some_other": "Alles bleibt auf diesem Computer, außer dem, was an {{count}} Adressen geht: {{hosts}}.",
+        "action": "Ansehen, was gesendet und gespeichert wird"
+      },
+      "changed": {
+        "title": "Von dir geändert",
+        "none": "Alle Einstellungen haben ihren Standardwert.",
+        "some_one": "{{count}} Einstellung weicht vom Standard ab.",
+        "some_other": "{{count}} Einstellungen weichen vom Standard ab.",
+        "action": "Prüfen und zurücksetzen"
+      },
+      "chat": {
+        "detail": "{{model}} auf {{provider}}. {{status}}"
+      }
+    },
+    "all": {
+      "search_label": "Alle Einstellungen durchsuchen",
+      "search_placeholder": "{{count}} Einstellungen durchsuchen, nach Name oder Begriff wie num_ctx",
+      "filters": {
+        "label": "Anzeigen",
+        "everything": "Alles",
+        "changed": "Von dir geändert",
+        "advanced": "Nur erweitert"
+      },
+      "no_results": "Keine passende Einstellung. Versuch ein kürzeres Wort.",
+      "changed_empty": "Alle Einstellungen haben ihren Standardwert.",
+      "changed_marker": "(geändert)",
+      "default_was": "Standard",
+      "reset": "Zurücksetzen",
+      "reset_named": "{{name}} zurücksetzen",
+      "reset_all_one": "{{count}} Einstellung zurücksetzen",
+      "reset_all_other": "Alle {{count}} Einstellungen zurücksetzen"
     }
   },
   "guides": {
@@ -3259,7 +3370,11 @@
         "show_details": "Details anzeigen",
         "hide_details": "Details ausblenden"
       },
-      "recheck": "Erneut prüfen"
+      "recheck": "Erneut prüfen",
+      "remote_host": {
+        "lead": "Ollama auf diesem Computer läuft wahrscheinlich, antwortet aber nur sich selbst. Führe auf dem Computer mit Ollama Folgendes aus und beende und öffne Ollama dann neu:",
+        "after": "Immer noch keine Antwort? Erlaube Port 11434 in der Firewall dieses Computers und prüfe, ob beide Computer im selben Netzwerk sind."
+      }
     },
     "auto": {
       "detected": "{{provider}} läuft hier bereits und hat Modelle installiert.",
