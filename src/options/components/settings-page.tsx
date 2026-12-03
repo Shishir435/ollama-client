@@ -101,8 +101,13 @@ export const SettingsPage = () => {
   const userSelectedLevelRef = useRef(false)
   const [settingsLevel, setSettingsLevel] = useState<SettingsLevel>("basic")
   const hasUnsaved = useHasUnsavedSettings()
-  const { route, navigateTo, heldNavigation, setHeldNavigation } =
-    useSettingsRoute(Boolean(AgentSettingsTab))
+  const {
+    route,
+    providerEpoch,
+    navigateTo,
+    heldNavigation,
+    setHeldNavigation
+  } = useSettingsRoute(Boolean(AgentSettingsTab))
   const [dismissedReveal, setDismissedReveal] = useState<typeof route | null>(
     null
   )
@@ -204,7 +209,7 @@ export const SettingsPage = () => {
     home: <SettingsHomePanel navigateTo={navigateTo} />,
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
     models: (
-      <ModelsSettingsTab key={route.providerId} activeFocusId={activeFocusId} />
+      <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
     ),
     browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
     ...(AgentSettingsTab ? { agent: <AgentSettingsTab /> } : {}),
@@ -389,6 +394,7 @@ export const SettingsPage = () => {
                 {activeTab && (
                   <SettingsDisclosureControl
                     level={settingsLevel}
+                    shownLevel={displayLevel}
                     tab={activeTab}
                     onLevelChange={updateSettingsLevel}
                   />

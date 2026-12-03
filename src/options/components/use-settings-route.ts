@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { PROVIDER_SELECTED_EVENT } from "@/features/model/hooks/use-provider-settings-state"
 import {
   getSettingsEntry,
   resolveSettingsTab,
@@ -62,24 +63,61 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
     null
   )
   const restore = useRef<{ index: number; resume: () => void } | null>(null)
+  /**
+   * Remounts the Models tab only when a route names a provider other than the
+   * one on screen; picking a provider in the tab updates the URL in place.
+   */
+  const [providerEpoch, setProviderEpoch] = useState(0)
 
-  const navigate = useCallback((next: SettingsRoute) => {
-    const commit = () => {
-      const url = routeUrl(next)
-      const index = current.current.index
-      if (url.href !== window.location.href) {
-        window.history.pushState({ ollamaSettingsIndex: index + 1 }, "", url)
-        current.current = { route: next, index: index + 1 }
-      } else {
-        current.current = { route: next, index }
+  const show = useCallback((next: SettingsRoute, index: number) => {
+    if (next.providerId !== current.current.route.providerId)
+      setProviderEpoch((epoch) => epoch + 1)
+    current.current = { route: next, index }
+    setRoute(next)
+  }, [])
+
+  const navigate = useCallback(
+    (next: SettingsRoute) => {
+      const commit = () => {
+        const url = routeUrl(next)
+        const index = current.current.index
+        if (url.href !== window.location.href) {
+          window.history.pushState({ ollamaSettingsIndex: index + 1 }, "", url)
+          show(next, index + 1)
+        } else {
+          show(next, index)
+        }
       }
+      if (
+        leavesDraftOwner(current.current.route, next) &&
+        hasUnsavedSettings()
+      ) {
+        setHeldNavigation(() => commit)
+      } else {
+        commit()
+      }
+    },
+    [show]
+  )
+
+  useEffect(() => {
+    const onProviderSelected = (event: Event) => {
+      const providerId = (event as CustomEvent<string>).detail
+      const { route: shown, index } = current.current
+      if (shown.tab !== "models" || shown.providerId === undefined) return
+      if (shown.providerId === providerId) return
+      const next = { ...shown, providerId, focusId: undefined }
+      current.current = { route: next, index }
+      window.history.replaceState(
+        { ...window.history.state, ollamaSettingsIndex: index },
+        "",
+        routeUrl(next)
+      )
       setRoute(next)
     }
-    if (leavesDraftOwner(current.current.route, next) && hasUnsavedSettings()) {
-      setHeldNavigation(() => commit)
-    } else {
-      commit()
-    }
+    window.addEventListener(PROVIDER_SELECTED_EVENT, onProviderSelected)
+    return () =>
+      window.removeEventListener(PROVIDER_SELECTED_EVENT, onProviderSelected)
   }, [])
 
   useEffect(() => {
@@ -122,13 +160,12 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
       }
 
       setHeldNavigation(null)
-      current.current = { route: next, index: nextIndex ?? previous.index }
-      setRoute(next)
+      show(next, nextIndex ?? previous.index)
     }
 
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
-  }, [agentAvailable, navigate])
+  }, [agentAvailable, navigate, show])
 
   const navigateTo = useCallback(
     (tab: SettingsRoute["tab"], focusId?: string) => {
@@ -138,5 +175,11 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
     },
     [navigate]
   )
-  return { route, navigateTo, heldNavigation, setHeldNavigation }
+  return {
+    route,
+    providerEpoch,
+    navigateTo,
+    heldNavigation,
+    setHeldNavigation
+  }
 }

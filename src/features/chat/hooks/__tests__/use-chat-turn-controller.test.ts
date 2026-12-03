@@ -56,11 +56,12 @@ describe("useChatTurnController", () => {
       const addMessage = overrides.addMessage ?? vi.fn().mockResolvedValue(1)
       const generateResponse = vi.fn().mockResolvedValue(true)
       const autoRenameSession = vi.fn().mockResolvedValue(undefined)
+      const clearSentDraft = vi.fn()
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
           input,
-          clearSentDraft: vi.fn(),
+          clearSentDraft,
           selectedTabIds: [],
           contextText: "",
           tabDocuments: [],
@@ -80,7 +81,13 @@ describe("useChatTurnController", () => {
       await act(async () => {
         accepted = await result.current.sendMessage(customInput)
       })
-      return { accepted, addMessage, generateResponse, autoRenameSession }
+      return {
+        accepted,
+        addMessage,
+        generateResponse,
+        autoRenameSession,
+        clearSentDraft
+      }
     }
 
     it("includes the staged page in a tool-less turn and clears its chip after send", async () => {
@@ -92,9 +99,8 @@ describe("useChatTurnController", () => {
       }
       chatInputStore.setState({ stagedSummaryPage })
 
-      const { accepted, generateResponse, addMessage } = await send(
-        "Which metric changed?"
-      )
+      const { accepted, generateResponse, addMessage, clearSentDraft } =
+        await send("Which metric changed?")
 
       expect(accepted).toBe(true)
       expect(permissionMocks.summaryPageIssue).toHaveBeenCalledWith(
@@ -123,7 +129,11 @@ describe("useChatTurnController", () => {
       expect(result.contentWithRAG).toContain(stagedSummaryPage.content)
       expect(result.contentWithRAG).toContain("Which metric changed?")
       expect(addMessage.mock.calls[0][1].content).toBe("Which metric changed?")
-      expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+      expect(clearSentDraft).toHaveBeenCalledWith(
+        "session-1",
+        "Which metric changed?",
+        stagedSummaryPage
+      )
     })
 
     it("keeps the draft if the staged page's access was revoked", async () => {
@@ -138,13 +148,13 @@ describe("useChatTurnController", () => {
         "welcome.prompts.summarize.chat_off"
       )
 
-      const { accepted, generateResponse, addMessage } = await send(
-        "Which metric changed?"
-      )
+      const { accepted, generateResponse, addMessage, clearSentDraft } =
+        await send("Which metric changed?")
 
       expect(accepted).toBe(false)
       expect(addMessage).not.toHaveBeenCalled()
       expect(generateResponse).not.toHaveBeenCalled()
+      expect(clearSentDraft).not.toHaveBeenCalled()
       expect(chatInputStore.getState().stagedSummaryPage).toBe(
         stagedSummaryPage
       )
@@ -390,7 +400,8 @@ describe("useChatTurnController", () => {
     expect(releaseResponseStreamClaim).toHaveBeenCalledWith(expect.any(Symbol))
     expect(clearSentDraft).toHaveBeenCalledWith(
       "session-1",
-      "Search my bookmarks"
+      "Search my bookmarks",
+      undefined
     )
     expect(toast).not.toHaveBeenCalled()
   })

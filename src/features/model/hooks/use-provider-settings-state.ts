@@ -44,6 +44,9 @@ const linkedProviderId = (): string | undefined => {
   )
 }
 
+/** Lets the Options route keep `?provider=` on the provider now shown. */
+export const PROVIDER_SELECTED_EVENT = "ollama-settings-provider-selected"
+
 export const useProviderSettingsState = () => {
   const { t } = useTranslation()
   const [state, dispatch] = useReducer(
@@ -258,6 +261,9 @@ export const useProviderSettingsState = () => {
        */
       if (hasUnsavedChanges && !afterResolvingDraft) return false
       dispatch({ type: "provider-selected", providerId: nextId })
+      window.dispatchEvent(
+        new CustomEvent(PROVIDER_SELECTED_EVENT, { detail: nextId })
+      )
       return true
     },
     [hasUnsavedChanges, selectedId]

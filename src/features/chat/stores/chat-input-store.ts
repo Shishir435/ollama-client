@@ -146,14 +146,30 @@ export const discardComposerDraft = (sessionId: string) => {
   inactiveDrafts.delete(sessionId)
 }
 
-/** A delayed save may finish after the user switched chats or edited the draft. */
-export const clearSentDraft = (sessionId: string, submitted: string) => {
-  if (sessionId === chatInputStore.getState().draftSessionId) {
-    const { input, setInput } = chatInputStore.getState()
-    if (input === submitted) setInput("")
-  } else if (inactiveDrafts.get(sessionId)?.input === submitted) {
-    inactiveDrafts.delete(sessionId)
+/**
+ * A delayed save may finish after the user switched chats or edited the draft.
+ * The sent text and the sent page are cleared independently, each only when it
+ * is still what was sent, so newer text or a newly staged page survives.
+ */
+export const clearSentDraft = (
+  sessionId: string,
+  submitted: string,
+  sentPage?: StagedSummaryPage
+) => {
+  const state = chatInputStore.getState()
+  if (sessionId === state.draftSessionId) {
+    if (state.input === submitted) state.setInput("")
+    if (sentPage && state.stagedSummaryPage === sentPage)
+      chatInputStore.setState({ stagedSummaryPage: undefined })
+    return
   }
+  const parked = inactiveDrafts.get(sessionId)
+  if (!parked) return
+  if (parked.input === submitted) parked.input = ""
+  if (sentPage && parked.stagedSummaryPage === sentPage)
+    parked.stagedSummaryPage = undefined
+  if (!parked.input && !parked.stagedSummaryPage && !parked.agentFollowUp)
+    inactiveDrafts.delete(sessionId)
 }
 
 export const useReadingSummaryPage = () =>

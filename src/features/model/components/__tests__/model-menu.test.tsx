@@ -269,6 +269,34 @@ describe("ModelMenu", () => {
     expect(models.map((model) => model.name)).toEqual(names)
   })
 
+  it("lists no model its catalog types as embedding, unless it is the selected one", async () => {
+    const row = (name: string, modelType?: string) => ({
+      name,
+      model: name,
+      providerId: "ollama",
+      size: 0,
+      ...(modelType ? { capabilityHints: { modelType } } : {})
+    })
+    useProviderModelsMock.mockReturnValue({
+      ...useProviderModelsMock(),
+      models: [
+        row("chat-a"),
+        row("vector-b", "embedding"),
+        row("picked-c", "embedding")
+      ],
+      selectedModel: "picked-c",
+      selectedModelRef: { providerId: "ollama", modelId: "picked-c" }
+    })
+    render(<ModelMenu tooltipTextContent="Choose model" />)
+    fireEvent.click(screen.getByRole("button", { name: /^Choose model/ }))
+    await screen.findByRole("combobox")
+    const names = screen
+      .getAllByRole("option")
+      .map((option) => option.querySelector("[title]")?.getAttribute("title"))
+    expect(names).toEqual(expect.arrayContaining(["chat-a", "picked-c"]))
+    expect(names).not.toContain("vector-b")
+  })
+
   it("breaks identical-name ties by provider consistently in both directions", async () => {
     useProviderModelsMock.mockReturnValue({
       ...useProviderModelsMock(),

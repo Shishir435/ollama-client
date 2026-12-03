@@ -109,4 +109,19 @@ describe("settings disclosure", () => {
     )
     expect(screen.queryByText(/settings.disclosure.hidden_count/)).toBeNull()
   })
+
+  it("counts from what a search hit revealed while keeping the chosen level", () => {
+    render(
+      <SettingsDisclosureControl
+        tab="general"
+        level="basic"
+        shownLevel="advanced"
+        onLevelChange={vi.fn()}
+      />
+    )
+    expect(screen.queryByText(/settings.disclosure.hidden_count/)).toBeNull()
+    expect(
+      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
+    ).toHaveAttribute("aria-selected", "true")
+  })
 })

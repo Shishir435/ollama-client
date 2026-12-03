@@ -50,18 +50,21 @@ export const SettingsLevelGate = ({
 
 export const SettingsDisclosureControl = ({
   level,
+  shownLevel = level,
   tab,
   onLevelChange,
   className
 }: {
   level: SettingsLevel
+  /** What is on screen, which a search hit may have raised above `level`. */
+  shownLevel?: SettingsLevel
   /** The tab being viewed; the count and the control follow it. */
   tab: SettingsTab
   onLevelChange: (level: SettingsLevel) => void
   className?: string
 }) => {
   const { t } = useTranslation()
-  const hidden = countHiddenSettings(level, tab)
+  const hidden = countHiddenSettings(shownLevel, tab)
 
   if (!tabHasLevelGatedSettings(tab)) return null
 

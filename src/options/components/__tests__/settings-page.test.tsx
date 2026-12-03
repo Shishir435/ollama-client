@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
+import { PROVIDER_SELECTED_EVENT } from "@/features/model/hooks/use-provider-settings-state"
 import { useUnsavedChangesStore } from "@/features/settings/stores/unsaved-changes-store"
 import { STORAGE_KEYS } from "@/lib/constants"
 import {
@@ -287,6 +288,27 @@ describe("SettingsPage", () => {
     expect(params.get("tab")).toBe("models")
     expect(params.get("focus")).toBe("provider-picker")
     expect(params.get("provider")).toBe("custom:lab")
+  })
+
+  it("moves the provider in the URL to the one picked, without remounting", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?tab=models&focus=provider-picker&provider=custom%3Alab"
+    )
+    render(<SettingsPage />)
+    const picker = await screen.findByText("provider picker")
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(PROVIDER_SELECTED_EVENT, { detail: "ollama" })
+      )
+    })
+
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get("provider")).toBe("ollama")
+    expect(params.has("focus")).toBe(false)
+    expect(screen.getByText("provider picker")).toBe(picker)
   })
 
   it("focuses settings search with Ctrl+K", () => {

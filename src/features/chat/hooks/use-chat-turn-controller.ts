@@ -16,7 +16,10 @@ import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
-import { summaryPageIssue } from "@/features/chat/lib/summary-page"
+import {
+  type StagedSummaryPage,
+  summaryPageIssue
+} from "@/features/chat/lib/summary-page"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
@@ -36,7 +39,11 @@ type ToastFn = (input: {
 interface UseChatTurnControllerOptions {
   config: ReturnType<typeof useChatConfig>
   input: string
-  clearSentDraft: (sessionId: string, submitted: string) => void
+  clearSentDraft: (
+    sessionId: string,
+    submitted: string,
+    sentPage?: StagedSummaryPage
+  ) => void
   selectedTabIds: string[]
   contextText: string | undefined
   tabDocuments: Array<{ id: string; title: string; content: string }>
@@ -410,17 +417,11 @@ ${stagedPage.content}`,
     const agentFollowUpRunId = chatInputStore
       .getState()
       .takeAgentFollowUpRunId(userContent, sessionId)
-    if (customInput === undefined) clearSentDraft(sessionId, input)
+    if (customInput === undefined) clearSentDraft(sessionId, input, stagedPage)
     if (stagedSelections.length > 0) {
       selectionContextStore
         .getState()
         .clear(stagedSelections.map((item) => item.id))
-    }
-    if (
-      stagedPage &&
-      chatInputStore.getState().stagedSummaryPage === stagedPage
-    ) {
-      chatInputStore.setState({ stagedSummaryPage: undefined })
     }
     onUserMessagePersisted?.()
 

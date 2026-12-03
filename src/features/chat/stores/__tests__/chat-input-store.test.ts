@@ -183,6 +183,35 @@ it("keeps a staged page with its chat's draft and never shows it in another", ()
   selectComposerDraft(null)
 })
 
+it("clears a sent page from its parked draft but keeps text typed since", () => {
+  const sent = { id: "7", title: "Sent", url: "https://a.test/", content: "A" }
+  const restaged = {
+    id: "8",
+    title: "New",
+    url: "https://b.test/",
+    content: "B"
+  }
+  selectComposerDraft("a")
+  chatInputStore.setState({ stagedSummaryPage: sent, input: "Next question" })
+  selectComposerDraft("b")
+  clearSentDraft("a", "Summarize", sent)
+  selectComposerDraft("a")
+  expect(chatInputStore.getState()).toMatchObject({
+    input: "Next question",
+    stagedSummaryPage: undefined
+  })
+  chatInputStore.setState({ stagedSummaryPage: restaged, input: "Summarize" })
+  selectComposerDraft("b")
+  clearSentDraft("a", "Summarize", sent)
+  selectComposerDraft("a")
+  expect(chatInputStore.getState()).toMatchObject({
+    input: "",
+    stagedSummaryPage: restaged
+  })
+  chatInputStore.setState({ stagedSummaryPage: undefined, input: "" })
+  selectComposerDraft(null)
+})
+
 it("keeps each chat's pending follow-up with its draft", () => {
   selectComposerDraft("a")
   const store = chatInputStore.getState()
