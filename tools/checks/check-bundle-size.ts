@@ -270,7 +270,8 @@ const budgets: Budget[] = [
     /** The review follow-ups (page-tool gating, merged switches, shared draft creation) measure 51,240,159 bytes on Firefox and 49,801,738 on Chrome. */
     /** The CodeRabbit follow-ups (page text gating, optimistic switches, copy) measure 51,242,214 bytes on Firefox and 49,803,795 on Chrome. */
     /** The settings home, routed settings URLs and the staged "Summarize this page" snapshot with nine-locale copy measure 51,255,315 bytes on Firefox and 49,816,175 on Chrome. */
-    max: isFirefox ? 51_256_300 : 49_817_200
+    /** Its review fixes (parked sent pages, the provider URL, the revealed-level count, the embedding filter) measure 51,257,112 bytes on Firefox and 49,818,014 on Chrome. */
+    max: isFirefox ? 51_258_100 : 49_819_000
   },
   {
     metric: "zip",
@@ -308,7 +309,8 @@ const budgets: Budget[] = [
     /** The same remaining UX fixes package to 24,592,037 bytes on Firefox and 23,860,098 on Chrome. */
     /** The same follow-ups package to 24,593,303 bytes on Firefox and 23,861,346 on Chrome. */
     /** The settings home, routed settings URLs and the staged page summary package to 24,599,392 bytes on Firefox and 23,866,359 on Chrome. */
-    max: isFirefox ? 24_600_400 : 23_867_400
+    /** The same review fixes package to 24,601,367 bytes on Firefox and 23,868,212 on Chrome. */
+    max: isFirefox ? 24_602_400 : 23_869_200
   },
   {
     metric: "background",
