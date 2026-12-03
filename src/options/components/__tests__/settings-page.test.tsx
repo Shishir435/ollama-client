@@ -6,24 +6,30 @@ import {
   waitFor,
   within
 } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { useUnsavedChangesStore } from "@/features/settings/stores/unsaved-changes-store"
 import { STORAGE_KEYS } from "@/lib/constants"
-import { createAppError } from "@/lib/error-utils"
 import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
-import { extensionRpcClient } from "@/protocol/extension-client"
 import { SettingsPage } from "../settings-page"
 
-vi.mock("@/protocol/extension-client", () => ({
-  extensionRpcClient: {
-    call: vi.fn(async () => ({ models: [{ name: "llama3" }], failures: [] }))
-  }
+const { useProviderModels } = vi.hoisted(() => ({
+  useProviderModels: vi.fn()
+}))
+
+vi.mock("@/features/model/hooks/use-provider-models", () => ({
+  useProviderModels
+}))
+
+vi.mock("@/features/model/components/model-menu", () => ({
+  ModelMenu: ({ trigger }: { trigger: React.ReactElement }) => trigger
 }))
 
 vi.mock("react-i18next", () => ({
+  Trans: () => null,
   useTranslation: () => ({ i18n: { language: "en" }, t: (key: string) => key })
 }))
 
@@ -51,8 +57,23 @@ vi.mock("@/features/chat/components/speech-settings", () => ({
 vi.mock("@/features/context/components/context-settings", () => ({
   ContextSettings: () => <div>context</div>
 }))
-vi.mock("@/features/model/components/content-extraction-settings", () => ({
-  ContentExtractionSettings: () => <div>extraction</div>
+vi.mock("@/features/knowledge/components/data-migration-settings", () => ({
+  DataMigrationSettings: () => <div data-testid="backup-controls" />
+}))
+vi.mock("@/features/permissions/components/permissions-panel", () => ({
+  PermissionsPanel: () => null
+}))
+vi.mock(
+  "@/features/permissions/components/restore-sessions-limit-settings",
+  () => ({
+    RestoreSessionsLimitSettings: () => null
+  })
+)
+vi.mock("@/features/privacy/components/export-privacy-settings", () => ({
+  ExportPrivacySettings: () => null
+}))
+vi.mock("@/features/privacy/components/privacy-data-inventory", () => ({
+  PrivacyDataInventory: () => null
 }))
 vi.mock("@/features/model/components/embedding-settings", () => ({
   EmbeddingSettings: () => <div>embeddings</div>
@@ -61,11 +82,20 @@ vi.mock("@/features/model/components/model-management-card", () => ({
   ModelManagementCard: () => <div>model management</div>
 }))
 vi.mock("@/features/model/components/model-settings-form", () => ({
-  ModelSettingsForm: () => <div>models</div>
+  ModelSettingsForm: () => (
+    <SettingsLevelGate settingId="temperature">
+      <button type="button" data-settings-focus-id="temperature">
+        temperature control
+      </button>
+    </SettingsLevelGate>
+  )
 }))
 vi.mock("@/features/model/components/provider-settings", () => ({
   ProviderSettings: () => (
-    <div data-settings-focus-id="provider-base-url">providers</div>
+    <div>
+      <div data-settings-focus-id="provider-base-url">providers</div>
+      <div data-settings-focus-id="provider-picker">provider picker</div>
+    </div>
   )
 }))
 vi.mock("@/features/prompt/components/prompt-template-manager", () => ({
@@ -82,71 +112,153 @@ vi.mock("@/options/components/shortcuts-settings", () => ({
 }))
 
 describe("SettingsPage", () => {
+  const noModels = {
+    models: [],
+    selectedModel: "",
+    selectedModelRef: null,
+    selectedProviderId: "ollama",
+    selectedProviderKnown: false,
+    providerCatalogs: {},
+    providersKnown: true,
+    isLoading: false,
+    error: null
+  }
+
+  beforeEach(() => {
+    useProviderModels.mockReturnValue(noModels)
+  })
+
   afterEach(() => {
+    useUnsavedChangesStore.getState().clear()
     window.history.replaceState({}, "", "/")
   })
 
-  it("opens on chat settings when a provider has models", async () => {
+  it("opens Home with a provider setup action when no chat models are available", async () => {
     render(<SettingsPage />)
 
-    await waitFor(() => expect(extensionRpcClient.call).toHaveBeenCalled())
-    expect(new URLSearchParams(window.location.search).get("tab")).toBe(
-      "general"
+    const setup = await screen.findByRole("button", {
+      name: "settings.home.set_up_provider"
+    })
+    expect(window.location.search).toBe("")
+    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+      "settings.home.nav"
+    )
+
+    fireEvent.click(setup)
+    await screen.findByText("provider picker")
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get("tab")).toBe("models")
+    expect(params.get("focus")).toBe("provider-picker")
+  })
+
+  it("offers a model download when Ollama answers with only embedding models", async () => {
+    useProviderModels.mockReturnValue({
+      ...noModels,
+      models: [{ name: "nomic-embed-text", providerId: "ollama" }],
+      providerCatalogs: {
+        ollama: { providerName: "Ollama", state: { status: "listed" } }
+      }
+    })
+    render(<SettingsPage />)
+    const download = await screen.findByRole("button", {
+      name: "settings.model_management.download"
+    })
+    expect(screen.queryByText("settings.home.choose_model")).toBeNull()
+    fireEvent.click(download)
+    expect(new URLSearchParams(window.location.search).get("focus")).toBe(
+      "model-download"
     )
   })
 
-  it("opens on providers and models when no provider has a model", async () => {
-    vi.mocked(extensionRpcClient.call).mockResolvedValueOnce({
-      models: [],
-      failures: []
+  it("offers model selection when a catalog is ready and no model is selected", async () => {
+    useProviderModels.mockReturnValue({
+      ...noModels,
+      models: [{ name: "llama3.2", providerId: "ollama" }]
     })
-
     render(<SettingsPage />)
-
-    await waitFor(() => {
-      expect(new URLSearchParams(window.location.search).get("tab")).toBe(
-        "models"
-      )
-    })
+    expect(
+      await screen.findByRole("button", { name: "settings.home.choose_model" })
+    ).toBeInTheDocument()
   })
 
-  it("opens on providers and models when every provider fails", async () => {
-    vi.mocked(extensionRpcClient.call).mockRejectedValueOnce(
-      createAppError("Failed to fetch models", { kind: "provider" })
-    )
-
+  it("shows the selected model and its exact provider when model names collide", async () => {
+    useProviderModels.mockReturnValue({
+      ...noModels,
+      models: [
+        { name: "llama3.2", providerId: "ollama", providerName: "Ollama" },
+        { name: "llama3.2", providerId: "custom:lab", providerName: "Lab" }
+      ],
+      selectedModel: "llama3.2",
+      selectedModelRef: { modelId: "llama3.2", providerId: "custom:lab" },
+      selectedProviderId: "custom:lab",
+      selectedProviderKnown: true
+    })
     render(<SettingsPage />)
 
-    await waitFor(() => {
-      expect(new URLSearchParams(window.location.search).get("tab")).toBe(
-        "models"
-      )
-    })
+    expect(await screen.findByText("llama3.2")).toBeInTheDocument()
+    expect(screen.getByText("Lab")).toBeInTheDocument()
+    expect(screen.queryByText("Ollama")).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "settings.home.change_model" })
+    ).toBeInTheDocument()
   })
 
-  it("keeps chat settings when the background does not answer", async () => {
-    vi.mocked(extensionRpcClient.call).mockRejectedValueOnce(
-      createAppError("RPC timed out", { kind: "network" })
-    )
-
+  it("keeps shortcuts available during a provider error", async () => {
+    useProviderModels.mockReturnValue({
+      ...noModels,
+      providersKnown: false,
+      error: "Catalog unavailable"
+    })
     render(<SettingsPage />)
 
-    await waitFor(() => expect(extensionRpcClient.call).toHaveBeenCalled())
-    await Promise.resolve()
-    expect(new URLSearchParams(window.location.search).get("tab")).toBe(
-      "general"
+    expect(
+      await screen.findByText("model.provider_status.error")
+    ).toBeInTheDocument()
+    expect(window.location.search).toBe("")
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.home.manage_context" })
     )
+    expect(await screen.findByText("context")).toBeInTheDocument()
+  })
+
+  it("returns Home on Back and restores the backup anchor on Forward", async () => {
+    render(<SettingsPage />)
+    fireEvent.click(
+      await screen.findByRole("button", { name: "settings.home.chat_backup" })
+    )
+    expect(
+      await screen.findByTestId("backup-controls", undefined, {
+        timeout: 3_000
+      })
+    ).toBeInTheDocument()
+    expect(new URLSearchParams(window.location.search).get("focus")).toBe(
+      "privacy-section-backup"
+    )
+
+    act(() => window.history.back())
+    expect(
+      await screen.findByText("settings.home.chat_model")
+    ).toBeInTheDocument()
+    expect(window.location.search).toBe("")
+
+    act(() => window.history.forward())
+    expect(
+      await screen.findByTestId("backup-controls", undefined, {
+        timeout: 3_000
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("tab", { name: "settings.tabs.reset" })
+    ).toHaveAttribute("aria-selected", "true")
   })
 
   it("keeps a tab named by the URL even with no provider", async () => {
-    vi.mocked(extensionRpcClient.call).mockClear()
     window.history.replaceState({}, "", "/?tab=privacy")
 
     render(<SettingsPage />)
 
-    /** The tab is a lazy chunk; under CI coverage it loads past the 1s default. */
     await screen.findByText("reset", undefined, { timeout: 10_000 })
-    expect(extensionRpcClient.call).not.toHaveBeenCalled()
+    expect(useProviderModels).not.toHaveBeenCalled()
     expect(new URLSearchParams(window.location.search).get("tab")).toBe(
       "privacy"
     )
@@ -160,6 +272,21 @@ describe("SettingsPage", () => {
     expect(new URLSearchParams(window.location.search).get("tab")).toBe(
       "models"
     )
+  })
+
+  it("retains the provider on a legacy connection deep link", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?tab=providers&focus=provider-settings&provider=custom%3Alab"
+    )
+    render(<SettingsPage />)
+
+    await screen.findByText("provider picker")
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get("tab")).toBe("models")
+    expect(params.get("focus")).toBe("provider-picker")
+    expect(params.get("provider")).toBe("custom:lab")
   })
 
   it("focuses settings search with Ctrl+K", () => {
@@ -187,7 +314,8 @@ describe("SettingsPage", () => {
     ).toBeTruthy()
   })
 
-  it("renders one global disclosure control, in the main column", () => {
+  it("renders one disclosure control in the main column", () => {
+    window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
 
     const header = document.querySelector("header")
@@ -221,6 +349,7 @@ describe("SettingsPage", () => {
   })
 
   it("asks before leaving a tab that holds an unsaved draft", async () => {
+    window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
     act(() => useUnsavedChangesStore.getState().setDirty("providers", true))
 
@@ -288,35 +417,90 @@ describe("SettingsPage", () => {
     expect(params.get("focus")).toBe("provider-base-url")
   })
 
-  it("reveals an advanced setting targeted by a deep link", async () => {
-    window.history.replaceState({}, "", "/?tab=models&focus=temperature")
-
+  it("temporarily reveals a searched advanced setting without writing the level", async () => {
+    window.history.replaceState({}, "", "/?tab=models")
     render(<SettingsPage />)
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("tab", {
-          name: "settings.disclosure.levels.advanced"
-        })
-      ).toHaveAttribute("aria-selected", "true")
+    expect(screen.queryByText("temperature control")).toBeNull()
+    fireEvent.change(screen.getAllByRole("combobox")[0], {
+      target: { value: "temperature" }
     })
+    fireEvent.click(screen.getByRole("option", { name: /temperature/ }))
+
+    const control = await screen.findByRole("button", {
+      name: "temperature control"
+    })
+    await waitFor(() => expect(control).toHaveFocus())
+    expect(
+      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
+    ).toHaveAttribute("aria-selected", "true")
 
     fireEvent.click(
-      screen.getByRole("tab", {
-        name: "settings.disclosure.levels.basic"
-      })
+      screen.getByRole("button", { name: "settings.tabs.models" })
+    )
+    expect(screen.queryByText("temperature control")).toBeNull()
+    expect(new URLSearchParams(window.location.search).has("focus")).toBe(false)
+    expect(setPlasmoStoredValue).not.toHaveBeenCalledWith(
+      STORAGE_KEYS.UI.SETTINGS_LEVEL,
+      expect.anything()
+    )
+  })
+
+  it("temporarily opens the timeout group for a direct link with a stale tab", async () => {
+    window.history.replaceState({}, "", "/?tab=general&focus=mutation-timeout")
+    render(<SettingsPage />)
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-settings-focus-id="mutation-timeout"]')
+      ).toBeInTheDocument()
+    )
+    expect(new URLSearchParams(window.location.search).get("tab")).toBe(
+      "browser"
+    )
+    expect(
+      screen.getByRole("tab", { name: "settings.disclosure.levels.basic" })
+    ).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("holds browser Back while a draft is unsaved", async () => {
+    render(<SettingsPage />)
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.tabs.models" })
+    )
+    await screen.findByText("providers")
+    act(() => useUnsavedChangesStore.getState().setDirty("providers", true))
+
+    act(() => window.history.back())
+    expect(
+      await screen.findByText("settings.unsaved_guard.title")
+    ).toBeInTheDocument()
+    expect(new URLSearchParams(window.location.search).get("tab")).toBe(
+      "models"
     )
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole("tab", {
-          name: "settings.disclosure.levels.basic"
-        })
-      ).toHaveAttribute("aria-selected", "true")
-    })
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.unsaved_guard.stay" })
+    )
+    await waitFor(() =>
+      expect(screen.queryByText("settings.unsaved_guard.title")).toBeNull()
+    )
+    expect(screen.getByText("providers")).toBeInTheDocument()
+
+    act(() => window.history.back())
+    expect(
+      await screen.findByText("settings.unsaved_guard.title")
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.unsaved_guard.discard" })
+    )
+    expect(
+      await screen.findByText("settings.home.chat_model")
+    ).toBeInTheDocument()
+    expect(window.location.search).toBe("")
   })
 
   it("shows power-only settings when the Power tab is selected", async () => {
+    window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
 
     const powerSummary = "settings.more_section.title"
@@ -332,6 +516,7 @@ describe("SettingsPage", () => {
   })
 
   it("does not let a late storage read undo a user selection", async () => {
+    window.history.replaceState({}, "", "/?tab=general")
     let resolveStoredLevel: (value: "basic") => void = () => undefined
     vi.mocked(getPlasmoStoredValue).mockReturnValueOnce(
       new Promise((resolve) => {
@@ -352,7 +537,7 @@ describe("SettingsPage", () => {
     })
   })
 
-  it("does not let deep-link promotion downgrade a stored level", async () => {
+  it("applies the stored level independently of a deep link", async () => {
     let resolveStoredLevel: (value: "advanced") => void = () => undefined
     vi.mocked(getPlasmoStoredValue).mockReturnValueOnce(
       new Promise((resolve) => {
@@ -365,9 +550,10 @@ describe("SettingsPage", () => {
 
     expect(
       screen.getByRole("tab", {
-        name: "settings.disclosure.levels.power"
+        name: "settings.disclosure.levels.basic"
       })
     ).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByText("speech")).toBeInTheDocument()
 
     resolveStoredLevel("advanced")
 

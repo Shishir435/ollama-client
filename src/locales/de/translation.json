@@ -561,7 +561,11 @@
       "hint": "Seiten, Dateien und frühere Chats lassen sich als Kontext nutzen.",
       "summarize": {
         "label": "Seite zusammenfassen",
-        "text": "Fasse diese Seite zusammen."
+        "text": "Fasse diese Seite zusammen.",
+        "chat_off": "Der Seitenzugriff ist für diesen Chat deaktiviert. Aktiviere ihn unter „Kontext“, um die Seite zusammenzufassen.",
+        "excluded": "Diese Seite ist in deinen Einstellungen vom Lesen ausgeschlossen.",
+        "empty": "Auf dieser Seite wurde kein lesbarer Text gefunden.",
+        "remove": "Seite {{title}} entfernen"
       },
       "explain": {
         "label": "Auswahl erklären",
@@ -1552,6 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "nav": "Start",
+      "chat_model": "Chatmodell",
+      "change_model": "Modell wechseln",
+      "choose_model": "Modell auswählen",
+      "provider_settings": "Anbietereinstellungen",
+      "set_up_provider": "Anbieter einrichten",
+      "chat_context": "Chatkontext",
+      "chat_context_description": "Legen Sie fest, wie Chats den Speicher, hochgeladene Dateien, die Websuche und verbundene Werkzeuge nutzen.",
+      "manage_context": "Festlegen, was Chats nutzen dürfen",
+      "chat_backup": "Chats sichern"
+    },
     "write_failed": "Die Einstellung konnte nicht gespeichert werden. Der bisherige Wert gilt weiterhin.",
     "disclosure": {
       "title": "Konfigurationsebene",
@@ -1562,8 +1578,7 @@
         "advanced": "Alles"
       },
       "hidden_count": "{{count}} weitere Einstellungen sind auf dieser Seite auf dieser Stufe ausgeblendet.",
-      "show_all": "Alle anzeigen",
-      "promoted": "Zu „{{level}}“ gewechselt, damit die geöffnete Einstellung sichtbar ist."
+      "show_all": "Alle anzeigen"
     },
     "privacy_spine": {
       "local_chip": "Lokal",

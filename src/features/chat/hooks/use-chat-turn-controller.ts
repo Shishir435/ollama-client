@@ -16,10 +16,12 @@ import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
+import { summaryPageIssue } from "@/features/chat/lib/summary-page"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { browser } from "@/lib/browser-api"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
@@ -287,6 +289,10 @@ export const useChatTurnController = ({
     onUserMessagePersisted?: () => void
   ) => {
     const live = loadStreamStore.getState()
+    const composer = chatInputStore.getState()
+    const stagedPage =
+      customInput === undefined ? composer.stagedSummaryPage : undefined
+    if (customInput === undefined && composer.pageReadRequest) return false
     /**
      * Passages the user added from a page are quoted ahead of what they typed.
      * A resend with its own text (`customInput`) is not a new composer message,
@@ -335,6 +341,28 @@ export const useChatTurnController = ({
     }
 
     const permissionNotice = await findOptionalPermissionNotice(rawInput)
+    if (customInput === undefined && chatInputStore.getState().pageReadRequest)
+      return false
+    if (stagedPage) {
+      const draftSessionId = composer.draftSessionId
+      const issue = await summaryPageIssue(
+        draftSessionId,
+        stagedPage.url
+      ).catch(() => "tabs.read_issue.tab_reload")
+      const liveComposer = chatInputStore.getState()
+      if (
+        liveComposer.stagedSummaryPage !== stagedPage ||
+        chatSessionStore.getState().currentSessionId !== draftSessionId
+      )
+        return false
+      if (issue) {
+        toast({
+          title: t("welcome.prompts.summarize.label"),
+          description: t(issue)
+        })
+        return false
+      }
+    }
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false
 
@@ -344,9 +372,30 @@ export const useChatTurnController = ({
     if (!sessionId) return false
 
     const userContent = rawInput || ""
-    const includeContext =
-      selectedTabIds.length > 0 && Boolean(contextText?.trim())
-    const hasTabContext = includeContext && tabDocuments.length > 0
+    const pageContext = stagedPage
+      ? [
+          `Title: ${stagedPage.title}
+Content:
+${stagedPage.content}`,
+          contextText
+        ]
+          .filter(Boolean)
+          .join("\n\n---\n\n")
+      : contextText || ""
+    const pageDocuments = stagedPage
+      ? [
+          {
+            id: stagedPage.id,
+            title: stagedPage.title,
+            content: stagedPage.content
+          },
+          ...tabDocuments.filter((tab) => tab.id !== stagedPage.id)
+        ]
+      : tabDocuments
+    const hasTabContext =
+      Boolean(stagedPage || selectedTabIds.length) &&
+      Boolean(pageContext.trim()) &&
+      pageDocuments.length > 0
     const userMessage = buildUserMessage({
       content: userContent,
       files,
@@ -366,6 +415,12 @@ export const useChatTurnController = ({
       selectionContextStore
         .getState()
         .clear(stagedSelections.map((item) => item.id))
+    }
+    if (
+      stagedPage &&
+      chatInputStore.getState().stagedSummaryPage === stagedPage
+    ) {
+      chatInputStore.setState({ stagedSummaryPage: undefined })
     }
     onUserMessagePersisted?.()
 
@@ -403,8 +458,8 @@ export const useChatTurnController = ({
         }
       })),
       hasTabContext,
-      contextText: contextText || "",
-      tabDocuments,
+      contextText: pageContext,
+      tabDocuments: pageDocuments,
       groundedOnlyMode: config.groundedOnlyMode,
       ...(browserTabId !== undefined ? { browserTabId } : {}),
       ...(agentFollowUpRunId ? { agentFollowUpRunId } : {})

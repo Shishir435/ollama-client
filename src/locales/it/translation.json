@@ -561,7 +561,11 @@
       "hint": "Pagine, file e chat precedenti possono essere usati come contesto.",
       "summarize": {
         "label": "Riassumi questa pagina",
-        "text": "Riassumi questa pagina."
+        "text": "Riassumi questa pagina.",
+        "chat_off": "L’accesso alle pagine è disattivato per questa chat. Attivalo in Contesto per riassumere la pagina.",
+        "excluded": "Le tue impostazioni di lettura escludono questa pagina.",
+        "empty": "Non è stato trovato testo leggibile in questa pagina.",
+        "remove": "Rimuovi la pagina {{title}}"
       },
       "explain": {
         "label": "Spiega il testo selezionato",
@@ -1552,6 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "nav": "Home",
+      "chat_model": "Modello per la chat",
+      "change_model": "Cambia modello",
+      "choose_model": "Scegli un modello",
+      "provider_settings": "Impostazioni dei provider",
+      "set_up_provider": "Configura un provider",
+      "chat_context": "Contesto delle chat",
+      "chat_context_description": "Gestisci il modo in cui le chat usano la memoria, i file caricati, la ricerca sul web e gli strumenti connessi.",
+      "manage_context": "Scegli cosa possono usare le chat",
+      "chat_backup": "Esegui il backup delle chat"
+    },
     "write_failed": "Impossibile salvare questa impostazione. Il valore precedente resta in uso.",
     "disclosure": {
       "title": "Livello di configurazione",
@@ -1562,8 +1578,7 @@
         "advanced": "Tutto"
       },
       "hidden_count": "In questa pagina, a questo livello, {{count}} impostazioni in più sono nascoste.",
-      "show_all": "Mostra tutto",
-      "promoted": "Passato a «{{level}}» per mostrare l'impostazione aperta."
+      "show_all": "Mostra tutto"
     },
     "privacy_spine": {
       "local_chip": "Locale",

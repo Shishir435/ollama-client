@@ -561,7 +561,11 @@
       "hint": "Pages, fichiers et anciens chats peuvent servir de contexte.",
       "summarize": {
         "label": "Résumer cette page",
-        "text": "Résume cette page."
+        "text": "Résume cette page.",
+        "chat_off": "L’accès aux pages est désactivé pour cette conversation. Activez-le dans Contexte pour résumer la page.",
+        "excluded": "Vos paramètres de lecture excluent cette page.",
+        "empty": "Aucun texte lisible n’a été trouvé sur cette page.",
+        "remove": "Retirer la page {{title}}"
       },
       "explain": {
         "label": "Expliquer la sélection",
@@ -1552,6 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "nav": "Accueil",
+      "chat_model": "Modèle de chat",
+      "change_model": "Changer de modèle",
+      "choose_model": "Choisir un modèle",
+      "provider_settings": "Paramètres des fournisseurs",
+      "set_up_provider": "Configurer un fournisseur",
+      "chat_context": "Contexte des chats",
+      "chat_context_description": "Gérez la façon dont les chats utilisent la mémoire, les fichiers importés, la recherche sur le Web et les outils connectés.",
+      "manage_context": "Choisir ce que les chats peuvent utiliser",
+      "chat_backup": "Sauvegarder les chats"
+    },
     "write_failed": "Impossible d’enregistrer ce réglage. La valeur précédente reste utilisée.",
     "disclosure": {
       "title": "Niveau de configuration",
@@ -1562,8 +1578,7 @@
         "advanced": "Tout"
       },
       "hidden_count": "{{count}} réglages supplémentaires sont masqués sur cette page à ce niveau.",
-      "show_all": "Tout afficher",
-      "promoted": "Passé à « {{level}} » pour afficher le réglage demandé."
+      "show_all": "Tout afficher"
     },
     "privacy_spine": {
       "local_chip": "Local",

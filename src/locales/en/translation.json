@@ -561,7 +561,11 @@
       "hint": "Pages, files and past chats can be used as context.",
       "summarize": {
         "label": "Summarize this page",
-        "text": "Summarize this page."
+        "text": "Summarize this page.",
+        "chat_off": "Page access is off for this chat. Turn it on in Context to summarize the page.",
+        "excluded": "This page is excluded by your page-reading settings.",
+        "empty": "No readable text was found on this page.",
+        "remove": "Remove page {{title}}"
       },
       "explain": {
         "label": "Explain selected text",
@@ -1552,6 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "nav": "Home",
+      "chat_model": "Chat model",
+      "change_model": "Change model",
+      "choose_model": "Choose a model",
+      "provider_settings": "Provider settings",
+      "set_up_provider": "Set up a provider",
+      "chat_context": "Chat context",
+      "chat_context_description": "Manage how chats use memory, uploaded files, web search, and connected tools.",
+      "manage_context": "Choose what chats can use",
+      "chat_backup": "Back up chats"
+    },
     "write_failed": "Couldn’t save this setting. Your previous value is still in use.",
     "disclosure": {
       "title": "Configuration level",
@@ -1562,8 +1578,7 @@
         "advanced": "Everything"
       },
       "hidden_count": "{{count}} more settings are hidden on this page at this level.",
-      "show_all": "Show all",
-      "promoted": "Switched to “{{level}}” so the setting you opened is visible."
+      "show_all": "Show all"
     },
     "privacy_spine": {
       "local_chip": "Local",

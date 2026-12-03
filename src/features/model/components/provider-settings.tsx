@@ -154,7 +154,10 @@ export const ProviderSettings = ({
   return (
     <SectionStack>
       <BrowserBuiltInCard />
-      <div data-settings-focus="true" data-settings-focus-id="provider-picker">
+      <div
+        data-settings-focus="true"
+        data-settings-focus-id="provider-picker"
+        tabIndex={-1}>
         <ProviderGrid
           providers={providers}
           selectedId={selectedId}

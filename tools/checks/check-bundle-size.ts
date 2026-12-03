@@ -269,7 +269,8 @@ const budgets: Budget[] = [
     /** Per-chat context switches, the destination indicator and translated built-in templates measure 51,238,059 bytes on Firefox and 49,799,604 on Chrome. */
     /** The review follow-ups (page-tool gating, merged switches, shared draft creation) measure 51,240,159 bytes on Firefox and 49,801,738 on Chrome. */
     /** The CodeRabbit follow-ups (page text gating, optimistic switches, copy) measure 51,242,214 bytes on Firefox and 49,803,795 on Chrome. */
-    max: isFirefox ? 51_243_200 : 49_804_800
+    /** The settings home, routed settings URLs and the staged "Summarize this page" snapshot with nine-locale copy measure 51,255,315 bytes on Firefox and 49,816,175 on Chrome. */
+    max: isFirefox ? 51_256_300 : 49_817_200
   },
   {
     metric: "zip",
@@ -371,7 +372,8 @@ const budgets: Budget[] = [
     /** Localized notifications, the selection opt-out handler, the prompt repair migration and chat-model counting measure 268,028 gzip bytes on Firefox and 430,037 on Chrome. */
     /** The per-chat context switch reader, its session column migration and the selection-default settle measure 268,659 gzip bytes on Firefox and 430,715 on Chrome. */
     /** Replay's chat-switch checks measure 268,858 gzip bytes on Firefox. */
-    max: isFirefox ? 268_950 : 430_850
+    /** The expected-URL guard on page reads measures 430,885 gzip bytes on Chrome; Firefox is within its ceiling. */
+    max: isFirefox ? 268_950 : 430_950
   }
 ]
 

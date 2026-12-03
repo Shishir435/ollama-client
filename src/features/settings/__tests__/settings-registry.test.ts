@@ -18,6 +18,13 @@ import {
 } from "../settings-registry"
 
 describe("settings-registry", () => {
+  it("resolves a settings control before another entry that links to it", () => {
+    expect(getSettingsEntry("embeddings-model-select")).toMatchObject({
+      id: "embeddings-model-select",
+      level: "advanced"
+    })
+  })
+
   it("uses seven intent tabs and redirects legacy deep links", () => {
     expect(SETTINGS_TABS).toHaveLength(7)
     expect(resolveSettingsTab("providers")).toBe("models")

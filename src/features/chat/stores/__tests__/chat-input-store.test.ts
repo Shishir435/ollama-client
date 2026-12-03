@@ -163,6 +163,26 @@ describe("per-chat text drafts", () => {
   )
 })
 
+it("keeps a staged page with its chat's draft and never shows it in another", () => {
+  const page = {
+    id: "7",
+    title: "Article",
+    url: "https://a.test/",
+    content: "Body"
+  }
+  selectComposerDraft("a")
+  chatInputStore.setState({ stagedSummaryPage: page, input: "Summarize" })
+  selectComposerDraft("b")
+  expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+  selectComposerDraft("a")
+  expect(chatInputStore.getState()).toMatchObject({
+    stagedSummaryPage: page,
+    input: "Summarize"
+  })
+  chatInputStore.setState({ stagedSummaryPage: undefined, input: "" })
+  selectComposerDraft(null)
+})
+
 it("keeps each chat's pending follow-up with its draft", () => {
   selectComposerDraft("a")
   const store = chatInputStore.getState()

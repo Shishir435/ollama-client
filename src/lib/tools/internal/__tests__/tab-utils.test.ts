@@ -17,7 +17,11 @@ vi.mock("@/lib/storage/setting-access", () => ({
 import { browser, isFirefox } from "@/lib/browser-api"
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
 import { readSetting } from "@/lib/storage/setting-access"
-import { clearTabContentCache, readTabContent } from "../tab-utils"
+import {
+  clearTabContentCache,
+  readTabContent,
+  requestPageContentWithRecovery
+} from "../tab-utils"
 
 const readPdf = vi.mocked(readPdfTab)
 
@@ -374,6 +378,18 @@ describe("PDF tabs", () => {
       { url: "https://example.com/paper.pdf", title: "Paper" },
       expect.objectContaining({ force: false })
     )
+  })
+
+  it("does not read a PDF navigated to after the source was chosen", async () => {
+    tabAt("https://example.com/other.pdf")
+
+    await expect(
+      requestPageContentWithRecovery(7, "read", {
+        expectedUrl: "https://example.com/original"
+      })
+    ).rejects.toThrow("The tab changed before it could be read")
+    expect(readPdf).not.toHaveBeenCalled()
+    expect(sendMessage).not.toHaveBeenCalled()
   })
 
   it("refuses a PDF tab while tab access is off, as the content script does", async () => {

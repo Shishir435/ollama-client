@@ -561,7 +561,11 @@
       "hint": "网页、文件和历史对话都可以作为上下文。",
       "summarize": {
         "label": "总结此页面",
-        "text": "请总结这个页面。"
+        "text": "请总结这个页面。",
+        "chat_off": "此聊天的页面访问已关闭。请在「上下文」中开启后再总结页面。",
+        "excluded": "你的页面读取设置排除了此页面。",
+        "empty": "此页面上未找到可读取的文本。",
+        "remove": "移除页面「{{title}}」"
       },
       "explain": {
         "label": "解释所选文字",
@@ -1552,6 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "nav": "首页",
+      "chat_model": "聊天模型",
+      "change_model": "更换模型",
+      "choose_model": "选择模型",
+      "provider_settings": "提供商设置",
+      "set_up_provider": "设置提供商",
+      "chat_context": "聊天上下文",
+      "chat_context_description": "管理聊天如何使用记忆、已上传文件、网页搜索和已连接的工具。",
+      "manage_context": "选择聊天可使用的内容",
+      "chat_backup": "备份聊天"
+    },
     "write_failed": "无法保存此设置。仍使用原来的值。",
     "disclosure": {
       "title": "配置级别",
@@ -1562,8 +1578,7 @@
         "advanced": "全部"
       },
       "hidden_count": "在当前级别下，此页面还有 {{count}} 项设置被隐藏。",
-      "show_all": "显示全部",
-      "promoted": "已切换到“{{level}}”，以便显示您打开的设置。"
+      "show_all": "显示全部"
     },
     "privacy_spine": {
       "local_chip": "本地",

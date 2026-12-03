@@ -6,7 +6,9 @@ import { ChatInputBox } from "@/features/chat/components/chat-input-box"
 const composer = vi.hoisted(() => ({
   focusRequest: 0,
   input: "what does the PDF say?",
-  setInput: vi.fn()
+  setInput: vi.fn(),
+  setState: vi.fn(),
+  stagedSummaryPage: undefined as { title: string } | undefined
 }))
 
 const attachments = vi.hoisted(() => ({
@@ -84,10 +86,12 @@ vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
 }))
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
+  chatInputStore: { setState: composer.setState },
   useComposerScope: () => "chat",
   useComposerAdoptsDraft: () => false,
   useChatInput: () => ({
     input: composer.input,
+    stagedSummaryPage: composer.stagedSummaryPage,
     setInput: composer.setInput,
     appendInput: vi.fn()
   }),
@@ -180,6 +184,7 @@ const image = {
 
 describe("ChatInputBox attachments on send", () => {
   beforeEach(() => {
+    composer.stagedSummaryPage = undefined
     vi.clearAllMocks()
     attachments.processingStates = []
     attachments.images = []
@@ -192,6 +197,21 @@ describe("ChatInputBox attachments on send", () => {
         onMessage: { addListener: vi.fn(), removeListener: vi.fn() }
       }
     })
+  })
+
+  it("shows the staged page title and offers to remove the source", () => {
+    composer.stagedSummaryPage = { title: "Annual report" }
+    const onSend = vi.fn()
+    render(<ChatInputBox onSend={onSend} stopGeneration={vi.fn()} />)
+    expect(screen.getByText("Annual report")).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole("button", { name: "welcome.prompts.summarize.remove" })
+    )
+    expect(composer.setState).toHaveBeenCalledWith({
+      stagedSummaryPage: undefined,
+      pageReadRequest: undefined
+    })
+    expect(onSend).not.toHaveBeenCalled()
   })
 
   it("shows a file still being read and holds Enter and Send until it is ready", async () => {

@@ -149,7 +149,9 @@ export const resolveSettingsTab = (
 ): SettingsTab | undefined => {
   if (!tab) return undefined
   if (isSettingsTab(tab)) return tab
-  return LEGACY_TAB_MAP[tab as LegacySettingsTab]
+  return Object.hasOwn(LEGACY_TAB_MAP, tab)
+    ? LEGACY_TAB_MAP[tab as LegacySettingsTab]
+    : undefined
 }
 
 /** All entries rendered on a given tab. */
@@ -179,7 +181,8 @@ export const getSettingsEntrySectionId = (
 
 /** Look up a single entry by its focus id. */
 export const getSettingsEntry = (id: string): SettingsEntry | undefined =>
-  SETTINGS_REGISTRY.find((entry) => entry.id === id || entry.focusId === id)
+  SETTINGS_REGISTRY.find((entry) => entry.id === id) ??
+  SETTINGS_REGISTRY.find((entry) => entry.focusId === id)
 
 /**
  * Optional translator: resolves an i18n key to display text. When supplied,
