@@ -1998,7 +1998,7 @@
       },
       "privacy": {
         "title": "クエリの送信先",
-        "client": "クエリは設定済みの SearXNG、Brave、または Tavily / Ollama バックエンドにのみ送られます。",
+        "client": "検索クエリは、選択した検索プロバイダーに送信されます。",
         "auto": "利用可能な場合はモデルの内蔵検索を使い、そうでなければ設定済みプロバイダーを使います。",
         "native": "クエリは、選択したモデルプロバイダーまたはその検索パートナーを通じてこのデバイスの外に出る場合があります。内蔵検索が使えないときは、設定済みプロバイダーに黙って切り替えず、リクエストが失敗します。"
       },
@@ -2010,12 +2010,25 @@
         "label": "設定済みプロバイダー",
         "description": "直接使用するか、内蔵検索のフォールバックとして使用します。"
       },
+      "access": {
+        "keyless": "アカウント不要",
+        "self_hosted": "自分のサーバー",
+        "api_key": "API キー"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG エンドポイント",
@@ -2052,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG が JSON 形式の結果を拒否しました。settings.yml の search.formats に json を追加して再起動してください。ログインやプロキシの背後にある場合は、この拡張機能のアクセスを許可してください。"
       },
       "base_url": {
-        "label": "API ベース URL",
+        "label": "検索エンドポイント",
         "description": "透明性のために表示しています。このエンドポイントは選択したプロバイダーによって固定されています。"
       },
       "searxng_pages": {
@@ -2070,7 +2083,8 @@
         "not_found": "検索バックエンドは応答しましたが、このアドレスではありません（HTTP 404）。エンドポイントの URL を確認してください。",
         "rate_limited": "検索プロバイダーが現在リクエストを制限しています。しばらく待ってから、もう一度テストしてください。",
         "http": "検索バックエンドがエラーを返しました（HTTP {{status}}）。ログやステータスページを確認して、もう一度テストしてください。",
-        "not_json": "検索バックエンドが検索結果以外を返しました。エンドポイントが検索 API を指していることを確認してください。"
+        "not_json": "検索バックエンドが検索結果以外を返しました。エンドポイントが検索 API を指していることを確認してください。",
+        "blocked": "検索プロバイダーが自動検索を拒否しました。別の検索プロバイダーを選んでください。"
       }
     },
     "connectors": {

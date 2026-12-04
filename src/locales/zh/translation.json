@@ -1998,7 +1998,7 @@
       },
       "privacy": {
         "title": "查询去向",
-        "client": "查询仅发送到已配置的 SearXNG、Brave 或 Tavily / Ollama 后端。",
+        "client": "搜索请求将发送给选定的搜索服务。",
         "auto": "查询在可用时使用模型的内置搜索,否则使用已配置的服务商。",
         "native": "查询可能通过所选的模型服务商或其搜索合作伙伴离开此设备。如果内置搜索不可用,请求会失败,而不会悄悄改用已配置的服务商。"
       },
@@ -2010,12 +2010,25 @@
         "label": "已配置的服务商",
         "description": "直接使用,或作为内置搜索之后的备用。"
       },
+      "access": {
+        "keyless": "无需账号",
+        "self_hosted": "自有服务器",
+        "api_key": "API 密钥"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "搜狗搜索",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG 端点",
@@ -2052,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG 拒绝返回 JSON 结果。请在 settings.yml 的 search.formats 中添加 json 并重启。如果它位于登录页或代理之后，请允许此扩展访问。"
       },
       "base_url": {
-        "label": "API 基础 URL",
+        "label": "搜索端点",
         "description": "仅为透明起见而显示。此端点由所选服务商固定。"
       },
       "searxng_pages": {
@@ -2070,7 +2083,8 @@
         "not_found": "搜索后端有响应，但不在此地址（HTTP 404）。请检查端点 URL。",
         "rate_limited": "搜索提供方当前正在限制请求。请稍候，然后再次测试。",
         "http": "搜索后端返回了错误（HTTP {{status}}）。请查看其日志或状态页面，然后再次测试。",
-        "not_json": "搜索后端返回的不是搜索结果。请确认端点指向其搜索 API。"
+        "not_json": "搜索后端返回的不是搜索结果。请确认端点指向其搜索 API。",
+        "blocked": "该服务拒绝了自动搜索。请选择其他搜索服务。"
       }
     },
     "connectors": {

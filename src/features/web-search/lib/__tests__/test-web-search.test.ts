@@ -25,6 +25,13 @@ describe("testWebSearch", () => {
     ).resolves.toEqual({ ok: true, count: 2 })
   })
 
+  it("does not accept a test that returned zero results", async () => {
+    backend.search.mockResolvedValueOnce([])
+    await expect(
+      testWebSearch(config, new AbortController().signal)
+    ).resolves.toEqual({ ok: false, key: "settings.web_search.test.error" })
+  })
+
   it("turns a classified backend failure into its message key", async () => {
     backend.search.mockRejectedValueOnce(
       new WebSearchError("no json", "settings.web_search.test.formats")

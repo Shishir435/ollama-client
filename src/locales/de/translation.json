@@ -1998,7 +1998,7 @@
       },
       "privacy": {
         "title": "Ziel der Anfragen",
-        "client": "Anfragen gehen nur an das konfigurierte SearXNG-, Brave- oder Tavily-/Ollama-Backend.",
+        "client": "Suchanfragen werden an den ausgewählten Suchanbieter gesendet.",
         "auto": "Anfragen nutzen die integrierte Suche des Modells, falls verfügbar, sonst den konfigurierten Anbieter.",
         "native": "Anfragen können dieses Gerät über den gewählten Modellanbieter oder dessen Suchpartner verlassen. Ist die integrierte Suche nicht verfügbar, schlägt die Anfrage fehl, statt stillschweigend den konfigurierten Anbieter zu nutzen."
       },
@@ -2010,12 +2010,25 @@
         "label": "Konfigurierter Anbieter",
         "description": "Direkt genutzt oder als Fallback nach der integrierten Suche."
       },
+      "access": {
+        "keyless": "Kein Konto nötig",
+        "self_hosted": "Eigener Server",
+        "api_key": "API-Schlüssel"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG-Endpunkt",
@@ -2052,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG hat JSON-Ergebnisse abgelehnt. Füge json zu search.formats in settings.yml hinzu und starte es neu. Liegt es hinter einer Anmeldung oder einem Proxy, lass diese Erweiterung durch."
       },
       "base_url": {
-        "label": "API-Basis-URL",
+        "label": "Suchendpunkt",
         "description": "Nur zur Transparenz angezeigt. Dieser Endpunkt ist durch den gewählten Anbieter festgelegt."
       },
       "searxng_pages": {
@@ -2070,7 +2083,8 @@
         "not_found": "Das Such-Backend hat geantwortet, aber nicht unter dieser Adresse (HTTP 404). Prüfe die Endpunkt-URL.",
         "rate_limited": "Der Suchanbieter begrenzt gerade die Anfragen. Warte einen Moment und teste erneut.",
         "http": "Das Such-Backend hat einen Fehler gemeldet (HTTP {{status}}). Prüfe sein Log oder seine Statusseite und teste erneut.",
-        "not_json": "Das Such-Backend hat etwas anderes als Suchergebnisse geliefert. Prüfe, ob der Endpunkt auf die Such-API zeigt."
+        "not_json": "Das Such-Backend hat etwas anderes als Suchergebnisse geliefert. Prüfe, ob der Endpunkt auf die Such-API zeigt.",
+        "blocked": "Der Anbieter hat automatisierte Suchen abgelehnt. Wähle einen anderen Suchanbieter."
       }
     },
     "connectors": {

@@ -112,7 +112,9 @@ export const useDataDestinations = () => {
     if (searchEnabled) {
       const backend = getWebSearchBackend(searchProvider)
       const address = describeAddress(
-        searchEndpoint?.trim() || backend?.baseUrl
+        backend?.fields.includes("endpoint")
+          ? searchEndpoint?.trim() || backend.baseUrl
+          : backend?.baseUrl
       )
       if (backend && address) {
         list.push({

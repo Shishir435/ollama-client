@@ -1998,7 +1998,7 @@
       },
       "privacy": {
         "title": "Destino de las consultas",
-        "client": "Las consultas van solo al backend configurado: SearXNG, Brave o Tavily / Ollama.",
+        "client": "Las consultas se envían al proveedor de búsqueda seleccionado.",
         "auto": "Las consultas usan la búsqueda integrada del modelo si está disponible; si no, el proveedor configurado.",
         "native": "Las consultas pueden salir de este dispositivo a través del proveedor del modelo seleccionado o de su socio de búsqueda. Si la búsqueda integrada no está disponible, la solicitud falla en lugar de usar en silencio el proveedor configurado."
       },
@@ -2010,12 +2010,25 @@
         "label": "Proveedor configurado",
         "description": "Se usa directamente o como respaldo tras la búsqueda integrada."
       },
+      "access": {
+        "keyless": "Sin necesidad de cuenta",
+        "self_hosted": "Tu propio servidor",
+        "api_key": "Clave de API"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "Endpoint de SearXNG",
@@ -2052,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG rechazó los resultados en JSON. Añade json a search.formats en settings.yml y reinícialo. Si está detrás de un inicio de sesión o un proxy, permite el acceso a esta extensión."
       },
       "base_url": {
-        "label": "URL base de la API",
+        "label": "Punto de conexión de búsqueda",
         "description": "Se muestra por transparencia. Este endpoint lo fija el proveedor seleccionado."
       },
       "searxng_pages": {
@@ -2070,7 +2083,8 @@
         "not_found": "El backend de búsqueda respondió, pero no en esta dirección (HTTP 404). Comprueba la URL del endpoint.",
         "rate_limited": "El proveedor de búsqueda está limitando las solicitudes ahora mismo. Espera un momento y vuelve a probar.",
         "http": "El backend de búsqueda devolvió un error (HTTP {{status}}). Revisa su registro o su página de estado y vuelve a probar.",
-        "not_json": "El backend de búsqueda respondió con algo que no son resultados de búsqueda. Comprueba que el endpoint apunte a su API de búsqueda."
+        "not_json": "El backend de búsqueda respondió con algo que no son resultados de búsqueda. Comprueba que el endpoint apunte a su API de búsqueda.",
+        "blocked": "El proveedor rechazó las búsquedas automatizadas. Elige otro proveedor de búsqueda."
       }
     },
     "connectors": {

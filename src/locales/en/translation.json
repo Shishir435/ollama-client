@@ -2158,7 +2158,7 @@
       },
       "privacy": {
         "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
+        "client": "Queries go to the selected search provider.",
         "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
         "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
       },
@@ -2170,12 +2170,25 @@
         "label": "Configured provider",
         "description": "Used directly, or as fallback after built-in search."
       },
+      "access": {
+        "keyless": "No account needed",
+        "self_hosted": "Your own server",
+        "api_key": "API key"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG endpoint",
@@ -2212,7 +2225,7 @@
         "searxng_json_disabled": "SearXNG refused JSON results. Add json to search.formats in settings.yml and restart it. If it sits behind a login or proxy, let this extension through."
       },
       "base_url": {
-        "label": "API base URL",
+        "label": "Search endpoint",
         "description": "Shown for transparency. This endpoint is fixed by the selected provider."
       },
       "searxng_pages": {
@@ -2230,7 +2243,8 @@
         "not_found": "The search backend answered, but not at this address (HTTP 404). Check the endpoint URL.",
         "rate_limited": "The search provider is limiting requests right now. Wait a moment, then test again.",
         "http": "The search backend returned an error (HTTP {{status}}). Check its log or status page, then test again.",
-        "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API."
+        "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API.",
+        "blocked": "The provider refused automated searches. Choose another search provider."
       }
     },
     "connectors": {

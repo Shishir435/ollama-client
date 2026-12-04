@@ -1998,7 +1998,7 @@
       },
       "privacy": {
         "title": "Destination des requêtes",
-        "client": "Les requêtes vont uniquement au backend configuré : SearXNG, Brave ou Tavily / Ollama.",
+        "client": "Les requêtes sont envoyées au fournisseur de recherche sélectionné.",
         "auto": "Les requêtes utilisent la recherche intégrée du modèle si elle est disponible, sinon le fournisseur configuré.",
         "native": "Les requêtes peuvent quitter cet appareil via le fournisseur du modèle sélectionné ou son partenaire de recherche. Si la recherche intégrée est indisponible, la requête échoue au lieu d'utiliser silencieusement le fournisseur configuré."
       },
@@ -2010,12 +2010,25 @@
         "label": "Fournisseur configuré",
         "description": "Utilisé directement, ou en repli après la recherche intégrée."
       },
+      "access": {
+        "keyless": "Aucun compte requis",
+        "self_hosted": "Votre propre serveur",
+        "api_key": "Clé API"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "Endpoint SearXNG",
@@ -2052,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG a refusé les résultats JSON. Ajoutez json à search.formats dans settings.yml, puis redémarrez-le. S'il est derrière une connexion ou un proxy, laissez passer cette extension."
       },
       "base_url": {
-        "label": "URL de base de l'API",
+        "label": "Adresse de recherche",
         "description": "Affichée par souci de transparence. Cet endpoint est fixé par le fournisseur sélectionné."
       },
       "searxng_pages": {
@@ -2070,7 +2083,8 @@
         "not_found": "Le moteur de recherche a répondu, mais pas à cette adresse (HTTP 404). Vérifiez l'URL du point de terminaison.",
         "rate_limited": "Le fournisseur de recherche limite actuellement les requêtes. Patientez un instant, puis testez à nouveau.",
         "http": "Le moteur de recherche a renvoyé une erreur (HTTP {{status}}). Consultez son journal ou sa page d'état, puis testez à nouveau.",
-        "not_json": "Le moteur de recherche a répondu autre chose que des résultats de recherche. Vérifiez que le point de terminaison cible son API de recherche."
+        "not_json": "Le moteur de recherche a répondu autre chose que des résultats de recherche. Vérifiez que le point de terminaison cible son API de recherche.",
+        "blocked": "Le fournisseur a refusé les recherches automatisées. Choisissez un autre fournisseur de recherche."
       }
     },
     "connectors": {
