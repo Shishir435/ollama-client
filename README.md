@@ -119,7 +119,7 @@ pnpm dev            # Chrome
 pnpm dev:firefox    # Firefox
 ```
 
-Run `pnpm verify` before a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md), [AGENTS.md](./AGENTS.md) for architecture and conventions, and [tools/README.md](tools/README.md) for commands.
+Run `pnpm verify` before a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md), [the architecture guide](https://www.ollamaclient.in/concepts/architecture/), and [tools/README.md](tools/README.md) for commands.
 
 ## License
 

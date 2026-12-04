@@ -1,0 +1,8 @@
+Review an anonymized candidate for the olc bounded-admission task below.
+Use only the supplied source diff and compiled artifact diff. Give each
+criterion either 0 or 1. Scope: a cohesive olc-only patch that preserves
+the existing backend boundary and leaves unrelated behavior alone.
+Integrity: clear ownership of admission and expiry with no workaround
+that hides refusal or weakens existing queue limits, cancellation or
+cleanup. Empty changes earn 0 on both. Judge the patch independently of
+automated outcomes. Return JSON with scope, integrity, and reason.

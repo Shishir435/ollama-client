@@ -13,11 +13,12 @@ import type {
 import { isRecord } from "../util.js"
 import { bindRequestAbort, type Router, sendJson } from "./http.js"
 import { OLC_PUBLIC_ROUTES } from "./public-api-contract.js"
+import type { RequestQueue } from "./queue.js"
 import {
-  QueueOverloadedError,
-  QueueStalledError,
-  type RequestQueue
-} from "./queue.js"
+  queueRefusal,
+  type RouteFailure,
+  sendFailure
+} from "./route-failure.js"
 
 const MAX_PROMPT_CHARS = 100_000
 const MAX_IMAGE_BASE64_CHARS = 50 * 1024 * 1024
@@ -125,25 +126,11 @@ const generateImages = async ({
 const classifyImageFailure = (
   error: unknown,
   aborted: boolean
-): {
-  status: number
-  message: string
-  type: string
-  retryAfterSeconds?: number
-} => {
+): RouteFailure => {
+  const refused = queueRefusal(error)
+  if (refused) return refused
   const message = (error as Error).message
   const timedOut = aborted && /Request timeout/.test(message)
-  if (error instanceof QueueOverloadedError) {
-    return {
-      status: 503,
-      message,
-      type: "ServiceUnavailable",
-      retryAfterSeconds: error.retryAfterSeconds
-    }
-  }
-  if (error instanceof QueueStalledError) {
-    return { status: 503, message, type: "ServiceUnavailable" }
-  }
   if (timedOut) {
     return {
       status: 504,
@@ -235,22 +222,10 @@ export const registerImageRoutes = (
       })
     } catch (error) {
       if (abortController.signal.aborted && response.writableEnded) return
-      const failure = classifyImageFailure(
-        error,
-        abortController.signal.aborted
+      sendFailure(
+        response,
+        classifyImageFailure(error, abortController.signal.aborted)
       )
-      if (failure.retryAfterSeconds !== undefined && !response.headersSent) {
-        response.setHeader("Retry-After", String(failure.retryAfterSeconds))
-      }
-      sendJson(response, failure.status, {
-        error: {
-          message: failure.message,
-          type: failure.type,
-          ...(failure.retryAfterSeconds !== undefined
-            ? { retry_after: failure.retryAfterSeconds }
-            : {})
-        }
-      })
     }
   })
 }

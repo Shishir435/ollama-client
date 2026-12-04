@@ -212,16 +212,16 @@ export const scoreHnTopStory = ({ answer, storyTitles }) => {
 
 /** wiki_search is deterministic: the run must land on the Firefox article. */
 export const scoreWikiSearch = ({ answer, url }) => {
-  let host = ""
+  let parsed
   try {
-    host = new URL(String(url ?? "")).hostname.toLowerCase()
+    parsed = new URL(String(url ?? ""))
   } catch {
-    host = ""
+    return { success: false, reason: "wrong_host" }
   }
   // The path alone proves nothing: any host can serve /wiki/Firefox.
-  if (!/(^|\.)wikipedia\.org$/.test(host))
+  if (!/(^|\.)wikipedia\.org$/i.test(parsed.hostname))
     return { success: false, reason: "wrong_host" }
-  const landed = /\/wiki\/Firefox($|[?#])/i.test(String(url ?? ""))
+  const landed = parsed.pathname.toLowerCase() === "/wiki/firefox"
   const namesIt = normalizeText(answer).includes("firefox")
   const success = landed && namesIt
   return {
@@ -247,11 +247,11 @@ export const scoreGoogleSearch = ({ answer, url, firstResultTitle }) => {
   } catch {
     return { success: false, reason: "wrong_host" }
   }
-  if (!/(^|\.)google\.[a-z.]+$/.test(parsed.hostname.toLowerCase()))
+  if (!/(^|\.)google\.com$/i.test(parsed.hostname))
     return { success: false, reason: "wrong_host" }
   const landed =
     parsed.pathname === "/search" &&
-    normalizeText(parsed.searchParams.get("q") ?? "").includes("youtube")
+    normalizeText(parsed.searchParams.get("q") ?? "") === "youtube"
   const title = normalizeText(firstResultTitle)
   const answerTitle = normalizeText(answer)
     .replace(

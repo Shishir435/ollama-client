@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { dirname, join, relative, resolve, sep } from "node:path"
 import ts from "typescript"
 import { describe, expect, it } from "vitest"
 
@@ -8,6 +8,7 @@ const chatRuntimeRoot = join(process.cwd(), "packages/chat-runtime/src")
 const agentRuntimeRoot = join(process.cwd(), "packages/agent-runtime/src")
 const contractsRoot = join(process.cwd(), "packages/contracts/src")
 const runtimeCoreRoot = join(process.cwd(), "packages/runtime-core/src")
+const olcRoot = join(process.cwd(), "packages/olc")
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -39,8 +40,17 @@ const referencedModules = (source: string): string[] => {
     ) {
       modules.push(node.moduleSpecifier.text)
     } else if (
+      ts.isImportEqualsDeclaration(node) &&
+      ts.isExternalModuleReference(node.moduleReference) &&
+      node.moduleReference.expression &&
+      ts.isStringLiteral(node.moduleReference.expression)
+    ) {
+      modules.push(node.moduleReference.expression.text)
+    } else if (
       ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) &&
+          node.expression.text === "require")) &&
       node.arguments.length === 1 &&
       ts.isStringLiteral(node.arguments[0])
     ) {
@@ -51,6 +61,20 @@ const referencedModules = (source: string): string[] => {
   visit(sourceFile)
   return modules
 }
+
+const localModule = (
+  importer: string,
+  specifier: string
+): string | undefined => {
+  if (specifier.startsWith("@/")) {
+    return resolve(sourceRoot, specifier.slice(2))
+  }
+  if (specifier.startsWith(".") || specifier.startsWith("/")) {
+    return resolve(dirname(importer), specifier)
+  }
+}
+
+const apiPath = (path: string): string => path.replace(/\.[cm]?[jt]sx?$/, "")
 
 /** Source with block and line comments removed, for rules that read code. */
 const withoutComments = (source: string): string =>
@@ -80,6 +104,7 @@ describe("architecture import boundaries", () => {
       'import "@/features/agent/register"',
       'import { run } from "@/features/agent/runtime"',
       'import type { Agent } from "@/features/agent/types"',
+      'import agent = require("@/features/agent/runtime")',
       'export { run } from "@/features/agent/runtime"',
       'export * from "@/features/agent/public"',
       `import {
@@ -88,7 +113,8 @@ describe("architecture import boundaries", () => {
       `export {
         run
       } from "@/features/agent/runtime"`,
-      'const runtime = import("@/features/agent/runtime")'
+      'const runtime = import("@/features/agent/runtime")',
+      'const runtime = require("@/features/agent/runtime")'
     ]
 
     expect(references.every((source) => importsModule(source, forbidden))).toBe(
@@ -108,6 +134,114 @@ describe("architecture import boundaries", () => {
         source,
         /(?:@\/lib\/repositories\/|\.\/)sqlite-chat-history/
       )
+    })
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps the extension independent of the olc CLI and its runtimes", () => {
+    const offenders = productionSources.flatMap((file) => {
+      const importer = join(sourceRoot, file)
+      return referencedModules(readFileSync(importer, "utf8"))
+        .filter((specifier) => {
+          if (/^@ollama-client\/olc(?:\/|$)/.test(specifier)) return true
+          const target = localModule(importer, specifier)
+          return target === olcRoot || target?.startsWith(olcRoot + sep)
+        })
+        .map((specifier) => `${file}: ${specifier}`)
+    })
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps olc core independent of individual backend adapters", () => {
+    const adapters = join(olcRoot, "src/backends")
+    const offenders = walk(join(olcRoot, "src/core"))
+      .filter(
+        (file) =>
+          file.endsWith(".ts") && !file.includes(`${sep}__tests__${sep}`)
+      )
+      .flatMap((file) =>
+        referencedModules(readFileSync(file, "utf8"))
+          .filter((specifier) => {
+            const target = localModule(file, specifier)
+            return (
+              target?.startsWith(adapters + sep) &&
+              apiPath(target) !== join(adapters, "types")
+            )
+          })
+          .map((specifier) => `${relative(olcRoot, file)}: ${specifier}`)
+      )
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps generated UI primitives independent of feature and form behavior", () => {
+    const ui = join(sourceRoot, "components/ui")
+    const allowedAppDependencies = new Set([
+      "components/actions",
+      "components/actions/index",
+      "lib/class-names",
+      "lib/logger",
+      "stores/theme"
+    ])
+    const offenders = productionSources
+      .filter((file) => file.startsWith("components/ui/"))
+      .flatMap((file) => {
+        const importer = join(sourceRoot, file)
+        return referencedModules(readFileSync(importer, "utf8"))
+          .filter((specifier) => {
+            if (specifier === "react-hook-form") return true
+            const target = localModule(importer, specifier)
+            return (
+              target &&
+              !target.startsWith(ui + sep) &&
+              !allowedAppDependencies.has(
+                apiPath(relative(sourceRoot, target)).replaceAll("\\", "/")
+              )
+            )
+          })
+          .map((specifier) => `${file}: ${specifier}`)
+      })
+
+    expect(offenders).toEqual([])
+  })
+
+  it("keeps debugger API access inside the browser session manager", () => {
+    const owner = "background/agent/agent-browser-session-manager.ts"
+    const offenders = productionSources.filter((file) => {
+      if (file === owner) return false
+      const source = readFileSync(join(sourceRoot, file), "utf8")
+      if (!source.includes("debugger")) return false
+      const parsed = ts.createSourceFile(
+        file,
+        source,
+        ts.ScriptTarget.Latest,
+        true
+      )
+      const usesDebugger = (node: ts.Node): boolean | undefined => {
+        if (
+          ts.isPropertyAccessExpression(node) &&
+          node.name.text === "debugger"
+        ) {
+          return true
+        }
+        if (
+          ts.isElementAccessExpression(node) &&
+          ts.isStringLiteral(node.argumentExpression) &&
+          node.argumentExpression.text === "debugger"
+        ) {
+          return true
+        }
+        if (
+          ts.isBindingElement(node) &&
+          (node.propertyName ?? node.name).getText(parsed) === "debugger"
+        ) {
+          return true
+        }
+        return ts.forEachChild(node, usesDebugger)
+      }
+      return usesDebugger(parsed)
     })
 
     expect(offenders).toEqual([])

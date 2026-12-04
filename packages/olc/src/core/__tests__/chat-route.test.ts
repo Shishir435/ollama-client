@@ -472,11 +472,16 @@ describe("chat completions", () => {
     await vi.waitFor(() => expect(lock.inspect().depth).toBe(1))
 
     const refused = await post("one too many")
-    const body = (await refused.json()) as { error: { type: string } }
+    const body = (await refused.json()) as {
+      error: { type: string; retry_after: number }
+    }
 
     expect(refused.status).toBe(503)
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1)
     expect(body.error.type).toBe("ServiceUnavailable")
+    expect(body.error.retry_after).toBe(
+      Number(refused.headers.get("retry-after"))
+    )
     expect(calls.startTurn).toBe(1)
 
     leaving.abort()

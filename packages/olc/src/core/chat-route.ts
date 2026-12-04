@@ -63,12 +63,13 @@ import {
 } from "./openai-wire.js"
 import type { PendingToolCalls } from "./pending-tool-calls.js"
 import { OLC_PUBLIC_ROUTES } from "./public-api-contract.js"
+import { ClientClosedError, type RequestQueue } from "./queue.js"
 import {
-  ClientClosedError,
-  QueueOverloadedError,
-  QueueStalledError,
-  type RequestQueue
-} from "./queue.js"
+  failureBody,
+  queueRefusal,
+  type RouteFailure,
+  sendFailure
+} from "./route-failure.js"
 
 /**
  * How long the proxy waits for a backend to let a turn go.
@@ -176,29 +177,7 @@ export const unsentTail = (stored: string, streamed: string): string => {
  * like a completed turn to every OpenAI-compatible client: the extension read
  * a decision with no tool call rather than an error it could report.
  */
-export interface TurnFailure {
-  message: string
-  type: string
-  status: number
-  retryAfterSeconds?: number
-  code?: string
-}
-
-const failureBody = (failure: TurnFailure) => ({
-  message: failure.message,
-  type: failure.type,
-  ...(failure.code !== undefined ? { code: failure.code } : {}),
-  ...(failure.retryAfterSeconds !== undefined
-    ? { retry_after: failure.retryAfterSeconds }
-    : {})
-})
-
-const sendFailure = (response: ServerResponse, failure: TurnFailure) => {
-  if (failure.retryAfterSeconds !== undefined && !response.headersSent) {
-    response.setHeader("Retry-After", String(failure.retryAfterSeconds))
-  }
-  sendJson(response, failure.status, { error: failureBody(failure) })
-}
+export type TurnFailure = RouteFailure
 
 /** Whether a streaming client asked for OpenAI's trailing usage chunk. */
 const wantsUsageChunk = (body: ChatCompletionRequest): boolean =>
@@ -1060,22 +1039,11 @@ export const registerChatRoutes = (
       }
       const message = (error as Error).message
       console.error("[Proxy] Request handler error:", message)
-      // A stalled queue is a temporary refusal, not a failure of this request: it
-      // never started one. Saying so lets a client back off instead of retrying
-      // into the same wall.
-      const overloaded = error instanceof QueueOverloadedError
-      const stalled = error instanceof QueueStalledError
       if (!response.headersSent) {
-        if (overloaded) {
-          response.setHeader("Retry-After", String(error.retryAfterSeconds))
-        }
-        sendJson(response, stalled || overloaded ? 503 : 500, {
-          error: {
-            message,
-            type: stalled || overloaded ? "ServiceUnavailable" : "ProxyError",
-            ...(overloaded ? { retry_after: error.retryAfterSeconds } : {})
-          }
-        })
+        sendFailure(
+          response,
+          queueRefusal(error) ?? { status: 500, message, type: "ProxyError" }
+        )
       } else if (!response.writableEnded) {
         response.end()
       }
