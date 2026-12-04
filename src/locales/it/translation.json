@@ -2088,6 +2088,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "Impossibile leggere l’elenco dei connettori.",
+      "retry_list": "Riprova",
       "title": "Connettori",
       "description": "Lascia che il modello usi gli strumenti dei server MCP che gestisci: posta, documenti, file e altro. Ogni chiamata passa comunque dall'approvazione degli strumenti.",
       "empty": "Ancora nessun connettore.",

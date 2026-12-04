@@ -3,7 +3,6 @@ import { setConnectorEnabled } from "@/features/connectors/hooks/connector-comma
 import { useConnectorList } from "@/features/connectors/hooks/use-connector-list"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import {
-  getWebSearchConfig,
   setWebSearchConfig,
   useWebSearchConfig
 } from "@/features/web-search/stores/web-search-config-store"
@@ -69,7 +68,12 @@ export const useDataDestinations = () => {
   const searchEnabled = webSearch.enabled
   const searchProvider = webSearch.provider
   const searchEndpoint = webSearch.endpoint
-  const { connectors, replace } = useConnectorList()
+  const {
+    connectors,
+    error: connectorReadFailed,
+    retry: retryConnectors,
+    updateConnector
+  } = useConnectorList()
 
   const destinations = useMemo(() => {
     const list: DataDestination[] = []
@@ -145,22 +149,22 @@ export const useDataDestinations = () => {
        * turn-off that happened and never undoes an edit made elsewhere.
        */
       if (destination.kind === "web-search") {
-        const stored = await getWebSearchConfig()
-        await setWebSearchConfig({ ...stored, enabled: false })
+        await setWebSearchConfig((stored) => ({ ...stored, enabled: false }))
         return
       }
       if (destination.kind !== "connector") return
       const id = destination.id.slice("connector:".length)
-      replace(await setConnectorEnabled(id, false))
+      await updateConnector(() => setConnectorEnabled(id, false))
     },
-    [replace]
+    [updateConnector]
   )
 
   return {
     turnOff,
     destinations,
-    /** Until the first connector read answers, the list may be missing them. */
-    loading: connectors === null,
+    loading: connectors === null && !connectorReadFailed,
+    connectorReadFailed,
+    retryConnectors,
     /** Addresses outside this computer, which is what a person asks about. */
     offDevice: destinations.filter((item) => item.scope !== "device")
   }

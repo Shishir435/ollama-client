@@ -1,17 +1,23 @@
 import type { PublicConnector } from "@ollama-client/contracts/connector-rpc"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
 import { loadConnectors } from "./connector-commands"
 
+/** Refreshes each caller on the page, including the Status sidebar badge. */
+const listReaders = new Set<() => void>()
+const retry = () => {
+  for (const load of listReaders) load()
+}
+
 /**
- * The connectors as the background reports them, read again whenever the
- * stored list changes: a connector fixed or turned off on Tools clears its
- * warning on Status and its row in Privacy without a reload. `null` until the
- * first read answers. The list comes through the RPC, so no secret is read.
+ * Reads the public connector list again whenever storage changes. A failed
+ * read leaves the last good list available and can be retried.
  */
 export const useConnectorList = () => {
   const [connectors, setConnectors] = useState<PublicConnector[] | null>(null)
+  const [error, setError] = useState(false)
+  const appliedReads = useRef(0)
 
   useEffect(() => {
     let active = true
@@ -20,14 +26,17 @@ export const useConnectorList = () => {
       const mine = ++generation
       loadConnectors()
         .then((list) => {
-          if (active && mine === generation) setConnectors(list)
-        })
-        .catch(() => {
           if (active && mine === generation) {
-            setConnectors((current) => current ?? [])
+            appliedReads.current += 1
+            setConnectors(list)
+            setError(false)
           }
         })
+        .catch(() => {
+          if (active && mine === generation) setError(true)
+        })
     }
+    listReaders.add(load)
     load()
     const key = STORAGE_KEYS.CONNECTORS.LIST
     const storage = getPlasmoStorageForKey(key)
@@ -35,18 +44,26 @@ export const useConnectorList = () => {
     storage.watch(watch)
     return () => {
       active = false
+      listReaders.delete(load)
       storage.unwatch(watch)
     }
   }, [])
 
-  /** Shows a connector the background just answered with, before the watch. */
-  const replace = useCallback((connector: PublicConnector) => {
-    setConnectors(
-      (current) =>
-        current?.map((item) => (item.id === connector.id ? connector : item)) ??
-        current
-    )
-  }, [])
+  /** Shows the mutation response until a newer list read supplies the state. */
+  const updateConnector = useCallback(
+    async (mutate: () => Promise<PublicConnector>) => {
+      const version = appliedReads.current
+      const connector = await mutate()
+      if (version !== appliedReads.current) return
+      setConnectors(
+        (current) =>
+          current?.map((item) =>
+            item.id === connector.id ? connector : item
+          ) ?? current
+      )
+    },
+    []
+  )
 
-  return { connectors, replace }
+  return { connectors, error, retry, updateConnector }
 }

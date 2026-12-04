@@ -101,10 +101,9 @@ const useWebSearchTest = () => {
    * still running, and a result for older settings is never shown.
    */
   useEffect(() => () => abortRef.current?.abort(), [settingsKey])
-  const test: WebTest =
-    stored.state !== "idle" && stored.key !== settingsKey
-      ? { state: "idle" }
-      : stored
+  if (stored.state !== "idle" && stored.key !== settingsKey) {
+    setTest({ state: "idle" })
+  }
 
   const run = async () => {
     abortRef.current?.abort()
@@ -119,7 +118,7 @@ const useWebSearchTest = () => {
       /** Only an aborted test throws. */
     }
   }
-  return { test, run }
+  return { test: stored, run }
 }
 
 const ToneTile = ({ tone, id }: { tone: StatusTone; id: StatusCheckId }) => {
@@ -318,7 +317,11 @@ export default function SettingsStatusPanel({
   const status = useStatusChecks({ agentAvailable })
   const { refresh } = useProviderModels()
   const webTest = useWebSearchTest()
-  const { offDevice, loading: destinationsLoading } = useDataDestinations()
+  const {
+    offDevice,
+    loading: destinationsLoading,
+    connectorReadFailed
+  } = useDataDestinations()
   const { changed, loading: changedLoading } = useChangedSettings()
   const webFailed =
     webTest.test.state === "done" && !webTest.test.result.ok ? 1 : 0
@@ -342,7 +345,10 @@ export default function SettingsStatusPanel({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => refresh()}>
+          onClick={() => {
+            refresh()
+            status.retryConnectors()
+          }}>
           <RefreshCw className="icon-sm" />
           {t("settings.status.actions.check_again")}
         </Button>
@@ -390,17 +396,19 @@ export default function SettingsStatusPanel({
             icon={Send}
             title={t("settings.status.data.title")}
             body={
-              destinationsLoading
-                ? t("settings.status.checking")
-                : offDevice.length === 0
-                  ? t("settings.status.data.none")
-                  : t("settings.status.data.some", {
-                      count: offDevice.length,
-                      hosts: offDevice
-                        .slice(0, 3)
-                        .map((item) => item.host)
-                        .join(", ")
-                    })
+              connectorReadFailed
+                ? t("settings.connectors.list_read_failed")
+                : destinationsLoading
+                  ? t("settings.status.checking")
+                  : offDevice.length === 0
+                    ? t("settings.status.data.none")
+                    : t("settings.status.data.some", {
+                        count: offDevice.length,
+                        hosts: offDevice
+                          .slice(0, 3)
+                          .map((item) => item.host)
+                          .join(", ")
+                      })
             }
             action={t("settings.status.data.action")}
             onAction={() => navigateTo("privacy")}

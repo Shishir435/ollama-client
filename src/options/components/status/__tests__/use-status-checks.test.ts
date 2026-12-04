@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_EXCLUDE_URLS, STORAGE_KEYS } from "@/lib/constants"
 import { type StatusCheck, useStatusChecks } from "../use-status-checks"
@@ -6,6 +6,7 @@ import { type StatusCheck, useStatusChecks } from "../use-status-checks"
 const state = vi.hoisted(() => ({
   settings: new Map<string, unknown>(),
   connectors: [] as unknown[],
+  readFailed: false,
   webEnabled: false,
   selectedModel: ""
 }))
@@ -44,7 +45,10 @@ vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   })
 }))
 vi.mock("@/features/connectors/hooks/connector-commands", () => ({
-  loadConnectors: async () => state.connectors
+  loadConnectors: async () => {
+    if (state.readFailed) throw new Error("Unavailable")
+    return state.connectors
+  }
 }))
 
 const connector = (status: string, enabled = true) => ({
@@ -68,6 +72,7 @@ describe("useStatusChecks", () => {
   beforeEach(() => {
     state.settings.clear()
     state.connectors = []
+    state.readFailed = false
     state.webEnabled = false
     state.selectedModel = ""
   })
@@ -110,6 +115,24 @@ describe("useStatusChecks", () => {
       'settings.status.pages.on_excluded:{"count":1}'
     )
     expect(byId(result.current.checks, "agent").tab).toBe("agent")
+  })
+
+  it("reports a failed connector read as a warning and can retry", async () => {
+    state.readFailed = true
+    const { result } = renderHook(() =>
+      useStatusChecks({ agentAvailable: false })
+    )
+    await waitFor(() =>
+      expect(byId(result.current.checks, "tools")).toMatchObject({
+        tone: "warning",
+        detail: "settings.connectors.list_read_failed"
+      })
+    )
+    state.readFailed = false
+    act(() => result.current.retryConnectors())
+    await waitFor(() =>
+      expect(byId(result.current.checks, "tools").tone).toBe("off")
+    )
   })
 
   it("flags a connector that stopped answering and counts enabled tools", async () => {

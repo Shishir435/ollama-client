@@ -230,19 +230,18 @@ export const SettingsPage = () => {
       "ring-offset-2",
       "ring-offset-background"
     ]
-    let timer: number
-    let attempts = 0
+    const main = mainRef.current
+    if (!main) return
+
+    let timer: number | undefined
     let highlighted: Element | undefined
+    const selectorId = CSS.escape(activeFocusId)
     const highlightWhenReady = () => {
       const focusTarget =
-        document.getElementById(activeFocusId) ||
-        document.querySelector(
-          `[data-settings-focus-id="${CSS.escape(activeFocusId)}"]`
-        )
-      if (!focusTarget) {
-        if (++attempts < 40) timer = window.setTimeout(highlightWhenReady, 50)
-        return
-      }
+        main.querySelector(`#${selectorId}`) ??
+        main.querySelector(`[data-settings-focus-id="${selectorId}"]`)
+      if (!focusTarget) return
+      observer.disconnect()
 
       highlighted =
         focusTarget.closest("[data-settings-focus='true']") || focusTarget
@@ -258,8 +257,16 @@ export const SettingsPage = () => {
         focusTarget.focus({ preventScroll: true })
       }
     }
-    timer = window.setTimeout(highlightWhenReady, 0)
+    const observer = new MutationObserver(highlightWhenReady)
+    observer.observe(main, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["id", "data-settings-focus-id"]
+    })
+    highlightWhenReady()
     return () => {
+      observer.disconnect()
       window.clearTimeout(timer)
       highlighted?.classList.remove(...ringClasses)
     }

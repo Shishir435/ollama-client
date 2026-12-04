@@ -78,8 +78,8 @@ export const applyStorageWrites = async (
         const descriptor = getSettingDescriptor(key)
         const guarded = group.filter((w) => w.expected)
         const current = descriptor
-          ? await readSetting(descriptor)
-          : await getPlasmoStoredValue<unknown>(key)
+          ? await readSetting(descriptor, true)
+          : await getPlasmoStoredValue<unknown>(key, true)
         for (const write of guarded) {
           const stored = readField(current, write.field)
           if ((stored ?? write.expected?.fallback) !== write.expected?.value) {

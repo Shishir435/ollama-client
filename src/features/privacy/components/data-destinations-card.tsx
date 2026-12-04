@@ -31,7 +31,13 @@ export const DataDestinationsCard = ({
   onManage?: (kind: DestinationKind) => void
 }) => {
   const { t } = useTranslation()
-  const { destinations, loading, turnOff } = useDataDestinations()
+  const {
+    destinations,
+    loading,
+    turnOff,
+    connectorReadFailed,
+    retryConnectors
+  } = useDataDestinations()
   const { toast } = useToast()
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -64,14 +70,27 @@ export const DataDestinationsCard = ({
       icon={Send}
       title={t("settings.privacy_spine.destinations.title")}
       description={
-        loading
-          ? t("settings.privacy_spine.inventory.loading")
-          : offDevice.length === 0
-            ? t("settings.privacy_spine.destinations.none")
-            : t("settings.privacy_spine.destinations.description", {
-                count: offDevice.length
-              })
+        connectorReadFailed
+          ? t("settings.connectors.list_read_failed")
+          : loading
+            ? t("settings.privacy_spine.inventory.loading")
+            : offDevice.length === 0
+              ? t("settings.privacy_spine.destinations.none")
+              : t("settings.privacy_spine.destinations.description", {
+                  count: offDevice.length
+                })
       }>
+      {connectorReadFailed && (
+        <div className="px-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={retryConnectors}>
+            {t("settings.connectors.retry_list")}
+          </Button>
+        </div>
+      )}
       <ul className="divide-y divide-border">
         {destinations.map((item) => {
           const Icon = KIND_ICON[item.kind]

@@ -19,6 +19,8 @@ import {
 } from "@/lib/repositories/model-preferences"
 import { clearSettingChanges } from "@/lib/settings-history/settings-history"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
+import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 
 export type ResetKey =
   | Extract<keyof ReturnType<typeof getAllResetKeys>, string>
@@ -183,7 +185,11 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
         )
       } else {
         await Promise.all(
-          keysToRemove.map((storageKey) => removePlasmoStoredValue(storageKey))
+          keysToRemove.map((storageKey) =>
+            withStorageWriteLock(settingWriteLockName(storageKey), () =>
+              removePlasmoStoredValue(storageKey)
+            )
+          )
         )
       }
     }

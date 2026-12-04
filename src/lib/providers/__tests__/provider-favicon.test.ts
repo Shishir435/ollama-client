@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { STORAGE_KEYS } from "@/lib/constants"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
 
 const storageBacking = vi.hoisted(() => new Map<string, unknown>())
 
@@ -159,6 +161,10 @@ describe("resolveProviderFavicon", () => {
 
   it("never touches the network when lookup is off", async () => {
     await setFaviconLookupEnabled(false)
+    expect(navigator.locks.request).toHaveBeenCalledWith(
+      settingWriteLockName(STORAGE_KEYS.PROVIDER.FAVICON_LOOKUP),
+      expect.any(Function)
+    )
     const fetchMock = vi.spyOn(globalThis, "fetch")
     expect(
       await resolveProviderFavicon(config("https://llm.example.com/v1"))

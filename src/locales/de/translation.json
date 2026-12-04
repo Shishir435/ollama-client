@@ -2088,6 +2088,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "Die Liste der Konnektoren konnte nicht gelesen werden.",
+      "retry_list": "Erneut versuchen",
       "title": "Konnektoren",
       "description": "Lass das Modell Tools von MCP-Servern nutzen, die du betreibst: E-Mail, Dokumente, Dateien und mehr. Jeder Aufruf läuft weiterhin über die Tool-Freigabe.",
       "empty": "Noch keine Konnektoren.",

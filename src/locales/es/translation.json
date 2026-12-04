@@ -2088,6 +2088,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "No se pudo leer la lista de conectores.",
+      "retry_list": "Reintentar",
       "title": "Conectores",
       "description": "Deja que el modelo use herramientas de servidores MCP que tú ejecutas: correo, documentos, archivos y más. Cada llamada sigue pasando por la aprobación de herramientas.",
       "empty": "Aún no hay conectores.",

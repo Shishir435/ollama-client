@@ -10,7 +10,7 @@ import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
-import { useChangedSettings } from "../use-changed-settings"
+import { getTrackedSettings, useChangedSettings } from "../use-changed-settings"
 
 const stored = new Map<string, unknown>()
 const watchers = new Map<string, () => void>()
@@ -82,6 +82,51 @@ describe("useChangedSettings", () => {
       "use-reranking",
       "web-search-enabled"
     ])
+  })
+
+  it("links every tracked object field to its control", () => {
+    const { EMBEDDINGS, BROWSER, FILE_UPLOAD, WEB_SEARCH } = STORAGE_KEYS
+    const fields = Object.fromEntries(
+      getTrackedSettings()
+        .filter(({ field }) => field !== undefined)
+        .map(({ storageKey, field, entry }) => [
+          `${storageKey}.${field}`,
+          entry.id
+        ])
+    )
+    expect(fields).toEqual({
+      [`${EMBEDDINGS.CONFIG}.useReranking`]: "use-reranking",
+      [`${EMBEDDINGS.CONFIG}.defaultSearchLimit`]: "search-limit-topk",
+      [`${EMBEDDINGS.CONFIG}.minRerankScore`]: "min-rerank-score",
+      [`${EMBEDDINGS.CONFIG}.chunkSize`]: "chunk-size",
+      [`${EMBEDDINGS.CONFIG}.chunkOverlap`]: "chunk-overlap",
+      [`${EMBEDDINGS.CONFIG}.chunkingStrategy`]: "chunking-strategy",
+      [`${EMBEDDINGS.CONFIG}.maxEmbeddingsPerFile`]: "max-embeddings-per-file",
+      [`${EMBEDDINGS.CONFIG}.maxStorageSize`]: "max-storage-size",
+      [`${EMBEDDINGS.CONFIG}.autoCleanup`]: "auto-cleanup",
+      [`${EMBEDDINGS.CONFIG}.cleanupDaysOld`]: "cleanup-days-old",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.enabled`]:
+        "content-extraction-enabled",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.contentScraper`]:
+        "content-scraper",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.scrollStrategy`]:
+        "scroll-strategy",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.scrollDepth`]: "scroll-depth",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.selectionActionsEnabled`]:
+        "selection-actions-enabled",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.selectionActionsMinChars`]:
+        "selection-actions-min-chars",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.scrollDelay`]: "scroll-delay",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.mutationObserverTimeout`]:
+        "mutation-timeout",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.networkIdleTimeout`]:
+        "network-timeout",
+      [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.maxWaitTime`]: "max-wait",
+      [`${FILE_UPLOAD.CONFIG}.maxFileSize`]: "max-file-size-mb",
+      [`${WEB_SEARCH.CONFIG}.enabled`]: "web-search-enabled",
+      [`${WEB_SEARCH.CONFIG}.count`]: "web-search-result-count",
+      [`${WEB_SEARCH.CONFIG}.safeSearch`]: "web-search-safe-search"
+    })
   })
 
   it("follows storage and writes the default back on reset", async () => {

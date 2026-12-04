@@ -41,6 +41,7 @@ const FIELD_ENTRY_IDS: Record<string, string> = {
   "file-upload-config.maxFileSize": "max-file-size-mb",
   "image-max-size-mb.": "max-image-size-mb",
   "content-extraction-config.mutationObserverTimeout": "mutation-timeout",
+  "content-extraction-config.networkIdleTimeout": "network-timeout",
   "content-extraction-config.maxWaitTime": "max-wait"
 }
 

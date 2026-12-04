@@ -2248,6 +2248,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "Couldn’t read the connector list.",
+      "retry_list": "Retry",
       "title": "Connectors",
       "description": "Let the model use tools from MCP servers you run: mail, documents, files and more. Every call still goes through tool approval.",
       "empty": "No connectors yet.",

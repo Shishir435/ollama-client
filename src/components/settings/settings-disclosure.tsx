@@ -17,11 +17,12 @@ import {
 } from "@/features/settings/settings-registry"
 
 /**
- * Whether every gated control renders. Outside the options page nothing
- * provides it, so a gate there shows its control: the side panel never hides
- * a setting behind a link it does not draw.
+ * Whether every gated control renders. Outside the options page, gates
+ * show their controls and manually collapsible sections keep their defaults.
  */
-const RevealAllContext = createContext(true)
+const RevealAllContext = createContext<boolean | null>(null)
+
+export const useSettingsRevealAll = () => useContext(RevealAllContext) === true
 
 /** Counts the gated controls inside one scope, so the scope can offer them. */
 interface GateCounter {
@@ -86,7 +87,7 @@ export const SettingsDisclosureScope = ({
   children: ReactNode
 }) => {
   const { t } = useTranslation()
-  const revealAll = useContext(RevealAllContext)
+  const revealAll = useContext(RevealAllContext) ?? true
   const [counter] = useState(createGateCounter)
   const count = useSyncExternalStore(
     counter.subscribe,
@@ -165,7 +166,7 @@ export const SettingsLevelGate = ({
     return counter.add()
   }, [gated, counter])
 
-  if (!gated) return children
+  if (!gated || revealAll === null) return children
   if (revealAll || scope) {
     return revealAll || scope?.revealed ? (
       <RevealAllContext.Provider value={true}>

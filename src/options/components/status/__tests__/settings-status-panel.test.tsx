@@ -164,6 +164,16 @@ describe("SettingsStatusPanel", () => {
     await waitFor(() => expect(signal.aborted).toBe(true))
     expect(screen.queryByText("settings.web_search.test.formats")).toBeNull()
     mocks.webConfig = { enabled: true, provider: "searxng" }
+    view.rerender(
+      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
+    )
+
+    const test = screen.getByRole("button", {
+      name: "settings.status.actions.test"
+    })
+    expect(test).toBeEnabled()
+    fireEvent.click(test)
+    expect(mocks.testWebSearch).toHaveBeenCalledTimes(2)
   })
 
   it("offers a download when Ollama lists only embedding models", () => {

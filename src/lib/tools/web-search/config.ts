@@ -4,6 +4,8 @@ import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
+import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 import { WEB_SEARCH_PROVIDER_IDS, type WebSearchProviderConfig } from "./types"
 
 const LEGACY_WEB_SEARCH_PROVIDER = "searxng"
@@ -84,20 +86,36 @@ export const WebSearchProviderConfigSchema =
     return normalizeWebSearchConfig(validFields)
   })
 
-export const getWebSearchConfig =
-  async (): Promise<WebSearchProviderConfig> => {
-    const stored = await getPlasmoStoredValue<unknown>(
-      STORAGE_KEYS.WEB_SEARCH.CONFIG
-    )
-    const parsed = WebSearchProviderConfigSchema.safeParse(stored)
-    return parsed.success ? parsed.data : DEFAULT_WEB_SEARCH_CONFIG
-  }
-
-export const setWebSearchConfig = async (
-  config: WebSearchProviderConfig
-): Promise<void> => {
-  await setPlasmoStoredValue(STORAGE_KEYS.WEB_SEARCH.CONFIG, config)
+const readWebSearchConfig = async (
+  holdingWriteLock: boolean
+): Promise<WebSearchProviderConfig> => {
+  const key = STORAGE_KEYS.WEB_SEARCH.CONFIG
+  const stored = holdingWriteLock
+    ? await getPlasmoStoredValue<unknown>(key, true)
+    : await getPlasmoStoredValue<unknown>(key)
+  const parsed = WebSearchProviderConfigSchema.safeParse(stored)
+  return parsed.success ? parsed.data : DEFAULT_WEB_SEARCH_CONFIG
 }
+
+export const getWebSearchConfig = () => readWebSearchConfig(false)
+
+const withWebSearchConfigLock = <T>(write: () => Promise<T>) =>
+  withStorageWriteLock(
+    settingWriteLockName(STORAGE_KEYS.WEB_SEARCH.CONFIG),
+    write
+  )
+
+export const setWebSearchConfig = (
+  next:
+    | WebSearchProviderConfig
+    | ((stored: WebSearchProviderConfig) => WebSearchProviderConfig | undefined)
+): Promise<void> =>
+  withWebSearchConfigLock(async () => {
+    const config =
+      typeof next === "function" ? next(await readWebSearchConfig(true)) : next
+    if (config)
+      await setPlasmoStoredValue(STORAGE_KEYS.WEB_SEARCH.CONFIG, config)
+  })
 
 /**
  * Pin the default for profiles upgrading from SearXNG. An earlier boolean
@@ -107,36 +125,41 @@ export const setWebSearchConfig = async (
  */
 export const settleLegacyWebSearchDefault = async (
   reason: "install" | "update"
-): Promise<boolean> => {
-  const handled = await getPlasmoStoredValue<
-    boolean | typeof DEFAULT_MIGRATION_COMPLETE
-  >(STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED)
-  if (handled === DEFAULT_MIGRATION_COMPLETE) return false
-  let wrote = false
-  if (reason === "update") {
-    const stored = await getPlasmoStoredValue<unknown>(
-      STORAGE_KEYS.WEB_SEARCH.CONFIG
-    )
-    const storedEnabled =
-      stored && typeof stored === "object"
-        ? (stored as { enabled?: unknown }).enabled
-        : undefined
-    const needsEnabledFlag =
-      handled !== true &&
-      typeof stored === "object" &&
-      typeof storedEnabled !== "boolean"
-    if (stored == null || needsEnabledFlag) {
-      const decoded = WebSearchProviderConfigSchema.safeParse(stored ?? {})
-      const legacyConfig = decoded.success
-        ? decoded.data
-        : normalizeWebSearchConfig({ provider: LEGACY_WEB_SEARCH_PROVIDER })
-      await setWebSearchConfig({ ...legacyConfig, enabled: handled !== true })
-      wrote = true
+): Promise<boolean> =>
+  withWebSearchConfigLock(async () => {
+    const handled = await getPlasmoStoredValue<
+      boolean | typeof DEFAULT_MIGRATION_COMPLETE
+    >(STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED)
+    if (handled === DEFAULT_MIGRATION_COMPLETE) return false
+    let wrote = false
+    if (reason === "update") {
+      const stored = await getPlasmoStoredValue<unknown>(
+        STORAGE_KEYS.WEB_SEARCH.CONFIG,
+        true
+      )
+      const storedEnabled =
+        stored && typeof stored === "object"
+          ? (stored as { enabled?: unknown }).enabled
+          : undefined
+      const needsEnabledFlag =
+        handled !== true &&
+        typeof stored === "object" &&
+        typeof storedEnabled !== "boolean"
+      if (stored == null || needsEnabledFlag) {
+        const decoded = WebSearchProviderConfigSchema.safeParse(stored ?? {})
+        const legacyConfig = decoded.success
+          ? decoded.data
+          : normalizeWebSearchConfig({ provider: LEGACY_WEB_SEARCH_PROVIDER })
+        await setPlasmoStoredValue(STORAGE_KEYS.WEB_SEARCH.CONFIG, {
+          ...legacyConfig,
+          enabled: handled !== true
+        })
+        wrote = true
+      }
     }
-  }
-  await setPlasmoStoredValue(
-    STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED,
-    DEFAULT_MIGRATION_COMPLETE
-  )
-  return wrote
-}
+    await setPlasmoStoredValue(
+      STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED,
+      DEFAULT_MIGRATION_COMPLETE
+    )
+    return wrote
+  })

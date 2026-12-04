@@ -1,5 +1,18 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { useSetting } from "@/hooks/use-setting"
+import { STORAGE_KEYS } from "@/lib/constants"
+import {
+  getPlasmoStorageForKey,
+  getPlasmoStoredValue,
+  setPlasmoStoredValue
+} from "@/lib/plasmo-global-storage"
+import { SETTINGS } from "@/lib/storage/settings"
+import {
+  DEFAULT_WEB_SEARCH_CONFIG,
+  setWebSearchConfig,
+  type WebSearchProviderConfig
+} from "@/lib/tools/web-search"
 import { useDataDestinations } from "../use-data-destinations"
 
 const state = vi.hoisted(() => ({
@@ -9,19 +22,21 @@ const state = vi.hoisted(() => ({
     unknown
   >,
   connectors: [] as unknown[],
-  storedWeb: {} as Record<string, unknown>,
-  setWebSearchConfig: vi.fn(),
   setConnectorEnabled: vi.fn()
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => ({ enabledProviders: state.providers })
 }))
-vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
-  useWebSearchConfig: () => ({ config: state.web }),
-  getWebSearchConfig: async () => state.storedWeb,
-  setWebSearchConfig: state.setWebSearchConfig
-}))
+vi.mock(
+  "@/features/web-search/stores/web-search-config-store",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@/features/web-search/stores/web-search-config-store")
+    >()),
+    useWebSearchConfig: () => ({ config: state.web })
+  })
+)
 vi.mock("@/features/connectors/hooks/connector-commands", () => ({
   loadConnectors: async () => state.connectors,
   setConnectorEnabled: state.setConnectorEnabled
@@ -117,45 +132,111 @@ describe("useDataDestinations", () => {
     })
   })
 
-  it("turns off what is stored now, not the page's older copy", async () => {
-    state.web = {
-      enabled: true,
-      provider: "searxng",
-      endpoint: "http://searx.lan"
-    }
-    const github = {
-      id: "a",
-      type: "mcp-http",
-      name: "GitHub",
-      url: "https://api.github.com/mcp",
-      enabled: true,
-      auth: { kind: "bearer" }
-    }
-    state.connectors = [github]
-    /** Another tab moved the endpoint after this page read it. */
-    state.storedWeb = {
-      enabled: true,
-      provider: "searxng",
-      endpoint: "http://searx.new"
-    }
-    state.setConnectorEnabled.mockResolvedValue({ ...github, enabled: false })
-    const { result } = renderHook(() => useDataDestinations())
-    await waitFor(() => expect(result.current.destinations).toHaveLength(2))
+  it.each(["setWebSearchConfig", "useSetting"])(
+    "turns off search after a concurrent save via %s",
+    async (writer) => {
+      const key = STORAGE_KEYS.WEB_SEARCH.CONFIG
+      const old: WebSearchProviderConfig = {
+        ...DEFAULT_WEB_SEARCH_CONFIG,
+        enabled: true,
+        provider: "searxng",
+        endpoint: "http://searx.lan"
+      }
+      const edited = {
+        ...old,
+        endpoint: "https://searx.example",
+        apiKey: "new-key"
+      }
+      state.web = { ...old }
+      let stored = old
+      let releaseSave!: () => void
+      const pending = new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+      vi.mocked(getPlasmoStoredValue).mockImplementation(
+        async () => stored as never
+      )
+      vi.mocked(setPlasmoStoredValue).mockImplementation(async (_key, next) => {
+        if ((next as WebSearchProviderConfig).enabled) await pending
+        stored = next as WebSearchProviderConfig
+      })
+      const { result } = renderHook(() => ({
+        privacy: useDataDestinations(),
+        settings: useSetting(SETTINGS.WEB_SEARCH_CONFIG)
+      }))
+      await waitFor(() => expect(result.current.privacy.loading).toBe(false))
 
-    const [search, connector] = result.current.destinations
-    await act(() => result.current.turnOff(search as never))
-    expect(state.setWebSearchConfig).toHaveBeenCalledWith({
-      enabled: false,
-      provider: "searxng",
-      endpoint: "http://searx.new"
-    })
+      let save: Promise<void> | undefined
+      act(() => {
+        if (writer === "useSetting") result.current.settings[1](edited)
+        else save = setWebSearchConfig(edited)
+      })
+      try {
+        await waitFor(() =>
+          expect(setPlasmoStoredValue).toHaveBeenCalledWith(key, edited)
+        )
+        await act(async () => {
+          const turnOff = result.current.privacy.turnOff(
+            result.current.privacy.destinations[0]
+          )
+          await Promise.resolve()
+          releaseSave()
+          await turnOff
+          await save
+        })
+        expect(stored).toEqual({ ...edited, enabled: false })
+      } finally {
+        releaseSave()
+        vi.mocked(setPlasmoStoredValue).mockReset()
+        vi.mocked(getPlasmoStoredValue).mockReset()
+      }
+    }
+  )
 
-    await act(() => result.current.turnOff(connector as never))
-    expect(state.setConnectorEnabled).toHaveBeenCalledWith("a", false)
-    await waitFor(() =>
-      expect(
-        result.current.destinations.some((item) => item.kind === "connector")
-      ).toBe(false)
-    )
-  })
+  it.each([false, true])(
+    "applies a connector turn-off only before a newer list read (refresh: %s)",
+    async (refresh) => {
+      const connector = {
+        id: "a",
+        name: "GitHub",
+        url: "https://api.github.com/mcp",
+        enabled: true
+      }
+      let reload: (() => void) | undefined
+      vi.mocked(getPlasmoStorageForKey).mockReturnValueOnce({
+        watch: (watch: Record<string, () => void>) => {
+          reload = watch[STORAGE_KEYS.CONNECTORS.LIST]
+        },
+        unwatch: vi.fn()
+      } as never)
+      state.connectors = [connector]
+      let finish!: (value: unknown) => void
+      state.setConnectorEnabled.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve
+        })
+      )
+      const { result } = renderHook(() => useDataDestinations())
+      await waitFor(() =>
+        expect(result.current.destinations[0]?.name).toBe("GitHub")
+      )
+
+      const turnOff = result.current.turnOff(result.current.destinations[0])
+      expect(state.setConnectorEnabled).toHaveBeenCalledWith("a", false)
+      if (refresh) {
+        state.connectors = [{ ...connector, name: "GitHub (updated)" }]
+        act(() => reload?.())
+        await waitFor(() =>
+          expect(result.current.destinations[0]?.name).toBe("GitHub (updated)")
+        )
+      }
+      await act(async () => {
+        finish({ ...connector, enabled: false })
+        await turnOff
+      })
+      expect(result.current.destinations.map((item) => item.name)).toEqual(
+        refresh ? ["GitHub (updated)"] : []
+      )
+    }
+  )
 })

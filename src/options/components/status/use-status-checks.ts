@@ -74,7 +74,11 @@ export const useStatusChecks = ({
   const [excluded] = useSetting(EXCLUDE_URL_PATTERNS_SETTING)
   const [agentEnabled] = useSetting(SETTINGS.AGENT_ENABLED)
   const { config: webSearch } = useWebSearchConfig()
-  const { connectors } = useConnectorList()
+  const {
+    connectors,
+    error: connectorReadFailed,
+    retry: retryConnectors
+  } = useConnectorList()
 
   const userExcluded = (excluded ?? []).filter(
     (pattern) => !DEFAULT_EXCLUDE_URLS.includes(pattern)
@@ -137,8 +141,9 @@ export const useStatusChecks = ({
     },
     {
       id: "tools",
-      tone:
-        connectors === null
+      tone: connectorReadFailed
+        ? "warning"
+        : connectors === null
           ? "neutral"
           : failing.length > 0
             ? "warning"
@@ -146,8 +151,9 @@ export const useStatusChecks = ({
               ? "success"
               : "off",
       title: t("settings.status.checks.tools"),
-      detail:
-        connectors === null
+      detail: connectorReadFailed
+        ? t("settings.connectors.list_read_failed")
+        : connectors === null
           ? t("settings.status.checking")
           : failing.length > 0
             ? t("settings.status.tools.failing", {
@@ -180,6 +186,7 @@ export const useStatusChecks = ({
   return {
     checks,
     health,
+    retryConnectors,
     attention: checks.filter((check) => needsAttention(check.tone))
   }
 }

@@ -1,20 +1,23 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
+import { loadConnectors } from "../connector-commands"
 import { useConnectorList } from "../use-connector-list"
 
-const state = vi.hoisted(() => ({
-  lists: [] as unknown[][]
-}))
-
-vi.mock("../connector-commands", () => ({
-  loadConnectors: async () => state.lists.shift() ?? []
-}))
+vi.mock("../connector-commands", () => ({ loadConnectors: vi.fn() }))
 
 describe("useConnectorList", () => {
-  it("reads the list again when the stored connectors change", async () => {
-    const watchers = new Map<string, () => void>()
+  const watchers = new Map<string, () => void>()
+  const load = vi.mocked(loadConnectors)
+  const connector = { id: "a", status: "ok", enabled: true } as Awaited<
+    ReturnType<typeof loadConnectors>
+  >[number]
+
+  beforeEach(() => {
+    watchers.clear()
+    load.mockReset()
+    load.mockResolvedValue([connector])
     vi.mocked(getPlasmoStorageForKey).mockImplementation(
       () =>
         ({
@@ -27,21 +30,40 @@ describe("useConnectorList", () => {
           unwatch: vi.fn()
         }) as never
     )
-    state.lists = [
-      [{ id: "a", status: "unreachable" }],
-      [{ id: "a", status: "ok" }]
-    ]
+  })
+
+  it("reads the list again when the stored connectors change", async () => {
+    const unreachable = { ...connector, status: "unreachable" } as const
+    load.mockResolvedValueOnce([unreachable])
 
     const { result } = renderHook(() => useConnectorList())
     await waitFor(() =>
-      expect(result.current.connectors).toEqual([
-        { id: "a", status: "unreachable" }
-      ])
+      expect(result.current.connectors).toEqual([unreachable])
     )
 
     act(() => watchers.get(STORAGE_KEYS.CONNECTORS.LIST)?.())
-    await waitFor(() =>
-      expect(result.current.connectors).toEqual([{ id: "a", status: "ok" }])
-    )
+    await waitFor(() => expect(result.current.connectors).toEqual([connector]))
   })
+
+  it.each([true, false])(
+    "reports a failed read and retries (first read: %s)",
+    async (firstRead) => {
+      if (firstRead) load.mockRejectedValueOnce(new Error("Unavailable"))
+      const { result } = renderHook(() => useConnectorList())
+      if (!firstRead) {
+        await waitFor(() =>
+          expect(result.current.connectors).toEqual([connector])
+        )
+        load.mockRejectedValueOnce(new Error("Unavailable"))
+        act(() => watchers.get(STORAGE_KEYS.CONNECTORS.LIST)?.())
+      }
+      await waitFor(() => expect(result.current.error).toBe(true))
+      expect(result.current.connectors).toEqual(firstRead ? null : [connector])
+
+      load.mockResolvedValueOnce([])
+      act(() => result.current.retry())
+      await waitFor(() => expect(result.current.connectors).toEqual([]))
+      expect(result.current.error).toBe(false)
+    }
+  )
 })

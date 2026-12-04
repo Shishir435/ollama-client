@@ -279,7 +279,8 @@ const budgets: Budget[] = [
     /** The expanded search backends measure 51,379,657 bytes on Firefox and 49,939,371 on Chrome. */
     /** Folding settings in place and DOMPurify 3.5.0 measure 51,382,561 bytes on Firefox and 49,942,268 on Chrome. */
     /** The review fixes (settings write lock, connector switch RPC, live connector list) measure 51,387,173 bytes on Firefox and 49,946,953 on Chrome. */
-    max: isFirefox ? 51_388_300 : 49_948_100
+    /** Connector read errors, settings disclosure and write locking measure 51,396,438 bytes on Firefox and 49,956,233 on Chrome. */
+    max: isFirefox ? 51_397_600 : 49_957_400
   },
   {
     metric: "zip",
@@ -390,7 +391,8 @@ const budgets: Budget[] = [
     /** The expected-URL guard on page reads measures 430,885 gzip bytes on Chrome; Firefox is within its ceiling. */
     /** The settings change recorder measures 431,921 gzip bytes on Chrome and 269,910 on Firefox. */
     /** The expanded search backends measure 272,878 gzip bytes on Firefox and 434,871 on Chrome. */
-    max: isFirefox ? 273_050 : 435_050
+    /** Settings write locking measures 273,117 gzip bytes on Firefox and 435,193 on Chrome. */
+    max: isFirefox ? 273_300 : 435_375
   }
 ]
 

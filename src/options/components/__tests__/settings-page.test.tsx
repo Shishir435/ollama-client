@@ -26,6 +26,7 @@ vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels
 }))
 
+const modelControls = vi.hoisted(() => ({ showProviderPicker: true }))
 const statusChecks = vi.hoisted(() => ({ attention: [] as unknown[] }))
 vi.mock("../status/status-attention-probe", async () => {
   const { useEffect } = await import("react")
@@ -133,7 +134,9 @@ vi.mock("@/features/model/components/provider-settings", () => ({
   ProviderSettings: () => (
     <div>
       <div data-settings-focus-id="provider-base-url">providers</div>
-      <div data-settings-focus-id="provider-picker">provider picker</div>
+      {modelControls.showProviderPicker && (
+        <div data-settings-focus-id="provider-picker">provider picker</div>
+      )}
     </div>
   )
 }))
@@ -165,6 +168,7 @@ describe("SettingsPage", () => {
 
   beforeEach(() => {
     useProviderModels.mockReturnValue(noModels)
+    modelControls.showProviderPicker = true
   })
 
   afterEach(() => {
@@ -457,6 +461,53 @@ describe("SettingsPage", () => {
     )
   })
 
+  it.each([false, true])(
+    "handles a focus target mounting after 3 seconds (navigated away: %s)",
+    async (navigated) => {
+      modelControls.showProviderPicker = false
+      window.history.replaceState({}, "", "/?tab=models")
+      render(<SettingsPage />)
+      await screen.findByText("providers")
+
+      vi.useFakeTimers()
+      try {
+        window.history.pushState({}, "", "/?tab=models&focus=provider-picker")
+        fireEvent(window, new PopStateEvent("popstate"))
+        act(() => vi.advanceTimersByTime(3000))
+      } finally {
+        vi.useRealTimers()
+      }
+
+      if (navigated) {
+        fireEvent.click(
+          screen.getByRole("button", { name: "settings.nav.pages.general" })
+        )
+        await screen.findByText("language")
+      }
+
+      const row = document.createElement("div")
+      row.dataset.settingsFocus = "true"
+      row.dataset.settingsFocusId = "provider-picker"
+      const target = document.createElement("button")
+      target.id = "provider-picker"
+      row.appendChild(target)
+      const scroll = vi.spyOn(row, "scrollIntoView")
+      screen.getByRole("tabpanel").appendChild(row)
+
+      if (navigated) {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(scroll).not.toHaveBeenCalled()
+        expect(target).not.toHaveFocus()
+      } else {
+        await waitFor(() => expect(target).toHaveFocus())
+        expect(scroll).toHaveBeenCalledWith(
+          expect.objectContaining({ block: "center" })
+        )
+        expect(row).toHaveClass("ring-primary")
+      }
+    }
+  )
+
   it("temporarily opens the timeout group for a direct link with a stale tab", async () => {
     window.history.replaceState({}, "", "/?tab=general&focus=mutation-timeout")
     render(<SettingsPage />)
@@ -508,6 +559,21 @@ describe("SettingsPage", () => {
     )
     expect(await screen.findByText("status panel")).toBeInTheDocument()
     expect(window.location.search).toBe("")
+  })
+
+  it("unfolds speech and shortcuts when Always show every option is on", async () => {
+    window.history.replaceState({}, "", "/?tab=general")
+    const getStored = vi.mocked(getPlasmoStoredValue)
+    getStored.mockImplementation(async (key) =>
+      key === STORAGE_KEYS.UI.SETTINGS_LEVEL ? ("advanced" as never) : undefined
+    )
+    try {
+      render(<SettingsPage />)
+      expect(await screen.findByText("speech")).toBeInTheDocument()
+      expect(screen.getByText("shortcuts")).toBeInTheDocument()
+    } finally {
+      getStored.mockResolvedValue(undefined)
+    }
   })
 
   it("stores Always show every option from the General switch", async () => {

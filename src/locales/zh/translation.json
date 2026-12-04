@@ -2088,6 +2088,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "无法读取连接器列表。",
+      "retry_list": "重试",
       "title": "连接器",
       "description": "让模型使用你运行的 MCP 服务器提供的工具:邮件、文档、文件等。每次调用仍需经过工具审批。",
       "empty": "还没有连接器。",

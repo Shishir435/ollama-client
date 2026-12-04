@@ -2088,6 +2088,8 @@
       }
     },
     "connectors": {
+      "list_read_failed": "Impossible de lire la liste des connecteurs.",
+      "retry_list": "Réessayer",
       "title": "Connecteurs",
       "description": "Laissez le modèle utiliser les outils de serveurs MCP que vous exécutez : messagerie, documents, fichiers et plus. Chaque appel passe toujours par l'approbation des outils.",
       "empty": "Aucun connecteur pour le moment.",
