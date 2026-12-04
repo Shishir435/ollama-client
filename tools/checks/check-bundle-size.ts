@@ -278,7 +278,8 @@ const budgets: Budget[] = [
     /** The settings change history, its Undo and the privacy list's turn-off measure 51,360,921 bytes on Firefox and 49,920,531 on Chrome. */
     /** The expanded search backends measure 51,379,657 bytes on Firefox and 49,939,371 on Chrome. */
     /** Folding settings in place and DOMPurify 3.5.0 measure 51,382,561 bytes on Firefox and 49,942,268 on Chrome. */
-    max: isFirefox ? 51_383_700 : 49_943_400
+    /** The review fixes (settings write lock, connector switch RPC, live connector list) measure 51,387,173 bytes on Firefox and 49,946,953 on Chrome. */
+    max: isFirefox ? 51_388_300 : 49_948_100
   },
   {
     metric: "zip",
@@ -320,7 +321,8 @@ const budgets: Budget[] = [
     /** The settings redesign and its nine-locale copy package to 24,633,409 bytes on Firefox and 23,898,842 on Chrome. */
     /** The settings change history and its Undo package to 24,638,395 bytes on Firefox and 23,903,825 on Chrome. */
     /** The web search expansion packages to 24,645,576 bytes on Firefox and 23,910,931 on Chrome. */
-    max: isFirefox ? 24_646_700 : 23_912_100
+    /** The review fixes package to 24,647,856 bytes on Firefox and 23,913,136 on Chrome. */
+    max: isFirefox ? 24_649_000 : 23_914_300
   },
   {
     metric: "background",
