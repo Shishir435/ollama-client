@@ -65,6 +65,25 @@ describe("useChangedSettings", () => {
     ).toBe("chunk-size")
   })
 
+  it("opens each changed field's own control, and tracks turning web search on", async () => {
+    stored.set(STORAGE_KEYS.EMBEDDINGS.CONFIG, {
+      ...DEFAULT_EMBEDDING_CONFIG,
+      useReranking: !DEFAULT_EMBEDDING_CONFIG.useReranking
+    })
+    stored.set(STORAGE_KEYS.WEB_SEARCH.CONFIG, {
+      provider: "bing",
+      enabled: true
+    })
+
+    const { result } = renderHook(() => useChangedSettings())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.changed.map((item) => item.entry.id).sort()).toEqual([
+      "use-reranking",
+      "web-search-enabled"
+    ])
+  })
+
   it("follows storage and writes the default back on reset", async () => {
     const { result } = renderHook(() => useChangedSettings())
     await waitFor(() => expect(result.current.loading).toBe(false))

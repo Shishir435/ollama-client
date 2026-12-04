@@ -91,6 +91,26 @@ describe("connector service", () => {
     expect(cleared.connector.tools[1].riskOverride).toBeUndefined()
   })
 
+  it("turns a connector off without writing back an older address or credential", async () => {
+    const { connector } = await service.save(draft())
+    /** Another page renames it and swaps its token after this one read it. */
+    await service.save(
+      draft({
+        id: connector.id,
+        name: "Work mail",
+        secret: { state: "replaced", value: "newer-token" }
+      })
+    )
+
+    const off = await service.setEnabled({ id: connector.id, enabled: false })
+
+    expect(off.connector).toMatchObject({ enabled: false, name: "Work mail" })
+    expect((await readConnectors())[0].auth.secret).toBe("newer-token")
+    await expect(
+      service.setEnabled({ id: "missing", enabled: false })
+    ).rejects.toThrow()
+  })
+
   it("keeps the secret on an unchanged save and drops tools when the endpoint moves", async () => {
     const { connector } = await service.save(draft())
     await service.refresh(connector.id)

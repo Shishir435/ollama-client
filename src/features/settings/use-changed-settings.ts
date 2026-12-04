@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { STORAGE_KEYS } from "@/lib/constants"
 import { SECTION_DEFAULTS } from "@/lib/constants/section-defaults"
 import {
   getPlasmoStorageForKey,
   getPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
 import { getSettingDescriptor } from "@/lib/storage/setting-registry"
+import { DEFAULT_WEB_SEARCH_CONFIG } from "@/lib/tools/web-search/config"
 import { applyStorageWrites, type SettingWrite } from "./apply-settings"
 import {
   getSettingsEntry,
@@ -31,6 +33,65 @@ const isScalar = (value: unknown) =>
   typeof value === "string"
 
 /**
+ * Fields whose control has an id that is not the field's own name in
+ * kebab-case, so a changed row opens that control and not its section's first.
+ */
+const FIELD_ENTRY_IDS: Record<string, string> = {
+  "embeddings-config.defaultSearchLimit": "search-limit-topk",
+  "file-upload-config.maxFileSize": "max-file-size-mb",
+  "image-max-size-mb.": "max-image-size-mb",
+  "content-extraction-config.mutationObserverTimeout": "mutation-timeout",
+  "content-extraction-config.maxWaitTime": "max-wait"
+}
+
+/**
+ * Values outside any section default that a person changes on purpose and
+ * would look for here. Web search's provider and address are left out: the
+ * default provider differs by install age, so "changed" would mislead.
+ */
+const EXTRA_TRACKED = [
+  {
+    storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+    field: "enabled",
+    defaultValue: DEFAULT_WEB_SEARCH_CONFIG.enabled,
+    entryId: "web-search-enabled"
+  },
+  {
+    storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+    field: "count",
+    defaultValue: DEFAULT_WEB_SEARCH_CONFIG.count,
+    entryId: "web-search-result-count"
+  },
+  {
+    storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+    field: "safeSearch",
+    defaultValue: DEFAULT_WEB_SEARCH_CONFIG.safeSearch,
+    entryId: "web-search-safe-search"
+  }
+] as const
+
+const kebab = (name: string) =>
+  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()
+
+const entryById = (id: string | false | undefined) =>
+  id ? SETTINGS_REGISTRY.find((entry) => entry.id === id) : undefined
+
+/**
+ * The control a stored value belongs to: named for it, then the entry that
+ * stores its key, then the section it sits in.
+ */
+const entryForValue = (
+  storageKey: string,
+  field: string | undefined,
+  section: SettingsEntry
+): SettingsEntry =>
+  entryById(FIELD_ENTRY_IDS[`${storageKey}.${field ?? ""}`]) ??
+  entryById(field && kebab(field)) ??
+  entryById(!field && storageKey.replace(/^chat-/, "")) ??
+  SETTINGS_REGISTRY.find((entry) => entry.storageKey === storageKey) ??
+  section
+
+/**
  * Every value with a known default and a control that sets it: the section
  * defaults (which already name fields inside config objects), then scalar
  * settings whose descriptor carries a default. A value without either is not
@@ -52,14 +113,21 @@ const buildTrackedSettings = (): TrackedSetting[] => {
         storageKey: item.storageKey,
         field: item.field,
         defaultValue: item.value,
-        entry:
-          SETTINGS_REGISTRY.find(
-            (candidate) =>
-              candidate.sectionId === sectionId &&
-              candidate.storageKey === item.storageKey
-          ) ?? entry
+        entry: entryForValue(item.storageKey, item.field, entry)
       })
     }
+  }
+  for (const extra of EXTRA_TRACKED) {
+    const entry = entryById(extra.entryId)
+    const id = `${extra.storageKey}.${extra.field}`
+    if (!entry || seen.has(id)) continue
+    seen.add(id)
+    tracked.push({
+      storageKey: extra.storageKey,
+      field: extra.field,
+      defaultValue: extra.defaultValue,
+      entry
+    })
   }
   for (const entry of SETTINGS_REGISTRY) {
     if (!entry.storageKey || entry.id === "settings-disclosure-level") continue

@@ -7,6 +7,7 @@ import type {
   RequiredSettingDescriptor,
   SettingDescriptor
 } from "./setting-descriptor"
+import { withStorageWriteLock } from "./storage-write-lock"
 
 const parseStored = <T>(
   descriptor: SettingDescriptor<T>,
@@ -39,7 +40,15 @@ export async function readSetting<T>(
   return (await readStoredSetting(descriptor)) ?? descriptor.defaultValue
 }
 
-export const writeSetting = async <T>(
+/**
+ * The lock every settings write to `key` holds, so a guarded write — Undo,
+ * which must refuse when the value moved on — checks and writes with no other
+ * write to that key landing in between.
+ */
+export const settingWriteLockName = (key: string) => `setting-write:${key}`
+
+/** Writes without taking the lock; only for a caller already holding it. */
+export const writeSettingHoldingLock = async <T>(
   descriptor: SettingDescriptor<T>,
   value: T
 ): Promise<void> => {
@@ -53,6 +62,14 @@ export const writeSetting = async <T>(
   }
   await setPlasmoStoredValue(descriptor.key, value)
 }
+
+export const writeSetting = <T>(
+  descriptor: SettingDescriptor<T>,
+  value: T
+): Promise<void> =>
+  withStorageWriteLock(settingWriteLockName(descriptor.key), () =>
+    writeSettingHoldingLock(descriptor, value)
+  )
 
 export const removeSetting = async <T>(
   descriptor: SettingDescriptor<T>

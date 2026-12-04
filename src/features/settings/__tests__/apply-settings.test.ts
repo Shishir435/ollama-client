@@ -24,6 +24,27 @@ describe("applyStorageWrites", () => {
     expect(store.get("chat-grounded-only-mode")).toBe(true)
   })
 
+  it("writes a guarded value only while the stored one is still what it expects", async () => {
+    store.set("embeddings-config", {
+      ...DEFAULT_EMBEDDING_CONFIG,
+      chunkSize: 900
+    })
+    const undoTo = (expected: number) =>
+      applyStorageWrites([
+        {
+          storageKey: "embeddings-config",
+          field: "chunkSize",
+          value: 500,
+          expected: { value: expected }
+        }
+      ])
+
+    expect(await undoTo(800)).toBe(false)
+    expect(store.get("embeddings-config")).toMatchObject({ chunkSize: 900 })
+    expect(await undoTo(900)).toBe(true)
+    expect(store.get("embeddings-config")).toMatchObject({ chunkSize: 500 })
+  })
+
   it("merges field writes into validated config and drops unknown fields", async () => {
     store.set("embeddings-config", { chunkSize: 500, batchSize: 5, keepMe: 1 })
     await applyStorageWrites([

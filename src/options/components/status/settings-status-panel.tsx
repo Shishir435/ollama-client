@@ -87,31 +87,34 @@ const TONE_STYLE: Record<
 
 type WebTest =
   | { state: "idle" }
-  | { state: "testing" }
-  | { state: "done"; result: WebSearchTestResult }
+  | { state: "testing"; key: string }
+  | { state: "done"; key: string; result: WebSearchTestResult }
 
 /** Runs the same one-result search the Web search page runs, on request only. */
 const useWebSearchTest = () => {
   const { config } = useWebSearchConfig()
-  const [test, setTest] = useState<WebTest>({ state: "idle" })
+  const [stored, setTest] = useState<WebTest>({ state: "idle" })
   const abortRef = useRef<AbortController | null>(null)
   const settingsKey = JSON.stringify(config)
-  /** A result describes the settings it ran with; new settings drop it. */
-  const [testedKey, setTestedKey] = useState(settingsKey)
-  if (testedKey !== settingsKey) {
-    setTestedKey(settingsKey)
-    setTest({ state: "idle" })
-  }
-  useEffect(() => () => abortRef.current?.abort(), [])
+  /**
+   * A test belongs to the settings it ran with. New settings abort a test
+   * still running, and a result for older settings is never shown.
+   */
+  useEffect(() => () => abortRef.current?.abort(), [settingsKey])
+  const test: WebTest =
+    stored.state !== "idle" && stored.key !== settingsKey
+      ? { state: "idle" }
+      : stored
 
   const run = async () => {
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
-    setTest({ state: "testing" })
+    const key = settingsKey
+    setTest({ state: "testing", key })
     try {
       const result = await testWebSearch(config, controller.signal)
-      if (!controller.signal.aborted) setTest({ state: "done", result })
+      if (!controller.signal.aborted) setTest({ state: "done", key, result })
     } catch {
       /** Only an aborted test throws. */
     }

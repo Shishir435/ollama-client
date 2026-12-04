@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   offDevice: [] as { host: string }[],
   changed: [] as unknown[],
   testWebSearch: vi.fn(),
+  webConfig: { enabled: true, provider: "searxng" } as Record<string, unknown>,
   recent: [] as unknown[],
   undo: vi.fn(),
   toast: vi.fn(),
@@ -46,7 +47,7 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: mocks.toast })
 }))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
-  useWebSearchConfig: () => ({ config: { enabled: true, provider: "searxng" } })
+  useWebSearchConfig: () => ({ config: mocks.webConfig })
 }))
 vi.mock("../use-status-checks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../use-status-checks")>()),
@@ -131,6 +132,38 @@ describe("SettingsStatusPanel", () => {
     expect(
       screen.getByText('settings.status.summary.attention:{"count":1}')
     ).toBeInTheDocument()
+  })
+
+  it("drops a test that was running when the search settings changed", async () => {
+    let finish: (value: unknown) => void = () => undefined
+    mocks.testWebSearch.mockImplementation(
+      (_config: unknown, signal: AbortSignal) =>
+        new Promise((resolve) => {
+          finish = resolve
+          signal.addEventListener("abort", () =>
+            resolve({ ok: true, count: 1 })
+          )
+        })
+    )
+    mocks.status = status([check("web", "success", "web")])
+    const view = render(
+      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.status.actions.test" })
+    )
+    await waitFor(() => expect(mocks.testWebSearch).toHaveBeenCalled())
+    const signal = mocks.testWebSearch.mock.calls[0]?.[1] as AbortSignal
+
+    mocks.webConfig = { enabled: true, provider: "bing" }
+    view.rerender(
+      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
+    )
+    finish({ ok: false, key: "settings.web_search.test.formats" })
+
+    await waitFor(() => expect(signal.aborted).toBe(true))
+    expect(screen.queryByText("settings.web_search.test.formats")).toBeNull()
+    mocks.webConfig = { enabled: true, provider: "searxng" }
   })
 
   it("offers a download when Ollama lists only embedding models", () => {

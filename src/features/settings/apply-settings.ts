@@ -18,8 +18,13 @@ import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
-import { readSetting, writeSetting } from "@/lib/storage/setting-access"
+import {
+  readSetting,
+  settingWriteLockName,
+  writeSettingHoldingLock
+} from "@/lib/storage/setting-access"
 import { getSettingDescriptor } from "@/lib/storage/setting-registry"
+import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 
 export interface SettingWrite {
   /** The storage key to write. */
@@ -28,11 +33,28 @@ export interface SettingWrite {
   field?: string
   /** The value to write. */
   value: unknown
+  /**
+   * Write only if the stored value (absent reads as `fallback`) still equals
+   * this. Checked and written under the key's settings lock, so a write from
+   * another page cannot land between the two.
+   */
+  expected?: { value: unknown; fallback?: unknown }
 }
 
+const readField = (stored: unknown, field?: string): unknown =>
+  field
+    ? stored && typeof stored === "object"
+      ? (stored as Record<string, unknown>)[field]
+      : undefined
+    : stored
+
+/**
+ * Resolves false when an `expected` guard failed: that key was left as it
+ * was. Every other key in the batch is still written.
+ */
 export const applyStorageWrites = async (
   writes: SettingWrite[]
-): Promise<void> => {
+): Promise<boolean> => {
   const byKey = new Map<string, SettingWrite[]>()
   for (const write of writes) {
     const group = byKey.get(write.storageKey)
@@ -50,33 +72,44 @@ export const applyStorageWrites = async (
     }
   }
 
-  await Promise.all(
-    Array.from(byKey.entries()).map(async ([key, group]) => {
-      const descriptor = getSettingDescriptor(key)
-      const fieldWrites = group.filter((w) => w.field)
-      // Scalar key: a single fieldless write replaces the whole value.
-      if (fieldWrites.length === 0) {
-        const value = group[group.length - 1].value
-        if (descriptor) await writeSetting(descriptor, value)
-        else await setPlasmoStoredValue(key, value)
-        return
-      }
-      // Config-object key: merge all field updates into the current object.
-      const current =
-        (descriptor
+  const results = await Promise.all(
+    Array.from(byKey.entries()).map(([key, group]) =>
+      withStorageWriteLock(settingWriteLockName(key), async () => {
+        const descriptor = getSettingDescriptor(key)
+        const guarded = group.filter((w) => w.expected)
+        const current = descriptor
           ? await readSetting(descriptor)
-          : await getPlasmoStoredValue<Record<string, unknown>>(key)) ?? {}
-      if (typeof current !== "object" || Array.isArray(current)) {
-        throw new Error(
-          `Cannot apply field settings to non-object key "${key}"`
-        )
-      }
-      const next: Record<string, unknown> = { ...current }
-      for (const write of fieldWrites) {
-        if (write.field) next[write.field] = write.value
-      }
-      if (descriptor) await writeSetting(descriptor, next)
-      else await setPlasmoStoredValue(key, next)
-    })
+          : await getPlasmoStoredValue<unknown>(key)
+        for (const write of guarded) {
+          const stored = readField(current, write.field)
+          if ((stored ?? write.expected?.fallback) !== write.expected?.value) {
+            return false
+          }
+        }
+        const fieldWrites = group.filter((w) => w.field)
+        let next: unknown
+        if (fieldWrites.length === 0) {
+          /** Scalar key: a single fieldless write replaces the whole value. */
+          next = group[group.length - 1].value
+        } else {
+          /** Config-object key: merge every field update into the current object. */
+          const base = current ?? {}
+          if (typeof base !== "object" || Array.isArray(base)) {
+            throw new Error(
+              `Cannot apply field settings to non-object key "${key}"`
+            )
+          }
+          const merged: Record<string, unknown> = { ...base }
+          for (const write of fieldWrites) {
+            if (write.field) merged[write.field] = write.value
+          }
+          next = merged
+        }
+        if (descriptor) await writeSettingHoldingLock(descriptor, next)
+        else await setPlasmoStoredValue(key, next)
+        return true
+      })
+    )
   )
+  return results.every(Boolean)
 }

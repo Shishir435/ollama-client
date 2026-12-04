@@ -3116,7 +3116,7 @@
       },
       "changed": {
         "title": "Von dir geändert",
-        "none": "Alle Einstellungen haben ihren Standardwert.",
+        "none": "Alle Einstellungen sind auf ihrem Standardwert. Pro Modell gespeicherte Auswahlen, etwa der Antwortstil, findest du unter Modelle.",
         "some_one": "{{count}} Einstellung weicht vom Standard ab.",
         "some_other": "{{count}} Einstellungen weichen vom Standard ab.",
         "action": "Prüfen und zurücksetzen"
@@ -3135,7 +3135,7 @@
         "advanced": "Nur erweitert"
       },
       "no_results": "Keine passende Einstellung. Versuch ein kürzeres Wort.",
-      "changed_empty": "Alle Einstellungen haben ihren Standardwert.",
+      "changed_empty": "Alle Einstellungen sind auf ihrem Standardwert. Pro Modell gespeicherte Auswahlen, etwa der Antwortstil, findest du unter Modelle.",
       "changed_marker": "(geändert)",
       "default_was": "Standard",
       "reset": "Zurücksetzen",

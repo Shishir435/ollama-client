@@ -101,15 +101,20 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
   )
 
   useEffect(() => {
+    /**
+     * A provider picked on Models becomes its own history entry, so reload
+     * reopens it and Back steps through earlier picks. The tab already shows
+     * it, so this records the route without remounting the tab; the picker
+     * itself asks before leaving an unsaved draft.
+     */
     const onProviderSelected = (event: Event) => {
       const providerId = (event as CustomEvent<string>).detail
       const { route: shown, index } = current.current
-      if (shown.tab !== "models" || shown.providerId === undefined) return
-      if (shown.providerId === providerId) return
+      if (shown.tab !== "models" || shown.providerId === providerId) return
       const next = { ...shown, providerId, focusId: undefined }
-      current.current = { route: next, index }
-      window.history.replaceState(
-        { ...window.history.state, ollamaSettingsIndex: index },
+      current.current = { route: next, index: index + 1 }
+      window.history.pushState(
+        { ollamaSettingsIndex: index + 1 },
         "",
         routeUrl(next)
       )

@@ -1,6 +1,5 @@
 import { liveQuery } from "dexie"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import {
   listSettingChanges,
   type SettingChange
@@ -77,25 +76,20 @@ export const useRecentSettingChanges = () => {
     return list
   }, [changes])
 
+  /**
+   * Refuses, and writes nothing, when the setting no longer holds the value
+   * this change left: the check and the write happen under the key's lock.
+   */
   const undo = useCallback(
-    async ({ change, setting }: RecentSettingChange): Promise<boolean> => {
-      const stored = await getPlasmoStoredValue<unknown>(change.storageKey)
-      const current =
-        change.field && stored && typeof stored === "object"
-          ? (stored as Record<string, unknown>)[change.field]
-          : change.field
-            ? undefined
-            : stored
-      if ((current ?? setting.defaultValue) !== change.to) return false
-      await applyStorageWrites([
+    async ({ change, setting }: RecentSettingChange): Promise<boolean> =>
+      applyStorageWrites([
         {
           storageKey: change.storageKey,
           ...(change.field ? { field: change.field } : {}),
-          value: change.from ?? setting.defaultValue
+          value: change.from ?? setting.defaultValue,
+          expected: { value: change.to, fallback: setting.defaultValue }
         }
-      ])
-      return true
-    },
+      ]),
     []
   )
 

@@ -37,6 +37,17 @@ export const setConnectorTool = async (
     })
   ).connector
 
+export const setConnectorEnabled = async (
+  id: string,
+  enabled: boolean
+): Promise<PublicConnector> =>
+  (
+    await extensionRpcClient.call(RpcMethod.ConnectorsSetEnabled, {
+      id,
+      enabled
+    })
+  ).connector
+
 export const syncBridge = async (
   baseUrl: string,
   token?: string

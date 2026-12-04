@@ -3116,7 +3116,7 @@
       },
       "changed": {
         "title": "Cambiado por ti",
-        "none": "Todos los ajustes tienen su valor predeterminado.",
+        "none": "Todos los ajustes están en su valor predeterminado. Las opciones guardadas por modelo, como el estilo de respuesta, están en Modelos.",
         "some_one": "{{count}} ajuste difiere del valor predeterminado.",
         "some_other": "{{count}} ajustes difieren de sus valores predeterminados.",
         "action": "Revisar y restablecer"
@@ -3135,7 +3135,7 @@
         "advanced": "Solo avanzados"
       },
       "no_results": "Ningún ajuste coincide. Prueba con una palabra más corta.",
-      "changed_empty": "Todos los ajustes tienen su valor predeterminado.",
+      "changed_empty": "Todos los ajustes están en su valor predeterminado. Las opciones guardadas por modelo, como el estilo de respuesta, están en Modelos.",
       "changed_marker": "(cambiado)",
       "default_was": "predeterminado",
       "reset": "Restablecer",

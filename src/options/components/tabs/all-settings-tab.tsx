@@ -51,10 +51,13 @@ const HIDDEN_ENTRIES = new Set([
 
 const ChangedList = ({
   changed,
+  emptyKey,
   onReset,
   onOpen
 }: {
   changed: ChangedSetting[]
+  /** What an empty list means: nothing changed, or nothing matched the search. */
+  emptyKey: string
   onReset: (settings: ChangedSetting[]) => void
   onOpen: (entry: SettingsEntry) => void
 }) => {
@@ -74,7 +77,7 @@ const ChangedList = ({
   if (changed.length === 0) {
     return (
       <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-        {t("settings.all.changed_empty")}
+        {t(emptyKey)}
       </p>
     )
   }
@@ -191,6 +194,17 @@ export default function AllSettingsTab({
     )
   }, [deferredQuery, filter, t])
 
+  /**
+   * The search narrows the changed rows too, so "Reset all" resets only what
+   * the user is looking at.
+   */
+  const searching = deferredQuery.trim() !== ""
+  const shownChanged = useMemo(() => {
+    if (!searching) return changed
+    const matched = new Set(entries.map((entry) => entry.id))
+    return changed.filter((setting) => matched.has(setting.entry.id))
+  }, [changed, entries, searching])
+
   /** Firefox's registry has no agent entries, so its group never forms. */
   const groups = PAGE_ORDER.map((tab) => ({
     tab,
@@ -254,7 +268,12 @@ export default function AllSettingsTab({
       <Card className="gap-0 overflow-hidden p-0">
         {filter === "changed" ? (
           <ChangedList
-            changed={changed}
+            changed={shownChanged}
+            emptyKey={
+              searching && changed.length > 0
+                ? "settings.all.no_results"
+                : "settings.all.changed_empty"
+            }
             onReset={(s) => void reset(s)}
             onOpen={open}
           />

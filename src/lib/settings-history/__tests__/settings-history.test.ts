@@ -57,17 +57,33 @@ describe("settings history", () => {
     ).toEqual([])
   })
 
-  it("never records text, so endpoints and keys stay out of the log", () => {
+  it("records web search being turned on, never its address or key", () => {
     expect(
       diffStorageChange(
         STORAGE_KEYS.WEB_SEARCH.CONFIG,
         {
-          oldValue: json({ endpoint: "http://a", apiKey: "secret" }),
-          newValue: json({ endpoint: "http://b", apiKey: "other" })
+          oldValue: json({
+            endpoint: "http://a",
+            apiKey: "secret",
+            enabled: false
+          }),
+          newValue: json({
+            endpoint: "http://b",
+            apiKey: "other",
+            enabled: true
+          })
         },
         1
       )
-    ).toEqual([])
+    ).toEqual([
+      {
+        at: 1,
+        storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+        field: "enabled",
+        from: false,
+        to: true
+      }
+    ])
   })
 
   it("keeps the newest changes up to its limit", async () => {

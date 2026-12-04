@@ -92,4 +92,40 @@ describe("AllSettingsTab", () => {
     )
     expect(mocks.reset).toHaveBeenCalledWith([setting])
   })
+
+  it("narrows the changed rows to the search, and resets only those", () => {
+    const grounded = {
+      storageKey: "chat-grounded-only-mode",
+      defaultValue: false,
+      value: true,
+      entry: getSettingsEntry("grounded-only-mode")
+    }
+    const chunk = {
+      storageKey: "embeddings-config",
+      field: "chunkSize",
+      defaultValue: 1000,
+      value: 1200,
+      entry: getSettingsEntry("chunk-size")
+    }
+    mocks.changed = [grounded, chunk]
+    render(<AllSettingsTab navigateTo={vi.fn()} />)
+    fireEvent.click(
+      screen.getByRole("button", { name: /settings\.all\.filters\.changed/ })
+    )
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "settings.all.search_label" }),
+      { target: { value: "chunk size" } }
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^settings\.all\.reset_all/ })
+    )
+    expect(mocks.reset).toHaveBeenCalledWith([chunk])
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "settings.all.search_label" }),
+      { target: { value: "zzxxqqvv" } }
+    )
+    expect(screen.getByText("settings.all.no_results")).toBeInTheDocument()
+  })
 })

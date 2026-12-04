@@ -9,22 +9,22 @@ const state = vi.hoisted(() => ({
     unknown
   >,
   connectors: [] as unknown[],
-  updateConfig: vi.fn(),
-  saveConnector: vi.fn()
+  storedWeb: {} as Record<string, unknown>,
+  setWebSearchConfig: vi.fn(),
+  setConnectorEnabled: vi.fn()
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => ({ enabledProviders: state.providers })
 }))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
-  useWebSearchConfig: () => ({
-    config: state.web,
-    updateConfig: state.updateConfig
-  })
+  useWebSearchConfig: () => ({ config: state.web }),
+  getWebSearchConfig: async () => state.storedWeb,
+  setWebSearchConfig: state.setWebSearchConfig
 }))
 vi.mock("@/features/connectors/hooks/connector-commands", () => ({
   loadConnectors: async () => state.connectors,
-  saveConnector: state.saveConnector
+  setConnectorEnabled: state.setConnectorEnabled
 }))
 
 describe("useDataDestinations", () => {
@@ -117,7 +117,7 @@ describe("useDataDestinations", () => {
     })
   })
 
-  it("turns web search and a connector off, keeping the connector's secret", async () => {
+  it("turns off what is stored now, not the page's older copy", async () => {
     state.web = {
       enabled: true,
       provider: "searxng",
@@ -132,22 +132,26 @@ describe("useDataDestinations", () => {
       auth: { kind: "bearer" }
     }
     state.connectors = [github]
-    state.saveConnector.mockResolvedValue({ ...github, enabled: false })
+    /** Another tab moved the endpoint after this page read it. */
+    state.storedWeb = {
+      enabled: true,
+      provider: "searxng",
+      endpoint: "http://searx.new"
+    }
+    state.setConnectorEnabled.mockResolvedValue({ ...github, enabled: false })
     const { result } = renderHook(() => useDataDestinations())
     await waitFor(() => expect(result.current.destinations).toHaveLength(2))
 
     const [search, connector] = result.current.destinations
     await act(() => result.current.turnOff(search as never))
-    expect(state.updateConfig).toHaveBeenCalledWith({ enabled: false })
+    expect(state.setWebSearchConfig).toHaveBeenCalledWith({
+      enabled: false,
+      provider: "searxng",
+      endpoint: "http://searx.new"
+    })
 
     await act(() => result.current.turnOff(connector as never))
-    expect(state.saveConnector).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "a",
-        enabled: false,
-        secret: { state: "unchanged" }
-      })
-    )
+    expect(state.setConnectorEnabled).toHaveBeenCalledWith("a", false)
     await waitFor(() =>
       expect(
         result.current.destinations.some((item) => item.kind === "connector")

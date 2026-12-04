@@ -1,7 +1,6 @@
 import type { PublicConnector } from "@ollama-client/contracts/connector-rpc"
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { loadConnectors } from "@/features/connectors/hooks/connector-commands"
+import { useConnectorList } from "@/features/connectors/hooks/use-connector-list"
 import {
   type HealthTone,
   useConnectionHealth
@@ -52,24 +51,6 @@ const CONNECTOR_FAILURES = new Set<PublicConnector["status"]>([
   "server_error"
 ])
 
-const useConnectorList = () => {
-  const [connectors, setConnectors] = useState<PublicConnector[] | null>(null)
-  useEffect(() => {
-    let active = true
-    loadConnectors()
-      .then((list) => {
-        if (active) setConnectors(list)
-      })
-      .catch(() => {
-        if (active) setConnectors([])
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-  return connectors
-}
-
 /**
  * One line per thing a message can pass through, in the order it does: the
  * model, the user's files, the page, the web, tools, the agent. Each line is
@@ -93,7 +74,7 @@ export const useStatusChecks = ({
   const [excluded] = useSetting(EXCLUDE_URL_PATTERNS_SETTING)
   const [agentEnabled] = useSetting(SETTINGS.AGENT_ENABLED)
   const { config: webSearch } = useWebSearchConfig()
-  const connectors = useConnectorList()
+  const { connectors } = useConnectorList()
 
   const userExcluded = (excluded ?? []).filter(
     (pattern) => !DEFAULT_EXCLUDE_URLS.includes(pattern)

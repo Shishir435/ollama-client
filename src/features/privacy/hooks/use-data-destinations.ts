@@ -1,11 +1,12 @@
-import type { PublicConnector } from "@ollama-client/contracts/connector-rpc"
-import { useCallback, useEffect, useMemo, useState } from "react"
-import {
-  loadConnectors,
-  saveConnector
-} from "@/features/connectors/hooks/connector-commands"
+import { useCallback, useMemo } from "react"
+import { setConnectorEnabled } from "@/features/connectors/hooks/connector-commands"
+import { useConnectorList } from "@/features/connectors/hooks/use-connector-list"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
+import {
+  getWebSearchConfig,
+  setWebSearchConfig,
+  useWebSearchConfig
+} from "@/features/web-search/stores/web-search-config-store"
 import { configuredEndpoint } from "@/lib/providers/base-url"
 import {
   classifyEndpointScope,
@@ -63,27 +64,12 @@ const describeAddress = (
  */
 export const useDataDestinations = () => {
   const { enabledProviders = [] } = useProviderModels()
-  const { config: webSearch, updateConfig: updateWebSearch } =
-    useWebSearchConfig()
+  const { config: webSearch } = useWebSearchConfig()
   /** The normalized config is a new object each render; key on its parts. */
   const searchEnabled = webSearch.enabled
   const searchProvider = webSearch.provider
   const searchEndpoint = webSearch.endpoint
-  const [connectors, setConnectors] = useState<PublicConnector[] | null>(null)
-
-  useEffect(() => {
-    let active = true
-    loadConnectors()
-      .then((list) => {
-        if (active) setConnectors(list)
-      })
-      .catch(() => {
-        if (active) setConnectors([])
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+  const { connectors, replace } = useConnectorList()
 
   const destinations = useMemo(() => {
     const list: DataDestination[] = []
@@ -153,37 +139,27 @@ export const useDataDestinations = () => {
    */
   const turnOff = useCallback(
     async (destination: DataDestination) => {
+      /**
+       * Both writes start from what is stored now rather than this page's
+       * copy, and resolve only once storage has them, so the card confirms a
+       * turn-off that happened and never undoes an edit made elsewhere.
+       */
       if (destination.kind === "web-search") {
-        updateWebSearch({ enabled: false })
+        const stored = await getWebSearchConfig()
+        await setWebSearchConfig({ ...stored, enabled: false })
         return
       }
       if (destination.kind !== "connector") return
-      const connector = connectors?.find(
-        (item) => `connector:${item.id}` === destination.id
-      )
-      if (!connector) return
-      const saved = await saveConnector({
-        id: connector.id,
-        type: connector.type,
-        name: connector.name,
-        url: connector.url,
-        enabled: false,
-        auth: connector.auth,
-        secret: { state: "unchanged" }
-      })
-      setConnectors(
-        (current) =>
-          current?.map((item) => (item.id === saved.id ? saved : item)) ??
-          current
-      )
+      const id = destination.id.slice("connector:".length)
+      replace(await setConnectorEnabled(id, false))
     },
-    [connectors, updateWebSearch]
+    [replace]
   )
 
   return {
     turnOff,
     destinations,
-    /** Connectors are read once; until then the list may be missing them. */
+    /** Until the first connector read answers, the list may be missing them. */
     loading: connectors === null,
     /** Addresses outside this computer, which is what a person asks about. */
     offDevice: destinations.filter((item) => item.scope !== "device")

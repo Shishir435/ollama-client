@@ -3116,7 +3116,7 @@
       },
       "changed": {
         "title": "Changed by you",
-        "none": "Every setting is at its default.",
+        "none": "Every setting is at its default. Choices saved per model, such as answer style, are on Models.",
         "some_one": "{{count}} setting differs from its default.",
         "some_other": "{{count}} settings differ from their defaults.",
         "action": "Review and reset"
@@ -3135,7 +3135,7 @@
         "advanced": "Advanced only"
       },
       "no_results": "No setting matches. Try a shorter word.",
-      "changed_empty": "Every setting is at its default.",
+      "changed_empty": "Every setting is at its default. Choices saved per model, such as answer style, are on Models.",
       "changed_marker": "(changed)",
       "default_was": "default",
       "reset": "Reset",

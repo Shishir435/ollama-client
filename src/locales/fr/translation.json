@@ -3116,7 +3116,7 @@
       },
       "changed": {
         "title": "Modifié par vous",
-        "none": "Tous les réglages ont leur valeur par défaut.",
+        "none": "Tous les paramètres sont à leur valeur par défaut. Les choix enregistrés par modèle, comme le style de réponse, se trouvent dans Modèles.",
         "some_one": "{{count}} réglage diffère de sa valeur par défaut.",
         "some_other": "{{count}} réglages diffèrent de leur valeur par défaut.",
         "action": "Vérifier et réinitialiser"
@@ -3135,7 +3135,7 @@
         "advanced": "Avancés uniquement"
       },
       "no_results": "Aucun réglage ne correspond. Essayez un mot plus court.",
-      "changed_empty": "Tous les réglages ont leur valeur par défaut.",
+      "changed_empty": "Tous les paramètres sont à leur valeur par défaut. Les choix enregistrés par modèle, comme le style de réponse, se trouvent dans Modèles.",
       "changed_marker": "(modifié)",
       "default_was": "par défaut",
       "reset": "Réinitialiser",

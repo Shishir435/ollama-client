@@ -3116,7 +3116,7 @@
       },
       "changed": {
         "title": "Modificate da te",
-        "none": "Tutte le impostazioni hanno il valore predefinito.",
+        "none": "Tutte le impostazioni sono ai valori predefiniti. Le scelte salvate per modello, come lo stile di risposta, sono in Modelli.",
         "some_one": "{{count}} impostazione differisce dal valore predefinito.",
         "some_other": "{{count}} impostazioni differiscono dai valori predefiniti.",
         "action": "Rivedi e ripristina"
@@ -3135,7 +3135,7 @@
         "advanced": "Solo avanzate"
       },
       "no_results": "Nessuna impostazione corrisponde. Prova una parola più breve.",
-      "changed_empty": "Tutte le impostazioni hanno il valore predefinito.",
+      "changed_empty": "Tutte le impostazioni sono ai valori predefiniti. Le scelte salvate per modello, come lo stile di risposta, sono in Modelli.",
       "changed_marker": "(modificata)",
       "default_was": "predefinito",
       "reset": "Ripristina",

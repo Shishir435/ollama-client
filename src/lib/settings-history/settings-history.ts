@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie"
+import { STORAGE_KEYS } from "@/lib/constants"
 import { SECTION_DEFAULTS } from "@/lib/constants/section-defaults"
 import { POLICY_SETTINGS } from "@/lib/storage/policy-settings"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -60,6 +61,9 @@ const buildTrackedFields = (): ReadonlyMap<string, ReadonlySet<string>> => {
   ]) {
     if (isRecordable(descriptor.defaultValue)) add(descriptor.key)
   }
+  /** Web search lives in one config object with no section default. */
+  add(STORAGE_KEYS.WEB_SEARCH.CONFIG, "enabled")
+  add(STORAGE_KEYS.WEB_SEARCH.CONFIG, "count")
   return fields
 }
 

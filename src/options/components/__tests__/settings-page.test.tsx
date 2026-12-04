@@ -294,6 +294,14 @@ describe("SettingsPage", () => {
     expect(params.get("provider")).toBe("ollama")
     expect(params.has("focus")).toBe(false)
     expect(screen.getByText("provider picker")).toBe(picker)
+
+    /** Back returns to the provider picked before. */
+    act(() => window.history.back())
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("provider")).toBe(
+        "custom:lab"
+      )
+    )
   })
 
   it("focuses settings search with Ctrl+K", () => {
