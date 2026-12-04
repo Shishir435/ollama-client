@@ -323,7 +323,8 @@ const budgets: Budget[] = [
     /** The settings change history and its Undo package to 24,638,395 bytes on Firefox and 23,903,825 on Chrome. */
     /** The web search expansion packages to 24,645,576 bytes on Firefox and 23,910,931 on Chrome. */
     /** The review fixes package to 24,647,856 bytes on Firefox and 23,913,136 on Chrome. */
-    max: isFirefox ? 24_649_000 : 23_914_300
+    /** The second review round packages to 24,651,845 bytes on Firefox and 23,917,194 on Chrome. */
+    max: isFirefox ? 24_653_000 : 23_918_400
   },
   {
     metric: "background",
