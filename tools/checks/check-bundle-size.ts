@@ -64,7 +64,8 @@ const sharedBudgets: Budget[] = [
   /** Result recovery, preserved provider identity and Intl word segmentation measure 252,155 gzip bytes in both browsers; retain about 100 bytes of headroom. */
   /** Add to chat and its notices measure 252,645 gzip bytes in both browsers. */
   /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
-  { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
+  /** DOMPurify 3.5.0, for the template sanitizer advisory, measures 254,779 gzip bytes in both browsers. */
+  { metric: "selectionOverlay", field: "gzipBytes", max: 254_900 },
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
   /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
   /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */
@@ -276,7 +277,8 @@ const budgets: Budget[] = [
     /** The settings redesign — Status, the privacy ledger, All settings, answer styles and nine-locale copy — measures 51,345,209 bytes on Firefox and 49,904,750 on Chrome. */
     /** The settings change history, its Undo and the privacy list's turn-off measure 51,360,921 bytes on Firefox and 49,920,531 on Chrome. */
     /** The expanded search backends measure 51,379,657 bytes on Firefox and 49,939,371 on Chrome. */
-    max: isFirefox ? 51_380_800 : 49_940_500
+    /** Folding settings in place and DOMPurify 3.5.0 measure 51,382,561 bytes on Firefox and 49,942,268 on Chrome. */
+    max: isFirefox ? 51_383_700 : 49_943_400
   },
   {
     metric: "zip",
