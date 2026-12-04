@@ -40,11 +40,6 @@
       }
     }
   ],
-  "settings": {
-    "shadcn": {
-      "note": "Use the theme tokens and shared UI conventions documented in AGENTS.md."
-    }
-  },
   "options": {
     "reportUnusedDisableDirectives": "error"
   }
