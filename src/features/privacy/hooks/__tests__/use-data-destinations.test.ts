@@ -101,6 +101,22 @@ describe("useDataDestinations", () => {
     })
   })
 
+  it("lists the selected hosted backend even with a saved SearXNG endpoint", async () => {
+    state.web = {
+      enabled: true,
+      provider: "bing",
+      endpoint: "http://searx.lan:8888"
+    }
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.destinations[0]).toMatchObject({
+      id: "web-search:bing",
+      host: "www.bing.com",
+      scope: "internet"
+    })
+  })
+
   it("turns web search and a connector off, keeping the connector's secret", async () => {
     state.web = {
       enabled: true,

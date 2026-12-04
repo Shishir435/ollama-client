@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // The global setup stubs every stored value to `undefined`, which would make a
 // remembered catalog answer unreadable and hide the very behavior being tested.
@@ -10,6 +10,7 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   })
 }))
 
+import { STORAGE_KEYS } from "@/lib/constants"
 import { createAppError } from "@/lib/error-utils"
 import { clearModelCatalogSupport } from "@/lib/providers/model-catalog-support"
 import type { LLMProvider } from "@/lib/providers/types"
@@ -137,6 +138,13 @@ const providerWithDetails = (
 })
 
 describe("resolveModelTools", () => {
+  beforeEach(() => {
+    storageBacking.set(STORAGE_KEYS.WEB_SEARCH.CONFIG, {
+      provider: "searxng",
+      enabled: true
+    })
+  })
+
   afterEach(() => {
     vi.useRealTimers()
     vi.clearAllMocks()

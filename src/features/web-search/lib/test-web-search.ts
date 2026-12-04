@@ -32,7 +32,9 @@ export const testWebSearch = async (
       config,
       signal
     )
-    return { ok: true, count: results.length }
+    return results.length > 0
+      ? { ok: true, count: results.length }
+      : { ok: false, key: GENERIC_FAILURE }
   } catch (error) {
     if (signal.aborted) throw error
     const classified = toWebSearchError(error, {

@@ -16,6 +16,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
@@ -24,6 +25,7 @@ import {
   getWebSearchBackend,
   listWebSearchBackends,
   type NativeWebSearchMode,
+  type WebSearchAccess,
   type WebSearchExecutionSource,
   type WebSearchProviderConfig,
   type WebSearchProviderId,
@@ -44,6 +46,13 @@ const executionSources: WebSearchExecutionSource[] = [
   "client"
 ]
 const nativeModes: NativeWebSearchMode[] = ["cached", "indexed", "live"]
+
+const providerGroups: { access: WebSearchAccess; label: string }[] = [
+  { access: "keyless", label: "settings.web_search.access.keyless" },
+  { access: "self-hosted", label: "settings.web_search.access.self_hosted" },
+  { access: "api-key", label: "settings.web_search.access.api_key" }
+]
+const backends = listWebSearchBackends()
 
 /** Everything a test exercises: the whole configuration except its on/off. */
 const testedSettings = ({
@@ -92,7 +101,9 @@ export const WebSearchSettings = () => {
   const executionSource = config.executionSource ?? "client"
   const nativeMode = config.nativeMode ?? "cached"
   const visibleFields = backend?.fields ?? []
-  const providerBaseUrl = backend?.baseUrl
+  const providerBaseUrl = visibleFields.includes("endpoint")
+    ? undefined
+    : backend?.baseUrl
 
   const removingKey = usePendingWebSearchKeyRemoval()
   /**
@@ -293,14 +304,19 @@ export const WebSearchSettings = () => {
                     {() => (backend ? t(backend.labelKey) : config.provider)}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {listWebSearchBackends().map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {t(item.labelKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
+                <SelectContent alignItemWithTrigger={false}>
+                  {providerGroups.map(({ access, label }) => (
+                    <SelectGroup key={access}>
+                      <SelectLabel>{t(label)}</SelectLabel>
+                      {backends
+                        .filter((item) => item.access === access)
+                        .map((item) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            {t(item.labelKey)}
+                          </SelectItem>
+                        ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
             </SettingsFormField>

@@ -1,0 +1,14 @@
+{
+  "results": [
+    {
+      "title": "SQLite Home Page",
+      "url": "https://sqlite.org/",
+      "content": "A self-contained SQL database engine."
+    },
+    {
+      "title": "SQLite Download Page",
+      "url": "https://sqlite.org/download.html",
+      "content": "Source code and prebuilt packages."
+    }
+  ]
+}

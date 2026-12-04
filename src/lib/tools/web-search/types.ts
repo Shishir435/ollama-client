@@ -4,7 +4,15 @@ export const WEB_SEARCH_PROVIDER_IDS = [
   "brave",
   "tavily",
   "ollama",
-  "keenable"
+  "keenable",
+  "bing",
+  "sogou",
+  "exa",
+  "kagi",
+  "perplexity",
+  "firecrawl",
+  "serper",
+  "jina"
 ] as const
 
 export type WebSearchProviderId = (typeof WEB_SEARCH_PROVIDER_IDS)[number]
@@ -64,13 +72,16 @@ export interface WebSearchConfigValidation {
   errorKey?: string
 }
 
+export type WebSearchAccess = "keyless" | "self-hosted" | "api-key"
+
 export interface WebSearchBackend {
   id: WebSearchProviderId
   labelKey: string
+  access: WebSearchAccess
   /** Settings the user supplies for this backend. */
   fields: readonly ("endpoint" | "apiKey")[]
-  /** Fixed hosted endpoint, shown read-only in settings. */
-  baseUrl?: string
+  /** Fixed query endpoint, or the default for a self-hosted backend. */
+  baseUrl: string
   /** Overrides the generic API key help text. */
   apiKeyDescriptionKey?: string
   /** Filters the provider's API honours; the tool and settings hide the rest. */

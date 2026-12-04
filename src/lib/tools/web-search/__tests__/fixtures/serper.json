@@ -1,0 +1,14 @@
+{
+  "organic": [
+    {
+      "title": "SQLite Home Page",
+      "link": "https://sqlite.org/",
+      "snippet": "A self-contained SQL database engine."
+    },
+    {
+      "title": "SQLite Download Page",
+      "link": "https://sqlite.org/download.html",
+      "snippet": "Source code and prebuilt packages."
+    }
+  ]
+}

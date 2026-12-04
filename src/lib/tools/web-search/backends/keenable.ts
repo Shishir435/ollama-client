@@ -6,14 +6,15 @@ import {
   clampSearchCount,
   decodeSearchJson,
   getHostLabel,
-  normalizeResult,
+  collectSearchResults,
+  searchResultRows,
   requireApiKey
 } from "./shared"
 
 const OptionalString = z.string().optional().catch(undefined)
 const KeenableResponseSchema = z
   .object({
-    results: z.array(
+    results: searchResultRows(
       z
         .object({
           title: OptionalString,
@@ -41,11 +42,11 @@ const CARD_HOST = "cards.keenable.ai"
 export const keenableBackend: WebSearchBackend = {
   id: "keenable",
   labelKey: "settings.web_search.providers.keenable",
+  access: "api-key",
   fields: ["apiKey"],
   baseUrl: KEENABLE_SEARCH_ENDPOINT,
   supports: { safeSearch: true, timeRange: true },
-  validateConfig: (config) =>
-    requireApiKey(config, "settings.web_search.errors.api_key_required"),
+  validateConfig: requireApiKey,
   search: async (q, config, signal) => {
     const count = clampSearchCount(q.count ?? config.count)
     const safeSearch = q.safeSearch ?? config.safeSearch
@@ -72,17 +73,14 @@ export const keenableBackend: WebSearchBackend = {
       KeenableResponseSchema,
       "Keenable"
     )
-    return data.results
-      .filter((item) => !item.url || getHostLabel(item.url) !== CARD_HOST)
-      .slice(0, count)
-      .map((item) =>
-        normalizeResult({
-          title: item.title,
-          url: item.url,
-          snippet: item.snippet,
-          publishedAt: item.published_at
-        })
-      )
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    return collectSearchResults(data.results, count, (item) => {
+      if (item.url && getHostLabel(item.url) === CARD_HOST) return
+      return {
+        title: item.title,
+        url: item.url,
+        snippet: item.snippet,
+        publishedAt: item.published_at
+      }
+    })
   }
 }

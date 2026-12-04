@@ -55,21 +55,13 @@ The tool loop is provider-agnostic. Ollama receives native tool definitions, whi
 
 When configured and active, tool-capable models see one tool: `web_search({ query, count? })`. The selected backend remains a settings/runtime concern, so adding or removing a provider does not change the model-visible interface.
 
-Supported search providers:
+New installs use Bing with web search off. In **Settings → Web**, run **Test search** to turn it on once the provider returns results. The picker groups providers by what you need.
 
-| Provider | Endpoint | Limit behavior |
-|---|---|---|
-| SearXNG | User-configured self-hosted endpoint, usually `http://localhost:8080` | Uses `pageno`; the extension can fetch 1-3 pages, de-dupe URLs, then cap results before returning them to the model. |
-| Brave Search | `https://api.search.brave.com/res/v1/web/search` | Uses Brave's `count` query parameter. |
-| Tavily | `https://api.tavily.com/search` | Uses Tavily's `max_results` request field. |
-| Keenable | `https://api.keenable.ai/v1/search` | Uses `max_results`, `safety_mode` and `published_after`; needs an API key. Keenable logs queries, IP address and user agent by default, with no fixed retention period ([data privacy](https://docs.keenable.ai/data-privacy)). |
+- **No account needed** — Bing and Sogou.
+- **Your own server** — SearXNG. Configure your endpoint and choose how many result pages to fetch.
+- **API key** — [Brave Search](https://api-dashboard.search.brave.com/app/documentation/web-search/responses), [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search), [Ollama](https://docs.ollama.com/capabilities/web-search), [Keenable](https://docs.keenable.ai/api-reference/search), [Exa](https://exa.ai/docs/reference/search), [Kagi](https://help.kagi.com/kagi/api/search-legacy.html), [Perplexity](https://docs.perplexity.ai/api-reference/search-post), [Firecrawl](https://docs.firecrawl.dev/api-reference/endpoint/search), [Serper](https://serper.dev/), and [Jina AI](https://jina.ai/reader/).
 
-Search provider API references:
-
-- [SearXNG Search API](https://docs.searxng.org/dev/search_api.html)
-- [Brave Search API](https://api-dashboard.search.brave.com/app/documentation/web-search/responses)
-- [Tavily Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search)
-- [Keenable Search API](https://docs.keenable.ai/api-reference/search)
+Keenable logs queries, IP addresses, and user agents by default, with no fixed retention period. See its [data privacy policy](https://docs.keenable.ai/data-privacy).
 
 SearXNG returns only HTML until JSON output is enabled, and the connection test fails until then. Add `json` to `search.formats` in its `settings.yml`, then restart SearXNG:
 

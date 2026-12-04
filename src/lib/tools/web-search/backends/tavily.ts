@@ -5,14 +5,15 @@ import {
   assertOkResponse,
   clampSearchCount,
   decodeSearchJson,
-  normalizeResult,
+  collectSearchResults,
+  searchResultRows,
   requireApiKey
 } from "./shared"
 
 const OptionalString = z.string().optional().catch(undefined)
 const TavilyResponseSchema = z
   .object({
-    results: z.array(
+    results: searchResultRows(
       z
         .object({
           title: OptionalString,
@@ -29,11 +30,11 @@ const TavilyResponseSchema = z
 export const tavilyBackend: WebSearchBackend = {
   id: "tavily",
   labelKey: "settings.web_search.providers.tavily",
+  access: "api-key",
   fields: ["apiKey"],
   baseUrl: TAVILY_SEARCH_ENDPOINT,
   supports: { safeSearch: false, timeRange: true },
-  validateConfig: (config) =>
-    requireApiKey(config, "settings.web_search.errors.api_key_required"),
+  validateConfig: requireApiKey,
   search: async (q, config, signal) => {
     const count = clampSearchCount(q.count ?? config.count)
     const response = await fetch(TAVILY_SEARCH_ENDPOINT, {
@@ -60,17 +61,12 @@ export const tavilyBackend: WebSearchBackend = {
       TavilyResponseSchema,
       "Tavily"
     )
-    return (data.results ?? [])
-      .slice(0, count)
-      .map((item) =>
-        normalizeResult({
-          title: item.title,
-          url: item.url,
-          snippet: item.content,
-          publishedAt: item.published_date,
-          score: item.score
-        })
-      )
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    return collectSearchResults(data.results, count, (item) => ({
+      title: item.title,
+      url: item.url,
+      snippet: item.content,
+      publishedAt: item.published_date,
+      score: item.score
+    }))
   }
 }

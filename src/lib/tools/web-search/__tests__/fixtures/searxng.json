@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "title": "SQLite Home Page",
+      "url": "https://sqlite.org/index.html",
+      "content": "Oct 25, 2026 · SQLite is a C-language library that implements a small, fast, self-contained, high-reliability, full-featured, SQL …",
+      "engine": "bing",
+      "category": "general",
+      "score": 1.0
+    },
+    {
+      "title": "SQLite Download Page",
+      "url": "https://sqlite.org/download.html",
+      "content": "See the How To Compile SQLite page for additional information on how to use the raw SQLite source code. Note that a recent …",
+      "engine": "bing",
+      "category": "general",
+      "score": 0.5
+    }
+  ]
+}

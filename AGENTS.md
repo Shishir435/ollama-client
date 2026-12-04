@@ -324,12 +324,13 @@ Each feature owns its UI, hooks, and — if needed — its Zustand store.
 ### Web search
 
 - Runtime: `src/lib/tools/web-search/`. `WebSearchBackend` adapters keep provider wire formats behind one `web_search` tool.
-- Backends: SearXNG (`GET /search?q=…&format=json`), Brave (`GET api.search.brave.com/res/v1/web/search`, `X-Subscription-Token`), Tavily (`POST api.tavily.com/search`, bearer), Ollama (`POST ollama.com/api/web_search`, bearer), Keenable (`POST api.keenable.ai/v1/search`, `X-API-Key`; rejects unknown body fields; `cards.keenable.ai` results are dropped because their links expire in a day). Ollama search supports query and result count only; it needs its own API key even with a signed-in daemon.
-- Each backend declares its settings `fields`, `baseUrl` and `supports` (safe search, time range). The settings UI and the tool read those, so do not branch on a provider id.
-- Settings UI: `src/features/web-search/`, mounted in the internal `context` tab (shown as "Knowledge & web"). Config is device-local via `STORAGE_KEYS.WEB_SEARCH.CONFIG`. **Never log API keys.**
+- Keyless backends are Bing and Sogou. They parse HTML with shared string and regex helpers because `web_search` runs in a service worker without `DOMParser`. Challenge pages produce a localized blocked error.
+- SearXNG is self-hosted (`GET /search?q=…&format=json`). Brave, Tavily, Ollama, Keenable, Exa, Kagi, Perplexity, Firecrawl, Serper, and Jina AI require API keys. Ollama needs its own search API key even with a signed-in daemon. Keenable accepts only documented request fields and drops its expiring `cards.keenable.ai` links.
+- Each backend declares its access group, settings `fields`, `baseUrl`, and supported filters. The settings UI and tool use those declarations.
+- Settings UI: `src/features/web-search/`, mounted in the Web tab. Config is device-local via `STORAGE_KEYS.WEB_SEARCH.CONFIG`. **Never log API keys.**
 - Result counts: SearXNG has `pageno` but no count parameter — fetch configured pages, de-dupe, then cap. Brave uses `count`; Tavily and Keenable use `max_results`.
 - Treat snippets and titles as untrusted. Cap per-result snippets and total tool output, and instruct models to cite returned URLs for current facts.
-- **Off until a test passes.** The default SearXNG endpoint is rarely running, so `enabled` starts `false` and a successful settings test turns it on. A profile that updates into this without ever saving the settings is kept on (`settleLegacyWebSearchDefault`, once, from `onInstalled`): nothing says whether it ever ran a search, and turning off a working feature is the worse mistake. A stored config is never rewritten.
+- **New installs default to Bing with search off.** A settings test that returns results turns search on. Stored providers are preserved, including SearXNG for a stored config that predates the provider field. On update, `settleLegacyWebSearchDefault` pins SearXNG for an older profile with no config and preserves whether it was previously on or off.
 - A failed test is classified (`failure.ts`): backends throw `WebSearchError` with a `messageKey` (HTTP status, SearXNG's `search.formats` refusal, unreadable JSON); a fetch that never answered is sorted by `toWebSearchError` into unreachable / timeout, and a local SearXNG gets `olc -b searxng`.
 
 ### Internal LLM tools

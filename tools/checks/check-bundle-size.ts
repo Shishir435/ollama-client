@@ -67,7 +67,8 @@ const sharedBudgets: Budget[] = [
   { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
   /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 653_600 },
+  /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 656_400 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }
@@ -274,7 +275,8 @@ const budgets: Budget[] = [
     /** Its review fixes (parked sent pages, the provider URL, the revealed-level count, the embedding filter) measure 51,257,112 bytes on Firefox and 49,818,014 on Chrome. */
     /** The settings redesign — Status, the privacy ledger, All settings, answer styles and nine-locale copy — measures 51,345,209 bytes on Firefox and 49,904,750 on Chrome. */
     /** The settings change history, its Undo and the privacy list's turn-off measure 51,360,921 bytes on Firefox and 49,920,531 on Chrome. */
-    max: isFirefox ? 51_362_000 : 49_921_600
+    /** The expanded search backends measure 51,379,657 bytes on Firefox and 49,939,371 on Chrome. */
+    max: isFirefox ? 51_380_800 : 49_940_500
   },
   {
     metric: "zip",
@@ -315,7 +317,8 @@ const budgets: Budget[] = [
     /** The same review fixes package to 24,601,367 bytes on Firefox and 23,868,212 on Chrome. */
     /** The settings redesign and its nine-locale copy package to 24,633,409 bytes on Firefox and 23,898,842 on Chrome. */
     /** The settings change history and its Undo package to 24,638,395 bytes on Firefox and 23,903,825 on Chrome. */
-    max: isFirefox ? 24_639_400 : 23_904_900
+    /** The web search expansion packages to 24,645,576 bytes on Firefox and 23,910,931 on Chrome. */
+    max: isFirefox ? 24_646_700 : 23_912_100
   },
   {
     metric: "background",
@@ -382,7 +385,8 @@ const budgets: Budget[] = [
     /** Replay's chat-switch checks measure 268,858 gzip bytes on Firefox. */
     /** The expected-URL guard on page reads measures 430,885 gzip bytes on Chrome; Firefox is within its ceiling. */
     /** The settings change recorder measures 431,921 gzip bytes on Chrome and 269,910 on Firefox. */
-    max: isFirefox ? 270_050 : 432_050
+    /** The expanded search backends measure 272,878 gzip bytes on Firefox and 434,871 on Chrome. */
+    max: isFirefox ? 273_050 : 435_050
   }
 ]
 

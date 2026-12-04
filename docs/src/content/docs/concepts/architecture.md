@@ -339,7 +339,7 @@ Web search is intentionally provider-agnostic at the model boundary. The model s
 Implementation paths:
 
 - `src/lib/tools/web-search/types.ts` defines `WebSearchBackend`, `WebSearchProviderConfig`, and normalized `WebSearchResult`.
-- `src/lib/tools/web-search/backends/` contains provider adapters for SearXNG, Brave Search, and Tavily.
+- `src/lib/tools/web-search/backends/` contains the [search provider adapters](/guides/context-and-tools/#web-search). The keyless adapters parse HTML without DOM APIs in the service worker.
 - `src/lib/tools/web-search/registry.ts` is the backend registry/factory seam.
 - `src/lib/tools/web-search/web-search-tool-source.ts` exposes the tool only when enabled and valid.
 - `src/features/web-search/` owns the settings UI and chat-toolbar toggle.

@@ -1,16 +1,19 @@
 import { z } from "zod"
+import { DEFAULT_SEARXNG_ENDPOINT } from "../config"
 import {
   type WebSearchBackend,
   WebSearchError,
   type WebSearchProviderConfig,
-  type WebSearchTimeRange
+  type WebSearchTimeRange,
+  type WebSearchResult
 } from "../types"
 import {
   assertOkResponse,
   clampSearchCount,
   clampSearchPages,
   decodeSearchJson,
-  normalizeResult,
+  collectSearchResults,
+  searchResultRows,
   requireEndpoint
 } from "./shared"
 
@@ -26,10 +29,9 @@ const SearxngResultSchema = z
     category: OptionalString
   })
   .passthrough()
-type SearxngResult = z.infer<typeof SearxngResultSchema>
 
 const SearxngResponseSchema = z
-  .object({ results: z.array(SearxngResultSchema) })
+  .object({ results: searchResultRows(SearxngResultSchema) })
   .passthrough()
 
 const safeSearchMap = {
@@ -74,12 +76,11 @@ const jsonFormatDisabled = () =>
 const isHtmlResponse = (response: Response) =>
   /text\/html/i.test(response.headers.get("Content-Type") ?? "")
 
-const dedupeResults = (results: SearxngResult[]) => {
+const dedupeResults = (results: WebSearchResult[]) => {
   const seen = new Set<string>()
   return results.filter((result) => {
-    const key = result.url?.trim()
-    if (!key || seen.has(key)) return false
-    seen.add(key)
+    if (seen.has(result.url)) return false
+    seen.add(result.url)
     return true
   })
 }
@@ -87,7 +88,9 @@ const dedupeResults = (results: SearxngResult[]) => {
 export const searxngBackend: WebSearchBackend = {
   id: "searxng",
   labelKey: "settings.web_search.providers.searxng",
+  access: "self-hosted",
   fields: ["endpoint"],
+  baseUrl: DEFAULT_SEARXNG_ENDPOINT,
   supports: { safeSearch: true, timeRange: true },
   validateConfig: (config) =>
     requireEndpoint(config, "settings.web_search.errors.endpoint_required"),
@@ -123,21 +126,20 @@ export const searxngBackend: WebSearchBackend = {
         return data.results
       })
     )
-    const results: SearxngResult[] = pageResults.flat()
-
-    return dedupeResults(results)
-      .slice(0, count)
-      .map((item) =>
-        normalizeResult({
-          title: item.title,
-          url: item.url,
-          snippet: item.content,
-          publishedAt: item.publishedDate,
-          source: item.engine,
-          score: item.score,
-          category: item.category
-        })
-      )
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    const results = pageResults.flat()
+    const normalized = collectSearchResults(
+      results,
+      results.length,
+      (item) => ({
+        title: item.title,
+        url: item.url,
+        snippet: item.content,
+        publishedAt: item.publishedDate,
+        source: item.engine,
+        score: item.score,
+        category: item.category
+      })
+    )
+    return dedupeResults(normalized).slice(0, count)
   }
 }

@@ -5,12 +5,13 @@ import {
   assertOkResponse,
   clampSearchCount,
   decodeSearchJson,
-  normalizeResult,
+  collectSearchResults,
+  searchResultRows,
   requireApiKey
 } from "./shared"
 
 const OllamaSearchResponseSchema = z.object({
-  results: z.array(
+  results: searchResultRows(
     z.object({
       title: z.string(),
       url: z.string(),
@@ -23,12 +24,12 @@ const OllamaSearchResponseSchema = z.object({
 export const ollamaBackend: WebSearchBackend = {
   id: "ollama",
   labelKey: "settings.web_search.providers.ollama",
+  access: "api-key",
   fields: ["apiKey"],
   baseUrl: OLLAMA_SEARCH_ENDPOINT,
   apiKeyDescriptionKey: "settings.web_search.ollama_description",
   supports: { safeSearch: false, timeRange: false },
-  validateConfig: (config) =>
-    requireApiKey(config, "settings.web_search.errors.api_key_required"),
+  validateConfig: requireApiKey,
   search: async (q, config, signal) => {
     signal?.throwIfAborted()
     if (!config.apiKey?.trim()) {
@@ -56,15 +57,10 @@ export const ollamaBackend: WebSearchBackend = {
       "Ollama"
     )
     signal?.throwIfAborted()
-    return data.results
-      .slice(0, count)
-      .map((item) =>
-        normalizeResult({
-          title: item.title,
-          url: item.url,
-          snippet: item.content
-        })
-      )
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    return collectSearchResults(data.results, count, (item) => ({
+      title: item.title,
+      url: item.url,
+      snippet: item.content
+    }))
   }
 }

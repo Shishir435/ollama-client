@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "t": 0,
+      "title": "SQLite Home Page",
+      "url": "https://sqlite.org/",
+      "snippet": "A self-contained SQL database engine."
+    },
+    {
+      "t": 0,
+      "title": "SQLite Download Page",
+      "url": "https://sqlite.org/download.html",
+      "snippet": "Source code and prebuilt packages."
+    },
+    {
+      "t": 1,
+      "list": ["sqlite documentation"]
+    }
+  ]
+}
