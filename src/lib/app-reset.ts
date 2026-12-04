@@ -17,7 +17,10 @@ import {
   clearModelPreferences,
   type ModelPreferenceKind
 } from "@/lib/repositories/model-preferences"
+import { clearSettingChanges } from "@/lib/settings-history/settings-history"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
+import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 
 export type ResetKey =
   | Extract<keyof ReturnType<typeof getAllResetKeys>, string>
@@ -172,6 +175,7 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
     if (typeof sessionStorage !== "undefined") {
       sessionStorage.clear()
     }
+    await clearSettingChanges()
   } else if (key !== "CHAT_SESSIONS" && key !== "FEEDBACK") {
     const keysToRemove = allKeys[key] || []
     if (keysToRemove.length > 0) {
@@ -181,7 +185,11 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
         )
       } else {
         await Promise.all(
-          keysToRemove.map((storageKey) => removePlasmoStoredValue(storageKey))
+          keysToRemove.map((storageKey) =>
+            withStorageWriteLock(settingWriteLockName(storageKey), () =>
+              removePlasmoStoredValue(storageKey)
+            )
+          )
         )
       }
     }

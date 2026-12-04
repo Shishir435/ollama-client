@@ -37,9 +37,14 @@ import { TIMEOUT_FIELDS } from "./content-extraction-constants"
 export interface ContentExtractionSettingsFormProps {
   config: ContentExtractionConfig
   onUpdate: (updates: Partial<ContentExtractionConfig>) => void
+  openTimeouts: boolean
 }
 
-export const ContentExtractionSettings = () => {
+export const ContentExtractionSettings = ({
+  activeFocusId = null
+}: {
+  activeFocusId?: string | null
+}) => {
   const [config, setConfig] = useSetting(SETTINGS.CONTENT_EXTRACTION_CONFIG)
   const [perSiteProfileSettings, setPerSiteProfileSettings] = useSetting(
     SETTINGS.PER_SITE_PROFILES
@@ -168,7 +173,11 @@ export const ContentExtractionSettings = () => {
 
   return (
     <SectionStack>
-      <ContentExtractionSettingsForm config={config} onUpdate={handleUpdate} />
+      <ContentExtractionSettingsForm
+        config={config}
+        onUpdate={handleUpdate}
+        openTimeouts={TIMEOUT_FIELDS.some(({ id }) => id === activeFocusId)}
+      />
 
       <SettingsLevelGate settingId="site-overrides">
         <SiteSpecificOverrides
@@ -194,7 +203,8 @@ export const ContentExtractionSettings = () => {
 
 const ContentExtractionSettingsForm = ({
   config,
-  onUpdate
+  onUpdate,
+  openTimeouts
 }: ContentExtractionSettingsFormProps) => {
   const { t } = useTranslation()
 
@@ -422,6 +432,7 @@ const ContentExtractionSettingsForm = ({
 
         <AdvancedSection
           title={t("settings.content_extraction.timeout.section_title")}
+          forceOpen={openTimeouts}
           summary={TIMEOUT_FIELDS.map(
             (field) =>
               `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`

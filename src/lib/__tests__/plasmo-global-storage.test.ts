@@ -32,6 +32,46 @@ describe("plasmoSyncStorage", () => {
     ).toBe(plasmoDeviceStorage)
   })
 
+  it("preserves a web search config saved while its legacy sync copy was being read", async () => {
+    const { getPlasmoStoredValue, plasmoDeviceStorage, plasmoSyncStorage } =
+      await import("../plasmo-global-storage")
+    const { setWebSearchConfig, DEFAULT_WEB_SEARCH_CONFIG } =
+      await import("../tools/web-search/config")
+    const key = STORAGE_KEYS.WEB_SEARCH.CONFIG
+    const edited = { ...DEFAULT_WEB_SEARCH_CONFIG, apiKey: "new-key" }
+    const legacy = { provider: "searxng", enabled: true }
+    let finishRead!: (value: typeof legacy) => void
+    const oldRead = new Promise<typeof legacy>((resolve) => {
+      finishRead = resolve
+    })
+    const readSync = vi
+      .spyOn(plasmoSyncStorage, "get")
+      .mockReturnValueOnce(oldRead)
+    let saved: unknown
+    const readLocal = vi
+      .spyOn(plasmoDeviceStorage, "get")
+      .mockImplementation(async () => saved as never)
+    const writeLocal = vi
+      .spyOn(plasmoDeviceStorage, "set")
+      .mockImplementation(async (_key, value) => {
+        saved = value
+        return null
+      })
+    try {
+      const reading = getPlasmoStoredValue(key)
+      await vi.waitFor(() => expect(readSync).toHaveBeenCalledWith(key))
+      await setWebSearchConfig(edited)
+      finishRead(legacy)
+      expect(await reading).toEqual(edited)
+      expect(saved).toEqual(edited)
+    } finally {
+      finishRead(legacy)
+      readSync.mockRestore()
+      readLocal.mockRestore()
+      writeLocal.mockRestore()
+    }
+  })
+
   it.each([...portableOverflowKeys])(
     "keeps large %s edits on this device and resumes sync when they shrink",
     async (key) => {
@@ -236,9 +276,9 @@ describe("plasmoSyncStorage", () => {
     const key = STORAGE_KEYS.WEB_SEARCH.CONFIG
     const config = { backend: "searxng", baseUrl: "http://localhost:8080" }
 
-    vi.spyOn(plasmoDeviceStorage, "get").mockResolvedValueOnce(undefined)
+    vi.spyOn(plasmoDeviceStorage, "get").mockResolvedValue(undefined)
     vi.spyOn(plasmoDeviceStorage, "set").mockResolvedValueOnce(null)
-    vi.spyOn(plasmoSyncStorage, "get").mockResolvedValueOnce(config)
+    vi.spyOn(plasmoSyncStorage, "get").mockResolvedValue(config)
     vi.spyOn(plasmoSyncStorage, "remove").mockResolvedValueOnce(undefined)
 
     await expect(getPlasmoStoredValue(key)).resolves.toEqual(config)

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const storage = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
+const storage = vi.hoisted(() => ({ set: vi.fn() }))
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }))
 vi.mock("@/lib/tools/web-search", () => ({
-  getWebSearchConfig: storage.get,
-  setWebSearchConfig: storage.set
+  setWebSearchConfig: async (update: (current: unknown) => unknown) => {
+    const next = update(current)
+    if (next) await storage.set(next)
+  }
 }))
 
 import {
@@ -20,10 +22,12 @@ const stored = {
   apiKeysByProvider: { brave: "brave-key", tavily: "tavily-key" }
 }
 
+let current: typeof stored
+
 describe("web search key removal", () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    storage.get.mockResolvedValue(stored)
+    current = stored
     storage.set.mockReset()
   })
   afterEach(() => {
@@ -58,7 +62,7 @@ describe("web search key removal", () => {
   })
 
   it("leaves a provider that changed meanwhile alone", async () => {
-    storage.get.mockResolvedValue({ ...stored, provider: "tavily" })
+    current = { ...stored, provider: "tavily" }
     queueWebSearchKeyRemoval("brave")
     await flushWebSearchKeyRemoval()
     expect(storage.set).not.toHaveBeenCalled()

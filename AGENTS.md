@@ -249,7 +249,7 @@ Four systems hold live values. Each value has exactly one owner; the rest read i
 | System | Owns | Never holds |
 |---|---|---|
 | **SQLite** (`chat-history.ts` facade) | chats, sessions, messages, attachments, prompt templates, per-model preferences (`model_preferences`: parameter presets, capability and tool overrides), tool-loop checkpoints, durable job runs | anything a UI needs synchronously on first paint |
-| **Dexie / IndexedDB** (`lib/embeddings/`, `lib/knowledge/`) | vectors, the keyword index source rows, knowledge sets, chunk feedback | anything SQLite already owns — chat rows never live in both |
+| **Dexie / IndexedDB** (`lib/embeddings/`, `lib/knowledge/`, `lib/settings-history/`) | vectors, the keyword index source rows, knowledge sets, chunk feedback, the settings change history | anything SQLite already owns — chat rows never live in both |
 | **`chrome.storage`** via `plasmoSyncStorage` / `plasmoDeviceStorage` | settings, provider config and mappings, approval grants, handoff flags, persistence markers, the migration receipt | bulk data, per-model preferences (device-local capability probe caches are allowed), and anything large enough to matter against the sync quota (8 KB per item) |
 | **Zustand stores** | ephemeral UI state: selected tabs, input draft, stream progress, speech, search dialog | durable values, unless the store explicitly reads and writes through one of the systems above |
 
@@ -260,6 +260,7 @@ Four systems hold live values. Each value has exactly one owner; the rest read i
   `plasmoGlobalStorage`, which was the sync handle under a name that said
   nothing about where it wrote — which is exactly what made it the default
   people reached for. It is gone; the boundary test keeps it gone.
+- **The settings change history is IndexedDB, never `chrome.storage`.** The background records it from `storage.onChanged`, so changes made in the side panel count too. It keeps switches and numbers only — never text, so no endpoint, key or prompt lands in it — skips removals (a module reset or an erase has nothing to undo to), holds the last 100, and is cleared by "erase everything". Undo refuses when the setting has moved on since.
 - **Every `chrome.storage` key needs a descriptor** in `src/lib/storage/storage-key-registry.ts` with its sync scope and a `reason`. `storage-key-registry.test.ts` asserts registry and `STORAGE_KEYS` match exactly.
 - **Two stores are durable-backed and say so:** `stores/theme.ts` and `stores/shortcut-store.ts`. Every other store dies with the page — do not add a durable value to one.
 - **`MESSAGE_KEYS` are not storage keys.** They name runtime ports and one-way events, hold nothing, and stay out of the storage registry.
@@ -323,12 +324,13 @@ Each feature owns its UI, hooks, and — if needed — its Zustand store.
 ### Web search
 
 - Runtime: `src/lib/tools/web-search/`. `WebSearchBackend` adapters keep provider wire formats behind one `web_search` tool.
-- Backends: SearXNG (`GET /search?q=…&format=json`), Brave (`GET api.search.brave.com/res/v1/web/search`, `X-Subscription-Token`), Tavily (`POST api.tavily.com/search`, bearer), Ollama (`POST ollama.com/api/web_search`, bearer), Keenable (`POST api.keenable.ai/v1/search`, `X-API-Key`; rejects unknown body fields; `cards.keenable.ai` results are dropped because their links expire in a day). Ollama search supports query and result count only; it needs its own API key even with a signed-in daemon.
-- Each backend declares its settings `fields`, `baseUrl` and `supports` (safe search, time range). The settings UI and the tool read those, so do not branch on a provider id.
-- Settings UI: `src/features/web-search/`, mounted in the internal `context` tab (shown as "Knowledge & web"). Config is device-local via `STORAGE_KEYS.WEB_SEARCH.CONFIG`. **Never log API keys.**
+- Keyless backends are Bing and Sogou. They parse HTML with shared string and regex helpers because `web_search` runs in a service worker without `DOMParser`. Challenge pages produce a localized blocked error.
+- SearXNG is self-hosted (`GET /search?q=…&format=json`). Brave, Tavily, Ollama, Keenable, Exa, Kagi, Perplexity, Firecrawl, Serper, and Jina AI require API keys. Ollama needs its own search API key even with a signed-in daemon. Keenable accepts only documented request fields and drops its expiring `cards.keenable.ai` links.
+- Each backend declares its access group, settings `fields`, `baseUrl`, and supported filters. The settings UI and tool use those declarations.
+- Settings UI: `src/features/web-search/`, mounted in the Web tab. Config is device-local via `STORAGE_KEYS.WEB_SEARCH.CONFIG`. **Never log API keys.**
 - Result counts: SearXNG has `pageno` but no count parameter — fetch configured pages, de-dupe, then cap. Brave uses `count`; Tavily and Keenable use `max_results`.
 - Treat snippets and titles as untrusted. Cap per-result snippets and total tool output, and instruct models to cite returned URLs for current facts.
-- **Off until a test passes.** The default SearXNG endpoint is rarely running, so `enabled` starts `false` and a successful settings test turns it on. A profile that updates into this without ever saving the settings is kept on (`settleLegacyWebSearchDefault`, once, from `onInstalled`): nothing says whether it ever ran a search, and turning off a working feature is the worse mistake. A stored config is never rewritten.
+- **New installs default to Bing with search off.** A settings test that returns results turns search on. Stored providers are preserved, including SearXNG for a stored config that predates the provider field. On update, `settleLegacyWebSearchDefault` pins SearXNG for an older profile with no config and preserves whether it was previously on or off.
 - A failed test is classified (`failure.ts`): backends throw `WebSearchError` with a `messageKey` (HTTP status, SearXNG's `search.formats` refusal, unreadable JSON); a fetch that never answered is sorted by `toWebSearchError` into unreachable / timeout, and a local SearXNG gets `olc -b searxng`.
 
 ### Internal LLM tools
@@ -533,6 +535,8 @@ The set is `ControlledTextarea`, `ControlledNumberInput`, `ControlledSlider` —
 - Every `id`/`focusId` must resolve to a mounted element via `focusId`, `id`, or `data-settings-focus-id`. Use the focus props on `SettingsCard` / `SettingsFormField` / `SettingsSliderField` / `SettingsSwitch`, or add `data-settings-focus="true"` plus `data-settings-focus-id="…"`.
 - No duplicate focus IDs across tabs — duplicates land highlights on the wrong control after navigation.
 - Update `settings-registry.test.ts` / `settings-search-index.test.ts` or the component test.
+- **A settings write to one key holds that key's Web Lock** (`settingWriteLockName`), taken by `writeSetting` and `applyStorageWrites` alike. A write that must not land on a value someone else changed — Undo — passes `expected`, which `applyStorageWrites` checks inside the lock and refuses on mismatch. Do not add a settings writer that skips the lock.
+- **Less-used controls fold in place; there is no page-wide mode.** A setting's `level` (or `advanced`) decides whether `SettingsLevelGate` folds it. Inside a `SettingsCard` it waits for that card's "More options"; around a whole card it folds the card to its own header, which opens it where it stands. A gate around anything that is not a card, or outside the options page, never hides its content — nothing disappears without a visible way back. A deep link to a folded control, or General's "Always show every option" (`SETTINGS.SETTINGS_LEVEL`), unfolds everything.
 
 ### i18n
 

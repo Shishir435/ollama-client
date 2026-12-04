@@ -64,9 +64,12 @@ const sharedBudgets: Budget[] = [
   /** Result recovery, preserved provider identity and Intl word segmentation measure 252,155 gzip bytes in both browsers; retain about 100 bytes of headroom. */
   /** Add to chat and its notices measure 252,645 gzip bytes in both browsers. */
   /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
-  { metric: "selectionOverlay", field: "gzipBytes", max: 254_400 },
+  /** DOMPurify 3.5.0, for the template sanitizer advisory, measures 254,779 gzip bytes in both browsers. */
+  { metric: "selectionOverlay", field: "gzipBytes", max: 254_900 },
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 650_450 },
+  /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
+  /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 656_400 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }
@@ -269,7 +272,15 @@ const budgets: Budget[] = [
     /** Per-chat context switches, the destination indicator and translated built-in templates measure 51,238,059 bytes on Firefox and 49,799,604 on Chrome. */
     /** The review follow-ups (page-tool gating, merged switches, shared draft creation) measure 51,240,159 bytes on Firefox and 49,801,738 on Chrome. */
     /** The CodeRabbit follow-ups (page text gating, optimistic switches, copy) measure 51,242,214 bytes on Firefox and 49,803,795 on Chrome. */
-    max: isFirefox ? 51_243_200 : 49_804_800
+    /** The settings home, routed settings URLs and the staged "Summarize this page" snapshot with nine-locale copy measure 51,255,315 bytes on Firefox and 49,816,175 on Chrome. */
+    /** Its review fixes (parked sent pages, the provider URL, the revealed-level count, the embedding filter) measure 51,257,112 bytes on Firefox and 49,818,014 on Chrome. */
+    /** The settings redesign — Status, the privacy ledger, All settings, answer styles and nine-locale copy — measures 51,345,209 bytes on Firefox and 49,904,750 on Chrome. */
+    /** The settings change history, its Undo and the privacy list's turn-off measure 51,360,921 bytes on Firefox and 49,920,531 on Chrome. */
+    /** The expanded search backends measure 51,379,657 bytes on Firefox and 49,939,371 on Chrome. */
+    /** Folding settings in place and DOMPurify 3.5.0 measure 51,382,561 bytes on Firefox and 49,942,268 on Chrome. */
+    /** The review fixes (settings write lock, connector switch RPC, live connector list) measure 51,387,173 bytes on Firefox and 49,946,953 on Chrome. */
+    /** Connector read errors, settings disclosure and write locking measure 51,396,438 bytes on Firefox and 49,956,233 on Chrome. */
+    max: isFirefox ? 51_397_600 : 49_957_400
   },
   {
     metric: "zip",
@@ -306,7 +317,14 @@ const budgets: Budget[] = [
     /** The packages measure 24,583,330 bytes on Firefox and 23,851,302 on Chrome with those fixes. */
     /** The same remaining UX fixes package to 24,592,037 bytes on Firefox and 23,860,098 on Chrome. */
     /** The same follow-ups package to 24,593,303 bytes on Firefox and 23,861,346 on Chrome. */
-    max: isFirefox ? 24_594_300 : 23_862_300
+    /** The settings home, routed settings URLs and the staged page summary package to 24,599,392 bytes on Firefox and 23,866,359 on Chrome. */
+    /** The same review fixes package to 24,601,367 bytes on Firefox and 23,868,212 on Chrome. */
+    /** The settings redesign and its nine-locale copy package to 24,633,409 bytes on Firefox and 23,898,842 on Chrome. */
+    /** The settings change history and its Undo package to 24,638,395 bytes on Firefox and 23,903,825 on Chrome. */
+    /** The web search expansion packages to 24,645,576 bytes on Firefox and 23,910,931 on Chrome. */
+    /** The review fixes package to 24,647,856 bytes on Firefox and 23,913,136 on Chrome. */
+    /** The second review round packages to 24,651,845 bytes on Firefox and 23,917,194 on Chrome. */
+    max: isFirefox ? 24_653_000 : 23_918_400
   },
   {
     metric: "background",
@@ -371,7 +389,11 @@ const budgets: Budget[] = [
     /** Localized notifications, the selection opt-out handler, the prompt repair migration and chat-model counting measure 268,028 gzip bytes on Firefox and 430,037 on Chrome. */
     /** The per-chat context switch reader, its session column migration and the selection-default settle measure 268,659 gzip bytes on Firefox and 430,715 on Chrome. */
     /** Replay's chat-switch checks measure 268,858 gzip bytes on Firefox. */
-    max: isFirefox ? 268_950 : 430_850
+    /** The expected-URL guard on page reads measures 430,885 gzip bytes on Chrome; Firefox is within its ceiling. */
+    /** The settings change recorder measures 431,921 gzip bytes on Chrome and 269,910 on Firefox. */
+    /** The expanded search backends measure 272,878 gzip bytes on Firefox and 434,871 on Chrome. */
+    /** Settings write locking measures 273,117 gzip bytes on Firefox and 435,193 on Chrome. */
+    max: isFirefox ? 273_300 : 435_375
   }
 ]
 

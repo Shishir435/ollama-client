@@ -1,14 +1,16 @@
-import { RpcMethod } from "@ollama-client/contracts/rpc"
 import {
-  BookOpen,
+  Activity,
   Bot,
-  Brain,
-  FileText,
+  BookOpen,
+  FolderOpen,
   Github,
-  HardDrive,
+  Globe,
   Lock,
   MessageSquare,
-  MousePointerClick
+  MousePointerClick,
+  PanelTop,
+  Plug,
+  SlidersHorizontal
 } from "lucide-react"
 import {
   lazy,
@@ -16,7 +18,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState
 } from "react"
@@ -28,10 +29,7 @@ import {
   PageHeader
 } from "@/components/layout"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
-import {
-  SettingsDisclosureControl,
-  SettingsDisclosureProvider
-} from "@/components/settings/settings-disclosure"
+import { SettingsDisclosureProvider } from "@/components/settings/settings-disclosure"
 import { SettingsMobileNav } from "@/components/settings/settings-mobile-nav"
 import { SettingsSearch } from "@/components/settings/settings-search"
 import {
@@ -43,32 +41,28 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import {
   getSettingsEntry,
   getSettingsEntryLevel,
-  isSettingsLevel,
   isSettingsTab,
-  maxSettingsLevel,
-  resolveSettingsTab,
-  type SettingsLevel,
-  type SettingsTab,
-  settingsLevelIncludes
+  SETTINGS_TAB_LABEL_KEYS,
+  type SettingsTab
 } from "@/features/settings/settings-registry"
 import type { SettingsSearchRecord } from "@/features/settings/settings-search-index"
 import {
-  hasUnsavedSettings,
   useHasUnsavedSettings,
   useUnsavedChangesStore
 } from "@/features/settings/stores/unsaved-changes-store"
-import { useToast } from "@/hooks/use-toast"
+import { useSetting } from "@/hooks/use-setting"
 import { HIGHLIGHT_FOCUS_DELAY_MS } from "@/lib/constants"
 import { SOCIAL_LINKS } from "@/lib/constants-ui"
-import { isAppError } from "@/lib/error-utils"
 import { isMacPlatform } from "@/lib/platform"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
-import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import GeneralSettingsTab from "@/options/components/tabs/general-settings-tab"
-import { PRIVACY_SECTION_IDS } from "@/options/components/tabs/privacy-section-ids"
-import { extensionRpcClient } from "@/protocol/extension-client"
+import { useSettingsRoute } from "./use-settings-route"
 
+const SettingsStatusPanel = lazy(() => import("./status/settings-status-panel"))
+const StatusAttentionProbe = lazy(
+  () => import("./status/status-attention-probe")
+)
 const ModelsSettingsTab = lazy(
   () => import("@/options/components/tabs/models-settings-tab")
 )
@@ -85,26 +79,21 @@ const AgentSettingsTab =
 const KnowledgeSettingsTab = lazy(
   () => import("@/options/components/tabs/knowledge-settings-tab")
 )
+const WebSettingsTab = lazy(
+  () => import("@/options/components/tabs/web-settings-tab")
+)
+const ToolsSettingsTab = lazy(
+  () => import("@/options/components/tabs/tools-settings-tab")
+)
+const AllSettingsTab = lazy(
+  () => import("@/options/components/tabs/all-settings-tab")
+)
 const PrivacySettingsTab = lazy(
   () => import("@/options/components/tabs/privacy-settings-tab")
 )
 const HelpSettingsTab = lazy(
   () => import("@/options/components/tabs/help-settings-tab")
 )
-
-/**
- * The tab the URL asks for, if any. The registry's tab for a deep-linked
- * focus id wins over a stale `tab`, so links survive a control moving tabs.
- */
-const readLinkedTab = (): SettingsTab | undefined => {
-  if (typeof window === "undefined") return undefined
-  const params = new URLSearchParams(window.location.search)
-  const requestedTab = params.get("tab")?.replace(/^"+|"+$/g, "")
-  const focusId = params.get("focus")?.replace(/^"+|"+$/g, "")
-  const entryTab = focusId ? getSettingsEntry(focusId)?.tab : undefined
-  const resolvedTab = entryTab || resolveSettingsTab(requestedTab)
-  return resolvedTab === "agent" && !AgentSettingsTab ? "general" : resolvedTab
-}
 
 const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -115,154 +104,69 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
 
 export const SettingsPage = () => {
   const { t } = useTranslation()
-  const { toast } = useToast()
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const mobileSearchRef = useRef<HTMLInputElement>(null)
-  const highlightTimersRef = useRef<Set<number>>(new Set())
-  const revealedFocusRef = useRef<string | null>(null)
-  const userSelectedLevelRef = useRef(false)
-  const hydratedLevelRef = useRef(false)
-  const promotedLevelRef = useRef<SettingsLevel>("basic")
-  /** Set once the user picks a tab; the no-provider default never overrides it. */
-  const tabChosenRef = useRef(false)
-  const [settingsLevel, setSettingsLevel] = useState<SettingsLevel>("basic")
-  const [activeFocusId, setActiveFocusId] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null
-    return new URLSearchParams(window.location.search).get("focus")
-  })
   const mainRef = useRef<HTMLElement>(null)
-  /** Set while a nav entry that points inside a tab (Data & backup) is current. */
-  const [anchorNavKey, setAnchorNavKey] = useState<string | null>(null)
+  const [settingsLevel] = useSetting(SETTINGS.SETTINGS_LEVEL)
   const hasUnsaved = useHasUnsavedSettings()
-  /** A navigation held back while a draft is unsaved; run it on "Discard". */
-  const [heldNavigation, setHeldNavigation] = useState<(() => void) | null>(
-    null
-  )
-  const [linkedTab] = useState(readLinkedTab)
-  const [activeTab, setActiveTab] = useState<SettingsTab>(
-    linkedTab ?? "general"
-  )
-
+  const {
+    route,
+    providerEpoch,
+    navigateTo,
+    heldNavigation,
+    setHeldNavigation
+  } = useSettingsRoute(Boolean(AgentSettingsTab))
+  const activeTab = route.tab === "home" ? undefined : route.tab
+  const activeFocusId = route.focusId ?? null
   /**
-   * With no usable provider there is nothing to chat with, so the page opens
-   * where that gets fixed. "Usable" is what the model menu sees: discovered
-   * plus declared models from enabled providers; the listing rejects as a
-   * provider failure when every provider failed. A tab named by the URL, or a
-   * check that never reached the background, keeps what it had.
+   * Folded controls unfold everywhere when the user asked for that in General,
+   * or when a link points at one: a search hit must land on something visible.
    */
-  useEffect(() => {
-    if (linkedTab) return
-    let active = true
-    const openProviders = () => {
-      if (active && !tabChosenRef.current) setActiveTab("models")
-    }
-    extensionRpcClient
-      .call(RpcMethod.ProvidersListModels, {})
-      .then((result) => {
-        if (result.models.length === 0) openProviders()
-      })
-      .catch((error: unknown) => {
-        if (isAppError(error) && error.kind === "provider") openProviders()
-      })
-    return () => {
-      active = false
-    }
-  }, [linkedTab])
+  const revealAll =
+    settingsLevel !== "basic" ||
+    getSettingsEntryLevel(
+      activeFocusId ? getSettingsEntry(activeFocusId) : undefined
+    ) !== "basic"
+  const activeNavKey = route.tab
 
-  useEffect(() => {
-    let active = true
-    readSetting(SETTINGS.SETTINGS_LEVEL)
-      .then((stored) => {
-        if (!active) return
-        hydratedLevelRef.current = true
-        if (userSelectedLevelRef.current) return
-
-        const storedLevel = isSettingsLevel(stored) ? stored : "basic"
-        const reconciledLevel = maxSettingsLevel(
-          storedLevel,
-          promotedLevelRef.current
-        )
-        setSettingsLevel(reconciledLevel)
-        if (reconciledLevel !== storedLevel) {
-          void writeSetting(SETTINGS.SETTINGS_LEVEL, reconciledLevel)
-        }
-      })
-      .catch(() => {
-        hydratedLevelRef.current = true
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const updateSettingsLevel = useCallback((next: SettingsLevel) => {
-    userSelectedLevelRef.current = true
-    setSettingsLevel(next)
-    void writeSetting(SETTINGS.SETTINGS_LEVEL, next)
-  }, [])
-
-  const revealSetting = useCallback(
-    (focusId: string) => {
-      const required = getSettingsEntryLevel(getSettingsEntry(focusId))
-      if (!settingsLevelIncludes(settingsLevel, required)) {
-        const promoted = maxSettingsLevel(settingsLevel, required)
-        toast({
-          title: t("settings.disclosure.promoted", {
-            level: t(`settings.disclosure.levels.${promoted}`)
-          })
-        })
-        promotedLevelRef.current = maxSettingsLevel(
-          promotedLevelRef.current,
-          promoted
-        )
-        setSettingsLevel(promoted)
-        if (hydratedLevelRef.current) {
-          void writeSetting(SETTINGS.SETTINGS_LEVEL, promoted)
-        }
-      }
-    },
-    [settingsLevel, t, toast]
-  )
-
-  useEffect(() => {
-    if (!activeFocusId) {
-      revealedFocusRef.current = null
-      return
-    }
-    if (revealedFocusRef.current === activeFocusId) return
-    revealedFocusRef.current = activeFocusId
-    revealSetting(activeFocusId)
-  }, [activeFocusId, revealSetting])
+  const [attentionCount, setAttentionCount] = useState(0)
+  const navLabel = (tab: SettingsTab) => t(SETTINGS_TAB_LABEL_KEYS[tab])
 
   const navSections: NavSection[] = [
     {
-      title: t("settings.sections.setup"),
+      title: t("settings.sections.overview"),
       items: [
         {
-          key: "general",
-          label: t("settings.tabs.general"),
-          icon: MessageSquare
+          key: "home",
+          label: t("settings.status.nav"),
+          icon: Activity,
+          attention:
+            attentionCount > 0
+              ? t("settings.status.summary.attention", {
+                  count: attentionCount
+                })
+              : undefined
         },
+        { key: "models", label: navLabel("models"), icon: Bot }
+      ]
+    },
+    {
+      title: t("settings.sections.uses"),
+      items: [
+        { key: "browser", label: navLabel("browser"), icon: PanelTop },
+        { key: "knowledge", label: navLabel("knowledge"), icon: FolderOpen },
+        { key: "web", label: navLabel("web"), icon: Globe },
         {
-          key: "models",
-          label: t("settings.tabs.models"),
-          icon: Bot
-        },
-        {
-          key: "knowledge",
-          label: t("settings.tabs.context"),
-          icon: Brain
-        },
-        {
-          key: "browser",
-          label: t("settings.tabs.extraction"),
-          icon: FileText
+          key: "tools",
+          label: navLabel("tools"),
+          icon: Plug,
+          badge: t("agent.experimental_badge")
         },
         ...(AgentSettingsTab
           ? [
               {
                 key: "agent",
-                label: t("settings.tabs.agent"),
+                label: navLabel("agent"),
                 icon: MousePointerClick,
                 badge: t("agent.experimental_badge")
               }
@@ -271,211 +175,102 @@ export const SettingsPage = () => {
       ]
     },
     {
-      title: t("settings.sections.privacy"),
+      title: t("settings.sections.you"),
       items: [
-        {
-          key: "privacy",
-          label: t("settings.tabs.permissions"),
-          icon: Lock
-        },
-        {
-          key: "privacy-backup",
-          label: t("settings.tabs.reset"),
-          icon: HardDrive,
-          target: { tab: "privacy", anchorId: PRIVACY_SECTION_IDS.backup }
-        }
+        { key: "privacy", label: navLabel("privacy"), icon: Lock },
+        { key: "general", label: navLabel("general"), icon: MessageSquare },
+        { key: "all", label: navLabel("all"), icon: SlidersHorizontal },
+        { key: "help", label: navLabel("help"), icon: BookOpen }
       ]
-    },
-    {
-      title: t("settings.sections.more"),
-      items: [{ key: "help", label: t("settings.tabs.guides"), icon: BookOpen }]
     }
   ]
 
   const tabContent: Record<string, ReactNode> = {
+    home: (
+      <SettingsStatusPanel
+        navigateTo={navigateTo}
+        agentAvailable={Boolean(AgentSettingsTab)}
+      />
+    ),
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
-    models: <ModelsSettingsTab activeFocusId={activeFocusId} />,
-    browser: <BrowserSettingsTab />,
+    models: (
+      <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
+    ),
+    browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
     ...(AgentSettingsTab ? { agent: <AgentSettingsTab /> } : {}),
     knowledge: <KnowledgeSettingsTab activeFocusId={activeFocusId} />,
-    privacy: <PrivacySettingsTab />,
+    web: <WebSettingsTab />,
+    tools: <ToolsSettingsTab />,
+    privacy: <PrivacySettingsTab navigateTo={navigateTo} />,
+    all: <AllSettingsTab navigateTo={navigateTo} />,
     help: <HelpSettingsTab />
   }
 
   const allNavItems = navSections.flatMap((s) => s.items)
-  const validTabKeys = useMemo(
-    () => new Set(allNavItems.map((item) => item.key)),
-    [allNavItems]
+  const navigateToSetting = useCallback(
+    (record: SettingsSearchRecord) => navigateTo(record.tab, record.focusId),
+    [navigateTo]
   )
 
-  const highlightFocus = useCallback((focusId: string) => {
-    if (typeof window === "undefined") return
-
-    let attempts = 0
-    const maxAttempts = 40
-    const scheduleHighlightTimer = (callback: () => void, delay: number) => {
-      const timerId = window.setTimeout(() => {
-        highlightTimersRef.current.delete(timerId)
-        callback()
-      }, delay)
-      highlightTimersRef.current.add(timerId)
+  const handleTabChange = (key: string) => {
+    const target = allNavItems.find((item) => item.key === key)?.target
+    if (target && isSettingsTab(target.tab)) {
+      navigateTo(target.tab, target.anchorId)
+    } else if (key === "home" || isSettingsTab(key)) {
+      navigateTo(key)
     }
+  }
 
+  useEffect(() => {
+    if (!activeFocusId) return
+
+    const ringClasses = [
+      "ring-2",
+      "ring-primary",
+      "ring-offset-2",
+      "ring-offset-background"
+    ]
+    const main = mainRef.current
+    if (!main) return
+
+    let timer: number | undefined
+    let highlighted: Element | undefined
+    const selectorId = CSS.escape(activeFocusId)
     const highlightWhenReady = () => {
-      attempts += 1
-
       const focusTarget =
-        document.getElementById(focusId) ||
-        document.querySelector(`[data-settings-focus-id="${focusId}"]`)
+        main.querySelector(`#${selectorId}`) ??
+        main.querySelector(`[data-settings-focus-id="${selectorId}"]`)
+      if (!focusTarget) return
+      observer.disconnect()
 
-      if (!focusTarget) {
-        if (attempts < maxAttempts) {
-          scheduleHighlightTimer(highlightWhenReady, 50)
-        }
-        return
-      }
-
-      const focusContainer =
+      highlighted =
         focusTarget.closest("[data-settings-focus='true']") || focusTarget
-
-      focusContainer.scrollIntoView({
+      highlighted.scrollIntoView({
         block: "center",
         behavior: motionSafeScrollBehavior()
       })
-
-      focusContainer.classList.add(
-        "ring-2",
-        "ring-primary",
-        "ring-offset-2",
-        "ring-offset-background"
-      )
-
-      scheduleHighlightTimer(() => {
-        focusContainer.classList.remove(
-          "ring-2",
-          "ring-primary",
-          "ring-offset-2",
-          "ring-offset-background"
-        )
+      highlighted.classList.add(...ringClasses)
+      timer = window.setTimeout(() => {
+        highlighted?.classList.remove(...ringClasses)
       }, HIGHLIGHT_FOCUS_DELAY_MS)
-
       if (focusTarget instanceof HTMLElement) {
         focusTarget.focus({ preventScroll: true })
       }
     }
-
-    scheduleHighlightTimer(highlightWhenReady, 0)
-  }, [])
-
-  useEffect(
-    () => () => {
-      for (const timerId of highlightTimersRef.current) {
-        window.clearTimeout(timerId)
-      }
-      highlightTimersRef.current.clear()
-    },
-    []
-  )
-
-  /**
-   * Sync the tab into the URL and, when a `?focus` id is present, highlight it
-   * once the tab's content mounts.
-   */
-  useEffect(() => {
-    if (typeof window === "undefined") return
-
-    const nextUrl = new URL(window.location.href)
-    nextUrl.searchParams.set("tab", activeTab)
-    window.history.replaceState({}, "", nextUrl.toString())
-
-    const focusId = nextUrl.searchParams.get("focus")
-    if (focusId) highlightFocus(focusId)
-  }, [activeTab, highlightFocus])
-
-  /**
-   * Search/deep-link navigation to a specific setting. Switching tabs lets the
-   * effect above run the highlight; if we're already on the target tab the
-   * effect won't re-fire, so highlight directly.
-   */
-  const navigateToSettingNow = useCallback(
-    (record: SettingsSearchRecord) => {
-      const targetTab = validTabKeys.has(record.tab) ? record.tab : "general"
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href)
-        url.searchParams.set("tab", targetTab)
-        url.searchParams.set("focus", record.focusId)
-        window.history.replaceState({}, "", url.toString())
-      }
-      tabChosenRef.current = true
-      setAnchorNavKey(null)
-      setActiveFocusId(record.focusId)
-      revealSetting(record.focusId)
-      if (targetTab !== activeTab) {
-        setActiveTab(targetTab)
-      } else {
-        highlightFocus(record.focusId)
-      }
-    },
-    [activeTab, highlightFocus, revealSetting, validTabKeys]
-  )
-
-  /**
-   * Leaving a tab unmounts its drafts, so a switch away from an unsaved
-   * provider form asks first instead of silently dropping the edits.
-   */
-  const guardedNavigate = useCallback(
-    (action: () => void, leavesTab: boolean) => {
-      if (leavesTab && hasUnsavedSettings()) setHeldNavigation(() => action)
-      else action()
-    },
-    []
-  )
-
-  const navigateToSetting = useCallback(
-    (record: SettingsSearchRecord) => {
-      const targetTab = validTabKeys.has(record.tab) ? record.tab : "general"
-      guardedNavigate(
-        () => navigateToSettingNow(record),
-        targetTab !== activeTab
-      )
-    },
-    [activeTab, guardedNavigate, navigateToSettingNow, validTabKeys]
-  )
-
-  const handleTabChange = useCallback(
-    (key: string) => {
-      const target = allNavItems.find((item) => item.key === key)?.target
-      if (target && isSettingsTab(target.tab)) {
-        const tab = target.tab
-        guardedNavigate(() => {
-          tabChosenRef.current = true
-          setAnchorNavKey(key)
-          setActiveTab(tab)
-          highlightFocus(target.anchorId)
-        }, tab !== activeTab)
-        return
-      }
-      if (!isSettingsTab(key) || !validTabKeys.has(key)) return
-      guardedNavigate(
-        () => {
-          tabChosenRef.current = true
-          setAnchorNavKey(null)
-          setActiveTab(key)
-        },
-        key !== activeTab || anchorNavKey !== null
-      )
-    },
-    [
-      activeTab,
-      allNavItems,
-      anchorNavKey,
-      guardedNavigate,
-      highlightFocus,
-      validTabKeys
-    ]
-  )
-
-  const activeNavKey = anchorNavKey ?? activeTab
+    const observer = new MutationObserver(highlightWhenReady)
+    observer.observe(main, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["id", "data-settings-focus-id"]
+    })
+    highlightWhenReady()
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(timer)
+      highlighted?.classList.remove(...ringClasses)
+    }
+  }, [activeFocusId, route])
 
   useEffect(() => {
     if (!hasUnsaved) return
@@ -489,8 +284,8 @@ export const SettingsPage = () => {
 
   /** A new tab starts at its top, not wherever the last one was scrolled. */
   useEffect(() => {
-    mainRef.current?.scrollTo?.({ top: 0 })
-  }, [activeTab])
+    if (!route.focusId) mainRef.current?.scrollTo?.({ top: 0 })
+  }, [route.tab, route.focusId])
 
   const githubLink =
     SOCIAL_LINKS.find((link) => link.id === "github")?.href ||
@@ -526,7 +321,7 @@ export const SettingsPage = () => {
   }, [])
 
   return (
-    <SettingsDisclosureProvider level={settingsLevel}>
+    <SettingsDisclosureProvider revealAll={revealAll}>
       <AppShell>
         <PageHeader className="z-50">
           <PageContainer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 bg-surface-chat px-4 py-4 sm:px-6 lg:px-8">
@@ -591,27 +386,28 @@ export const SettingsPage = () => {
               ref={mainRef}
               className="relative min-w-0 flex-1 overflow-y-auto">
               <PageBody className="space-y-6">
-                <SettingsDisclosureControl
-                  level={settingsLevel}
-                  tab={activeTab}
-                  onLevelChange={updateSettingsLevel}
-                />
                 <Suspense
                   fallback={
                     <div className="h-24 animate-pulse rounded-panel bg-surface-sunken" />
                   }>
                   <div
-                    key={activeTab}
+                    key={route.tab}
                     id="settings-tabpanel"
                     role="tabpanel"
                     aria-labelledby={`settings-tab-${activeNavKey}`}>
-                    {tabContent[activeTab]}
+                    {tabContent[route.tab]}
                   </div>
                 </Suspense>
               </PageBody>
             </main>
           </div>
         </PageContainer>
+        <Suspense fallback={null}>
+          <StatusAttentionProbe
+            agentAvailable={Boolean(AgentSettingsTab)}
+            onAttention={setAttentionCount}
+          />
+        </Suspense>
         <ConfirmActionDialog
           open={heldNavigation !== null}
           onOpenChange={(open) => {

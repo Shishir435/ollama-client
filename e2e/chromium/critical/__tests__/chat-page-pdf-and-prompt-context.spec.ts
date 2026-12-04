@@ -64,6 +64,46 @@ const turnOnSelectionToolbar = async (
   await expect(toggle).toBeChecked()
 }
 
+test("@critical Summarize this page stages the article for a tool-less model", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/article": ARTICLE }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const composer = panel.locator("#chat-input-textarea")
+    await composer.fill("How many pelicans were there?")
+    const starter = panel.getByRole("button", { name: "Summarize this page" })
+    await expect(starter).toBeVisible()
+    const article = await extension.context.newPage()
+    await article.goto(server.origin + "/article")
+    await article.bringToFront()
+    // The fixture mounts the side panel in a tab. Keep the article active
+    // just as it would be when clicking the starter in the real side panel.
+    await starter.dispatchEvent("click")
+    await expect(
+      panel.getByTitle("Pelican field notes", { exact: true })
+    ).toBeVisible()
+    await expect(composer).toHaveValue("How many pelicans were there?")
+    expect(server.chats).toHaveLength(0)
+    await panel.bringToFront()
+    await composer.press("Enter")
+    await expect(panel.getByText("Noted.")).toBeVisible({ timeout: 30_000 })
+    expect(lastPromptText(server.chats)).toContain("forty strong")
+    expect(lastUserContent(server.chats)).toContain(
+      "How many pelicans were there?"
+    )
+  } finally {
+    await server.close()
+  }
+})
+
 test("@critical a PDF open in a tab is read as context, page by page", async ({
   extension
 }) => {

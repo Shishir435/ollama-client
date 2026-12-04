@@ -3,8 +3,11 @@ import { SectionStack } from "@/components/layout"
 import { DataMigrationSettings } from "@/features/knowledge/components/data-migration-settings"
 import { PermissionsPanel } from "@/features/permissions/components/permissions-panel"
 import { RestoreSessionsLimitSettings } from "@/features/permissions/components/restore-sessions-limit-settings"
+import { DataDestinationsCard } from "@/features/privacy/components/data-destinations-card"
 import { ExportPrivacySettings } from "@/features/privacy/components/export-privacy-settings"
 import { PrivacyDataInventory } from "@/features/privacy/components/privacy-data-inventory"
+import type { DestinationKind } from "@/features/privacy/hooks/use-data-destinations"
+import type { SettingsTab } from "@/features/settings/settings-registry"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { ResetStorage } from "@/options/components/reset-storage"
 import { PRIVACY_SECTION_IDS } from "./privacy-section-ids"
@@ -41,7 +44,17 @@ const PrivacyGroup = ({
   </section>
 )
 
-export default function PrivacySettingsTab() {
+const DESTINATION_TABS: Record<DestinationKind, SettingsTab> = {
+  provider: "models",
+  "web-search": "web",
+  connector: "tools"
+}
+
+export default function PrivacySettingsTab({
+  navigateTo
+}: {
+  navigateTo?: (tab: SettingsTab) => void
+}) {
   const { t } = useTranslation()
 
   const jumpTo = (id: string) => {
@@ -72,6 +85,13 @@ export default function PrivacySettingsTab() {
         id={PRIVACY_SECTION_IDS.access}
         title={t("settings.privacy_tab.access")}
         description={t("settings.privacy_tab.access_description")}>
+        <DataDestinationsCard
+          onManage={
+            navigateTo
+              ? (kind) => navigateTo(DESTINATION_TABS[kind])
+              : undefined
+          }
+        />
         <PrivacyDataInventory />
         <PermissionsPanel />
         <RestoreSessionsLimitSettings />

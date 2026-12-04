@@ -671,6 +671,8 @@ describe("useChat", () => {
     })
     vi.mocked(useChatInput).mockReturnValue({
       input: "Summarize this",
+      stagedSummaryPage: undefined,
+      readingPage: false,
       setInput: vi.fn(),
       appendInput: vi.fn()
     })

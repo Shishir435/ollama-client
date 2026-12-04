@@ -9,6 +9,8 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   badge?: string
+  /** Something on this page needs the user; read to screen readers as-is. */
+  attention?: string
   /** Opens this tab and scrolls to the element with this id. */
   target?: { tab: string; anchorId: string }
 }
@@ -79,9 +81,21 @@ export const SettingsSidebar = ({
                               : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
                           )}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span className="min-w-0 text-left leading-snug wrap-break-word">
+                          {item.label}
+                        </span>
+                        {item.attention && (
+                          <span
+                            title={item.attention}
+                            className="ml-auto size-2 shrink-0 rounded-full bg-status-warning">
+                            <span className="sr-only">{item.attention}</span>
+                          </span>
+                        )}
                         {item.badge && (
-                          <MiniBadge text={item.badge} className="ml-auto" />
+                          <MiniBadge
+                            text={item.badge}
+                            className={item.attention ? undefined : "ml-auto"}
+                          />
                         )}
                       </button>
                     )

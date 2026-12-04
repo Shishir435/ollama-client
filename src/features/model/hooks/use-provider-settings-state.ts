@@ -44,6 +44,9 @@ const linkedProviderId = (): string | undefined => {
   )
 }
 
+/** Lets the Options route keep `?provider=` on the provider now shown. */
+export const PROVIDER_SELECTED_EVENT = "ollama-settings-provider-selected"
+
 export const useProviderSettingsState = () => {
   const { t } = useTranslation()
   const [state, dispatch] = useReducer(
@@ -107,6 +110,8 @@ export const useProviderSettingsState = () => {
   const [connectionFixCommand, setConnectionFixCommand] = useState<string>()
   /** The failure was an Ollama that is not answering, so installing it is the way out. */
   const [connectionInstallLink, setConnectionInstallLink] = useState(false)
+  /** The failure was an Ollama elsewhere that answers only its own computer. */
+  const [connectionRemoteHost, setConnectionRemoteHost] = useState(false)
 
   const setConnectionFailure = (message: string): void => {
     dispatch({
@@ -170,11 +175,17 @@ export const useProviderSettingsState = () => {
         ? OLLAMA_CORS_COMMAND
         : undefined
     )
-    setConnectionInstallLink(
+    const ollamaUnreachable =
       activeConfig?.type === ProviderType.OLLAMA &&
-        isAppError(error) &&
-        isUnreachableMessageKey(error.messageKey)
-    )
+      isAppError(error) &&
+      isUnreachableMessageKey(error.messageKey)
+    /**
+     * Installing Ollama fixes nothing when it runs on another computer: there
+     * it is usually running and only answering itself.
+     */
+    const elsewhere = isRemoteEndpoint || isLocalNetworkEndpoint
+    setConnectionInstallLink(ollamaUnreachable && !elsewhere)
+    setConnectionRemoteHost(ollamaUnreachable && elsewhere)
     setConnectionFailure(
       unreachable && cspCompatibilityHint
         ? `${errorMessage} ${cspCompatibilityHint}`
@@ -193,6 +204,7 @@ export const useProviderSettingsState = () => {
     dispatch({ type: "connection-test-started" })
     setConnectionFixCommand(undefined)
     setConnectionInstallLink(false)
+    setConnectionRemoteHost(false)
     try {
       const command = await testProviderConnection(activeConfig)
       if (command.kind === "api-key-required") {
@@ -258,6 +270,9 @@ export const useProviderSettingsState = () => {
        */
       if (hasUnsavedChanges && !afterResolvingDraft) return false
       dispatch({ type: "provider-selected", providerId: nextId })
+      window.dispatchEvent(
+        new CustomEvent(PROVIDER_SELECTED_EVENT, { detail: nextId })
+      )
       return true
     },
     [hasUnsavedChanges, selectedId]
@@ -372,6 +387,7 @@ export const useProviderSettingsState = () => {
     )
     setConnectionFixCommand(undefined)
     setConnectionInstallLink(false)
+    setConnectionRemoteHost(false)
     dispatch({ type: "draft-discarded", providerId })
   }
 
@@ -389,6 +405,9 @@ export const useProviderSettingsState = () => {
     testingConnection,
     connectionStatus,
     connectionInstallLink,
+    connectionRemoteHost: connectionStatus?.success
+      ? false
+      : connectionRemoteHost,
     connectionFixCommand: connectionStatus?.success
       ? undefined
       : connectionFixCommand,

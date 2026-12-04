@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from "vitest"
+import { DEFAULT_EMBEDDING_CONFIG, STORAGE_KEYS } from "@/lib/constants"
+import {
+  clearSettingChanges,
+  diffStorageChange,
+  listSettingChanges,
+  recordSettingChanges,
+  SETTINGS_HISTORY_LIMIT
+} from "../settings-history"
+
+const json = (value: unknown) => JSON.stringify(value)
+
+describe("settings history", () => {
+  beforeEach(async () => {
+    await clearSettingChanges()
+  })
+
+  it("records a switch and the tracked fields of a config object", () => {
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE,
+        { newValue: json(true) },
+        1
+      )
+    ).toEqual([
+      { at: 1, storageKey: STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE, to: true }
+    ])
+
+    const before = { ...DEFAULT_EMBEDDING_CONFIG }
+    const after = {
+      ...DEFAULT_EMBEDDING_CONFIG,
+      chunkSize: before.chunkSize + 100
+    }
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.EMBEDDINGS.CONFIG,
+        { oldValue: json(before), newValue: json(after) },
+        2
+      )
+    ).toEqual([
+      {
+        at: 2,
+        storageKey: STORAGE_KEYS.EMBEDDINGS.CONFIG,
+        field: "chunkSize",
+        from: before.chunkSize,
+        to: after.chunkSize
+      }
+    ])
+  })
+
+  it.each([
+    ["a removed key, which a reset or an erase made", { oldValue: json(true) }],
+    ["an unchanged value", { oldValue: json(true), newValue: json(true) }]
+  ])("records nothing for %s", (_, change) => {
+    expect(
+      diffStorageChange(STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE, change, 1)
+    ).toEqual([])
+  })
+
+  it("records web search being turned on, never its address or key", () => {
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.WEB_SEARCH.CONFIG,
+        {
+          oldValue: json({
+            endpoint: "http://a",
+            apiKey: "secret",
+            enabled: false
+          }),
+          newValue: json({
+            endpoint: "http://b",
+            apiKey: "other",
+            enabled: true
+          })
+        },
+        1
+      )
+    ).toEqual([
+      {
+        at: 1,
+        storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+        field: "enabled",
+        from: false,
+        to: true
+      }
+    ])
+  })
+
+  it("keeps the newest changes up to its limit", async () => {
+    const changes = Array.from(
+      { length: SETTINGS_HISTORY_LIMIT + 5 },
+      (_, index) => ({ at: index, storageKey: "k", to: index })
+    )
+    await recordSettingChanges(changes)
+    const listed = await listSettingChanges()
+    expect(listed).toHaveLength(SETTINGS_HISTORY_LIMIT)
+    expect(listed[0]?.to).toBe(SETTINGS_HISTORY_LIMIT + 4)
+    expect(listed.at(-1)?.to).toBe(5)
+  })
+})

@@ -171,6 +171,8 @@ const rankRecord = (
     (total, token) => total + scoreSettingsSearchToken(token, haystack, words),
     0
   )
+  if (phraseScore + tokenScore === 0) return 0
+
   const activeTabScore = activeTab && activeTab === record.tab ? 3 : 0
   const aliasPenalty = record.sourceType === "alias" ? -2 : 0
   return phraseScore + tokenScore + activeTabScore + aliasPenalty

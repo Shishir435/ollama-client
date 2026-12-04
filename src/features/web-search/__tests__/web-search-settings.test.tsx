@@ -41,6 +41,29 @@ describe("WebSearchSettings", () => {
     }
   })
 
+  it("groups the picker by access with a keyless default", async () => {
+    config = { provider: "bing", enabled: false }
+    render(<WebSearchSettings />)
+
+    const trigger = screen.getByLabelText("settings.web_search.provider.label")
+    expect(trigger).toHaveTextContent("settings.web_search.providers.bing")
+    expect(
+      screen.queryByLabelText("settings.web_search.api_key.label")
+    ).not.toBeInTheDocument()
+    fireEvent.click(trigger)
+
+    expect(
+      await screen.findByText("settings.web_search.access.keyless")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("settings.web_search.access.self_hosted")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("settings.web_search.access.api_key")
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole("option")).toHaveLength(13)
+  })
+
   it("can recover the saved key after clearing replacement text", () => {
     config = { ...config, provider: "brave", apiKey: "original-secret" }
     const { rerender, container } = render(<WebSearchSettings />)
@@ -63,7 +86,7 @@ describe("WebSearchSettings", () => {
     expect(screen.getByText("settings.secret_key.saved")).toBeInTheDocument()
   })
 
-  it("renders SearXNG endpoint config by default", () => {
+  it("renders SearXNG endpoint config when selected", () => {
     render(<WebSearchSettings />)
 
     expect(

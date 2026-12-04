@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SETTINGS_REGISTRY_ORDER } from "../registry/order"
 import {
-  countHiddenSettings,
   getSectionEntries,
   getSettingsEntrySectionId,
   getSettingsEntry,
@@ -13,16 +12,27 @@ import {
   SETTINGS_TAB_LABEL_KEYS,
   SETTINGS_REGISTRY,
   SETTINGS_TABS,
-  searchSettings,
-  tabHasLevelGatedSettings
+  searchSettings
 } from "../settings-registry"
 
 describe("settings-registry", () => {
-  it("uses seven intent tabs and redirects legacy deep links", () => {
-    expect(SETTINGS_TABS).toHaveLength(7)
+  it("resolves a settings control before another entry that links to it", () => {
+    expect(getSettingsEntry("embeddings-model-select")).toMatchObject({
+      id: "embeddings-model-select",
+      level: "advanced"
+    })
+  })
+
+  it("gives web search, connectors and profiles pages of their own", () => {
+    expect(SETTINGS_TABS).toHaveLength(10)
     expect(resolveSettingsTab("providers")).toBe("models")
     expect(resolveSettingsTab("saved-knowledge")).toBe("knowledge")
     expect(resolveSettingsTab("data-backup")).toBe("privacy")
+    expect(resolveSettingsTab("connectors")).toBe("tools")
+    expect(getSettingsEntry("web-search-enabled")?.tab).toBe("web")
+    expect(getSettingsEntry("connectors")?.tab).toBe("tools")
+    expect(getSettingsEntry("settings-presets")?.tab).toBe("all")
+    expect(getSettingsEntry("rag-enabled")?.tab).toBe("knowledge")
   })
 
   it("has no duplicate ids", () => {
@@ -294,7 +304,7 @@ describe("settings-registry", () => {
 
   it("names every registry tab with a current nav label key", () => {
     for (const tab of SETTINGS_TABS) {
-      expect(SETTINGS_TAB_LABEL_KEYS[tab]).toMatch(/^settings\.tabs\./)
+      expect(SETTINGS_TAB_LABEL_KEYS[tab]).toMatch(/^settings\.nav\.pages\./)
     }
     // Legacy tab names such as "Saved knowledge" must not come back.
     expect(Object.values(SETTINGS_TAB_LABEL_KEYS)).not.toContain(
@@ -303,23 +313,6 @@ describe("settings-registry", () => {
     expect(Object.values(SETTINGS_TAB_LABEL_KEYS)).not.toContain(
       "settings.tabs.voices"
     )
-  })
-
-  it("counts what a level hides and nothing at the top level", () => {
-    expect(countHiddenSettings("advanced")).toBe(0)
-    expect(countHiddenSettings("basic")).toBeGreaterThan(
-      countHiddenSettings("power")
-    )
-    expect(countHiddenSettings("power")).toBeGreaterThan(0)
-  })
-
-  it("counts hidden settings per tab and has none for the help tab", () => {
-    expect(countHiddenSettings("basic", "models")).toBeGreaterThan(0)
-    expect(countHiddenSettings("basic", "models")).toBeLessThan(
-      countHiddenSettings("basic")
-    )
-    expect(tabHasLevelGatedSettings("help")).toBe(false)
-    expect(tabHasLevelGatedSettings("knowledge")).toBe(true)
   })
 
   it("finds the section a deep link targets", () => {

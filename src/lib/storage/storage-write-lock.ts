@@ -40,3 +40,10 @@ export const withStorageWriteLock = <T>(
   }
   return locks.request(name, operation)
 }
+
+/**
+ * The lock every settings write to `key` holds, so a guarded write — Undo,
+ * which must refuse when the value moved on — checks and writes with no other
+ * write to that key landing in between.
+ */
+export const settingWriteLockName = (key: string) => `setting-write:${key}`

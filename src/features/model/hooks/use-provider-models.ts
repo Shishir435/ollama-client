@@ -614,6 +614,8 @@ export const useProviderModels = () => {
     unverifiedProviders,
     /** Each enabled provider's own catalog answer, keyed by provider id. */
     providerCatalogs,
+    /** The providers chats can reach, with the addresses they are sent to. */
+    enabledProviders,
     /** False until the enabled-provider list itself has been read. */
     providersKnown: providerList !== undefined,
     /** Whether Ollama is on, so a menu can offer it before it lists a model. */

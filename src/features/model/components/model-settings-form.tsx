@@ -32,6 +32,7 @@ import {
   reportedContextLengthFromModelInfo,
   resolveEffectiveContext
 } from "@/lib/model-context"
+import { AnswerStyleCard } from "./answer-style-card"
 
 const MODEL_CONFIG_FORM_KEYS: (keyof FormValues)[] = [
   "system",
@@ -295,6 +296,7 @@ export const ModelSettingsForm = () => {
           status={saveStatus}
           onDiscard={hasRefusedEdits ? handleDiscardRefusedEdits : undefined}
         />
+        <AnswerStyleCard />
         <ModelSystemCard
           config={config}
           updateConfig={updateConfig}

@@ -561,7 +561,11 @@
       "hint": "Pagine, file e chat precedenti possono essere usati come contesto.",
       "summarize": {
         "label": "Riassumi questa pagina",
-        "text": "Riassumi questa pagina."
+        "text": "Riassumi questa pagina.",
+        "chat_off": "L’accesso alle pagine è disattivato per questa chat. Attivalo in Contesto per riassumere la pagina.",
+        "excluded": "Le tue impostazioni di lettura escludono questa pagina.",
+        "empty": "Non è stato trovato testo leggibile in questa pagina.",
+        "remove": "Rimuovi la pagina {{title}}"
       },
       "explain": {
         "label": "Spiega il testo selezionato",
@@ -1552,18 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "change_model": "Cambia modello",
+      "choose_model": "Scegli un modello"
+    },
     "write_failed": "Impossibile salvare questa impostazione. Il valore precedente resta in uso.",
     "disclosure": {
-      "title": "Livello di configurazione",
-      "description": "Scegli quanta configurazione mostrare. La ricerca apre automaticamente le impostazioni nascoste.",
-      "levels": {
-        "basic": "Essenziali",
-        "power": "Più opzioni",
-        "advanced": "Tutto"
-      },
-      "hidden_count": "In questa pagina, a questo livello, {{count}} impostazioni in più sono nascoste.",
-      "show_all": "Mostra tutto",
-      "promoted": "Passato a «{{level}}» per mostrare l'impostazione aperta."
+      "description": "Le pagine mostrano ciò che serve alla maggior parte delle persone, e ogni scheda tiene le opzioni meno usate a un clic. Attivalo per mostrarle tutte ovunque. La ricerca le trova sempre.",
+      "switch_label": "Mostra sempre tutte le opzioni",
+      "card_title": "Pagine delle impostazioni",
+      "card_description": "Quanto mostra ogni pagina delle impostazioni alla volta.",
+      "more_options": "Altre opzioni",
+      "fewer_options": "Meno opzioni"
     },
     "privacy_spine": {
       "local_chip": "Locale",
@@ -1585,6 +1589,28 @@
         "preferences_description": "Impostazioni di visualizzazione e comportamento sincronizzate dal browser",
         "loading": "Conteggio in corso…",
         "unavailable": "Impossibile leggere ora."
+      },
+      "destinations": {
+        "title": "Cosa lascia questo computer",
+        "none": "Niente. Ogni modello, ricerca e strumento che usi funziona su questo computer.",
+        "description_one": "{{count}} indirizzo esterno a questo computer riceve dati. Disattiva una funzione e sparisce da questo elenco.",
+        "description_other": "{{count}} indirizzi esterni a questo computer ricevono dati. Disattiva una funzione e sparisce da questo elenco.",
+        "sends": {
+          "provider": "I tuoi messaggi, più il testo delle pagine e i passaggi dei file che aggiungi, a ogni messaggio.",
+          "web-search": "Le query di ricerca scritte dal modello, solo nelle chat con la ricerca web attiva.",
+          "connector": "Le richieste agli strumenti che approvi, come una ricerca su quel servizio."
+        },
+        "scope": {
+          "device": "Questo computer",
+          "network": "La tua rete",
+          "internet": "Internet"
+        },
+        "manage": "Gestisci",
+        "manage_named": "Gestisci {{name}}",
+        "turn_off": "Disattiva",
+        "turn_off_named": "Disattiva {{name}}",
+        "turned_off": "{{name}} è disattivato. Lì non viene più inviato nulla.",
+        "turn_off_failed": "Impossibile disattivarlo. Riprova dalla sua pagina."
       }
     },
     "chat_display": {
@@ -1831,6 +1857,25 @@
         },
         "autosave_saved": "Salvato",
         "autosave_rejected": "Non salvato, fuori intervallo: {{fields}}"
+      },
+      "answer_style": {
+        "title": "Come risponde",
+        "description": "Salvato solo per questo modello.",
+        "custom": "La tua combinazione (temperatura {{temperature}}, top-p {{topP}}). Scegli uno stile per sostituirla.",
+        "styles": {
+          "precise": {
+            "label": "Preciso",
+            "description": "Si attiene alle parole più probabili. Ideale per fatti, codice e riassunti di ciò che gli fornisci."
+          },
+          "balanced": {
+            "label": "Bilanciato",
+            "description": "La combinazione predefinita. Adatta alle domande di ogni giorno."
+          },
+          "creative": {
+            "label": "Creativo",
+            "description": "Formulazioni e idee più varie. Utile per brainstorming e scrittura; controlla meno i fatti."
+          }
+        }
       }
     },
     "base_url": {
@@ -1894,18 +1939,12 @@
     },
     "tabs": {
       "general": "Chat",
-      "prompts": "Libreria di prompt",
-      "models": "Provider e modelli",
       "extraction": "Pagina e schede",
       "agent": "Agente",
       "context": "Conoscenza e web",
       "embeddings": "Conoscenza salvata",
       "providers": "Provider",
-      "voices": "Voce",
-      "reset": "Dati e backup",
-      "guides": "Aiuto",
-      "shortcuts": "Scorciatoie",
-      "permissions": "Privacy e autorizzazioni"
+      "voices": "Voce"
     },
     "context": {
       "file_upload": {
@@ -1959,7 +1998,7 @@
       },
       "privacy": {
         "title": "Destinazione delle query",
-        "client": "Le query vanno solo al backend configurato: SearXNG, Brave o Tavily / Ollama.",
+        "client": "Le query vengono inviate al fornitore di ricerca selezionato.",
         "auto": "Le query usano la ricerca integrata del modello se disponibile, altrimenti il provider configurato.",
         "native": "Le query possono lasciare questo dispositivo tramite il provider del modello selezionato o il suo partner di ricerca. Se la ricerca integrata non è disponibile, la richiesta non riesce invece di usare in silenzio il provider configurato."
       },
@@ -1971,12 +2010,25 @@
         "label": "Provider configurato",
         "description": "Usato direttamente o come ripiego dopo la ricerca integrata."
       },
+      "access": {
+        "keyless": "Nessun account richiesto",
+        "self_hosted": "Il tuo server",
+        "api_key": "Chiave API"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "Endpoint SearXNG",
@@ -2013,7 +2065,7 @@
         "searxng_json_disabled": "SearXNG ha rifiutato i risultati JSON. Aggiungi json a search.formats in settings.yml e riavvialo. Se è dietro un login o un proxy, lascia passare questa estensione."
       },
       "base_url": {
-        "label": "URL base dell'API",
+        "label": "Endpoint di ricerca",
         "description": "Mostrato per trasparenza. Questo endpoint è fissato dal provider selezionato."
       },
       "searxng_pages": {
@@ -2031,10 +2083,13 @@
         "not_found": "Il backend di ricerca ha risposto, ma non a questo indirizzo (HTTP 404). Controlla l'URL dell'endpoint.",
         "rate_limited": "Il provider di ricerca sta limitando le richieste in questo momento. Attendi un attimo e riprova il test.",
         "http": "Il backend di ricerca ha restituito un errore (HTTP {{status}}). Controlla il suo log o la pagina di stato, poi riprova il test.",
-        "not_json": "Il backend di ricerca ha risposto con qualcosa che non sono risultati di ricerca. Verifica che l'endpoint punti alla sua API di ricerca."
+        "not_json": "Il backend di ricerca ha risposto con qualcosa che non sono risultati di ricerca. Verifica che l'endpoint punti alla sua API di ricerca.",
+        "blocked": "Il fornitore ha rifiutato le ricerche automatiche. Scegli un altro fornitore di ricerca."
       }
     },
     "connectors": {
+      "list_read_failed": "Impossibile leggere l’elenco dei connettori.",
+      "retry_list": "Riprova",
       "title": "Connettori",
       "description": "Lascia che il modello usi gli strumenti dei server MCP che gestisci: posta, documenti, file e altro. Ogni chiamata passa comunque dall'approvazione degli strumenti.",
       "empty": "Ancora nessun connettore.",
@@ -2267,16 +2322,9 @@
       "description": "Collega un server di modelli, poi scegli come funzionano chat, pagine e conoscenza."
     },
     "sections": {
-      "app": "App",
-      "ai_models": "IA e modelli",
-      "customize": "Personalizza",
-      "system": "Sistema",
-      "setup": "Configurazione",
-      "chat": "Chat",
-      "knowledge": "Conoscenza",
-      "page_tabs": "Pagina e schede",
-      "privacy": "Privacy",
-      "more": "Altro"
+      "overview": "Panoramica",
+      "uses": "Cosa può usare",
+      "you": "Tu"
     },
     "speech": {
       "title": "Impostazioni vocali",
@@ -2997,6 +3045,113 @@
     "number_field": {
       "range": "Consentito: da {{min}} a {{max}}{{unit}}",
       "out_of_range": "Inserisci un numero da {{min}} a {{max}}{{unit}}. Non è stato salvato nulla."
+    },
+    "nav": {
+      "pages": {
+        "general": "Chat e aspetto",
+        "models": "Modelli",
+        "knowledge": "I tuoi file e memoria",
+        "web": "Ricerca web",
+        "tools": "Strumenti e connettori",
+        "browser": "Questa pagina e schede",
+        "agent": "Agente del browser",
+        "privacy": "Privacy e dati",
+        "all": "Tutte le impostazioni",
+        "help": "Aiuto"
+      }
+    },
+    "status": {
+      "nav": "Stato",
+      "title": "Stato",
+      "description": "Ogni riga viene controllata dallo stesso stato usato dal pannello laterale, nell’ordine in cui viaggia un messaggio.",
+      "checking": "Controllo in corso…",
+      "checks": {
+        "chat": "Modello di chat",
+        "files": "I tuoi file e memoria",
+        "pages": "Lettura delle pagine",
+        "web": "Ricerca web",
+        "tools": "Strumenti e connettori",
+        "agent": "Agente del browser"
+      },
+      "pages": {
+        "on": "Legge la pagina di cui chiedi. Non legge mai le schede in incognito.",
+        "on_excluded_one": "Legge la pagina di cui chiedi, tranne su {{count}} sito che hai escluso. Non legge mai le schede in incognito.",
+        "on_excluded_other": "Legge la pagina di cui chiedi, tranne su {{count}} siti che hai escluso. Non legge mai le schede in incognito.",
+        "off": "Disattivato. Il modello non può leggere la pagina in cui ti trovi finché non lo attivi."
+      },
+      "web": {
+        "on": "Attiva, con {{provider}}. Il modello cerca solo nelle chat in cui la ricerca web è attiva.",
+        "off": "Disattivata. Attivala per far consultare al modello informazioni aggiornate.",
+        "tested_one": "Funziona: la ricerca di prova ha restituito {{count}} risultato.",
+        "tested_other": "Funziona: la ricerca di prova ha restituito {{count}} risultati."
+      },
+      "tools": {
+        "on_one": "{{count}} connettore con {{tools}} strumenti che il modello può usare.",
+        "on_other": "{{count}} connettori con {{tools}} strumenti che il modello può usare.",
+        "off": "Ancora nessun connettore. Aggiungi GitHub, i tuoi file o qualsiasi server MCP perché il modello possa agire per te.",
+        "failing": "{{name}}: {{reason}}"
+      },
+      "agent": {
+        "on": "Attivo. Il modello può fare clic e digitare in una scheda e chiede prima di ogni passaggio.",
+        "off": "Disattivato. Se attivo, il modello può fare clic e digitare in una scheda per te."
+      },
+      "actions": {
+        "servers": "Server di modelli",
+        "test": "Prova",
+        "test_again": "Prova di nuovo",
+        "open": "Apri",
+        "open_named": "Apri le impostazioni di {{name}}",
+        "turn_on": "Configura",
+        "check_again": "Controlla di nuovo"
+      },
+      "summary": {
+        "attention_one": "{{count}} cosa richiede la tua attenzione.",
+        "attention_other": "{{count}} cose richiedono la tua attenzione.",
+        "ok": "Tutto ciò che hai attivato funziona."
+      },
+      "data": {
+        "title": "Dove vanno i tuoi dati",
+        "none": "Con le impostazioni attuali, nulla lascia questo computer.",
+        "some_one": "Tutto resta su questo computer, tranne ciò che va a {{hosts}}.",
+        "some_other": "Tutto resta su questo computer, tranne ciò che va a {{count}} indirizzi: {{hosts}}.",
+        "action": "Vedi cosa viene inviato e salvato"
+      },
+      "changed": {
+        "title": "Modificate da te",
+        "none": "Tutte le impostazioni sono ai valori predefiniti. Le scelte salvate per modello, come lo stile di risposta, sono in Modelli.",
+        "some_one": "{{count}} impostazione differisce dal valore predefinito.",
+        "some_other": "{{count}} impostazioni differiscono dai valori predefiniti.",
+        "action": "Rivedi e ripristina"
+      },
+      "chat": {
+        "detail": "{{model}} su {{provider}}. {{status}}"
+      }
+    },
+    "all": {
+      "search_label": "Cerca in tutte le impostazioni",
+      "search_placeholder": "Cerca tra {{count}} impostazioni, per nome o per un termine come num_ctx",
+      "filters": {
+        "label": "Mostra",
+        "everything": "Tutto",
+        "changed": "Modificate da te",
+        "advanced": "Solo avanzate"
+      },
+      "no_results": "Nessuna impostazione corrisponde. Prova una parola più breve.",
+      "changed_empty": "Tutte le impostazioni sono ai valori predefiniti. Le scelte salvate per modello, come lo stile di risposta, sono in Modelli.",
+      "changed_marker": "(modificata)",
+      "default_was": "predefinito",
+      "reset": "Ripristina",
+      "reset_named": "Ripristina {{name}}",
+      "reset_all_one": "Ripristina {{count}} impostazione",
+      "reset_all_other": "Ripristina tutte le {{count}} impostazioni"
+    },
+    "history": {
+      "title": "Modificati di recente",
+      "empty": "Ancora nessuna modifica. Le impostazioni che cambi qui o nel pannello laterale compaiono qui.",
+      "undo": "Annulla",
+      "undo_named": "Annulla la modifica a {{name}}",
+      "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",
+      "changed_ago": "modificato {{ago}}"
     }
   },
   "guides": {
@@ -3244,7 +3399,11 @@
         "show_details": "Mostra dettagli",
         "hide_details": "Nascondi dettagli"
       },
-      "recheck": "Ricontrolla"
+      "recheck": "Ricontrolla",
+      "remote_host": {
+        "lead": "Ollama su quel computer probabilmente è in esecuzione, ma risponde solo a se stesso. Sul computer che esegue Ollama, esegui questo, poi chiudi e riapri Ollama:",
+        "after": "Ancora nessuna risposta? Consenti la porta 11434 nel firewall di quel computer e verifica che entrambi i computer siano sulla stessa rete."
+      }
     },
     "auto": {
       "detected": "{{provider}} è già in esecuzione qui con dei modelli installati.",

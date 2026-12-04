@@ -24,6 +24,7 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   )
 }))
 
+import { settingWriteLockName } from "@/lib/storage/setting-access"
 import { DEFAULT_PROVIDERS, ProviderManager } from "../manager"
 import { resetProviderStorageUnlocked } from "../provider-secret-store"
 import {
@@ -448,12 +449,17 @@ describe("ProviderManager", () => {
     await expect(
       resetProviderStorageUnlocked([
         ProviderStorageKey.CONFIG,
+        STORAGE_KEYS.PROVIDER.FAVICON_LOOKUP,
         STORAGE_KEYS.PROVIDER.SECRETS,
         STORAGE_KEYS.PROVIDER.PERSISTENCE_JOURNAL,
         STORAGE_KEYS.PROVIDER.RESET_JOURNAL
       ])
     ).rejects.toThrow("secret cleanup interrupted")
 
+    expect(navigator.locks.request).toHaveBeenCalledWith(
+      settingWriteLockName(STORAGE_KEYS.PROVIDER.FAVICON_LOOKUP),
+      expect.any(Function)
+    )
     expect(syncBacking.has(ProviderStorageKey.CONFIG)).toBe(false)
     expect(localBacking.get(STORAGE_KEYS.PROVIDER.SECRETS)).toEqual({
       [removedProvider.id]: "sk-must-be-cleared"
