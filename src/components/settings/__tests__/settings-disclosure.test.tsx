@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { useState } from "react"
+import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
+import { SettingsCard } from "../settings-card"
 import {
-  SettingsDisclosureControl,
   SettingsDisclosureProvider,
+  SettingsDisclosureScope,
   SettingsLevelGate
 } from "../settings-disclosure"
 
@@ -14,85 +15,97 @@ vi.mock("react-i18next", () => ({
   })
 }))
 
+const renderFolded = (children: ReactNode, revealAll = false) =>
+  render(
+    <SettingsDisclosureProvider revealAll={revealAll}>
+      {children}
+    </SettingsDisclosureProvider>
+  )
+
 describe("settings disclosure", () => {
-  it("shows only settings available at the current level", () => {
-    render(
-      <SettingsDisclosureProvider level="power">
+  it("folds a card's less-used controls behind a link inside that card", () => {
+    renderFolded(
+      <SettingsDisclosureScope>
         <SettingsLevelGate level="basic">
           <span>basic content</span>
-        </SettingsLevelGate>
-        <SettingsLevelGate settingId="voice-selection">
-          <span>power content</span>
         </SettingsLevelGate>
         <SettingsLevelGate settingId="temperature">
           <span>advanced content</span>
         </SettingsLevelGate>
-      </SettingsDisclosureProvider>
+      </SettingsDisclosureScope>
     )
 
     expect(screen.getByText("basic content")).toBeInTheDocument()
-    expect(screen.getByText("power content")).toBeInTheDocument()
     expect(screen.queryByText("advanced content")).toBeNull()
-  })
 
-  it("shows everything when the switch is turned on", () => {
-    const onLevelChange = vi.fn()
-
-    const Harness = () => {
-      const [level, setLevel] = useState<"basic" | "power" | "advanced">(
-        "basic"
-      )
-      return (
-        <SettingsDisclosureProvider level={level}>
-          <SettingsDisclosureControl
-            tab="general"
-            level={level}
-            onLevelChange={(next) => {
-              onLevelChange(next)
-              setLevel(next)
-            }}
-          />
-          <SettingsLevelGate level="advanced">
-            <span>advanced content</span>
-          </SettingsLevelGate>
-        </SettingsDisclosureProvider>
-      )
-    }
-
-    render(<Harness />)
-
-    const toggle = screen.getByRole("switch", {
-      name: "settings.disclosure.switch_label"
+    const more = screen.getByRole("button", {
+      name: "settings.disclosure.more_options"
     })
-    expect(toggle).not.toBeChecked()
-    expect(screen.getByText(/settings.disclosure.switch_hidden:/)).toBeVisible()
-    expect(screen.queryByText("advanced content")).toBeNull()
-
-    fireEvent.click(toggle)
-
-    expect(onLevelChange).toHaveBeenCalledWith("advanced")
-    expect(toggle).toBeChecked()
+    expect(more).toHaveAttribute("aria-expanded", "false")
+    fireEvent.click(more)
     expect(screen.getByText("advanced content")).toBeInTheDocument()
-    expect(
-      screen.getByText("settings.disclosure.switch_all_shown")
-    ).toBeInTheDocument()
 
-    fireEvent.click(toggle)
-    expect(onLevelChange).toHaveBeenLastCalledWith("basic")
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.disclosure.fewer_options" })
+    )
+    expect(screen.queryByText("advanced content")).toBeNull()
   })
 
-  it("counts from what a search hit revealed while keeping the switch off", () => {
-    render(
-      <SettingsDisclosureControl
-        tab="general"
-        level="basic"
-        shownLevel="advanced"
-        onLevelChange={vi.fn()}
-      />
+  it("folds a whole card to its header in place, and opens it in full", () => {
+    renderFolded(
+      <>
+        <SettingsLevelGate level="advanced">
+          <SettingsCard title="Chunking" description="How files are split">
+            <span>chunk size row</span>
+            <SettingsLevelGate level="advanced">
+              <span>nested advanced row</span>
+            </SettingsLevelGate>
+          </SettingsCard>
+        </SettingsLevelGate>
+        <SettingsCard title="Memory" description="Remember chats">
+          <span>memory row</span>
+        </SettingsCard>
+      </>
     )
-    expect(screen.queryByText(/settings.disclosure.switch_hidden/)).toBeNull()
+
+    const header = screen.getByRole("button", { name: "Chunking" })
+    expect(header).toHaveAttribute("aria-expanded", "false")
+    expect(screen.getByText("How files are split")).toBeInTheDocument()
+    expect(screen.queryByText("chunk size row")).toBeNull()
+    expect(screen.getByText("memory row")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Memory" })).toBeNull()
+
+    fireEvent.click(header)
+
+    expect(header).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText("chunk size row")).toBeInTheDocument()
+    /** The user already asked for this card: it does not fold again inside. */
+    expect(screen.getByText("nested advanced row")).toBeInTheDocument()
     expect(
-      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
-    ).not.toBeChecked()
+      screen.queryByRole("button", { name: "settings.disclosure.more_options" })
+    ).toBeNull()
+  })
+
+  it("shows everything, with no links, when the user or a deep link asks", () => {
+    renderFolded(
+      <SettingsDisclosureScope>
+        <SettingsLevelGate settingId="temperature">
+          <span>advanced content</span>
+        </SettingsLevelGate>
+      </SettingsDisclosureScope>,
+      true
+    )
+
+    expect(screen.getByText("advanced content")).toBeInTheDocument()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("never hides a gated control outside a folding scope", () => {
+    render(
+      <SettingsLevelGate settingId="temperature">
+        <span>side panel control</span>
+      </SettingsLevelGate>
+    )
+    expect(screen.getByText("side panel control")).toBeInTheDocument()
   })
 })

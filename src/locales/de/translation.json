@@ -1562,11 +1562,12 @@
     },
     "write_failed": "Die Einstellung konnte nicht gespeichert werden. Der bisherige Wert gilt weiterhin.",
     "disclosure": {
-      "description": "Wähle, wie viele Optionen angezeigt werden. Die Suche öffnet ausgeblendete Einstellungen automatisch.",
-      "switch_label": "Erweiterte Optionen anzeigen",
-      "switch_hidden_one": "{{count}} weitere Einstellung auf dieser Seite ist ausgeblendet.",
-      "switch_hidden_other": "{{count}} weitere Einstellungen auf dieser Seite sind ausgeblendet.",
-      "switch_all_shown": "Alles auf dieser Seite wird angezeigt."
+      "description": "Die Seiten zeigen, was die meisten brauchen; seltener genutzte Optionen jeder Karte sind einen Klick entfernt. Schalte dies ein, um überall alle anzuzeigen. Die Suche findet sie immer.",
+      "switch_label": "Immer alle Optionen anzeigen",
+      "card_title": "Einstellungsseiten",
+      "card_description": "Wie viel jede Einstellungsseite auf einmal zeigt.",
+      "more_options": "Weitere Optionen",
+      "fewer_options": "Weniger Optionen"
     },
     "privacy_spine": {
       "local_chip": "Lokal",

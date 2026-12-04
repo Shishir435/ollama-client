@@ -1562,11 +1562,12 @@
     },
     "write_failed": "无法保存此设置。仍使用原来的值。",
     "disclosure": {
-      "description": "选择要显示的配置数量。搜索会自动打开隐藏设置。",
-      "switch_label": "显示高级选项",
-      "switch_hidden_one": "此页面还有 {{count}} 项设置被隐藏。",
-      "switch_hidden_other": "此页面还有 {{count}} 项设置被隐藏。",
-      "switch_all_shown": "此页面的所有内容均已显示。"
+      "description": "页面显示大多数人需要的内容，每张卡片中不常用的选项只需点击一次即可展开。开启后会在所有位置显示全部选项。搜索始终能找到它们。",
+      "switch_label": "始终显示所有选项",
+      "card_title": "设置页面",
+      "card_description": "每个设置页面一次显示多少内容。",
+      "more_options": "更多选项",
+      "fewer_options": "收起选项"
     },
     "privacy_spine": {
       "local_chip": "本地",

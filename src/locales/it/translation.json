@@ -1562,11 +1562,12 @@
     },
     "write_failed": "Impossibile salvare questa impostazione. Il valore precedente resta in uso.",
     "disclosure": {
-      "description": "Scegli quanta configurazione mostrare. La ricerca apre automaticamente le impostazioni nascoste.",
-      "switch_label": "Mostra le opzioni avanzate",
-      "switch_hidden_one": "{{count}} altra impostazione di questa pagina è nascosta.",
-      "switch_hidden_other": "{{count}} altre impostazioni di questa pagina sono nascoste.",
-      "switch_all_shown": "Tutto ciò che c’è in questa pagina è mostrato."
+      "description": "Le pagine mostrano ciò che serve alla maggior parte delle persone, e ogni scheda tiene le opzioni meno usate a un clic. Attivalo per mostrarle tutte ovunque. La ricerca le trova sempre.",
+      "switch_label": "Mostra sempre tutte le opzioni",
+      "card_title": "Pagine delle impostazioni",
+      "card_description": "Quanto mostra ogni pagina delle impostazioni alla volta.",
+      "more_options": "Altre opzioni",
+      "fewer_options": "Meno opzioni"
     },
     "privacy_spine": {
       "local_chip": "Locale",

@@ -1562,11 +1562,12 @@
     },
     "write_failed": "Impossible d’enregistrer ce réglage. La valeur précédente reste utilisée.",
     "disclosure": {
-      "description": "Choisissez le niveau de configuration à afficher. La recherche ouvre automatiquement les réglages masqués.",
-      "switch_label": "Afficher les options avancées",
-      "switch_hidden_one": "{{count}} autre réglage de cette page est masqué.",
-      "switch_hidden_other": "{{count}} autres réglages de cette page sont masqués.",
-      "switch_all_shown": "Tout ce qui se trouve sur cette page est affiché."
+      "description": "Les pages montrent ce dont la plupart des gens ont besoin, et chaque carte garde ses options moins utilisées à un clic. Activez ceci pour tout afficher partout. La recherche les trouve toujours.",
+      "switch_label": "Toujours afficher toutes les options",
+      "card_title": "Pages de paramètres",
+      "card_description": "Ce que chaque page de paramètres affiche d’un coup.",
+      "more_options": "Plus d’options",
+      "fewer_options": "Moins d’options"
     },
     "privacy_spine": {
       "local_chip": "Local",

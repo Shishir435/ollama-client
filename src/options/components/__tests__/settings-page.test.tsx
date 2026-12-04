@@ -7,6 +7,7 @@ import {
   within
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { SettingsCard } from "@/components/settings/settings-card"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { PROVIDER_SELECTED_EVENT } from "@/features/model/hooks/use-provider-settings-state"
 import { useUnsavedChangesStore } from "@/features/settings/stores/unsaved-changes-store"
@@ -120,9 +121,11 @@ vi.mock("@/features/model/components/model-management-card", () => ({
 vi.mock("@/features/model/components/model-settings-form", () => ({
   ModelSettingsForm: () => (
     <SettingsLevelGate settingId="temperature">
-      <button type="button" data-settings-focus-id="temperature">
-        temperature control
-      </button>
+      <SettingsCard title="parameters" description="sampling">
+        <button type="button" data-settings-focus-id="temperature">
+          temperature control
+        </button>
+      </SettingsCard>
     </SettingsLevelGate>
   )
 }))
@@ -318,7 +321,7 @@ describe("SettingsPage", () => {
     ).toBeTruthy()
   })
 
-  it("renders one disclosure control in the main column", () => {
+  it("puts the one disclosure switch on General, not in the header", () => {
     window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
 
@@ -434,9 +437,6 @@ describe("SettingsPage", () => {
       name: "temperature control"
     })
     await waitFor(() => expect(control).toHaveFocus())
-    expect(
-      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
-    ).not.toBeChecked()
 
     fireEvent.click(
       screen.getByRole("button", { name: "settings.nav.pages.models" })
@@ -461,9 +461,10 @@ describe("SettingsPage", () => {
     expect(new URLSearchParams(window.location.search).get("tab")).toBe(
       "browser"
     )
-    expect(
-      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
-    ).not.toBeChecked()
+    expect(setPlasmoStoredValue).not.toHaveBeenCalledWith(
+      STORAGE_KEYS.UI.SETTINGS_LEVEL,
+      expect.anything()
+    )
   })
 
   it("holds browser Back while a draft is unsaved", async () => {
@@ -501,18 +502,20 @@ describe("SettingsPage", () => {
     expect(window.location.search).toBe("")
   })
 
-  it("shows more settings when advanced options are switched on", async () => {
+  it("stores Always show every option from the General switch", async () => {
     window.history.replaceState({}, "", "/?tab=general")
     render(<SettingsPage />)
-
-    const powerSummary = "settings.more_section.title"
-    expect(screen.queryByText(powerSummary)).toBeNull()
 
     fireEvent.click(
       screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
     )
 
-    expect(await screen.findByText(powerSummary)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(setPlasmoStoredValue).toHaveBeenCalledWith(
+        STORAGE_KEYS.UI.SETTINGS_LEVEL,
+        "advanced"
+      )
+    )
   })
 
   it("does not let a late storage read undo a user selection", async () => {
@@ -542,9 +545,6 @@ describe("SettingsPage", () => {
     vi.mocked(getPlasmoStoredValue).mockResolvedValueOnce("power")
     render(<SettingsPage />)
     expect(await screen.findByText("temperature control")).toBeInTheDocument()
-    expect(
-      screen.getByRole("switch", { name: "settings.disclosure.switch_label" })
-    ).toBeChecked()
   })
 
   it("applies the stored level independently of a deep link", async () => {

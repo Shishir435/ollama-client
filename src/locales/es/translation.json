@@ -1562,11 +1562,12 @@
     },
     "write_failed": "No se pudo guardar este ajuste. Se sigue usando el valor anterior.",
     "disclosure": {
-      "description": "Elige cuánta configuración mostrar. La búsqueda abre automáticamente los ajustes ocultos.",
-      "switch_label": "Mostrar opciones avanzadas",
-      "switch_hidden_one": "{{count}} ajuste más de esta página está oculto.",
-      "switch_hidden_other": "{{count}} ajustes más de esta página están ocultos.",
-      "switch_all_shown": "Se muestra todo lo de esta página."
+      "description": "Las páginas muestran lo que la mayoría necesita, y cada tarjeta deja sus opciones menos usadas a un clic. Actívalo para verlas todas en todas partes. La búsqueda siempre las encuentra.",
+      "switch_label": "Mostrar siempre todas las opciones",
+      "card_title": "Páginas de ajustes",
+      "card_description": "Cuánto muestra cada página de ajustes a la vez.",
+      "more_options": "Más opciones",
+      "fewer_options": "Menos opciones"
     },
     "privacy_spine": {
       "local_chip": "Local",

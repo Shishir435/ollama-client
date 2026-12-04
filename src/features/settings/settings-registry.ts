@@ -13,7 +13,6 @@ import { MODELS_SETTINGS } from "./registry/models"
 import { SETTINGS_REGISTRY_ORDER } from "./registry/order"
 import { PRIVACY_SETTINGS } from "./registry/privacy"
 import {
-  SETTINGS_LEVELS,
   SETTINGS_TABS,
   type SettingsEntry,
   type SettingsEntryDefinition,
@@ -102,12 +101,6 @@ export const SETTINGS_REGISTRY: SettingsEntry[] = [
     (SETTINGS_ORDER_BY_ID.get(right.id) ?? Number.MAX_SAFE_INTEGER)
 )
 
-const SETTINGS_LEVEL_RANK: Record<SettingsLevel, number> = {
-  basic: 0,
-  power: 1,
-  advanced: 2
-}
-
 /**
  * Sections tucked behind the middle level. The prompt library is deliberately
  * absent: it is content the user writes, not a tuning control.
@@ -123,40 +116,6 @@ export const getSettingsEntryLevel = (
     : entry && POWER_DISCLOSURE_SECTIONS.has(entry.sectionId)
       ? "power"
       : "basic")
-
-/**
- * How many settings a level hides, for the "show all" affordance. Pass `tab`
- * to count only what the tab being viewed is holding back: a total across
- * every tab says nothing about the page in front of the user.
- */
-export const countHiddenSettings = (
-  current: SettingsLevel,
-  tab?: SettingsTab
-): number =>
-  SETTINGS_REGISTRY.filter(
-    (entry) =>
-      (tab === undefined || entry.tab === tab) &&
-      !settingsLevelIncludes(current, getSettingsEntryLevel(entry)) &&
-      !entry.destructive
-  ).length
-
-/** Whether any control on `tab` is hidden at the lowest level. */
-export const tabHasLevelGatedSettings = (tab: SettingsTab): boolean =>
-  countHiddenSettings("basic", tab) > 0
-
-export const settingsLevelIncludes = (
-  current: SettingsLevel,
-  required: SettingsLevel
-): boolean => SETTINGS_LEVEL_RANK[current] >= SETTINGS_LEVEL_RANK[required]
-
-export const maxSettingsLevel = (
-  left: SettingsLevel,
-  right: SettingsLevel
-): SettingsLevel =>
-  SETTINGS_LEVEL_RANK[left] >= SETTINGS_LEVEL_RANK[right] ? left : right
-
-export const isSettingsLevel = (value: unknown): value is SettingsLevel =>
-  typeof value === "string" && SETTINGS_LEVELS.includes(value as SettingsLevel)
 
 const TAB_SET = new Set<string>(SETTINGS_TABS)
 

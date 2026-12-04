@@ -1562,11 +1562,12 @@
     },
     "write_failed": "Couldn’t save this setting. Your previous value is still in use.",
     "disclosure": {
-      "description": "Choose how much configuration to show. Search opens hidden settings automatically.",
-      "switch_label": "Show advanced options",
-      "switch_hidden_one": "{{count}} more setting on this page is hidden.",
-      "switch_hidden_other": "{{count}} more settings on this page are hidden.",
-      "switch_all_shown": "Everything on this page is shown."
+      "description": "Pages show what most people need, and each card keeps its less-used options one click away. Turn this on to show all of them everywhere. Search always finds them.",
+      "switch_label": "Always show every option",
+      "card_title": "Settings pages",
+      "card_description": "How much each settings page shows at once.",
+      "more_options": "More options",
+      "fewer_options": "Fewer options"
     },
     "privacy_spine": {
       "local_chip": "Local",

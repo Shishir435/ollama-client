@@ -534,6 +534,7 @@ The set is `ControlledTextarea`, `ControlledNumberInput`, `ControlledSlider` —
 - Every `id`/`focusId` must resolve to a mounted element via `focusId`, `id`, or `data-settings-focus-id`. Use the focus props on `SettingsCard` / `SettingsFormField` / `SettingsSliderField` / `SettingsSwitch`, or add `data-settings-focus="true"` plus `data-settings-focus-id="…"`.
 - No duplicate focus IDs across tabs — duplicates land highlights on the wrong control after navigation.
 - Update `settings-registry.test.ts` / `settings-search-index.test.ts` or the component test.
+- **Less-used controls fold in place; there is no page-wide mode.** A setting's `level` (or `advanced`) decides whether `SettingsLevelGate` folds it. Inside a `SettingsCard` it waits for that card's "More options"; around a whole card it folds the card to its own header, which opens it where it stands. A gate around anything that is not a card, or outside the options page, never hides its content — nothing disappears without a visible way back. A deep link to a folded control, or General's "Always show every option" (`SETTINGS.SETTINGS_LEVEL`), unfolds everything.
 
 ### i18n
 

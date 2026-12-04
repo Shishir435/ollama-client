@@ -1,37 +1,144 @@
-import { createContext, type ReactNode, useContext } from "react"
-import { useTranslation } from "react-i18next"
-import { Switch } from "@/components/ui/switch"
+import { ChevronDown, ChevronUp } from "lucide-react"
 import {
-  countHiddenSettings,
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore
+} from "react"
+import { useTranslation } from "react-i18next"
+import { Button } from "@/components/ui/button"
+import {
   getSettingsEntry,
   getSettingsEntryLevel,
-  type SettingsLevel,
-  type SettingsTab,
-  settingsLevelIncludes,
-  tabHasLevelGatedSettings
+  type SettingsLevel
 } from "@/features/settings/settings-registry"
-import { cn } from "@/lib/class-names"
 
-interface SettingsDisclosureContextValue {
-  level: SettingsLevel
+/**
+ * Whether every gated control renders. Outside the options page nothing
+ * provides it, so a gate there shows its control: the side panel never hides
+ * a setting behind a link it does not draw.
+ */
+const RevealAllContext = createContext(true)
+
+/** Counts the gated controls inside one scope, so the scope can offer them. */
+interface GateCounter {
+  add: () => () => void
+  subscribe: (listener: () => void) => () => void
+  get: () => number
 }
 
-const SettingsDisclosureContext = createContext<SettingsDisclosureContextValue>(
-  { level: "advanced" }
-)
+const createGateCounter = (): GateCounter => {
+  let count = 0
+  const listeners = new Set<() => void>()
+  const notify = () => {
+    for (const listener of listeners) listener()
+  }
+  return {
+    add: () => {
+      count += 1
+      notify()
+      return () => {
+        count -= 1
+        notify()
+      }
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    get: () => count
+  }
+}
 
+interface DisclosureScopeValue {
+  counter: GateCounter
+  revealed: boolean
+}
+
+const DisclosureScopeContext = createContext<DisclosureScopeValue | null>(null)
+
+/**
+ * Set by the options page: everything shows when the user asked for it in
+ * General, or when a link points at a control that would otherwise be folded.
+ */
 export const SettingsDisclosureProvider = ({
-  level,
+  revealAll,
   children
 }: {
-  level: SettingsLevel
+  revealAll: boolean
   children: ReactNode
 }) => (
-  <SettingsDisclosureContext.Provider value={{ level }}>
+  <RevealAllContext.Provider value={revealAll}>
     {children}
-  </SettingsDisclosureContext.Provider>
+  </RevealAllContext.Provider>
 )
 
+/**
+ * A card's less-used rows wait behind a "More options" link at the card's
+ * foot, so the link sits where the rows will appear.
+ */
+export const SettingsDisclosureScope = ({
+  children
+}: {
+  children: ReactNode
+}) => {
+  const { t } = useTranslation()
+  const revealAll = useContext(RevealAllContext)
+  const [counter] = useState(createGateCounter)
+  const count = useSyncExternalStore(
+    counter.subscribe,
+    counter.get,
+    counter.get
+  )
+  const [revealed, setRevealed] = useState(false)
+  const scope = useMemo(() => ({ counter, revealed }), [counter, revealed])
+  const Icon = revealed ? ChevronUp : ChevronDown
+
+  return (
+    <DisclosureScopeContext.Provider value={scope}>
+      {children}
+      {!revealAll && count > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={revealed}
+          className="text-muted-foreground"
+          onClick={() => setRevealed((current) => !current)}>
+          <Icon className="icon-sm" aria-hidden />
+          {t(
+            revealed
+              ? "settings.disclosure.fewer_options"
+              : "settings.disclosure.more_options"
+          )}
+        </Button>
+      )}
+    </DisclosureScopeContext.Provider>
+  )
+}
+
+/**
+ * Handed to a card that a page folds: the card draws its own header as the
+ * control that opens it, so a folded card still says what it holds.
+ */
+export interface SettingsCardFold {
+  folded: boolean
+  toggle: () => void
+}
+
+export const SettingsCardFoldContext = createContext<SettingsCardFold | null>(
+  null
+)
+
+/**
+ * Renders a control unless it is one most people never touch. Inside a card
+ * it waits for that card's "More options"; around a whole card it folds the
+ * card to its header, in place. Whatever an opened gate holds shows in full:
+ * a card the user asked to see does not fold again inside.
+ */
 export const SettingsLevelGate = ({
   settingId,
   level,
@@ -41,62 +148,37 @@ export const SettingsLevelGate = ({
   level?: SettingsLevel
   children: ReactNode
 }) => {
-  const disclosure = useContext(SettingsDisclosureContext)
+  const revealAll = useContext(RevealAllContext)
+  const scope = useContext(DisclosureScopeContext)
+  const [open, setOpen] = useState(false)
   const required =
     level ?? getSettingsEntryLevel(getSettingsEntry(settingId ?? ""))
-  return settingsLevelIncludes(disclosure.level, required) ? children : null
-}
+  const gated = required !== "basic"
+  const counter = scope?.counter
+  const fold = useMemo(
+    () => ({ folded: !open, toggle: () => setOpen((current) => !current) }),
+    [open]
+  )
 
-/**
- * One switch per page: the essentials, or everything. A search hit that needs
- * an advanced control raises what is shown without moving the switch, so the
- * count reads from what is on screen.
- */
-export const SettingsDisclosureControl = ({
-  level,
-  shownLevel = level,
-  tab,
-  onLevelChange,
-  className
-}: {
-  level: SettingsLevel
-  /** What is on screen, which a search hit may have raised above `level`. */
-  shownLevel?: SettingsLevel
-  /** The tab being viewed; the count and the control follow it. */
-  tab: SettingsTab
-  onLevelChange: (level: SettingsLevel) => void
-  className?: string
-}) => {
-  const { t } = useTranslation()
-  const hidden = countHiddenSettings(shownLevel, tab)
+  useEffect(() => {
+    if (!gated || !counter) return
+    return counter.add()
+  }, [gated, counter])
 
-  if (!tabHasLevelGatedSettings(tab)) return null
-
+  if (!gated) return children
+  if (revealAll || scope) {
+    return revealAll || scope?.revealed ? (
+      <RevealAllContext.Provider value={true}>
+        {children}
+      </RevealAllContext.Provider>
+    ) : null
+  }
+  /** One tree for both states, so opening a card does not remount it. */
   return (
-    <div
-      data-settings-focus="true"
-      data-settings-focus-id="settings-disclosure-level"
-      className={cn(
-        "flex min-w-0 items-center justify-between gap-4 rounded-panel border border-border bg-surface-sunken px-4 py-3",
-        className
-      )}>
-      <div className="min-w-0 space-y-0.5">
-        <label htmlFor="settings-show-advanced" className="text-sm font-medium">
-          {t("settings.disclosure.switch_label")}
-        </label>
-        <p className="text-xs text-muted-foreground">
-          {hidden > 0
-            ? t("settings.disclosure.switch_hidden", { count: hidden })
-            : t("settings.disclosure.switch_all_shown")}
-        </p>
-      </div>
-      <Switch
-        id="settings-show-advanced"
-        checked={level !== "basic"}
-        onCheckedChange={(checked) =>
-          onLevelChange(checked ? "advanced" : "basic")
-        }
-      />
-    </div>
+    <SettingsCardFoldContext.Provider value={fold}>
+      <RevealAllContext.Provider value={open}>
+        {children}
+      </RevealAllContext.Provider>
+    </SettingsCardFoldContext.Provider>
   )
 }

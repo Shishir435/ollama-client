@@ -29,10 +29,7 @@ import {
   PageHeader
 } from "@/components/layout"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
-import {
-  SettingsDisclosureControl,
-  SettingsDisclosureProvider
-} from "@/components/settings/settings-disclosure"
+import { SettingsDisclosureProvider } from "@/components/settings/settings-disclosure"
 import { SettingsMobileNav } from "@/components/settings/settings-mobile-nav"
 import { SettingsSearch } from "@/components/settings/settings-search"
 import {
@@ -44,11 +41,8 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import {
   getSettingsEntry,
   getSettingsEntryLevel,
-  isSettingsLevel,
   isSettingsTab,
-  maxSettingsLevel,
   SETTINGS_TAB_LABEL_KEYS,
-  type SettingsLevel,
   type SettingsTab
 } from "@/features/settings/settings-registry"
 import type { SettingsSearchRecord } from "@/features/settings/settings-search-index"
@@ -56,11 +50,11 @@ import {
   useHasUnsavedSettings,
   useUnsavedChangesStore
 } from "@/features/settings/stores/unsaved-changes-store"
+import { useSetting } from "@/hooks/use-setting"
 import { HIGHLIGHT_FOCUS_DELAY_MS } from "@/lib/constants"
 import { SOCIAL_LINKS } from "@/lib/constants-ui"
 import { isMacPlatform } from "@/lib/platform"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
-import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import GeneralSettingsTab from "@/options/components/tabs/general-settings-tab"
 import { useSettingsRoute } from "./use-settings-route"
@@ -113,8 +107,7 @@ export const SettingsPage = () => {
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const mobileSearchRef = useRef<HTMLInputElement>(null)
   const mainRef = useRef<HTMLElement>(null)
-  const userSelectedLevelRef = useRef(false)
-  const [settingsLevel, setSettingsLevel] = useState<SettingsLevel>("basic")
+  const [settingsLevel] = useSetting(SETTINGS.SETTINGS_LEVEL)
   const hasUnsaved = useHasUnsavedSettings()
   const {
     route,
@@ -123,43 +116,18 @@ export const SettingsPage = () => {
     heldNavigation,
     setHeldNavigation
   } = useSettingsRoute(Boolean(AgentSettingsTab))
-  const [dismissedReveal, setDismissedReveal] = useState<typeof route | null>(
-    null
-  )
   const activeTab = route.tab === "home" ? undefined : route.tab
-  const activeFocusId =
-    dismissedReveal === route ? null : (route.focusId ?? null)
-  const requiredLevel = getSettingsEntryLevel(
-    activeFocusId ? getSettingsEntry(activeFocusId) : undefined
-  )
-  const displayLevel = maxSettingsLevel(settingsLevel, requiredLevel)
+  const activeFocusId = route.focusId ?? null
+  /**
+   * Folded controls unfold everywhere when the user asked for that in General,
+   * or when a link points at one: a search hit must land on something visible.
+   */
+  const revealAll =
+    settingsLevel !== "basic" ||
+    getSettingsEntryLevel(
+      activeFocusId ? getSettingsEntry(activeFocusId) : undefined
+    ) !== "basic"
   const activeNavKey = route.tab
-
-  useEffect(() => {
-    let active = true
-    readSetting(SETTINGS.SETTINGS_LEVEL)
-      .then((stored) => {
-        if (
-          active &&
-          !userSelectedLevelRef.current &&
-          isSettingsLevel(stored)
-        ) {
-          /** The old middle level reads as the switch being on. */
-          setSettingsLevel(stored === "power" ? "advanced" : stored)
-        }
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const updateSettingsLevel = (next: SettingsLevel) => {
-    userSelectedLevelRef.current = true
-    setDismissedReveal(route)
-    setSettingsLevel(next)
-    void writeSetting(SETTINGS.SETTINGS_LEVEL, next)
-  }
 
   const [attentionCount, setAttentionCount] = useState(0)
   const navLabel = (tab: SettingsTab) => t(SETTINGS_TAB_LABEL_KEYS[tab])
@@ -346,7 +314,7 @@ export const SettingsPage = () => {
   }, [])
 
   return (
-    <SettingsDisclosureProvider level={displayLevel}>
+    <SettingsDisclosureProvider revealAll={revealAll}>
       <AppShell>
         <PageHeader className="z-50">
           <PageContainer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 bg-surface-chat px-4 py-4 sm:px-6 lg:px-8">
@@ -411,14 +379,6 @@ export const SettingsPage = () => {
               ref={mainRef}
               className="relative min-w-0 flex-1 overflow-y-auto">
               <PageBody className="space-y-6">
-                {activeTab && (
-                  <SettingsDisclosureControl
-                    level={settingsLevel}
-                    shownLevel={displayLevel}
-                    tab={activeTab}
-                    onLevelChange={updateSettingsLevel}
-                  />
-                )}
                 <Suspense
                   fallback={
                     <div className="h-24 animate-pulse rounded-panel bg-surface-sunken" />

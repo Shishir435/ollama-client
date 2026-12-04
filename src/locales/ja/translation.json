@@ -1562,11 +1562,12 @@
     },
     "write_failed": "設定を保存できませんでした。以前の値が引き続き使用されます。",
     "disclosure": {
-      "description": "表示する設定の量を選びます。検索すると非表示の設定も自動的に開きます。",
-      "switch_label": "詳細オプションを表示",
-      "switch_hidden_one": "このページの設定があと {{count}} 件非表示になっています。",
-      "switch_hidden_other": "このページの設定があと {{count}} 件非表示になっています。",
-      "switch_all_shown": "このページの内容はすべて表示されています。"
+      "description": "各ページには多くの人が必要とする項目を表示し、あまり使わないオプションは各カード内のワンクリック先にあります。オンにするとすべての場所ですべて表示します。検索では常に見つかります。",
+      "switch_label": "常にすべてのオプションを表示",
+      "card_title": "設定ページ",
+      "card_description": "各設定ページに一度に表示する量。",
+      "more_options": "その他のオプション",
+      "fewer_options": "オプションを減らす"
     },
     "privacy_spine": {
       "local_chip": "ローカル",

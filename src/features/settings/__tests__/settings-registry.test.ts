@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SETTINGS_REGISTRY_ORDER } from "../registry/order"
 import {
-  countHiddenSettings,
   getSectionEntries,
   getSettingsEntrySectionId,
   getSettingsEntry,
@@ -13,8 +12,7 @@ import {
   SETTINGS_TAB_LABEL_KEYS,
   SETTINGS_REGISTRY,
   SETTINGS_TABS,
-  searchSettings,
-  tabHasLevelGatedSettings
+  searchSettings
 } from "../settings-registry"
 
 describe("settings-registry", () => {
@@ -315,23 +313,6 @@ describe("settings-registry", () => {
     expect(Object.values(SETTINGS_TAB_LABEL_KEYS)).not.toContain(
       "settings.tabs.voices"
     )
-  })
-
-  it("counts what a level hides and nothing at the top level", () => {
-    expect(countHiddenSettings("advanced")).toBe(0)
-    expect(countHiddenSettings("basic")).toBeGreaterThan(
-      countHiddenSettings("power")
-    )
-    expect(countHiddenSettings("power")).toBeGreaterThan(0)
-  })
-
-  it("counts hidden settings per tab and has none for the help tab", () => {
-    expect(countHiddenSettings("basic", "models")).toBeGreaterThan(0)
-    expect(countHiddenSettings("basic", "models")).toBeLessThan(
-      countHiddenSettings("basic")
-    )
-    expect(tabHasLevelGatedSettings("help")).toBe(false)
-    expect(tabHasLevelGatedSettings("knowledge")).toBe(true)
   })
 
   it("finds the section a deep link targets", () => {
