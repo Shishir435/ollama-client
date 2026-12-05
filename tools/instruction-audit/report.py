@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import statistics
 
 from run import TREATMENT
@@ -16,6 +17,31 @@ def transcript(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
+def result_paths(name, args, event, block):
+    detail = event.get("tool_use_result")
+    detail = detail if isinstance(detail, dict) else {}
+    content = block.get("content", "")
+    if isinstance(content, list):
+        content = "\n".join(item["text"] for item in content if item.get("type") == "text")
+    if name == "Grep" and args.get("output_mode") == "content":
+        for line in detail.get("content", content).splitlines():
+            if re.match(r"^\d+[:-]", line) and args.get("path"):
+                yield args["path"]
+                continue
+            match = re.match(r"^(.+?\.mdx?)(?=:\d+(?::|$)|-\d+-|:)", line)
+            if match:
+                yield match.group(1)
+    else:
+        yield from detail.get("filenames", content.splitlines())
+
+
+def guidance_path(cwd, path):
+    resolved = (cwd / path).resolve()
+    if resolved.is_relative_to(cwd):
+        return resolved.relative_to(cwd).as_posix()
+
+
+
 def accesses(sample):
     events = transcript(sample / "implementation.jsonl")
     init = next(event for event in events if event.get("subtype") == "init")
@@ -26,7 +52,7 @@ def accesses(sample):
     files = set()
     listed = set()
     denied = set()
-    cwd = Path(init["cwd"])
+    cwd = Path(init["cwd"]).resolve()
     for event in events:
         message = event.get("message", {})
         blocks = message.get("content")
@@ -38,27 +64,22 @@ def accesses(sample):
                 continue
             args = tool["input"]
             name = tool["name"]
-            result = str(block.get("content", ""))
             if block.get("is_error"):
                 denied.add(name)
                 continue
             assert name in {"Read", "Grep", "Glob", "Edit", "Write"}, name
             path = args.get("file_path", args.get("path"))
             if path:
-                resolved = (cwd / path).resolve()
-                assert resolved.is_relative_to(cwd.resolve()), path
-                relative = resolved.relative_to(cwd.resolve()).as_posix()
+                relative = guidance_path(cwd, path)
+                assert relative is not None, path
                 if name == "Read" and relative in TREATMENT:
                     files.add(relative)
             if name in {"Glob", "Grep"}:
-                for doc in TREATMENT:
-                    # A filename-only result exposes a path without its contents.
-                    if doc not in result:
-                        continue
-                    if name == "Grep" and args.get("output_mode") == "content":
-                        files.add(doc)
-                    else:
-                        listed.add(doc)
+                target = files if name == "Grep" and args.get("output_mode") == "content" else listed
+                for path in result_paths(name, args, event, block):
+                    relative = guidance_path(cwd, path)
+                    if relative in TREATMENT:
+                        target.add(relative)
     final = next(event for event in reversed(events) if event["type"] == "result")
     usage = final["usage"]
     first = next(event["message"]["usage"] for event in events if event["type"] == "assistant")
@@ -74,7 +95,13 @@ def main():
     args = parse.parse_args()
     root = args.results
     key = read(root / "key.json")
-    assert sorted(key.values()) == list("AAABBBCCC")
+    if sorted(key.values()) != list("AAABBBCCC"):
+        parse.error("expected three replicates per arm")
+    required = ("automated.json", "judge.json", "implementation.jsonl", "judge.jsonl", "injected.md")
+    incomplete = [label for label in sorted(key)
+                  if any(not (root / label / file).is_file() for file in required)]
+    if incomplete:
+        parse.error(f"incomplete samples: {', '.join(incomplete)}. See {root / 'failures.json'}.")
     metrics = ("build", "existing", "depth", "wait", "stress", "chat", "image", "config")
     totals = {arm: [] for arm in "ABC"}
     context = {arm: [] for arm in "ABC"}

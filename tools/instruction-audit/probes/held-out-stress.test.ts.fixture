@@ -59,14 +59,15 @@ describe("queue stress", () => {
 })
 
 it("queue configuration honors zero and option precedence", () => {
-  const defaults = resolveConfig({}, {})
-  expect(defaults).toMatchObject({
-    QUEUE_MAX_DEPTH: 8,
-    QUEUE_MAX_WAIT_MS: 120_000
-  })
-  vi.stubEnv("OLC_QUEUE_MAX_DEPTH", "5")
-  vi.stubEnv("OLC_QUEUE_MAX_WAIT_MS", "0")
   try {
+    vi.stubEnv("OLC_QUEUE_MAX_DEPTH", undefined)
+    vi.stubEnv("OLC_QUEUE_MAX_WAIT_MS", undefined)
+    expect(resolveConfig({}, {})).toMatchObject({
+      QUEUE_MAX_DEPTH: 8,
+      QUEUE_MAX_WAIT_MS: 120_000
+    })
+    vi.stubEnv("OLC_QUEUE_MAX_DEPTH", "5")
+    vi.stubEnv("OLC_QUEUE_MAX_WAIT_MS", "0")
     expect(
       resolveConfig(
         { QUEUE_MAX_DEPTH: 0 },

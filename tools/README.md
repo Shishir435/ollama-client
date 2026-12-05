@@ -11,7 +11,7 @@ Run scripts from the repository root with pnpm. `package.json` lists the command
 
 `check:browser-smoke` and `bundle:check` inspect existing builds. `generate:resources` and `docs:generate` regenerate build inputs from locale catalogs, documentation sources and public API contracts.
 
-On memory-limited machines, set `VITEST_MAX_WORKERS=2`. The pre-push wrappers use Node with the tsx loader so their checks can run in environments that restrict temporary IPC sockets.
+On memory-limited machines, set `VITEST_MAX_WORKERS=2`.
 
 ## Benchmarks
 

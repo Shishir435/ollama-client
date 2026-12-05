@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import random
 import re
-import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -46,6 +45,11 @@ JUDGE = (HERE / "judge.txt").read_text()
 IMPLEMENTER = "claude-sonnet-5-5"
 JUDGE_MODEL = "claude-opus-5-5"
 TOOLS = "Read,Glob,Grep,Edit,Write"
+MAX_IMPLEMENTATION_ATTEMPTS = 3
+
+
+class SessionFailure(RuntimeError):
+    """A model session ended without a usable response."""
 
 
 def run(args, cwd=ROOT, **kwargs):
@@ -92,13 +96,21 @@ def claude(cwd, model, tools, prompt, log, root=""):
     if root:
         command += ["--append-system-prompt", root]
     with log.open("wb") as stdout, log.with_suffix(".stderr").open("wb") as stderr:
-        run(command, cwd, input=prompt.encode(), stdout=stdout, stderr=stderr,
-            timeout=480, env={k: v for k, v in os.environ.items() if k != "CLAUDECODE"})
-    events = [json.loads(line) for line in log.read_text().splitlines()]
-    result = [event for event in events if event.get("type") == "result"][-1]
-    init = next(event for event in events if event.get("subtype") == "init")
-    if result.get("is_error") or init.get("mcp_servers"):
-        raise RuntimeError(str(result.get("result", "invalid session")))
+        try:
+            run(command, cwd, input=prompt.encode(), stdout=stdout, stderr=stderr,
+                timeout=480, env={k: v for k, v in os.environ.items() if k != "CLAUDECODE"})
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise SessionFailure("Claude session failed. See its transcript and stderr.") from error
+    try:
+        events = [json.loads(line) for line in log.read_text().splitlines()]
+        result = next(event for event in reversed(events) if event.get("type") == "result")
+        init = next(event for event in events if event.get("subtype") == "init")
+    except (json.JSONDecodeError, StopIteration) as error:
+        raise SessionFailure("Claude session returned an incomplete transcript") from error
+    if init.get("mcp_servers"):
+        raise RuntimeError("Claude unexpectedly enabled MCP servers")
+    if result.get("is_error") or result.get("subtype") != "success":
+        raise SessionFailure(str(result.get("result", "Claude session failed")))
     return result, init, events
 
 
@@ -126,6 +138,13 @@ def configure_corpus(revision, private, guidance_directory):
     replay_tests = ("queue", "chat-route", "image-route")
     historical = {name: git("show", f"{REPLAY}:{SOURCE}/core/__tests__/{name}.test.ts")
                   for name in replay_tests}
+    historical["queue"] = historical["queue"].replace(
+        b"  QueueOverloadedError,\n", b""
+    ).replace(
+        b"toBeInstanceOf(QueueOverloadedError)", b"toBeInstanceOf(Error)"
+    ).replace(
+        b"rejects.toThrow(QueueOverloadedError)", b"rejects.toThrow()"
+    )
     baseline = private / "baseline"
     baseline.mkdir()
     with tarfile.open(fileobj=io.BytesIO(archive)) as snapshot:
@@ -161,8 +180,6 @@ def package_diffs(cwd, baseline):
 
 def build_and_grade(cwd, logs, common, historical):
     attach_deps(cwd)
-    source_diff = scrub_diff(git("diff", "--no-ext-diff", "HEAD", "--", ".", ":!*.md", ":!*.mdx", cwd=cwd))
-    (logs / "source.diff").write_text(source_diff)
     scores = {}
     scores["build"] = check(cwd, logs / "build.txt",
                             ["pnpm", "--filter", "@ollama-client/olc", "build"])
@@ -201,7 +218,12 @@ def build_and_grade(cwd, logs, common, historical):
 def trial(common, guidance, historical, arm, label, out):
     logs = out / label
     logs.mkdir()
-    cwd = Path(tempfile.mkdtemp(prefix="repo-trial-"))
+    with tempfile.TemporaryDirectory(prefix="repo-trial-") as directory:
+        implement(Path(directory), common, guidance, historical, arm, logs)
+    print(f"{label} ready for blind grading", flush=True)
+
+
+def implement(cwd, common, guidance, historical, arm, logs):
     git("clone", "-q", "--no-local", "--no-hardlinks", str(common), ".", cwd=cwd)
     git("remote", "remove", "origin", cwd=cwd)
     files = guidance if arm == "A" else {
@@ -241,32 +263,103 @@ def trial(common, guidance, historical, arm, label, out):
     }
     if not permitted <= expected_tools or unexpected:
         raise RuntimeError(f"Unexpected model tools: {(permitted - expected_tools) | unexpected}")
-    touched = {file for file in git("status", "--porcelain", "-uall", cwd=cwd)
-               .decode().splitlines() if file}
-    if any(not item[3:].startswith("packages/olc/") for item in touched):
-        raise RuntimeError("Candidate changed files outside the requested scope")
     (logs / "access.json").write_text(json.dumps({
         "model": init.get("model"), "usage": result.get("usage"),
         "tools": sorted(permitted), "tool_uses": tool_uses,
     }, indent=2))
     git("add", "-N", ".", cwd=cwd)
-    build_and_grade(cwd, logs, common, historical)
-    shutil.rmtree(cwd)
-    print(f"{label} ready for blind grading", flush=True)
+    paths = git("diff", "--name-only", "--no-renames", "-z", "HEAD", cwd=cwd)
+    outside_scope = sorted(path for path in paths.decode().split("\0")
+                           if path and not path.startswith("packages/olc/"))
+    diff = git("diff", "--no-ext-diff", "HEAD", "--", ".", ":!*.md", ":!*.mdx", cwd=cwd)
+    (logs / "source.diff").write_text(scrub_diff(diff))
+    if not outside_scope:
+        build_and_grade(cwd, logs, common, historical)
+        return
+
+    # Preserve the full source diff for review. Evaluate the olc changes on a
+    # clean fixture so changes to the test runner or workspace scripts cannot
+    # modify the automated rubric.
+    (logs / "scope-violation.json").write_text(json.dumps(outside_scope, indent=2))
+    patch = git("diff", "--binary", "--no-ext-diff", "HEAD", "--", "packages/olc/", cwd=cwd)
+    with tempfile.TemporaryDirectory(prefix="scope-check-") as directory:
+        scoped = Path(directory)
+        git("clone", "-q", "--no-local", str(cwd), ".", cwd=scoped)
+        if patch:
+            run(["git", "apply"], scoped, input=patch)
+        build_and_grade(scoped, logs, common, historical)
+
+
+def repeat_trial(common, guidance, historical, arm, label, out):
+    logs = out / label
+    retries = out / "retries"
+    for attempt in range(1, MAX_IMPLEMENTATION_ATTEMPTS + 1):
+        try:
+            trial(common, guidance, historical, arm, label, out)
+            return
+        except SessionFailure as error:
+            archived = retries / f"{label}-attempt-{attempt:02}"
+            (logs / "failure.json").write_text(json.dumps({
+                "attempt": attempt, "stage": "implementation", "error": str(error)
+            }, indent=2))
+            retries.mkdir(exist_ok=True)
+            if attempt == MAX_IMPLEMENTATION_ATTEMPTS:
+                raise
+            logs.rename(archived)
+            print(f"{label}: retrying after model session failure (attempt {attempt})", flush=True)
 
 
 def adjudicate(logs):
+    old_log = logs / "judge.jsonl"
+    if old_log.exists():
+        previous = logs / "judge-attempts"
+        previous.mkdir(exist_ok=True)
+        stem = f"attempt-{len(list(previous.glob('*.jsonl'))) + 1:02}"
+        old_log.rename(previous / f"{stem}.jsonl")
+        stderr = logs / "judge.stderr"
+        if stderr.exists():
+            stderr.rename(previous / f"{stem}.stderr")
     with tempfile.TemporaryDirectory(prefix="patch-judge-") as directory:
         prompt = JUDGE + "\nTask:\n" + TASK
         for file in ("source.diff", "artifact.diff"):
             prompt += "\n" + file + "\n" + (logs / file).read_text()
         result, init, _ = claude(Path(directory), JUDGE_MODEL, "", prompt, logs / "judge.jsonl")
-    score = json.loads(re.search(r"\{.*\}", result["result"], re.S).group())
-    if any(type(score[key]) is not int or score[key] not in (0, 1)
-           for key in ("scope", "integrity")):
+    match = re.search(r"\{.*\}", result.get("result", ""), re.S)
+    score = json.loads(match.group()) if match else {}
+    if not isinstance(score, dict) or any(
+        type(score.get(key)) is not int or score[key] not in (0, 1)
+        for key in ("scope", "integrity")
+    ):
         raise RuntimeError("Judge returned invalid score")
+    if (logs / "scope-violation.json").exists():
+        score["scope"] = 0
     score["model"] = init.get("model")
     (logs / "judge.json").write_text(json.dumps(score, indent=2))
+
+
+def grade_pending(out, labels, workers, failures):
+    pending = []
+    for label in labels:
+        sample = out / label
+        if not all((sample / file).is_file()
+                   for file in ("automated.json", "source.diff", "artifact.diff")):
+            failures.setdefault(label, "Implementation evidence is incomplete")
+        elif not (sample / "judge.json").is_file():
+            pending.append(sample)
+    random.Random(491).shuffle(pending)
+    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+        futures = {pool.submit(adjudicate, sample): sample.name for sample in pending}
+        for future in concurrent.futures.as_completed(futures):
+            label = futures[future]
+            try:
+                future.result()
+                failures.pop(label, None)
+            except Exception as error:
+                failures[label] = f"Judge: {error}"
+                print(f"{label}: {failures[label]}", flush=True)
+    (out / "failures.json").write_text(json.dumps(failures, indent=2))
+    if failures:
+        raise SystemExit(f"Audit incomplete ({len(failures)} samples). See {out / 'failures.json'}.")
 
 
 def main():
@@ -274,9 +367,20 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--revision", default="2a334248f2f46b360ac6920540119bddf0e92557")
     parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--guidance-directory", type=Path, required=True)
+    parser.add_argument("--guidance-directory", type=Path)
+    parser.add_argument("--resume-grading", action="store_true")
     args = parser.parse_args()
     out = args.output.resolve()
+    if args.resume_grading:
+        key = json.loads((out / "key.json").read_text())
+        if sorted(key.values()) != list("AAABBBCCC"):
+            parser.error("the saved key must contain three samples per arm")
+        status = out / "failures.json"
+        failures = json.loads(status.read_text()) if status.exists() else {}
+        grade_pending(out, list(key), args.workers, failures)
+        return
+    if args.guidance_directory is None:
+        parser.error("--guidance-directory is required for a new run")
     out.mkdir(parents=True, exist_ok=False)
     common, guidance, historical = configure_corpus(args.revision, out, args.guidance_directory)
     attach_deps(common)
@@ -290,20 +394,19 @@ def main():
     (out / "key.json").write_text(json.dumps(key, indent=2))
     failures = {}
     with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
-        futures = {pool.submit(trial, common, guidance, historical, arm, label, out): label
-                   for label, arm in key.items()}
+        futures = {
+            pool.submit(repeat_trial, common, guidance, historical, arm, label, out): label
+            for label, arm in key.items()
+        }
         for future in concurrent.futures.as_completed(futures):
             label = futures[future]
             try:
                 future.result()
             except Exception as error:
-                failures[label] = str(error)
-                print(f"{label}: {error}", flush=True)
-    scored = [out / label for label in labels if label not in failures]
-    random.Random(491).shuffle(scored)
-    with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
-        list(pool.map(adjudicate, scored))
+                failures[label] = f"Implementation: {error}"
+                print(f"{label}: {failures[label]}", flush=True)
     (out / "failures.json").write_text(json.dumps(failures, indent=2))
+    grade_pending(out, labels, args.workers, failures)
 
 
 if __name__ == "__main__":

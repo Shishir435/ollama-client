@@ -2,7 +2,7 @@
 
 Build the extension with `pnpm build` and `pnpm build:firefox`. A populated model cache allows repeat packaging without another download. Asset versions and checksums are in `tools/generate/prepare-bundled-embeddings.ts`.
 
-Use `pnpm exec tsx tools/verify/verify-bundled-embeddings.ts` for Chromium and `pnpm exec tsx tools/verify/verify-firefox-bundled-embeddings.ts` for Firefox. The runners use disposable browser profiles. The Chromium runner blocks network access and records offline migration and inference results under `artifacts/bundled-embeddings/`. The Firefox runner needs geckodriver and accepts `FIREFOX_BIN`.
+Use `pnpm exec tsx tools/verify/verify-bundled-embeddings.ts` for Chromium and `pnpm exec tsx tools/verify/verify-firefox-bundled-embeddings.ts` for Firefox. The runners use disposable browser profiles. The Chromium runner blocks network access and records offline migration and inference results under `artifacts/bundled-embeddings/`. The Firefox runner expects a macOS host with writable `/private/tmp` and geckodriver. Set `FIREFOX_BIN` to use a different Firefox binary.
 
 ## Historical validation on the 0.14.0 release worktree
 

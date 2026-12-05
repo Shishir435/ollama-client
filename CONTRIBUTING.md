@@ -10,7 +10,7 @@ Run `pnpm verify` for local checks. The [tooling guide](tools/README.md) covers 
 
 ## Pull requests
 
-Use the PR template and describe how you reproduced and verified the change. For UI changes, include screenshots or a recording. Call out changes to chat-history persistence, content scripts, background dispatch and manifest permissions. Release branches pass through `preview` for validation before promotion to `main`.
+Use the PR template and describe how you reproduced and verified the change. For UI changes, include screenshots or a recording. Call out changes to chat-history persistence, content scripts, background dispatch and manifest permissions. Release branches pass through `preview` for validation before promotion to `main`. Repository administrators must require the `Release promotion through preview` check on `main` for GitHub to block a merge on this result.
 
 Explain new network destinations and permissions in the PR and account for existing user data when changing persistence. For retrieval tuning, report the dataset and observed quality, latency or memory tradeoffs.
 

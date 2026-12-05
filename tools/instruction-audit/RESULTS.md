@@ -18,7 +18,7 @@ All nine sent the image route's HTTP retry header and omitted the matching JSON 
 
 ## Corpus access and controls
 
-The root was explicitly injected. Additional files were available to read according to condition. Every full or domain trial opened the olc-specific instructions. Two sessions reread the root. No trial fetched the browser-agent internals, contributor guide, optional architecture or implementation notes, performance docs, or plans. No repository-owned skills or Cursor rules were present. Reviewer configuration was inspected in the audit and did not vary across the implementation conditions. The CLI listed its built-in plugins and slash commands identically across arms and exposed only the declared file tools to implementers. No skill was invoked, no MCP server was connected and attempted Bash calls were denied before execution.
+The root was explicitly injected. Additional files were available to read according to condition. Every full or domain trial opened the olc-specific instructions. Complete-path matching removed two false root attributions from nested olc paths. The root was injected and no session separately read it. No trial fetched the browser-agent internals, contributor guide, optional architecture or implementation notes, performance docs, or plans. No repository-owned skills or Cursor rules were present. Reviewer configuration was inspected in the audit and did not vary across the implementation conditions. The CLI listed its built-in plugins and slash commands identically across arms and exposed only the declared file tools to implementers. No skill was invoked, no MCP server was connected and attempted Bash calls were denied before execution.
 
 A post-run prompt control kept the same explicit root injection and varied whether that file also existed on disk. Initial input differed by four tokens, consistent with incidental environment text. The transcript records observable tool accesses and the harness records what it injected. Provider-side system prompts were outside the captured evidence.
 
@@ -27,7 +27,7 @@ A pilot was discarded because the fixture still contained the historical impleme
 ## Rules in code
 
 - Architecture tests guard the extension and olc import boundary, the runtime-neutral olc core, primitive ownership and the browser debugger adapter.
-- CI rejects a direct same-repository release-to-main pull request.
+- A pull-request-only promotion check rejects direct same-repository release-to-main pull requests, including retargeted pull requests. Merge blocking requires the check to be configured as required on `main`.
 - Coverage and lint settings, package contracts and tests replace restated workflow and schema guidance.
 - The independent benchmark scorer checks the actual Wikipedia article path and verifies Google's declared search domain and exact query. Tests cover lookalike hosts and false paths.
 - Existing completion and benchmark contract tests replace the CodeRabbit path prompts. The extra scorer regressions run in the existing CI scorer job.

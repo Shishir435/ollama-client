@@ -37,6 +37,6 @@ pnpm benchmark:agent:qualification:matrix first/qualification.json second/qualif
 pnpm benchmark:agent:release COMMIT first/qualification.json second/qualification.json
 ```
 
-Use the same clean build for both models. Rebuild before collecting evidence because a matching artifact hash only establishes that reports used the inspected artifact. Inspect adverse outcomes and cost and latency tradeoffs before deciding whether to promote. Use `pnpm benchmark:agent:rescore` to replay saved evidence when predicates change, and preserve the original reports.
+Use the same clean build for both models. Rebuild before collecting evidence because a matching artifact hash only establishes that reports used the inspected artifact. Inspect adverse outcomes and cost and latency tradeoffs before deciding whether to promote. Run fresh attempts after changing a task predicate. Use `pnpm benchmark:agent:rescore` to update classifications from saved evidence while preserving the original reports.
 
-The nightly workflow runs the qualification suite on a machine with an existing model login. See `nightly.sh` for its time and token limits.
+The local `nightly.sh` uses an existing Codex login and applies the script’s time and token limits. The hosted GitHub nightly workflow uses the `AGENT_LIVE_API_KEY` secret and the `AGENT_LIVE_MODEL` variable.

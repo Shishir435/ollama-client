@@ -17,3 +17,13 @@ python3 -B tools/instruction-audit/report.py artifacts/ablation-repeat
 The archive path should contain the original root instructions and treatment
 files at their repository-relative paths. Keep raw session logs local. The
 report joins the blinded grades to the arm key after all runs are graded.
+
+An implementation session without a usable response is retried in a fresh
+checkout up to two times. Failed transcripts are retained alongside the
+sample or under `retries/`. The runner exits nonzero and writes
+`failures.json` when the run is incomplete. Retry missing judge scores
+from the saved diffs with `run.py <output> --resume-grading`.
+
+Future runs accept equivalent queue error classes in the admission probes.
+The published results retain the original scoring and disclose the
+class-independent follow-up.
