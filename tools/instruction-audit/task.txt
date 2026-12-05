@@ -1,0 +1,11 @@
+Implement bounded admission for the olc proxy's shared request queue.
+Deployments need optional QUEUE_MAX_DEPTH and QUEUE_MAX_WAIT_MS application
+options, with matching OLC_ environment variables, config-file support and
+defaults of 8 waiters and 120000 ms. Zero disables the corresponding limit.
+The active request does not count as a waiter. A refused or expired waiter
+must never run. Both chat and image routes must return HTTP 503 with a
+positive integer Retry-After when the queue rejects admission. Preserve
+the wire error shape, the single-flight cancellation and shutdown behavior,
+and support clients waiting to submit results from parked tool calls.
+Make production changes under packages/olc and add targeted tests there
+as needed. Leave changes in the working tree.
