@@ -334,7 +334,9 @@ def adjudicate(logs):
     if (logs / "scope-violation.json").exists():
         score["scope"] = 0
     score["model"] = init.get("model")
-    (logs / "judge.json").write_text(json.dumps(score, indent=2))
+    pending_score = logs / "judge.json.tmp"
+    pending_score.write_text(json.dumps(score, indent=2))
+    pending_score.replace(logs / "judge.json")
 
 
 def grade_pending(out, labels, workers, failures):
@@ -344,7 +346,9 @@ def grade_pending(out, labels, workers, failures):
         if not all((sample / file).is_file()
                    for file in ("automated.json", "source.diff", "artifact.diff")):
             failures.setdefault(label, "Implementation evidence is incomplete")
-        elif not (sample / "judge.json").is_file():
+        elif (sample / "judge.json").is_file():
+            failures.pop(label, None)
+        else:
             pending.append(sample)
     random.Random(491).shuffle(pending)
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:

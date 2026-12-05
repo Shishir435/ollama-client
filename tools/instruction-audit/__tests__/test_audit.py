@@ -91,6 +91,17 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(json.loads((sample / "judge.json").read_text())["scope"], 0)
         self.assertTrue((sample / "judge-attempts/attempt-01.jsonl").is_file())
 
+    def test_resume_clears_saved_failure_for_an_already_judged_sample(self):
+        sample = self.root / "sample-01"
+        sample.mkdir()
+        for file in ("automated.json", "source.diff", "artifact.diff", "judge.json"):
+            (sample / file).write_text("{}")
+        failures = {"sample-01": "Judge: session unavailable"}
+        with patch.object(run, "adjudicate") as judge:
+            run.grade_pending(self.root, [sample.name], 1, failures)
+        judge.assert_not_called()
+        self.assertEqual(json.loads((self.root / "failures.json").read_text()), {})
+
     def test_incomplete_implementation_exits_without_judging(self):
         with patch.object(run, "adjudicate") as judge, self.assertRaises(SystemExit):
             run.grade_pending(self.root, ["sample-01"], 1, {})
