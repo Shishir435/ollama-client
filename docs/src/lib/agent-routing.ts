@@ -265,6 +265,8 @@ export function resolveRequest({
   const alias = legacyRedirects[legacyPath]
   if (alias) return { kind: "redirect", status: 308, location: alias }
 
+  if (normalized.endsWith(".md")) return { kind: "pass" }
+
   const preference = preferredRepresentation(accept)
 
   if (preference === "unacceptable") {

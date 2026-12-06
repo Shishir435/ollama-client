@@ -14,7 +14,10 @@ import {
   RATE_LIMIT,
   SITE_ORIGIN
 } from "../../../docs/src/lib/api-response"
-import { LEGACY_REDIRECTS } from "../../../docs/src/seo/legacy-redirects.mjs"
+import {
+  LEGACY_FILE_REDIRECTS,
+  LEGACY_REDIRECTS
+} from "../../../docs/src/seo/legacy-redirects.mjs"
 
 const REPO_ROOT = join(__dirname, "../../..")
 const readRepoFile = (path: string) =>
@@ -227,6 +230,21 @@ describe("legacy inbound URLs", () => {
     }
   )
 
+  it.each(Object.entries(LEGACY_FILE_REDIRECTS))(
+    "redirects %s before serving static files or negotiating Markdown",
+    (from, to) => {
+      for (const accept of ["text/html", "text/markdown"]) {
+        const response = proxy(
+          new Request(`${SITE_ORIGIN}${from}?utm_source=docs`, {
+            headers: { Accept: accept }
+          })
+        )
+        expect(response.status).toBe(308)
+        expect(response.headers.get("location")).toBe(`${to}?utm_source=docs`)
+      }
+    }
+  )
+
   it("preserves the query string across a legacy redirect", () => {
     const response = proxy(
       new Request(`${SITE_ORIGIN}/ollama-setup-guide.html?utm_source=docs`)
@@ -253,7 +271,11 @@ describe("legacy inbound URLs", () => {
     )
     expect(config).toContain("redirects: LEGACY_REDIRECTS")
     const middleware = readRepoFile("docs/proxy.ts")
-    expect(middleware).toContain("legacyRedirects: LEGACY_REDIRECTS")
+    expect(middleware).toContain(
+      "...LEGACY_REDIRECTS, ...LEGACY_FILE_REDIRECTS"
+    )
+    expect(middleware).toContain('"/sitemap.xml"')
+    expect(middleware).toContain('"/:path*.md"')
     expect(Object.keys(LEGACY_REDIRECTS).length).toBeGreaterThan(0)
     for (const [from, to] of Object.entries(LEGACY_REDIRECTS)) {
       expect(middleware).toContain(`"${from}.html"`)

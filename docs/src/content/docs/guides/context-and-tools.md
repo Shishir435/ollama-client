@@ -21,6 +21,9 @@ Manual context is best when you know exactly what the model should use.
 | Current tabs | Context tray in the composer | Selected tab text is injected into the prompt up to your configured context limit. |
 | Selected text | Selection overlay or browser selection capture | Useful for short page snippets that should stay visible in the prompt. |
 
+Follow [Chat with a PDF locally](/guides/chat-with-pdf/) for a worked example
+of attaching a PDF and checking a page citation.
+
 Manual context remains useful even with tool calling. It gives the user direct control and works with models that do not support tools.
 
 ## Tool-called context

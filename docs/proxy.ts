@@ -23,13 +23,18 @@ import { next, rewrite } from "@vercel/functions"
 import { resolveRequest } from "./src/lib/agent-routing.js"
 import { SITE_ORIGIN } from "./src/lib/api-response.js"
 import { DOC_ORDER } from "./src/seo/doc-ia.mjs"
-import { LEGACY_REDIRECTS } from "./src/seo/legacy-redirects.mjs"
+import {
+  LEGACY_FILE_REDIRECTS,
+  LEGACY_REDIRECTS
+} from "./src/seo/legacy-redirects.mjs"
+
+const legacyRedirects = { ...LEGACY_REDIRECTS, ...LEGACY_FILE_REDIRECTS }
 
 export const config = {
   runtime: "nodejs",
   /*
-   * Markdown files enter only to attach canonical headers. The legacy HTML
-   * paths need explicit matches because dotted paths are otherwise skipped.
+   * Markdown files enter for redirects and canonical headers. The legacy HTML
+   * paths and sitemap need explicit matches because dotted paths are otherwise skipped.
    *
    * `/api` is listed separately and unconditionally, because that exclusion
    * would otherwise hand `/api/models.json` to static serving and answer a
@@ -43,6 +48,7 @@ export const config = {
     "/architecture.html",
     "/ollama-setup-guide.html",
     "/privacy-policy.html",
+    "/sitemap.xml",
     "/:path*.md",
     "/((?!_astro/|assets/|og/|\\.well-known/|reference/|[^/]*\\.[^/]+$).*)"
   ]
@@ -58,16 +64,12 @@ const canonicalMarkdownHeaders = (path: string) => {
 export default function proxy(request: Request): Response {
   try {
     const { pathname, search } = new URL(request.url)
-    if (pathname.endsWith(".md") && !pathname.startsWith("/api/")) {
-      return next({ headers: canonicalMarkdownHeaders(pathname) })
-    }
-
     const decision = resolveRequest({
       pathname,
       method: request.method.toUpperCase(),
       accept: request.headers.get("accept"),
       markdownSlugs: DOC_ORDER,
-      legacyRedirects: LEGACY_REDIRECTS
+      legacyRedirects
     })
 
     if (decision.kind === "rewrite") {
@@ -94,7 +96,9 @@ export default function proxy(request: Request): Response {
       })
     }
 
-    return next()
+    return pathname.endsWith(".md")
+      ? next({ headers: canonicalMarkdownHeaders(pathname) })
+      : next()
   } catch (error) {
     console.error("routing middleware failed", error)
     return next()

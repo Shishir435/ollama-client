@@ -66,8 +66,8 @@ For an open PDF with selectable text, use the composer's **Context** control to
 select the PDF tab, then ask a question about it. You can also attach a local PDF
 with the paperclip. Try “What does this PDF say about the main finding? Cite the
 page.” New installs use bundled embeddings for local file search.
-See [browser context and files](/guides/context-and-tools/) for supported inputs
-and limits.
+See [Chat with a PDF locally](/guides/chat-with-pdf/) for a sample document and
+a page citation you can check.
 
 ## Common questions
 
@@ -86,7 +86,7 @@ installed. Some compatible servers do not publish a model list; see
 
 Tool calling depends on the selected model. Check the model's capabilities and
 the enabled tools under **Privacy & permissions**. Web search also needs to be
-enabled under **Settings → Knowledge & web → Web search** with a backend
+enabled under **Settings → Web** with a backend
 configured, and switched on for the chat with the **More** button in the composer.
 
 For more answers, see the [FAQ](/about/faq/).
