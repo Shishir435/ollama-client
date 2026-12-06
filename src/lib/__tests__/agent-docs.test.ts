@@ -217,9 +217,9 @@ describe("agent-facing documentation", () => {
     }
 
     /*
-     * The exclusion above drops any path with a file extension, which is what
-     * stops a `.md` rewrite re-entering the middleware. `/api` is matched
-     * unconditionally beside it so `/api/models.json` still reaches the JSON
+     * The general matcher drops paths with file extensions. Markdown files
+     * have an explicit match for canonical headers, and API paths are matched
+     * unconditionally so `/api/models.json` still reaches the JSON
      * error contract instead of the static HTML 404.
      */
     expect(proxy).toContain('"/api"')

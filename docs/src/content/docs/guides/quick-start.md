@@ -1,10 +1,10 @@
 ---
-title: Start chatting with a local model
-description: Start Ollama, LM Studio, or llama.cpp, connect Ollama Client, and send your first message.
+title: Use Ollama in Chrome or Firefox
+description: Connect the Ollama Client browser extension to a local model, send your first chat, and ask questions about a webpage or PDF.
 ---
 
-Use this guide to send your first message with a local model. You need a model
-provider running on your computer and at least one chat model installed.
+Use Ollama from a browser side panel. Start Ollama with a chat model installed,
+connect the extension, and send a message. LM Studio and llama.cpp also work.
 Install the extension for
 [Chrome, Edge, or Brave](https://chromewebstore.google.com/detail/ollama-client-chat-with-l/bfaoaaogfcgomkjfbmfepbiijmciinjl)
 or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
@@ -43,9 +43,10 @@ For another provider, see [Provider Setup](/guides/provider-setup/).
 
 ## 2. Connect the extension
 
-Open Ollama Client's side panel. In first-run setup, choose the provider you
-already run. If you skipped setup, open **Settings → Providers & models**, add
-or select your provider, and test the connection.
+Click the Ollama Client icon to open the side panel. If setup detects a running
+Ollama with a chat model, choose **Start with** the suggested model to get a test
+reply. To use a different provider, choose it in setup or open
+**Settings → Providers & models** and test the connection.
 
 If the connection fails, follow [Ollama CORS troubleshooting](/guides/troubleshooting/ollama-cors-error/)
 or the relevant section in [Provider Setup](/guides/provider-setup/).
@@ -55,13 +56,18 @@ or the relevant section in [Provider Setup](/guides/provider-setup/).
 Choose an installed chat model from the model menu, then send a message. The
 answer appears in the side panel, and the chat is stored in your browser.
 
-## Add files or page context later
+## Ask about a webpage
 
-You do not need to configure embeddings to start chatting. New installs use a
-bundled embedding model for local file search. You can add files from
-**Knowledge & web** when you need them. For page context, open the **Context**
-control in the chat box, turn on **Page & tab context**, and select the page.
-Defaults live under **Page & tabs** in Settings.
+1. Open a regular webpage and start a new chat in the side panel.
+2. Choose **Summarize this page** to attach the current page and fill the composer.
+3. Review the attached page, then send. Try “Give me three key points from this page.”
+
+For an open PDF with selectable text, use the composer's **Context** control to
+select the PDF tab, then ask a question about it. You can also attach a local PDF
+with the paperclip. Try “What does this PDF say about the main finding? Cite the
+page.” New installs use bundled embeddings for local file search.
+See [browser context and files](/guides/context-and-tools/) for supported inputs
+and limits.
 
 ## Common questions
 

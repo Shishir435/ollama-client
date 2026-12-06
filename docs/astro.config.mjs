@@ -36,22 +36,7 @@ export default defineConfig({
   build: {
     format: "directory"
   },
-  /*
-   * Redirects from the pre-Starlight URL structure to the new IA.
-   * Astro emits a small HTML file at each old path containing
-   *   <meta http-equiv="refresh" content="0;url=/new/path/">
-   * plus a <link rel="canonical"> and a JS fallback. Google honors
-   * this as a permanent redirect and passes link authority through,
-   * which preserves search ranking for inbound links from the
-   * Chrome Web Store listing, GitHub README, and existing index
-   * results. Keep entries here as long as the old URLs are still
-   * referenced anywhere we don't control.
-   *
-   * The map itself lives in src/seo/legacy-redirects.mjs because the Routing
-   * Middleware needs the same list: it answers a Markdown request before the
-   * filesystem, so a path it does not recognize is a 404 no redirect file ever
-   * gets to serve.
-   */
+  // Static fallback for hosts without the Vercel routing middleware.
   redirects: LEGACY_REDIRECTS,
   markdown: {
     /*

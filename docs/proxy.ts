@@ -21,16 +21,15 @@
 import { next, rewrite } from "@vercel/functions"
 
 import { resolveRequest } from "./src/lib/agent-routing.js"
+import { SITE_ORIGIN } from "./src/lib/api-response.js"
 import { DOC_ORDER } from "./src/seo/doc-ia.mjs"
 import { LEGACY_REDIRECTS } from "./src/seo/legacy-redirects.mjs"
 
 export const config = {
   runtime: "nodejs",
   /*
-   * Skip anything that cannot be negotiated: build assets, generated OG
-   * images, the well-known and reference trees, and any path carrying a file
-   * extension (which includes the `.md` twins this middleware rewrites to, so
-   * a rewrite can never re-enter it).
+   * Markdown files enter only to attach canonical headers. The legacy HTML
+   * paths need explicit matches because dotted paths are otherwise skipped.
    *
    * `/api` is listed separately and unconditionally, because that exclusion
    * would otherwise hand `/api/models.json` to static serving and answer a
@@ -41,13 +40,28 @@ export const config = {
     "/",
     "/api",
     "/api/:path*",
+    "/architecture.html",
+    "/ollama-setup-guide.html",
+    "/privacy-policy.html",
+    "/:path*.md",
     "/((?!_astro/|assets/|og/|\\.well-known/|reference/|[^/]*\\.[^/]+$).*)"
   ]
 }
 
+const canonicalMarkdownHeaders = (path: string) => {
+  const slug = path.slice(1, -".md".length)
+  if (slug !== "index" && !DOC_ORDER.includes(slug)) return undefined
+  const canonical = new URL(slug === "index" ? "/" : `/${slug}/`, SITE_ORIGIN)
+  return { Link: `<${canonical.href}>; rel="canonical"` }
+}
+
 export default function proxy(request: Request): Response {
   try {
-    const { pathname } = new URL(request.url)
+    const { pathname, search } = new URL(request.url)
+    if (pathname.endsWith(".md") && !pathname.startsWith("/api/")) {
+      return next({ headers: canonicalMarkdownHeaders(pathname) })
+    }
+
     const decision = resolveRequest({
       pathname,
       method: request.method.toUpperCase(),
@@ -57,14 +71,16 @@ export default function proxy(request: Request): Response {
     })
 
     if (decision.kind === "rewrite") {
-      return rewrite(new URL(decision.destination, request.url))
+      return rewrite(new URL(decision.destination, request.url), {
+        headers: canonicalMarkdownHeaders(decision.destination)
+      })
     }
 
     if (decision.kind === "redirect") {
       return new Response(null, {
         status: decision.status,
         headers: {
-          Location: decision.location,
+          Location: decision.location + search,
           Vary: "Accept, Accept-Encoding",
           "Cache-Control": "public, max-age=3600"
         }

@@ -261,6 +261,10 @@ export function resolveRequest({
     return resolveApi(normalized.replace(/\/$/, "") || "/api", method)
   }
 
+  const legacyPath = normalized.replace(/\/$/, "").replace(/\.html$/, "")
+  const alias = legacyRedirects[legacyPath]
+  if (alias) return { kind: "redirect", status: 308, location: alias }
+
   const preference = preferredRepresentation(accept)
 
   if (preference === "unacceptable") {
@@ -273,18 +277,6 @@ export function resolveRequest({
   }
 
   if (preference === "html") return { kind: "pass" }
-
-  /*
-   * A legacy alias exists — Astro emits a meta-refresh page at each one — but
-   * only as HTML, and this runs before the filesystem, so without the map the
-   * path reads as unknown and a Markdown client is told 404 for a URL that
-   * plainly resolves in a browser. Redirecting rather than rewriting hands the
-   * agent the canonical address, which is the thing it should remember.
-   */
-  const alias =
-    legacyRedirects[normalized] ??
-    legacyRedirects[normalized.replace(/\/$/, "")]
-  if (alias) return { kind: "redirect", status: 308, location: alias }
 
   const slug = slugOf(normalized)
   if (slug === "") return { kind: "rewrite", destination: "/index.md" }

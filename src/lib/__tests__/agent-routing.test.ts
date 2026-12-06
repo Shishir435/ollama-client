@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
+import proxy from "../../../docs/proxy"
 import {
   NON_NEGOTIABLE_ROUTES,
   parseAccept,
@@ -182,42 +183,59 @@ describe("Markdown negotiation", () => {
   })
 })
 
-describe("legacy inbound URLs", () => {
-  /*
-   * These paths exist as Astro meta-refresh pages, but this runs before the
-   * filesystem, so an unrecognized path is a 404 no redirect file ever gets to
-   * serve. A Markdown client following a link from the store listing or an old
-   * search result was told the page was gone.
-   */
-  it.each(Object.entries(LEGACY_REDIRECTS))(
-    "sends Markdown clients from %s to its canonical URL",
-    (from, to) => {
-      expect(resolve(from, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: to
-      })
-      expect(resolve(`${from}/`, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: to
-      })
+describe("Markdown canonical headers", () => {
+  it.each([
+    ["/index.md", null, "/"],
+    ["/guides/quick-start.md", null, "/guides/quick-start/"],
+    ["/guides/quick-start", "text/markdown", "/guides/quick-start/"]
+  ])("points %s at its HTML page", (path, accept, canonical) => {
+    const headers = accept ? { Accept: accept } : undefined
+    const request = new Request(`${SITE_ORIGIN}${path}`, { headers })
+
+    expect(proxy(request).headers.get("link")).toBe(
+      `<${SITE_ORIGIN}${canonical}>; rel="canonical"`
+    )
+  })
+
+  it.each(["/guides/quick-start/", "/unknown.md"])(
+    "leaves %s without a Markdown canonical header",
+    (path) => {
+      expect(
+        proxy(new Request(`${SITE_ORIGIN}${path}`)).headers.has("link")
+      ).toBe(false)
     }
   )
 
-  it("redirects /architecture to /concepts/architecture/ for Markdown clients", () => {
-    for (const path of ["/architecture", "/architecture/"]) {
-      expect(resolve(path, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: "/concepts/architecture/"
-      })
-    }
+  it("preserves API error handling on a Markdown-looking API path", () => {
+    expect(proxy(new Request(`${SITE_ORIGIN}/api/unknown.md`)).status).toBe(404)
   })
+})
 
-  it("leaves the HTML redirect page to serve browsers unchanged", () => {
-    expect(resolve("/architecture", "text/html")).toEqual({ kind: "pass" })
-    expect(resolve("/architecture", null)).toEqual({ kind: "pass" })
+describe("legacy inbound URLs", () => {
+  it.each(Object.entries(LEGACY_REDIRECTS))(
+    "returns a permanent redirect for browser and Markdown requests to %s",
+    (from, to) => {
+      for (const path of [from, `${from}/`, `${from}.html`]) {
+        for (const accept of ["text/html", "text/markdown", null]) {
+          expect(resolve(path, accept)).toEqual({
+            kind: "redirect",
+            status: 308,
+            location: to
+          })
+        }
+      }
+    }
+  )
+
+  it("preserves the query string across a legacy redirect", () => {
+    const response = proxy(
+      new Request(`${SITE_ORIGIN}/ollama-setup-guide.html?utm_source=docs`)
+    )
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get("location")).toBe(
+      "/guides/provider-setup/?utm_source=docs"
+    )
   })
 
   it("still refuses a path that is neither published nor an alias", () => {
@@ -234,11 +252,11 @@ describe("legacy inbound URLs", () => {
       'import { LEGACY_REDIRECTS } from "./src/seo/legacy-redirects.mjs"'
     )
     expect(config).toContain("redirects: LEGACY_REDIRECTS")
-    expect(readRepoFile("docs/proxy.ts")).toContain(
-      "legacyRedirects: LEGACY_REDIRECTS"
-    )
+    const middleware = readRepoFile("docs/proxy.ts")
+    expect(middleware).toContain("legacyRedirects: LEGACY_REDIRECTS")
     expect(Object.keys(LEGACY_REDIRECTS).length).toBeGreaterThan(0)
     for (const [from, to] of Object.entries(LEGACY_REDIRECTS)) {
+      expect(middleware).toContain(`"${from}.html"`)
       expect(from, from).toMatch(/^\//)
       expect(to, to).toMatch(/^\/.*\/$/)
     }
