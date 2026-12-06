@@ -19,6 +19,7 @@ const gateCommands = [
   ...buildTargets,
   "check:browser-smoke",
   "e2e:chromium:critical",
+  "e2e:firefox:ui",
   "verify:sw-turn-recovery",
   "verify:sw-agent-recovery",
   "verify:extraction-inert",

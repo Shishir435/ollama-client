@@ -256,6 +256,28 @@ jobs:
       - name: Check bundle budgets
         run: pnpm ${{ matrix.target == 'firefox' && 'bundle:check:firefox' || 'bundle:check' }}
 
+      - name: Test the Firefox sidebar and toolbar popup
+        id: firefox-ui
+        if: >-
+          matrix.target == 'firefox' &&
+          (github.event_name != 'pull_request' ||
+           (github.event.pull_request.draft == false &&
+            !contains(github.event.pull_request.labels.*.name, 'skip-e2e')))
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/firefox.tar.xz" \
+            "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
+          tar -xJf "$RUNNER_TEMP/firefox.tar.xz" -C "$RUNNER_TEMP"
+          FIREFOX_BIN="$RUNNER_TEMP/firefox/firefox" pnpm e2e:firefox:ui
+
+      - name: Upload Firefox UI failure evidence
+        if: failure() && steps.firefox-ui.outcome == 'failure'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: firefox-ui-failure
+          path: artifacts/e2e/firefox-ui
+          retention-days: 14
+          if-no-files-found: ignore
+
       # Release workflow downloads these exact ZIPs from a successful run for
       # its commit. It never rebuilds a second, unverified artifact.
       - name: Upload release package

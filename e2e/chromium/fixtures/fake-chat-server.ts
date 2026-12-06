@@ -39,7 +39,7 @@ export const startFakeChatServer = async ({
   pages = {}
 }: {
   model: string
-  reply?: string
+  reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
@@ -57,11 +57,15 @@ export const startFakeChatServer = async ({
       } else if (path === "/api/show") {
         response.end(JSON.stringify({ capabilities: ["completion"] }))
       } else if (path === "/api/chat") {
-        chats.push(JSON.parse(body) as ChatBody)
+        const chat = JSON.parse(body) as ChatBody
+        chats.push(chat)
         response.end(
           line({
             model,
-            message: { role: "assistant", content: reply },
+            message: {
+              role: "assistant",
+              content: typeof reply === "string" ? reply : reply(chat)
+            },
             done: false
           }) +
             line({
