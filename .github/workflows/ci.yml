@@ -256,6 +256,18 @@ jobs:
       - name: Check bundle budgets
         run: pnpm ${{ matrix.target == 'firefox' && 'bundle:check:firefox' || 'bundle:check' }}
 
+      - name: Test the Firefox sidebar and toolbar popup
+        if: >-
+          matrix.target == 'firefox' &&
+          (github.event_name != 'pull_request' ||
+           (github.event.pull_request.draft == false &&
+            !contains(github.event.pull_request.labels.*.name, 'skip-e2e')))
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/firefox.tar.xz" \
+            "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
+          tar -xJf "$RUNNER_TEMP/firefox.tar.xz" -C "$RUNNER_TEMP"
+          FIREFOX_BIN="$RUNNER_TEMP/firefox/firefox" pnpm e2e:firefox:ui
+
       # Release workflow downloads these exact ZIPs from a successful run for
       # its commit. It never rebuilds a second, unverified artifact.
       - name: Upload release package
