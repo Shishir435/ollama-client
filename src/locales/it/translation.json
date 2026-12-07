@@ -1598,6 +1598,7 @@
         "description_other": "{{count}} indirizzi esterni a questo computer ricevono dati. Disattiva una funzione e sparisce da questo elenco.",
         "sends": {
           "provider": "I tuoi messaggi, più il testo delle pagine e i passaggi dei file che aggiungi, a ogni messaggio.",
+          "embedding": "Il testo delle tue ricerche e dei tuoi documenti quando vengono generati gli embedding.",
           "web-search": "Le query di ricerca scritte dal modello, solo nelle chat con la ricerca web attiva.",
           "connector": "Le richieste agli strumenti che approvi, come una ricerca su quel servizio."
         },

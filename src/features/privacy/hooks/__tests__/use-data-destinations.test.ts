@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSetting } from "@/hooks/use-setting"
+import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
+import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import {
   getPlasmoStorageForKey,
   getPlasmoStoredValue,
@@ -13,6 +15,7 @@ import {
   setWebSearchConfig,
   type WebSearchProviderConfig
 } from "@/lib/tools/web-search"
+import { extensionRpcClient } from "@/protocol/extension-client"
 import { useDataDestinations } from "../use-data-destinations"
 
 const state = vi.hoisted(() => ({
@@ -25,6 +28,13 @@ const state = vi.hoisted(() => ({
   >,
   connectors: [] as unknown[],
   setConnectorEnabled: vi.fn()
+}))
+
+vi.mock("@/protocol/extension-client", () => ({
+  extensionRpcClient: { call: vi.fn() }
+}))
+vi.mock("@/lib/embeddings/native/state", () => ({
+  readNativeIndexState: vi.fn()
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
@@ -56,6 +66,12 @@ describe("useDataDestinations", () => {
     state.providersReadFailed = false
     state.web = { enabled: false, provider: "searxng", endpoint: "" }
     state.connectors = []
+    vi.mocked(readNativeIndexState).mockResolvedValue({
+      mode: "external"
+    } as never)
+    vi.mocked(extensionRpcClient.call).mockResolvedValue({
+      embeddingDestinations: []
+    } as never)
   })
 
   it("places each provider on this computer, the network or the internet by its address", async () => {
@@ -101,8 +117,76 @@ describe("useDataDestinations", () => {
 
     state.providersReadFailed = true
     rerender()
-    expect(result.current.loading).toBe(false)
+    await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.providerReadFailed).toBe(true)
+  })
+
+  it("lists disabled embedding providers and fallbacks without duplicating chat providers", async () => {
+    const local = {
+      id: "ollama",
+      name: "Ollama",
+      baseUrl: "http://localhost:11434"
+    }
+    const remote = {
+      id: "custom:embed",
+      name: "Remote embeddings",
+      origin: "https://example.test"
+    }
+    state.providers = [local]
+    vi.mocked(extensionRpcClient.call).mockResolvedValue({
+      embeddingDestinations: [
+        remote,
+        { id: local.id, name: local.name, origin: local.baseUrl },
+        remote
+      ]
+    } as never)
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.destinations).toMatchObject([
+      { id: "provider:ollama", embedding: "also" },
+      { id: "provider:custom:embed", host: "example.test", embedding: "only" }
+    ])
+    expect(result.current.offDevice).toHaveLength(1)
+  })
+
+  it("refreshes the embedding destination when the routing settings change", async () => {
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.offDevice).toEqual([])
+
+    vi.mocked(extensionRpcClient.call).mockResolvedValue({
+      embeddingDestinations: [
+        { id: "custom:new", name: "New route", origin: "https://new.example" }
+      ]
+    } as never)
+    act(() => {
+      for (const [listener] of vi.mocked(browser.storage.onChanged.addListener)
+        .mock.calls) {
+        listener({ [STORAGE_KEYS.EMBEDDINGS.CONFIG]: { newValue: {} } }, "sync")
+      }
+    })
+    await waitFor(() => {
+      expect(result.current.offDevice).toMatchObject([{ host: "new.example" }])
+    })
+  })
+
+  it("does not resolve external routes when embeddings are bundled", async () => {
+    vi.mocked(readNativeIndexState).mockResolvedValue({
+      mode: "bundled"
+    } as never)
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(extensionRpcClient.call).not.toHaveBeenCalled()
+    expect(result.current.offDevice).toEqual([])
+  })
+
+  it("marks provider destinations unreadable when the embedding plan fails", async () => {
+    vi.mocked(extensionRpcClient.call).mockRejectedValue(
+      new Error("Storage unavailable")
+    )
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.providerReadFailed).toBe(true))
+    expect(result.current.loading).toBe(false)
   })
 
   it("lists web search only while it is on, and only enabled connectors", async () => {

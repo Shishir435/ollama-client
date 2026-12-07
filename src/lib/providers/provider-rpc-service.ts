@@ -4,6 +4,7 @@ import {
   type ProvidersIconsResult,
   type ProvidersListModelsRequest,
   type ProvidersListModelsResult,
+  type ProvidersListRequest,
   type ProvidersListResult,
   type ProvidersProbeModelCapabilitiesRequest,
   type ProvidersProbeModelCapabilitiesResult,
@@ -19,6 +20,7 @@ import {
 } from "@ollama-client/contracts/provider-rpc"
 import { supportsDNR } from "@/lib/browser-api"
 import { ensureProviderOriginRule } from "@/lib/dnr-rules"
+import { resolveEmbeddingPlan } from "@/lib/embeddings/embedding-strategy"
 import { createAppError, isAbortError, isAppError } from "@/lib/error-utils"
 import {
   addStrippedProviderOrigin,
@@ -420,8 +422,33 @@ const checkEndpoint = (
 /** Only the latest browser enable/disable intent may pass its persistence lock. */
 let browserEnableIntent: AbortController | undefined
 
+const listEmbeddingDestinations = async (routes: "all" | "preferred") => {
+  const { attempts } = await resolveEmbeddingPlan(undefined, true)
+  const providers = attempts.flatMap(({ provider }) =>
+    provider?.embed ? [provider.config] : []
+  )
+  const selected = routes === "preferred" ? providers.slice(0, 1) : providers
+  return selected.flatMap((provider) => {
+    const endpoint = configuredEndpoint(provider)
+    if (!endpoint) return []
+    try {
+      return [
+        {
+          id: provider.id,
+          name: provider.name,
+          origin: new URL(endpoint).origin
+        }
+      ]
+    } catch {
+      return []
+    }
+  })
+}
+
 export const ProviderRpcService = {
-  async list(): Promise<ProvidersListResult> {
+  async list({
+    embeddingRoutes
+  }: ProvidersListRequest = {}): Promise<ProvidersListResult> {
     const providers = await ProviderManager.getProviders()
     return {
       providers: providers
@@ -430,7 +457,10 @@ export const ProviderRpcService = {
             provider.id !== ProviderId.BROWSER ||
             (!__FIREFOX_BG_OWNER__ && provider.enabled)
         )
-        .map(toPublicConfig)
+        .map(toPublicConfig),
+      ...(embeddingRoutes && {
+        embeddingDestinations: await listEmbeddingDestinations(embeddingRoutes)
+      })
     }
   },
 

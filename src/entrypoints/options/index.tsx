@@ -9,7 +9,11 @@ if (!app) {
 }
 
 const render = async () => {
-  await i18nReady
+  const [, history] = await Promise.all([
+    i18nReady,
+    import("@/lib/settings-history/settings-history")
+  ])
+  history.initializePortableSettingsHistory()
   createRoot(app).render(<OptionsIndex />)
 }
 

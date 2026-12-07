@@ -1598,6 +1598,7 @@
         "description_other": "{{count}} direcciones fuera de este equipo reciben datos. Desactiva una función y desaparece de esta lista.",
         "sends": {
           "provider": "Tus mensajes, y el texto de páginas y los fragmentos de archivos que añades, con cada mensaje.",
+          "embedding": "Texto de tus búsquedas y documentos al generar representaciones vectoriales.",
           "web-search": "Las consultas de búsqueda que escribe el modelo, solo en chats con la búsqueda web activada.",
           "connector": "Las solicitudes de herramientas que apruebas, como una búsqueda en ese servicio."
         },

@@ -1598,6 +1598,7 @@
         "description_other": "{{count}} Adressen außerhalb dieses Computers erhalten Daten. Schalte eine Funktion aus, und sie verschwindet aus dieser Liste.",
         "sends": {
           "provider": "Deine Nachrichten sowie der Seitentext und die Dateiauszüge, die du hinzufügst, bei jeder Nachricht.",
+          "embedding": "Text aus deinen Suchen und Dokumenten, wenn Einbettungen erstellt werden.",
           "web-search": "Die Suchanfragen, die das Modell formuliert, nur in Chats mit eingeschalteter Websuche.",
           "connector": "Die Tool-Anfragen, die du freigibst, etwa eine Suche bei diesem Dienst."
         },

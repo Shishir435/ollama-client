@@ -251,9 +251,20 @@ const ProviderModelSchema = z
     }
   )
 
-export const ProvidersListRequestSchema = z.object({}).strict()
+export const ProvidersListRequestSchema = z
+  .object({ embeddingRoutes: z.enum(["all", "preferred"]).optional() })
+  .strict()
 export const ProvidersListResultSchema = z
-  .object({ providers: z.array(PublicProviderConfigSchema) })
+  .object({
+    providers: z.array(PublicProviderConfigSchema),
+    embeddingDestinations: z
+      .array(
+        z
+          .object({ id: z.string(), name: z.string(), origin: z.string() })
+          .strict()
+      )
+      .optional()
+  })
   .strict()
 
 const NewProviderInputSchema = z

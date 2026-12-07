@@ -6,6 +6,11 @@ import { DataDestinationsCard } from "../data-destinations-card"
 vi.mock("@/features/connectors/hooks/connector-commands", () => ({
   loadConnectors: vi.fn()
 }))
+vi.mock("@/protocol/extension-client", () => ({
+  extensionRpcClient: {
+    call: vi.fn().mockResolvedValue({ embeddingDestinations: [] })
+  }
+}))
 const providers = vi.hoisted(() => ({
   known: true,
   readFailed: false,

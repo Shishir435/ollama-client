@@ -102,7 +102,7 @@ export const DataDestinationsCard = ({
         {destinations.map((item) => {
           const Icon = KIND_ICON[item.kind]
           return (
-            <li key={item.id}>
+            <li key={`${item.id}:${item.host}`}>
               <SettingsRow
                 leading={
                   <Icon className="icon-md shrink-0 text-muted-foreground" />
@@ -117,9 +117,14 @@ export const DataDestinationsCard = ({
                     )}
                   </span>
                 }
-                description={t(
-                  `settings.privacy_spine.destinations.sends.${item.kind}`
-                )}
+                description={[
+                  item.embedding !== "only" &&
+                    t(`settings.privacy_spine.destinations.sends.${item.kind}`),
+                  item.embedding &&
+                    t("settings.privacy_spine.destinations.sends.embedding")
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 meta={
                   <Badge variant={SCOPE_BADGE[item.scope]}>
                     {t(

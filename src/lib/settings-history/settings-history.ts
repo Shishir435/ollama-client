@@ -1,7 +1,11 @@
 import Dexie, { type Table } from "dexie"
+import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { SECTION_DEFAULTS } from "@/lib/constants/section-defaults"
+import { logger } from "@/lib/logger"
 import { POLICY_SETTINGS } from "@/lib/storage/policy-settings"
+import { registerPortableChangeRecorder } from "@/lib/storage/portable-overflow"
+import { ContentExtractionConfigSchema } from "@/lib/storage/setting-schemas"
 import { SETTINGS } from "@/lib/storage/settings"
 
 /** Only switches and numbers are kept, so no text a user typed ever lands here. */
@@ -15,6 +19,7 @@ export interface SettingChange {
   /** Absent when the setting had never been written: it was at its default. */
   from?: RecordedValue
   to?: RecordedValue
+  effectiveBaseline?: true
 }
 
 /** Enough to undo recent work without becoming a log of the user's habits. */
@@ -87,33 +92,16 @@ const read = (value: unknown, field: string): unknown =>
       ? (value as Record<string, unknown>)[field]
       : undefined
 
-let overflowSources: ReadonlyMap<string, string> | undefined
-/**
- * The setting a stored key holds. A value too large for one sync item is
- * written under its local overflow key instead, and is still that setting.
- */
-const settingKeyFor = (storageKey: string) =>
-  (overflowSources ??= new Map(
-    Object.entries(STORAGE_KEYS.PORTABLE_OVERFLOW).map(([key, local]) => [
-      local,
-      key
-    ])
-  )).get(storageKey) ?? storageKey
-
 /**
  * The tracked values one storage change moved. A removed key is skipped: that
  * is a module reset or an erase, which the user asked for wholesale and which
  * has nothing to undo to.
  */
 export const diffStorageChange = (
-  changedKey: string,
+  storageKey: string,
   change: { oldValue?: unknown; newValue?: unknown },
   at: number
 ): SettingChange[] => {
-  const storageKey = settingKeyFor(changedKey)
-  // The first overflow write has no local baseline. Undo needs the previous
-  // synced value, which this event does not carry.
-  if (storageKey !== changedKey && change.oldValue === undefined) return []
   const fields = getTrackedFields().get(storageKey)
   if (!fields || change.newValue === undefined) return []
   const before = parseStored(change.oldValue)
@@ -150,8 +138,67 @@ export const recordSettingChanges = async (
   })
 }
 
-/** Newest first. */
+const effectiveContentExtractionConfig = (value: unknown) => {
+  const parsed = ContentExtractionConfigSchema.safeParse(parseStored(value))
+  return parsed.success
+    ? parsed.data
+    : SETTINGS.CONTENT_EXTRACTION_CONFIG.defaultValue
+}
+
+const recordPortableSettingChange = async (
+  oldValue: unknown,
+  newValue: unknown
+) =>
+  recordSettingChanges(
+    diffStorageChange(
+      STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+      {
+        oldValue: effectiveContentExtractionConfig(oldValue),
+        newValue: effectiveContentExtractionConfig(newValue)
+      },
+      Date.now()
+    ).map((change) => ({ ...change, effectiveBaseline: true }))
+  )
+
+/** Capture the effective baseline before the commit, under the portable write lock. */
+export const initializePortableSettingsHistory = () => {
+  registerPortableChangeRecorder(async (key, readPreviousOverflow, value) => {
+    if (key !== STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG) return
+    try {
+      const overflow = await readPreviousOverflow()
+      const before =
+        overflow === undefined
+          ? (await browser.storage.sync.get(key))?.[key]
+          : overflow
+      return async () => {
+        try {
+          await recordPortableSettingChange(before, value)
+        } catch (error) {
+          logger.warn(
+            "Failed to record a portable settings change",
+            "Storage",
+            { error }
+          )
+        }
+      }
+    } catch {
+      // The write can still succeed even when the baseline cannot be read.
+      return undefined
+    }
+  })
+}
+
+/** Newest first. Older portable entries may have used a shadowed sync value. */
 export const listSettingChanges = (limit = SETTINGS_HISTORY_LIMIT) =>
-  settingsHistoryDb().changes.orderBy("id").reverse().limit(limit).toArray()
+  settingsHistoryDb()
+    .changes.orderBy("id")
+    .reverse()
+    .filter(
+      (change) =>
+        change.storageKey !== STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG ||
+        change.effectiveBaseline === true
+    )
+    .limit(limit)
+    .toArray()
 
 export const clearSettingChanges = () => settingsHistoryDb().changes.clear()

@@ -31,6 +31,19 @@ export const readPortableValue = async <T>(
 /** The synced value committed, but a previous device-local override still needs removal. */
 export class OverflowCleanupError extends Error {}
 
+type PreparePortableChange = (
+  key: string,
+  readPreviousOverflow: () => Promise<unknown>,
+  value: unknown
+) => Promise<(() => Promise<void>) | undefined>
+
+let preparePortableChange: PreparePortableChange | undefined
+export const registerPortableChangeRecorder = (
+  prepare: PreparePortableChange
+) => {
+  preparePortableChange = prepare
+}
+
 export const writePortableValue = (
   key: string,
   value: unknown,
@@ -43,22 +56,31 @@ export const writePortableValue = (
     async () => {
       const nativeValue = JSON.stringify(value)
       const localKey = overflowKey(key)
-      if (exceedsSyncItemLimit(key, nativeValue)) {
+      const overflows = exceedsSyncItemLimit(key, nativeValue)
+      const oldOverflow = overflows ? undefined : await readOverflowValue(key)
+      const record = await preparePortableChange?.(
+        key,
+        async () => (overflows ? readOverflowValue(key) : oldOverflow),
+        value
+      )
+
+      if (overflows) {
         await browser.storage.local.set({ [localKey]: nativeValue })
-        return
-      }
-      const hadOverflow = (await readOverflowValue(key)) !== undefined
-      await writeSync()
-      if (hadOverflow) {
-        try {
-          await browser.storage.local.remove(localKey)
-        } catch (cause) {
-          throw new OverflowCleanupError(
-            "Could not clear the previous device-local setting",
-            { cause }
-          )
+      } else {
+        await writeSync()
+        if (oldOverflow !== undefined) {
+          try {
+            await browser.storage.local.remove(localKey)
+          } catch (cause) {
+            throw new OverflowCleanupError(
+              "Could not clear the previous device-local setting",
+              { cause }
+            )
+          }
         }
       }
+
+      await record?.()
     }
   )
 

@@ -1,4 +1,6 @@
-import { useCallback, useMemo } from "react"
+import { RpcMethod } from "@ollama-client/contracts/rpc"
+import { liveQuery } from "dexie"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { setConnectorEnabled } from "@/features/connectors/hooks/connector-commands"
 import { useConnectorList } from "@/features/connectors/hooks/use-connector-list"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
@@ -6,13 +8,22 @@ import {
   setWebSearchConfig,
   useWebSearchConfig
 } from "@/features/web-search/stores/web-search-config-store"
+import { browser } from "@/lib/browser-api"
+import { STORAGE_KEYS } from "@/lib/constants"
+import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import { configuredEndpoint } from "@/lib/providers/base-url"
 import {
   classifyEndpointScope,
   type EndpointScope
 } from "@/lib/providers/endpoint-scope"
-import { ProviderId } from "@/lib/providers/types"
+import {
+  type ProviderConfig,
+  ProviderId,
+  ProviderStorageKey
+} from "@/lib/providers/types"
+import { overflowKey } from "@/lib/storage/portable-overflow"
 import { getWebSearchBackend } from "@/lib/tools/web-search"
+import { extensionRpcClient } from "@/protocol/extension-client"
 
 /** Where an address is, in the words the page uses. */
 export type DestinationScope = "device" | "network" | "internet"
@@ -27,6 +38,7 @@ export interface DataDestination {
   /** Hostname and port only, never a path, query or credentials. */
   host: string
   scope: DestinationScope
+  embedding?: "also" | "only"
 }
 
 const SCOPES: Partial<Record<EndpointScope, DestinationScope>> = {
@@ -56,9 +68,127 @@ const describeAddress = (
   return scope && url.host ? { host: url.host, scope } : null
 }
 
+const describeProvider = (
+  provider: Pick<ProviderConfig, "id" | "name" | "baseUrl">
+): DataDestination | null => {
+  const address =
+    provider.id === ProviderId.BROWSER
+      ? { host: "", scope: "device" as const }
+      : describeAddress(configuredEndpoint(provider))
+  return address
+    ? {
+        id: `provider:${provider.id}`,
+        kind: "provider",
+        name: provider.name,
+        ...address
+      }
+    : null
+}
+
+const EMBEDDING_ROUTE_KEYS = [
+  STORAGE_KEYS.EMBEDDINGS.CONFIG,
+  STORAGE_KEYS.EMBEDDINGS.SELECTED_MODEL,
+  STORAGE_KEYS.PROVIDER.SELECTED_MODEL,
+  STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF,
+  ProviderStorageKey.CONFIG,
+  overflowKey(ProviderStorageKey.CONFIG),
+  ProviderStorageKey.MODEL_MAPPINGS,
+  ProviderStorageKey.MODEL_MAPPINGS_V2,
+  overflowKey(ProviderStorageKey.MODEL_MAPPINGS_V2)
+]
+
+/** Resolve what the embedding runtime can actually call without sending text. */
+const useEmbeddingDestinations = () => {
+  const [destinations, setDestinations] = useState<DataDestination[] | null>(
+    null
+  )
+  const [failed, setFailed] = useState(false)
+  const [read, setRead] = useState(0)
+  const retry = useCallback(() => setRead((value) => value + 1), [])
+
+  useEffect(() => {
+    let active = true
+    let generation = 0
+    let mode: "external" | "bundled" | "rebuild" | undefined
+    const load = () => {
+      if (!mode) return
+      const current = mode
+      const mine = ++generation
+      setDestinations(null)
+      setFailed(false)
+      if (current === "bundled") {
+        setDestinations([])
+        return
+      }
+      // A rebuild pins the first usable route to keep all vectors compatible.
+      void extensionRpcClient
+        .call(RpcMethod.ProvidersList, {
+          embeddingRoutes: current === "rebuild" ? "preferred" : "all"
+        })
+        .then(({ embeddingDestinations }) => {
+          if (!active || mine !== generation) return
+          if (!embeddingDestinations) {
+            setFailed(true)
+            return
+          }
+          setDestinations(
+            embeddingDestinations.flatMap(({ id, name, origin }) => {
+              const destination = describeProvider({
+                id,
+                name,
+                baseUrl: origin
+              })
+              return destination
+                ? [{ ...destination, embedding: "only" as const }]
+                : []
+            })
+          )
+        })
+        .catch(() => {
+          if (active && mine === generation) setFailed(true)
+        })
+    }
+    const subscription = liveQuery(readNativeIndexState).subscribe({
+      next: (state) => {
+        const next =
+          state.mode === "bundled" &&
+          state.migration === "building" &&
+          state.target === "external"
+            ? "rebuild"
+            : state.mode
+        if (mode !== next) {
+          mode = next
+          load()
+        }
+      },
+      error: () => {
+        generation += 1
+        mode = undefined
+        setFailed(true)
+      }
+    })
+    const onStorageChange = (changes: Record<string, unknown>) => {
+      if (EMBEDDING_ROUTE_KEYS.some((key) => key in changes)) {
+        // Let other storage listeners invalidate their config caches first.
+        queueMicrotask(() => {
+          if (active) load()
+        })
+      }
+    }
+    browser.storage.onChanged.addListener(onStorageChange)
+    return () => {
+      active = false
+      subscription.unsubscribe()
+      browser.storage.onChanged.removeListener(onStorageChange)
+    }
+  }, [read])
+
+  return { destinations, failed, retry }
+}
+
 /**
  * Every place the current settings send something, built from those settings
- * rather than written down: turning a feature off removes it from the list.
+ * including providers reachable only through embedding routes.
  * Connectors are read through their RPC, which never returns a secret.
  */
 export const useDataDestinations = () => {
@@ -66,8 +196,22 @@ export const useDataDestinations = () => {
     enabledProviders = [],
     providersKnown,
     providersReadFailed = false,
-    refresh: retryProviders
+    refresh: retryChatProviders
   } = useProviderModels()
+  const {
+    destinations: embeddingDestinations,
+    failed: embeddingReadFailed,
+    retry: retryEmbeddings
+  } = useEmbeddingDestinations()
+  const retryProviders = useCallback(() => {
+    if (providersReadFailed) void retryChatProviders()
+    if (embeddingReadFailed) retryEmbeddings()
+  }, [
+    providersReadFailed,
+    retryChatProviders,
+    embeddingReadFailed,
+    retryEmbeddings
+  ])
   const { config: webSearch } = useWebSearchConfig()
   /** The normalized config is a new object each render; key on its parts. */
   const searchEnabled = webSearch.enabled
@@ -81,29 +225,24 @@ export const useDataDestinations = () => {
   } = useConnectorList()
 
   const destinations = useMemo(() => {
-    const list: DataDestination[] = []
+    const providerKey = (destination: DataDestination) =>
+      `${destination.id}:${destination.host}`
+    const providers = new Map<string, DataDestination>()
     for (const provider of enabledProviders) {
-      const address =
-        provider.id === ProviderId.BROWSER
-          ? null
-          : describeAddress(configuredEndpoint(provider))
-      if (provider.id === ProviderId.BROWSER) {
-        list.push({
-          id: `provider:${provider.id}`,
-          kind: "provider",
-          name: provider.name,
-          host: "",
-          scope: "device"
-        })
-      } else if (address) {
-        list.push({
-          id: `provider:${provider.id}`,
-          kind: "provider",
-          name: provider.name,
-          ...address
-        })
-      }
+      const destination = describeProvider(provider)
+      if (destination) providers.set(providerKey(destination), destination)
     }
+    for (const destination of embeddingDestinations ?? []) {
+      const key = providerKey(destination)
+      const existing = providers.get(key)
+      providers.set(
+        key,
+        existing
+          ? { ...existing, embedding: existing.embedding ?? "also" }
+          : destination
+      )
+    }
+    const list = [...providers.values()]
     if (searchEnabled) {
       const backend = getWebSearchBackend(searchProvider)
       const address = describeAddress(
@@ -135,6 +274,7 @@ export const useDataDestinations = () => {
     return list
   }, [
     enabledProviders,
+    embeddingDestinations,
     searchEnabled,
     searchProvider,
     searchEndpoint,
@@ -169,14 +309,15 @@ export const useDataDestinations = () => {
     destinations,
     /**
      * An unread provider list looks like no providers at all, so the page
-     * would say nothing leaves this computer; wait for both lists instead.
+     * would say nothing leaves this computer; wait for each inventory.
      */
     loading:
       (connectors === null && !connectorReadFailed) ||
-      (!providersKnown && !providersReadFailed),
+      (!providersKnown && !providersReadFailed) ||
+      (embeddingDestinations === null && !embeddingReadFailed),
     connectorReadFailed,
     retryConnectors,
-    providerReadFailed: providersReadFailed,
+    providerReadFailed: providersReadFailed || embeddingReadFailed,
     retryProviders,
     /** Addresses outside this computer, which is what a person asks about. */
     offDevice: destinations.filter((item) => item.scope !== "device")

@@ -1598,6 +1598,7 @@
         "description_other": "{{count}} adresses extérieures à cet ordinateur reçoivent des données. Désactivez une fonction et elle disparaît de cette liste.",
         "sends": {
           "provider": "Vos messages, ainsi que le texte des pages et les extraits de fichiers que vous ajoutez, à chaque message.",
+          "embedding": "Le texte de vos recherches et documents lors de la génération de représentations vectorielles.",
           "web-search": "Les requêtes de recherche rédigées par le modèle, uniquement dans les chats où la recherche web est activée.",
           "connector": "Les requêtes d’outils que vous approuvez, comme une recherche sur ce service."
         },

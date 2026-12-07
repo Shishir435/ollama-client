@@ -24,6 +24,7 @@ import { pruneStaleToolLoopRuns } from "@/lib/repositories/tool-loop-runs"
 import { pruneTerminalTurnRuns } from "@/lib/repositories/turn-runs"
 import {
   diffStorageChange,
+  initializePortableSettingsHistory,
   recordSettingChanges
 } from "@/lib/settings-history/settings-history"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
@@ -220,8 +221,13 @@ const registerSettingsHistory = () => {
 
   browser.storage.onChanged.addListener((changes) => {
     const at = Date.now()
+    const portableKey = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
     const recorded = Object.entries(changes).flatMap(([key, change]) =>
-      diffStorageChange(key, change, at)
+      // The portable writer has both effective values. An individual storage
+      // area can report a sync value that was still shadowed by local overflow.
+      key === portableKey || key === overflowKey(portableKey)
+        ? []
+        : diffStorageChange(key, change, at)
     )
     if (recorded.length === 0) return
     void recordSettingChanges(recorded).catch((error) => {
@@ -597,6 +603,7 @@ export const initializeBackgroundStartup = (
   registerInstallHandlers()
   setUninstallFeedbackURL()
   registerToolRegistryInvalidation()
+  initializePortableSettingsHistory()
   registerSettingsHistory()
   registerOmniboxQuickAsk(openPanelForTab)
   registerScheduledJobs()

@@ -280,7 +280,8 @@ const budgets: Budget[] = [
     /** Folding settings in place and DOMPurify 3.5.0 measure 51,382,561 bytes on Firefox and 49,942,268 on Chrome. */
     /** The review fixes (settings write lock, connector switch RPC, live connector list) measure 51,387,173 bytes on Firefox and 49,946,953 on Chrome. */
     /** Connector read errors, settings disclosure and write locking measure 51,396,438 bytes on Firefox and 49,956,233 on Chrome. */
-    max: isFirefox ? 51_397_600 : 49_957_400
+    /** Embedding destinations and effective settings history measure 51,403,953 bytes on Firefox and 49,963,876 on Chrome. */
+    max: isFirefox ? 51_405_100 : 49_965_000
   },
   {
     metric: "zip",
@@ -324,7 +325,8 @@ const budgets: Budget[] = [
     /** The web search expansion packages to 24,645,576 bytes on Firefox and 23,910,931 on Chrome. */
     /** The review fixes package to 24,647,856 bytes on Firefox and 23,913,136 on Chrome. */
     /** The second review round packages to 24,651,845 bytes on Firefox and 23,917,194 on Chrome. */
-    max: isFirefox ? 24_653_000 : 23_918_400
+    /** Those review fixes measure 24,656,097 bytes on Firefox and 23,921,433 on Chrome. */
+    max: isFirefox ? 24_657_300 : 23_922_600
   },
   {
     metric: "background",
@@ -393,7 +395,8 @@ const budgets: Budget[] = [
     /** The settings change recorder measures 431,921 gzip bytes on Chrome and 269,910 on Firefox. */
     /** The expanded search backends measure 272,878 gzip bytes on Firefox and 434,871 on Chrome. */
     /** Settings write locking measures 273,117 gzip bytes on Firefox and 435,193 on Chrome. */
-    max: isFirefox ? 273_300 : 435_375
+    /** Background lookup of embedding routes and effective settings history measure 274,562 gzip bytes on Firefox and 436,758 on Chrome. */
+    max: isFirefox ? 274_850 : 437_050
   }
 ]
 

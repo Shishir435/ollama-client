@@ -1598,6 +1598,7 @@
         "description_other": "{{count}} addresses outside this computer receive data. Turn a feature off and it leaves this list.",
         "sends": {
           "provider": "Your messages, and the page text and file passages you add, with every message.",
+          "embedding": "Text from your searches and documents when embeddings are generated.",
           "web-search": "The search queries the model writes, only in chats with web search on.",
           "connector": "The tool requests you approve, such as a search on that service."
         },

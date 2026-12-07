@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { browser } from "@/lib/browser-api"
 import { DEFAULT_EMBEDDING_CONFIG, STORAGE_KEYS } from "@/lib/constants"
+import { writePortableValue } from "@/lib/storage/portable-overflow"
 import {
   clearSettingChanges,
   diffStorageChange,
+  initializePortableSettingsHistory,
   listSettingChanges,
   recordSettingChanges,
   SETTINGS_HISTORY_LIMIT
@@ -12,6 +15,7 @@ const json = (value: unknown) => JSON.stringify(value)
 
 describe("settings history", () => {
   beforeEach(async () => {
+    initializePortableSettingsHistory()
     await clearSettingChanges()
   })
 
@@ -86,37 +90,62 @@ describe("settings history", () => {
     ])
   })
 
-  it("records a large setting saved under its overflow key as that setting", () => {
+  it.each([
+    [250, []],
+    [300, [{ field: "scrollDelay", from: 250, to: 300 }]]
+  ])(
+    "uses the effective overflow value when moving back to sync (%s)",
+    async (scrollDelay, changes) => {
+      const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
+      const localKey = STORAGE_KEYS.PORTABLE_OVERFLOW[key]
+      vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+        [localKey]: json({
+          scrollDelay: 250,
+          siteOverrides: { ["x".repeat(9000)]: { enabled: false } }
+        })
+      })
+      const writeSync = vi.fn().mockResolvedValue(undefined)
+      await writePortableValue(key, { scrollDelay }, writeSync)
+
+      expect(writeSync).toHaveBeenCalledOnce()
+      expect(browser.storage.local.remove).toHaveBeenCalledWith(localKey)
+      expect(browser.storage.sync.get).not.toHaveBeenCalled()
+      expect(await listSettingChanges()).toMatchObject(changes)
+    }
+  )
+
+  it("records the first overflow write against the previous synced value", async () => {
     const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
-    expect(
-      diffStorageChange(
-        STORAGE_KEYS.PORTABLE_OVERFLOW[key],
-        {
-          oldValue: json({ scrollDelay: 100 }),
-          newValue: json({ scrollDelay: 250 })
-        },
-        1
-      )
-    ).toEqual([
+    vi.mocked(browser.storage.local.get).mockResolvedValueOnce({})
+    vi.mocked(browser.storage.sync.get).mockResolvedValueOnce({
+      [key]: json({ scrollDelay: 100 })
+    })
+
+    await writePortableValue(
+      key,
+      {
+        scrollDelay: 250,
+        siteOverrides: { ["x".repeat(9000)]: { enabled: false } }
+      },
+      vi.fn()
+    )
+
+    expect(await listSettingChanges()).toMatchObject([
+      { storageKey: key, field: "scrollDelay", from: 100, to: 250 }
+    ])
+  })
+
+  it("does not expose older portable entries with an unverified baseline", async () => {
+    await recordSettingChanges([
       {
         at: 1,
-        storageKey: key,
+        storageKey: STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
         field: "scrollDelay",
         from: 100,
         to: 250
       }
     ])
-  })
-
-  it("skips Undo entries when an overflow write has no local baseline", () => {
-    const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
-    expect(
-      diffStorageChange(
-        STORAGE_KEYS.PORTABLE_OVERFLOW[key],
-        { newValue: json({ scrollDelay: 250 }) },
-        1
-      )
-    ).toEqual([])
+    expect(await listSettingChanges()).toEqual([])
   })
 
   it("keeps the newest changes up to its limit", async () => {
