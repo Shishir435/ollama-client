@@ -21,12 +21,12 @@
 import { next, rewrite } from "@vercel/functions"
 
 import { resolveRequest } from "./src/lib/agent-routing.js"
-import { SITE_ORIGIN } from "./src/lib/api-response.js"
 import { DOC_ORDER } from "./src/seo/doc-ia.mjs"
 import {
   LEGACY_FILE_REDIRECTS,
   LEGACY_REDIRECTS
 } from "./src/seo/legacy-redirects.mjs"
+import { resolveSiteUrl } from "./src/seo/site-url.mjs"
 
 const legacyRedirects = { ...LEGACY_REDIRECTS, ...LEGACY_FILE_REDIRECTS }
 
@@ -57,7 +57,10 @@ export const config = {
 const canonicalMarkdownHeaders = (path: string) => {
   const slug = path.slice(1, -".md".length)
   if (slug !== "index" && !DOC_ORDER.includes(slug)) return undefined
-  const canonical = new URL(slug === "index" ? "/" : `/${slug}/`, SITE_ORIGIN)
+  const canonical = new URL(
+    slug === "index" ? "/" : `/${slug}/`,
+    resolveSiteUrl()
+  )
   return { Link: `<${canonical.href}>; rel="canonical"` }
 }
 

@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { resolveSiteUrl } from "./site-url.mjs"
+
 const findAppPackageJson = () => {
   const startDirs = [
     process.cwd(),
@@ -58,34 +60,11 @@ for (const envPath of [
 
 export const APP_VERSION = appPackage.packageJson.version
 
-const DEFAULT_SITE_URL = "https://www.ollamaclient.in"
-
-const normalizeSiteUrl = (url) => {
-  const trimmed = (url || DEFAULT_SITE_URL).trim().replace(/\/+$/, "")
-  if (!trimmed) return DEFAULT_SITE_URL
-  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
-}
-
-export const SITE_URL = normalizeSiteUrl(
-  process.env.PUBLIC_SITE_URL ||
-    process.env.SITE_URL ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_URL
-)
+export const SITE_URL = resolveSiteUrl()
 
 /**
  * True on a deploy that is not production.
- *
- * Preview deployments resolve `SITE_URL` from `VERCEL_URL`, so every page
- * canonicalizes to the preview host while `robots.txt` says `Allow: /` — a
- * complete indexable copy of the site on a throwaway domain. Vercel does add
- * `X-Robots-Tag: noindex` to preview deployments by default, which is why this
- * has most likely never bitten; that is a platform default we neither control
- * nor test, and stating the intent in the build costs one meta tag.
- *
- * Local builds are unaffected: the flag reads as production unless `VERCEL_ENV`
- * is present and says otherwise, so `pnpm docs:build` on a laptop behaves
- * exactly as it did.
+ * Preview HTML and robots.txt use this flag to control indexing and crawling.
  */
 export const IS_NON_PRODUCTION_DEPLOY = Boolean(
   process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production"

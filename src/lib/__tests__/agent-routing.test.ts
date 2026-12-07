@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import proxy from "../../../docs/proxy"
 import {
   NON_NEGOTIABLE_ROUTES,
@@ -187,6 +187,15 @@ describe("Markdown negotiation", () => {
 })
 
 describe("Markdown canonical headers", () => {
+  beforeEach(() => {
+    vi.stubEnv("PUBLIC_SITE_URL", undefined)
+    vi.stubEnv("SITE_URL", undefined)
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined)
+    vi.stubEnv("VERCEL_URL", "docs-preview.vercel.app")
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
   it.each([
     ["/index.md", null, "/"],
     ["/guides/quick-start.md", null, "/guides/quick-start/"],
@@ -198,6 +207,49 @@ describe("Markdown canonical headers", () => {
     expect(proxy(request).headers.get("link")).toBe(
       `<${SITE_ORIGIN}${canonical}>; rel="canonical"`
     )
+  })
+
+  it.each([
+    {
+      label: "PUBLIC_SITE_URL has precedence",
+      publicSite: " https://docs.example.com/ ",
+      site: "https://fallback.example.com",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://docs.example.com"
+    },
+    {
+      label: "SITE_URL overrides the Vercel domain",
+      site: "fallback.example.com",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://fallback.example.com"
+    },
+    {
+      label: "the Vercel production domain is used on previews",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://docs-production.vercel.app"
+    },
+    {
+      label: "a preview URL alone falls back to the public site",
+      canonical: SITE_ORIGIN
+    }
+  ])("$label", ({ publicSite, site, vercelProduction, canonical }) => {
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv("PUBLIC_SITE_URL", publicSite)
+    vi.stubEnv("SITE_URL", site)
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", vercelProduction)
+
+    const direct = new Request(
+      "https://docs-preview.vercel.app/guides/quick-start.md"
+    )
+    const negotiated = new Request(
+      "https://docs-preview.vercel.app/guides/quick-start/",
+      { headers: { Accept: "text/markdown" } }
+    )
+    for (const request of [direct, negotiated]) {
+      expect(proxy(request).headers.get("link")).toBe(
+        `<${canonical}/guides/quick-start/>; rel="canonical"`
+      )
+    }
   })
 
   it.each(["/guides/quick-start/", "/unknown.md"])(
