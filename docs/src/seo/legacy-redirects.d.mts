@@ -3,3 +3,4 @@
  * Routing Middleware and its tests under the strict root tsconfig.
  */
 export const LEGACY_REDIRECTS: Record<string, string>
+export const LEGACY_FILE_REDIRECTS: Record<string, string>
