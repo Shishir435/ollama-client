@@ -19,9 +19,9 @@ your browser and sends the relevant text to your local model. Follow
    includes a document citation, click it to open the source preview and
    check that it points to page 2.
 
-For a PDF already open in a browser tab, open **Context** in the composer,
-enable **Page & tab context**, and select the PDF tab. Ask your question once
-the tab shows that it has been read. To read a PDF from a local file URL, give
+For a PDF already open in a browser tab, open **More** in the composer. Turn
+on **Page & tab context** if needed, then select the PDF tab. Ask your question
+once the tab shows that it has been read. To read a PDF from a local file URL, give
 the extension access to file URLs in your browser settings, or attach the
 file with the paperclip.
 

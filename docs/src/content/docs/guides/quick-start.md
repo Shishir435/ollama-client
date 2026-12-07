@@ -62,10 +62,11 @@ answer appears in the side panel, and the chat is stored in your browser.
 2. Choose **Summarize this page** to attach the current page and fill the composer.
 3. Review the attached page, then send. Try “Give me three key points from this page.”
 
-For an open PDF with selectable text, use the composer's **Context** control to
-select the PDF tab, then ask a question about it. You can also attach a local PDF
-with the paperclip. Try “What does this PDF say about the main finding? Cite the
-page.” New installs use bundled embeddings for local file search.
+For an open PDF with selectable text, open **More** in the composer. Turn on
+**Page & tab context** if needed, then select the PDF tab and ask a question.
+You can also attach a local PDF with the paperclip. Try “What does this PDF say
+about the main finding? Cite the page.” New installs use bundled embeddings for
+local file search.
 See [Chat with a PDF locally](/guides/chat-with-pdf/) for a sample document and
 a page citation you can check.
 

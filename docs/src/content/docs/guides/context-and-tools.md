@@ -18,7 +18,7 @@ Manual context is best when you know exactly what the model should use.
 |---|---|---|
 | Files | Composer attachment button or drag/drop | Text is extracted, chunked, embedded, and available to RAG/file search. |
 | Images | Composer attachment button, drag/drop, or paste | Enabled only for vision-capable models. PNG, JPEG, and WebP are supported. |
-| Current tabs | Context tray in the composer | Selected tab text is injected into the prompt up to your configured context limit. |
+| Current tabs | **More** in the composer. Turn on **Page & tab context** if needed, then select a tab. | Selected tab text is injected into the prompt up to your configured context limit. |
 | Selected text | Selection overlay or browser selection capture | Useful for short page snippets that should stay visible in the prompt. |
 
 Follow [Chat with a PDF locally](/guides/chat-with-pdf/) for a worked example
