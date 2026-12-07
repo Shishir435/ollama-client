@@ -108,6 +108,17 @@ describe("settings history", () => {
     ])
   })
 
+  it("skips Undo entries when an overflow write has no local baseline", () => {
+    const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.PORTABLE_OVERFLOW[key],
+        { newValue: json({ scrollDelay: 250 }) },
+        1
+      )
+    ).toEqual([])
+  })
+
   it("keeps the newest changes up to its limit", async () => {
     const changes = Array.from(
       { length: SETTINGS_HISTORY_LIMIT + 5 },

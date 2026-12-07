@@ -111,6 +111,9 @@ export const diffStorageChange = (
   at: number
 ): SettingChange[] => {
   const storageKey = settingKeyFor(changedKey)
+  // The first overflow write has no local baseline. Undo needs the previous
+  // synced value, which this event does not carry.
+  if (storageKey !== changedKey && change.oldValue === undefined) return []
   const fields = getTrackedFields().get(storageKey)
   if (!fields || change.newValue === undefined) return []
   const before = parseStored(change.oldValue)
