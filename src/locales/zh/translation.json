@@ -561,7 +561,11 @@
       "hint": "网页、文件和历史对话都可以作为上下文。",
       "summarize": {
         "label": "总结此页面",
-        "text": "请总结这个页面。"
+        "text": "请总结这个页面。",
+        "chat_off": "此聊天的页面访问已关闭。请在「上下文」中开启后再总结页面。",
+        "excluded": "你的页面读取设置排除了此页面。",
+        "empty": "此页面上未找到可读取的文本。",
+        "remove": "移除页面「{{title}}」"
       },
       "explain": {
         "label": "解释所选文字",
@@ -1552,18 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "change_model": "更换模型",
+      "choose_model": "选择模型"
+    },
     "write_failed": "无法保存此设置。仍使用原来的值。",
     "disclosure": {
-      "title": "配置级别",
-      "description": "选择要显示的配置数量。搜索会自动打开隐藏设置。",
-      "levels": {
-        "basic": "基本",
-        "power": "更多选项",
-        "advanced": "全部"
-      },
-      "hidden_count": "在当前级别下，此页面还有 {{count}} 项设置被隐藏。",
-      "show_all": "显示全部",
-      "promoted": "已切换到“{{level}}”，以便显示您打开的设置。"
+      "description": "页面显示大多数人需要的内容，每张卡片中不常用的选项只需点击一次即可展开。开启后会在所有位置显示全部选项。搜索始终能找到它们。",
+      "switch_label": "始终显示所有选项",
+      "card_title": "设置页面",
+      "card_description": "每个设置页面一次显示多少内容。",
+      "more_options": "更多选项",
+      "fewer_options": "收起选项"
     },
     "privacy_spine": {
       "local_chip": "本地",
@@ -1585,6 +1589,29 @@
         "preferences_description": "存储在浏览器同步中的显示和行为设置",
         "loading": "正在统计…",
         "unavailable": "目前无法读取。"
+      },
+      "destinations": {
+        "title": "离开这台电脑的内容",
+        "providers_read_failed": "无法读取提供商列表。",
+        "none": "没有。你使用的每个模型、搜索和工具都在这台电脑上运行。",
+        "description_one": "这台电脑之外有 {{count}} 个地址会收到数据。关闭某项功能,它就会从此列表中移除。",
+        "description_other": "这台电脑之外有 {{count}} 个地址会收到数据。关闭某项功能,它就会从此列表中移除。",
+        "sends": {
+          "provider": "你的消息,以及你添加的页面文本和文件片段,随每条消息一起发送。",
+          "web-search": "模型编写的搜索查询,仅限开启了网络搜索的聊天。",
+          "connector": "你批准的工具请求,例如在该服务上的搜索。"
+        },
+        "scope": {
+          "device": "这台电脑",
+          "network": "你的网络",
+          "internet": "互联网"
+        },
+        "manage": "管理",
+        "manage_named": "管理 {{name}}",
+        "turn_off": "关闭",
+        "turn_off_named": "关闭 {{name}}",
+        "turned_off": "{{name}} 已关闭。不会再向那里发送任何内容。",
+        "turn_off_failed": "无法关闭。请在它自己的页面上重试。"
       }
     },
     "chat_display": {
@@ -1831,6 +1858,25 @@
         },
         "autosave_saved": "已保存",
         "autosave_rejected": "未保存，超出范围：{{fields}}"
+      },
+      "answer_style": {
+        "title": "回答方式",
+        "description": "仅为此模型保存。",
+        "custom": "你自己的组合(temperature {{temperature}},top-p {{topP}})。选择一种风格即可替换。",
+        "styles": {
+          "precise": {
+            "label": "精确",
+            "description": "只选最可能的词。最适合事实、代码,以及对你提供内容的总结。"
+          },
+          "balanced": {
+            "label": "平衡",
+            "description": "默认组合。适合日常提问。"
+          },
+          "creative": {
+            "label": "创意",
+            "description": "措辞和想法更丰富。适合头脑风暴和写作;对事实的核查较少。"
+          }
+        }
       }
     },
     "base_url": {
@@ -1894,18 +1940,12 @@
     },
     "tabs": {
       "general": "聊天",
-      "prompts": "提示词库",
-      "models": "提供商与模型",
       "extraction": "页面和标签页",
       "agent": "代理",
       "context": "知识与网络",
       "embeddings": "已保存的知识",
       "providers": "服务商",
-      "voices": "语音",
-      "reset": "数据与备份",
-      "guides": "帮助",
-      "shortcuts": "快捷键",
-      "permissions": "隐私与权限"
+      "voices": "语音"
     },
     "context": {
       "file_upload": {
@@ -1959,7 +1999,7 @@
       },
       "privacy": {
         "title": "查询去向",
-        "client": "查询仅发送到已配置的 SearXNG、Brave 或 Tavily / Ollama 后端。",
+        "client": "搜索请求将发送给选定的搜索服务。",
         "auto": "查询在可用时使用模型的内置搜索,否则使用已配置的服务商。",
         "native": "查询可能通过所选的模型服务商或其搜索合作伙伴离开此设备。如果内置搜索不可用,请求会失败,而不会悄悄改用已配置的服务商。"
       },
@@ -1971,12 +2011,25 @@
         "label": "已配置的服务商",
         "description": "直接使用,或作为内置搜索之后的备用。"
       },
+      "access": {
+        "keyless": "无需账号",
+        "self_hosted": "自有服务器",
+        "api_key": "API 密钥"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "搜狗搜索",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG 端点",
@@ -2013,7 +2066,7 @@
         "searxng_json_disabled": "SearXNG 拒绝返回 JSON 结果。请在 settings.yml 的 search.formats 中添加 json 并重启。如果它位于登录页或代理之后，请允许此扩展访问。"
       },
       "base_url": {
-        "label": "API 基础 URL",
+        "label": "搜索端点",
         "description": "仅为透明起见而显示。此端点由所选服务商固定。"
       },
       "searxng_pages": {
@@ -2031,10 +2084,13 @@
         "not_found": "搜索后端有响应，但不在此地址（HTTP 404）。请检查端点 URL。",
         "rate_limited": "搜索提供方当前正在限制请求。请稍候，然后再次测试。",
         "http": "搜索后端返回了错误（HTTP {{status}}）。请查看其日志或状态页面，然后再次测试。",
-        "not_json": "搜索后端返回的不是搜索结果。请确认端点指向其搜索 API。"
+        "not_json": "搜索后端返回的不是搜索结果。请确认端点指向其搜索 API。",
+        "blocked": "该服务拒绝了自动搜索。请选择其他搜索服务。"
       }
     },
     "connectors": {
+      "list_read_failed": "无法读取连接器列表。",
+      "retry_list": "重试",
       "title": "连接器",
       "description": "让模型使用你运行的 MCP 服务器提供的工具:邮件、文档、文件等。每次调用仍需经过工具审批。",
       "empty": "还没有连接器。",
@@ -2267,16 +2323,9 @@
       "description": "连接模型服务器，然后选择聊天、页面和知识的工作方式。"
     },
     "sections": {
-      "app": "应用",
-      "ai_models": "AI 和模型",
-      "customize": "自定义",
-      "system": "系统",
-      "setup": "设置",
-      "chat": "聊天",
-      "knowledge": "知识",
-      "page_tabs": "页面和标签页",
-      "privacy": "隐私",
-      "more": "更多"
+      "overview": "概览",
+      "uses": "可使用的内容",
+      "you": "你"
     },
     "speech": {
       "title": "语音设置",
@@ -2997,6 +3046,113 @@
     "number_field": {
       "range": "允许范围：{{min}} 至 {{max}}{{unit}}",
       "out_of_range": "请输入 {{min}} 至 {{max}}{{unit}} 之间的数字。尚未保存。"
+    },
+    "nav": {
+      "pages": {
+        "general": "聊天与外观",
+        "models": "模型",
+        "knowledge": "你的文件和记忆",
+        "web": "网络搜索",
+        "tools": "工具与连接器",
+        "browser": "此页面和标签页",
+        "agent": "浏览器智能体",
+        "privacy": "隐私与数据",
+        "all": "所有设置",
+        "help": "帮助"
+      }
+    },
+    "status": {
+      "nav": "状态",
+      "title": "状态",
+      "description": "每一行都根据侧边栏使用的同一状态检查,顺序与消息的流转顺序一致。",
+      "checking": "正在检查…",
+      "checks": {
+        "chat": "聊天模型",
+        "files": "你的文件和记忆",
+        "pages": "读取页面",
+        "web": "网络搜索",
+        "tools": "工具与连接器",
+        "agent": "浏览器智能体"
+      },
+      "pages": {
+        "on": "读取你询问的页面。从不读取无痕标签页。",
+        "on_excluded_one": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
+        "on_excluded_other": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
+        "off": "已关闭。开启之前,模型无法读取你当前所在的页面。"
+      },
+      "web": {
+        "on": "已开启,使用 {{provider}}。模型只在开启了网络搜索的聊天中搜索。",
+        "off": "已关闭。开启后,模型可以查询最新信息。",
+        "tested_one": "运行正常:测试搜索返回了 {{count}} 条结果。",
+        "tested_other": "运行正常:测试搜索返回了 {{count}} 条结果。"
+      },
+      "tools": {
+        "on_one": "{{count}} 个连接器,共有 {{tools}} 个模型可用的工具。",
+        "on_other": "{{count}} 个连接器,共有 {{tools}} 个模型可用的工具。",
+        "off": "还没有连接器。添加 GitHub、你的文件或任意 MCP 服务器,模型就能替你操作。",
+        "failing": "{{name}}:{{reason}}"
+      },
+      "agent": {
+        "on": "已开启。模型可以在标签页中点击和输入,并在每一步之前征求你的同意。",
+        "off": "已关闭。开启后,模型可以替你在标签页中点击和输入。"
+      },
+      "actions": {
+        "servers": "模型服务器",
+        "test": "测试",
+        "test_again": "再次测试",
+        "open": "打开",
+        "open_named": "打开 {{name}} 设置",
+        "turn_on": "设置",
+        "check_again": "重新检查"
+      },
+      "summary": {
+        "attention_one": "有 {{count}} 项需要你处理。",
+        "attention_other": "有 {{count}} 项需要你处理。",
+        "ok": "你开启的所有功能都运行正常。"
+      },
+      "data": {
+        "title": "你的数据去向",
+        "none": "按当前设置,没有任何内容离开这台电脑。",
+        "some_one": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
+        "some_other": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
+        "action": "查看发送和存储的内容"
+      },
+      "changed": {
+        "title": "你修改过的设置",
+        "none": "所有设置均为默认值。按模型保存的选择（例如回答风格）位于“模型”页面。",
+        "some_one": "有 {{count}} 项设置与默认值不同。",
+        "some_other": "有 {{count}} 项设置与默认值不同。",
+        "action": "查看并重置"
+      },
+      "chat": {
+        "detail": "{{provider}} 上的 {{model}}。{{status}}"
+      }
+    },
+    "all": {
+      "search_label": "搜索所有设置",
+      "search_placeholder": "在 {{count}} 项设置中搜索,可按名称或 num_ctx 之类的术语",
+      "filters": {
+        "label": "显示",
+        "everything": "全部",
+        "changed": "你修改过的",
+        "advanced": "仅高级"
+      },
+      "no_results": "没有匹配的设置。试试更短的词。",
+      "changed_empty": "所有设置均为默认值。按模型保存的选择（例如回答风格）位于“模型”页面。",
+      "changed_marker": "(已修改)",
+      "default_was": "默认值",
+      "reset": "重置",
+      "reset_named": "重置 {{name}}",
+      "reset_all_one": "重置全部 {{count}} 项设置",
+      "reset_all_other": "重置全部 {{count}} 项设置"
+    },
+    "history": {
+      "title": "最近更改",
+      "empty": "还没有更改。你在这里或侧边栏中更改的设置会显示在这里。",
+      "undo": "撤销",
+      "undo_named": "撤销对 {{name}} 的更改",
+      "undo_stale": "该设置之后又被更改过，因此未撤销任何内容。",
+      "changed_ago": "{{ago}}更改"
     }
   },
   "guides": {
@@ -3244,7 +3400,11 @@
         "show_details": "显示详情",
         "hide_details": "隐藏详情"
       },
-      "recheck": "重新检查"
+      "recheck": "重新检查",
+      "remote_host": {
+        "lead": "那台电脑上的 Ollama 可能正在运行,但只响应它自己。请在运行 Ollama 的那台电脑上执行以下命令,然后退出并重新打开 Ollama:",
+        "after": "仍然没有响应?请在那台电脑的防火墙中放行端口 11434,并确认两台电脑在同一网络中。"
+      }
     },
     "auto": {
       "detected": "{{provider}} 已在本机运行，并已安装模型。",

@@ -159,7 +159,10 @@ describe("web search default", () => {
   })
 
   it("is off until a test passes", () => {
-    expect(DEFAULT_WEB_SEARCH_CONFIG.enabled).toBe(false)
+    expect(DEFAULT_WEB_SEARCH_CONFIG).toMatchObject({
+      provider: "bing",
+      enabled: false
+    })
     expect(WebSearchProviderConfigSchema.parse({}).enabled).toBe(false)
   })
 
@@ -171,12 +174,31 @@ describe("web search default", () => {
     )
   })
 
+  it("uses SearXNG when an older config has no provider", async () => {
+    storage.get.mockResolvedValue({
+      endpoint: "http://searx.lan:8888",
+      enabled: true
+    })
+
+    await expect(getWebSearchConfig()).resolves.toMatchObject({
+      provider: "searxng",
+      endpoint: "http://searx.lan:8888",
+      enabled: true
+    })
+  })
+
   it("keeps an explicit choice either way", async () => {
     storage.get.mockResolvedValue({ provider: "brave", enabled: true })
-    expect((await getWebSearchConfig()).enabled).toBe(true)
+    await expect(getWebSearchConfig()).resolves.toMatchObject({
+      provider: "brave",
+      enabled: true
+    })
 
     storage.get.mockResolvedValue({ provider: "brave", enabled: false })
-    expect((await getWebSearchConfig()).enabled).toBe(false)
+    await expect(getWebSearchConfig()).resolves.toMatchObject({
+      provider: "brave",
+      enabled: false
+    })
   })
 })
 
@@ -200,7 +222,9 @@ describe("settleLegacyWebSearchDefault", () => {
     expect(writes()[STORAGE_KEYS.WEB_SEARCH.CONFIG]).toEqual(
       expect.objectContaining({ enabled: true, provider: "searxng" })
     )
-    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(true)
+    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(
+      "keyless-default"
+    )
   })
 
   it("never touches a config the user saved, on or off", async () => {
@@ -249,7 +273,9 @@ describe("settleLegacyWebSearchDefault", () => {
         enabled: true
       })
     )
-    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(true)
+    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(
+      "keyless-default"
+    )
   })
 
   it("leaves a new install on the new default", async () => {
@@ -258,11 +284,27 @@ describe("settleLegacyWebSearchDefault", () => {
     await expect(settleLegacyWebSearchDefault("install")).resolves.toBe(false)
 
     expect(writes()[STORAGE_KEYS.WEB_SEARCH.CONFIG]).toBeUndefined()
-    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(true)
+    expect(writes()[STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]).toBe(
+      "keyless-default"
+    )
+  })
+
+  it("pins SearXNG off when the earlier migration had already run", async () => {
+    stored({ [STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]: true })
+
+    await expect(settleLegacyWebSearchDefault("update")).resolves.toBe(true)
+
+    expect(writes()[STORAGE_KEYS.WEB_SEARCH.CONFIG]).toMatchObject({
+      provider: "searxng",
+      endpoint: DEFAULT_SEARXNG_ENDPOINT,
+      enabled: false
+    })
   })
 
   it("does not mistake a later update for the first one", async () => {
-    stored({ [STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]: true })
+    stored({
+      [STORAGE_KEYS.WEB_SEARCH.LEGACY_DEFAULT_HANDLED]: "keyless-default"
+    })
 
     await expect(settleLegacyWebSearchDefault("update")).resolves.toBe(false)
 

@@ -4,6 +4,7 @@ import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 import { resolveProviderBaseUrl } from "./base-url"
 import type { ProviderConfig } from "./types"
@@ -306,7 +307,9 @@ export const isFaviconLookupEnabled = async (): Promise<boolean> =>
   (await getPlasmoStoredValue<boolean>(LOOKUP_KEY)) !== false
 
 export const setFaviconLookupEnabled = (enabled: boolean): Promise<void> =>
-  setPlasmoStoredValue(LOOKUP_KEY, enabled)
+  withStorageWriteLock(settingWriteLockName(LOOKUP_KEY), () =>
+    setPlasmoStoredValue(LOOKUP_KEY, enabled)
+  )
 
 export const getProviderFaviconMap = async (): Promise<ProviderFaviconMap> =>
   (await getPlasmoStoredValue<ProviderFaviconMap>(CACHE_KEY)) ?? {}

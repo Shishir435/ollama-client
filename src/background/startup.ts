@@ -22,6 +22,10 @@ import { clearOllamaDetailBackfillCache } from "@/lib/providers/ollama"
 import { ProviderStorageKey } from "@/lib/providers/types"
 import { pruneStaleToolLoopRuns } from "@/lib/repositories/tool-loop-runs"
 import { pruneTerminalTurnRuns } from "@/lib/repositories/turn-runs"
+import {
+  diffStorageChange,
+  recordSettingChanges
+} from "@/lib/settings-history/settings-history"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
@@ -202,6 +206,29 @@ const registerToolRegistryInvalidation = () => {
       clearOllamaDetailBackfillCache()
       void updateDNRRules()
     }
+  })
+}
+
+/**
+ * Keeps the settings change history the options page offers Undo from. It is
+ * written here, where every change arrives — the side panel's switches and
+ * the options page alike — and kept in IndexedDB so it costs nothing against
+ * the sync quota.
+ */
+const registerSettingsHistory = () => {
+  if (!browser.storage?.onChanged) return
+
+  browser.storage.onChanged.addListener((changes) => {
+    const at = Date.now()
+    const recorded = Object.entries(changes).flatMap(([key, change]) =>
+      diffStorageChange(key, change, at)
+    )
+    if (recorded.length === 0) return
+    void recordSettingChanges(recorded).catch((error) => {
+      logger.warn("Failed to record a settings change", "BackgroundSW", {
+        error
+      })
+    })
   })
 }
 
@@ -570,6 +597,7 @@ export const initializeBackgroundStartup = (
   registerInstallHandlers()
   setUninstallFeedbackURL()
   registerToolRegistryInvalidation()
+  registerSettingsHistory()
   registerOmniboxQuickAsk(openPanelForTab)
   registerScheduledJobs()
   registerReminderAlarms()

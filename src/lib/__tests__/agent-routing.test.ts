@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import proxy from "../../../docs/proxy"
 import {
   NON_NEGOTIABLE_ROUTES,
   parseAccept,
@@ -13,7 +14,10 @@ import {
   RATE_LIMIT,
   SITE_ORIGIN
 } from "../../../docs/src/lib/api-response"
-import { LEGACY_REDIRECTS } from "../../../docs/src/seo/legacy-redirects.mjs"
+import {
+  LEGACY_FILE_REDIRECTS,
+  LEGACY_REDIRECTS
+} from "../../../docs/src/seo/legacy-redirects.mjs"
 
 const REPO_ROOT = join(__dirname, "../../..")
 const readRepoFile = (path: string) =>
@@ -182,42 +186,126 @@ describe("Markdown negotiation", () => {
   })
 })
 
-describe("legacy inbound URLs", () => {
-  /*
-   * These paths exist as Astro meta-refresh pages, but this runs before the
-   * filesystem, so an unrecognized path is a 404 no redirect file ever gets to
-   * serve. A Markdown client following a link from the store listing or an old
-   * search result was told the page was gone.
-   */
-  it.each(Object.entries(LEGACY_REDIRECTS))(
-    "sends Markdown clients from %s to its canonical URL",
-    (from, to) => {
-      expect(resolve(from, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: to
-      })
-      expect(resolve(`${from}/`, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: to
-      })
-    }
-  )
+describe("Markdown canonical headers", () => {
+  beforeEach(() => {
+    vi.stubEnv("PUBLIC_SITE_URL", undefined)
+    vi.stubEnv("SITE_URL", undefined)
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined)
+    vi.stubEnv("VERCEL_URL", "docs-preview.vercel.app")
+  })
 
-  it("redirects /architecture to /concepts/architecture/ for Markdown clients", () => {
-    for (const path of ["/architecture", "/architecture/"]) {
-      expect(resolve(path, "text/markdown")).toEqual({
-        kind: "redirect",
-        status: 308,
-        location: "/concepts/architecture/"
-      })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    ["/index.md", null, "/"],
+    ["/guides/quick-start.md", null, "/guides/quick-start/"],
+    ["/guides/quick-start", "text/markdown", "/guides/quick-start/"]
+  ])("points %s at its HTML page", (path, accept, canonical) => {
+    const headers = accept ? { Accept: accept } : undefined
+    const request = new Request(`${SITE_ORIGIN}${path}`, { headers })
+
+    expect(proxy(request).headers.get("link")).toBe(
+      `<${SITE_ORIGIN}${canonical}>; rel="canonical"`
+    )
+  })
+
+  it.each([
+    {
+      label: "PUBLIC_SITE_URL has precedence",
+      publicSite: " https://docs.example.com/ ",
+      site: "https://fallback.example.com",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://docs.example.com"
+    },
+    {
+      label: "SITE_URL overrides the Vercel domain",
+      site: "fallback.example.com",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://fallback.example.com"
+    },
+    {
+      label: "the Vercel production domain is used on previews",
+      vercelProduction: "docs-production.vercel.app",
+      canonical: "https://docs-production.vercel.app"
+    },
+    {
+      label: "a preview URL alone falls back to the public site",
+      canonical: SITE_ORIGIN
+    }
+  ])("$label", ({ publicSite, site, vercelProduction, canonical }) => {
+    vi.stubEnv("VERCEL_ENV", "preview")
+    vi.stubEnv("PUBLIC_SITE_URL", publicSite)
+    vi.stubEnv("SITE_URL", site)
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", vercelProduction)
+
+    const direct = new Request(
+      "https://docs-preview.vercel.app/guides/quick-start.md"
+    )
+    const negotiated = new Request(
+      "https://docs-preview.vercel.app/guides/quick-start/",
+      { headers: { Accept: "text/markdown" } }
+    )
+    for (const request of [direct, negotiated]) {
+      expect(proxy(request).headers.get("link")).toBe(
+        `<${canonical}/guides/quick-start/>; rel="canonical"`
+      )
     }
   })
 
-  it("leaves the HTML redirect page to serve browsers unchanged", () => {
-    expect(resolve("/architecture", "text/html")).toEqual({ kind: "pass" })
-    expect(resolve("/architecture", null)).toEqual({ kind: "pass" })
+  it.each(["/guides/quick-start/", "/unknown.md"])(
+    "leaves %s without a Markdown canonical header",
+    (path) => {
+      expect(
+        proxy(new Request(`${SITE_ORIGIN}${path}`)).headers.has("link")
+      ).toBe(false)
+    }
+  )
+
+  it("preserves API error handling on a Markdown-looking API path", () => {
+    expect(proxy(new Request(`${SITE_ORIGIN}/api/unknown.md`)).status).toBe(404)
+  })
+})
+
+describe("legacy inbound URLs", () => {
+  it.each(Object.entries(LEGACY_REDIRECTS))(
+    "returns a permanent redirect for browser and Markdown requests to %s",
+    (from, to) => {
+      for (const path of [from, `${from}/`, `${from}.html`]) {
+        for (const accept of ["text/html", "text/markdown", null]) {
+          expect(resolve(path, accept)).toEqual({
+            kind: "redirect",
+            status: 308,
+            location: to
+          })
+        }
+      }
+    }
+  )
+
+  it.each(Object.entries(LEGACY_FILE_REDIRECTS))(
+    "redirects %s before serving static files or negotiating Markdown",
+    (from, to) => {
+      for (const accept of ["text/html", "text/markdown"]) {
+        const response = proxy(
+          new Request(`${SITE_ORIGIN}${from}?utm_source=docs`, {
+            headers: { Accept: accept }
+          })
+        )
+        expect(response.status).toBe(308)
+        expect(response.headers.get("location")).toBe(`${to}?utm_source=docs`)
+      }
+    }
+  )
+
+  it("preserves the query string across a legacy redirect", () => {
+    const response = proxy(
+      new Request(`${SITE_ORIGIN}/ollama-setup-guide.html?utm_source=docs`)
+    )
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get("location")).toBe(
+      "/guides/provider-setup/?utm_source=docs"
+    )
   })
 
   it("still refuses a path that is neither published nor an alias", () => {
@@ -234,11 +322,15 @@ describe("legacy inbound URLs", () => {
       'import { LEGACY_REDIRECTS } from "./src/seo/legacy-redirects.mjs"'
     )
     expect(config).toContain("redirects: LEGACY_REDIRECTS")
-    expect(readRepoFile("docs/proxy.ts")).toContain(
-      "legacyRedirects: LEGACY_REDIRECTS"
+    const middleware = readRepoFile("docs/proxy.ts")
+    expect(middleware).toContain(
+      "...LEGACY_REDIRECTS, ...LEGACY_FILE_REDIRECTS"
     )
+    expect(middleware).toContain('"/sitemap.xml"')
+    expect(middleware).toContain('"/:path*.md"')
     expect(Object.keys(LEGACY_REDIRECTS).length).toBeGreaterThan(0)
     for (const [from, to] of Object.entries(LEGACY_REDIRECTS)) {
+      expect(middleware).toContain(`"${from}.html"`)
       expect(from, from).toMatch(/^\//)
       expect(to, to).toMatch(/^\/.*\/$/)
     }

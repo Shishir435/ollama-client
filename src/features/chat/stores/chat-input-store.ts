@@ -1,10 +1,13 @@
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
+import type { StagedSummaryPage } from "@/features/chat/lib/summary-page"
 import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
   draftSessionId: string | null
+  stagedSummaryPage?: StagedSummaryPage
+  pageReadRequest?: symbol
   /**
    * The chat created out of the no-chat composer, which inherits what was
    * staged there. Opening an existing chat inherits nothing: attachments
@@ -105,22 +108,31 @@ export const chatInputStore = create<ComposerState>((set, get) => ({
 /** Park only inactive text drafts. They expire with this panel. */
 const inactiveDrafts = new Map<
   string,
-  Pick<ComposerState, "input" | "agentFollowUp">
+  Pick<ComposerState, "input" | "agentFollowUp" | "stagedSummaryPage">
 >()
 
 export const selectComposerDraft = (
   sessionId: string | null,
   created = false
 ) => {
-  const { draftSessionId, input, agentFollowUp } = chatInputStore.getState()
+  const { draftSessionId, input, agentFollowUp, stagedSummaryPage } =
+    chatInputStore.getState()
   if (sessionId === draftSessionId) return
-  if (draftSessionId && input)
-    inactiveDrafts.set(draftSessionId, { input, agentFollowUp })
+  if (draftSessionId && (input || stagedSummaryPage))
+    inactiveDrafts.set(draftSessionId, {
+      input,
+      agentFollowUp,
+      stagedSummaryPage
+    })
   const next = sessionId ? inactiveDrafts.get(sessionId) : undefined
   if (sessionId) inactiveDrafts.delete(sessionId)
   // Adopt text typed before the first session exists into that session.
   chatInputStore.setState({
     draftSessionId: sessionId,
+    stagedSummaryPage:
+      next?.stagedSummaryPage ??
+      (draftSessionId === null && created ? stagedSummaryPage : undefined),
+    pageReadRequest: undefined,
     draftAdoptedBy:
       draftSessionId === null && created && sessionId ? sessionId : null,
     input: next?.input ?? (draftSessionId === null ? input : ""),
@@ -134,22 +146,43 @@ export const discardComposerDraft = (sessionId: string) => {
   inactiveDrafts.delete(sessionId)
 }
 
-/** A delayed save may finish after the user switched chats or edited the draft. */
-export const clearSentDraft = (sessionId: string, submitted: string) => {
-  if (sessionId === chatInputStore.getState().draftSessionId) {
-    const { input, setInput } = chatInputStore.getState()
-    if (input === submitted) setInput("")
-  } else if (inactiveDrafts.get(sessionId)?.input === submitted) {
-    inactiveDrafts.delete(sessionId)
+/**
+ * A delayed save may finish after the user switched chats or edited the draft.
+ * The sent text and the sent page are cleared independently, each only when it
+ * is still what was sent, so newer text or a newly staged page survives.
+ */
+export const clearSentDraft = (
+  sessionId: string,
+  submitted: string,
+  sentPage?: StagedSummaryPage
+) => {
+  const state = chatInputStore.getState()
+  if (sessionId === state.draftSessionId) {
+    if (state.input === submitted) state.setInput("")
+    if (sentPage && state.stagedSummaryPage === sentPage)
+      chatInputStore.setState({ stagedSummaryPage: undefined })
+    return
   }
+  const parked = inactiveDrafts.get(sessionId)
+  if (!parked) return
+  if (parked.input === submitted) parked.input = ""
+  if (sentPage && parked.stagedSummaryPage === sentPage)
+    parked.stagedSummaryPage = undefined
+  if (!parked.input && !parked.stagedSummaryPage && !parked.agentFollowUp)
+    inactiveDrafts.delete(sessionId)
 }
+
+export const useReadingSummaryPage = () =>
+  chatInputStore((state) => Boolean(state.pageReadRequest))
 
 export const useChatInput = () => {
   return chatInputStore(
     useShallow((s) => ({
       input: s.input,
       setInput: s.setInput,
-      appendInput: s.appendInput
+      appendInput: s.appendInput,
+      stagedSummaryPage: s.stagedSummaryPage,
+      readingPage: Boolean(s.pageReadRequest)
     }))
   )
 }

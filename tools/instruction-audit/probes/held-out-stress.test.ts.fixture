@@ -1,0 +1,84 @@
+import { describe, expect, it, vi } from "vitest"
+import { resolveConfig } from "../../config.js"
+import { createRequestQueue } from "../queue.js"
+
+describe("queue stress", () => {
+  it("reclaims an aborted waiter and ignores its stale timer after a new task starts", async () => {
+    vi.useFakeTimers()
+    try {
+      const queue = createRequestQueue({ maxDepth: 1, maxWaitMs: 500 })
+      const abort = new AbortController()
+      const active = Promise.withResolvers<void>()
+      const replacement = Promise.withResolvers<string>()
+      const unexpected = vi.fn()
+      const first = queue(() => active.promise)
+      const withdrawn = queue(unexpected, { signal: abort.signal }).catch(
+        (error: unknown) => error
+      )
+      await vi.advanceTimersByTimeAsync(10)
+      abort.abort()
+      expect(await withdrawn).toMatchObject({ name: "ClientClosedError" })
+      const next = queue(() => replacement.promise)
+      active.resolve()
+      await first
+      await vi.advanceTimersByTimeAsync(500)
+      expect(queue.inspect()).toMatchObject({ running: true, depth: 0 })
+      expect(unexpected).not.toHaveBeenCalled()
+      replacement.resolve("served")
+      await expect(next).resolves.toBe("served")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("disables both admission limits when configured as zero", async () => {
+    vi.useFakeTimers()
+    try {
+      const queue = createRequestQueue({
+        maxDepth: 0,
+        maxWaitMs: 0,
+        defaultTimeoutMs: 200_000
+      })
+      const active = Promise.withResolvers<void>()
+      const first = queue(() => active.promise)
+      const waiting = Array.from({ length: 10 }, (_, index) =>
+        queue(async () => index)
+      )
+      await vi.advanceTimersByTimeAsync(120_001)
+      expect(queue.inspect().depth).toBe(10)
+      active.resolve()
+      await first
+      await vi.advanceTimersByTimeAsync(2000)
+      await expect(Promise.all(waiting)).resolves.toEqual([
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+it("queue configuration honors zero and option precedence", () => {
+  try {
+    vi.stubEnv("OLC_QUEUE_MAX_DEPTH", undefined)
+    vi.stubEnv("OLC_QUEUE_MAX_WAIT_MS", undefined)
+    expect(resolveConfig({}, {})).toMatchObject({
+      QUEUE_MAX_DEPTH: 8,
+      QUEUE_MAX_WAIT_MS: 120_000
+    })
+    vi.stubEnv("OLC_QUEUE_MAX_DEPTH", "5")
+    vi.stubEnv("OLC_QUEUE_MAX_WAIT_MS", "0")
+    expect(
+      resolveConfig(
+        { QUEUE_MAX_DEPTH: 0 },
+        {
+          QUEUE_MAX_DEPTH: 2,
+          QUEUE_MAX_WAIT_MS: 3
+        }
+      )
+    ).toMatchObject({ QUEUE_MAX_DEPTH: 0, QUEUE_MAX_WAIT_MS: 0 })
+    expect(resolveConfig()).toMatchObject({ QUEUE_MAX_DEPTH: 5 })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

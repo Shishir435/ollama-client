@@ -228,7 +228,10 @@ describe("real-site scorer", () => {
     for (const url of [
       "https://www.google.com/",
       "https://www.google.com/sorry/index?continue=/search?q=youtube",
-      "https://example.com/search?q=youtube"
+      "https://www.google.com/search?q=youtube+music",
+      "https://example.com/search?q=youtube",
+      "https://google.example.com/search?q=youtube",
+      "https://www.google.com.example.org/search?q=youtube"
     ])
       assert.equal(
         scoreGoogleSearch({
@@ -289,13 +292,18 @@ describe("real-site scorer", () => {
   })
 
   it("requires landing on the Firefox article for wiki_search", () => {
-    assert.equal(
-      scoreWikiSearch({
-        answer: "Firefox",
-        url: "https://en.wikipedia.org/wiki/Main_Page"
-      }).success,
-      false
-    )
+    for (const path of [
+      "/wiki/Main_Page",
+      "/wiki/Main_Page?next=/wiki/Firefox"
+    ]) {
+      assert.deepEqual(
+        scoreWikiSearch({
+          answer: "Firefox",
+          url: `https://en.wikipedia.org${path}`
+        }),
+        { success: false, reason: "never_landed_on_firefox" }
+      )
+    }
     assert.equal(
       scoreWikiSearch({
         answer: "Firefox",
@@ -305,13 +313,19 @@ describe("real-site scorer", () => {
     )
   })
 
-  it("rejects the Firefox path on any other host", () => {
-    const { success, reason } = scoreWikiSearch({
-      answer: "Firefox",
-      url: "https://example.com/wiki/Firefox"
-    })
-    assert.equal(success, false)
-    assert.equal(reason, "wrong_host")
+  it("rejects the Firefox path on other hosts, including Wikipedia lookalikes", () => {
+    for (const host of [
+      "example.com",
+      "en.wikipedia.org.example.com",
+      "fake-wikipedia.org"
+    ]) {
+      const { success, reason } = scoreWikiSearch({
+        answer: "Firefox",
+        url: `https://${host}/wiki/Firefox`
+      })
+      assert.equal(success, false, host)
+      assert.equal(reason, "wrong_host", host)
+    }
   })
 
   it("reads the status case-insensitively and rejects its negation", () => {

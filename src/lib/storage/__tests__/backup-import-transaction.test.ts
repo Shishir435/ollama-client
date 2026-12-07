@@ -11,6 +11,8 @@ import {
   recoverBackupImport
 } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
+import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 
 const storageState = vi.hoisted(() => ({
   local: new Map<string, unknown>(),
@@ -87,6 +89,36 @@ describe("portable storage import transaction", () => {
     vi.mocked(browser.storage.local.remove).mockImplementation(async (keys) => {
       for (const key of Array.isArray(keys) ? keys : [keys]) delete local[key]
     })
+  })
+
+  it("waits for an in-flight settings write before taking the backup import snapshot", async () => {
+    const key = STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE
+    const lock = settingWriteLockName(key)
+    let finishWrite!: () => void
+    const released = new Promise<void>((resolve) => {
+      finishWrite = resolve
+    })
+    const existingWrite = withStorageWriteLock(lock, async () => {
+      await released
+      syncState.set(key, "true")
+    })
+    const importing = importPortableStorageTransaction({ [key]: "false" })
+    try {
+      await vi.waitFor(() =>
+        expect(
+          vi
+            .mocked(navigator.locks.request)
+            .mock.calls.filter(([name]) => name === lock)
+        ).toHaveLength(2)
+      )
+      expect(browser.storage.sync.get).not.toHaveBeenCalledWith(
+        expect.arrayContaining([key])
+      )
+    } finally {
+      finishWrite()
+      await Promise.all([existingWrite, importing])
+    }
+    expect(syncState.get(key)).toBe("false")
   })
 
   it.each(["legacy snapshot", "provider journal"])(

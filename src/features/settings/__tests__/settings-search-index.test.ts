@@ -115,6 +115,37 @@ describe("settings-search-index", () => {
     const [hit] = rankSettingsSearchRecords("equilibrado", records)
     expect(hit.record.displayLabel).toBe("Equilibrado")
   })
+
+  it.each([
+    ["Réglages", "reglages"],
+    ["Настройки провайдеров", "НАСТРОЙКИ"],
+    ["सुरक्षित खोज", "सुरक्षित"],
+    ["ブラウザー設定", "ﾌﾞﾗｳｻﾞｰ"],
+    ["浏览器设置", "设置"]
+  ])("matches localized text %s with %s", (label, query) => {
+    const records = buildSettingsSearchRecords(entries, (key) =>
+      key === "settings.providers.base_url" ? label : t(key)
+    )
+    expect(
+      rankSettingsSearchRecords(query, records, "general")[0]?.record
+    ).toMatchObject({ entryId: "provider-base-url", displayLabel: label })
+  })
+
+  it("only uses the active tab as a bonus for matching records", () => {
+    const records = buildSettingsSearchRecords(entries, t)
+    expect(rankSettingsSearchRecords("zzzzzzzzzz", records, "general")).toEqual(
+      []
+    )
+    const hits = rankSettingsSearchRecords("balanced", records, "models")
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits.every(({ record }) => record.tab === "general")).toBe(true)
+  })
+
+  it("still favors the active tab when two records match equally", () => {
+    const records = buildSettingsSearchRecords(entries, () => "Search term")
+    const [hit] = rankSettingsSearchRecords("search term", records, "models")
+    expect(hit.record.tab).toBe("models")
+  })
 })
 
 describe("optional browser model search", () => {

@@ -12,6 +12,7 @@ import {
   OverflowCleanupError
 } from "@/lib/storage/portable-overflow"
 import { portableSettings } from "@/lib/storage/portable-settings"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
 import { exceedsSyncItemLimit } from "@/lib/storage/sync-quota"
 import {
@@ -131,8 +132,10 @@ export const recoverProviderResetUnlocked = async (
   const journal: ProviderResetJournal = parsed.data
 
   for (const key of journal.keys) {
-    signal?.throwIfAborted()
-    await removePlasmoStoredValue(key)
+    await withStorageWriteLock(settingWriteLockName(key), () => {
+      signal?.throwIfAborted()
+      return removePlasmoStoredValue(key)
+    })
   }
   signal?.throwIfAborted()
   await plasmoDeviceStorage.remove(STORAGE_KEYS.PROVIDER.RESET_JOURNAL)

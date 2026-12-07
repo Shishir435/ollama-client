@@ -14,6 +14,7 @@ import {
   ConnectorsRemoveRequestSchema,
   ConnectorsRemoveResultSchema,
   ConnectorsSaveRequestSchema,
+  ConnectorsSetEnabledRequestSchema,
   ConnectorsSetToolRequestSchema,
   ConnectorsSyncBridgeRequestSchema,
   ConnectorsSyncBridgeResultSchema
@@ -444,6 +445,13 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
   },
   [RpcMethod.ConnectorsSetTool]: {
     request: ConnectorsSetToolRequestSchema,
+    response: ConnectorResultSchema,
+    allowedSources: extensionPagesOnly,
+    timeoutMs: 10_000,
+    operation: "command"
+  },
+  [RpcMethod.ConnectorsSetEnabled]: {
+    request: ConnectorsSetEnabledRequestSchema,
     response: ConnectorResultSchema,
     allowedSources: extensionPagesOnly,
     timeoutMs: 10_000,

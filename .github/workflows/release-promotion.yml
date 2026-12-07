@@ -1,0 +1,27 @@
+name: Release promotion
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  promotion:
+    name: Release promotion through preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check source branch
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          startsWith(github.head_ref, 'release/')
+        run: |
+          echo "::error::Promote release branches into preview before main."
+          exit 1
+      - name: Accept other source branches
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          !startsWith(github.head_ref, 'release/')
+        run: echo "Source branch is eligible for promotion."

@@ -35,6 +35,7 @@ import {
 import { ModelPullInline } from "@/features/model/components/model-pull-inline"
 import { OllamaInstallLink } from "@/features/model/components/ollama-install-link"
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
+import { OllamaRemoteHostCommand } from "@/features/model/components/ollama-remote-host-command"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab, runtime } from "@/lib/browser-api"
@@ -750,9 +751,12 @@ export const FirstRunPermissionsDialog = () => {
                     )}
                     {selectedProvider?.type === "ollama" &&
                       (!connectionError.messageKey ||
-                        isUnreachableMessageKey(
-                          connectionError.messageKey
-                        )) && <OllamaInstallLink />}
+                        isUnreachableMessageKey(connectionError.messageKey)) &&
+                      (providerScope(selectedProvider) === "loopback" ? (
+                        <OllamaInstallLink />
+                      ) : (
+                        <OllamaRemoteHostCommand />
+                      ))}
                   </div>
                 )}
               </>

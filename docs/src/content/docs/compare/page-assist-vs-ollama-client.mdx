@@ -9,7 +9,7 @@ export const faqItems = [
   {
     question: "How is Ollama Client different from Page Assist?",
     answer:
-      "Both are browser extensions for chatting with Ollama and other local models, and both chat with the current page, mention tabs, act on selected text and connect to MCP servers. Page Assist has a full-tab chat, a temporary-chat mode, keyless web search and imports from other chat apps. Ollama Client has offline hybrid search over your documents and resumes chats interrupted by a browser restart."
+      "Both are browser extensions for chatting with Ollama and other local models, and both chat with the current page, mention tabs, act on selected text and connect to MCP servers. Page Assist has a full-tab chat, a temporary-chat mode and imports from other chat apps. Ollama Client has offline hybrid search over your documents and resumes chats interrupted by a browser restart. Both offer web search without an API key."
   },
   {
     question: "Do both extensions work with Ollama?",
@@ -30,12 +30,12 @@ Ollama and other local models — no server of their own required.** They share
 the core idea and most of the everyday features; they differ in where the chat
 lives, how web search is set up, and how deep document search and recovery go.
 This page sticks to what each does, checked against Page Assist 1.5.94 and
-Ollama Client 0.15.1.
+the Ollama Client 0.15.2 release branch.
 
 ## Who each is for
 
 - **Page Assist** — you want a full-tab chat as well as a side panel, web search
-  that works without an API key, or you are moving chats over from Open WebUI.
+  through DuckDuckGo, or you are moving chats over from Open WebUI.
 - **Ollama Client** — you want to ask questions about your own files offline,
   chats that survive a browser restart mid-answer, and per-chat control over
   what each conversation can use.
@@ -47,10 +47,10 @@ Ollama Client 0.15.1.
 | Browsers | Chrome, Edge (own listing), Firefox including Android | Chrome and Chromium browsers, desktop Firefox |
 | Where you chat | Side panel and a full-tab chat | Side panel; the full tab is for settings |
 | Temporary chats | Yes, with an explicit save | — |
-| Providers | Ollama, OpenAI-compatible | Ollama, LM Studio, llama.cpp, Anthropic, OpenAI-compatible (vLLM, LocalAI, KoboldCPP…) |
+| Providers | Ollama, Chrome built-in AI, Anthropic, Google AI, Vertex AI, and OpenAI-compatible endpoints | Ollama, LM Studio, llama.cpp, Chrome built-in AI, Anthropic, and OpenAI-compatible endpoints |
 | Page and tab context | Page chat, tab mentions | Page chat, several tabs at once |
 | Selected-text actions | Yes | Yes |
-| Web search | 18 options; DuckDuckGo by default, no key needed | SearXNG, Brave, Tavily, Ollama, Keenable — each needs a key or your own SearXNG |
+| Web search | 18 options, with DuckDuckGo as the keyless default | 13 options, including Bing and Sogou without an API key, self-hosted SearXNG, and API-backed providers. See [web search setup](/guides/context-and-tools/#web-search). |
 | Search over your files | Embedding similarity | Hybrid keyword + vector, with a bundled offline embedding model |
 | MCP servers | Yes, including OAuth sign-in | Yes, with tokens or custom headers; per-chat on/off |
 | Import chats | Open WebUI and generic JSON | Its own backup format |
@@ -68,7 +68,7 @@ details. Neither extension's privacy is a reason to pick it over the other.
 
 ## When to choose each
 
-- Choose **Page Assist** for a full-tab chat, keyless web search, temporary
+- Choose **Page Assist** for a full-tab chat, DuckDuckGo search, temporary
   chats, or importing an existing chat history.
 - Choose **Ollama Client** for offline search over your documents, recovery of
   interrupted answers, more built-in local providers, and per-chat switches for
@@ -80,7 +80,8 @@ details. Neither extension's privacy is a reason to pick it over the other.
 
 Both chat with Ollama and other local models from the browser, read the current
 page, mention tabs, act on selected text and connect to MCP servers. Page Assist
-adds a full-tab chat, temporary chats, keyless web search and chat import.
+adds a full-tab chat, temporary chats and chat import. Both offer web search
+without an API key.
 Ollama Client adds offline hybrid search over your files and resumes answers a
 browser restart interrupted.
 

@@ -83,6 +83,13 @@ export const SettingsMobileNav = ({
               )}>
               <Icon className="icon-sm shrink-0" />
               {item.label}
+              {item.attention && (
+                <span
+                  title={item.attention}
+                  className="size-2 shrink-0 rounded-full bg-status-warning">
+                  <span className="sr-only">{item.attention}</span>
+                </span>
+              )}
               {item.badge && <MiniBadge text={item.badge} />}
             </button>
           )

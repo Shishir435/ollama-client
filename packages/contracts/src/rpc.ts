@@ -52,6 +52,7 @@ export enum RpcMethod {
   ConnectorsRemove = "connectors.remove",
   ConnectorsRefresh = "connectors.refresh",
   ConnectorsSetTool = "connectors.setTool",
+  ConnectorsSetEnabled = "connectors.setEnabled",
   ConnectorsSyncBridge = "connectors.syncBridge"
 }
 

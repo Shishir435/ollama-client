@@ -5,7 +5,8 @@ import {
   assertOkResponse,
   clampSearchCount,
   decodeSearchJson,
-  normalizeResult,
+  collectSearchResults,
+  searchResultRows,
   requireApiKey
 } from "./shared"
 
@@ -14,7 +15,7 @@ const BraveResponseSchema = z
   .object({
     web: z
       .object({
-        results: z.array(
+        results: searchResultRows(
           z
             .object({
               title: OptionalString,
@@ -59,11 +60,11 @@ const freshnessMap = {
 export const braveBackend: WebSearchBackend = {
   id: "brave",
   labelKey: "settings.web_search.providers.brave",
+  access: "api-key",
   fields: ["apiKey"],
   baseUrl: BRAVE_SEARCH_ENDPOINT,
   supports: { safeSearch: true, timeRange: true },
-  validateConfig: (config) =>
-    requireApiKey(config, "settings.web_search.errors.api_key_required"),
+  validateConfig: requireApiKey,
   search: async (q, config, signal) => {
     const count = clampSearchCount(q.count ?? config.count)
     const url = new URL(BRAVE_SEARCH_ENDPOINT)
@@ -86,19 +87,14 @@ export const braveBackend: WebSearchBackend = {
     })
     await assertOkResponse(response, "Brave")
     const data = await decodeSearchJson(response, BraveResponseSchema, "Brave")
-    return (data.web?.results ?? [])
-      .slice(0, count)
-      .map((item) =>
-        normalizeResult({
-          title: item.title,
-          url: item.url,
-          snippet: [item.description, ...(item.extra_snippets ?? [])]
-            .filter(Boolean)
-            .join(" "),
-          publishedAt: item.age,
-          source: item.profile?.name ?? item.meta_url?.hostname
-        })
-      )
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    return collectSearchResults(data.web?.results ?? [], count, (item) => ({
+      title: item.title,
+      url: item.url,
+      snippet: [item.description, ...(item.extra_snippets ?? [])]
+        .filter(Boolean)
+        .join(" "),
+      publishedAt: item.age,
+      source: item.profile?.name ?? item.meta_url?.hostname
+    }))
   }
 }

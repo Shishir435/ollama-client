@@ -76,7 +76,7 @@ export const ChatInputBox = ({
   const { t } = useTranslation()
   const { toast } = useToast()
   const AgentNotice = useAgentComposerNotice()
-  const { input, setInput } = useChatInput()
+  const { input, setInput, stagedSummaryPage, readingPage } = useChatInput()
   const {
     promptLibraryOpen,
     focused,
@@ -303,11 +303,13 @@ export const ChatInputBox = ({
       const pendingTabCount = selectedTabNums.filter(
         (tabId) => loadingIds?.[tabId]
       ).length
-      if (tabAccess && pendingTabCount > 0) {
+      const pendingPageCount = readingPage ? 1 : 0
+      const readingCount = pendingPageCount + (tabAccess ? pendingTabCount : 0)
+      if (readingCount > 0) {
         toast({
           title: t("chat.input.reading_tabs_title"),
           description: t("chat.input.reading_tabs_body", {
-            count: pendingTabCount
+            count: readingCount
           })
         })
         return
@@ -487,7 +489,8 @@ export const ChatInputBox = ({
   const pendingTabCount = selectedTabNums.filter(
     (tabId) => loadingIds?.[tabId]
   ).length
-  const isPreparingTabContext = tabAccess && pendingTabCount > 0
+  const isPreparingTabContext =
+    readingPage || (tabAccess && pendingTabCount > 0)
   const isProcessingFiles = pendingFileCount > 0
   const hasFailedFiles = failedFileCount > 0
   return (
@@ -535,6 +538,13 @@ export const ChatInputBox = ({
         <StagedAttachmentChips
           states={processingStates}
           images={images}
+          pageTitle={stagedSummaryPage?.title}
+          onRemovePage={() =>
+            chatInputStore.setState({
+              stagedSummaryPage: undefined,
+              pageReadRequest: undefined
+            })
+          }
           onRemoveFile={clearProcessingState}
           onRetryFile={retryFile}
           onRemoveImage={removeImage}

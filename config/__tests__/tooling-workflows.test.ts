@@ -19,6 +19,7 @@ const gateCommands = [
   ...buildTargets,
   "check:browser-smoke",
   "e2e:chromium:critical",
+  "e2e:firefox:ui",
   "verify:sw-turn-recovery",
   "verify:sw-agent-recovery",
   "verify:extraction-inert",
@@ -215,7 +216,7 @@ describe("browser gate sharding", () => {
     }
   })
 
-  it("holds pull requests into release, preview and main to every gate", () => {
+  it("holds app pull requests into release, preview and main to every gate", () => {
     expect(ci).toContain("grep -Eq '^(release/.+|preview|main)$'")
     const benchmark = ci
       .slice(ci.indexOf("  agent-benchmark:\n"))
@@ -252,7 +253,70 @@ describe("browser gate sharding", () => {
   })
 
   it("runs the migration gates when the file list may be truncated", () => {
-    expect(ci).toContain('wc -l)" -ge 3000 ] ||')
+    expect(ci).toContain("persistence=true")
+    expect(ci).toContain("length > 0 and length < 3000")
     expect(ci).toContain("previous_filename")
+  })
+})
+
+describe("docs-only CI", () => {
+  const ci = workflow("ci.yml")
+  const job = (name: string) =>
+    ci.slice(ci.indexOf(`  ${name}:\n`)).split(/\n  [a-z0-9-]+:\n/)[0] ?? ""
+
+  it("scopes the docs job to website files and the docs tests it runs", () => {
+    const classifier = job("changes")
+    const docsPattern = new RegExp(
+      /DOCS_PATTERN='([^']+)'/.exec(classifier)![1]
+    )
+    const sharedPattern = new RegExp(
+      /SHARED_DOCS_PATTERN='([^']+)'/.exec(classifier)![1]
+    )
+    const isDocsPath = (path: string) =>
+      docsPattern.test(path) && !sharedPattern.test(path)
+    expect(isDocsPath("docs/src/content/docs/guides/quick-start.md")).toBe(true)
+    expect(isDocsPath("docs/proxy.ts")).toBe(true)
+    for (const path of [
+      "src/lib/__tests__/agent-docs.test.ts",
+      "src/lib/__tests__/agent-routing.test.ts",
+      "src/lib/__tests__/generate-llms-docs.test.ts"
+    ]) {
+      expect(isDocsPath(path), path).toBe(true)
+      expect(job("docs")).toContain(path)
+    }
+    for (const path of [
+      "docs/public/olc.sh",
+      "docs/public/olc.ps1",
+      "docs/package.json",
+      "src/lib/provider.ts",
+      "pnpm-lock.yaml",
+      "vercel.json",
+      ".github/workflows/ci.yml"
+    ]) {
+      expect(isDocsPath(path), path).toBe(false)
+    }
+  })
+
+  it("skips the app job roots and keeps a verdict for both scopes", () => {
+    for (const name of [
+      "static-checks",
+      "test-shards",
+      "build",
+      "build-benchmark",
+      "olc-package"
+    ]) {
+      expect(job(name), name).toContain("needs: changes")
+      expect(job(name), name).toContain(
+        "if: needs.changes.outputs.docs_only == 'false'"
+      )
+    }
+    const checks = job("checks")
+    expect(checks).toContain("name: Typecheck, lint, test")
+    expect(checks).toContain(
+      "needs: [changes, static-checks, test-shards, docs]"
+    )
+    expect(checks).toContain('test "$DOCS" = success')
+    expect(checks).toContain('test "$TESTS" = skipped')
+    expect(checks).toContain('test "$TESTS" = success')
   })
 })

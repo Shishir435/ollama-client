@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
+import { useSettingsRevealAll } from "@/components/settings/settings-disclosure"
 import { MiniBadge } from "@/components/ui/mini-badge"
 import { cn } from "@/lib/class-names"
 
@@ -40,6 +41,7 @@ export const AdvancedSection = ({
   className,
   children
 }: AdvancedSectionProps) => {
+  const revealAll = useSettingsRevealAll()
   const [openState, setOpenState] = useState<{
     override: boolean | null
     forceOpen: boolean
@@ -50,13 +52,13 @@ export const AdvancedSection = ({
       forceOpen
     })
   }
-  // Destructive blocks are always expanded and have no toggle.
-  const expanded = destructive || (openState.override ?? defaultOpen)
+  const canCollapse = !destructive && !revealAll
+  const expanded = !canCollapse || (openState.override ?? defaultOpen)
   const Chevron = expanded ? ChevronDown : ChevronRight
 
   const headerInner = (
     <div className="flex items-center gap-2">
-      {!destructive && (
+      {canCollapse && (
         <Chevron className="icon-sm text-muted-foreground" aria-hidden />
       )}
       {Icon && <Icon className="icon-md text-muted-foreground" />}
@@ -68,7 +70,7 @@ export const AdvancedSection = ({
   return (
     <section className={cn("space-y-4", className)}>
       <div className="space-y-1">
-        {destructive ? (
+        {!canCollapse ? (
           headerInner
         ) : (
           <button

@@ -4,10 +4,10 @@ import { LanguageSelector } from "@/components/language-selector"
 import { SectionStack, TwoColumnGrid } from "@/components/layout"
 import { PerformanceWarning } from "@/components/performance-warning"
 import { AdvancedSection, PresetPicker } from "@/components/settings"
-import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { ChatDisplaySettings } from "@/features/chat/components/chat-display-settings"
 import { SpeechSettings } from "@/features/chat/components/speech-settings"
 import { getSettingsEntrySectionId } from "@/features/settings/settings-registry"
+import { SettingsDisclosurePreference } from "@/options/components/settings-disclosure-preference"
 import { ShortcutsSettings } from "@/options/components/shortcuts-settings"
 
 const PromptTemplateManager = lazy(() =>
@@ -36,18 +36,15 @@ export default function GeneralSettingsTab({
       <Suspense fallback={null}>
         <PromptTemplateManager />
       </Suspense>
-      <SettingsLevelGate level="power">
-        <AdvancedSection
-          title={t("settings.more_section.title")}
-          forceOpen={
-            targetSection === "voices" || targetSection === "shortcuts"
-          }>
-          <SectionStack>
-            <SpeechSettings />
-            <ShortcutsSettings />
-          </SectionStack>
-        </AdvancedSection>
-      </SettingsLevelGate>
+      <SettingsDisclosurePreference />
+      <AdvancedSection
+        title={t("settings.more_section.title")}
+        forceOpen={targetSection === "voices" || targetSection === "shortcuts"}>
+        <SectionStack>
+          <SpeechSettings />
+          <ShortcutsSettings />
+        </SectionStack>
+      </AdvancedSection>
     </SectionStack>
   )
 }

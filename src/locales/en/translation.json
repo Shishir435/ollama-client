@@ -561,7 +561,11 @@
       "hint": "Pages, files and past chats can be used as context.",
       "summarize": {
         "label": "Summarize this page",
-        "text": "Summarize this page."
+        "text": "Summarize this page.",
+        "chat_off": "Page access is off for this chat. Turn it on in Context to summarize the page.",
+        "excluded": "This page is excluded by your page-reading settings.",
+        "empty": "No readable text was found on this page.",
+        "remove": "Remove page {{title}}"
       },
       "explain": {
         "label": "Explain selected text",
@@ -1552,18 +1556,18 @@
     }
   },
   "settings": {
+    "home": {
+      "change_model": "Change model",
+      "choose_model": "Choose a model"
+    },
     "write_failed": "Couldn’t save this setting. Your previous value is still in use.",
     "disclosure": {
-      "title": "Configuration level",
-      "description": "Choose how much configuration to show. Search opens hidden settings automatically.",
-      "levels": {
-        "basic": "Essentials",
-        "power": "More options",
-        "advanced": "Everything"
-      },
-      "hidden_count": "{{count}} more settings are hidden on this page at this level.",
-      "show_all": "Show all",
-      "promoted": "Switched to “{{level}}” so the setting you opened is visible."
+      "description": "Pages show what most people need, and each card keeps its less-used options one click away. Turn this on to show all of them everywhere. Search always finds them.",
+      "switch_label": "Always show every option",
+      "card_title": "Settings pages",
+      "card_description": "How much each settings page shows at once.",
+      "more_options": "More options",
+      "fewer_options": "Fewer options"
     },
     "privacy_spine": {
       "local_chip": "Local",
@@ -1585,6 +1589,29 @@
         "preferences_description": "Display and behavior settings stored with browser sync",
         "loading": "Counting…",
         "unavailable": "Couldn’t read this right now."
+      },
+      "destinations": {
+        "title": "What leaves this computer",
+        "providers_read_failed": "Couldn’t read the provider list.",
+        "none": "Nothing. Every model, search and tool you use runs on this computer.",
+        "description_one": "{{count}} address outside this computer receives data. Turn a feature off and it leaves this list.",
+        "description_other": "{{count}} addresses outside this computer receive data. Turn a feature off and it leaves this list.",
+        "sends": {
+          "provider": "Your messages, and the page text and file passages you add, with every message.",
+          "web-search": "The search queries the model writes, only in chats with web search on.",
+          "connector": "The tool requests you approve, such as a search on that service."
+        },
+        "scope": {
+          "device": "This computer",
+          "network": "Your network",
+          "internet": "Internet"
+        },
+        "manage": "Manage",
+        "manage_named": "Manage {{name}}",
+        "turn_off": "Turn off",
+        "turn_off_named": "Turn off {{name}}",
+        "turned_off": "{{name}} is off. Nothing more is sent there.",
+        "turn_off_failed": "Couldn’t turn that off. Try again from its own page."
       }
     },
     "chat_display": {
@@ -1837,6 +1864,25 @@
         },
         "autosave_saved": "Saved",
         "autosave_rejected": "Not saved, out of range: {{fields}}"
+      },
+      "answer_style": {
+        "title": "How it answers",
+        "description": "Saved for this model only.",
+        "custom": "Your own mix (temperature {{temperature}}, top-p {{topP}}). Pick a style to replace it.",
+        "styles": {
+          "precise": {
+            "label": "Precise",
+            "description": "Sticks to the most likely words. Best for facts, code and summaries of what you give it."
+          },
+          "balanced": {
+            "label": "Balanced",
+            "description": "The default mix. A good fit for everyday questions."
+          },
+          "creative": {
+            "label": "Creative",
+            "description": "More varied wording and ideas. Good for brainstorming and writing; checks facts less."
+          }
+        }
       }
     },
     "base_url": {
@@ -1900,18 +1946,12 @@
     },
     "tabs": {
       "general": "Chat",
-      "prompts": "Prompt library",
-      "models": "Providers & models",
       "extraction": "Page & tabs",
       "agent": "Agent",
       "context": "Knowledge & web",
       "embeddings": "Saved knowledge",
       "providers": "Providers",
-      "voices": "Speech",
-      "permissions": "Privacy & permissions",
-      "reset": "Data & backup",
-      "guides": "Help",
-      "shortcuts": "Shortcuts"
+      "voices": "Speech"
     },
     "permissions": {
       "title": "Privacy & permissions",
@@ -2119,7 +2159,7 @@
       },
       "privacy": {
         "title": "Query destination",
-        "client": "Queries go only to the configured SearXNG, Brave, or Tavily / Ollama backend.",
+        "client": "Queries go to the selected search provider.",
         "auto": "Queries use the model's built-in search when available, otherwise the configured provider.",
         "native": "Queries may leave this device through the selected model provider or its search partner. If built-in search is unavailable, the request fails instead of silently using the configured provider."
       },
@@ -2131,12 +2171,25 @@
         "label": "Configured provider",
         "description": "Used directly, or as fallback after built-in search."
       },
+      "access": {
+        "keyless": "No account needed",
+        "self_hosted": "Your own server",
+        "api_key": "API key"
+      },
       "providers": {
         "searxng": "SearXNG",
         "brave": "Brave Search",
         "tavily": "Tavily",
         "ollama": "Ollama",
-        "keenable": "Keenable"
+        "keenable": "Keenable",
+        "bing": "Bing",
+        "sogou": "Sogou",
+        "exa": "Exa",
+        "kagi": "Kagi",
+        "perplexity": "Perplexity",
+        "firecrawl": "Firecrawl",
+        "serper": "Serper",
+        "jina": "Jina"
       },
       "endpoint": {
         "label": "SearXNG endpoint",
@@ -2173,7 +2226,7 @@
         "searxng_json_disabled": "SearXNG refused JSON results. Add json to search.formats in settings.yml and restart it. If it sits behind a login or proxy, let this extension through."
       },
       "base_url": {
-        "label": "API base URL",
+        "label": "Search endpoint",
         "description": "Shown for transparency. This endpoint is fixed by the selected provider."
       },
       "searxng_pages": {
@@ -2191,10 +2244,13 @@
         "not_found": "The search backend answered, but not at this address (HTTP 404). Check the endpoint URL.",
         "rate_limited": "The search provider is limiting requests right now. Wait a moment, then test again.",
         "http": "The search backend returned an error (HTTP {{status}}). Check its log or status page, then test again.",
-        "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API."
+        "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API.",
+        "blocked": "The provider refused automated searches. Choose another search provider."
       }
     },
     "connectors": {
+      "list_read_failed": "Couldn’t read the connector list.",
+      "retry_list": "Retry",
       "title": "Connectors",
       "description": "Let the model use tools from MCP servers you run: mail, documents, files and more. Every call still goes through tool approval.",
       "empty": "No connectors yet.",
@@ -2486,16 +2542,9 @@
       "error_title": "Couldn't reset section"
     },
     "sections": {
-      "app": "App",
-      "ai_models": "AI & models",
-      "customize": "Customize",
-      "system": "System",
-      "setup": "Setup",
-      "chat": "Chat",
-      "knowledge": "Knowledge",
-      "page_tabs": "Page & tabs",
-      "privacy": "Privacy",
-      "more": "More"
+      "overview": "Overview",
+      "uses": "What it can use",
+      "you": "You"
     },
     "speech": {
       "title": "Speech settings",
@@ -2997,6 +3046,113 @@
     "number_field": {
       "range": "Allowed: {{min}} to {{max}}{{unit}}",
       "out_of_range": "Enter a number from {{min}} to {{max}}{{unit}}. Nothing was saved."
+    },
+    "nav": {
+      "pages": {
+        "general": "Chat & appearance",
+        "models": "Models",
+        "knowledge": "Your files & memory",
+        "web": "Web search",
+        "tools": "Tools & connectors",
+        "browser": "This page & tabs",
+        "agent": "Browser agent",
+        "privacy": "Privacy & data",
+        "all": "All settings",
+        "help": "Help"
+      }
+    },
+    "status": {
+      "nav": "Status",
+      "title": "Status",
+      "description": "Each line is checked from the same state the side panel uses, in the order a message travels.",
+      "checking": "Checking…",
+      "checks": {
+        "chat": "Chat model",
+        "files": "Your files & memory",
+        "pages": "Reading pages",
+        "web": "Web search",
+        "tools": "Tools & connectors",
+        "agent": "Browser agent"
+      },
+      "pages": {
+        "on": "Reads the page you ask about. Never reads incognito tabs.",
+        "on_excluded_one": "Reads the page you ask about, except on {{count}} site you excluded. Never reads incognito tabs.",
+        "on_excluded_other": "Reads the page you ask about, except on {{count}} sites you excluded. Never reads incognito tabs.",
+        "off": "Off. The model can’t read the page you’re on until this is turned on."
+      },
+      "web": {
+        "on": "On, using {{provider}}. The model searches only in chats where web search is turned on.",
+        "off": "Off. Turn it on to let the model look up current facts.",
+        "tested_one": "Working: the test search returned {{count}} result.",
+        "tested_other": "Working: the test search returned {{count}} results."
+      },
+      "tools": {
+        "on_one": "{{count}} connector with {{tools}} tools the model can use.",
+        "on_other": "{{count}} connectors with {{tools}} tools the model can use.",
+        "off": "No connectors yet. Add GitHub, your files or any MCP server so the model can act for you.",
+        "failing": "{{name}}: {{reason}}"
+      },
+      "agent": {
+        "on": "On. The model can click and type in a tab, and asks before each step.",
+        "off": "Off. When on, the model can click and type in a tab for you."
+      },
+      "actions": {
+        "servers": "Model servers",
+        "test": "Test",
+        "test_again": "Test again",
+        "open": "Open",
+        "open_named": "Open {{name}} settings",
+        "turn_on": "Set up",
+        "check_again": "Check again"
+      },
+      "summary": {
+        "attention_one": "{{count}} thing needs your attention.",
+        "attention_other": "{{count}} things need your attention.",
+        "ok": "Everything you’ve turned on is working."
+      },
+      "data": {
+        "title": "Where your data goes",
+        "none": "Nothing leaves this computer with your current settings.",
+        "some_one": "Everything stays on this computer except what goes to {{hosts}}.",
+        "some_other": "Everything stays on this computer except what goes to {{count}} addresses: {{hosts}}.",
+        "action": "See what is sent and stored"
+      },
+      "changed": {
+        "title": "Changed by you",
+        "none": "Every setting is at its default. Choices saved per model, such as answer style, are on Models.",
+        "some_one": "{{count}} setting differs from its default.",
+        "some_other": "{{count}} settings differ from their defaults.",
+        "action": "Review and reset"
+      },
+      "chat": {
+        "detail": "{{model}} on {{provider}}. {{status}}"
+      }
+    },
+    "all": {
+      "search_label": "Search all settings",
+      "search_placeholder": "Search {{count}} settings, by name or a term like num_ctx",
+      "filters": {
+        "label": "Show",
+        "everything": "Everything",
+        "changed": "Changed by you",
+        "advanced": "Advanced only"
+      },
+      "no_results": "No setting matches. Try a shorter word.",
+      "changed_empty": "Every setting is at its default. Choices saved per model, such as answer style, are on Models.",
+      "changed_marker": "(changed)",
+      "default_was": "default",
+      "reset": "Reset",
+      "reset_named": "Reset {{name}}",
+      "reset_all_one": "Reset {{count}} setting",
+      "reset_all_other": "Reset all {{count}} settings"
+    },
+    "history": {
+      "title": "Recently changed",
+      "empty": "No changes yet. Settings you change, here or in the side panel, show up here.",
+      "undo": "Undo",
+      "undo_named": "Undo the change to {{name}}",
+      "undo_stale": "That setting was changed again since, so nothing was undone.",
+      "changed_ago": "changed {{ago}}"
     }
   },
   "guides": {
@@ -3244,7 +3400,11 @@
         "show_details": "Show details",
         "hide_details": "Hide details"
       },
-      "recheck": "Recheck"
+      "recheck": "Recheck",
+      "remote_host": {
+        "lead": "Ollama on that computer is probably running but only answering itself. On the computer running Ollama, run this, then quit and reopen Ollama:",
+        "after": "Still no answer? Allow port 11434 in that computer’s firewall, and check both computers are on the same network."
+      }
     },
     "auto": {
       "detected": "{{provider}} is already running here with models installed.",
