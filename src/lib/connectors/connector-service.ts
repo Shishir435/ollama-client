@@ -1,6 +1,7 @@
 import type {
   ConnectorDraft,
   ConnectorStatus,
+  ConnectorsSetEnabledRequest,
   ConnectorsSetToolRequest,
   ConnectorsSyncBridgeRequest,
   ConnectorsSyncBridgeResult,
@@ -558,6 +559,26 @@ export const createConnectorService = ({
             return changed
           })
         }
+        const all = current.map((item) =>
+          item.id === request.id ? next : item
+        )
+        return { next: all, result: { connector: next, all } }
+      })
+      return { connector: toPublic(updated.connector, updated.all) }
+    },
+
+    /**
+     * Flips only `enabled` on the record as stored, under the same lock as
+     * every other write: the address, credential and tools stay whatever the
+     * latest save made them.
+     */
+    async setEnabled(
+      request: ConnectorsSetEnabledRequest
+    ): Promise<{ connector: PublicConnector }> {
+      const updated = await mutateConnectors((current) => {
+        const target = current.find((item) => item.id === request.id)
+        if (!target) throw notFound()
+        const next: StoredConnector = { ...target, enabled: request.enabled }
         const all = current.map((item) =>
           item.id === request.id ? next : item
         )

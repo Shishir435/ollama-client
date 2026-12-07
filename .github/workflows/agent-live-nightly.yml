@@ -1,13 +1,8 @@
 name: Agent live suite
 
 # Runs the browser agent's qualification corpus against a real hosted model.
-# Scheduled and manual only: it spends money and needs a provider key, so it
-# never runs for a pull request, and the repository guard below keeps forks
-# from running it on a schedule of their own.
+# Run manually because the suite uses a paid provider and requires an API key.
 on:
-  schedule:
-    # 02:41 India time (Asia/Calcutta).
-    - cron: "11 21 * * *"
   workflow_dispatch:
     inputs:
       model:

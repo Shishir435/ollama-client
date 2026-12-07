@@ -194,6 +194,14 @@ export const ConnectorsSetToolRequestSchema = z
   .strict()
 
 /**
+ * Turns a connector on or off as it is stored now, so a toggle made from
+ * another page never writes back an older copy of its address or credential.
+ */
+export const ConnectorsSetEnabledRequestSchema = z
+  .object({ id: ConnectorIdSchema, enabled: z.boolean() })
+  .strict()
+
+/**
  * Connect a local bridge once and add every server it runs. `token` is
  * optional on a re-sync: the background reuses the one already stored for a
  * connector on that bridge.
@@ -234,4 +242,7 @@ export type ConnectorsRefreshRequest = z.infer<
 >
 export type ConnectorsSetToolRequest = z.infer<
   typeof ConnectorsSetToolRequestSchema
+>
+export type ConnectorsSetEnabledRequest = z.infer<
+  typeof ConnectorsSetEnabledRequestSchema
 >

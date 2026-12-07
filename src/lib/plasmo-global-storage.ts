@@ -7,6 +7,10 @@ import {
   withPortableSettingsLock
 } from "@/lib/storage/portable-overflow"
 import { getStorageKeyMetadata } from "@/lib/storage/storage-key-registry"
+import {
+  settingWriteLockName,
+  withStorageWriteLock
+} from "@/lib/storage/storage-write-lock"
 import { assertSyncStorageQuota } from "@/lib/storage/sync-quota"
 
 /**
@@ -59,8 +63,13 @@ export const getPlasmoStorageForKey = (key: string) => {
   return isDeviceLocalStorageKey(key) ? plasmoDeviceStorage : plasmoSyncStorage
 }
 
+/**
+ * A legacy sync value is moved to local under the setting lock. A caller
+ * doing a locked read-modify-write passes true to reuse the lock it holds.
+ */
 export const getPlasmoStoredValue = async <T>(
-  key: string
+  key: string,
+  holdingWriteLock = false
 ): Promise<T | undefined> => {
   if (portableOverflowKeys.has(key))
     return readPortableValue(key, () => plasmoSyncStorage.get<T>(key))
@@ -73,6 +82,11 @@ export const getPlasmoStoredValue = async <T>(
 
   const legacySyncValue = await plasmoSyncStorage.get<T>(key)
   if (legacySyncValue !== undefined && legacySyncValue !== null) {
+    if (!holdingWriteLock) {
+      return withStorageWriteLock(settingWriteLockName(key), () =>
+        getPlasmoStoredValue<T>(key, true)
+      )
+    }
     await plasmoDeviceStorage.set(key, legacySyncValue)
     await plasmoSyncStorage.remove(key).catch(() => undefined)
   }

@@ -6,7 +6,7 @@ import packageJson from "./package.json"
 
 /*
  * Manifest stays here by design: permissions, CSP, host permissions, and
- * browser_specific_settings live in exactly one place (see AGENTS.md). The
+ * browser_specific_settings live here. The
  * hooks and vite blocks moved to ./config because they carry build logic worth
  * unit-testing on its own — which the manifest does not.
  */

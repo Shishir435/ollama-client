@@ -31,6 +31,19 @@ export const OLLAMA_ORIGINS_COMMANDS: Record<OllamaHostOs, string> = {
   linux: OLLAMA_CORS_COMMAND
 }
 
+/**
+ * Per-OS way to make Ollama on another computer answer this one. Ollama binds
+ * to loopback by default, so a server on the user's network refuses every
+ * other device until `OLLAMA_HOST` names all addresses; the app or service
+ * then has to be restarted to read it.
+ */
+export const OLLAMA_REMOTE_HOST_COMMANDS: Record<OllamaHostOs, string> = {
+  macos: 'launchctl setenv OLLAMA_HOST "0.0.0.0"',
+  windows: 'setx OLLAMA_HOST "0.0.0.0"',
+  linux:
+    'sudo systemctl edit ollama\n# under [Service], add: Environment="OLLAMA_HOST=0.0.0.0"\nsudo systemctl restart ollama'
+}
+
 /** Best guess of the user's OS for the origins instructions. */
 export const detectOllamaHostOs = (userAgent?: string): OllamaHostOs => {
   const agent =

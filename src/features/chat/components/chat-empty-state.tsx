@@ -1,9 +1,14 @@
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { chatInputStore } from "@/features/chat/stores/chat-input-store"
+import { stageSummaryPage } from "@/features/chat/lib/summary-page"
+import {
+  chatInputStore,
+  useReadingSummaryPage
+} from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { useSetting } from "@/hooks/use-setting"
+import { useToast } from "@/hooks/use-toast"
 import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
 
@@ -16,6 +21,8 @@ export const ChatEmptyState = ({
   onAskAboutFile: () => void
 }) => {
   const { t } = useTranslation()
+  const { toast } = useToast()
+  const readingPage = useReadingSummaryPage()
   const { status } = useProviderModels()
   const [config, setConfig, { isLoading: configLoading }] = useSetting(
     SETTINGS.CONTENT_EXTRACTION_CONFIG
@@ -26,6 +33,14 @@ export const ChatEmptyState = ({
     const store = chatInputStore.getState()
     store.setInput(text)
     store.requestFocus()
+  }
+
+  const summarizePage = async () => {
+    const issue = await stageSummaryPage(
+      t("welcome.prompts.summarize.text"),
+      t("tabs.inspector.untitled")
+    )
+    if (issue) toast({ description: t(issue) })
   }
 
   return (
@@ -48,10 +63,13 @@ export const ChatEmptyState = ({
                 variant="outline"
                 size="sm"
                 className="rounded-chip"
+                disabled={key === "summarize" && readingPage}
                 onClick={
                   key === "file"
                     ? onAskAboutFile
-                    : () => fillComposer(t(`welcome.prompts.${key}.text`))
+                    : key === "summarize"
+                      ? () => void summarizePage()
+                      : () => fillComposer(t(`welcome.prompts.${key}.text`))
                 }>
                 {t(`welcome.prompts.${key}.label`)}
               </Button>

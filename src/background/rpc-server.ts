@@ -95,7 +95,8 @@ const handlers = {
   },
   [RpcMethod.EmbeddingsNativeCommand]: async (request, signal) =>
     requestNativeEmbeddingCommand(request.action, signal),
-  [RpcMethod.ProvidersList]: async () => ProviderRpcService.list(),
+  [RpcMethod.ProvidersList]: async (request) =>
+    ProviderRpcService.list(request),
   [RpcMethod.ProvidersTestConnection]: async (request, signal) =>
     ProviderRpcService.testConnection(request, signal),
   [RpcMethod.ProvidersListModels]: async (request, signal) =>
@@ -224,6 +225,8 @@ const handlers = {
     (await connectorService()).refresh(request.id, signal),
   [RpcMethod.ConnectorsSetTool]: async (request) =>
     (await connectorService()).setTool(request),
+  [RpcMethod.ConnectorsSetEnabled]: async (request) =>
+    (await connectorService()).setEnabled(request),
   [RpcMethod.ConnectorsSyncBridge]: async (request, signal) =>
     (await connectorService()).syncBridge(request, signal)
 } satisfies RpcHandlers

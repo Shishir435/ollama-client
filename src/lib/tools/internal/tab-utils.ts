@@ -314,7 +314,7 @@ const readUnmarkedPdf = async (
 export const requestPageContentWithRecovery = async (
   tabId: number,
   embeddedFrames: EmbeddedFrames = "read",
-  options: { signal?: AbortSignal; force?: boolean } = {}
+  options: { signal?: AbortSignal; force?: boolean; expectedUrl?: string } = {}
 ): Promise<PageContentResponse> => {
   /**
    * A PDF is read by fetching the document, not by asking the page: the
@@ -322,6 +322,12 @@ export const requestPageContentWithRecovery = async (
    * inject into it only produces a generic empty read.
    */
   const pdfTab = await getCurrentTabSignature(tabId)
+  if (
+    options.expectedUrl &&
+    (pdfTab.url !== options.expectedUrl || pdfTab.incognito)
+  ) {
+    throw new Error("The tab changed before it could be read")
+  }
   if (isPdfTabUrl(pdfTab.url)) {
     return readPdfTabResponse({ ...pdfTab, url: pdfTab.url as string }, options)
   }

@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { logger } from "@/lib/logger"
-import { getWebSearchConfig, setWebSearchConfig } from "@/lib/tools/web-search"
+import { setWebSearchConfig } from "@/lib/tools/web-search"
 
 /** How long Undo stays offered before a removed search key is really deleted. */
 export const KEY_REMOVAL_UNDO_MS = 6000
@@ -39,14 +39,11 @@ const commit = async (provider: string): Promise<void> => {
   const onFailure = reportFailure
   reportFailure = undefined
   try {
-    const stored = await getWebSearchConfig()
-    if (stored.provider !== provider || !stored.apiKey) return
-    const { [provider]: _removed, ...otherKeys } =
-      stored.apiKeysByProvider ?? {}
-    await setWebSearchConfig({
-      ...stored,
-      apiKey: "",
-      apiKeysByProvider: otherKeys
+    await setWebSearchConfig((stored) => {
+      if (stored.provider !== provider || !stored.apiKey) return
+      const { [provider]: _removed, ...otherKeys } =
+        stored.apiKeysByProvider ?? {}
+      return { ...stored, apiKey: "", apiKeysByProvider: otherKeys }
     })
   } catch (error) {
     logger.error("Web search key removal failed", "webSearchKeyRemoval", {

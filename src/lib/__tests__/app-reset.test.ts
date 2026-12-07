@@ -19,6 +19,7 @@ import {
 } from "@/lib/providers/provider-secret-store"
 import { clearModelPreferences } from "@/lib/repositories/model-preferences"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
+import { settingWriteLockName } from "@/lib/storage/setting-access"
 
 vi.mock("@/lib/browser-api", () => ({
   browser: {
@@ -147,6 +148,14 @@ describe("app-reset", () => {
     await performAppReset("TOOLS")
 
     expect(clearModelPreferences).toHaveBeenCalledWith(["tools"])
+  })
+
+  it("locks the web search config during a module reset", async () => {
+    await performAppReset("WEB_SEARCH")
+    expect(navigator.locks.request).toHaveBeenCalledWith(
+      settingWriteLockName(STORAGE_KEYS.WEB_SEARCH.CONFIG),
+      expect.any(Function)
+    )
   })
 
   it("leaves per-model preferences alone for unrelated modules", async () => {

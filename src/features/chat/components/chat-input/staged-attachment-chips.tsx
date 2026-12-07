@@ -1,4 +1,11 @@
-import { FileText, Loader2, RotateCw, TriangleAlert, X } from "lucide-react"
+import {
+  AppWindow,
+  FileText,
+  Loader2,
+  RotateCw,
+  TriangleAlert,
+  X
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
@@ -20,23 +27,49 @@ const ICON_BUTTON_CLS =
 export function StagedAttachmentChips({
   states,
   images = [],
+  pageTitle,
+  onRemovePage,
   onRemoveFile,
   onRetryFile,
   onRemoveImage
 }: {
   states: FileProcessingState[]
   images?: ImageAttachment[]
+  pageTitle?: string
+  onRemovePage?: () => void
   onRemoveFile: (file: File) => void
   onRetryFile: (file: File) => void
   onRemoveImage: (imageId: string) => void
 }) {
   const { t } = useTranslation()
-  if (states.length === 0 && images.length === 0) return null
+  if (!pageTitle && states.length === 0 && images.length === 0) return null
 
   return (
     <ul
       aria-label={t("chat.input.staged_attachments_label")}
       className="flex flex-wrap gap-1 px-3 pt-2">
+      {pageTitle && (
+        <li
+          className={cn(
+            CHIP_CLS,
+            "border-border bg-surface-sunken text-muted-foreground"
+          )}>
+          <AppWindow aria-hidden className="icon-xs shrink-0" />
+          <span title={pageTitle} className="min-w-0 truncate">
+            {pageTitle}
+          </span>
+          <button
+            type="button"
+            className={ICON_BUTTON_CLS}
+            aria-label={t("welcome.prompts.summarize.remove", {
+              title: pageTitle
+            })}
+            title={t("welcome.prompts.summarize.remove", { title: pageTitle })}
+            onClick={onRemovePage}>
+            <X aria-hidden className="icon-xs" />
+          </button>
+        </li>
+      )}
       {states.map((state) => {
         const failed = state.status === "error"
         const working =

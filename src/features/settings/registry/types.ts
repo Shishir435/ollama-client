@@ -4,9 +4,12 @@ export const SETTINGS_TABS = [
   "general",
   "models",
   "knowledge",
+  "web",
+  "tools",
   "browser",
   "agent",
   "privacy",
+  "all",
   "help"
 ] as const
 

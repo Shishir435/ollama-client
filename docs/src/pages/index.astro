@@ -15,24 +15,6 @@ import {
 const title = LANDING_TITLE
 const description = LANDING_DESCRIPTION
 
-const homepageFaq = [
-  {
-    question: "Does Ollama Client send chats to a cloud service?",
-    answer:
-      "No. Ollama Client stores chats and knowledge locally and sends model requests only to the provider endpoint you configure, including optional remote providers such as Anthropic."
-  },
-  {
-    question: "Can I use Ollama Client with LM Studio or llama.cpp?",
-    answer:
-      "Yes. Ollama Client includes verified Ollama, LM Studio, and llama.cpp profiles, plus user-added OpenAI-compatible servers."
-  },
-  {
-    question: "Is Ollama Client an Open WebUI alternative?",
-    answer:
-      "It can be, if you want a browser extension instead of a self-hosted web app. Ollama Client focuses on local-first chat, page context, files, web search, and browser tools inside Chrome or Firefox."
-  }
-]
-
 /*
  * Distribution URLs, listed once.
  *
@@ -59,9 +41,9 @@ const publisher = {
   description: SITE_DESCRIPTION,
   logo: {
     "@type": "ImageObject",
-    url: `${SITE_URL}/assets/favicon-32x32.png`,
-    width: 32,
-    height: 32
+    url: `${SITE_URL}/assets/android-chrome-192x192.png`,
+    width: 192,
+    height: 192
   },
   founder: {
     "@type": "Person",
@@ -92,7 +74,6 @@ const jsonLd = {
       alternateName: "Ollama Client local AI browser extension",
       description,
       applicationCategory: "BrowserApplication",
-      operatingSystem: "Chrome, Firefox",
       browserRequirements: "Chrome MV3 or Firefox MV2 compatible browser",
       offers: {
         "@type": "Offer",
@@ -115,17 +96,6 @@ const jsonLd = {
         "@type": "CreativeWork",
         url: `${SITE_URL}/guides/quick-start/`
       }
-    },
-    {
-      "@type": "FAQPage",
-      mainEntity: homepageFaq.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer
-        }
-      }))
     }
   ]
 }
@@ -227,9 +197,9 @@ const stack = [
       </a>
       <a
         class="inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition hover:bg-muted"
-        href="/guides/provider-setup/"
+        href="/guides/quick-start/"
       >
-        Read the setup guide
+        Start chatting with Ollama
       </a>
       <a
         class="inline-flex h-9 items-center rounded-sm px-4 text-sm font-medium text-foreground/70 transition hover:text-foreground"
@@ -313,11 +283,16 @@ const stack = [
           Pick a model and chat
         </h3>
         <p class="mt-2 text-sm leading-relaxed text-foreground/65">
-          Open the side panel, pick a model, chat on any website. CORS issue?
-          The setup guide covers it.
+          Open the side panel, pick a model, and send a message. If Ollama
+          refuses the connection, follow the
+          <a class="underline decoration-border underline-offset-[3px] transition hover:decoration-foreground" href="/guides/troubleshooting/ollama-cors-error/">Ollama CORS troubleshooting guide</a>.
         </p>
       </li>
     </ol>
+    <p class="mt-8 text-sm text-foreground/70">
+      Choosing a local AI browser extension? See how
+      <a class="underline decoration-border underline-offset-[3px] transition hover:decoration-foreground" href="/compare/page-assist-vs-ollama-client/">Page Assist and Ollama Client compare</a>.
+    </p>
   </section>
 
   {/* Stack */}

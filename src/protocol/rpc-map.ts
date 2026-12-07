@@ -14,6 +14,7 @@ import type {
   ConnectorsRemoveRequest,
   ConnectorsRemoveResult,
   ConnectorsSaveRequest,
+  ConnectorsSetEnabledRequest,
   ConnectorsSetToolRequest,
   ConnectorsSyncBridgeRequest,
   ConnectorsSyncBridgeResult
@@ -279,6 +280,10 @@ export interface RpcMap {
   >
   [RpcMethod.ConnectorsSetTool]: RpcDefinition<
     ConnectorsSetToolRequest,
+    ConnectorResult
+  >
+  [RpcMethod.ConnectorsSetEnabled]: RpcDefinition<
+    ConnectorsSetEnabledRequest,
     ConnectorResult
   >
   [RpcMethod.ConnectorsSyncBridge]: RpcDefinition<

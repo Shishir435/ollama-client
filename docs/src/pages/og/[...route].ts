@@ -29,6 +29,8 @@ pages.index = {
 export const { getStaticPaths, GET } = await OGImageRoute({
   param: "route",
   pages,
+  // Keys are route slugs, so dots can be part of a release number.
+  getSlug: (slug) => `${slug}.png`,
   getImageOptions: (_path, page) => ({
     title: page.title || "",
     description: page.description,

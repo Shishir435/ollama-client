@@ -64,6 +64,7 @@ import { useSetting } from "@/hooks/use-setting"
 import { cn } from "@/lib/class-names"
 import { ProviderId } from "@/lib/providers/types"
 import { SETTINGS } from "@/lib/storage/settings"
+import { OllamaRemoteHostCommand } from "./ollama-remote-host-command"
 
 /** Settings that live in the collapsed "Advanced" group below the config. */
 const ADVANCED_PROVIDER_SETTINGS = new Set([
@@ -93,6 +94,7 @@ export const ProviderSettings = ({
     connectionStatus,
     connectionFixCommand,
     connectionInstallLink,
+    connectionRemoteHost,
     hasUnsavedChanges,
     saveStatus,
     discardChanges,
@@ -154,7 +156,10 @@ export const ProviderSettings = ({
   return (
     <SectionStack>
       <BrowserBuiltInCard />
-      <div data-settings-focus="true" data-settings-focus-id="provider-picker">
+      <div
+        data-settings-focus="true"
+        data-settings-focus-id="provider-picker"
+        tabIndex={-1}>
         <ProviderGrid
           providers={providers}
           selectedId={selectedId}
@@ -271,11 +276,14 @@ export const ProviderSettings = ({
                   : t("onboarding.outcome.failed_title"))
               }
               description={
-                connectionFixCommand || connectionInstallLink ? (
+                connectionFixCommand ||
+                connectionInstallLink ||
+                connectionRemoteHost ? (
                   <div className="space-y-2">
                     <p>{connectionStatus.message}</p>
                     {connectionFixCommand && <OllamaOriginsCommand />}
                     {connectionInstallLink && <OllamaInstallLink />}
+                    {connectionRemoteHost && <OllamaRemoteHostCommand />}
                   </div>
                 ) : (
                   connectionStatus.message

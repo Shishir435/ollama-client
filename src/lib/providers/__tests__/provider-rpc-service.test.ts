@@ -54,6 +54,7 @@ import {
   type ProviderDraftInput,
   ProvidersListResultSchema
 } from "@ollama-client/contracts/provider-rpc"
+import { STORAGE_KEYS } from "@/lib/constants"
 import {
   applyProviderOriginRules,
   clearProviderOriginRules
@@ -181,6 +182,47 @@ describe("ProviderRpcService", () => {
     })
     expect(result.providers[0]).not.toHaveProperty("apiKey")
     expect(JSON.stringify(result)).not.toContain("private-key")
+  })
+
+  it("reports the disabled provider used for embeddings and its fallback without exposing secrets", async () => {
+    const [local, remote] = configs
+    const disabled = {
+      ...remote,
+      enabled: false,
+      baseUrl: "https://user:password@example.test/v1?token=secret"
+    }
+    storageBacking.set(STORAGE_KEYS.EMBEDDINGS.CONFIG, {
+      embeddingStrategy: "shared-model",
+      sharedEmbeddingProviderId: disabled.id
+    })
+    const embed = vi.fn()
+    mocks.getProvider.mockImplementation(async (id) => ({
+      config: id === disabled.id ? disabled : local,
+      embed
+    }))
+
+    try {
+      const result = await ProviderRpcService.list({ embeddingRoutes: "all" })
+      expect(
+        ProvidersListResultSchema.parse(result).embeddingDestinations
+      ).toEqual([
+        {
+          id: disabled.id,
+          name: disabled.name,
+          origin: "https://example.test"
+        },
+        { id: local.id, name: local.name, origin: "http://localhost:11434" }
+      ])
+      const preferred = await ProviderRpcService.list({
+        embeddingRoutes: "preferred"
+      })
+      expect(preferred.embeddingDestinations).toEqual(
+        result.embeddingDestinations?.slice(0, 1)
+      )
+      expect(embed).not.toHaveBeenCalled()
+    } finally {
+      storageBacking.delete(STORAGE_KEYS.EMBEDDINGS.CONFIG)
+    }
   })
 
   it("keeps future stored fields from invalidating public provider results", async () => {

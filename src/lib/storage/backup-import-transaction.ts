@@ -13,6 +13,7 @@ import {
 import { type ProviderConfig, ProviderStorageKey } from "@/lib/providers/types"
 import { getImportResetStorageKeys } from "@/lib/storage/backup-storage-policy"
 import { portableSettings } from "@/lib/storage/portable-settings"
+import { withSettingWriteLocks } from "@/lib/storage/setting-access"
 import {
   assertSyncStorageQuota,
   exceedsSyncItemLimit
@@ -126,8 +127,8 @@ const providerCommitMatches = async (
   )
 }
 
-/** Returns true when recovery confirms the import committed. Caller holds both storage locks. */
-export const recoverBackupImportUnlocked = async (
+/** Returns true when recovery confirms the import committed. Caller holds the storage locks. */
+const recoverBackupImportUnlocked = async (
   signal?: AbortSignal
 ): Promise<boolean> => {
   signal?.throwIfAborted()
@@ -162,6 +163,11 @@ export const recoverBackupImportUnlocked = async (
   return canFinalize
 }
 
+const withBackupSettingsLocks = <T>(operation: () => Promise<T>) =>
+  withSettingWriteLocks(getImportResetStorageKeys(), () =>
+    withPortableSettingsLock(operation)
+  )
+
 export const recoverBackupImport = async (
   signal?: AbortSignal
 ): Promise<void> =>
@@ -171,7 +177,7 @@ export const recoverBackupImport = async (
     signal?.throwIfAborted()
     await recoverProviderPersistenceUnlocked(signal)
     signal?.throwIfAborted()
-    await withPortableSettingsLock(() => recoverBackupImportUnlocked(signal))
+    await withBackupSettingsLocks(() => recoverBackupImportUnlocked(signal))
   })
 
 export const importPortableStorageTransaction = async (
@@ -181,7 +187,7 @@ export const importPortableStorageTransaction = async (
   withProviderPersistenceLock(async () => {
     await recoverProviderResetUnlocked()
     await recoverProviderPersistenceUnlocked()
-    await withPortableSettingsLock(async () => {
+    await withBackupSettingsLocks(async () => {
       await recoverBackupImportUnlocked()
 
       const keysToRemove = getOmittedSyncKeys(data)

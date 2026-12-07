@@ -44,6 +44,7 @@ import { useSetting } from "@/hooks/use-setting"
 import { cn } from "@/lib/class-names"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { logger } from "@/lib/logger"
+import { isChatModel } from "@/lib/onboarding/chat-models"
 import {
   getModelCapabilities,
   getProviderCapabilities
@@ -242,12 +243,16 @@ export const ModelMenu = ({
     setCapabilityTarget({ model, providerId })
   }
 
+  /** The selected model stays listed so the menu can still name it. */
   const chatModels = useMemo(
     () =>
       models.filter(
-        (model) => !isEmbeddingModel(model.name, model.details?.families || [])
+        (model) =>
+          model.name === selectedModel ||
+          (isChatModel(model) &&
+            !isEmbeddingModel(model.name, model.details?.families || []))
       ),
-    [models]
+    [models, selectedModel]
   )
 
   /**

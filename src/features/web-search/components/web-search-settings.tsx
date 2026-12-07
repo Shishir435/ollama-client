@@ -16,6 +16,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
@@ -23,21 +24,20 @@ import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
-  toWebSearchError,
   type NativeWebSearchMode,
+  type WebSearchAccess,
   type WebSearchExecutionSource,
   type WebSearchProviderConfig,
   type WebSearchProviderId,
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
+import { testWebSearch } from "../lib/test-web-search"
 import { useWebSearchConfig } from "../stores/web-search-config-store"
 import {
   queueWebSearchKeyRemoval,
   undoWebSearchKeyRemoval,
   usePendingWebSearchKeyRemoval
 } from "../stores/web-search-key-removal"
-
-const TEST_QUERY = "web search test"
 
 const safeSearchValues: WebSearchSafeSearch[] = ["off", "moderate", "strict"]
 const executionSources: WebSearchExecutionSource[] = [
@@ -46,6 +46,13 @@ const executionSources: WebSearchExecutionSource[] = [
   "client"
 ]
 const nativeModes: NativeWebSearchMode[] = ["cached", "indexed", "live"]
+
+const providerGroups: { access: WebSearchAccess; label: string }[] = [
+  { access: "keyless", label: "settings.web_search.access.keyless" },
+  { access: "self-hosted", label: "settings.web_search.access.self_hosted" },
+  { access: "api-key", label: "settings.web_search.access.api_key" }
+]
+const backends = listWebSearchBackends()
 
 /** Everything a test exercises: the whole configuration except its on/off. */
 const testedSettings = ({
@@ -94,7 +101,9 @@ export const WebSearchSettings = () => {
   const executionSource = config.executionSource ?? "client"
   const nativeMode = config.nativeMode ?? "cached"
   const visibleFields = backend?.fields ?? []
-  const providerBaseUrl = backend?.baseUrl
+  const providerBaseUrl = visibleFields.includes("endpoint")
+    ? undefined
+    : backend?.baseUrl
 
   const removingKey = usePendingWebSearchKeyRemoval()
   /**
@@ -145,29 +154,13 @@ export const WebSearchSettings = () => {
     setIsTesting(true)
     setTestState(null)
     try {
-      const activeBackend = getWebSearchBackend(config.provider)
-      if (!activeBackend) {
-        setTestFailure({ key: "settings.web_search.test.error" })
-        setTestState("error")
-        return
-      }
-      const validation = activeBackend.validateConfig(config)
-      if (!validation.ok) {
-        const errorKey = validation.errorKey ?? "settings.web_search.test.error"
-        setTestFailure({ key: errorKey })
-        setTestState("error")
-        return
-      }
-      const results = await activeBackend.search(
-        {
-          query: TEST_QUERY,
-          count: 1,
-          safeSearch: config.safeSearch
-        },
-        config,
-        signal
-      )
+      const result = await testWebSearch(config, signal)
       if (signal.aborted) return
+      if (!result.ok) {
+        setTestFailure({ key: result.key, params: result.params })
+        setTestState("error")
+        return
+      }
       setTestState("success")
       /**
        * Web search starts off because nothing says its backend is there. A test
@@ -177,19 +170,9 @@ export const WebSearchSettings = () => {
        */
       const enabledByTest = !latestEnabled.current
       if (enabledByTest) updateConfig({ enabled: true })
-      setTestSuccess({ count: results.length, enabledByTest })
-    } catch (error) {
-      if (signal.aborted) return
-      const classified = toWebSearchError(error, {
-        provider: config.provider,
-        endpoint: config.endpoint
-      })
-      const failure = {
-        key: classified?.messageKey ?? "settings.web_search.test.error",
-        params: classified?.messageParams
-      }
-      setTestFailure(failure)
-      setTestState("error")
+      setTestSuccess({ count: result.count, enabledByTest })
+    } catch {
+      /** Only an aborted test throws, and its result is no longer wanted. */
     } finally {
       if (!signal.aborted) setIsTesting(false)
     }
@@ -321,14 +304,19 @@ export const WebSearchSettings = () => {
                     {() => (backend ? t(backend.labelKey) : config.provider)}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {listWebSearchBackends().map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {t(item.labelKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
+                <SelectContent alignItemWithTrigger={false}>
+                  {providerGroups.map(({ access, label }) => (
+                    <SelectGroup key={access}>
+                      <SelectLabel>{t(label)}</SelectLabel>
+                      {backends
+                        .filter((item) => item.access === access)
+                        .map((item) => (
+                          <SelectItem key={item.id} value={item.id}>
+                            {t(item.labelKey)}
+                          </SelectItem>
+                        ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
             </SettingsFormField>

@@ -1,16 +1,23 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { buildRagContext } from "@/application/context/build-context"
+import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import type { ChatMessage } from "@/types"
 import { useChatTurnController } from "../use-chat-turn-controller"
 
 const permissionMocks = vi.hoisted(() => ({
-  findOptionalPermissionNotice: vi.fn()
+  findOptionalPermissionNotice: vi.fn(),
+  summaryPageIssue: vi.fn()
 }))
 
 vi.mock("@/features/chat/lib/optional-permission-notice", () => ({
   findOptionalPermissionNotice: permissionMocks.findOptionalPermissionNotice
+}))
+
+vi.mock("@/features/chat/lib/summary-page", () => ({
+  summaryPageIssue: permissionMocks.summaryPageIssue
 }))
 
 const baseConfig = {
@@ -32,25 +39,37 @@ describe("useChatTurnController", () => {
     permissionMocks.findOptionalPermissionNotice.mockResolvedValue(undefined)
     loadStreamStore.setState({ isLoading: false, isStreaming: false })
     selectionContextStore.getState().clear()
+    chatInputStore.setState({
+      draftSessionId: null,
+      stagedSummaryPage: undefined,
+      pageReadRequest: undefined
+    })
+    permissionMocks.summaryPageIssue.mockReset().mockResolvedValue(undefined)
   })
 
   describe("passages added from a page", () => {
     const send = async (
       input: string,
-      overrides: { addMessage?: any } = {},
+      overrides: {
+        addMessage?: any
+        selectedTabIds?: string[]
+        contextText?: string
+        tabDocuments?: Array<{ id: string; title: string; content: string }>
+      } = {},
       customInput?: string
     ) => {
       const addMessage = overrides.addMessage ?? vi.fn().mockResolvedValue(1)
       const generateResponse = vi.fn().mockResolvedValue(true)
       const autoRenameSession = vi.fn().mockResolvedValue(undefined)
+      const clearSentDraft = vi.fn()
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
           input,
-          clearSentDraft: vi.fn(),
-          selectedTabIds: [],
-          contextText: "",
-          tabDocuments: [],
+          clearSentDraft,
+          selectedTabIds: overrides.selectedTabIds ?? [],
+          contextText: overrides.contextText ?? "",
+          tabDocuments: overrides.tabDocuments ?? [],
           messages: [] as ChatMessage[],
           setIsLoading: vi.fn(),
           setIsStreaming: vi.fn(),
@@ -67,8 +86,119 @@ describe("useChatTurnController", () => {
       await act(async () => {
         accepted = await result.current.sendMessage(customInput)
       })
-      return { accepted, addMessage, generateResponse, autoRenameSession }
+      return {
+        accepted,
+        addMessage,
+        generateResponse,
+        autoRenameSession,
+        clearSentDraft
+      }
     }
+
+    it("includes the staged page in a tool-less turn and clears its chip after send", async () => {
+      const stagedSummaryPage = {
+        id: "9",
+        title: "Report",
+        url: "https://example.com/report",
+        content: "The number of registrations doubled."
+      }
+      chatInputStore.setState({ stagedSummaryPage })
+
+      const { accepted, generateResponse, addMessage, clearSentDraft } =
+        await send("Which metric changed?")
+
+      expect(accepted).toBe(true)
+      expect(permissionMocks.summaryPageIssue).toHaveBeenCalledWith(
+        null,
+        stagedSummaryPage.url
+      )
+      const context =
+        generateResponse.mock.calls[0][3].durableTurn.submission.request.context
+      expect(context).toMatchObject({
+        hasTabContext: true,
+        tabDocuments: [
+          { id: "9", title: "Report", content: stagedSummaryPage.content }
+        ]
+      })
+      const result = await buildRagContext({
+        ...context,
+        groundedOnlyMode: true,
+        retrievalToolsActive: false,
+        retrievalPolicy: {
+          groundedOnlyMode: true,
+          fileIds: [],
+          memoryEnabled: false,
+          ragEnabled: false
+        }
+      })
+      expect(result.contentWithRAG).toContain(stagedSummaryPage.content)
+      expect(result.contentWithRAG).toContain("Which metric changed?")
+      expect(addMessage.mock.calls[0][1].content).toBe("Which metric changed?")
+      expect(clearSentDraft).toHaveBeenCalledWith(
+        "session-1",
+        "Which metric changed?",
+        stagedSummaryPage
+      )
+    })
+
+    it("sends a summarized page that is also a selected tab only once", async () => {
+      const stagedSummaryPage = {
+        id: "9",
+        title: "Report",
+        url: "https://example.com/report",
+        content: "The number of registrations doubled."
+      }
+      chatInputStore.setState({ stagedSummaryPage })
+      const tabs = [
+        { id: "9", title: "Report", content: stagedSummaryPage.content },
+        { id: "4", title: "Notes", content: "Signups came from search." }
+      ]
+
+      const { generateResponse } = await send("Compare them", {
+        selectedTabIds: ["9", "4"],
+        contextText: tabs
+          .map(
+            (tab, index) =>
+              `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
+          )
+          .join("\n\n---\n\n"),
+        tabDocuments: tabs
+      })
+
+      const context =
+        generateResponse.mock.calls[0][3].durableTurn.submission.request.context
+      expect(context.tabDocuments.map((tab: { id: string }) => tab.id)).toEqual(
+        ["9", "4"]
+      )
+      expect(context.contextText.split(stagedSummaryPage.content)).toHaveLength(
+        2
+      )
+      expect(context.contextText).toContain("Signups came from search.")
+    })
+
+    it("keeps the draft if the staged page's access was revoked", async () => {
+      const stagedSummaryPage = {
+        id: "9",
+        title: "Report",
+        url: "https://example.com/report",
+        content: "Private report"
+      }
+      chatInputStore.setState({ stagedSummaryPage })
+      permissionMocks.summaryPageIssue.mockResolvedValue(
+        "welcome.prompts.summarize.chat_off"
+      )
+
+      const { accepted, generateResponse, addMessage, clearSentDraft } =
+        await send("Which metric changed?")
+
+      expect(accepted).toBe(false)
+      expect(addMessage).not.toHaveBeenCalled()
+      expect(generateResponse).not.toHaveBeenCalled()
+      expect(clearSentDraft).not.toHaveBeenCalled()
+      expect(chatInputStore.getState().stagedSummaryPage).toBe(
+        stagedSummaryPage
+      )
+    })
 
     const stage = () =>
       selectionContextStore.getState().add({
@@ -310,7 +440,8 @@ describe("useChatTurnController", () => {
     expect(releaseResponseStreamClaim).toHaveBeenCalledWith(expect.any(Symbol))
     expect(clearSentDraft).toHaveBeenCalledWith(
       "session-1",
-      "Search my bookmarks"
+      "Search my bookmarks",
+      undefined
     )
     expect(toast).not.toHaveBeenCalled()
   })
