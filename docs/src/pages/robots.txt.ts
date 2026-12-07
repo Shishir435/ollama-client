@@ -1,9 +1,8 @@
 import { IS_NON_PRODUCTION_DEPLOY, SITE_URL } from "@/seo/constants.mjs"
 
 /*
- * A preview deployment serves a full copy of the site on a throwaway host that
- * canonicalizes to itself. Refuse it outright rather than relying on the
- * platform's default noindex header; the pages also carry a `noindex` meta tag.
+ * Block crawling of preview deployments. Preview pages also carry a
+ * `noindex` meta tag.
  */
 const previewContent = `User-agent: *
 Disallow: /
