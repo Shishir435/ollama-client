@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "离开这台电脑的内容",
+        "providers_read_failed": "无法读取提供商列表。",
         "none": "没有。你使用的每个模型、搜索和工具都在这台电脑上运行。",
         "description_one": "这台电脑之外有 {{count}} 个地址会收到数据。关闭某项功能,它就会从此列表中移除。",
         "description_other": "这台电脑之外有 {{count}} 个地址会收到数据。关闭某项功能,它就会从此列表中移除。",

@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "Was diesen Computer verlässt",
+        "providers_read_failed": "Die Anbieterliste konnte nicht gelesen werden.",
         "none": "Nichts. Jedes Modell, jede Suche und jedes Tool, das du nutzt, läuft auf diesem Computer.",
         "description_one": "{{count}} Adresse außerhalb dieses Computers erhält Daten. Schalte eine Funktion aus, und sie verschwindet aus dieser Liste.",
         "description_other": "{{count}} Adressen außerhalb dieses Computers erhalten Daten. Schalte eine Funktion aus, und sie verschwindet aus dieser Liste.",

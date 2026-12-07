@@ -17,6 +17,8 @@ import { useDataDestinations } from "../use-data-destinations"
 
 const state = vi.hoisted(() => ({
   providers: [] as unknown[],
+  providersKnown: true,
+  providersReadFailed: false,
   web: { enabled: false, provider: "searxng", endpoint: "" } as Record<
     string,
     unknown
@@ -26,7 +28,12 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
-  useProviderModels: () => ({ enabledProviders: state.providers })
+  useProviderModels: () => ({
+    enabledProviders: state.providers,
+    providersKnown: state.providersKnown,
+    providersReadFailed: state.providersReadFailed,
+    refresh: vi.fn()
+  })
 }))
 vi.mock(
   "@/features/web-search/stores/web-search-config-store",
@@ -45,6 +52,8 @@ vi.mock("@/features/connectors/hooks/connector-commands", () => ({
 describe("useDataDestinations", () => {
   beforeEach(() => {
     state.providers = []
+    state.providersKnown = true
+    state.providersReadFailed = false
     state.web = { enabled: false, provider: "searxng", endpoint: "" }
     state.connectors = []
   })
@@ -81,6 +90,19 @@ describe("useDataDestinations", () => {
       "Desk",
       "OpenRouter"
     ])
+  })
+
+  it("never reports nothing leaving before the provider list is read", async () => {
+    state.providersKnown = false
+    const { result, rerender } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.connectorReadFailed).toBe(false))
+    await act(async () => {})
+    expect(result.current.loading).toBe(true)
+
+    state.providersReadFailed = true
+    rerender()
+    expect(result.current.loading).toBe(false)
+    expect(result.current.providerReadFailed).toBe(true)
   })
 
   it("lists web search only while it is on, and only enabled connectors", async () => {

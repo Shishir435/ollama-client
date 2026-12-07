@@ -379,12 +379,29 @@ export const useChatTurnController = ({
     if (!sessionId) return false
 
     const userContent = rawInput || ""
+    /**
+     * A summarized page that is also a selected tab goes in once. Its tab is
+     * dropped from the documents, and the page text is rebuilt from the tabs
+     * left, so a second copy does not spend the shared page budget.
+     */
+    const otherTabs = stagedPage
+      ? tabDocuments.filter((tab) => tab.id !== stagedPage.id)
+      : tabDocuments
+    const selectedTabsText =
+      otherTabs.length === tabDocuments.length
+        ? contextText
+        : otherTabs
+            .map(
+              (tab, index) =>
+                `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
+            )
+            .join("\n\n---\n\n")
     const pageContext = stagedPage
       ? [
           `Title: ${stagedPage.title}
 Content:
 ${stagedPage.content}`,
-          contextText
+          selectedTabsText
         ]
           .filter(Boolean)
           .join("\n\n---\n\n")
@@ -396,7 +413,7 @@ ${stagedPage.content}`,
             title: stagedPage.title,
             content: stagedPage.content
           },
-          ...tabDocuments.filter((tab) => tab.id !== stagedPage.id)
+          ...otherTabs
         ]
       : tabDocuments
     const hasTabContext =

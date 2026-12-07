@@ -62,7 +62,12 @@ const describeAddress = (
  * Connectors are read through their RPC, which never returns a secret.
  */
 export const useDataDestinations = () => {
-  const { enabledProviders = [] } = useProviderModels()
+  const {
+    enabledProviders = [],
+    providersKnown,
+    providersReadFailed = false,
+    refresh: retryProviders
+  } = useProviderModels()
   const { config: webSearch } = useWebSearchConfig()
   /** The normalized config is a new object each render; key on its parts. */
   const searchEnabled = webSearch.enabled
@@ -162,9 +167,17 @@ export const useDataDestinations = () => {
   return {
     turnOff,
     destinations,
-    loading: connectors === null && !connectorReadFailed,
+    /**
+     * An unread provider list looks like no providers at all, so the page
+     * would say nothing leaves this computer; wait for both lists instead.
+     */
+    loading:
+      (connectors === null && !connectorReadFailed) ||
+      (!providersKnown && !providersReadFailed),
     connectorReadFailed,
     retryConnectors,
+    providerReadFailed: providersReadFailed,
+    retryProviders,
     /** Addresses outside this computer, which is what a person asks about. */
     offDevice: destinations.filter((item) => item.scope !== "device")
   }

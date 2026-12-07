@@ -50,7 +50,12 @@ describe("useChatTurnController", () => {
   describe("passages added from a page", () => {
     const send = async (
       input: string,
-      overrides: { addMessage?: any } = {},
+      overrides: {
+        addMessage?: any
+        selectedTabIds?: string[]
+        contextText?: string
+        tabDocuments?: Array<{ id: string; title: string; content: string }>
+      } = {},
       customInput?: string
     ) => {
       const addMessage = overrides.addMessage ?? vi.fn().mockResolvedValue(1)
@@ -62,9 +67,9 @@ describe("useChatTurnController", () => {
           config: baseConfig as any,
           input,
           clearSentDraft,
-          selectedTabIds: [],
-          contextText: "",
-          tabDocuments: [],
+          selectedTabIds: overrides.selectedTabIds ?? [],
+          contextText: overrides.contextText ?? "",
+          tabDocuments: overrides.tabDocuments ?? [],
           messages: [] as ChatMessage[],
           setIsLoading: vi.fn(),
           setIsStreaming: vi.fn(),
@@ -134,6 +139,41 @@ describe("useChatTurnController", () => {
         "Which metric changed?",
         stagedSummaryPage
       )
+    })
+
+    it("sends a summarized page that is also a selected tab only once", async () => {
+      const stagedSummaryPage = {
+        id: "9",
+        title: "Report",
+        url: "https://example.com/report",
+        content: "The number of registrations doubled."
+      }
+      chatInputStore.setState({ stagedSummaryPage })
+      const tabs = [
+        { id: "9", title: "Report", content: stagedSummaryPage.content },
+        { id: "4", title: "Notes", content: "Signups came from search." }
+      ]
+
+      const { generateResponse } = await send("Compare them", {
+        selectedTabIds: ["9", "4"],
+        contextText: tabs
+          .map(
+            (tab, index) =>
+              `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
+          )
+          .join("\n\n---\n\n"),
+        tabDocuments: tabs
+      })
+
+      const context =
+        generateResponse.mock.calls[0][3].durableTurn.submission.request.context
+      expect(context.tabDocuments.map((tab: { id: string }) => tab.id)).toEqual(
+        ["9", "4"]
+      )
+      expect(context.contextText.split(stagedSummaryPage.content)).toHaveLength(
+        2
+      )
+      expect(context.contextText).toContain("Signups came from search.")
     })
 
     it("keeps the draft if the staged page's access was revoked", async () => {

@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "Ce qui quitte cet ordinateur",
+        "providers_read_failed": "Impossible de lire la liste des fournisseurs.",
         "none": "Rien. Chaque modèle, recherche et outil que vous utilisez s’exécute sur cet ordinateur.",
         "description_one": "{{count}} adresse extérieure à cet ordinateur reçoit des données. Désactivez une fonction et elle disparaît de cette liste.",
         "description_other": "{{count}} adresses extérieures à cet ordinateur reçoivent des données. Désactivez une fonction et elle disparaît de cette liste.",

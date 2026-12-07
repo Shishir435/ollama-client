@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "Qué sale de este equipo",
+        "providers_read_failed": "No se pudo leer la lista de proveedores.",
         "none": "Nada. Cada modelo, búsqueda y herramienta que usas se ejecuta en este equipo.",
         "description_one": "{{count}} dirección fuera de este equipo recibe datos. Desactiva una función y desaparece de esta lista.",
         "description_other": "{{count}} direcciones fuera de este equipo reciben datos. Desactiva una función y desaparece de esta lista.",

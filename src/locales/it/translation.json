@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "Cosa lascia questo computer",
+        "providers_read_failed": "Impossibile leggere l’elenco dei provider.",
         "none": "Niente. Ogni modello, ricerca e strumento che usi funziona su questo computer.",
         "description_one": "{{count}} indirizzo esterno a questo computer riceve dati. Disattiva una funzione e sparisce da questo elenco.",
         "description_other": "{{count}} indirizzi esterni a questo computer ricevono dati. Disattiva una funzione e sparisce da questo elenco.",
