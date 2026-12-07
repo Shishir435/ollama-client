@@ -36,7 +36,9 @@ export const DataDestinationsCard = ({
     loading,
     turnOff,
     connectorReadFailed,
-    retryConnectors
+    retryConnectors,
+    providerReadFailed,
+    retryProviders
   } = useDataDestinations()
   const { toast } = useToast()
   const [busy, setBusy] = useState<string | null>(null)
@@ -70,23 +72,28 @@ export const DataDestinationsCard = ({
       icon={Send}
       title={t("settings.privacy_spine.destinations.title")}
       description={
-        connectorReadFailed
-          ? t("settings.connectors.list_read_failed")
-          : loading
-            ? t("settings.privacy_spine.inventory.loading")
-            : offDevice.length === 0
-              ? t("settings.privacy_spine.destinations.none")
-              : t("settings.privacy_spine.destinations.description", {
-                  count: offDevice.length
-                })
+        providerReadFailed
+          ? t("settings.privacy_spine.destinations.providers_read_failed")
+          : connectorReadFailed
+            ? t("settings.connectors.list_read_failed")
+            : loading
+              ? t("settings.privacy_spine.inventory.loading")
+              : offDevice.length === 0
+                ? t("settings.privacy_spine.destinations.none")
+                : t("settings.privacy_spine.destinations.description", {
+                    count: offDevice.length
+                  })
       }>
-      {connectorReadFailed && (
+      {(providerReadFailed || connectorReadFailed) && (
         <div className="px-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={retryConnectors}>
+            onClick={() => {
+              if (providerReadFailed) void retryProviders()
+              if (connectorReadFailed) retryConnectors()
+            }}>
             {t("settings.connectors.retry_list")}
           </Button>
         </div>

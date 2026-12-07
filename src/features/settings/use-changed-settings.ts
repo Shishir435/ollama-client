@@ -5,6 +5,7 @@ import {
   getPlasmoStorageForKey,
   getPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
+import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { getSettingDescriptor } from "@/lib/storage/setting-registry"
 import { DEFAULT_WEB_SEARCH_CONFIG } from "@/lib/tools/web-search/config"
 import { applyStorageWrites, type SettingWrite } from "./apply-settings"
@@ -200,11 +201,13 @@ export const useChangedSettings = () => {
         })
     void load()
     const keys = [...new Set(getTrackedSettings().map((s) => s.storageKey))]
-    const watches = keys.map((key) => {
+    const watches = keys.flatMap((key) => {
       const storage = getPlasmoStorageForKey(key)
       const watch = { [key]: () => void load() }
       storage.watch(watch)
-      return () => storage.unwatch(watch)
+      /** A large value is saved under its local overflow key instead. */
+      const stopOverflowWatch = watchPortableOverflow(key, () => void load())
+      return [() => storage.unwatch(watch), stopOverflowWatch]
     })
     return () => {
       active = false

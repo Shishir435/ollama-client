@@ -618,6 +618,8 @@ export const useProviderModels = () => {
     enabledProviders,
     /** False until the enabled-provider list itself has been read. */
     providersKnown: providerList !== undefined,
+    /** The enabled-provider list could not be read, so it is not known. */
+    providersReadFailed: providerList === undefined && providersError != null,
     /** Whether Ollama is on, so a menu can offer it before it lists a model. */
     ollamaEnabled: enabledProviders.some(
       (provider) => provider.id === DEFAULT_PROVIDER_ID

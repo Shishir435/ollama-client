@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { browser } from "@/lib/browser-api"
 import {
   DEFAULT_EMBEDDING_CONFIG,
   DEFAULT_GROUNDED_ONLY_MODE,
@@ -145,6 +146,32 @@ describe("useChangedSettings", () => {
     expect(setPlasmoStoredValue).toHaveBeenCalledWith(
       STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE,
       DEFAULT_GROUNDED_ONLY_MODE
+    )
+  })
+
+  it("follows a large setting saved under its overflow key", async () => {
+    const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
+    const { result } = renderHook(() => useChangedSettings())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.changed).toEqual([])
+
+    stored.set(key, { scrollDelay: 987654 })
+    const listeners = vi
+      .mocked(browser.storage.onChanged.addListener)
+      .mock.calls.map(([listener]) => listener)
+    act(() => {
+      for (const listener of listeners) {
+        listener(
+          { [STORAGE_KEYS.PORTABLE_OVERFLOW[key]]: { newValue: "{}" } },
+          "local"
+        )
+      }
+    })
+
+    await waitFor(() =>
+      expect(result.current.changed.map((item) => item.field)).toEqual([
+        "scrollDelay"
+      ])
     )
   })
 })

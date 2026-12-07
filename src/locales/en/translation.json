@@ -1592,6 +1592,7 @@
       },
       "destinations": {
         "title": "What leaves this computer",
+        "providers_read_failed": "Couldn’t read the provider list.",
         "none": "Nothing. Every model, search and tool you use runs on this computer.",
         "description_one": "{{count}} address outside this computer receives data. Turn a feature off and it leaves this list.",
         "description_other": "{{count}} addresses outside this computer receive data. Turn a feature off and it leaves this list.",

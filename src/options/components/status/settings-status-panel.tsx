@@ -320,7 +320,8 @@ export default function SettingsStatusPanel({
   const {
     offDevice,
     loading: destinationsLoading,
-    connectorReadFailed
+    connectorReadFailed,
+    providerReadFailed
   } = useDataDestinations()
   const { changed, loading: changedLoading } = useChangedSettings()
   const webFailed =
@@ -396,19 +397,21 @@ export default function SettingsStatusPanel({
             icon={Send}
             title={t("settings.status.data.title")}
             body={
-              connectorReadFailed
-                ? t("settings.connectors.list_read_failed")
-                : destinationsLoading
-                  ? t("settings.status.checking")
-                  : offDevice.length === 0
-                    ? t("settings.status.data.none")
-                    : t("settings.status.data.some", {
-                        count: offDevice.length,
-                        hosts: offDevice
-                          .slice(0, 3)
-                          .map((item) => item.host)
-                          .join(", ")
-                      })
+              providerReadFailed
+                ? t("settings.privacy_spine.destinations.providers_read_failed")
+                : connectorReadFailed
+                  ? t("settings.connectors.list_read_failed")
+                  : destinationsLoading
+                    ? t("settings.status.checking")
+                    : offDevice.length === 0
+                      ? t("settings.status.data.none")
+                      : t("settings.status.data.some", {
+                          count: offDevice.length,
+                          hosts: offDevice
+                            .slice(0, 3)
+                            .map((item) => item.host)
+                            .join(", ")
+                        })
             }
             action={t("settings.status.data.action")}
             onAction={() => navigateTo("privacy")}

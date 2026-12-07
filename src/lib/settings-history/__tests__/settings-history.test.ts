@@ -86,6 +86,39 @@ describe("settings history", () => {
     ])
   })
 
+  it("records a large setting saved under its overflow key as that setting", () => {
+    const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.PORTABLE_OVERFLOW[key],
+        {
+          oldValue: json({ scrollDelay: 100 }),
+          newValue: json({ scrollDelay: 250 })
+        },
+        1
+      )
+    ).toEqual([
+      {
+        at: 1,
+        storageKey: key,
+        field: "scrollDelay",
+        from: 100,
+        to: 250
+      }
+    ])
+  })
+
+  it("skips Undo entries when an overflow write has no local baseline", () => {
+    const key = STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG
+    expect(
+      diffStorageChange(
+        STORAGE_KEYS.PORTABLE_OVERFLOW[key],
+        { newValue: json({ scrollDelay: 250 }) },
+        1
+      )
+    ).toEqual([])
+  })
+
   it("keeps the newest changes up to its limit", async () => {
     const changes = Array.from(
       { length: SETTINGS_HISTORY_LIMIT + 5 },

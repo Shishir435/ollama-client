@@ -87,16 +87,33 @@ const read = (value: unknown, field: string): unknown =>
       ? (value as Record<string, unknown>)[field]
       : undefined
 
+let overflowSources: ReadonlyMap<string, string> | undefined
+/**
+ * The setting a stored key holds. A value too large for one sync item is
+ * written under its local overflow key instead, and is still that setting.
+ */
+const settingKeyFor = (storageKey: string) =>
+  (overflowSources ??= new Map(
+    Object.entries(STORAGE_KEYS.PORTABLE_OVERFLOW).map(([key, local]) => [
+      local,
+      key
+    ])
+  )).get(storageKey) ?? storageKey
+
 /**
  * The tracked values one storage change moved. A removed key is skipped: that
  * is a module reset or an erase, which the user asked for wholesale and which
  * has nothing to undo to.
  */
 export const diffStorageChange = (
-  storageKey: string,
+  changedKey: string,
   change: { oldValue?: unknown; newValue?: unknown },
   at: number
 ): SettingChange[] => {
+  const storageKey = settingKeyFor(changedKey)
+  // The first overflow write has no local baseline. Undo needs the previous
+  // synced value, which this event does not carry.
+  if (storageKey !== changedKey && change.oldValue === undefined) return []
   const fields = getTrackedFields().get(storageKey)
   if (!fields || change.newValue === undefined) return []
   const before = parseStored(change.oldValue)
