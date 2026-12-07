@@ -28,69 +28,74 @@ permissions:
 jobs:
   changes:
     name: Changed areas
-    # Decides which optional gates a pull request needs. Every other event
-    # (push, dispatch, schedule) runs them all, and the release gate reads a
-    # push run, so nothing shipped skips them. Reads the file list from the API
-    # rather than checking out history, so it costs seconds, not a clone.
+    # Scope pull request checks to the files they can validate. Push, dispatch
+    # and schedule still build the full set of artifacts and run release gates.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
     outputs:
+      docs_only: ${{ steps.areas.outputs.docs_only }}
       full: ${{ steps.areas.outputs.full }}
       persistence: ${{ steps.areas.outputs.persistence }}
     steps:
       - name: Classify the changed files
         id: areas
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
+          RUN_BENCHMARK: ${{ contains(github.event.pull_request.labels.*.name, 'run-benchmark') }}
         run: |
           # What the migration gates can observe: the database owner and its
           # host, the durable repositories and contracts they persist, the
           # storage keys and handles the backend marker and receipt live under,
           # the build that packages them, and the harnesses that drive them.
           PATTERN='^(src/lib/(persistence|sqlite|migration|repositories|storage)/|src/lib/(constants/|constants\.ts|plasmo-global-storage|browser-api)|src/entrypoints/(persistence-host|persistence-verify|background\.ts)|src/background/(startup|persistence-readiness|index)|packages/contracts/|config/|wxt\.config\.ts|tools/(verify|benchmarks)/|e2e/|package\.json|pnpm-lock\.yaml|\.github/workflows/ci\.yml)'
+          DOCS_PATTERN='^(docs/|src/lib/__tests__/(agent-docs|agent-routing|generate-llms-docs)\.test\.ts$)'
+          # The release packages include the installer scripts from docs/public.
+          SHARED_DOCS_PATTERN='^docs/(package\.json|public/olc\.(sh|ps1))$'
           # The base is read when a run starts, and retargeting a pull request
-          # does not start one (an `edited` trigger would also start a run that
-          # skips every job for each title or body edit, which a required check
-          # would accept as a pass). Push after retargeting, or dispatch the
-          # workflow, to pick up the gates the new base gets.
-          #
-          # A pull request into a branch that is being developed or promoted
-          # (release/*, preview, main) is held to every gate: that is where a
-          # regression costs the most, and the benchmark and migration gates are
-          # off the critical path, so running them adds runner time, not wall
-          # time. Only a pull request aimed elsewhere is classified by diff.
-          if [ "$EVENT" != "pull_request" ] ||
-            printf '%s' "$BASE_REF" | grep -Eq '^(release/.+|preview|main)$'; then
-            echo "full=true" >> "$GITHUB_OUTPUT"
-            echo "persistence=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          # does not start one. Push after retargeting to pick up the new gates.
+          docs_only=false
+          full=true
+          persistence=true
+          if [ "$EVENT" = "pull_request" ]; then
+            # Empty, failed and potentially truncated responses use full CI.
+            FILES="$(gh api --paginate --slurp "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" | jq -c 'add // []')" || FILES='[]'
+            if jq -e 'length > 0 and length < 3000' <<< "$FILES" > /dev/null; then
+              # Check both sides of a rename so moving code into docs cannot
+              # make a product change look like a docs change.
+              if [ "$RUN_BENCHMARK" != "true" ] &&
+                jq -e --arg docs "$DOCS_PATTERN" --arg shared "$SHARED_DOCS_PATTERN" '
+                  all(.[] | .filename, (.previous_filename // empty);
+                    test($docs) and (test($shared) | not))
+                ' <<< "$FILES" > /dev/null; then
+                docs_only=true
+                full=false
+                persistence=false
+              elif ! printf '%s' "$BASE_REF" | grep -Eq '^(release/.+|preview|main)$'; then
+                # Keep the existing benchmark and migration policy on other
+                # targets for changes outside the docs.
+                full=false
+                if jq -e --arg pattern "$PATTERN" '
+                  all(.[] | .filename, (.previous_filename // empty); test($pattern) | not)
+                ' <<< "$FILES" > /dev/null; then
+                  persistence=false
+                fi
+              fi
+            fi
           fi
-          echo "full=false" >> "$GITHUB_OUTPUT"
-          # A file renamed out of a persistence path is listed under its new name
-          # only, so the old path is read too. An unreadable file list runs the
-          # gates: a skipped gate has to be earned.
-          if ! FILES="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')"; then
-            echo "persistence=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # The files endpoint stops listing at 3000, so a list that long may be
-          # missing the file that matters.
-          if [ "$(printf '%s\n' "$FILES" | wc -l)" -ge 3000 ] ||
-            printf '%s\n' "$FILES" | grep -Eq "$PATTERN"; then
-            echo "persistence=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "persistence=false" >> "$GITHUB_OUTPUT"
-          fi
+          printf 'docs_only=%s\nfull=%s\npersistence=%s\n' "$docs_only" "$full" "$persistence" >> "$GITHUB_OUTPUT"
 
   static-checks:
     name: Static checks
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -144,6 +149,7 @@ jobs:
 
   docs:
     name: Documentation build
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -164,8 +170,22 @@ jobs:
       - name: Build documentation
         run: pnpm docs:build
 
+      - name: Typecheck docs and routing middleware
+        if: needs.changes.outputs.docs_only == 'true'
+        run: pnpm exec tsc6 -p docs/tsconfig.json --noEmit
+
+      - name: Test docs, redirects and Markdown output
+        if: needs.changes.outputs.docs_only == 'true'
+        run: >-
+          pnpm test:run
+          src/lib/__tests__/agent-docs.test.ts
+          src/lib/__tests__/agent-routing.test.ts
+          src/lib/__tests__/generate-llms-docs.test.ts
+
   test-shards:
     name: Unit tests and coverage (shard ${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -201,26 +221,51 @@ jobs:
           if-no-files-found: error
 
   checks:
-    # Preserve the stable check name used by branch protection while allowing
-    # static analysis, docs and the two test shards to run at the same time.
+    # Report the stable check for both scopes, including when a prerequisite
+    # fails. Only a positively identified docs PR may skip app verification.
     name: Typecheck, lint, test
-    needs: [static-checks, test-shards, docs]
+    needs: [changes, static-checks, test-shards, docs]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Verify the expected checks passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          DOCS: ${{ needs.docs.result }}
+          STATIC: ${{ needs.static-checks.result }}
+          TESTS: ${{ needs.test-shards.result }}
+        run: |
+          test "$CHANGES" = success
+          test "$DOCS" = success
+          if [ "$DOCS_ONLY" = true ]; then
+            test "$STATIC" = skipped
+            test "$TESTS" = skipped
+          else
+            test "$DOCS_ONLY" = false
+            test "$STATIC" = success
+            test "$TESTS" = success
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.changes.outputs.docs_only == 'false'
 
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+        if: needs.changes.outputs.docs_only == 'false'
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        if: needs.changes.outputs.docs_only == 'false'
         with:
           node-version: 24
           cache: pnpm
 
       - name: Install dependencies
+        if: needs.changes.outputs.docs_only == 'false'
         run: pnpm install --frozen-lockfile
 
       - name: Download test and coverage reports
+        if: needs.changes.outputs.docs_only == 'false'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           pattern: vitest-report-*
@@ -228,10 +273,13 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports and enforce coverage thresholds
+        if: needs.changes.outputs.docs_only == 'false'
         run: pnpm exec vitest --merge-reports=.vitest-reports --coverage --reporter=default
 
   build:
     name: Build (${{ matrix.target }})
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -299,6 +347,8 @@ jobs:
 
   build-benchmark:
     name: Build (chrome benchmark)
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     # The benchmark target exposes the lifecycle harness the production build
     # strips, and every browser gate boots it. It used to be a second build
     # step inside `Build (chrome)`, which meant the artifact the whole back
@@ -346,6 +396,8 @@ jobs:
 
   olc-package:
     name: olc distribution (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:

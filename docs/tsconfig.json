@@ -6,5 +6,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "astro.config.mjs"]
+  "include": ["src", "astro.config.mjs", "proxy.ts"]
 }
