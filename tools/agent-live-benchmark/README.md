@@ -42,4 +42,10 @@ pnpm benchmark:agent:release COMMIT --budget "$BUDGET_USD" \
 
 The release gate requires a cost budget in US dollars and matched manual-intervention baseline reports. Use the same clean build for both models. Rebuild before collecting evidence because a matching artifact hash only establishes that reports used the inspected artifact. Inspect adverse outcomes and cost and latency tradeoffs before deciding whether to promote. Run fresh attempts after changing a task predicate. Copy the pass directory before running `pnpm benchmark:agent:rescore` to update classifications. The command overwrites its reports in place.
 
-The local `nightly.sh` uses an existing Codex login and applies the script’s time and token limits. The hosted GitHub nightly workflow uses the `AGENT_LIVE_API_KEY` secret and the `AGENT_LIVE_MODEL` variable.
+## Local nightly and hosted live suite
+
+The local `nightly.sh` uses an existing Codex login and applies the script’s time and token limits.
+
+The hosted [Agent live suite workflow](../../.github/workflows/agent-live-nightly.yml) runs through manual dispatch. Ensure the workflow is available on the default branch and set the `AGENT_LIVE_API_KEY` repository secret. In GitHub Actions, select **Run workflow**, enter the provider's model ID, and choose the corpus split, attempts per task, and cost cap. The defaults are the full corpus, one attempt per task, and $0.15. Set the optional `AGENT_LIVE_UPSTREAM` repository variable to use a provider other than OpenRouter.
+
+The hosted run uploads content-free reports and posts a summary even if qualification fails.
