@@ -414,6 +414,7 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    publishDirectory: build/npm
 
   packages/runtime-core:
     dependencies:

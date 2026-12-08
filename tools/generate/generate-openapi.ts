@@ -69,7 +69,7 @@ const operationsById = (template: OpenApiDocument) => {
 export function buildOlcOpenApi(): OpenApiDocument {
   const template = readJson<OpenApiDocument>(TEMPLATE_PATH)
   const packageJson = readJson<{ version: string }>(
-    join(REPO_ROOT, "packages/olc/package.json")
+    join(REPO_ROOT, "package.json")
   )
   const operations = operationsById(template)
   const paths: OpenApiDocument["paths"] = {}

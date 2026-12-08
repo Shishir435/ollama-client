@@ -57,9 +57,7 @@ const deref = (node: OpenApiNode): OpenApiNode => {
 
 describe("agent-facing documentation", () => {
   it("publishes a function-calling-compatible local OpenAPI surface", () => {
-    const packageVersion = JSON.parse(
-      readRepoFile("packages/olc/package.json")
-    ).version
+    const packageVersion = JSON.parse(readRepoFile("package.json")).version
     const operations = Object.values(openApi.paths).flatMap((path) =>
       Object.values(path)
     )
