@@ -309,10 +309,13 @@ restores it; if `olc` itself is gone, move that directory back by hand.
 
 ### Versioning
 
-olc ships with Ollama Client and carries the same version number; a contract test
-(`config/__tests__/package-versions.test.ts`) fails if the two drift - including
-the literal in `src/version.ts`, which is the only copy a release archive
-carries, since it ships no `package.json`.
+The extension and olc share the version in the repository root's
+`package.json`. For a release, update that field and add the matching release
+heading to `CHANGELOG.md`.
+
+`pnpm proxy:bundle` embeds the root version in the portable CLI.
+`pnpm proxy:pack` embeds the same version in the npm CLI and writes it to the
+generated publish manifest. Both packages report it through `olc --version`.
 
 ### Use it from Ollama Client
 
