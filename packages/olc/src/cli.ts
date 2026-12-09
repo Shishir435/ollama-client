@@ -6,6 +6,7 @@
  * layers the command line on top, and starts the server. Process-level concerns —
  * signals, crash logging — belong here rather than in the modules the tests import.
  */
+import { realpathSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { resolveCodexConfig } from "./backends/codex/config.js"
@@ -194,9 +195,18 @@ async function runManagedCommand(
  * Run only when this file is the process entry point, so importing it for tests or
  * embedding does not start a server.
  */
-const invokedDirectly =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+function invokedDirectly(): boolean {
+  const entry = process.argv[1]
+  if (!entry) return false
+  if (import.meta.url === pathToFileURL(entry).href) return true
+  try {
+    // npm links the installed command to this module on Unix.
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href
+  } catch {
+    // An importing process can have a non-file entry, such as stdin.
+    return false
+  }
+}
 
 /** Keep machine-readable stdout usable even when argument validation fails. */
 function reportError(error: unknown, code: number) {
@@ -214,7 +224,7 @@ function reportError(error: unknown, code: number) {
   process.exitCode = code
 }
 
-if (invokedDirectly) void main()
+if (invokedDirectly()) void main()
 
 /**
  * Report an update the same way the native path reports a server: one line, or
