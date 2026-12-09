@@ -1,6 +1,5 @@
 {
   "name": "@ollama-client/contracts",
-  "version": "0.15.1",
   "private": true,
   "type": "module",
   "exports": {

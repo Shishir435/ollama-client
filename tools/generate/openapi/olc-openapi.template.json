@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Ollama Client olc Local Proxy API",
-    "version": "generated-from-packages/olc/package.json",
+    "version": "generated-from-root-package.json",
     "description": "OpenAI-compatible HTTP API exposed by the local olc CLI. This API runs on the user's machine; ollamaclient.in is documentation and does not host these endpoints.",
     "license": {
       "name": "MIT",

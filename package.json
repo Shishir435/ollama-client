@@ -1,7 +1,7 @@
 {
   "name": "ollama-client",
   "displayName": "Ollama Client - Local AI Chat for Ollama, LM Studio, llama.cpp",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "Local-first browser extension for private LLM chat with Ollama, LM Studio, llama.cpp, and other local or remote providers, with local RAG, web search, and page context.",
   "author": "Shishir Chaurasiya",
   "keywords": [
@@ -125,6 +125,7 @@
     "proxy:codex:debug": "pnpm exec tsx packages/olc/src/cli.ts --backend codex --debug",
     "proxy:build": "pnpm --filter @ollama-client/olc build",
     "proxy:bundle": "pnpm --filter @ollama-client/olc bundle",
+    "proxy:pack": "pnpm --dir packages/olc pack",
     "olc": "tsx packages/olc/src/cli.ts",
     "benchmark:agent:synthetic": "node tools/agent-live-benchmark/synthetic.mjs",
     "benchmark:agent:real-sites": "node tools/agent-live-benchmark/real-sites.mjs",

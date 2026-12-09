@@ -442,6 +442,16 @@ jobs:
           sha256sum olc.ps1 > olc.ps1.sha256
           node packages/olc/dist/olc.mjs --help
 
+      - name: Verify installed npm launcher
+        if: runner.os == 'Linux'
+        run: |
+          pnpm proxy:pack
+          prefix=$(mktemp -d)
+          npm install --global --prefix "$prefix" packages/olc/build/npm/*.tgz
+          expected=$(node -p 'require("./package.json").version')
+          actual=$("$prefix/bin/olc" --version)
+          test "$actual" = "$expected"
+
       - name: Verify Windows launcher and installer syntax
         if: runner.os == 'Windows'
         shell: pwsh
