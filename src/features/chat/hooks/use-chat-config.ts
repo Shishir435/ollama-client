@@ -20,7 +20,9 @@ export interface ChatConfig {
 
 export const useChatConfig = (): ChatConfig => {
   const [selectedModel] = useSetting(SETTINGS.SELECTED_MODEL)
-  const [selectedModelRef] = useSetting(SETTINGS.SELECTED_MODEL_REF)
+  const [selectedModelRef, , { isLoading: isModelRefLoading }] = useSetting(
+    SETTINGS.SELECTED_MODEL_REF
+  )
   const [selectionConflictModel] = useSetting(SETTINGS.SELECTION_CONFLICT_MODEL)
   const [memoryEnabled] = useSetting(SETTINGS.MEMORY_ENABLED)
   const [maxTabContextChars] = useSetting(SETTINGS.MAX_TAB_CONTEXT_CHARS)
@@ -28,7 +30,8 @@ export const useChatConfig = (): ChatConfig => {
   const [groundedOnlyMode] = useSetting(SETTINGS.GROUNDED_ONLY_MODE)
 
   return {
-    selectedModel,
+    // A legacy name sent before the ref loads could route to another provider.
+    selectedModel: isModelRefLoading ? "" : selectedModel,
     selectedModelRef,
     selectionConflictModel,
     memoryEnabled,

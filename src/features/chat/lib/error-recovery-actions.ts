@@ -1,5 +1,6 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import {
+  Layers3,
   type LucideIcon,
   Play,
   Power,
@@ -11,6 +12,12 @@ import type { ChatMessage } from "@/types"
 import type { AppErrorRecoveryAction } from "@/types/errors"
 
 export type ChatMessageError = NonNullable<ChatMessage["error"]>
+
+export const isLocalRequestBudgetFailure = (
+  error?: ChatMessageError
+): boolean =>
+  error?.code === "OLC-CONTEXT-TOO-LARGE" &&
+  error.messageKey === "chat.errors.request_context_limit"
 
 /**
  * Registry of recovery actions offered on a failed chat message.
@@ -35,6 +42,7 @@ export interface ErrorRecoveryContext {
    * after it, which anywhere earlier would land in the middle of a conversation.
    */
   continueTurn?: () => void
+  openModelMenu?: () => void
   /**
    * Open the options page focused on a settings control, on the provider that
    * failed when the error names one.
@@ -119,6 +127,14 @@ const openFailedProviderSettings = ({
 }
 
 export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
+  {
+    id: "open-model-menu",
+    labelKey: "settings.home.choose_model",
+    icon: Layers3,
+    isAvailable: ({ error, openModelMenu }) =>
+      Boolean(openModelMenu) && isLocalRequestBudgetFailure(error),
+    run: ({ openModelMenu }) => openModelMenu?.()
+  },
   {
     id: "enable-provider-inline",
     labelKey: "chat.errors.enable_provider",

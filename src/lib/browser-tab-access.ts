@@ -2,7 +2,7 @@ import {
   resolveExcludedUrlPatterns,
   urlMatchesAny
 } from "@/contents/url-filter"
-import { browser } from "@/lib/browser-api"
+import { browser, isFirefox } from "@/lib/browser-api"
 import { isNeverReadUrl } from "@/lib/per-site-profiles"
 
 /** URL schemes where a content script can run at all. */
@@ -21,7 +21,8 @@ export const isExtensionGalleryUrl = (url?: string): boolean => {
   return (
     parsed.hostname === "chromewebstore.google.com" ||
     (parsed.hostname === "chrome.google.com" &&
-      parsed.pathname.includes("/webstore"))
+      parsed.pathname.includes("/webstore")) ||
+    (parsed.hostname === "addons.mozilla.org" && isFirefox())
   )
 }
 

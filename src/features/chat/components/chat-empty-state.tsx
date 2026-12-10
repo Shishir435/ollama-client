@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -7,8 +8,8 @@ import {
   useReadingSummaryPage
 } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
-import { useToast } from "@/hooks/use-toast"
 import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
 
@@ -16,12 +17,15 @@ const PROMPT_KEYS = ["summarize", "explain", "file", "brainstorm"] as const
 
 /** What an empty chat shows above the composer: the product, and any blocker. */
 export const ChatEmptyState = ({
-  onAskAboutFile
+  onAskAboutFile,
+  onOpenContext
 }: {
   onAskAboutFile: () => void
+  onOpenContext: () => void
 }) => {
   const { t } = useTranslation()
-  const { toast } = useToast()
+  const feedbackId = useId()
+  const feedback = chatInputStore((state) => state.summaryPageFeedback)
   const readingPage = useReadingSummaryPage()
   const { status } = useProviderModels()
   const [config, setConfig, { isLoading: configLoading }] = useSetting(
@@ -35,13 +39,25 @@ export const ChatEmptyState = ({
     store.requestFocus()
   }
 
-  const summarizePage = async () => {
-    const issue = await stageSummaryPage(
+  const summarizePage = () => {
+    void stageSummaryPage(
       t("welcome.prompts.summarize.text"),
       t("tabs.inspector.untitled")
     )
-    if (issue) toast({ description: t(issue) })
   }
+
+  const recoveryAction = feedback?.recovery
+  const recovery =
+    recoveryAction === "retry"
+      ? { label: t("common.actions.retry"), run: summarizePage }
+      : recoveryAction === "context"
+        ? { label: t("chat.context.rows.tabs"), run: onOpenContext }
+        : recoveryAction === "settings"
+          ? {
+              label: t("settings.shortcuts.open_settings"),
+              run: () => void openSettingsFocus("browser-tab-access")
+            }
+          : undefined
 
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-auto px-4 py-6 scrollbar-none">
@@ -64,17 +80,39 @@ export const ChatEmptyState = ({
                 size="sm"
                 className="rounded-chip"
                 disabled={key === "summarize" && readingPage}
+                aria-describedby={
+                  key === "summarize" && feedback ? feedbackId : undefined
+                }
                 onClick={
                   key === "file"
                     ? onAskAboutFile
                     : key === "summarize"
-                      ? () => void summarizePage()
+                      ? summarizePage
                       : () => fillComposer(t(`welcome.prompts.${key}.text`))
                 }>
                 {t(`welcome.prompts.${key}.label`)}
               </Button>
             ))}
           </fieldset>
+          {feedback && (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-control border border-border px-2.5 py-1.5">
+              <p
+                id={feedbackId}
+                role="alert"
+                className="text-center text-xs text-muted-foreground">
+                {t(feedback.messageKey)}
+              </p>
+              {recovery && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={recovery.run}>
+                  {recovery.label}
+                </Button>
+              )}
+            </div>
+          )}
           <p className="text-center text-xs text-muted-foreground">
             {t("welcome.prompts.hint")}
           </p>

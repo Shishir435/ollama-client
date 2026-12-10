@@ -3,9 +3,10 @@ import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { getDisplayErrorMessage } from "@/lib/error-display"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
-import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
+import { tabReadIssueMessageKey, type TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
 
 export interface StagedSummaryPage {
@@ -15,11 +16,27 @@ export interface StagedSummaryPage {
   content: string
 }
 
+export interface SummaryPageFeedback {
+  messageKey: string
+  recovery?: "retry" | "settings" | "context"
+}
+
 const excluded = "welcome.prompts.summarize.excluded"
 const deviceOff = "chat.context.rows.tabs_blocked"
+const chatOff = "welcome.prompts.summarize.chat_off"
 const restricted = "tabs.read_issue.restricted"
 const unreadable = "tabs.read_issue.tab_reload"
 const PAGE_READ_TIMEOUT_MS = 30_000
+const RETRYABLE_READ_ISSUES = new Set<TabReadIssue>([
+  "tab_reload",
+  "pdf_timeout",
+  "pdf_unreachable",
+  "transcript_failed"
+])
+
+/** Browser injection refusals can also come from site permissions or browser policy. */
+const BROWSER_ACCESS_DENIED =
+  /missing host permission|cannot access contents of|cannot access a chrome(?:-extension)?:\/\/ url|cannot be scripted/i
 
 /** Read the same device permission and per-chat override as the Page switch. */
 const pageSwitchIssue = async (sessionId: string | null) => {
@@ -28,8 +45,7 @@ const pageSwitchIssue = async (sessionId: string | null) => {
   const session = chatSessionStore
     .getState()
     .sessions.find((s) => s.id === sessionId)
-  if (session?.contextOverrides?.tabs === false)
-    return "welcome.prompts.summarize.chat_off"
+  if (session?.contextOverrides?.tabs === false) return chatOff
 }
 
 /** Recheck the staged source against the current chat and site policies at send. */
@@ -53,22 +69,49 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     chatInputStore.getState().pageReadRequest === request &&
     chatSessionStore.getState().currentSessionId === sessionId
 
-  chatInputStore.setState({ pageReadRequest: request })
+  const report = (
+    messageKey: string,
+    recovery?: SummaryPageFeedback["recovery"]
+  ) => {
+    if (isCurrent())
+      chatInputStore.setState({ summaryPageFeedback: { messageKey, recovery } })
+  }
+  const reportPolicyIssue = (
+    issue: NonNullable<Awaited<ReturnType<typeof summaryPageIssue>>>
+  ) =>
+    report(
+      issue,
+      issue === deviceOff
+        ? "settings"
+        : issue === chatOff
+          ? "context"
+          : undefined
+    )
+  const reportReadIssue = (issue: TabReadIssue) =>
+    report(
+      tabReadIssueMessageKey(issue),
+      RETRYABLE_READ_ISSUES.has(issue) ? "retry" : undefined
+    )
+
+  chatInputStore.setState({
+    pageReadRequest: request,
+    summaryPageFeedback: undefined
+  })
   try {
     const switchIssue = await pageSwitchIssue(sessionId)
     if (!isCurrent()) return
-    if (switchIssue) return switchIssue
+    if (switchIssue) return reportPolicyIssue(switchIssue)
     const [tab] = await browser.tabs.query({
       active: true,
       currentWindow: true
     })
-    if (tab?.id === undefined)
-      return isCurrent() ? "tabs.select.no_tabs" : undefined
-    if (tab.incognito || !tab.url) return isCurrent() ? restricted : undefined
+    if (!isCurrent()) return
+    if (tab?.id === undefined) return report("tabs.select.no_tabs")
+    if (tab.incognito || !tab.url) return report(restricted)
     const access = await classifyTabAccess(tab.url)
     if (!isCurrent()) return
-    if (access === "excluded") return excluded
-    if (access === "restricted") return restricted
+    if (access === "excluded") return report(excluded)
+    if (access === "restricted") return report(restricted)
 
     const abort = new AbortController()
     let timeout: ReturnType<typeof setTimeout> | undefined
@@ -86,20 +129,21 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     ]).finally(() => clearTimeout(timeout))
     if (!isCurrent()) return
     if (response?.success === false) {
-      if (response.reason === "disabled") return deviceOff
-      if (response.reason === "excluded") return excluded
-      if (response.issue) return tabReadIssueMessageKey(response.issue)
-      if (response.reason !== "empty") return unreadable
+      if (response.reason === "disabled") return reportPolicyIssue(deviceOff)
+      if (response.reason === "excluded") return report(excluded)
+      if (response.issue) return reportReadIssue(response.issue)
+      if (response.reason !== "empty") return report(unreadable, "retry")
     }
     if (!response?.html?.trim() || response.success === false)
-      return "welcome.prompts.summarize.empty"
+      return report("welcome.prompts.summarize.empty")
 
     const liveTab = await browser.tabs.get(tab.id)
     if (!isCurrent()) return
-    if (liveTab.url !== tab.url || liveTab.incognito) return unreadable
+    if (liveTab.incognito) return report(restricted)
+    if (liveTab.url !== tab.url) return report(unreadable, "retry")
     const finalIssue = await summaryPageIssue(sessionId, tab.url)
     if (!isCurrent()) return
-    if (finalIssue) return finalIssue
+    if (finalIssue) return reportPolicyIssue(finalIssue)
 
     const composer = chatInputStore.getState()
     chatInputStore.setState({
@@ -112,9 +156,11 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
       input: composer.input.trim() ? composer.input : prompt
     })
     composer.requestFocus()
-    return response.issue && tabReadIssueMessageKey(response.issue)
-  } catch {
-    return isCurrent() ? unreadable : undefined
+    if (response.issue) reportReadIssue(response.issue)
+  } catch (error) {
+    if (BROWSER_ACCESS_DENIED.test(getDisplayErrorMessage(error)))
+      report(restricted)
+    else report(unreadable, "retry")
   } finally {
     if (chatInputStore.getState().pageReadRequest === request)
       chatInputStore.setState({ pageReadRequest: undefined })

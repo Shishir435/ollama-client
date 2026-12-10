@@ -217,11 +217,13 @@ export const useProviderModels = () => {
   const { t } = useTranslation()
   const queryClientInstance = useQueryClient()
 
-  const [selectedModel, setSelectedModel, { isLoading: isStorageLoading }] =
+  const [legacyModel, setSelectedModel, { isLoading: isLegacyModelLoading }] =
     useSetting(SETTINGS.SELECTED_MODEL)
-  const [selectedModelRef, setSelectedModelRef] = useSetting(
-    SETTINGS.SELECTED_MODEL_REF
-  )
+  const [
+    storedModelRef,
+    setSelectedModelRef,
+    { isLoading: isModelRefLoading }
+  ] = useSetting(SETTINGS.SELECTED_MODEL_REF)
   const [selectionConflictModel, setSelectionConflictModel] = useSetting(
     SETTINGS.SELECTION_CONFLICT_MODEL
   )
@@ -388,12 +390,14 @@ export const useProviderModels = () => {
     [providerCatalogs]
   )
 
+  const selectedModelRef = isSelectedModelRef(storedModelRef)
+    ? storedModelRef
+    : null
+  const selectedModel =
+    selectedModelRef?.modelId ?? (isModelRefLoading ? "" : legacyModel)
   const selectedModelData = models.find((m) => m.name === selectedModel)
-  const selectedRefMatchesModel =
-    isSelectedModelRef(selectedModelRef) &&
-    selectedModelRef.modelId === selectedModel
   const selectedProviderId =
-    (selectedRefMatchesModel ? selectedModelRef.providerId : undefined) ||
+    selectedModelRef?.providerId ||
     selectedModelData?.providerId ||
     DEFAULT_PROVIDER_ID
 
@@ -415,18 +419,20 @@ export const useProviderModels = () => {
   )
 
   useEffect(() => {
-    if (isStorageLoading || models.length === 0) return
+    // The empty chat mounts fresh observers. A cached catalog and the legacy
+    // string can arrive before the ref, which is the authoritative selection.
+    if (isLegacyModelLoading || isModelRefLoading || models.length === 0) return
 
     const runMigration = async () => {
-      if (isSelectedModelRef(selectedModelRef)) {
-        if (selectedModel !== selectedModelRef.modelId) {
+      if (selectedModelRef) {
+        if (legacyModel !== selectedModelRef.modelId) {
           await setSelectedModel(selectedModelRef.modelId)
         }
         if (selectionConflictModel) await setSelectionConflictModel(null)
         return
       }
 
-      if (!selectedModel) {
+      if (!legacyModel) {
         const firstChatModel = models.find(
           (model) =>
             isChatModel(model) &&
@@ -442,7 +448,7 @@ export const useProviderModels = () => {
       }
 
       await migrateLegacyModelSelection({
-        legacyModelId: selectedModel,
+        legacyModelId: legacyModel,
         models,
         persistSelectedModel,
         setSelectionConflictModel
@@ -456,10 +462,11 @@ export const useProviderModels = () => {
       )
     })
   }, [
-    isStorageLoading,
+    isLegacyModelLoading,
+    isModelRefLoading,
+    legacyModel,
     models,
     persistSelectedModel,
-    selectedModel,
     selectedModelRef,
     selectionConflictModel,
     setSelectedModel,
@@ -582,7 +589,7 @@ export const useProviderModels = () => {
   return {
     models,
     selectedModel,
-    selectedModelRef: selectedRefMatchesModel ? selectedModelRef : null,
+    selectedModelRef,
     setSelectedModel: persistSelectedModel,
     selectionConflictModel,
     clearSelectionConflict: () => setSelectionConflictModel(null),
@@ -608,7 +615,7 @@ export const useProviderModels = () => {
      * Ollama fallback standing in while catalogs load or a reference is stale.
      */
     selectedProviderKnown:
-      (selectedRefMatchesModel || selectedModelData !== undefined) &&
+      (selectedModelRef !== null || selectedModelData !== undefined) &&
       selectedProvider !== undefined,
     unavailableProviders,
     unverifiedProviders,
