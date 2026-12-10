@@ -27,9 +27,8 @@ import type { ChatMessage } from "@/types"
 import { ChatModelMenuContext } from "./chat-model-menu-provider"
 
 /**
- * Compact chips: the sidepanel is ~400px wide, so the three actions only share
- * a row at this sizing. `min-w-0` lets the label truncate rather than push a
- * sibling out of the row.
+ * Compact chips fit the narrow side panel and wrap as needed. `min-w-0`
+ * lets a long label truncate within its chip.
  */
 const errorChipCls =
   "h-6 min-w-0 gap-1 rounded-chip border px-2 text-micro shadow-none hover:border-border"
@@ -325,9 +324,6 @@ export const ChatErrorReportAction = ({
 
   return (
     <div className="mt-1.5 w-full max-w-full px-2 @sm:max-w-2xl">
-      {/* The registry resolves at most two recovery chips, so this is at most
-          four; they wrap rather than truncate once a long locale cannot fit
-          them in one row. */}
       <div className="flex w-full flex-wrap items-center gap-1">
         {recoveries.map((recovery) => {
           const cooling =

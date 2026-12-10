@@ -48,6 +48,30 @@ const pageSwitchIssue = async (sessionId: string | null) => {
   if (session?.contextOverrides?.tabs === false) return chatOff
 }
 
+const policyRecovery = (issue: string) =>
+  issue === deviceOff ? "settings" : issue === chatOff ? "context" : undefined
+
+/** Refresh after an access change settles, including a rolled-back write. */
+export const recheckSummaryPageFeedback = async (
+  feedback: SummaryPageFeedback
+) => {
+  const sessionId = chatSessionStore.getState().currentSessionId
+  const issue = await pageSwitchIssue(sessionId).catch(
+    () => feedback.messageKey
+  )
+  if (
+    issue !== feedback.messageKey &&
+    chatSessionStore.getState().currentSessionId === sessionId &&
+    chatInputStore.getState().summaryPageFeedback === feedback
+  ) {
+    chatInputStore.setState({
+      summaryPageFeedback: issue
+        ? { messageKey: issue, recovery: policyRecovery(issue) }
+        : undefined
+    })
+  }
+}
+
 /** Recheck the staged source against the current chat and site policies at send. */
 export const summaryPageIssue = async (
   sessionId: string | null,
@@ -76,17 +100,8 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (isCurrent())
       chatInputStore.setState({ summaryPageFeedback: { messageKey, recovery } })
   }
-  const reportPolicyIssue = (
-    issue: NonNullable<Awaited<ReturnType<typeof summaryPageIssue>>>
-  ) =>
-    report(
-      issue,
-      issue === deviceOff
-        ? "settings"
-        : issue === chatOff
-          ? "context"
-          : undefined
-    )
+  const reportPolicyIssue = (issue: string) =>
+    report(issue, policyRecovery(issue))
   const reportReadIssue = (issue: TabReadIssue) =>
     report(
       tabReadIssueMessageKey(issue),

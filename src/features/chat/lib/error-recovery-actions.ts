@@ -22,8 +22,7 @@ export const isLocalRequestBudgetFailure = (
 /**
  * Registry of recovery actions offered on a failed chat message.
  *
- * The error bubble renders the first {@link MAX_RECOVERY_CHIPS} entries whose
- * `isAvailable` matches, so order is priority: an in-place fix beats sending
+ * The bubble shows available actions in priority order. An in-place fix beats sending
  * the user to the options page. Adding a recovery path means adding an entry
  * here — the component renders whatever the registry resolves and knows
  * nothing about individual error codes.
@@ -86,7 +85,7 @@ export interface ErrorRecoveryAction {
   maxAgeMs?: number
 }
 
-/** The row has room for one fix and one follow-up beside its support chips. */
+/** Default cap for the compact recovery row. */
 export const MAX_RECOVERY_CHIPS = 2
 
 /**
@@ -211,12 +210,18 @@ export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
 /** Every action the registry offers for this failure, in priority order. */
 export const resolveErrorRecoveryActions = (
   context: ErrorRecoveryContext
-): ErrorRecoveryAction[] =>
-  ERROR_RECOVERY_ACTIONS.filter(
+): ErrorRecoveryAction[] => {
+  const actions = ERROR_RECOVERY_ACTIONS.filter(
     (action) =>
       (action.maxAgeMs === undefined || context.ageMs < action.maxAgeMs) &&
       action.isAvailable(context)
-  ).slice(0, MAX_RECOVERY_CHIPS)
+  )
+  // The model picker can precede both Retry and Continue for a partial answer.
+  return actions.slice(
+    0,
+    actions[0]?.id === "open-model-menu" ? 3 : MAX_RECOVERY_CHIPS
+  )
+}
 
 export const resolveErrorRecoveryAction = (
   context: ErrorRecoveryContext

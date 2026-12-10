@@ -1,7 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { setChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import type { ChatSession } from "@/types"
 import { ChatEmptyState } from "../chat-empty-state"
 
 vi.mock("react-i18next", () => ({
@@ -12,11 +21,14 @@ vi.mock("@/features/model/components/provider-settings", () => ({
 }))
 const selectionConfig = vi.hoisted(() => ({
   value: { selectionActionsEnabled: false, showSelectionButton: false },
+  tabsAllowed: true,
   set: vi.fn()
 }))
 vi.mock("@/hooks/use-setting", () => ({
-  useSetting: () => [
-    selectionConfig.value,
+  useSetting: (descriptor: { defaultValue: unknown }) => [
+    typeof descriptor.defaultValue === "boolean"
+      ? selectionConfig.tabsAllowed
+      : selectionConfig.value,
     selectionConfig.set,
     { isLoading: false }
   ]
@@ -30,7 +42,8 @@ const page = vi.hoisted(() => ({
   excludedPatterns: vi.fn(),
   readSetting: vi.fn(),
   neverRead: vi.fn(),
-  openSettings: vi.fn()
+  openSettings: vi.fn(),
+  saveContextSwitch: vi.fn()
 }))
 
 vi.mock("@/lib/browser-api", () => ({
@@ -48,6 +61,10 @@ vi.mock("@/contents/url-filter", async (importOriginal) => ({
 vi.mock("@/lib/per-site-profiles", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/per-site-profiles")>()),
   isNeverReadUrl: page.neverRead
+}))
+vi.mock("@/lib/repositories/chat-history", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/repositories/chat-history")>()),
+  setContextSwitch: page.saveContextSwitch
 }))
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: page.readSetting
@@ -93,6 +110,7 @@ const retry = () =>
 describe("ChatEmptyState", () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    selectionConfig.tabsAllowed = true
     chatSessionStore.setState({ currentSessionId: null, sessions: [] })
     chatInputStore.setState({
       input: "",
@@ -273,6 +291,109 @@ describe("ChatEmptyState", () => {
       expect(page.query).not.toHaveBeenCalled()
       expect(page.read).not.toHaveBeenCalled()
       expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+    }
+  )
+
+  it.each([false, true])(
+    "waits for Page access to save before clearing feedback (success: %s)",
+    async (success) => {
+      const session = {
+        id: "session",
+        contextOverrides: { tabs: false }
+      } as ChatSession
+      chatSessionStore.setState({
+        currentSessionId: session.id,
+        sessions: [session]
+      })
+      let finishSave = () => {}
+      page.saveContextSwitch.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            finishSave = () => {
+              if (success) resolve({ tabs: true })
+              else reject(new Error("Could not save"))
+            }
+          })
+      )
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "welcome.prompts.summarize.chat_off"
+      )
+
+      let update: Promise<void>
+      await act(async () => {
+        update = setChatContextSwitch("tabs", true)
+      })
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "welcome.prompts.summarize.chat_off"
+      )
+      await act(async () => {
+        finishSave()
+        await update
+      })
+
+      if (success) {
+        await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+      } else {
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "welcome.prompts.summarize.chat_off"
+        )
+      }
+      expect(page.query).not.toHaveBeenCalled()
+    }
+  )
+
+  it("clears the device-access message when Page access is enabled in Settings", async () => {
+    selectionConfig.tabsAllowed = false
+    page.readSetting.mockResolvedValue(false)
+    const { rerender } = renderEmptyChat()
+    fireEvent.click(summarize())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "chat.context.rows.tabs_blocked"
+    )
+    selectionConfig.tabsAllowed = true
+    page.readSetting.mockResolvedValue(true)
+    rerender()
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+    expect(page.query).not.toHaveBeenCalled()
+  })
+
+  it.each(["error", "empty"])(
+    "keeps summary Retry when provider status becomes %s",
+    async (status) => {
+      const { rerender } = renderEmptyChat()
+      page.read.mockResolvedValue({
+        success: false,
+        reason: "read_failed",
+        issue: "tab_reload"
+      })
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toBeInTheDocument()
+      providerModels.value = { ...providerModels.value, status }
+      rerender()
+
+      expect(
+        screen.queryByRole("button", {
+          name: "welcome.prompts.summarize.label"
+        })
+      ).toBeNull()
+      const feedback = screen.getByRole("alert")
+      expect(feedback).toHaveTextContent("tabs.read_issue.tab_reload")
+      const retrySummary = within(feedback.parentElement!).getByRole("button", {
+        name: "common.actions.retry"
+      })
+      page.read.mockResolvedValue({
+        success: true,
+        html: "Article after retry"
+      })
+      fireEvent.click(retrySummary)
+      await waitFor(() =>
+        expect(chatInputStore.getState().stagedSummaryPage?.content).toBe(
+          "Article after retry"
+        )
+      )
+      expect(screen.queryByRole("alert")).toBeNull()
     }
   )
 

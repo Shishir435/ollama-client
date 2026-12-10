@@ -1,13 +1,17 @@
-import { useId } from "react"
+import { useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { stageSummaryPage } from "@/features/chat/lib/summary-page"
+import {
+  recheckSummaryPageFeedback,
+  stageSummaryPage
+} from "@/features/chat/lib/summary-page"
 import {
   chatInputStore,
   useReadingSummaryPage
 } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -26,6 +30,21 @@ export const ChatEmptyState = ({
   const { t } = useTranslation()
   const feedbackId = useId()
   const feedback = chatInputStore((state) => state.summaryPageFeedback)
+  const [devicePageAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const chatPageDisabled = chatSessionStore(
+    (state) =>
+      state.sessions.find((session) => session.id === state.currentSessionId)
+        ?.contextOverrides?.tabs === false
+  )
+  useEffect(() => {
+    if (
+      (feedback?.recovery === "settings" && devicePageAccess) ||
+      (feedback?.recovery === "context" &&
+        (!chatPageDisabled || !devicePageAccess))
+    ) {
+      void recheckSummaryPageFeedback(feedback)
+    }
+  }, [feedback, chatPageDisabled, devicePageAccess])
   const readingPage = useReadingSummaryPage()
   const { status } = useProviderModels()
   const [config, setConfig, { isLoading: configLoading }] = useSetting(
@@ -68,32 +87,34 @@ export const ChatEmptyState = ({
         <p className="text-sm text-muted-foreground">{t("welcome.subtitle")}</p>
       </div>
       <ProviderStatusCard />
-      {status === "ready" && (
+      {(status === "ready" || feedback) && (
         <div className="flex w-full max-w-sm flex-col items-center gap-3">
-          <fieldset className="flex min-w-0 flex-wrap justify-center gap-1.5 border-0 p-0">
-            <legend className="sr-only">{t("welcome.prompts.label")}</legend>
-            {PROMPT_KEYS.map((key) => (
-              <Button
-                key={key}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-chip"
-                disabled={key === "summarize" && readingPage}
-                aria-describedby={
-                  key === "summarize" && feedback ? feedbackId : undefined
-                }
-                onClick={
-                  key === "file"
-                    ? onAskAboutFile
-                    : key === "summarize"
-                      ? summarizePage
-                      : () => fillComposer(t(`welcome.prompts.${key}.text`))
-                }>
-                {t(`welcome.prompts.${key}.label`)}
-              </Button>
-            ))}
-          </fieldset>
+          {status === "ready" && (
+            <fieldset className="flex min-w-0 flex-wrap justify-center gap-1.5 border-0 p-0">
+              <legend className="sr-only">{t("welcome.prompts.label")}</legend>
+              {PROMPT_KEYS.map((key) => (
+                <Button
+                  key={key}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-chip"
+                  disabled={key === "summarize" && readingPage}
+                  aria-describedby={
+                    key === "summarize" && feedback ? feedbackId : undefined
+                  }
+                  onClick={
+                    key === "file"
+                      ? onAskAboutFile
+                      : key === "summarize"
+                        ? summarizePage
+                        : () => fillComposer(t(`welcome.prompts.${key}.text`))
+                  }>
+                  {t(`welcome.prompts.${key}.label`)}
+                </Button>
+              ))}
+            </fieldset>
+          )}
           {feedback && (
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-control border border-border px-2.5 py-1.5">
               <p
@@ -113,25 +134,29 @@ export const ChatEmptyState = ({
               )}
             </div>
           )}
-          <p className="text-center text-xs text-muted-foreground">
-            {t("welcome.prompts.hint")}
-          </p>
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-            <Switch
-              size="sm"
-              checked={config.selectionActionsEnabled}
-              /** A write before the stored config loads would replace it with defaults. */
-              disabled={configLoading}
-              onCheckedChange={(checked) =>
-                setConfig((prev) => ({
-                  ...prev,
-                  selectionActionsEnabled: checked,
-                  showSelectionButton: checked
-                }))
-              }
-            />
-            {t("welcome.selection_actions")}
-          </label>
+          {status === "ready" && (
+            <>
+              <p className="text-center text-xs text-muted-foreground">
+                {t("welcome.prompts.hint")}
+              </p>
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                <Switch
+                  size="sm"
+                  checked={config.selectionActionsEnabled}
+                  /** A write before the stored config loads would replace it with defaults. */
+                  disabled={configLoading}
+                  onCheckedChange={(checked) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      selectionActionsEnabled: checked,
+                      showSelectionButton: checked
+                    }))
+                  }
+                />
+                {t("welcome.selection_actions")}
+              </label>
+            </>
+          )}
         </div>
       )}
     </div>
