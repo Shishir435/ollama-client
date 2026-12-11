@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { ChatMessageBubble } from "@/features/chat/components/chat-message-bubble"
+import { ChatModelMenuContext } from "@/features/chat/components/chat-model-menu-provider"
 import type { ChatMessage } from "@/types"
 
 vi.mock("react-i18next", () => ({
@@ -146,6 +147,69 @@ describe("ChatMessageBubble", () => {
     expect(
       screen.queryByRole("button", { name: "chat.errors.open_issue" })
     ).not.toBeInTheDocument()
+  })
+
+  it.each([false, true])(
+    "localizes a reopened budget failure with partial output=%s",
+    (partial) => {
+      const storedExplanation = "The request was too large."
+      const partialAnswer =
+        "An answer written before the tool loop hit the limit."
+      render(
+        <ChatMessageBubble
+          msg={{
+            role: "assistant",
+            content: partial ? partialAnswer : storedExplanation,
+            done: true,
+            error: {
+              code: "OLC-CONTEXT-TOO-LARGE",
+              messageKey: "chat.errors.request_context_limit",
+              userMessage: storedExplanation
+            }
+          }}
+        />
+      )
+
+      expect(
+        screen.getByText("chat.errors.request_context_limit")
+      ).toBeInTheDocument()
+      expect(screen.queryByText(storedExplanation)).toBeNull()
+      expect(Boolean(screen.queryByText(partialAnswer))).toBe(partial)
+    }
+  )
+
+  it("keeps model selection, Retry, and Continue reachable after a partial budget failure", async () => {
+    const openModelMenu = vi.fn()
+    const retry = vi.fn()
+    const continueTurn = vi.fn()
+    render(
+      <ChatModelMenuContext
+        value={{ triggerRef: { current: null }, openModelMenu }}>
+        <ChatMessageBubble
+          msg={{
+            role: "assistant",
+            content: "Partial answer",
+            done: true,
+            error: {
+              code: "OLC-CONTEXT-TOO-LARGE",
+              messageKey: "chat.errors.request_context_limit"
+            }
+          }}
+          onRegenerate={retry}
+          onContinue={continueTurn}
+        />
+      </ChatModelMenuContext>
+    )
+    for (const [name, handler] of [
+      ["settings.home.choose_model", openModelMenu],
+      ["common.actions.retry", retry],
+      ["chat.errors.continue", continueTurn]
+    ] as const) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name }))
+      })
+      expect(handler).toHaveBeenCalledOnce()
+    }
   })
 
   it("marks structured assistant errors as reportable", () => {

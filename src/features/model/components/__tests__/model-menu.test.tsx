@@ -1,7 +1,16 @@
 import { ProvidersListModelsResultSchema } from "@ollama-client/contracts/provider-rpc"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type React from "react"
+import { type ReactNode, useContext } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { ChatErrorReportAction } from "@/features/chat/components/chat-error-report-action"
+import {
+  ChatModelMenuContext,
+  ChatModelMenuProvider
+} from "@/features/chat/components/chat-model-menu-provider"
+import {
+  chatInputStore,
+  useChatInput
+} from "@/features/chat/stores/chat-input-store"
 import {
   getPlasmoStorageForKey,
   getPlasmoStoredValue,
@@ -37,7 +46,7 @@ vi.mock("react-virtuoso", () => ({
   }: {
     data: unknown[]
     computeItemKey: (index: number, item: unknown) => string
-    itemContent: (index: number, item: unknown) => React.ReactNode
+    itemContent: (index: number, item: unknown) => ReactNode
   }) => (
     <div data-testid="virtualized-models" data-count={data.length}>
       {data.slice(0, 6).map((item, index) => (
@@ -159,6 +168,78 @@ describe("ModelMenu", () => {
       unavailableProviders: [],
       unverifiedProviders: []
     })
+  })
+
+  it("opens the composer picker from the context failure without selecting or retrying", async () => {
+    const providerModels = useProviderModelsMock()
+    useProviderModelsMock.mockReturnValue({
+      ...providerModels,
+      // There is no other model in the selected provider's catalog and no
+      // known larger context window.
+      models: providerModels.models.filter(
+        (model: { providerId: string }) => model.providerId === "ollama"
+      )
+    })
+    const retry = vi.fn()
+    const send = vi.fn()
+    const draft = "A separate, unsent draft"
+    chatInputStore.getState().setInput(draft)
+    const RecoveryChat = () => {
+      const modelMenu = useContext(ChatModelMenuContext)
+      const { input } = useChatInput()
+      return (
+        <form onSubmit={send}>
+          <ChatErrorReportAction
+            msg={{
+              role: "assistant",
+              content: "The request was too large.",
+              error: {
+                code: "OLC-CONTEXT-TOO-LARGE",
+                messageKey: "chat.errors.request_context_limit"
+              }
+            }}
+            onRetry={retry}
+            showSupportTools={false}
+          />
+          <textarea aria-label="Draft" value={input} readOnly />
+          <ModelMenu
+            triggerRef={modelMenu?.triggerRef}
+            tooltipTextContent="Change model"
+          />
+        </form>
+      )
+    }
+    try {
+      render(
+        <ChatModelMenuProvider>
+          <RecoveryChat />
+        </ChatModelMenuProvider>
+      )
+      const recovery = screen.getByRole("button", {
+        name: "settings.home.choose_model"
+      })
+      recovery.focus()
+      fireEvent.click(recovery)
+
+      const search = await screen.findByRole("combobox")
+      await waitFor(() => expect(search).toHaveFocus())
+      expect(
+        screen.getByRole("button", { name: "common.actions.retry" })
+      ).toBeInTheDocument()
+
+      fireEvent.keyDown(search, { key: "Escape" })
+      const trigger = screen.getByRole("button", {
+        name: "Change model · gemma-local"
+      })
+      await waitFor(() => expect(trigger).toHaveFocus())
+      expect(trigger).toHaveAttribute("aria-expanded", "false")
+      expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue(draft)
+      expect(providerModels.setSelectedModel).not.toHaveBeenCalled()
+      expect(retry).not.toHaveBeenCalled()
+      expect(send).not.toHaveBeenCalled()
+    } finally {
+      act(() => chatInputStore.getState().setInput(""))
+    }
   })
 
   it.each(["provider", "all"])(

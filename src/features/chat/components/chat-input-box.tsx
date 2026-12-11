@@ -60,10 +60,12 @@ import { SendOrStopButton } from "./send-or-stop-button"
 
 export const ChatInputBox = ({
   filePickerRef,
+  contextTriggerRef,
   onSend,
   stopGeneration
 }: {
   filePickerRef?: Ref<HTMLInputElement>
+  contextTriggerRef?: Ref<HTMLButtonElement>
   onSend: (
     customInput?: string,
     customModel?: string,
@@ -597,6 +599,7 @@ export const ChatInputBox = ({
         </span>
 
         <ChatInputToolbar
+          contextTriggerRef={contextTriggerRef}
           isLoading={isLoading}
           onFilesSelected={handleFilesSelected}
           processingStates={processingStates}

@@ -69,7 +69,8 @@ const sharedBudgets: Budget[] = [
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
   /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
   /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 656_400 },
+  /** Chat provider selection and recovery measure 656,946 gzip bytes on Chrome. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 657_550 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }
@@ -281,7 +282,8 @@ const budgets: Budget[] = [
     /** The review fixes (settings write lock, connector switch RPC, live connector list) measure 51,387,173 bytes on Firefox and 49,946,953 on Chrome. */
     /** Connector read errors, settings disclosure and write locking measure 51,396,438 bytes on Firefox and 49,956,233 on Chrome. */
     /** Embedding destinations and effective settings history measure 51,403,953 bytes on Firefox and 49,963,876 on Chrome. */
-    max: isFirefox ? 51_405_100 : 49_965_000
+    /** Chat provider selection and recovery measure 49,966,456 bytes on Chrome and 51,406,515 on Firefox. */
+    max: isFirefox ? 51_407_700 : 49_967_600
   },
   {
     metric: "zip",
@@ -326,7 +328,8 @@ const budgets: Budget[] = [
     /** The review fixes package to 24,647,856 bytes on Firefox and 23,913,136 on Chrome. */
     /** The second review round packages to 24,651,845 bytes on Firefox and 23,917,194 on Chrome. */
     /** Those review fixes measure 24,656,097 bytes on Firefox and 23,921,433 on Chrome. */
-    max: isFirefox ? 24_657_300 : 23_922_600
+    /** Recovery controls package to 24,657,328 bytes on Firefox and 23,922,664 on Chrome. */
+    max: isFirefox ? 24_657_700 : 23_923_000
   },
   {
     metric: "background",

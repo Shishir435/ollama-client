@@ -9,6 +9,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.2]
+
+### Added
+
+- Use “Summarize this page” to bring the current page into chat.
+
+### Changed
+
+- Settings now group status checks, controls, and recent changes.
+
 ## [0.15.1]
 
 ### Added

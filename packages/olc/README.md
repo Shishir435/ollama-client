@@ -245,10 +245,13 @@ pnpm proxy:debug           # compatibility alias for verbose OpenCode
 pnpm proxy:build           # per-file build with type declarations, for embedding
 ```
 
-The bundle inlines the one runtime dependency, so `dist/olc.mjs` plus the plugin
-directory beside it is everything the proxy needs — no `node_modules` at run
-time. Publishing to npm later needs no changes: `package.json` already points
-`bin` and `exports` at the compiled output.
+The bundle inlines the runtime dependency. The portable install uses
+`dist/olc.mjs` and the bridge plugin without installing npm dependencies.
+
+To create an npm tarball, run `pnpm proxy:pack`.
+The command builds the compiled output and generates a publish manifest with
+the release version from the root `package.json`. Publish the resulting
+tarball when releasing to npm.
 
 If nothing is listening on the configured OpenCode URL, olc starts one itself in
 a temporary workspace and stops it on exit.
@@ -306,10 +309,13 @@ restores it; if `olc` itself is gone, move that directory back by hand.
 
 ### Versioning
 
-olc ships with Ollama Client and carries the same version number; a contract test
-(`config/__tests__/package-versions.test.ts`) fails if the two drift - including
-the literal in `src/version.ts`, which is the only copy a release archive
-carries, since it ships no `package.json`.
+The extension and olc share the version in the repository root's
+`package.json`. For a release, update that field and add the matching release
+heading to `CHANGELOG.md`.
+
+`pnpm proxy:bundle` embeds the root version in the portable CLI.
+`pnpm proxy:pack` embeds the same version in the npm CLI and writes it to the
+generated publish manifest. Both packages report it through `olc --version`.
 
 ### Use it from Ollama Client
 
@@ -763,6 +769,7 @@ pnpm vitest run --project packages packages/olc
 | --- | --- |
 | `pnpm proxy:bundle` | `dist/olc.mjs`, one minified ES module, plus `dist/backends/opencode/plugin/` |
 | `pnpm proxy:build` | per-file `dist/**/*.js` with `.d.ts` declarations, for embedding the proxy in another program |
+| `pnpm proxy:pack` | npm tarball under `build/npm/` with the generated publish manifest |
 
 Both leave the bridge plugin as loose TypeScript files, because OpenCode's own
 runtime loads and executes them.

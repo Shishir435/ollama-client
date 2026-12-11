@@ -29,10 +29,17 @@ import { ChatEmptyState } from "./chat-empty-state"
 import { ChatHeader } from "./chat-header"
 import { ChatInputBox } from "./chat-input-box"
 import { ChatMessageList } from "./chat-message-list"
+import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
 import { SemanticChatSearchDialog } from "./semantic-chat-search-dialog"
 
-export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
+export const Chat = ({ embedded = false }: { embedded?: boolean }) => (
+  <ChatModelMenuProvider>
+    <ChatContent embedded={embedded} />
+  </ChatModelMenuProvider>
+)
+
+const ChatContent = ({ embedded }: { embedded: boolean }) => {
   const { t } = useTranslation()
   const {
     messages,
@@ -87,6 +94,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
+  const contextTriggerRef = useRef<HTMLButtonElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
 
   /** Publishes the composer's real height for the message list's footer. */
@@ -375,7 +383,10 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           }}
         />
       ) : (
-        <ChatEmptyState onAskAboutFile={() => filePickerRef.current?.click()} />
+        <ChatEmptyState
+          onAskAboutFile={() => filePickerRef.current?.click()}
+          onOpenContext={() => contextTriggerRef.current?.click()}
+        />
       )}
 
       <div
@@ -385,6 +396,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
+            contextTriggerRef={contextTriggerRef}
             onSend={sendAfterDeletes}
             stopGeneration={stopGeneration}
           />

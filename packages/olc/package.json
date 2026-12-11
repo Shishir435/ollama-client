@@ -1,6 +1,5 @@
 {
   "name": "@ollama-client/olc",
-  "version": "0.15.1",
   "description": "OpenAI-compatible proxy for a local agent runtime, with a tool bridge that lets OpenAI-compatible clients run their own tools",
   "keywords": [
     "ollama",
@@ -26,7 +25,9 @@
   "license": "MIT",
   "author": "Shishir Chaurasiya (https://www.shishirchaurasiya.in/)",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "directory": "build/npm",
+    "linkDirectory": false
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -48,7 +49,8 @@
     "README.md"
   ],
   "scripts": {
-    "build": "pnpm clean && tsc6 -p tsconfig.build.json && node ./scripts/copy-plugin.mjs",
+    "build": "pnpm clean && tsc6 -p tsconfig.build.json && esbuild src/version.ts --bundle --platform=node --format=esm --sourcemap --outfile=dist/version.js && node ./scripts/copy-plugin.mjs",
+    "prepack": "pnpm build && node ./scripts/prepare-package.mjs",
     "typecheck": "tsc6 -p tsconfig.json --noEmit",
     "dev": "tsx src/cli.ts",
     "dev:opencode": "tsx src/cli.ts --backend opencode",
