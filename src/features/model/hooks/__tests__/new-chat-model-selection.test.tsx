@@ -19,6 +19,7 @@ import { SETTINGS } from "@/lib/storage/settings"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import { useConnectionHealth } from "../use-connection-health"
 import { useProviderModels } from "../use-provider-models"
+import { useSelectedModelCapabilities } from "../use-selected-model-capabilities"
 
 vi.mock("@/lib/repositories/chat-history", () => ({
   addSession: vi.fn()
@@ -34,6 +35,17 @@ vi.mock("../use-stored-provider-config", () => ({
 
 vi.mock("../use-embedding-status", () => ({
   useEmbeddingStatus: () => ({ loading: false, availability: "available" })
+}))
+
+vi.mock("../use-model-info", () => ({
+  useModelInfo: () => ({ modelInfo: null, loading: false })
+}))
+
+vi.mock("../use-model-capability-overrides", () => ({
+  useModelCapabilityOverrides: () => ({
+    getOverride: () => undefined,
+    getProbe: () => null
+  })
 }))
 
 vi.mock("react-i18next", () => {
@@ -111,7 +123,17 @@ it("retains the custom provider after deleting the last chat and starting a new 
     if (method === RpcMethod.ProvidersListModels) {
       const id = input.providerId === custom.id ? customModel : modelId
       return {
-        models: [{ name: id, model: id, providerId: input.providerId }],
+        models: [
+          {
+            name: id,
+            model: id,
+            providerId: input.providerId,
+            capabilityHints: {
+              modalities:
+                input.providerId === custom.id ? ["text", "image"] : ["text"]
+            }
+          }
+        ],
         failures: []
       }
     }
@@ -150,7 +172,11 @@ it("retains the custom provider after deleting the last chat and starting a new 
 
   delayReads = true
   const emptyState = renderHook(
-    () => ({ models: useProviderModels(), config: useChatConfig() }),
+    () => ({
+      models: useProviderModels(),
+      config: useChatConfig(),
+      capabilities: useSelectedModelCapabilities()
+    }),
     { wrapper }
   )
   await waitFor(() => {
@@ -171,10 +197,20 @@ it("retains the custom provider after deleting the last chat and starting a new 
   await waitFor(() => {
     expect(emptyState.result.current.models.models).toHaveLength(2)
     expect(emptyState.result.current.models.selectedModelRef).toEqual(customRef)
+    expect(emptyState.result.current.capabilities).toMatchObject({
+      capabilities: { vision: true },
+      isResolving: false,
+      modelRef: customRef
+    })
   })
   expect(stored.get(refKey)).toEqual(customRef)
   expect(whileLoading.models.selectedProviderKnown).toBe(false)
   expect(whileLoading.config.selectedModel).toBe("")
+  expect(whileLoading.capabilities).toEqual({
+    capabilities: null,
+    isResolving: true,
+    modelRef: null
+  })
   expect(setPlasmoStoredValue).not.toHaveBeenCalledWith(
     refKey,
     expect.anything()

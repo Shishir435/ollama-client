@@ -11,11 +11,9 @@ import { useProviderModels } from "./use-provider-models"
 export interface SelectedModelCapabilities {
   capabilities: ModelCapabilities | null
   /**
-   * True while the model's capabilities are still being detected (the Ollama
-   * `/api/show` fetch). Consumers should avoid hard-blocking a capability while
-   * this is true — the resolved value (`vision: false`) is not yet trustworthy
-   * for self-reporting providers, which would otherwise false-block on the
-   * first interaction before detection completes.
+   * True while the saved model is loading or its provider is still reporting
+   * capabilities. Consumers should defer hard-blocking a capability until the
+   * selected model and its capabilities are known.
    */
   isResolving: boolean
   /** The model these capabilities belong to, or null with none selected. */
@@ -34,6 +32,7 @@ export const useSelectedModelCapabilities = (): SelectedModelCapabilities => {
   const {
     models,
     selectedModel,
+    isSelectedModelLoading,
     selectedProviderId,
     canProbeSelectedProvider
   } = useProviderModels()
@@ -44,7 +43,11 @@ export const useSelectedModelCapabilities = (): SelectedModelCapabilities => {
   const { getOverride, getProbe } = useModelCapabilityOverrides()
 
   if (!selectedModel) {
-    return { capabilities: null, isResolving: false, modelRef: null }
+    return {
+      capabilities: null,
+      isResolving: isSelectedModelLoading,
+      modelRef: null
+    }
   }
 
   const providerId = selectedProviderId || DEFAULT_PROVIDER_ID

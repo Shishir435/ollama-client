@@ -590,6 +590,8 @@ export const useProviderModels = () => {
     models,
     selectedModel,
     selectedModelRef,
+    isSelectedModelLoading:
+      !selectedModel && (isModelRefLoading || isLegacyModelLoading),
     setSelectedModel: persistSelectedModel,
     selectionConflictModel,
     clearSelectionConflict: () => setSelectionConflictModel(null),
