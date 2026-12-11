@@ -27,6 +27,9 @@ export const ChatEmptyState = ({
   onAskAboutFile: () => void
   onOpenContext: () => void
 }) => {
+  // Zustand selectors are hooks, even when called through the store name.
+  "use no memo"
+
   const { t } = useTranslation()
   const feedbackId = useId()
   const feedback = chatInputStore((state) => state.summaryPageFeedback)
