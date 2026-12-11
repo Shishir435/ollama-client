@@ -1,7 +1,7 @@
 import type { DiagnosticsGetBundleResult } from "@ollama-client/contracts/diagnostics-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { Bug, Check, ChevronDown, Copy, Loader2 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
@@ -24,11 +24,11 @@ import { sanitizeProviderBaseUrl } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import type { ChatMessage } from "@/types"
+import { ChatModelMenuContext } from "./chat-model-menu-provider"
 
 /**
- * Compact chips: the sidepanel is ~400px wide, so the three actions only share
- * a row at this sizing. `min-w-0` lets the label truncate rather than push a
- * sibling out of the row.
+ * Compact chips fit the narrow side panel and wrap as needed. `min-w-0`
+ * lets a long label truncate within its chip.
  */
 const errorChipCls =
   "h-6 min-w-0 gap-1 rounded-chip border px-2 text-micro shadow-none hover:border-border"
@@ -98,6 +98,7 @@ export const ChatErrorReportAction = ({
   showSupportTools?: boolean
 }) => {
   const { t } = useTranslation()
+  const modelMenu = useContext(ChatModelMenuContext)
   const now = useNow(1_000)
   const { toast } = useToast()
   const [preparing, setPreparing] = useState(false)
@@ -257,6 +258,7 @@ export const ChatErrorReportAction = ({
     error: msg.error ?? {},
     retry: onRetry,
     continueTurn: onContinue,
+    openModelMenu: modelMenu?.openModelMenu,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
     openSettings: (focusId, providerId) =>
       void openSettingsFocus(focusId, { providerId })
@@ -322,9 +324,6 @@ export const ChatErrorReportAction = ({
 
   return (
     <div className="mt-1.5 w-full max-w-full px-2 @sm:max-w-2xl">
-      {/* The registry resolves at most two recovery chips, so this is at most
-          four; they wrap rather than truncate once a long locale cannot fit
-          them in one row. */}
       <div className="flex w-full flex-wrap items-center gap-1">
         {recoveries.map((recovery) => {
           const cooling =
@@ -333,6 +332,7 @@ export const ChatErrorReportAction = ({
           return (
             <Button
               key={recovery.id}
+              type="button"
               variant="ghost"
               size="sm"
               className={recoveryChipCls}

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { createRef } from "react"
 import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ContextSettingsMenu } from "@/features/chat/components/chat-input/context-settings-menu"
@@ -250,6 +251,15 @@ describe("ContextSettingsMenu", () => {
     expect(mocks.openSettingsFocus).toHaveBeenCalledWith("browser-tab-access")
     expect(mocks.setTabAccess).not.toHaveBeenCalled()
     mocks.tabAccessAllowed = true
+  })
+
+  it("opens the existing Page controls through the composer trigger ref", () => {
+    const triggerRef = createRef<HTMLButtonElement>()
+    render(<ContextSettingsMenu triggerRef={triggerRef} />)
+    act(() => triggerRef.current?.click())
+    const row = screen.getByRole("button", { name: /Page & tab context/ })
+    expect(row).toBeInTheDocument()
+    expect(mocks.setTabAccess).not.toHaveBeenCalled()
   })
 
   it("offers to set web search up, and opens its setting, when it is not enabled", () => {
