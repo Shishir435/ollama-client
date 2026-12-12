@@ -90,4 +90,4 @@ export const LANDING_DESCRIPTION =
   "Use verified Ollama, LM Studio, and llama.cpp profiles, or add OpenAI-compatible endpoints and Anthropic, inside Chrome and Firefox."
 
 export const KEYWORDS =
-  "ollama browser extension, local llm browser extension, chrome extension for ollama, lm studio browser extension, open webui alternative, local ai assistant, offline ai browser, private ai chat, local rag, browser ai agent, self-hosted ai, firefox extension, llama.cpp, vllm, localai, koboldcpp, openai compatible, open source"
+  "ollama browser extension, local llm browser extension, chrome extension for ollama, lm studio browser extension, open webui alternative, local ai assistant, offline ai browser, private ai chat, local rag, self-hosted ai, firefox extension, llama.cpp, vllm, localai, koboldcpp, openai compatible, open source"

@@ -18,7 +18,6 @@ export interface RuntimeTransportDefinition {
 
 const extensionPage = ["extension-page"] as const
 const extensionOrContent = ["extension-page", "content-script"] as const
-const background = ["background"] as const
 
 /**
  * Policy ledger for runtime traffic that intentionally remains outside the
@@ -26,27 +25,10 @@ const background = ["background"] as const
  *
  * New request/response operations belong in RpcMethod. Entries here cover
  * streaming ports, lifecycle commands, one-way events, content-script reads,
- * background-initiated control channels, and messages delivered to
+ * and messages delivered to
  * extension/content-page listeners.
  */
 export const RUNTIME_TRANSPORT_DEFINITIONS = [
-  {
-    type: MESSAGE_KEYS.AGENT.CONTROL_PORT,
-    transport: "port",
-    operation: "control",
-    allowedSources: background
-  },
-  {
-    /**
-     * The panel's supervision channel. Extension pages only: a page that
-     * could open it could start a run, answer its own approval, and drive the
-     * browser as the user.
-     */
-    type: MESSAGE_KEYS.AGENT.RUN_PORT,
-    transport: "port",
-    operation: "control",
-    allowedSources: extensionPage
-  },
   {
     type: MESSAGE_KEYS.PROVIDER.GET_MODELS,
     transport: "message",

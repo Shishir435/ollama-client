@@ -659,24 +659,6 @@ const runScenarios = async (): Promise<void> => {
       exportInfo
     )
 
-    // Run after migration counts are checked: the retrieval fixtures own their data.
-    await driver.manage().setTimeouts({ script: 180_000 })
-    const quality = await call<{ passed: number; total: number }>(
-      driver,
-      "retrievalQuality"
-    )
-    record(
-      "packaged-local-retrieval-quality",
-      quality.passed === quality.total && quality.total >= 19,
-      quality
-    )
-    const retrieval = await call<unknown>(
-      driver,
-      "retrievalBenchmark",
-      [1000, 5000],
-      5
-    )
-    record("real-indexeddb-retrieval-measurements", true, retrieval)
     const images = await call<{
       restored: boolean
       imageBytes: number
@@ -688,6 +670,33 @@ const runScenarios = async (): Promise<void> => {
         images.imageBytes === 36 * 1536 * 1024 &&
         images.backupBytes > images.imageBytes,
       images
+    )
+
+    // Enabling memory also indexes migrated messages. Keep those jobs out of
+    // the fixed retrieval corpus and its vector-count and quota checks.
+    await driver.quit()
+    const retrievalProfile = join(scratch, "retrieval")
+    mkdirSync(retrievalProfile)
+    driver = await launch(retrievalProfile)
+    await openVerifyTab(driver)
+    await waitForOpfsMarker(driver, 30000)
+    await driver.manage().setTimeouts({ script: 180_000 })
+    // Measure synthetic vectors before the quality test activates the bundled model.
+    const retrieval = await call<unknown>(
+      driver,
+      "retrievalBenchmark",
+      [1000, 5000],
+      5
+    )
+    record("real-indexeddb-retrieval-measurements", true, retrieval)
+    const quality = await call<{ passed: number; total: number }>(
+      driver,
+      "retrievalQuality"
+    )
+    record(
+      "packaged-local-retrieval-quality",
+      quality.passed === quality.total && quality.total >= 19,
+      quality
     )
   } finally {
     await driver.quit().catch(() => {})

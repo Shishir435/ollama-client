@@ -1,4 +1,3 @@
-import type { AgentConversationHandoff } from "@ollama-client/contracts/agent-handoff"
 import type { AppFailure } from "@ollama-client/contracts/app-failure"
 import type {
   PermissionResumeSnapshot,
@@ -106,7 +105,6 @@ export interface PermissionNotice {
     | "tabGroups"
     | "sessions"
     | "reminders"
-    | "browserAgent"
   focusId: string
   labelKey: string
   missingPermissions: OptionalApiPermission[]
@@ -191,20 +189,8 @@ export interface ChatMessage {
    * error so the UI can offer an inline retry for retryable failures.
    */
   error?: Partial<AppFailure>
-  /**
-   * The Agent run this message reports, when one produced it.
-   *
-   * On the message rather than only on the run, so a branch inherits it by
-   * ancestry: a follow-up asked in one branch must not see a run that only
-   * ever happened in another.
-   */
+  /** Identifies messages saved by the former browser agent. */
   agentRunId?: string
-  /**
-   * What a later turn in this branch is told about that run: a bounded,
-   * page-derived projection the context builder fences. Written by the commit
-   * that settled the run.
-   */
-  agentHandoff?: AgentConversationHandoff
   timestamp?: number
   metrics?: {
     total_duration?: number
@@ -445,23 +431,8 @@ export interface ChatWithModelMessage {
      */
     clientContextPrepared?: boolean
     retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
-    /** Durable turns only: the row this turn streams into. */
-    assistantMessageId?: number
     /** Durable turns only: the tab the side panel showed at send time. */
     browserTabId?: number
-    /**
-     * Durable turns only: the context carried page, document or agent-record
-     * text before the model wrote anything.
-     */
-    pageContentInContext?: boolean
-    /** Durable turns only: the run whose card drafted this message. */
-    agentFollowUpRunId?: string
-    /**
-     * Durable turns only: what the user typed for this turn, before any
-     * retrieved page, file or memory text was joined to it. The last user
-     * message in `messages` carries that context; this does not.
-     */
-    userUtterance?: { text: string; messageId?: number }
   }
 }
 

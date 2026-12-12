@@ -16,7 +16,7 @@ On memory-limited machines, set `VITEST_MAX_WORKERS=2`.
 
 ## Benchmarks
 
-The [performance audit](../docs/src/content/docs/internal/performance-audit.md) records the timing baseline and reproduction procedure. The [live agent benchmark](agent-live-benchmark/README.md) describes model requirements, fixtures and how to read the results. Use disposable browser profiles for migration and destructive fixture work.
+The [performance audit](../docs/src/content/docs/internal/performance-audit.md) records the timing baseline and reproduction procedure. Use disposable browser profiles for migration and destructive fixture work.
 
 ## Retrieval benchmarks
 

@@ -97,13 +97,6 @@ export const getSessionDisabledConnectorIds = async (
   }
 }
 
-/**
- * Turns that can delegate a browser task get more model rounds: reading the
- * tabs, the task itself and the answer about it already spend three of the
- * usual five.
- */
-const BROWSER_TASK_MAX_ITERATIONS = 8
-
 const latestUserMessage = (messages: ChatMessage[]): ChatMessage | undefined =>
   [...messages].reverse().find((message) => message.role === "user")
 
@@ -432,12 +425,7 @@ export const handleChatWithModel = withErrorContext(
       const toolResultMaxChars = await readSetting(
         SETTINGS.MAX_TOOL_RESULT_CHARS
       )
-      const ctx = buildToolContext(
-        msg,
-        conversationMessages,
-        ac.signal,
-        disabledConnectorIds
-      )
+      const ctx = buildToolContext(msg, ac.signal, disabledConnectorIds)
       const mode: ToolLoopMode = resolvedTools.mode
       const durableRun = msg.payload.requestId
         ? await getToolLoopRun(msg.payload.requestId)
@@ -470,12 +458,6 @@ export const handleChatWithModel = withErrorContext(
           }
         : undefined
 
-      const maxIterations = resolvedTools.tools.some(
-        (tool) => tool.name === "browser_task"
-      )
-        ? BROWSER_TASK_MAX_ITERATIONS
-        : undefined
-
       try {
         if (resolvedTools.mode === "non-native") {
           await streamChatWithNonNativeTools({
@@ -489,8 +471,7 @@ export const handleChatWithModel = withErrorContext(
             ctx,
             toolResultMaxChars,
             initialState,
-            onCheckpoint,
-            maxIterations
+            onCheckpoint
           })
         } else {
           await streamChatWithTools({
@@ -505,8 +486,7 @@ export const handleChatWithModel = withErrorContext(
             toolResultMode:
               resolvedTools.mode === "native-user-results" ? "user" : "tool",
             initialState,
-            onCheckpoint,
-            maxIterations
+            onCheckpoint
           })
         }
       } finally {

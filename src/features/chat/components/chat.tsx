@@ -19,10 +19,7 @@ import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
-import { cn } from "@/lib/class-names"
 import { requestPermissions } from "@/lib/permissions"
-import { writeSetting } from "@/lib/storage/setting-access"
-import { SETTINGS } from "@/lib/storage/settings"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import type { ChatMessage } from "@/types"
 import { ChatEmptyState } from "./chat-empty-state"
@@ -33,13 +30,13 @@ import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
 import { SemanticChatSearchDialog } from "./semantic-chat-search-dialog"
 
-export const Chat = ({ embedded = false }: { embedded?: boolean }) => (
+export const Chat = () => (
   <ChatModelMenuProvider>
-    <ChatContent embedded={embedded} />
+    <ChatContent />
   </ChatModelMenuProvider>
 )
 
-const ChatContent = ({ embedded }: { embedded: boolean }) => {
+const ChatContent = () => {
   const { t } = useTranslation()
   const {
     messages,
@@ -144,26 +141,14 @@ const ChatContent = ({ embedded }: { embedded: boolean }) => {
     }
   }
 
-  /**
-   * The agent notice is a setting rather than a browser permission: turning
-   * it on is a storage write, and "Continue without" sends the message as it
-   * was. Every other notice asks the browser for its permission.
-   */
   const resolvePermissionNow = (
-    message: ChatMessage,
-    enable = true
+    message: ChatMessage
   ): Promise<PermissionResumeResult> =>
     resumePermissionTurn({
       message,
       messages,
       sessionId: currentSessionId,
-      requestPermissions:
-        message.metrics?.permissionNotice?.capabilityId === "browserAgent"
-          ? async () => {
-              if (enable) await writeSetting(SETTINGS.AGENT_ENABLED, true)
-              return true
-            }
-          : requestPermissions,
+      requestPermissions,
       claimStream: claimResponseStream,
       releaseStreamClaim: releaseResponseStreamClaim,
       updateMessage,
@@ -251,11 +236,10 @@ const ChatContent = ({ embedded }: { embedded: boolean }) => {
     return turns.current.regenerateNow(message, model)
   }
   const handleResolvePermission = async (
-    message: ChatMessage,
-    enable = true
+    message: ChatMessage
   ): Promise<PermissionResumeResult> => {
     if (!(await afterDeletesInSameChat())) return "resume-failed"
-    return turns.current.resolvePermissionNow(message, enable)
+    return turns.current.resolvePermissionNow(message)
   }
   const handleForkMessage = async (message: ChatMessage, content: string) => {
     if (!(await afterDeletesInSameChat())) return
@@ -356,10 +340,7 @@ const ChatContent = ({ embedded }: { embedded: boolean }) => {
   return (
     <div
       ref={rootRef}
-      className={cn(
-        "@container flex min-h-0 flex-col bg-surface-chat",
-        embedded ? "h-full" : "h-screen"
-      )}>
+      className="@container flex h-screen min-h-0 flex-col bg-surface-chat">
       <ChatHeader />
 
       {showMessages ? (

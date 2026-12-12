@@ -8,7 +8,6 @@ import {
   Globe,
   Lock,
   MessageSquare,
-  MousePointerClick,
   PanelTop,
   Plug,
   SlidersHorizontal
@@ -68,13 +67,6 @@ const ModelsSettingsTab = lazy(
 const BrowserSettingsTab = lazy(
   () => import("@/options/components/tabs/browser-settings-tab")
 )
-/**
- * Read inline so Firefox, which has no agent, drops the tab and its chunk.
- */
-const AgentSettingsTab =
-  typeof __AGENT_PREVIEW_ENABLED__ !== "undefined" && __AGENT_PREVIEW_ENABLED__
-    ? lazy(() => import("@/options/components/tabs/agent-settings-tab"))
-    : undefined
 const KnowledgeSettingsTab = lazy(
   () => import("@/options/components/tabs/knowledge-settings-tab")
 )
@@ -114,7 +106,7 @@ export const SettingsPage = () => {
     navigateTo,
     heldNavigation,
     setHeldNavigation
-  } = useSettingsRoute(Boolean(AgentSettingsTab))
+  } = useSettingsRoute()
   const activeTab = route.tab === "home" ? undefined : route.tab
   const activeFocusId = route.focusId ?? null
   /**
@@ -161,18 +153,8 @@ export const SettingsPage = () => {
           key: "tools",
           label: navLabel("tools"),
           icon: Plug,
-          badge: t("agent.experimental_badge")
+          badge: t("settings.experimental_badge")
         },
-        ...(AgentSettingsTab
-          ? [
-              {
-                key: "agent" as const,
-                label: navLabel("agent"),
-                icon: MousePointerClick,
-                badge: t("agent.experimental_badge")
-              }
-            ]
-          : []),
         { key: "privacy", label: navLabel("privacy"), icon: Lock }
       ]
     },
@@ -186,18 +168,12 @@ export const SettingsPage = () => {
   ]
 
   const tabContent: Record<SettingsTab | "home", ReactNode> = {
-    home: (
-      <SettingsStatusPanel
-        navigateTo={navigateTo}
-        agentAvailable={Boolean(AgentSettingsTab)}
-      />
-    ),
+    home: <SettingsStatusPanel navigateTo={navigateTo} />,
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
     models: (
       <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
     ),
     browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
-    agent: AgentSettingsTab && <AgentSettingsTab />,
     knowledge: <KnowledgeSettingsTab activeFocusId={activeFocusId} />,
     web: <WebSettingsTab />,
     tools: <ToolsSettingsTab />,
@@ -400,10 +376,7 @@ export const SettingsPage = () => {
           </div>
         </PageContainer>
         <Suspense fallback={null}>
-          <StatusAttentionProbe
-            agentAvailable={Boolean(AgentSettingsTab)}
-            onAttention={setAttentionCount}
-          />
+          <StatusAttentionProbe onAttention={setAttentionCount} />
         </Suspense>
         <ConfirmActionDialog
           open={heldNavigation !== null}

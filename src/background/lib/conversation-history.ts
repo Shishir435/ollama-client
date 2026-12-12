@@ -16,7 +16,7 @@ const carriesReplay = (message: ChatMessage): boolean =>
   message.content.trim().length > 0 ||
   (message.toolCalls?.length ?? 0) > 0 ||
   (message.images?.length ?? 0) > 0 ||
-  Boolean(message.agentRunId || message.agentHandoff)
+  Boolean(message.agentRunId)
 
 /**
  * What stands in for an empty reply that sat between two user turns.

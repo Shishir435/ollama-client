@@ -28,9 +28,7 @@ describe("RPC method registry", () => {
     RpcMethod.IngestionGet,
     RpcMethod.ModelPullGet,
     RpcMethod.ModelPullListActive,
-    RpcMethod.DiagnosticsGetBundle,
-    RpcMethod.AgentGetRun,
-    RpcMethod.AgentGetReadiness
+    RpcMethod.DiagnosticsGetBundle
   ] satisfies readonly RpcMethod[]
 
   it("registers every method exactly once", () => {

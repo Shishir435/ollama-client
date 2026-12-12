@@ -205,6 +205,7 @@ describe("sessions", () => {
       "BEGIN IMMEDIATE",
       expect.stringContaining("INSERT OR REPLACE INTO sessions"),
       "DELETE FROM files WHERE sessionId = ?",
+      "DELETE FROM agent_runs WHERE sessionId = ?",
       "DELETE FROM messages WHERE sessionId = ?",
       expect.stringContaining("INSERT INTO messages"),
       expect.stringContaining("INSERT INTO files"),
@@ -214,7 +215,7 @@ describe("sessions", () => {
 
     // The exported id (99) must NOT be reused: no OR REPLACE, and the id is not
     // in the message insert params — it gets a fresh autoincrement id instead.
-    const msgInsert = mockedRun.mock.calls[4]
+    const msgInsert = mockedRun.mock.calls[5]
     expect(msgInsert[0]).not.toContain("OR REPLACE")
     expect(msgInsert[1]).not.toContain(99)
     expect(msgInsert[1]?.slice(0, 4)).toEqual([
@@ -224,7 +225,7 @@ describe("sessions", () => {
       null
     ])
     // Files are keyed to the new message id (10) from last_insert_rowid.
-    const fileInsert = mockedRun.mock.calls[5]
+    const fileInsert = mockedRun.mock.calls[6]
     expect(fileInsert[1]?.slice(0, 4)).toEqual([
       "img-1",
       "s-img",
@@ -302,6 +303,7 @@ describe("sessions", () => {
       "BEGIN IMMEDIATE",
       expect.stringContaining("INSERT OR REPLACE INTO sessions"),
       "DELETE FROM files WHERE sessionId = ?",
+      "DELETE FROM agent_runs WHERE sessionId = ?",
       "DELETE FROM messages WHERE sessionId = ?",
       expect.stringContaining("INSERT INTO messages"),
       "ROLLBACK"
@@ -918,6 +920,7 @@ describe("messages", () => {
       [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
       [expect.stringContaining("INSERT OR IGNORE"), [12, expect.any(Number)]],
       ["DELETE FROM files WHERE messageId IN (?, ?, ?)", [10, 11, 12]],
+      [expect.stringContaining("DELETE FROM agent_runs"), [10, 11, 12]],
       ["DELETE FROM messages WHERE id IN (?, ?, ?)", [10, 11, 12]],
       ["COMMIT"]
     ])
@@ -941,6 +944,7 @@ describe("messages", () => {
       [expect.stringContaining("INSERT OR IGNORE"), [10, expect.any(Number)]],
       [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
       ["DELETE FROM files WHERE messageId IN (?, ?)", [10, 11]],
+      [expect.stringContaining("DELETE FROM agent_runs"), [10, 11]],
       ["DELETE FROM messages WHERE id IN (?, ?)", [10, 11]],
       ["COMMIT"]
     ])
@@ -962,13 +966,15 @@ describe("messages", () => {
     expect(calls[0]).toEqual(["BEGIN IMMEDIATE"])
     expect(calls.at(-1)).toEqual(["COMMIT"])
     const deleteCalls = calls.filter(([sql]) => sql.startsWith("DELETE FROM"))
-    expect(deleteCalls).toHaveLength(4)
-    expect(deleteCalls.map(([, bind]) => bind?.length)).toEqual([
-      PERSISTENCE_LIMITS.bindValues,
-      1,
-      PERSISTENCE_LIMITS.bindValues,
-      1
-    ])
+    for (const table of ["files", "agent_runs", "messages"]) {
+      const batches = deleteCalls.filter(([sql]) =>
+        sql.startsWith("DELETE FROM " + table)
+      )
+      expect(batches.map(([, bind]) => bind?.length)).toEqual([
+        PERSISTENCE_LIMITS.bindValues,
+        1
+      ])
+    }
     expect(
       deleteCalls.every(
         ([, bind]) => (bind?.length ?? 0) <= PERSISTENCE_LIMITS.bindValues

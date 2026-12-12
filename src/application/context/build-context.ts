@@ -15,7 +15,6 @@ import {
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
 import { isAbortError } from "@/lib/error-utils"
-import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
 import {
   DEFAULT_KNOWLEDGE_SET_ID,
   DEFAULT_RAG_PROMPT,
@@ -24,25 +23,17 @@ import {
   type KnowledgeSetRecord
 } from "@/lib/knowledge/knowledge-sets"
 import { logger } from "@/lib/logger"
-import { resolveModelConfig } from "@/lib/model-config-utils"
 import { resolveEffectiveContext } from "@/lib/model-context"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
-import {
-  getResolvedModelConfig,
-  getStoredModelConfigFor
-} from "@/lib/repositories/model-configs"
+import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import type {
   ActivityEvent,
   RagSource,
   RagSources,
   UsedContextChunk
 } from "@/types"
-import {
-  agentHandoffBudget,
-  renderAgentHandoffContext
-} from "./agent-handoff-context"
 import { ContextAssembly, type PromptContextStats } from "./context-assembly"
 import type { DurableContextOptions } from "./context-contract"
 import { createContextPlan } from "./context-plan"
@@ -103,13 +94,6 @@ export interface BuildRagContextResult {
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
   /** User content with appended RAG / tab-context blocks. */
   contentWithRAG: string
-  /**
-   * The Agent runs whose fenced record this turn carries. Optional because a
-   * result built before records existed, or on a build without the Agent,
-   * carries none — and a row with no record is told so, never assumed to
-   * have one.
-   */
-  agentHandoffRunIds?: string[]
   /** Sources to attach to the assistant message metrics, if any. */
   ragSources: RagSources | null
   /** Telemetry stats for the prompt — surfaced in message metrics. */
@@ -587,40 +571,6 @@ const runRagPipeline = async (
   }
 }
 
-/**
- * The context window this turn's model is run with: the `num_ctx` generation
- * sends, from the same stored configuration, so the records are bounded by
- * the window the provider is actually given rather than a guess at it.
- */
-const resolveContextWindowTokens = async (
-  options: BuildRagContextOptions
-): Promise<number> => {
-  const modelId =
-    options.customModel ||
-    options.selectedModelRef?.modelId ||
-    options.selectedModel
-  const stored = modelId
-    ? await getStoredModelConfigFor(
-        modelId,
-        options.selectedModelRef?.providerId
-      )
-    : undefined
-  const configured = resolveModelConfig(stored).num_ctx
-  if (!modelId) return resolveEffectiveContext({ configured })
-  try {
-    const provider = await ProviderFactory.getProviderForModel(
-      modelId,
-      options.selectedModelRef?.providerId
-    )
-    return await resolveProviderNumCtx(provider, modelId, configured, {
-      signal: options.signal,
-      hint: options.contextLengthHint
-    })
-  } catch {
-    return resolveEffectiveContext({ configured })
-  }
-}
-
 /** Build a RAG-augmented user message body plus telemetry. */
 export const buildRagContext = async (
   options: BuildRagContextOptions
@@ -686,25 +636,6 @@ export const buildRagContext = async (
     } catch (error) {
       reportRetrievalError(error)
     }
-  }
-  /**
-   * Not in grounded-only mode, which promises an answer from the selected
-   * page alone. Everywhere else the branch's agent records ride along, fenced
-   * and bounded, whatever the retrieval setting — a follow-up about what the
-   * agent found is a question about this conversation, not a search.
-   *
-   * Last so handoffs only use the budget left by the selected inputs.
-   */
-  if (AGENT_PREVIEW_COMPILED && !options.groundedOnlyMode) {
-    assembly.appendAgentHandoffs(
-      renderAgentHandoffContext(
-        options.messages,
-        agentHandoffBudget({
-          contextWindowTokens: await resolveContextWindowTokens(options),
-          remainingContextChars: assembly.remainingRagBudget
-        })
-      )
-    )
   }
 
   const result = assembly.finish()

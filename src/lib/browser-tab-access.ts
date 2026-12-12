@@ -50,14 +50,6 @@ export const classifyTabAccess = async (url?: string): Promise<TabAccess> => {
     : "ok"
 }
 
-/** Agent is stricter than general tab tools: it never reads file or FTP pages. */
-export const classifyAgentTabAccess = async (
-  url?: string
-): Promise<TabAccess> => {
-  if (!url || !/^https?:/i.test(url)) return "restricted"
-  return classifyTabAccess(url)
-}
-
 export const accessDeniedMessage = (
   access: "restricted" | "excluded",
   label: string

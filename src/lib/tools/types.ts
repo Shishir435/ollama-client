@@ -240,23 +240,6 @@ export interface ToolContext {
   providerId?: string
   /** The tab the side panel showed when the message was sent. */
   browserTabId?: number
-  /** The assistant row this turn streams into. */
-  assistantMessageId?: number
-  /**
-   * The turn's context carried something read off a page before the model
-   * wrote anything: an attached tab, a browser agent's record, retrieved
-   * documents. Tool results that arrive later advance `taintGeneration`.
-   */
-  pageContentInContext?: boolean
-  /** The latest browser-agent run in the branch being answered. */
-  previousAgentRunId?: string
-  /** The run whose card drafted this message, when the user followed one up. */
-  followUpRunId?: string
-  /**
-   * What the user typed for this turn, without the retrieved context joined
-   * to it. Absent on the legacy port path, which has no separate copy.
-   */
-  userUtterance?: { text: string; messageId?: number }
 }
 
 /**

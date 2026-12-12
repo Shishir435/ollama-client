@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  hasAgentPerceptionPermission,
   hasPermission,
   removePermission,
   requestPermission,
@@ -46,13 +45,6 @@ describe("permissions helper", () => {
     expect(request).toHaveBeenCalledWith({
       permissions: ["alarms", "notifications"]
     })
-  })
-
-  it("checks webNavigation for the Agent without ever requesting it", async () => {
-    contains.mockResolvedValue(true)
-    await expect(hasAgentPerceptionPermission()).resolves.toBe(true)
-    expect(contains).toHaveBeenCalledWith({ permissions: ["webNavigation"] })
-    expect(request).not.toHaveBeenCalled()
   })
 
   it("removePermission returns the removal result", async () => {

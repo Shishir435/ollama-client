@@ -55,7 +55,7 @@ describe("registerPortRouter", () => {
   })
 
   it("leaves another feature's port entirely alone", () => {
-    const port = createPort(MESSAGE_KEYS.AGENT.RUN_PORT)
+    const port = createPort("unrelated-port")
 
     connect(port)
 

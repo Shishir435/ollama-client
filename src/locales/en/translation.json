@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "Agent step",
-      "navigate": "Navigate: {{url}}",
-      "open_tab": "Open tab: {{url}}",
-      "scroll_up": "Scroll up",
-      "scroll_down": "Scroll down",
-      "scroll_left": "Scroll left",
-      "scroll_right": "Scroll right",
-      "switch_tab": "Switch to another tab",
-      "wait": "Wait for {{condition}}",
-      "clear_and_type": "Replace text in field",
-      "press_key": "Press {{key}}",
-      "type": "Type in field",
-      "replace_text": "Edit text in field",
-      "drag": "Drag control to a drop target",
-      "select": "Select option",
-      "check": "Check control",
-      "uncheck": "Uncheck control",
-      "back": "Go back",
-      "forward": "Go forward",
-      "click": "Click control",
-      "double_click": "Double-click control",
-      "click_point": "Click at a point in the screenshot",
-      "zoom": "Zoom into the screenshot",
-      "look": "Take a fresh screenshot",
-      "hover": "Hover over control",
-      "read": "Read page",
-      "inspect": "Inspect {{region}}",
-      "find": "Find “{{query}}”",
-      "extract_text": "Read page text",
-      "handle_dialog_accept": "Accept the page’s dialog",
-      "handle_dialog_dismiss": "Dismiss the page’s dialog",
-      "fill_form": "Fill form fields: {{count}}",
-      "extract": "Look up on the page: {{count}}",
-      "call_page_tool": "Use the page’s tool “{{tool}}”"
-    },
-    "approval": {
-      "title": "Approval required",
-      "risk": {
-        "low": "Low risk",
-        "medium": "Medium risk",
-        "high": "High risk",
-        "critical": "Critical risk"
-      },
-      "allow": "Allow once",
-      "reject": "Reject",
-      "allowForRun": "Always allow this kind of action on {{origin}} for this run",
-      "values": {
-        "entered": "What will be entered",
-        "sent": "What the form will send",
-        "masked": "Hidden (sensitive)",
-        "checked": "Checked",
-        "unchecked": "Not checked",
-        "empty": "(empty)",
-        "planned": "The plan says: {{value}}",
-        "omitted_one": "{{count}} more field not shown",
-        "omitted_other": "{{count}} more fields not shown"
-      },
-      "origin": "Site: {{origin}}",
-      "allowForRunClasses": "Always allow {{classes}} on {{origin}} for this run",
-      "grantClass": {
-        "activation": "clicks",
-        "form_mutation": "typing and selecting",
-        "submission": "form submissions"
-      }
-    },
-    "browser_disconnected": "Browser control disconnected, so Agent paused. Review the page before resuming.",
-    "controls": {
-      "label": "Agent controls",
-      "pause": "Pause",
-      "resume": "Resume",
-      "stop": "Stop",
-      "takeover_start": "I’ll do this step",
-      "takeover_done": "I’m done — continue",
-      "stopping": "Stopping…"
-    },
-    "error": {
-      "already_running": "An Agent run is already in progress.",
-      "browser_control_unavailable": "Agent could not attach browser control. Close DevTools or another debugger and try again.",
-      "follow_up_unavailable": "That run can no longer be continued from here. Start over to set the task again.",
-      "permission_denied": "Agent can’t observe pages in this browser.",
-      "tab_unsupported": "Agent cannot run on this page. Open a normal web page and try again.",
-      "unreadable_update": "The panel received an update it could not read.",
-      "unknown": "Agent could not complete that request.",
-      "disconnected": "Agent was reconnecting and didn’t receive that. Try again.",
-      "turn_has_run": "This message already started a browser task.",
-      "steer_unavailable": "The run is not working right now, so it could not take that. Pause it and correct it instead.",
-      "consent_stale": "The run moved on since that choice was shown, so it was not saved. Check the run and choose again.",
-      "stop_disconnected": "Stop didn't reach the agent, so it may still be running. Press Stop again."
-    },
-    "failure": {
-      "budget_exhausted": "The run used its whole step budget. Narrow the goal, or set it again from where the page is now.",
-      "budget_exhausted_time": "The run reached its time limit. Narrow the goal, or set it again from where the page is now.",
-      "budget_exhausted_tokens": "The run used its whole token budget. Narrow the goal, or set it again from where the page is now.",
-      "command_refused": "The model kept naming controls the page does not offer — hidden, off-screen or already gone. Scroll to what you need first, or try a model that reads pages more carefully.",
-      "goal_failed": "The model reported it cannot do this. Try a clearer goal, or a different model.",
-      "invalid_decision": "The model kept answering in a form the run could not use. A larger or tool-calling model usually fixes this.",
-      "model_unavailable": "The model could not be reached. Check the provider is running, then start the run again.",
-      "observation_failed": "The page could not be read. Reload it, make sure it is not a browser or store page, and try again.",
-      "policy_blocked": "The run asked for something policy refuses. Set a goal that does not need it, or do that step yourself.",
-      "stale_snapshot": "The page changed underneath the run. Start it again from the page as it is now.",
-      "unsupported_page": "The run cannot work on this page. Move to an ordinary web page and start again.",
-      "verification_failed": "The run could not confirm what its last action did. Check the page before starting again.",
-      "unknown": "The run stopped for a reason it could not name. Check the page, then start again."
-    },
-    "model": {
-      "label": "Model"
-    },
-    "observations": "{{count}} observations",
-    "privacy": {
-      "remote_notice": "Page observations will be sent continuously to this remote provider while Agent runs.",
-      "remote_notice_screenshots": "Page observations and viewport screenshots will be sent continuously to this remote provider while Agent runs."
-    },
-    "progress": "{{count}} of {{budget}} observations",
-    "workflowProgress": "{{done}} of {{total}} parts done",
-    "question": {
-      "title": "Agent needs an answer",
-      "inputLabel": "Your answer",
-      "placeholder": "Type your answer",
-      "send": "Send answer"
-    },
-    "pageReadPartial": "This page is very large, so the agent may not see every control. It searches for what it needs.",
-    "screenshots": {
-      "label": "Screenshots",
-      "sent": "Viewport screenshots are sent to the model",
-      "unused": "Not used with a text-only model",
-      "unknown": "Not determined yet"
-    },
-    "status": {
-      "submitted": "Starting",
-      "planning": "Working out the task",
-      "observing": "Observing page",
-      "deciding": "Choosing next step",
-      "awaiting_approval": "Waiting for approval",
-      "awaiting_takeover": "Waiting for you",
-      "executing": "Performing action",
-      "verifying": "Verifying result",
-      "pause_requested": "Pausing",
-      "paused": "Paused",
-      "cancelling": "Stopping",
-      "completed": "Completed",
-      "completed_unverified": "Done, not all checked",
-      "partial": "Partly done",
-      "failed": "Failed",
-      "cancelled": "Stopped"
-    },
-    "step_status": {
-      "planned": "Planned",
-      "approved": "Approved",
-      "executing": "Running",
-      "executed": "Done",
-      "verified": "Verified",
-      "rejected": "Rejected",
-      "failed": "Failed",
-      "uncertain": "Review",
-      "dialog_opened": "Dialog opened"
-    },
-    "tab": {
-      "label": "Controlled tab",
-      "missing": "Open a supported web page",
-      "show": "Show this tab"
-    },
-    "tabs": {
-      "label": "Controlled tabs",
-      "count_one": "{{count}} tab",
-      "count_other": "{{count}} tabs"
-    },
-    "takeover": {
-      "title": "Take over this step",
-      "instruction": {
-        "file_upload": "Take control of the page, choose the file yourself, then continue.",
-        "sensitive_step": "Take control of the page, complete the sensitive step yourself, then continue."
-      }
-    },
-    "unresolved": "This action may have happened. Review the page before deciding whether to continue.",
-    "unresolved_reviewed": "I've reviewed the page — continue",
-    "unresolved_done": "It's done — finish",
-    "work_log": {
-      "action_needs_review": "This step needs review.",
-      "title": "Work log",
-      "target": "“{{name}}”",
-      "reasoning": "Reasoning"
-    },
-    "correction": "Paused. Describe what should change, then continue.",
-    "experimental_badge": "Experimental",
-    "announcement": {
-      "title": "Experimental: a browser agent in chat",
-      "description": "Your chat model can now carry out tasks in your tabs, clicking, typing and moving between pages for you. It is off until you turn it on.",
-      "hosted_models": "It works best with capable hosted models (for example through OpenRouter or a cloud provider). Small local models often can't finish a multi-step task.",
-      "approvals": "It asks before submitting forms, signing in, paying or deleting anything, and you can stop it at any time.",
-      "coming": "This is an early version. Expect rough edges; more improvements are coming in the next releases.",
-      "later": "Not now",
-      "enable": "Turn on agent",
-      "data_leaves": "Page contents are sent to the model you chose. With a remote provider they leave your device.",
-      "routine": "In the default \"routine actions\" mode, clicks and typing on the task's site run without asking. Change this in Settings → Agent."
-    },
-    "settings": {
-      "title": "Browser agent",
-      "description": "What a run may do without asking, how much context it may ask its model for, and when it pictures the page.",
-      "enabled": {
-        "label": "Let the chat model use the browser agent",
-        "description": "Lets the model click, type and navigate in your tabs. Experimental: how well it works varies a lot between models."
-      },
-      "context_window": {
-        "label": "Context window",
-        "description": "Automatic reads the smallest window this model and this server both report, and falls back to a conservative size when neither says. Set a size yourself if you have raised your server's own limit, or if a run has run out of memory.",
-        "auto": "Automatic",
-        "custom": "Set a size"
-      },
-      "vision": {
-        "label": "Screenshots",
-        "description": "Each screenshot uses part of the model's context on that step. Automatic takes one on the first step, after a step that didn't work, and on pages that can't be read as text.",
-        "auto": "When the step needs one",
-        "always": "Every step",
-        "never": "Never"
-      },
-      "permission_mode": {
-        "label": "Routine actions",
-        "description": "Whether each new run may click and type on the site it starts on without asking. Submitting, deleting, signing in, paying and new sites are asked about, and what you allow carries to later tasks in the same chat only. “Ask only outside the plan” also lets a run take the steps its plan names, including the send or order it names, without asking.",
-        "allow_routine": "Allow on the starting site",
-        "approve_each": "Approve each action",
-        "follow_plan": "Ask only outside the plan"
-      },
-      "completion_reviewer": {
-        "label": "Completion reviewer",
-        "description": "When a run claims something the built-in checks cannot confirm, this model reads the run's grounded evidence and says whether it supports the claim. It never acts in the browser. A different model is sent that evidence only if it is enabled, can call tools, and, for a remote server, you have agreed to send page content to remote models.",
-        "same_as_run": "Same model as the run"
-      }
-    },
-    "card": {
-      "title": "Agent run",
-      "loading": "Loading the run…",
-      "missing": "This run's record is no longer available.",
-      "outcome": "{{met}} of {{total}} done",
-      "outcome_visual_one": "{{count}} seen only in a screenshot, not confirmed from page text",
-      "outcome_visual_other": "{{count}} seen only in a screenshot, not confirmed from page text",
-      "continue": "Continue",
-      "retry": "Retry",
-      "start_over": "Start over",
-      "ask": "Ask about it",
-      "step_count_one": "{{count}} step",
-      "step_count_other": "{{count}} steps",
-      "page_count_one": "{{count}} page",
-      "page_count_other": "{{count}} pages",
-      "contract": {
-        "title": "What the task asked for",
-        "limit": "Limit",
-        "delegated": "(assistant's wording)",
-        "tier": {
-          "verified": "Checked",
-          "supported": "Reviewed",
-          "claimed": "Not checked",
-          "unmet": "Not done"
-        }
-      },
-      "banner": {
-        "completed_unverified": "Some answers were not checked. Treat them as unconfirmed.",
-        "partial": "Only part of the task was done.",
-        "failed": "The task was not done.",
-        "cancelled": "The run was stopped before it finished."
-      },
-      "cancelled_effect": {
-        "none": "No action had been taken.",
-        "happened": "The last action did happen.",
-        "unknown": "The last action may or may not have happened. Check the page.",
-        "not_run": "The last action did not happen."
-      }
-    },
-    "follow_up": {
-      "continue_message": "Continue the browser task.",
-      "retry_message": "Try the browser task again."
-    },
-    "paused_panel_closed": "Paused because the side panel closed. Resume when you’re ready.",
-    "approval_text": {
-      "approve_plan": "Run this plan without asking at each step",
-      "approve_plan_consequence": "Steps that follow the outcomes below run without asking, including a send or an order the plan names. Anything outside the plan, deleting, signing in and paying still ask. Reject to pause and be asked at every step.",
-      "accept_dialog": "Accept the page’s {{kind}}",
-      "accept_dialog_origin": "Accept the {{kind}} from {{origin}}",
-      "dismiss_dialog": "Dismiss the page’s {{kind}}",
-      "dismiss_dialog_origin": "Dismiss the {{kind}} from {{origin}}",
-      "dismiss_dialog_consequence": "The dialog is told it was dismissed, and nothing is confirmed.",
-      "accept_dialog_consequence": "The page continues as if you pressed its confirm button, whatever that does.",
-      "accept_leave_consequence": "The page is allowed to leave. Anything it hasn’t saved is lost.",
-      "dialog_unreadable": "Its text wasn’t read: the dialog belongs to a frame this run isn’t allowed to read.",
-      "fill_fields": "Set form fields in one step: {{count}}",
-      "fill_fields_consequence": "Each control listed below is set in order, stopping at the first one that can’t be set. Agent does not press Submit, but the page may submit automatically or save changes as you type.",
-      "adopt_tab": "Take over the tab “{{tab}}” at {{url}}",
-      "navigate": "Go to {{url}}",
-      "navigate_consequence": "The browser opens this exact address: {{url}}",
-      "routine_follows": "Clicks and typing on {{origin}} will then run without asking, as on the site this task started on. Submitting a form still asks.",
-      "no_submit_consequence": "This is entered into the control shown below. No submit step follows, so a page that saves as you type may store it right away.",
-      "command_consequence": "The browser performs this action on the control shown below.",
-      "prior_form": "An earlier run in this task already sent this form. Approve only if this is a new submission, not the same one again.",
-      "repeated_effect": "This run already did this once, with the same control on this page. Approve only if it should happen again.",
-      "unknown_prior_effect": "This run’s action record could not be read. This action may repeat an earlier effect. Approve only if repeating it is safe.",
-      "adopt_untitled_tab": "Take over a tab at {{url}}"
-    },
-    "dialog_kind": {
-      "alert": "alert",
-      "confirm": "confirmation dialog",
-      "prompt": "input dialog",
-      "beforeunload": "leave-page dialog",
-      "dialog": "dialog"
-    },
-    "question_text": {
-      "completion_refused": "I couldn’t confirm the result. Is the task done? If not, what should I do next?",
-      "commands_refused": "The last action could not run. What should I try instead?",
-      "no_progress": "I’m repeating actions without making progress. What should I do differently? You can also stop and finish the task yourself.",
-      "recovery_tried_one": "I tried one other approach first.",
-      "recovery_tried_other": "I tried {{count}} other approaches first.",
-      "too_many_outcomes": "This task asks for {{count}} separate outcomes, and one run can track {{max}}. Which should this run do? The rest can follow in another run.",
-      "too_many_items": "This task names {{count}} rows or records, and one run can track {{max}}. Which should this run do? The rest can follow in another run.",
-      "too_many_constraints": "This task sets {{count}} separate limits, and one run can hold {{max}}. Which of them matter for this run?",
-      "confirm_removal": "Your answer may mean this task no longer needs: {{list}}. Reply yes to remove, or no to keep everything.",
-      "confirm_lift": "Your answer may mean these limits no longer apply: {{list}}. Reply allow to lift them; anything else keeps them."
-    },
-    "start_gate": {
-      "after_page": "The model read page content before writing this task, so it is always asked about.",
-      "other_tab": "This task runs on a different tab from the one you are looking at.",
-      "supervised": "The agent works on the page step by step and asks before anything consequential. Chrome shows a debugging banner while it works.",
-      "routine": "On this site, clicks, typing and searches for this task run without asking again. Posting or sending other forms, signing in, paying, deleting and opening other sites still ask.",
-      "plan": "Steps that follow this task's plan run without asking. That includes sending a message, submitting a form or placing an order if the plan lists it, so read the plan before approving it. Steps outside the plan, signing in, paying, deleting and opening other sites still ask, and the run goes back to asking if a page tries to give it instructions. You approve the plan once, before its first step.",
-      "experimental_model": "Tool calling is on for this model because you set it, not because the model reported it. A model that cannot call tools will not get far."
-    },
-    "steer": {
-      "label": "Steer the agent",
-      "placeholder": "Correct it without pausing…",
-      "send": "Send to the agent",
-      "queued": "Sent. The agent reads it at its next step.",
-      "heard": "The agent has taken your correction."
-    },
-    "worker_lost": "Browser execution was interrupted. Safe recovery requires the original authorized browser session and page; otherwise resume manually.",
-    "unattended": {
-      "label": "Continue this task with the panel closed",
-      "help": "Resume after enabling. Uses the current tabs, sites and provider. Approvals, sign-in and CAPTCHA still require you. Stop from the page context menu or the Stop agent keyboard shortcut. Browser shutdown and sleep can interrupt work.",
-      "active": "Panel-close continuation enabled for this task. New tasks require new consent.",
-      "decision_interrupted": "This human decision is still unanswered. Resume to recheck the page and request a fresh decision:",
-      "scope_changed": "Task scope changed. Review panel-close consent before continuing.",
-      "scope": "Tabs: {{tabs}} · Provider: {{provider}} · Model: {{model}}",
-      "stop_menu": "Stop browser agent"
-    },
-    "readiness": {
-      "show_details": "Show details",
-      "hide_details": "Hide details",
-      "not_qualified": {
-        "title": "Browser agent: works with this model, not yet qualified.",
-        "fix": "It can call tools, but it has no recorded qualification pass, so check what it reports."
-      },
-      "experimental": {
-        "title": "Browser agent: this model's tool calling is unconfirmed.",
-        "fix": "Confirm tool calling in the model's capabilities, or pick a model whose tool calling is confirmed."
-      },
-      "unsupported": {
-        "title": "Browser agent: this model cannot drive it.",
-        "fix": "Choose a model whose tool calling is confirmed."
-      },
-      "alternatives": "On this provider: {{models}}."
-    }
-  },
   "common": {
     "theme": {
       "toggle": "Toggle Theme",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "Local-first private LLM chat with Ollama, LM Studio, and llama.cpp, with local RAG, web search, and page context.",
     "action_default_title": "Open Ollama Client",
-    "stop_browser_agent_menu": "Stop browser agent",
-    "agent_task_completed": "Completed",
-    "agent_task_attention": "Paused",
-    "agent_task_unchecked": "Done, not all checked",
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
@@ -762,8 +398,7 @@
         "previous_conversation": "Previous conversation",
         "memory": "Memory",
         "results_one": "{{count}} result",
-        "results_other": "{{count}} results",
-        "browser_task": "Browser task"
+        "results_other": "{{count}} results"
       },
       "loading_model": "Loading model into memory…"
     },
@@ -900,14 +535,7 @@
       "manage": "Manage permissions",
       "not_granted": "Permission was not granted. You can try again or manage it in Settings.",
       "resume_failed": "Couldn’t continue the request. Try again.",
-      "reminders": "Reminders",
-      "agent": {
-        "title": "The browser agent is off",
-        "description": "This looks like a task in the browser. The agent is experimental and works best with hosted models.",
-        "enable": "Turn on and continue",
-        "continue_without": "Answer without the agent",
-        "manage": "Agent settings"
-      }
+      "reminders": "Reminders"
     },
     "errors": {
       "unknown_error": "The request failed: {{message}}. Retry, or check that {{provider}} is running.",
@@ -991,7 +619,6 @@
         "web": "Web search",
         "web_setup": "Set up web search",
         "web_unsupported": "This model can't search the web",
-        "agent": "Browser agent (experimental)",
         "tabs_blocked": "Turned off in settings for all chats"
       },
       "button_label": "More: {{count}}",
@@ -1570,8 +1197,6 @@
         "chat_count": "{{sessions}} sessions · {{messages}} messages",
         "knowledge": "Knowledge and memory",
         "knowledge_count": "{{files}} files indexed",
-        "agent": "Agent runs",
-        "agent_count": "{{runs}} saved runs and recovery receipts",
         "settings": "Local settings and provider secrets",
         "settings_description": "Endpoints, API keys, permissions, and device state",
         "preferences": "Portable preferences",
@@ -1930,7 +1555,6 @@
     "tabs": {
       "general": "Chat",
       "extraction": "Page & tabs",
-      "agent": "Agent",
       "context": "Knowledge & web",
       "embeddings": "Saved knowledge",
       "providers": "Providers",
@@ -2878,7 +2502,7 @@
       },
       "browser_builtin": {
         "name": "Browser built-in",
-        "description": "Optional text chat using a model managed by your browser. A model download may be required. Images, tools and the browser agent are not supported. Sampling and context settings are managed by the browser.",
+        "description": "Optional text chat using a model managed by your browser. A model download may be required. Images and tools are not supported. Sampling and context settings are managed by the browser.",
         "unavailable": "Unavailable on this browser or device.",
         "downloadable": "Model download required.",
         "downloading": "The browser is downloading the model.",
@@ -3028,7 +2652,6 @@
         "web": "Web search",
         "tools": "Tools & MCP",
         "browser": "Pages & tabs",
-        "agent": "Browser agent",
         "privacy": "Privacy & data",
         "all": "All settings",
         "help": "Help"
@@ -3044,8 +2667,7 @@
         "files": "Your files & memory",
         "pages": "Reading pages",
         "web": "Web search",
-        "tools": "Tools & connectors",
-        "agent": "Browser agent"
+        "tools": "Tools & connectors"
       },
       "pages": {
         "on": "Reads the page you ask about.",
@@ -3064,10 +2686,6 @@
         "on_other": "{{count}} connectors with {{tools}} tools the model can use.",
         "off": "No connectors yet. Add GitHub, your files or any MCP server so the model can act for you.",
         "failing": "{{name}}: {{reason}}"
-      },
-      "agent": {
-        "on": "On. The model can click and type in a tab, and asks before each step.",
-        "off": "Off. When on, the model can click and type in a tab for you."
       },
       "actions": {
         "servers": "Model servers",
@@ -3126,7 +2744,8 @@
       "undo_named": "Undo the change to {{name}}",
       "undo_stale": "That setting was changed again since, so nothing was undone.",
       "changed_ago": "changed {{ago}}"
-    }
+    },
+    "experimental_badge": "Experimental"
   },
   "guides": {
     "title": "Guides & documentation",

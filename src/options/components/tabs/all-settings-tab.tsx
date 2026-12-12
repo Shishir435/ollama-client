@@ -191,7 +191,6 @@ export default function AllSettingsTab({
     return changed.filter((setting) => matched.has(setting.entry.id))
   }, [changed, entries, searching])
 
-  /** Firefox's registry has no agent entries, so its group never forms. */
   const groups = SETTINGS_TABS.map((tab) => ({
     tab,
     entries: entries.filter((entry) => entry.tab === tab)

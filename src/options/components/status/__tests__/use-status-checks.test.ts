@@ -79,9 +79,7 @@ describe("useStatusChecks", () => {
 
   it("names the chat model and the server it runs on", () => {
     state.selectedModel = "qwen3:8b"
-    const { result } = renderHook(() =>
-      useStatusChecks({ agentAvailable: false })
-    )
+    const { result } = renderHook(() => useStatusChecks())
     expect(byId(result.current.checks, "chat").detail).toBe(
       'settings.status.chat.detail:{"model":"qwen3:8b","provider":"Home Ollama","status":"Ready"}'
     )
@@ -89,17 +87,12 @@ describe("useStatusChecks", () => {
 
   it("reports switches that are off as off, not as problems", async () => {
     state.settings.set(STORAGE_KEYS.BROWSER.TABS_ACCESS, false)
-    const { result } = renderHook(() =>
-      useStatusChecks({ agentAvailable: false })
-    )
+    const { result } = renderHook(() => useStatusChecks())
     await waitFor(() =>
       expect(byId(result.current.checks, "tools").tone).toBe("off")
     )
     expect(byId(result.current.checks, "pages").tone).toBe("off")
     expect(byId(result.current.checks, "web").tone).toBe("off")
-    expect(result.current.checks.some((check) => check.id === "agent")).toBe(
-      false
-    )
     expect(result.current.attention).toEqual([])
   })
 
@@ -108,20 +101,15 @@ describe("useStatusChecks", () => {
       ...DEFAULT_EXCLUDE_URLS,
       "mail\\.example\\.com"
     ])
-    const { result } = renderHook(() =>
-      useStatusChecks({ agentAvailable: true })
-    )
+    const { result } = renderHook(() => useStatusChecks())
     expect(byId(result.current.checks, "pages").detail).toBe(
       'settings.status.pages.on_excluded:{"count":1}'
     )
-    expect(byId(result.current.checks, "agent").tab).toBe("agent")
   })
 
   it("reports a failed connector read as a warning and can retry", async () => {
     state.readFailed = true
-    const { result } = renderHook(() =>
-      useStatusChecks({ agentAvailable: false })
-    )
+    const { result } = renderHook(() => useStatusChecks())
     await waitFor(() =>
       expect(byId(result.current.checks, "tools")).toMatchObject({
         tone: "warning",
@@ -141,9 +129,7 @@ describe("useStatusChecks", () => {
       connector("unreachable"),
       connector("ok", false)
     ]
-    const { result } = renderHook(() =>
-      useStatusChecks({ agentAvailable: false })
-    )
+    const { result } = renderHook(() => useStatusChecks())
     await waitFor(() =>
       expect(byId(result.current.checks, "tools").tone).toBe("warning")
     )
@@ -153,7 +139,7 @@ describe("useStatusChecks", () => {
     expect(result.current.attention.map((check) => check.id)).toEqual(["tools"])
 
     state.connectors = [connector("ok")]
-    const healthy = renderHook(() => useStatusChecks({ agentAvailable: false }))
+    const healthy = renderHook(() => useStatusChecks())
     await waitFor(() =>
       expect(byId(healthy.result.current.checks, "tools").detail).toBe(
         'settings.status.tools.on:{"count":1,"tools":1}'

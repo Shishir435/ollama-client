@@ -1,5 +1,4 @@
 import {
-  createElement,
   type Ref,
   useCallback,
   useEffect,
@@ -15,7 +14,6 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
-import { useAgentComposerNotice } from "@/features/chat/lib/agent-composer-notice"
 import {
   chatInputStore,
   useChatInput,
@@ -77,7 +75,6 @@ export const ChatInputBox = ({
 }) => {
   const { t } = useTranslation()
   const { toast } = useToast()
-  const AgentNotice = useAgentComposerNotice()
   const { input, setInput, stagedSummaryPage, readingPage } = useChatInput()
   const {
     promptLibraryOpen,
@@ -526,8 +523,6 @@ export const ChatInputBox = ({
       )}
 
       <StorageFullNotice />
-
-      {AgentNotice && createElement(AgentNotice)}
 
       <ComposerShell
         isFocused={focused}

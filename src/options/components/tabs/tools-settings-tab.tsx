@@ -13,7 +13,7 @@ export default function ToolsSettingsTab() {
         focusId="connectors"
         title={t("settings.connectors.title")}
         description={t("settings.connectors.description")}
-        badge={t("agent.experimental_badge")}>
+        badge={t("settings.experimental_badge")}>
         <ConnectorsSettings />
       </SettingsCard>
     </SectionStack>

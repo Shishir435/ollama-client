@@ -76,52 +76,6 @@ describe("chatInputStore", () => {
   })
 })
 
-describe("a drafted follow-up", () => {
-  beforeEach(() => {
-    chatInputStore.getState().dropAgentFollowUp()
-  })
-
-  const draft = () =>
-    chatInputStore
-      .getState()
-      .draftFollowUp("Continue the browser task.", "run-7", "chat-1")
-
-  it("rides on the drafted message sent to the chat it was drafted in", () => {
-    draft()
-
-    expect(
-      chatInputStore
-        .getState()
-        .takeAgentFollowUpRunId(" Continue the browser task. ", "chat-1")
-    ).toBe("run-7")
-    expect(
-      chatInputStore
-        .getState()
-        .takeAgentFollowUpRunId("Continue the browser task.", "chat-1")
-    ).toBeUndefined()
-  })
-
-  /**
-   * A draft edited into another request is a new request: following the old
-   * card's run would inherit its record and the effects it committed.
-   */
-  it("follows nothing once the draft is repurposed", () => {
-    draft()
-    expect(
-      chatInputStore
-        .getState()
-        .takeAgentFollowUpRunId("Find the cheapest plan instead", "chat-1")
-    ).toBeUndefined()
-
-    draft()
-    expect(
-      chatInputStore
-        .getState()
-        .takeAgentFollowUpRunId("Continue the browser task.", "chat-2")
-    ).toBeUndefined()
-  })
-})
-
 describe("per-chat text drafts", () => {
   it("keeps large unsent drafts in this panel and clears only the saved version", () => {
     const largeDraft = "文".repeat(10_000)
@@ -209,18 +163,5 @@ it("clears a sent page from its parked draft but keeps text typed since", () => 
     stagedSummaryPage: restaged
   })
   chatInputStore.setState({ stagedSummaryPage: undefined, input: "" })
-  selectComposerDraft(null)
-})
-
-it("keeps each chat's pending follow-up with its draft", () => {
-  selectComposerDraft("a")
-  const store = chatInputStore.getState()
-  store.draftFollowUp("Continue", "run-a", "a")
-  selectComposerDraft("b")
-  store.draftFollowUp("Continue", "run-b", "b")
-  expect(store.takeAgentFollowUpRunId("Continue", "a")).toBe("run-a")
-  clearSentDraft("a", "Continue")
-  expect(store.takeAgentFollowUpRunId("Continue", "b")).toBe("run-b")
-  store.setInput("")
   selectComposerDraft(null)
 })
