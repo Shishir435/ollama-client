@@ -14,6 +14,9 @@ export const SettingsMobileNav = ({
   onTabChange
 }: SettingsMobileNavProps) => {
   const { t } = useTranslation()
+  const elsewhere = items.filter(
+    (item) => item.attention && item.key !== activeTab
+  )
   return (
     <div className="px-4 pt-4 sm:px-6 md:hidden">
       <select
@@ -31,11 +34,28 @@ export const SettingsMobileNav = ({
             aria-label={[item.label, item.badge, item.attention]
               .filter(Boolean)
               .join(" · ")}>
-            {item.attention ? "• " : ""}
-            {item.label}
+            {[item.attention ? `• ${item.label}` : item.label, item.badge]
+              .filter(Boolean)
+              .join(" · ")}
           </option>
         ))}
       </select>
+      {/* The picker only shows the current page; keep other warnings in view. */}
+      {elsewhere.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          onClick={() => onTabChange(item.key)}
+          className="mt-2 flex w-full items-center gap-2 rounded-control px-1 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus">
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 rounded-full bg-status-warning"
+          />
+          <span>
+            {item.label} · {item.attention}
+          </span>
+        </button>
+      ))}
     </div>
   )
 }

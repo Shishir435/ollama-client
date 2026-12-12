@@ -65,7 +65,8 @@ const sharedBudgets: Budget[] = [
   /** Add to chat and its notices measure 252,645 gzip bytes in both browsers. */
   /** Site opt-out, model setup recovery and the localized translate target measure 254,285 gzip bytes in both browsers. */
   /** DOMPurify 3.5.0, for the template sanitizer advisory, measures 254,779 gzip bytes in both browsers. */
-  { metric: "selectionOverlay", field: "gzipBytes", max: 254_900 },
+  /** Site rules matching wildcard reading options like their context rule measure 255,113 gzip bytes in both browsers. */
+  { metric: "selectionOverlay", field: "gzipBytes", max: 255_250 },
   /** The general-use UX fixes and their review follow-ups measure 650,320 gzip bytes on Chrome. */
   /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
   /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */

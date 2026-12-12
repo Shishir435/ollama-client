@@ -242,6 +242,37 @@ describe("SettingsPage", () => {
     }
   })
 
+  it("keeps the Status warning in view under the narrow picker", async () => {
+    statusChecks.attention = [{ id: "web" }]
+    window.history.replaceState({}, "", "/?tab=models")
+    try {
+      render(<SettingsPage />)
+      const warning = await screen.findByRole("button", {
+        name: "settings.status.nav · settings.status.summary.attention"
+      })
+      fireEvent.click(warning)
+      expect(
+        screen.getByRole("combobox", { name: "settings.nav_label" })
+      ).toHaveValue("home")
+      expect(
+        screen.queryByRole("button", {
+          name: "settings.status.nav · settings.status.summary.attention"
+        })
+      ).toBeNull()
+    } finally {
+      statusChecks.attention = []
+    }
+  })
+
+  it("shows the Experimental badge in the narrow picker", () => {
+    render(<SettingsPage />)
+    expect(
+      screen.getByRole("option", {
+        name: "settings.nav.pages.tools · agent.experimental_badge"
+      })
+    ).toHaveTextContent("settings.nav.pages.tools · agent.experimental_badge")
+  })
+
   it("gives web search, tools and all settings their own pages", async () => {
     render(<SettingsPage />)
     for (const key of ["web", "tools", "all"]) {

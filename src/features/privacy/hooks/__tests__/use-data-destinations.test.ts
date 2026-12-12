@@ -93,6 +93,13 @@ describe("useDataDestinations", () => {
     expect(result.current.offDevice).toEqual([])
   })
 
+  it("drops the cloud destination once the selected provider is disabled", async () => {
+    state.model = "gpt-oss:120b-cloud"
+    const { result } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.offDevice).toEqual([])
+  })
+
   it("places each provider on this computer, the network or the internet by its address", async () => {
     state.providers = [
       { id: "ollama", name: "Ollama", baseUrl: "http://localhost:11434" },

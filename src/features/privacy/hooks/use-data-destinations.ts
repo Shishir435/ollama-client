@@ -228,10 +228,14 @@ export const useDataDestinations = () => {
     updateConnector
   } = useConnectorList()
 
-  // A local Ollama daemon can forward a cloud model's prompts off-device.
+  /**
+   * A local Ollama daemon can forward a cloud model's prompts off-device, but
+   * only while that provider is enabled: chat refuses a disabled one.
+   */
   const ollama =
-    selectedProviderId === ProviderId.OLLAMA ||
-    selectedProviderId?.startsWith("custom:ollama:")
+    (selectedProviderId === ProviderId.OLLAMA ||
+      selectedProviderId?.startsWith("custom:ollama:")) &&
+    enabledProviders.some((provider) => provider.id === selectedProviderId)
   const cloudModel =
     ollama &&
     (isOllamaCloudModel(selectedModel) ||
