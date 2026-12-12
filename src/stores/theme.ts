@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { persist, type StorageValue } from "zustand/middleware"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
@@ -15,15 +15,13 @@ export const useThemeStore = create<ThemeState>()(
     {
       name: STORAGE_KEYS.THEME.PREFERENCE,
       storage: {
-        getItem: async (name) => {
-          const value = await plasmoSyncStorage.get(name)
-          if (!value) return null
-          try {
-            return JSON.parse(value)
-          } catch {
-            return null
-          }
-        },
+        /**
+         * Plasmo's Storage already JSON-parses on read, so the value comes
+         * back as the `{ state, version }` object persist wrote. Running
+         * JSON.parse on it again threw, and every reload fell back to System.
+         */
+        getItem: async (name) =>
+          (await plasmoSyncStorage.get<StorageValue<ThemeState>>(name)) ?? null,
         setItem: async (name, value) => {
           await plasmoSyncStorage.set(name, value)
         },
