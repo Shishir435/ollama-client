@@ -502,7 +502,11 @@
       "manage": "Gérer les autorisations",
       "not_granted": "L’autorisation n’a pas été accordée. Réessayez ou gérez-la dans les paramètres.",
       "resume_failed": "Impossible de poursuivre la demande. Réessayez.",
-      "reminders": "Rappels"
+      "reminders": "Rappels",
+      "retired_agent": {
+        "title": "Cette demande attendait l’agent du navigateur, qui a été supprimé.",
+        "continue": "Répondre sans l’agent"
+      }
     },
     "errors": {
       "unknown_error": "La requête a échoué : {{message}}. Réessayez ou vérifiez que {{provider}} fonctionne.",

@@ -502,7 +502,11 @@
       "manage": "Gestisci autorizzazioni",
       "not_granted": "L’autorizzazione non è stata concessa. Riprova o gestiscila nelle Impostazioni.",
       "resume_failed": "Impossibile continuare la richiesta. Riprova.",
-      "reminders": "Promemoria"
+      "reminders": "Promemoria",
+      "retired_agent": {
+        "title": "Questa richiesta attendeva l’agente del browser, che è stato rimosso.",
+        "continue": "Rispondi senza l'agente"
+      }
     },
     "errors": {
       "unknown_error": "La richiesta non è riuscita: {{message}}. Riprova o verifica che {{provider}} sia in esecuzione.",

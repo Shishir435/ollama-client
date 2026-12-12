@@ -535,7 +535,11 @@
       "manage": "Manage permissions",
       "not_granted": "Permission was not granted. You can try again or manage it in Settings.",
       "resume_failed": "Couldn’t continue the request. Try again.",
-      "reminders": "Reminders"
+      "reminders": "Reminders",
+      "retired_agent": {
+        "title": "This request was waiting for the browser agent, which has been removed.",
+        "continue": "Answer without the agent"
+      }
     },
     "errors": {
       "unknown_error": "The request failed: {{message}}. Retry, or check that {{provider}} is running.",

@@ -502,7 +502,11 @@
       "manage": "Administrar permisos",
       "not_granted": "No se concedió el permiso. Puedes intentarlo de nuevo o administrarlo en Ajustes.",
       "resume_failed": "No se pudo continuar la solicitud. Inténtalo de nuevo.",
-      "reminders": "Recordatorios"
+      "reminders": "Recordatorios",
+      "retired_agent": {
+        "title": "Esta solicitud esperaba al agente del navegador, que se ha eliminado.",
+        "continue": "Responder sin el agente"
+      }
     },
     "errors": {
       "unknown_error": "La solicitud falló: {{message}}. Reintenta o comprueba que {{provider}} esté en ejecución.",

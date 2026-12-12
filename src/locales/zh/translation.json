@@ -502,7 +502,11 @@
       "manage": "管理权限",
       "not_granted": "未授予权限。你可以重试，或在设置中进行管理。",
       "resume_failed": "无法继续该请求。请重试。",
-      "reminders": "提醒"
+      "reminders": "提醒",
+      "retired_agent": {
+        "title": "此请求在等待浏览器代理，但该代理已被移除。",
+        "continue": "不使用智能体直接回答"
+      }
     },
     "errors": {
       "unknown_error": "请求失败：{{message}}。请重试，或检查 {{provider}} 是否正在运行。",

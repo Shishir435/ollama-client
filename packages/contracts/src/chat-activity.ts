@@ -206,7 +206,12 @@ export const PermissionNoticeSchema = z.object({
     "downloads",
     "tabGroups",
     "sessions",
-    "reminders"
+    "reminders",
+    /**
+     * Legacy: requests saved while waiting for the retired browser agent. They
+     * stay readable so the chat can still answer them without it.
+     */
+    "browserAgent"
   ]),
   focusId: z.string(),
   labelKey: z.string(),

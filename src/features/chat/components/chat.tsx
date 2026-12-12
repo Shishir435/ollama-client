@@ -148,7 +148,14 @@ const ChatContent = () => {
       message,
       messages,
       sessionId: currentSessionId,
-      requestPermissions,
+      /**
+       * A request saved for the retired browser agent needs no browser
+       * permission: it continues as an ordinary answer.
+       */
+      requestPermissions:
+        message.metrics?.permissionNotice?.capabilityId === "browserAgent"
+          ? async () => true
+          : requestPermissions,
       claimStream: claimResponseStream,
       releaseStreamClaim: releaseResponseStreamClaim,
       updateMessage,

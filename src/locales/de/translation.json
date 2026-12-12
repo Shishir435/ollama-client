@@ -502,7 +502,11 @@
       "manage": "Berechtigungen verwalten",
       "not_granted": "Die Berechtigung wurde nicht erteilt. Versuche es erneut oder verwalte sie in den Einstellungen.",
       "resume_failed": "Die Anfrage konnte nicht fortgesetzt werden. Versuche es erneut.",
-      "reminders": "Erinnerungen"
+      "reminders": "Erinnerungen",
+      "retired_agent": {
+        "title": "Diese Anfrage wartete auf den Browser-Agenten, der entfernt wurde.",
+        "continue": "Ohne Agent antworten"
+      }
     },
     "errors": {
       "unknown_error": "Die Anfrage ist fehlgeschlagen: {{message}}. Versuchen Sie es erneut oder prüfen Sie, ob {{provider}} läuft.",
