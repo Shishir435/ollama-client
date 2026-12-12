@@ -1,81 +1,19 @@
-import { createServer, type Server } from "node:http"
-import type { AddressInfo } from "node:net"
 import type { Page } from "@playwright/test"
+import { type ExtensionSession, expect, test } from "../../fixtures/extension"
 import {
-  type ExtensionSession,
-  expect,
-  test,
-  waitForProviderDefaults
-} from "../../fixtures/extension"
-
-/**
- * Organising chats: renaming, finding a message by its words, and choosing
- * which MCP connectors a chat may use. The model is a scripted Ollama server,
- * so what is asserted is what the extension sends and stores, not what a model
- * says.
- */
+  type ChatBody,
+  openConfiguredPanel,
+  startFakeChatServer
+} from "../../fixtures/fake-chat-server"
 
 const MODEL = "fixture-chat"
 const REPLY = "Noted."
 
-interface ChatBody {
-  messages?: { role?: string; content?: string }[]
-  tools?: { function?: { name?: string } }[]
-}
-
 const toolNames = (body: ChatBody | undefined): string[] =>
   (body?.tools ?? []).map((tool) => tool.function?.name ?? "")
 
-const startModelServer = async () => {
-  const chats: ChatBody[] = []
-  const server: Server = createServer(async (request, response) => {
-    const chunks: Buffer[] = []
-    for await (const chunk of request) chunks.push(Buffer.from(chunk))
-    const body = Buffer.concat(chunks).toString()
-    const path = request.url ?? "/"
-    response.setHeader("Content-Type", "application/json")
-    if (path === "/api/tags") {
-      response.end(
-        JSON.stringify({
-          models: [{ name: MODEL, model: MODEL, details: { family: "x" } }]
-        })
-      )
-      return
-    }
-    if (path === "/api/show") {
-      response.end(JSON.stringify({ capabilities: ["completion", "tools"] }))
-      return
-    }
-    if (path === "/api/chat") {
-      chats.push(JSON.parse(body) as ChatBody)
-      const line = (value: unknown) => `${JSON.stringify(value)}\n`
-      response.end(
-        line({
-          model: MODEL,
-          message: { role: "assistant", content: REPLY },
-          done: false
-        }) +
-          line({
-            model: MODEL,
-            message: { role: "assistant", content: "" },
-            done: true
-          })
-      )
-      return
-    }
-    response.end("{}")
-  })
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-  return {
-    chats,
-    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    close: async () => {
-      /** The extension keeps provider connections alive; `close` waits for them. */
-      server.closeAllConnections()
-      await new Promise<void>((resolve) => server.close(() => resolve()))
-    }
-  }
-}
+const startModelServer = () =>
+  startFakeChatServer({ model: MODEL, capabilities: ["completion", "tools"] })
 
 const connector = (id: string, name: string, tool: string) => ({
   id,
@@ -106,43 +44,11 @@ const openPanel = async (
   extraStorage: Record<string, unknown> = {}
 ): Promise<Page> => {
   const panel = await extension.context.newPage()
-  await panel.goto(`chrome-extension://${extension.extensionId}/sidepanel.html`)
-  await waitForProviderDefaults(panel)
-  await panel.evaluate(
-    async ({ origin, model, extra }) => {
-      await chrome.storage.sync.set({
-        /** The agent announcement would otherwise cover the composer. */
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
-        llm_providers_config_v1: JSON.stringify([
-          {
-            id: "ollama",
-            type: "ollama",
-            name: "Fixture Ollama",
-            enabled: true,
-            baseUrl: origin
-          }
-        ]),
-        "provider-selected-model-ref": JSON.stringify({
-          providerId: "ollama",
-          modelId: model
-        })
-      })
-      await chrome.storage.local.set(
-        Object.fromEntries(
-          Object.entries(extra).map(([key, value]) => [
-            key,
-            JSON.stringify(value)
-          ])
-        )
-      )
-    },
-    { origin, model: MODEL, extra: extraStorage }
-  )
-  await reload(panel)
-  await panel
-    .getByRole("button", { name: "Skip for now", exact: true })
-    .click({ timeout: 10_000 })
-    .catch(() => {})
+  await openConfiguredPanel(panel, extension.extensionId, {
+    origin,
+    model: MODEL,
+    local: extraStorage
+  })
   return panel
 }
 

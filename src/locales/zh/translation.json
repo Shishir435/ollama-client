@@ -1154,23 +1154,12 @@
       "tooltip": "Provider 版本: {{version}}"
     },
     "site_overrides": {
-      "title": "特定站点覆盖设置",
-      "description": "使用正则表达式模式为特定站点配置自定义提取设置",
       "add_pattern_label": "添加站点模式",
       "pattern_placeholder": "medium.com 或 ^https://twitter\\.com/.*",
-      "pattern_empty_error": "站点模式不能为空",
       "pattern_exists_error": "站点覆盖设置已存在",
       "pattern_invalid_error": "无效的正则表达式模式",
-      "examples": "示例: <0>medium.com</0> 或 <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "生效的覆盖设置",
-      "site_count": "{{count}} 个站点",
-      "site_count_plural": "{{count}} 个站点",
-      "select_site_label": "选择要配置的站点",
-      "select_placeholder": "选择一个站点...",
       "search_placeholder": "搜索站点...",
       "no_sites_found": "未找到站点。",
-      "no_overrides": "未配置特定站点覆盖设置",
-      "no_overrides_hint": "添加模式以自定义特定站点的提取设置",
       "scroll_strategy_label": "滚动策略",
       "scroll_depth_label": "滚动深度",
       "add_button": "添加",
@@ -1617,7 +1606,6 @@
     },
     "chat_display": {
       "title": "聊天显示",
-      "description": "配置聊天信息的显示方式",
       "session_metrics_label": "显示会话指标",
       "session_metrics_description": "在聊天标题栏显示令牌使用量、时长和速度"
     },
@@ -1688,7 +1676,6 @@
     },
     "content_extraction": {
       "title": "内容提取",
-      "description": "配置所有网站的默认内容提取行为。",
       "enable": {
         "label": "允许内容提取",
         "description": "启用支持懒加载的增强内容提取"
@@ -1697,17 +1684,14 @@
         "label": "内容抓取器",
         "auto": {
           "label": "自动",
-          "description": "为每个页面选择最佳方式（推荐）",
           "detail": "适用于大多数网站。先尝试保留代码和格式的方式，页面无结果时再用第二种。"
         },
         "defuddle": {
           "label": "适合代码",
-          "description": "适用于文档、GitHub 和开发者网站（使用 Defuddle）",
           "detail": "保留代码块和格式。"
         },
         "readability": {
           "label": "适合文章",
-          "description": "适用于新闻和博客文章（使用 Readability）",
           "detail": "提取文章正文，去掉菜单和广告。"
         }
       },
@@ -1741,10 +1725,6 @@
         "max_wait": "单个页面的最长等待时间",
         "section_title": "页面加载超时（高级）"
       },
-      "badges": {
-        "recommended": "推荐",
-        "active": "活动"
-      },
       "selection_actions": {
         "description": "直接在页面上总结、解释、缩短或改写选中的文本。",
         "label": "选中文本时显示工具栏"
@@ -1756,14 +1736,16 @@
       "selection_actions_min_chars": {
         "description": "短于此长度的选中文本将不予显示。",
         "label": "最少选中字符数"
-      }
+      },
+      "access_note": "消息中附加的网页文本会发送给所选提供商。",
+      "auto_note": "始终附加标签页可能会将其文本发送给提供商。此开关控制标签页访问和回答方式。提取设置单独生效。"
     },
     "model": {
       "title": "模型设置",
       "switch_model": "切换模型",
       "description": "应用于 {{model}}。",
       "configuration_title": "模型配置",
-      "configuration_description": "配置您的 AI 模型参数。",
+      "configuration_description": "选择一个模型以更改其设置。",
       "system": {
         "title": "系统配置",
         "description": "配置系统提示词和停止序列以控制模型行为。",
@@ -2324,9 +2306,9 @@
       "description": "连接模型服务器，然后选择聊天、页面和知识的工作方式。"
     },
     "sections": {
-      "overview": "概览",
-      "uses": "可使用的内容",
-      "you": "你"
+      "overview": "常规",
+      "uses": "上下文",
+      "you": "访问权限"
     },
     "speech": {
       "title": "语音设置",
@@ -2883,22 +2865,12 @@
         "title": "按站点设置上下文配置",
         "description": "为不同站点创建本地规则，控制页面上下文始终使用、从不使用或跟随全局设置。“从不读取”的站点会从提取和标签页工具中排除。",
         "empty": "还没有站点规则。添加 mail.google.com 或 *.company.com 这样的域名。",
-        "matchPreview": "当前草稿匹配已有规则：{{name}}。",
         "fields": {
           "enabled": "启用规则",
-          "name": "名称",
-          "pattern": "站点模式",
           "tabContext": "标签页上下文",
           "groundedOnly": "基于上下文模式"
         },
-        "placeholders": {
-          "add": "example.com 或 *.example.com",
-          "name": "工作文档",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "添加规则",
-          "currentSite": "添加当前站点",
           "delete": "删除规则"
         },
         "modes": {
@@ -3063,8 +3035,8 @@
       }
     },
     "status": {
-      "nav": "状态",
-      "title": "状态",
+      "nav": "概览",
+      "title": "概览",
       "description": "每一行都根据侧边栏使用的同一状态检查,顺序与消息的流转顺序一致。",
       "checking": "正在检查…",
       "checks": {
@@ -3076,9 +3048,9 @@
         "agent": "浏览器智能体"
       },
       "pages": {
-        "on": "读取你询问的页面。从不读取无痕标签页。",
-        "on_excluded_one": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
-        "on_excluded_other": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
+        "on": "读取你询问的页面。",
+        "on_excluded_one": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。",
+        "on_excluded_other": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。",
         "off": "已关闭。开启之前,模型无法读取你当前所在的页面。"
       },
       "web": {
@@ -3131,7 +3103,7 @@
     },
     "all": {
       "search_label": "搜索所有设置",
-      "search_placeholder": "在 {{count}} 项设置中搜索,可按名称或 num_ctx 之类的术语",
+      "search_placeholder": "按名称或关键词筛选",
       "filters": {
         "label": "显示",
         "everything": "全部",

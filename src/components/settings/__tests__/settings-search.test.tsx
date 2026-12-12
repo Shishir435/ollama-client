@@ -126,7 +126,7 @@ describe("SettingsSearch", () => {
       expect.objectContaining({
         entryId: "grounded-only-mode",
         focusId: "grounded-only-mode",
-        tab: "knowledge"
+        tab: "browser"
       })
     )
     expect(input.value).toBe("")

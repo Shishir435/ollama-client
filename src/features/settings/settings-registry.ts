@@ -2,31 +2,19 @@ import {
   normalizeSettingsSearchText,
   scoreSettingsSearchToken
 } from "@/features/settings/settings-search-scoring"
-import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
-import { getStorageKeyMetadata } from "@/lib/storage/storage-key-registry"
-import { AGENT_SETTINGS } from "./registry/agent"
-import { BROWSER_SETTINGS } from "./registry/browser"
-import { GENERAL_SETTINGS } from "./registry/general"
-import { HELP_SETTINGS } from "./registry/help"
-import { KNOWLEDGE_SETTINGS } from "./registry/knowledge"
-import { MODELS_SETTINGS } from "./registry/models"
-import { SETTINGS_REGISTRY_ORDER } from "./registry/order"
-import { PRIVACY_SETTINGS } from "./registry/privacy"
+import { SETTINGS_REGISTRY } from "./registry/order"
 import {
   SETTINGS_TABS,
   type SettingsEntry,
-  type SettingsEntryDefinition,
-  type SettingsLevel,
   type SettingsTab
 } from "./registry/types"
 
+export { SETTINGS_REGISTRY, SETTINGS_TABS }
 export type {
   SettingsEntry,
   SettingsEntryDefinition,
-  SettingsLevel,
   SettingsTab
 } from "./registry/types"
-export { SETTINGS_LEVELS, SETTINGS_TABS } from "./registry/types"
 
 const LEGACY_TAB_MAP = {
   chat: "general",
@@ -40,82 +28,10 @@ const LEGACY_TAB_MAP = {
   "prompt-library": "general",
   shortcuts: "general",
   speech: "general",
-  privacy: "privacy",
-  "data-backup": "privacy",
-  help: "help"
+  "data-backup": "privacy"
 } as const
 
 type LegacySettingsTab = keyof typeof LEGACY_TAB_MAP
-
-const withTab = (
-  tab: SettingsTab,
-  entries: readonly SettingsEntryDefinition[]
-): SettingsEntry[] =>
-  entries.map((entry) => ({
-    ...entry,
-    tab,
-    scope: entry.storageKey
-      ? getStorageKeyMetadata(entry.storageKey)?.scope
-      : undefined
-  }))
-
-/**
- * Sections that have a page of their own. Their entries stay in the module of
- * the tab they grew up in, so moving a page never reorders search results.
- */
-const SECTION_PAGES: Readonly<Record<string, SettingsTab>> = {
-  "web-search": "web",
-  connectors: "tools",
-  presets: "all"
-}
-
-const withPages = (
-  tab: SettingsTab,
-  entries: readonly SettingsEntryDefinition[]
-): SettingsEntry[] =>
-  withTab(tab, entries).map((entry) => ({
-    ...entry,
-    tab: SECTION_PAGES[entry.sectionId] ?? entry.tab
-  }))
-
-const SETTINGS_REGISTRY_BY_TAB: SettingsEntry[] = [
-  ...withPages("general", GENERAL_SETTINGS),
-  ...withTab("models", MODELS_SETTINGS),
-  ...withPages("knowledge", KNOWLEDGE_SETTINGS),
-  ...withTab("browser", BROWSER_SETTINGS),
-  /** Firefox has no agent, so its settings are neither a tab nor a search hit. */
-  ...(AGENT_PREVIEW_COMPILED ? withTab("agent", AGENT_SETTINGS) : []),
-  ...withTab("privacy", PRIVACY_SETTINGS),
-  ...withTab("help", HELP_SETTINGS)
-]
-
-const SETTINGS_ORDER_BY_ID = new Map<string, number>(
-  SETTINGS_REGISTRY_ORDER.map((id, index) => [id, index])
-)
-
-export const SETTINGS_REGISTRY: SettingsEntry[] = [
-  ...SETTINGS_REGISTRY_BY_TAB
-].sort(
-  (left, right) =>
-    (SETTINGS_ORDER_BY_ID.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
-    (SETTINGS_ORDER_BY_ID.get(right.id) ?? Number.MAX_SAFE_INTEGER)
-)
-
-/**
- * Sections tucked behind the middle level. The prompt library is deliberately
- * absent: it is content the user writes, not a tuning control.
- */
-const POWER_DISCLOSURE_SECTIONS = new Set(["voices", "shortcuts"])
-
-export const getSettingsEntryLevel = (
-  entry: SettingsEntry | undefined
-): SettingsLevel =>
-  entry?.level ??
-  (entry?.advanced
-    ? "advanced"
-    : entry && POWER_DISCLOSURE_SECTIONS.has(entry.sectionId)
-      ? "power"
-      : "basic")
 
 const TAB_SET = new Set<string>(SETTINGS_TABS)
 
@@ -123,7 +39,7 @@ const TAB_SET = new Set<string>(SETTINGS_TABS)
 export const isSettingsTab = (tab: string): tab is SettingsTab =>
   TAB_SET.has(tab)
 
-/** Resolve current and pre-0.12.1 deep links to the seven intent tabs. */
+/** Resolve current and pre-0.12.1 deep links to the current tabs. */
 export const resolveSettingsTab = (
   tab: string | null | undefined
 ): SettingsTab | undefined => {

@@ -20,6 +20,7 @@ import { useDataDestinations } from "../use-data-destinations"
 
 const state = vi.hoisted(() => ({
   providers: [] as unknown[],
+  model: "",
   providersKnown: true,
   providersReadFailed: false,
   web: { enabled: false, provider: "searxng", endpoint: "" } as Record<
@@ -40,6 +41,8 @@ vi.mock("@/lib/embeddings/native/state", () => ({
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => ({
     enabledProviders: state.providers,
+    selectedProviderId: "ollama",
+    selectedModel: state.model,
     providersKnown: state.providersKnown,
     providersReadFailed: state.providersReadFailed,
     refresh: vi.fn()
@@ -61,6 +64,7 @@ vi.mock("@/features/connectors/hooks/connector-commands", () => ({
 
 describe("useDataDestinations", () => {
   beforeEach(() => {
+    state.model = ""
     state.providers = []
     state.providersKnown = true
     state.providersReadFailed = false
@@ -72,6 +76,21 @@ describe("useDataDestinations", () => {
     vi.mocked(extensionRpcClient.call).mockResolvedValue({
       embeddingDestinations: []
     } as never)
+  })
+
+  it("shows a cloud destination even when Ollama runs on localhost", async () => {
+    state.providers = [
+      { id: "ollama", name: "Ollama", baseUrl: "http://localhost:11434" }
+    ]
+    state.model = "gpt-oss:120b-cloud"
+    const { result, rerender } = renderHook(() => useDataDestinations())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.offDevice).toMatchObject([
+      { host: "ollama.com", scope: "internet" }
+    ])
+    state.model = "llama3:8b"
+    rerender()
+    expect(result.current.offDevice).toEqual([])
   })
 
   it("places each provider on this computer, the network or the internet by its address", async () => {

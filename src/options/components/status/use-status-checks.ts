@@ -125,7 +125,7 @@ export const useStatusChecks = ({
           ? t("settings.status.pages.on_excluded", { count: userExcluded })
           : t("settings.status.pages.on")
         : t("settings.status.pages.off"),
-      tab: "privacy",
+      tab: "browser",
       focusId: "browser-tab-access"
     },
     {

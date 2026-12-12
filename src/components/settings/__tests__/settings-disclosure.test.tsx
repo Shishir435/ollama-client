@@ -26,7 +26,7 @@ describe("settings disclosure", () => {
   it("folds a card's less-used controls behind a link inside that card", () => {
     renderFolded(
       <SettingsDisclosureScope>
-        <SettingsLevelGate level="basic">
+        <SettingsLevelGate settingId="language-select">
           <span>basic content</span>
         </SettingsLevelGate>
         <SettingsLevelGate settingId="temperature">
@@ -54,10 +54,10 @@ describe("settings disclosure", () => {
   it("folds a whole card to its header in place, and opens it in full", () => {
     renderFolded(
       <>
-        <SettingsLevelGate level="advanced">
+        <SettingsLevelGate>
           <SettingsCard title="Chunking" description="How files are split">
             <span>chunk size row</span>
-            <SettingsLevelGate level="advanced">
+            <SettingsLevelGate>
               <span>nested advanced row</span>
             </SettingsLevelGate>
           </SettingsCard>

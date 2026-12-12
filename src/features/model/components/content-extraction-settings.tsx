@@ -1,4 +1,4 @@
-import { BookOpen, Code, FileText, Sparkles, Target, Zap } from "lucide-react"
+import { Ellipsis, MessageSquarePlus, Target, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SELECTION_ACTIONS } from "@/application/selection-actions/actions"
 import { FormGrid, SectionStack } from "@/components/layout"
@@ -6,13 +6,12 @@ import {
   AdvancedSection,
   CommittedNumberField,
   SettingsCard,
+  SettingsSelectField,
   SettingsFormField,
   SettingsSwitch
 } from "@/components/settings"
-import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { SelectItem } from "@/components/ui/select"
+import { GroundingModeSettings } from "@/features/context/components/grounding-mode-settings"
 import {
   ScrollDepthField,
   ScrollStrategyField,
@@ -20,8 +19,8 @@ import {
 } from "@/features/model/components/content-extraction-fields"
 import { ExcludedUrls } from "@/features/model/components/exclude-urls"
 import { SiteSpecificOverrides } from "@/features/model/components/site-specific-overrides"
+import { selectionActionCommand } from "@/features/selection-actions/action-commands"
 import { useSetting } from "@/hooks/use-setting"
-import { cn } from "@/lib/class-names"
 import { DEFAULT_CONTENT_EXTRACTION_CONFIG } from "@/lib/constants"
 import { CONTENT_SCRAPER_OPTIONS } from "@/lib/constants-ui"
 import {
@@ -31,7 +30,7 @@ import {
   parsePerSiteProfileSettings
 } from "@/lib/per-site-profiles"
 import { SETTINGS } from "@/lib/storage/settings"
-import type { ContentExtractionConfig, ContentScraper } from "@/types"
+import type { ContentExtractionConfig } from "@/types"
 import { TIMEOUT_FIELDS } from "./content-extraction-constants"
 
 export interface ContentExtractionSettingsFormProps {
@@ -125,7 +124,9 @@ export const ContentExtractionSettings = ({
 
   const handleUpdateSiteProfile = (
     pattern: string,
-    updates: Partial<Pick<PerSiteProfile, "tabContext" | "groundedOnly">>
+    updates: Partial<
+      Pick<PerSiteProfile, "tabContext" | "groundedOnly" | "enabled">
+    >
   ) => {
     setPerSiteProfileSettings((prev) => {
       const profiles = parsePerSiteProfileSettings(prev).profiles
@@ -179,18 +180,16 @@ export const ContentExtractionSettings = ({
         openTimeouts={TIMEOUT_FIELDS.some(({ id }) => id === activeFocusId)}
       />
 
-      <SettingsLevelGate settingId="site-overrides">
-        <SiteSpecificOverrides
-          config={config}
-          perSiteProfiles={
-            parsePerSiteProfileSettings(perSiteProfileSettings).profiles
-          }
-          onAddSiteOverride={handleAddSiteOverride}
-          onRemoveSiteOverride={handleRemoveSiteOverride}
-          onUpdateSiteOverride={handleUpdateSiteOverride}
-          onUpdateSiteProfile={handleUpdateSiteProfile}
-        />
-      </SettingsLevelGate>
+      <SiteSpecificOverrides
+        config={config}
+        perSiteProfiles={
+          parsePerSiteProfileSettings(perSiteProfileSettings).profiles
+        }
+        onAddSiteOverride={handleAddSiteOverride}
+        onRemoveSiteOverride={handleRemoveSiteOverride}
+        onUpdateSiteOverride={handleUpdateSiteOverride}
+        onUpdateSiteProfile={handleUpdateSiteProfile}
+      />
 
       <ExcludedUrls
         patterns={config.excludedUrlPatterns || []}
@@ -201,6 +200,22 @@ export const ContentExtractionSettings = ({
   )
 }
 
+const AutoScreenshotSettings = () => {
+  const { t } = useTranslation()
+  const [autoScreenshotOnVision, setAutoScreenshotOnVision] = useSetting(
+    SETTINGS.AUTO_SCREENSHOT_ON_VISION
+  )
+
+  return (
+    <SettingsSwitch
+      id="auto-screenshot-on-vision"
+      label={t("chat.input.auto_screenshot")}
+      checked={autoScreenshotOnVision}
+      onCheckedChange={setAutoScreenshotOnVision}
+    />
+  )
+}
+
 const ContentExtractionSettingsForm = ({
   config,
   onUpdate,
@@ -208,113 +223,119 @@ const ContentExtractionSettingsForm = ({
 }: ContentExtractionSettingsFormProps) => {
   const { t } = useTranslation()
 
-  // Get icon for scraper type
-  const getScraperIcon = (scraper: ContentScraper) => {
-    switch (scraper) {
-      case "auto":
-        return Sparkles
-      case "defuddle":
-        return Code
-      case "readability":
-        return BookOpen
-    }
-  }
-
-  // Render content scraper selection
-  const renderContentScraperSelect = (
-    value: ContentScraper,
-    onValueChange: (value: ContentScraper) => void
-  ) => (
-    <div className="space-y-3">
-      <SettingsFormField
-        focusId="content-scraper"
-        label={
-          <>
-            <FileText className="icon-md" />
-            {t("settings.content_extraction.scraper.label")}
-          </>
-        }
-        labelClassName="font-medium">
-        <div className="grid gap-3 min-w-0">
-          {CONTENT_SCRAPER_OPTIONS.map((option) => {
-            const Icon = getScraperIcon(option.value)
-            const isSelected = value === option.value
-            return (
-              <Button
-                key={option.value}
-                type="button"
-                onClick={() => onValueChange(option.value)}
-                className={cn(
-                  "group relative flex items-start gap-3 h-auto w-full min-w-0 shrink p-4 text-left whitespace-normal transition-all hover:border-accent-foreground/20 hover:bg-state-hover",
-                  isSelected
-                    ? "border-primary bg-tint-accent text-primary ring-1 ring-primary"
-                    : "border-border bg-surface-sunken text-accent-foreground shadow-xs"
-                )}>
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-control transition-colors",
-                    isSelected
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted group-hover:bg-state-hover"
-                  )}>
-                  <Icon className="icon-lg" />
-                </span>
-                <span className="flex-1 space-y-1.5 min-w-0">
-                  <span className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm">
-                      {t(
-                        `settings.content_extraction.scraper.${option.value}.label`
-                      )}
-                    </span>
-                    {option.recommended && (
-                      <Badge
-                        variant="default"
-                        className="text-micro h-5 px-1.5 font-medium">
-                        {t("settings.content_extraction.badges.recommended")}
-                      </Badge>
-                    )}
-                    {isSelected && (
-                      <Badge
-                        variant="secondary"
-                        className="text-micro h-5 px-1.5">
-                        {t("settings.content_extraction.badges.active")}
-                      </Badge>
-                    )}
-                  </span>
-                  <span className="block text-xs font-medium text-foreground/80">
-                    {t(
-                      `settings.content_extraction.scraper.${option.value}.description`
-                    )}
-                  </span>
-                  <span className="block text-xs text-muted-foreground leading-relaxed">
-                    {t(
-                      `settings.content_extraction.scraper.${option.value}.detail`
-                    )}
-                  </span>
-                </span>
-              </Button>
-            )
-          })}
-        </div>
-      </SettingsFormField>
-    </div>
+  const [access, setAccess] = useSetting(SETTINGS.TABS_ACCESS)
+  const enabledIds =
+    config.selectionActionsEnabledIds ??
+    DEFAULT_CONTENT_EXTRACTION_CONFIG.selectionActionsEnabledIds
+  const quickActions = SELECTION_ACTIONS.filter((action) =>
+    enabledIds.includes(action.id)
   )
+    .map((action) => selectionActionCommand(action.id))
+    .filter((action) => action.placement === "quick")
 
   return (
-    <SettingsCard
-      icon={Sparkles}
-      title={t("settings.content_extraction.title")}
-      description={t("settings.content_extraction.description")}>
-      {/* Enable/Disable Toggle */}
-      <SettingsSwitch
-        id="content-extraction-enabled"
-        label={t("settings.content_extraction.enable.label")}
-        description={t("settings.content_extraction.enable.description")}
-        checked={config.enabled}
-        onCheckedChange={(checked) => onUpdate({ enabled: checked })}
-      />
+    <>
+      <SettingsCard
+        title={t("settings.status.checks.pages")}
+        contentClassName="divide-y divide-border">
+        <SettingsSwitch
+          id="browser-tab-access"
+          label={t("settings.presets.fields.tab_access")}
+          description={t("settings.content_extraction.access_note")}
+          checked={access}
+          onCheckedChange={setAccess}
+        />
+        <GroundingModeSettings />
+        <AdvancedSection
+          title={t("settings.content_extraction.title")}
+          className="pt-3"
+          forceOpen={openTimeouts}>
+          <SettingsSwitch
+            id="content-extraction-enabled"
+            label={t("settings.content_extraction.enable.label")}
+            description={t("settings.content_extraction.enable.description")}
+            checked={config.enabled}
+            onCheckedChange={(enabled) => onUpdate({ enabled })}
+          />
+          <AutoScreenshotSettings />
+          <SettingsSelectField
+            id="content-scraper"
+            focusId="content-scraper"
+            label={t("settings.content_extraction.scraper.label")}
+            value={config.contentScraper}
+            onValueChange={(value) => {
+              const contentScraper = CONTENT_SCRAPER_OPTIONS.find(
+                (option) => option === value
+              )
+              if (contentScraper) onUpdate({ contentScraper })
+            }}
+            description={t(
+              `settings.content_extraction.scraper.${config.contentScraper}.detail`
+            )}>
+            {CONTENT_SCRAPER_OPTIONS.map((value) => (
+              <SelectItem value={value} key={value}>
+                {t(`settings.content_extraction.scraper.${value}.label`)}
+              </SelectItem>
+            ))}
+          </SettingsSelectField>
+          <ScrollStrategyField
+            value={config.scrollStrategy}
+            onValueChange={(value) => onUpdate({ scrollStrategy: value })}
+            focusId="scroll-strategy"
+            label={
+              <>
+                <Target className="icon-md" />
+                {t("settings.content_extraction.scroll_strategy.label")}
+              </>
+            }
+            description={t(
+              `settings.content_extraction.scroll_strategy.${config.scrollStrategy}`
+            )}
+          />
 
-      <SettingsLevelGate settingId="selection-actions-enabled">
+          <ScrollDepthField
+            depth={config.scrollDepth}
+            onValueChange={(value) => onUpdate({ scrollDepth: value })}
+            focusId="scroll-depth"
+            label={
+              <>
+                <Zap className="icon-md" />
+                {t("settings.content_extraction.scroll_depth.label")}
+              </>
+            }
+            description={t(
+              "settings.content_extraction.scroll_depth.description"
+            )}
+          />
+
+          <AdvancedSection
+            title={t("settings.content_extraction.timeout.section_title")}
+            forceOpen={openTimeouts}
+            summary={TIMEOUT_FIELDS.map(
+              (field) =>
+                `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`
+            ).join(" · ")}>
+            <FormGrid>
+              {TIMEOUT_FIELDS.map((field) => (
+                <TimeoutInputField
+                  key={field.id}
+                  field={field}
+                  value={config[field.name]}
+                  onValueChange={(value) => onUpdate({ [field.name]: value })}
+                  focusId={field.id}
+                  label={t(
+                    `settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`
+                  )}
+                  inputClassName="text-center"
+                />
+              ))}
+            </FormGrid>
+          </AdvancedSection>
+        </AdvancedSection>
+      </SettingsCard>
+      <SettingsCard
+        title={t("selection_button.panel.toolbar_label")}
+        contentClassName="space-y-3">
         <SettingsSwitch
           id="selection-actions-enabled"
           label={t("settings.content_extraction.selection_actions.label")}
@@ -329,131 +350,90 @@ const ContentExtractionSettingsForm = ({
             })
           }
         />
-      </SettingsLevelGate>
 
-      <SettingsLevelGate settingId="selection-actions-min-chars">
-        <SettingsFormField
-          focusId="selection-actions-min-chars"
-          htmlFor="selection-actions-min-chars-input"
-          label={t(
-            "settings.content_extraction.selection_actions_min_chars.label"
-          )}
-          description={t(
-            "settings.content_extraction.selection_actions_min_chars.description"
-          )}>
-          <CommittedNumberField
-            id="selection-actions-min-chars-input"
-            min={1}
-            max={500}
-            value={
-              config.selectionActionsMinChars ??
-              DEFAULT_CONTENT_EXTRACTION_CONFIG.selectionActionsMinChars
-            }
-            onCommit={(value) => onUpdate({ selectionActionsMinChars: value })}
-          />
-        </SettingsFormField>
-
-        <SettingsFormField
-          label={t("settings.content_extraction.selection_actions_list.label")}
-          description={t(
-            "settings.content_extraction.selection_actions_list.description"
-          )}>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {SELECTION_ACTIONS.map((action) => {
-              const enabledIds =
-                config.selectionActionsEnabledIds ??
-                DEFAULT_CONTENT_EXTRACTION_CONFIG.selectionActionsEnabledIds
-              const checked = enabledIds.includes(action.id)
-              return (
-                <label
-                  key={action.id}
-                  className="flex items-center gap-2 rounded-control border border-stroke-control px-3 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) => {
-                      const next = event.target.checked
-                        ? [...new Set([...enabledIds, action.id])]
-                        : enabledIds.filter((id) => id !== action.id)
-                      onUpdate({
-                        selectionActionsEnabledIds:
-                          next.length > 0 ? next : [SELECTION_ACTIONS[0].id]
-                      })
-                    }}
-                  />
-                  <span>
-                    {t(`selection_button.actions.${action.id}.label`)}
-                  </span>
-                </label>
-              )
-            })}
-          </div>
-        </SettingsFormField>
-      </SettingsLevelGate>
-
-      <SettingsLevelGate settingId="content-scraper">
-        <Separator />
-        {renderContentScraperSelect(config.contentScraper, (value) =>
-          onUpdate({ contentScraper: value })
+        {config.selectionActionsEnabled && (
+          <figure className="flex flex-col items-center gap-3 rounded-panel border bg-surface-sunken p-4">
+            <div className="flex flex-wrap items-center justify-center gap-3 rounded-panel border bg-popover px-3 py-2 text-xs shadow-sm">
+              {quickActions.map(({ id, icon: Icon, shortLabelKey }) => (
+                <span className="inline-flex items-center gap-1" key={id}>
+                  <Icon className="icon-sm" aria-hidden />
+                  {t(shortLabelKey)}
+                </span>
+              ))}
+              <Ellipsis className="icon-md" aria-hidden />
+              <span className="inline-flex items-center gap-1">
+                <MessageSquarePlus className="icon-sm" aria-hidden />
+                {t("selection_button.panel.add_to_chat")}
+              </span>
+            </div>
+            <figcaption className="text-sm">
+              <mark className="rounded-sm bg-tint-info px-1 text-foreground">
+                {t("chat.selection_context.label")}
+              </mark>
+            </figcaption>
+          </figure>
         )}
-      </SettingsLevelGate>
-
-      <SettingsLevelGate settingId="scroll-strategy">
-        <Separator />
-        <ScrollStrategyField
-          value={config.scrollStrategy}
-          onValueChange={(value) => onUpdate({ scrollStrategy: value })}
-          focusId="scroll-strategy"
-          label={
-            <>
-              <Target className="icon-md" />
-              {t("settings.content_extraction.scroll_strategy.label")}
-            </>
-          }
-          description={t(
-            `settings.content_extraction.scroll_strategy.${config.scrollStrategy}`
-          )}
-        />
-
-        <ScrollDepthField
-          depth={config.scrollDepth}
-          onValueChange={(value) => onUpdate({ scrollDepth: value })}
-          focusId="scroll-depth"
-          label={
-            <>
-              <Zap className="icon-md" />
-              {t("settings.content_extraction.scroll_depth.label")}
-            </>
-          }
-          description={t(
-            "settings.content_extraction.scroll_depth.description"
-          )}
-        />
-
         <AdvancedSection
-          title={t("settings.content_extraction.timeout.section_title")}
-          forceOpen={openTimeouts}
-          summary={TIMEOUT_FIELDS.map(
-            (field) =>
-              `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`
-          ).join(" · ")}>
-          <FormGrid>
-            {TIMEOUT_FIELDS.map((field) => (
-              <TimeoutInputField
-                key={field.id}
-                field={field}
-                value={config[field.name]}
-                onValueChange={(value) => onUpdate({ [field.name]: value })}
-                focusId={field.id}
-                label={t(
-                  `settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`
-                )}
-                inputClassName="text-center"
-              />
-            ))}
-          </FormGrid>
+          title={t("settings.content_extraction.selection_actions_list.label")}>
+          <SettingsFormField
+            focusId="selection-actions-min-chars"
+            htmlFor="selection-actions-min-chars-input"
+            label={t(
+              "settings.content_extraction.selection_actions_min_chars.label"
+            )}
+            description={t(
+              "settings.content_extraction.selection_actions_min_chars.description"
+            )}>
+            <CommittedNumberField
+              id="selection-actions-min-chars-input"
+              min={1}
+              max={500}
+              value={
+                config.selectionActionsMinChars ??
+                DEFAULT_CONTENT_EXTRACTION_CONFIG.selectionActionsMinChars
+              }
+              onCommit={(value) =>
+                onUpdate({ selectionActionsMinChars: value })
+              }
+            />
+          </SettingsFormField>
+
+          <fieldset data-settings-focus-id="selection-actions-list">
+            <legend className="mb-2 text-sm text-muted-foreground">
+              {t(
+                "settings.content_extraction.selection_actions_list.description"
+              )}
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {SELECTION_ACTIONS.map((action) => {
+                const checked = enabledIds.includes(action.id)
+                return (
+                  <label
+                    key={action.id}
+                    className="flex items-center gap-2 rounded-control border border-stroke-control px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                          ? [...new Set([...enabledIds, action.id])]
+                          : enabledIds.filter((id) => id !== action.id)
+                        onUpdate({
+                          selectionActionsEnabledIds:
+                            next.length > 0 ? next : [SELECTION_ACTIONS[0].id]
+                        })
+                      }}
+                    />
+                    <span>
+                      {t(`selection_button.actions.${action.id}.label`)}
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
         </AdvancedSection>
-      </SettingsLevelGate>
-    </SettingsCard>
+      </SettingsCard>
+    </>
   )
 }

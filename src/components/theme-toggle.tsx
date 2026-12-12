@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioItem,
+  DropdownMenuRadioGroup,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import { useThemeStore } from "@/stores/theme"
@@ -46,15 +47,18 @@ export const ThemeToggle = ({ showText = true }: { showText?: boolean }) => {
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme("light")}>
-          {t("common.theme.light")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("dark")}>
-          {t("common.theme.dark")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("system")}>
-          {t("common.theme.system")}
-        </DropdownMenuItem>
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => {
+            if (value === "light" || value === "dark" || value === "system")
+              setTheme(value)
+          }}>
+          {(["system", "light", "dark"] as const).map((mode) => (
+            <DropdownMenuRadioItem key={mode} value={mode}>
+              {t(`common.theme.${mode}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

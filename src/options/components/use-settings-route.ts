@@ -28,7 +28,11 @@ const readRoute = (agentAvailable: boolean): SettingsRoute => {
     focusId === PRIVACY_SECTION_IDS.backup ? "privacy" : entry?.tab
   const linkedTab = focusTab || resolveSettingsTab(requestedTab)
   const providerId = params.get("provider") || undefined
-  const fallbackTab = providerId ? "models" : focusId ? "general" : "home"
+  const fallbackTab = providerId
+    ? "models"
+    : focusId && focusId !== "recent-changes"
+      ? "general"
+      : "home"
   const tab =
     linkedTab === "agent" && !agentAvailable
       ? "general"

@@ -1154,23 +1154,12 @@
       "tooltip": "Providerバージョン: {{version}}"
     },
     "site_overrides": {
-      "title": "サイトごとの上書き設定",
-      "description": "正規表現パターンを使用して、特定のサイトのカスタム抽出設定を構成します",
       "add_pattern_label": "サイトパターンを追加",
       "pattern_placeholder": "medium.com または ^https://twitter\\.com/.*",
-      "pattern_empty_error": "サイトパターンを空にすることはできません",
       "pattern_exists_error": "サイトの上書き設定は既に存在します",
       "pattern_invalid_error": "無効な正規表現パターンです",
-      "examples": "例: <0>medium.com</0> または <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "有効な上書き設定",
-      "site_count": "{{count}} サイト",
-      "site_count_plural": "{{count}} サイト",
-      "select_site_label": "設定するサイトを選択",
-      "select_placeholder": "サイトを選択...",
       "search_placeholder": "サイトを検索...",
       "no_sites_found": "サイトが見つかりません。",
-      "no_overrides": "サイト固有の上書き設定が構成されていません",
-      "no_overrides_hint": "パターンを追加して、特定のサイトの抽出設定をカスタマイズします",
       "scroll_strategy_label": "スクロール方法",
       "scroll_depth_label": "スクロール深度",
       "add_button": "追加",
@@ -1617,7 +1606,6 @@
     },
     "chat_display": {
       "title": "チャット表示",
-      "description": "チャット情報の表示方法を設定",
       "session_metrics_label": "セッションの指標を表示",
       "session_metrics_description": "チャットヘッダーにトークン使用量、時間、速度を表示"
     },
@@ -1688,7 +1676,6 @@
     },
     "content_extraction": {
       "title": "コンテンツ抽出",
-      "description": "すべてのWebサイトのデフォルトのコンテンツ抽出動作を設定します。",
       "enable": {
         "label": "コンテンツ抽出を許可",
         "description": "遅延読み込みをサポートする拡張コンテンツ抽出を有効にする"
@@ -1697,17 +1684,14 @@
         "label": "コンテンツスクレイパー",
         "auto": {
           "label": "自動",
-          "description": "ページごとに最適な方法を選びます（推奨）",
           "detail": "ほとんどのサイトで機能します。まずコードと書式を保つ方法を試し、何も取れなければ2つ目の方法を試します。"
         },
         "defuddle": {
           "label": "コード向け",
-          "description": "ドキュメント、GitHub、開発者向けサイト用 (Defuddle を使用)",
           "detail": "コードブロックと書式をそのまま保ちます。"
         },
         "readability": {
           "label": "記事向け",
-          "description": "ニュースやブログ記事用 (Readability を使用)",
           "detail": "記事の本文を抜き出し、メニューや広告を除きます。"
         }
       },
@@ -1741,10 +1725,6 @@
         "max_wait": "1ページあたりの最長待ち時間",
         "section_title": "ページ読み込みのタイムアウト（詳細設定）"
       },
-      "badges": {
-        "recommended": "推奨",
-        "active": "アクティブ"
-      },
       "selection_actions": {
         "description": "選択したテキストをページ上でそのまま要約、説明、短縮、書き換えできます。",
         "label": "テキスト選択時にツールバーを表示"
@@ -1756,14 +1736,16 @@
       "selection_actions_min_chars": {
         "description": "これより短い選択範囲は表示されません。",
         "label": "選択する最小文字数"
-      }
+      },
+      "access_note": "メッセージに含めたページのテキストは選択したプロバイダーに送信されます。",
+      "auto_note": "タブを常に添付すると、その内容がプロバイダーに送信される場合があります。スイッチはタブへのアクセスと回答を制御します。抽出設定は別に適用されます。"
     },
     "model": {
       "title": "モデル設定",
       "switch_model": "モデルを切り替える",
       "description": "{{model}} に適用されます。",
       "configuration_title": "モデル構成",
-      "configuration_description": "AIモデルのパラメータを設定します。",
+      "configuration_description": "設定を変更するモデルを選択してください。",
       "system": {
         "title": "システム構成",
         "description": "システムプロンプトと停止シーケンスを設定して、モデルの動作を制御します。",
@@ -2324,9 +2306,9 @@
       "description": "モデルサーバーに接続し、チャット、ページ、ナレッジの動作を選びます。"
     },
     "sections": {
-      "overview": "概要",
-      "uses": "利用できるもの",
-      "you": "あなた"
+      "overview": "一般",
+      "uses": "コンテキスト",
+      "you": "アクセス"
     },
     "speech": {
       "title": "読み上げ設定",
@@ -2883,22 +2865,12 @@
         "title": "サイト別コンテキストプロファイル",
         "description": "ページコンテキストを常に使う、使わない、通常どおりにするサイト別のローカルルールを作成します。「読み取らない」サイトは抽出とタブツールから除外されます。",
         "empty": "サイトルールはまだありません。mail.google.com や *.company.com のようなドメインを追加してください。",
-        "matchPreview": "現在の入力は既存のルールに一致します: {{name}}。",
         "fields": {
           "enabled": "ルールを有効化",
-          "name": "名前",
-          "pattern": "サイトパターン",
           "tabContext": "タブコンテキスト",
           "groundedOnly": "根拠モード"
         },
-        "placeholders": {
-          "add": "example.com または *.example.com",
-          "name": "仕事用ドキュメント",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "ルールを追加",
-          "currentSite": "現在のサイトを追加",
           "delete": "ルールを削除"
         },
         "modes": {
@@ -3063,8 +3035,8 @@
       }
     },
     "status": {
-      "nav": "ステータス",
-      "title": "ステータス",
+      "nav": "概要",
+      "title": "概要",
       "description": "各行は、サイドパネルと同じ状態から、メッセージが通る順に確認しています。",
       "checking": "確認中…",
       "checks": {
@@ -3076,9 +3048,9 @@
         "agent": "ブラウザーエージェント"
       },
       "pages": {
-        "on": "質問したページを読み取ります。シークレットタブは読み取りません。",
-        "on_excluded_one": "質問したページを読み取ります。ただし、除外した {{count}} 件のサイトは対象外です。シークレットタブは読み取りません。",
-        "on_excluded_other": "質問したページを読み取ります。ただし、除外した {{count}} 件のサイトは対象外です。シークレットタブは読み取りません。",
+        "on": "質問したページを読み取ります。",
+        "on_excluded_one": "質問したページを読み取ります。ただし、除外した {{count}} 件のサイトは対象外です。",
+        "on_excluded_other": "質問したページを読み取ります。ただし、除外した {{count}} 件のサイトは対象外です。",
         "off": "オフ。オンにするまで、モデルは表示中のページを読めません。"
       },
       "web": {
@@ -3131,7 +3103,7 @@
     },
     "all": {
       "search_label": "すべての設定を検索",
-      "search_placeholder": "{{count}} 件の設定を検索(名前や num_ctx などの用語)",
+      "search_placeholder": "名前やキーワードで絞り込む",
       "filters": {
         "label": "表示",
         "everything": "すべて",

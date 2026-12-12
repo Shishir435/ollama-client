@@ -1,127 +1,78 @@
-import { act, renderHook, waitFor } from "@testing-library/react"
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
-import type { useThemeStore as UseThemeStoreType } from "../theme"
+import { parseStoredTheme } from "@/types/ui-state"
 
-// Mock plasmo storage
 vi.mock("@/lib/plasmo-global-storage", () => ({
   plasmoSyncStorage: {
     get: vi.fn().mockResolvedValue(null),
-    set: vi.fn().mockResolvedValue(undefined),
-    remove: vi.fn().mockResolvedValue(undefined)
+    set: vi.fn().mockResolvedValue(undefined)
   }
 }))
 
-// Mock chrome
-const mockChrome = {
-  storage: {
-    onChanged: {
-      addListener: vi.fn()
-    }
+const addListener = vi.fn()
+const key = STORAGE_KEYS.THEME.PREFERENCE
+
+beforeEach(() => {
+  vi.resetModules()
+  vi.clearAllMocks()
+  vi.stubGlobal("chrome", { storage: { onChanged: { addListener } } })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+it("keeps a user choice made while the saved theme was loading", async () => {
+  let complete!: (value: string) => void
+  vi.mocked(plasmoSyncStorage.get).mockReturnValueOnce(
+    new Promise<string>((resolve) => {
+      complete = resolve
+    })
+  )
+  const { useThemeStore } = await import("../theme")
+  useThemeStore.getState().setTheme("dark")
+  complete("light")
+  await Promise.resolve()
+  expect(useThemeStore.getState().theme).toBe("dark")
+})
+
+it.each(["dark", "light", "system"] as const)(
+  "reloads the saved %s preference",
+  async (theme) => {
+    const { useThemeStore } = await import("../theme")
+    expect(useThemeStore.getState().theme).toBe("system")
+    useThemeStore.getState().setTheme(theme)
+    const [name, saved] = vi.mocked(plasmoSyncStorage.set).mock.calls[0]
+    expect(name).toBe(key)
+    vi.mocked(plasmoSyncStorage.get).mockResolvedValueOnce(saved)
+    vi.resetModules()
+    const reloaded = await import("../theme")
+    expect(reloaded.useThemeStore.getState().theme).toBe(theme)
+    expect(plasmoSyncStorage.set).toHaveBeenCalledTimes(1)
   }
-}
-globalThis.chrome = mockChrome as any
+)
 
-type StorageListener = (
-  changes: Record<string, { newValue?: unknown }>,
-  areaName: string
-) => void
+it("applies changes and resets from other windows without writing back", async () => {
+  const { useThemeStore } = await import("../theme")
+  const notify = addListener.mock.calls[0][0]
+  for (const theme of ["dark", "dark", "light"]) {
+    notify(
+      { [key]: { newValue: JSON.stringify({ state: { theme }, version: 0 }) } },
+      "sync"
+    )
+    expect(useThemeStore.getState().theme).toBe(theme)
+  }
+  notify({ [key]: {} }, "sync")
+  expect(useThemeStore.getState().theme).toBe("system")
+  expect(plasmoSyncStorage.set).not.toHaveBeenCalled()
+})
 
-describe("theme store", () => {
-  let useThemeStore: typeof UseThemeStoreType
-  let onStorageChanged: StorageListener
-
-  beforeAll(async () => {
-    const mod = await import("../theme")
-    useThemeStore = mod.useThemeStore
-    // Registered at import time, so capture it before beforeEach clears the
-    // recorded calls.
-    onStorageChanged = mockChrome.storage.onChanged.addListener.mock
-      .calls[0][0] as StorageListener
-  })
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it("should initialize with system theme", () => {
-    const { result } = renderHook(() => useThemeStore())
-
-    expect(result.current.theme).toBe("system")
-  })
-
-  it("should set theme to light", () => {
-    const { result } = renderHook(() => useThemeStore())
-
-    act(() => {
-      result.current.setTheme("light")
-    })
-
-    expect(result.current.theme).toBe("light")
-  })
-
-  it("should set theme to dark", () => {
-    const { result } = renderHook(() => useThemeStore())
-
-    act(() => {
-      result.current.setTheme("dark")
-    })
-
-    expect(result.current.theme).toBe("dark")
-  })
-
-  it("should set theme back to system", () => {
-    const { result } = renderHook(() => useThemeStore())
-
-    act(() => {
-      result.current.setTheme("dark")
-    })
-    expect(result.current.theme).toBe("dark")
-
-    act(() => {
-      result.current.setTheme("system")
-    })
-    expect(result.current.theme).toBe("system")
-  })
-
-  const themeEvent = (theme: string) => ({
-    [STORAGE_KEYS.THEME.PREFERENCE]: {
-      newValue: JSON.stringify({ state: { theme }, version: 0 })
-    }
-  })
-
-  it("ignores a storage event carrying the theme it already has", async () => {
-    // Persist writes on every state change, and Firefox reports a write as a
-    // change whether or not the value moved — so applying a value this store
-    // already holds writes it straight back and the event returns. One theme
-    // change would feed itself until the UI crawls.
-    const { result } = renderHook(() => useThemeStore())
-    act(() => {
-      result.current.setTheme("dark")
-    })
-    await waitFor(() => expect(plasmoSyncStorage.set).toHaveBeenCalled())
-    vi.mocked(plasmoSyncStorage.set).mockClear()
-
-    act(() => {
-      onStorageChanged(themeEvent("dark"), "sync")
-    })
-
-    await Promise.resolve()
-    expect(plasmoSyncStorage.set).not.toHaveBeenCalled()
-    expect(result.current.theme).toBe("dark")
-  })
-
-  it("applies a theme another context actually changed", async () => {
-    const { result } = renderHook(() => useThemeStore())
-    act(() => {
-      result.current.setTheme("dark")
-    })
-
-    act(() => {
-      onStorageChanged(themeEvent("light"), "sync")
-    })
-
-    expect(result.current.theme).toBe("light")
-  })
+it("accepts legacy preferences and ignores malformed ones", () => {
+  expect(parseStoredTheme("dark")).toBe("dark")
+  expect(
+    parseStoredTheme(
+      JSON.stringify(JSON.stringify({ state: { theme: "light" } }))
+    )
+  ).toBe("light")
+  expect(parseStoredTheme("{")).toBe("system")
+  expect(parseStoredTheme({ state: { theme: "unknown" } })).toBe("system")
 })

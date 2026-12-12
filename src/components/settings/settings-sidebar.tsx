@@ -1,18 +1,16 @@
 import type { LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { MiniBadge } from "@/components/ui/mini-badge"
 import { Separator } from "@/components/ui/separator"
+import type { SettingsTab } from "@/features/settings/settings-registry"
 import { cn } from "@/lib/class-names"
 
 export interface NavItem {
-  key: string
+  key: SettingsTab | "home"
   label: string
   icon: LucideIcon
   badge?: string
   /** Something on this page needs the user; read to screen readers as-is. */
   attention?: string
-  /** Opens this tab and scrolls to the element with this id. */
-  target?: { tab: string; anchorId: string }
 }
 
 export interface NavSection {
@@ -22,8 +20,8 @@ export interface NavSection {
 
 interface SettingsSidebarProps {
   sections: NavSection[]
-  activeTab: string
-  onTabChange: (key: string) => void
+  activeTab: NavItem["key"]
+  onTabChange: (key: NavItem["key"]) => void
   className?: string
 }
 
@@ -37,18 +35,20 @@ export const SettingsSidebar = ({
   return (
     <aside
       className={cn(
-        "hidden w-56 shrink-0 bg-surface-sidebar text-sidebar-foreground md:block",
+        "hidden w-56 shrink-0 bg-background text-sidebar-foreground md:block",
         className
       )}>
       <nav aria-label={t("settings.nav_label")} className="h-full">
         <div className="h-full overflow-y-auto scrollbar-none">
           <div className="space-y-5 pr-2">
             {sections.map((section, idx) => (
-              <div key={section.title}>
-                {idx > 0 && <Separator className="mb-4" />}
-                <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">
-                  {section.title}
-                </p>
+              <div key={section.items[0]?.key}>
+                {idx > 0 && !section.title && <Separator className="mb-4" />}
+                {section.title && (
+                  <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">
+                    {section.title}
+                  </p>
+                )}
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
                     const Icon = item.icon
@@ -62,27 +62,24 @@ export const SettingsSidebar = ({
                         className={cn(
                           "group relative flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-all duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
                           isActive
-                            ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            ? "bg-tint-info font-semibold text-status-info-text"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         )}>
-                        <span
-                          className={cn(
-                            "absolute left-0.5 top-1/2 -translate-y-1/2 h-5 w-0.75 rounded-full transition-all duration-200",
-                            isActive
-                              ? "bg-sidebar-primary opacity-100"
-                              : "bg-transparent opacity-0 group-hover:bg-sidebar-primary group-hover:opacity-40"
-                          )}
-                        />
                         <Icon
                           className={cn(
                             "icon-md shrink-0 transition-colors duration-150",
                             isActive
-                              ? "text-sidebar-primary"
+                              ? "text-status-info-text"
                               : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
                           )}
                         />
                         <span className="min-w-0 text-left leading-snug wrap-break-word">
                           {item.label}
+                          {item.badge && (
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {item.badge}
+                            </span>
+                          )}
                         </span>
                         {item.attention && (
                           <span
@@ -90,12 +87,6 @@ export const SettingsSidebar = ({
                             className="ml-auto size-2 shrink-0 rounded-full bg-status-warning">
                             <span className="sr-only">{item.attention}</span>
                           </span>
-                        )}
-                        {item.badge && (
-                          <MiniBadge
-                            text={item.badge}
-                            className={item.attention ? undefined : "ml-auto"}
-                          />
                         )}
                       </button>
                     )

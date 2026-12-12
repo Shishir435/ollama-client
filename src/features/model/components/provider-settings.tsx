@@ -147,7 +147,7 @@ export const ProviderSettings = ({
 
   if (loading) {
     return (
-      <div className="flex justify-center p-8">
+      <div aria-busy="true" className="flex justify-center p-8">
         <Loader2 className="animate-spin icon-xl" />
       </div>
     )

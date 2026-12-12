@@ -262,7 +262,7 @@ export const WebSearchSettings = () => {
       />
 
       {executionSource === "client" ? (
-        <SettingsLevelGate level="power">{sourceControls}</SettingsLevelGate>
+        <SettingsLevelGate>{sourceControls}</SettingsLevelGate>
       ) : (
         sourceControls
       )}
@@ -431,7 +431,7 @@ export const WebSearchSettings = () => {
           )}
 
           {config.provider === "searxng" && (
-            <SettingsLevelGate level="power">
+            <SettingsLevelGate>
               <SettingsSliderField
                 label={t("settings.web_search.searxng_pages.label")}
                 description={t("settings.web_search.searxng_pages.description")}
