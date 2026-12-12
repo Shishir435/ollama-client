@@ -9,6 +9,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.3]
+
+### Changed
+
+- Settings keep your search and current page when you resize the panel.
+  Your theme choice survives a reload.
+- Search results take you straight to the matching control. You can undo a
+  recent change from Overview.
+- Site rules stay visible when disabled. Removing a rule asks for confirmation.
+
+### Removed
+
+- Removed the experimental Chrome browser agent and its debugger permission.
+  You can still summarize pages, read PDFs, and ask about selected text.
+  Saved agent results remain in chat history.
+
 ## [0.15.2]
 
 ### Added
