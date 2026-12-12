@@ -7,7 +7,6 @@ export const SETTINGS_TABS = [
   "knowledge",
   "web",
   "tools",
-  "agent",
   "privacy",
   "all",
   "help"

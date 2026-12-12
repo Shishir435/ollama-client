@@ -14,7 +14,7 @@ interface SettingsRoute {
   providerId?: string
 }
 
-const readRoute = (agentAvailable: boolean): SettingsRoute => {
+const readRoute = (): SettingsRoute => {
   const params = new URLSearchParams(window.location.search)
   const requestedFocus = params.get("focus")?.replace(/^"+|"+$/g, "")
   const requestedTab = params.get("tab")?.replace(/^"+|"+$/g, "")
@@ -33,10 +33,7 @@ const readRoute = (agentAvailable: boolean): SettingsRoute => {
     : focusId && focusId !== "recent-changes"
       ? "general"
       : "home"
-  const tab =
-    linkedTab === "agent" && !agentAvailable
-      ? "general"
-      : (linkedTab ?? fallbackTab)
+  const tab = linkedTab ?? fallbackTab
   return { tab, focusId, providerId: tab === "models" ? providerId : undefined }
 }
 
@@ -60,8 +57,8 @@ const leavesDraftOwner = (current: SettingsRoute, next: SettingsRoute) =>
   current.tab !== next.tab || current.providerId !== next.providerId
 
 /** The Options URL owns navigation, including entry points and Back/Forward. */
-export const useSettingsRoute = (agentAvailable: boolean) => {
-  const [route, setRoute] = useState(() => readRoute(agentAvailable))
+export const useSettingsRoute = () => {
+  const [route, setRoute] = useState(() => readRoute())
   const current = useRef({ route, index: historyIndex() ?? 0 })
   const [heldNavigation, setHeldNavigation] = useState<(() => void) | null>(
     null
@@ -137,7 +134,7 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
       routeUrl(initialRoute)
     )
     const onPopState = () => {
-      const next = readRoute(agentAvailable)
+      const next = readRoute()
       const nextIndex = historyIndex()
       const previous = current.current
 
@@ -174,7 +171,7 @@ export const useSettingsRoute = (agentAvailable: boolean) => {
 
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
-  }, [agentAvailable, navigate, show])
+  }, [navigate, show])
 
   const navigateTo = useCallback(
     (tab: SettingsRoute["tab"], focusId?: string) => {

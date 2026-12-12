@@ -29,7 +29,6 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 - **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
 - **Vision** for models that support images.
 - **Selection button:** send highlighted text on any page straight to chat.
-- **Browser agent** (experimental, off by default): the model can open sites, search, click and fill forms, asking you before anything consequential.
 - **Privacy screen:** see everything stored, back it up, or wipe it. No telemetry.
 
 ## Browser support
@@ -41,10 +40,7 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 | Images, web search, tab tools | ✅ | ✅ |
 | Selection button | ✅ | ✅ |
 | Tab groups | ✅ | optional permission |
-| Browser agent (experimental) | ✅ | ❌ |
 | Minimum version | 116 | 114 |
-
-The agent drives pages through Chrome's debugger API, which Firefox does not offer, so Firefox builds leave it out entirely.
 
 ## Providers
 

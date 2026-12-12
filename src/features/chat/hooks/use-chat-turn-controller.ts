@@ -82,11 +82,7 @@ const preparingActivity = (
   inputPreview: rawInput || files?.[0]?.metadata.fileName
 })
 
-/**
- * The tab this panel's window shows. Read here because the page knows its
- * window and the background does not; a browser task the model starts from
- * this turn begins on it.
- */
+/** Resolve the active tab in this panel’s window before handing the turn to the worker. */
 const panelTabId = async (): Promise<number | undefined> => {
   try {
     const [tab] = await browser.tabs.query({
@@ -216,10 +212,7 @@ export const useChatTurnController = ({
     try {
       await addMessage(sessionId, {
         role: "assistant",
-        content:
-          permissionNotice.capabilityId === "browserAgent"
-            ? t("chat.permissions.agent.title")
-            : t("chat.permissions.disabled_notice", { feature }),
+        content: t("chat.permissions.disabled_notice", { feature }),
         done: true,
         model: resolvedModel,
         metrics: {
@@ -431,9 +424,6 @@ ${stagedPage.content}`,
       streamClaim
     })
     if (userMessageId === null) return false
-    const agentFollowUpRunId = chatInputStore
-      .getState()
-      .takeAgentFollowUpRunId(userContent, sessionId)
     if (customInput === undefined) clearSentDraft(sessionId, input, stagedPage)
     if (stagedSelections.length > 0) {
       selectionContextStore
@@ -479,8 +469,7 @@ ${stagedPage.content}`,
       contextText: pageContext,
       tabDocuments: pageDocuments,
       groundedOnlyMode: config.groundedOnlyMode,
-      ...(browserTabId !== undefined ? { browserTabId } : {}),
-      ...(agentFollowUpRunId ? { agentFollowUpRunId } : {})
+      ...(browserTabId !== undefined ? { browserTabId } : {})
     })
 
     if (permissionNotice) {

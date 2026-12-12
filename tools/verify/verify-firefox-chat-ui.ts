@@ -90,7 +90,6 @@ const configureProvider = async (
         "embeddings-bundled-notice-dismissed": JSON.stringify(true)
       }),
       browser.storage.sync.set({
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           { id: "ollama", type: "ollama", name: "Fixture Ollama", enabled: true, baseUrl: origin }
         ]),

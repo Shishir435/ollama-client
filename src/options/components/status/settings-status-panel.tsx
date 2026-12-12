@@ -8,7 +8,6 @@ import {
   Globe,
   type LucideIcon,
   Loader2,
-  MousePointerClick,
   PanelTop,
   Plug,
   RefreshCw,
@@ -49,8 +48,7 @@ const CHECK_ICON: Record<StatusCheckId, LucideIcon> = {
   files: FolderOpen,
   pages: PanelTop,
   web: Globe,
-  tools: Plug,
-  agent: MousePointerClick
+  tools: Plug
 }
 
 const TONE_STYLE: Record<
@@ -309,14 +307,12 @@ const SideCard = ({
 )
 
 export default function SettingsStatusPanel({
-  navigateTo,
-  agentAvailable
+  navigateTo
 }: {
   navigateTo: Navigate
-  agentAvailable: boolean
 }) {
   const { t } = useTranslation()
-  const status = useStatusChecks({ agentAvailable })
+  const status = useStatusChecks()
   const { refresh } = useProviderModels()
   const webTest = useWebSearchTest()
   const {

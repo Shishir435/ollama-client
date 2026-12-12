@@ -9,13 +9,16 @@ describe("read-only tool allowlist", () => {
     }
   })
 
+  it("does not register browser automation", () => {
+    expect(BUILT_IN_TOOL_NAMES.has("browser_task")).toBe(false)
+  })
+
   it("leaves out the built-ins that change state outside the chat", () => {
     for (const name of [
       "save_artifact",
       "schedule_reminder",
       "cancel_reminder",
-      "restore_session",
-      "browser_task"
+      "restore_session"
     ]) {
       expect(BUILT_IN_TOOL_NAMES.has(name)).toBe(true)
       expect(READ_ONLY_TOOL_NAMES.has(name)).toBe(false)

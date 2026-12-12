@@ -66,7 +66,6 @@ export const SETTINGS_TAB_LABEL_KEYS: Record<SettingsTab, string> = {
   web: "settings.nav.pages.web",
   tools: "settings.nav.pages.tools",
   browser: "settings.nav.pages.browser",
-  agent: "settings.nav.pages.agent",
   privacy: "settings.nav.pages.privacy",
   all: "settings.nav.pages.all",
   help: "settings.nav.pages.help"

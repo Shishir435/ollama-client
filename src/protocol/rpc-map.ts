@@ -1,12 +1,4 @@
 import type {
-  AgentForgetChatRowsRequest,
-  AgentForgetChatRowsResult,
-  AgentGetReadinessRequest,
-  AgentGetReadinessResult,
-  AgentGetRunRequest,
-  AgentGetRunResult
-} from "@ollama-client/contracts/agent-rpc"
-import type {
   ConnectorResult,
   ConnectorsListRequest,
   ConnectorsListResult,
@@ -248,15 +240,6 @@ export interface RpcMap {
   [RpcMethod.DiagnosticsClear]: RpcDefinition<
     DiagnosticsClearRequest,
     DiagnosticsClearResult
-  >
-  [RpcMethod.AgentForgetChatRows]: RpcDefinition<
-    AgentForgetChatRowsRequest,
-    AgentForgetChatRowsResult
-  >
-  [RpcMethod.AgentGetRun]: RpcDefinition<AgentGetRunRequest, AgentGetRunResult>
-  [RpcMethod.AgentGetReadiness]: RpcDefinition<
-    AgentGetReadinessRequest,
-    AgentGetReadinessResult
   >
   [RpcMethod.SessionsDelete]: RpcDefinition<
     SessionsDeleteRequest,

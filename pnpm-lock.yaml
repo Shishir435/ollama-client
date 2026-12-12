@@ -48,9 +48,6 @@ importers:
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
-      '@ollama-client/agent-runtime':
-        specifier: workspace:*
-        version: link:packages/agent-runtime
       '@ollama-client/chat-runtime':
         specifier: workspace:*
         version: link:packages/chat-runtime
@@ -377,12 +374,6 @@ importers:
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
-
-  packages/agent-runtime:
-    dependencies:
-      '@ollama-client/contracts':
-        specifier: workspace:*
-        version: link:../contracts
 
   packages/chat-runtime:
     dependencies:

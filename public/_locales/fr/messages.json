@@ -1,20 +1,4 @@
 {
-  "stopBrowserAgentMenu": {
-    "message": "Arrêter l’agent du navigateur",
-    "description": "Stop the active browser agent task"
-  },
-  "agentTaskCompleted": {
-    "message": "Terminé",
-    "description": "Browser task completed"
-  },
-  "agentTaskAttention": {
-    "message": "En pause",
-    "description": "Browser task needs human attention"
-  },
-  "agentTaskUnchecked": {
-    "message": "Terminé, pas tout vérifié",
-    "description": "Browser task finished with answers that were not checked"
-  },
   "extName": {
     "message": "Ollama Client - Chat IA local avec Ollama, LM Studio, llama.cpp",
     "description": "Extension name shown by Chrome and Chrome Web Store"

@@ -1,13 +1,11 @@
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
-  writeFileSync
+  statSync
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { resolve } from "node:path"
@@ -168,27 +166,8 @@ export const createExtensionSession = async (
   close: () => Promise<void>
   logs: string[]
 }> => {
-  let buildPath = extensionBuildPathFor(testInfo)
+  const buildPath = extensionBuildPathFor(testInfo)
   const userDataDir = mkdtempSync(`${tmpdir()}/ollama-client-e2e-`)
-  /**
-   * A project may ask for the browser Firefox gives us: no debugger, so the
-   * session manager reports `backend: "dom"` and every action runs through
-   * the content script. Removing the permission is the only honest way to
-   * get that on Chromium — a flag the extension read would be a second code
-   * path, and the point of measuring the two is that they are the same code
-   * seeing a different browser.
-   */
-  if (testInfo.project.metadata.agentDomBackend === true) {
-    const copiedBuild = resolve(userDataDir, "extension")
-    cpSync(buildPath, copiedBuild, { recursive: true })
-    const manifestPath = resolve(copiedBuild, "manifest.json")
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
-    manifest.permissions = manifest.permissions.filter(
-      (permission: string) => permission !== "debugger"
-    )
-    writeFileSync(manifestPath, JSON.stringify(manifest))
-    buildPath = copiedBuild
-  }
   const artifactDir = testInfo.outputPath("persistent-context")
   const videoDir = resolve(artifactDir, "videos")
   mkdirSync(videoDir, { recursive: true })

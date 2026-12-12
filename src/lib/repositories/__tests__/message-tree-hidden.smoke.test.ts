@@ -83,9 +83,9 @@ afterEach(() => {
 
 const notice = (resolvedAt?: number) => ({
   permissionNotice: {
-    capabilityId: "browserAgent" as const,
-    focusId: "agent-enabled",
-    labelKey: "settings.tabs.agent",
+    capabilityId: "bookmarks" as const,
+    focusId: "bookmarks",
+    labelKey: "settings.permissions.bookmarks",
     missingPermissions: [],
     ...(resolvedAt ? { resolvedAt } : {})
   }
@@ -114,7 +114,7 @@ describe("the message tree", () => {
       const resolvedId = await facade.addMessage({
         sessionId: "s-notice",
         role: "assistant",
-        content: "The browser agent is off",
+        content: "Bookmarks access is off",
         parentId: userId,
         timestamp: CREATED_AT + 1,
         metrics: notice(CREATED_AT + 2)
@@ -122,7 +122,7 @@ describe("the message tree", () => {
       const openId = await facade.addMessage({
         sessionId: "s-notice",
         role: "assistant",
-        content: "The browser agent is off",
+        content: "Bookmarks access is off",
         parentId: userId,
         timestamp: CREATED_AT + 3,
         metrics: notice()

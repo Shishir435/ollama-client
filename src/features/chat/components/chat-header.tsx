@@ -39,11 +39,6 @@ const CurrentSessionMetrics = () => {
  * The metrics sit in a centred middle column between two equal side columns,
  * so they stay at the bar's centre however wide the session selector or the
  * indicators are, and their popover opens under the middle of the panel.
- *
- * `leading` is where the side panel puts the Chat/Agent switch. It used to
- * have a full-width row above this one, which spent forty pixels of a
- * four-hundred-pixel surface on a two-item toggle and put the mode a person is
- * in one row away from the state that mode is in.
  */
 export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
   const { currentSessionId } = useChatSessions(false)

@@ -4,7 +4,6 @@ import {
   type StreamReducerState,
   type StreamTerminal
 } from "@ollama-client/runtime-core/chat-stream-reducer"
-import { neutralizeAgentRows } from "@/application/context/agent-handoff-context"
 import {
   DurableTurnGenerationError,
   failureForTurn,
@@ -33,23 +32,6 @@ import {
   parseChatStreamServerEvent
 } from "@/protocol/streams"
 import type { ChatMessage, ChatStreamSink, ChatWithModelMessage } from "@/types"
-
-/**
- * Whether the model will have read something it did not get from the user
- * before it writes a word: an attached page or file, retrieved documents, or
- * a browser agent's record. A browser task the model delegates from such a
- * turn may be carrying that text, so its start is always asked about.
- */
-const carriesReadContent = (
-  request: TurnGenerationInput["submission"]["request"]["context"],
-  result: TurnGenerationInput["context"]["result"]
-): boolean =>
-  request.hasTabContext ||
-  result.promptContextStats.tabContextLength > 0 ||
-  request.tabDocuments.length > 0 ||
-  (request.files?.length ?? 0) > 0 ||
-  (result.ragSources?.sources.length ?? 0) > 0 ||
-  (result.agentHandoffRunIds?.length ?? 0) > 0
 
 export const persistAssistant = async (
   assistantMessageId: number,
@@ -225,9 +207,9 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
     }
 
     const messages = [
-      ...neutralizeAgentRows(
-        submission.request.context.messages,
-        new Set(context.result.agentHandoffRunIds ?? [])
+      // Saved run results can contain untrusted page text. Keep them out of new prompts.
+      ...submission.request.context.messages.filter(
+        (message) => !message.agentRunId
       ),
       {
         ...submission.request.userMessage,
@@ -305,29 +287,9 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         requestId: submission.id,
         clientContextPrepared: true,
         retrievalPolicy: context.result.retrievalPolicy,
-        assistantMessageId: resolvedAssistantId,
         ...(submission.request.context.browserTabId !== undefined
           ? { browserTabId: submission.request.context.browserTabId }
-          : {}),
-        ...(submission.request.context.agentFollowUpRunId
-          ? {
-              agentFollowUpRunId: submission.request.context.agentFollowUpRunId
-            }
-          : {}),
-        ...(submission.request.userMessage.content.trim()
-          ? {
-              userUtterance: {
-                text: submission.request.userMessage.content,
-                ...(typeof userMessageId === "number"
-                  ? { messageId: userMessageId }
-                  : {})
-              }
-            }
-          : {}),
-        pageContentInContext: carriesReadContent(
-          submission.request.context,
-          context.result
-        )
+          : {})
       }
     }
 

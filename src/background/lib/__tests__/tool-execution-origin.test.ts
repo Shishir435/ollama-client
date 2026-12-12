@@ -188,7 +188,7 @@ describe("a call's own confirmation demand", () => {
       demanding(() => ({
         always: true,
         summary: "Open the pricing page",
-        notes: ["agent.start_gate.after_page"]
+        notes: ["review.page"]
       }))
     )
 
@@ -198,9 +198,7 @@ describe("a call's own confirmation demand", () => {
 
     expect(prepared.requiresConfirmation).toBe(true)
     expect(prepared.run.confirmationSummary).toBe("Open the pricing page")
-    expect(prepared.run.confirmationNotes).toEqual([
-      "agent.start_gate.after_page"
-    ])
+    expect(prepared.run.confirmationNotes).toEqual(["review.page"])
   })
 
   it("lets the grant stand when the call does not demand more", async () => {
@@ -232,7 +230,7 @@ describe("a call's own confirmation demand", () => {
     const reg = new ToolRegistry()
     const definition = demanding(() => ({
       always: true,
-      notes: ["agent.start_gate.routine"]
+      notes: ["review.routine"]
     }))
     reg.register({
       id: "test",
@@ -251,7 +249,7 @@ describe("a call's own confirmation demand", () => {
     await running
 
     expect(seen[0]?.userConfirmed).toBe(true)
-    expect(seen[0]?.confirmedNotes).toEqual(["agent.start_gate.routine"])
+    expect(seen[0]?.confirmedNotes).toEqual(["review.routine"])
     expect(seen[0]?.toolCallId).toBe("c1")
   })
 

@@ -1,10 +1,5 @@
 import { z } from "zod"
 import {
-  AGENT_CONTEXT_MAX_TOKENS,
-  AGENT_CONTEXT_MIN_TOKENS,
-  type AgentContextWindowSetting
-} from "@/application/agent/agent-context-window"
-import {
   DEFAULT_AUTO_REFRESH_TAB_CONTEXT,
   DEFAULT_CONTENT_EXTRACTION_CONFIG,
   DEFAULT_EMBEDDING_CONFIG,
@@ -53,23 +48,6 @@ import {
 } from "./setting-schemas"
 
 export const SETTINGS = {
-  AGENT_REMOTE_OBSERVATION_ACKNOWLEDGED: defineSetting<boolean>(
-    STORAGE_KEYS.AGENT.REMOTE_OBSERVATION_ACKNOWLEDGED,
-    { defaultValue: false, parser: z.boolean() }
-  ),
-  AGENT_REMOTE_SCREENSHOT_ACKNOWLEDGED: defineSetting<boolean>(
-    STORAGE_KEYS.AGENT.REMOTE_SCREENSHOT_ACKNOWLEDGED,
-    { defaultValue: false, parser: z.boolean() }
-  ),
-  /**
-   * The browser agent is experimental: nothing benchmarks it across models
-   * yet, so it is opt-in, and while off `browser_task` is not offered to the
-   * chat model at all rather than offered and refused.
-   */
-  AGENT_ENABLED: defineSetting<boolean>(STORAGE_KEYS.AGENT.ENABLED, {
-    defaultValue: false,
-    parser: z.boolean()
-  }),
   /**
    * Ollama's cloud catalog is public; inference needs a signed-in daemon and
    * account access. Off until asked for, because discovery contacts ollama.com.
@@ -79,67 +57,6 @@ export const SETTINGS = {
   OLLAMA_CLOUD_MODELS: defineSetting<boolean>(
     STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS,
     { defaultValue: false, parser: z.boolean() }
-  ),
-  AGENT_ANNOUNCEMENT_DISMISSED: defineSetting<boolean>(
-    STORAGE_KEYS.AGENT.ANNOUNCEMENT_DISMISSED,
-    { defaultValue: false, parser: z.boolean() }
-  ),
-  /**
-   * `auto` resolves the window from what the model and the server report and
-   * holds it inside a conservative maximum; a number overrides both, because
-   * a user who raised their own `num_ctx` knows something no catalog does.
-   */
-  AGENT_CONTEXT_WINDOW: defineSetting<AgentContextWindowSetting>(
-    STORAGE_KEYS.AGENT.CONTEXT_WINDOW,
-    {
-      defaultValue: "auto",
-      parser: z.union([
-        z.literal("auto"),
-        z
-          .number()
-          .int()
-          .min(AGENT_CONTEXT_MIN_TOKENS)
-          .max(AGENT_CONTEXT_MAX_TOKENS)
-      ])
-    }
-  ),
-  /**
-   * `auto` pictures the page only when the step needs it; `always` keeps the
-   * old behaviour of one capture per step; `never` refuses regardless of what
-   * the model can see.
-   */
-  AGENT_VISION: defineSetting<"auto" | "always" | "never">(
-    STORAGE_KEYS.AGENT.VISION,
-    {
-      defaultValue: "auto",
-      parser: z.enum(["auto", "always", "never"])
-    }
-  ),
-  /**
-   * `allow_routine` lets each new run click and type on the site it starts on
-   * without asking; `approve_each` asks for every step; `follow_plan` adds
-   * the plan's own steps — a send or an order included when the plan names
-   * one — to what runs unasked. Read once per start: the run gets its own
-   * grants and plan consent from it, and deletions, sign-in, payment and
-   * anything off the plan are asked about either way. Off by default: no
-   * model has a recorded qualification pass yet.
-   */
-  AGENT_PERMISSION_MODE: defineSetting<
-    "allow_routine" | "approve_each" | "follow_plan"
-  >(STORAGE_KEYS.AGENT.PERMISSION_MODE, {
-    defaultValue: "allow_routine",
-    parser: z.enum(["allow_routine", "approve_each", "follow_plan"])
-  }),
-  /**
-   * Who reads a completion the deterministic judge could not decide. `null`
-   * is the run's own model, already authorized for everything a review sees.
-   * Any other model passes the same enabled, tool-calling and remote-page
-   * checks as a run before it is sent anything; failing them means no review
-   * rather than a quiet switch back to a different judge.
-   */
-  AGENT_COMPLETION_REVIEWER: defineSetting<SelectedModelRef | null>(
-    STORAGE_KEYS.AGENT.COMPLETION_REVIEWER,
-    { defaultValue: null, parser: SelectedModelRefSchema }
   ),
   LANGUAGE: defineSetting<string>(STORAGE_KEYS.LANGUAGE, {
     defaultValue: "en"

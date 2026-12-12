@@ -78,7 +78,7 @@ const status = (checks: StatusCheck[]) => ({
 const renderPanel = (checks: StatusCheck[]) => {
   const navigateTo = vi.fn()
   mocks.status = status(checks)
-  render(<SettingsStatusPanel navigateTo={navigateTo} agentAvailable={false} />)
+  render(<SettingsStatusPanel navigateTo={navigateTo} />)
   return navigateTo
 }
 
@@ -146,9 +146,7 @@ describe("SettingsStatusPanel", () => {
         })
     )
     mocks.status = status([check("web", "success", "web")])
-    const view = render(
-      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
-    )
+    const view = render(<SettingsStatusPanel navigateTo={vi.fn()} />)
     fireEvent.click(
       screen.getByRole("button", { name: "settings.status.actions.test" })
     )
@@ -156,17 +154,13 @@ describe("SettingsStatusPanel", () => {
     const signal = mocks.testWebSearch.mock.calls[0]?.[1] as AbortSignal
 
     mocks.webConfig = { enabled: true, provider: "bing" }
-    view.rerender(
-      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
-    )
+    view.rerender(<SettingsStatusPanel navigateTo={vi.fn()} />)
     finish({ ok: false, key: "settings.web_search.test.formats" })
 
     await waitFor(() => expect(signal.aborted).toBe(true))
     expect(screen.queryByText("settings.web_search.test.formats")).toBeNull()
     mocks.webConfig = { enabled: true, provider: "searxng" }
-    view.rerender(
-      <SettingsStatusPanel navigateTo={vi.fn()} agentAvailable={false} />
-    )
+    view.rerender(<SettingsStatusPanel navigateTo={vi.fn()} />)
 
     const test = screen.getByRole("button", {
       name: "settings.status.actions.test"

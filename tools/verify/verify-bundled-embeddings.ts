@@ -127,9 +127,7 @@ const main = async () => {
     })
     // An existing profile has vectors but no active-space row from this release.
     await page.evaluate(async () => {
-      await chrome.storage.sync.set({
-        "agent-announcement-dismissed-v1": JSON.stringify(false)
-      })
+      await chrome.storage.sync.set({})
       await chrome.storage.local.remove("embeddings-bundled-notice-dismissed")
       await chrome.storage.local.set({
         "onboarding-state-v2": JSON.stringify({
@@ -176,15 +174,6 @@ const main = async () => {
       name: "Built-in embeddings",
       exact: true
     })
-    await page
-      .getByRole("button", { name: "Maybe later", exact: true })
-      .waitFor()
-    assert.equal(
-      await migrationDialog.count(),
-      0,
-      "migration must wait for the agent notice"
-    )
-    await page.getByRole("button", { name: "Maybe later", exact: true }).click()
     await migrationDialog.waitFor()
     await migrationDialog
       .getByRole("button", { name: "Close", exact: true })

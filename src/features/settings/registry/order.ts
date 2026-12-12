@@ -1,6 +1,4 @@
-import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
 import { getStorageKeyMetadata } from "@/lib/storage/storage-key-registry"
-import { AGENT_SETTINGS } from "./agent"
 import { BROWSER_SETTINGS, GROUNDING, TAB_ACCESS } from "./browser"
 import { APPEARANCE, CHAT_CONTROLS, DISCLOSURE, PRESETS } from "./general"
 import { DIAGNOSTICS, GUIDES } from "./help"
@@ -44,7 +42,6 @@ export const SETTINGS_REGISTRY: SettingsEntry[] = [
   ...onPage("models", MODEL_CONFIGURATION),
   ...onPage("models", PROVIDER_SETTINGS),
   ...onPage("knowledge", CONVERSATION_CONTEXT),
-  ...(AGENT_PREVIEW_COMPILED ? onPage("agent", AGENT_SETTINGS) : []),
   ...onPage("knowledge", CONTEXT_LIMITS),
   ...onPage("browser", GROUNDING),
   ...onPage("tools", CONNECTORS),

@@ -5,8 +5,7 @@ const stores = vi.hoisted(() => ({
   sessions: vi.fn(),
   messages: vi.fn(),
   vectors: vi.fn(),
-  files: vi.fn(),
-  runs: vi.fn()
+  files: vi.fn()
 }))
 
 vi.mock("react-i18next", () => {
@@ -24,9 +23,6 @@ vi.mock("@/lib/embeddings/vector-store", () => ({
 vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   knowledgeDb: { knowledgeFiles: { count: stores.files } }
 }))
-vi.mock("@/lib/repositories/agent-runs", () => ({
-  countAgentRuns: stores.runs
-}))
 
 import { PrivacyDataInventory } from "../privacy-data-inventory"
 
@@ -36,7 +32,6 @@ describe("PrivacyDataInventory", () => {
     stores.messages.mockResolvedValue(0)
     stores.vectors.mockResolvedValue({ totalVectors: 0 })
     stores.files.mockResolvedValue(0)
-    stores.runs.mockResolvedValue(0)
     render(<PrivacyDataInventory />)
     expect(
       screen.getAllByText("settings.privacy_spine.inventory.loading").length
@@ -49,7 +44,6 @@ describe("PrivacyDataInventory", () => {
     stores.messages.mockResolvedValue(0)
     stores.vectors.mockResolvedValue({ totalVectors: 0 })
     stores.files.mockResolvedValue(0)
-    stores.runs.mockResolvedValue(0)
     render(<PrivacyDataInventory />)
     await waitFor(() =>
       expect(

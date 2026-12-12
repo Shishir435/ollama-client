@@ -242,7 +242,7 @@ describe("Background Script Entry Point", () => {
     it("ignores another feature's extension-page port", () => {
       const onConnect = listeners.onConnect[0]
       const port = {
-        name: MESSAGE_KEYS.AGENT.RUN_PORT,
+        name: "unrelated-port",
         sender: extensionSender,
         onMessage: { addListener: vi.fn() },
         onDisconnect: { addListener: vi.fn() },

@@ -36,10 +36,6 @@ export const LEGACY_OLLAMA_MESSAGE_KEYS = {
 } as const
 
 export const MESSAGE_KEYS = {
-  AGENT: {
-    CONTROL_PORT: "agent-control-port",
-    RUN_PORT: "agent-run-port"
-  },
   PROVIDER: PROVIDER_MESSAGE_KEYS,
   OLLAMA: LEGACY_OLLAMA_MESSAGE_KEYS,
   BROWSER: {
@@ -79,26 +75,6 @@ export const LEGACY_STORAGE_KEYS = {
 }
 
 const BASE_STORAGE_KEYS = {
-  AGENT: {
-    /** Browser-session nonce; session-only, never persisted or synced. */
-    UNATTENDED_BROWSER_SESSION: "agent-unattended-browser-session",
-    /** Whether the experimental browser agent is offered to the chat model at all. */
-    ENABLED: "agent-enabled-v1",
-    /** Whether the one-time "experimental browser agent" announcement was closed. */
-    ANNOUNCEMENT_DISMISSED: "agent-announcement-dismissed-v1",
-    /** One-time acknowledgement before page observations reach a remote model. */
-    REMOTE_OBSERVATION_ACKNOWLEDGED: "agent-remote-observation-acknowledged-v1",
-    /** Separate acknowledgement before viewport screenshots reach a remote model. */
-    REMOTE_SCREENSHOT_ACKNOWLEDGED: "agent-remote-screenshot-acknowledged-v1",
-    /** The window a run decides in: "auto", or an explicit token count. */
-    CONTEXT_WINDOW: "agent-context-window-v1",
-    /** Whether the run may picture the page for a model that can see. */
-    VISION: "agent-vision-v1",
-    /** Which routine actions a new run may take without asking. */
-    PERMISSION_MODE: "agent-permission-mode-v1",
-    /** The model that independently reviews completions; absent means the run's own. */
-    COMPLETION_REVIEWER: "agent-completion-reviewer-v1"
-  },
   BACKUP: {
     /** Durable rollback state for interrupted portable-settings imports. */
     IMPORT_JOURNAL: "backup_import_journal_v1"
@@ -241,9 +217,7 @@ const BASE_STORAGE_KEYS = {
     // an approval to act on this machine should not follow the account.
     APPROVAL_GRANTS: "tools-approval-grants",
     /** "Allow for this chat" grants; chrome.storage.session only. */
-    SESSION_GRANTS: "tools-session-grants-v1",
-    /** Routine browser-task consent carried between runs of one chat; session only. */
-    CHAT_AGENT_CONSENT: "tools-chat-agent-consent-v1"
+    SESSION_GRANTS: "tools-session-grants-v1"
   },
   EMBEDDINGS: {
     BUNDLED_NOTICE_DISMISSED: "embeddings-bundled-notice-dismissed",

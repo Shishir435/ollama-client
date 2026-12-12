@@ -13,7 +13,7 @@ import type { ToolDefinition, ToolRiskLevel } from "../types"
  *
  * Grants (see `approval-grants.ts` for the persisted "always" scope and the
  * background session-grant map for "this chat") are keyed per tool × origin so
- * a future agent's "click on github.com" never covers "click anywhere".
+ * permission for one site cannot authorize a tool on another.
  */
 
 export type ApprovalScope = "once" | "session" | "always"

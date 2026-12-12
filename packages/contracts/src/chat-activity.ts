@@ -115,10 +115,7 @@ export const ToolRunSchema = z.object({
   truncated: z.boolean().optional(),
   args: z.record(z.string(), z.unknown()).optional(),
   resultPreview: z.string().optional(),
-  /**
-   * What an approval prompt says the call will do, in the tool's own words —
-   * a delegated browser task's goal. Model-written, so shown as plain text.
-   */
+  /** Show the model-provided approval summary as plain text. */
   confirmationSummary: z.string().max(2_000).optional(),
   /** Translation keys for notices the prompt must show before an approval. */
   confirmationNotes: z.array(z.string().max(120)).max(8).optional()
@@ -209,8 +206,7 @@ export const PermissionNoticeSchema = z.object({
     "downloads",
     "tabGroups",
     "sessions",
-    "reminders",
-    "browserAgent"
+    "reminders"
   ]),
   focusId: z.string(),
   labelKey: z.string(),

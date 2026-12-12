@@ -6,17 +6,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
 
-/**
- * The per-chat system prompt, written where the rest of a message's context is
- * chosen.
- *
- * It was an icon button in the header opening a popover, and the icon was a
- * robot — which says "agent" on a surface where the Agent is a different thing
- * entirely, for a setting that is only ever about this chat. A prompt the user
- * has to find behind a glyph is a prompt they forget they set, so it is a
- * block here: the sheet has the height, and a field that shows its own value
- * needs no marker to say it has one.
- */
 export const SessionInstructionsField = () => {
   const { t } = useTranslation()
   const { currentSessionId, sessions, setSessionSystemPrompt } =

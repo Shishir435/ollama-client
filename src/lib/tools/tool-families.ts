@@ -28,7 +28,6 @@ export const TOOL_FAMILIES: ToolFamily[] = [
 const FAMILY_BY_TOOL_NAME: Record<string, ToolFamily> = {
   current_tab: "browser",
   capture_screenshot: "browser",
-  browser_task: "browser",
   list_tabs: "browser",
   read_tab: "browser",
   list_tab_groups: "browser",
@@ -48,8 +47,7 @@ const FAMILY_BY_TOOL_NAME: Record<string, ToolFamily> = {
 /**
  * Tools that read the user's pages: their text, titles, addresses, a
  * screenshot or the selection. A chat with its Page switch off is offered none
- * of them and a call to one is refused. `browser_task` is not here; it acts
- * rather than reads and has its own opt-in and approval.
+ * of them and a call to one is refused.
  */
 export const PAGE_ACCESS_TOOL_NAMES: ReadonlySet<string> = new Set([
   "current_tab",

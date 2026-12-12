@@ -132,8 +132,6 @@ export const openConfiguredPanel = async (
         "embeddings-bundled-notice-dismissed": JSON.stringify(true)
       })
       await chrome.storage.sync.set({
-        /** The agent announcement would otherwise cover the composer. */
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           {
             id: "ollama",

@@ -1,10 +1,9 @@
 import { RefreshCcw, TriangleAlert } from "lucide-react"
-import { createElement, memo, Suspense, useState } from "react"
+import { memo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useMessageExport } from "@/features/chat/hooks/use-message-export"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
-import { useAgentRunRenderer } from "@/features/chat/lib/agent-run-renderer"
 import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-actions"
 import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
@@ -110,8 +109,7 @@ export const ChatMessageBubble = memo(
     onFork?: (content: string) => void
     onDelete?: () => void
     onNavigate?: (nodeId: number | string) => void
-    /** `enable: false` continues without turning the capability on. */
-    onResolvePermission?: (enable?: boolean) => Promise<PermissionResumeResult>
+    onResolvePermission?: () => Promise<PermissionResumeResult>
     /**
      * Ask the model to carry on after a failed answer. Only the latest turn is
      * given one, and only a failure that kept partial text offers it.
@@ -127,7 +125,6 @@ export const ChatMessageBubble = memo(
     const { t } = useTranslation()
     const [editing, setEditing] = useState(false)
     const isUser = msg.role === "user"
-    const AgentRunCard = useAgentRunRenderer()
     const agentRow = !isUser && Boolean(msg.agentRunId)
     const permissionNotice = msg.metrics?.permissionNotice
     const showErrorTreatment =
@@ -138,13 +135,7 @@ export const ChatMessageBubble = memo(
         : undefined,
       msg.timestamp
     )
-    /**
-     * A turn that delegated a browser run is not regenerated: asking again
-     * would ask the model to start the task again, beside a run that already
-     * acted on a page. The card's own follow-ups are the way to carry on. A
-     * turn that failed or was cut off after a tool changed something outside
-     * the chat is withheld the same way, from every regenerate control.
-     */
+    // Retrying an old run or a partial tool call could repeat an external action.
     const unfinished =
       hasAssistantError(msg) || Boolean(msg.metrics?.interrupted)
     const repeatsEffects = unfinished && hasConsequentialToolEffects(msg)
@@ -220,16 +211,6 @@ export const ChatMessageBubble = memo(
           />
         ) : (
           <>
-            {/*
-              A run's card sits above the answer of the turn that started it:
-              the run is what the model delegated, the text is what it made
-              of the result.
-            */}
-            {agentRow && AgentRunCard && (
-              <Suspense fallback={null}>
-                {createElement(AgentRunCard, { msg })}
-              </Suspense>
-            )}
             {showErrorTreatment ? (
               /**
                * A failed turn is styled as a failure, not as model output: same

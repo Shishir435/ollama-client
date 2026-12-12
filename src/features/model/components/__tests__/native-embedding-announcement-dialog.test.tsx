@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { SETTINGS } from "@/lib/storage/settings"
 import { NativeEmbeddingAnnouncementDialog } from "../native-embedding-announcement-dialog"
 
 const fixture = vi.hoisted(() => ({
@@ -62,7 +61,6 @@ const renderSettled = async () => {
 
 describe("embedding upgrade announcement", () => {
   beforeEach(() => {
-    vi.stubGlobal("__AGENT_PREVIEW_ENABLED__", true)
     fixture.mode = "external"
     fixture.migration = "idle"
     fixture.failed = false
@@ -75,24 +73,7 @@ describe("embedding upgrade announcement", () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it("waits for the agent announcement and reacts to dismissal", async () => {
-    await renderSettled()
-    expect(screen.queryByRole("dialog")).toBeNull()
-    fixture.settings.set(SETTINGS.AGENT_ANNOUNCEMENT_DISMISSED.key, true)
-    await act(async () => {
-      for (const listener of fixture.listeners)
-        listener({ [SETTINGS.AGENT_ANNOUNCEMENT_DISMISSED.key]: {} })
-    })
-    expect(
-      await screen.findByRole("dialog", { name: title })
-    ).toBeInTheDocument()
-    expect(fixture.command).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText("settings.embeddings.bundled.migrate"))
-    expect(fixture.command).toHaveBeenCalledWith("start")
-  })
-
   it("closes without migrating and persists the keep choice", async () => {
-    fixture.settings.set(SETTINGS.AGENT_ENABLED.key, true)
     await renderSettled()
     fireEvent.click(await screen.findByRole("button", { name: "common.close" }))
     expect(fixture.command).toHaveBeenCalledWith("dismiss")
@@ -101,7 +82,6 @@ describe("embedding upgrade announcement", () => {
 
   it("can close the announcement while migration is running", async () => {
     fixture.busy = true
-    fixture.settings.set(SETTINGS.AGENT_ENABLED.key, true)
     await renderSettled()
     fireEvent.click(await screen.findByRole("button", { name: "common.close" }))
     expect(fixture.command).toHaveBeenCalledWith("dismiss")
@@ -116,7 +96,6 @@ describe("embedding upgrade announcement", () => {
     async (failed, labels) => {
       fixture.migration = "building"
       fixture.failed = failed
-      fixture.settings.set(SETTINGS.AGENT_ENABLED.key, true)
       await renderSettled()
       const dialog = await screen.findByRole("dialog", { name: title })
       const buttons = Array.from(dialog.querySelectorAll("button"))
@@ -130,20 +109,9 @@ describe("embedding upgrade announcement", () => {
     }
   )
 
-  it("offers migration on Firefox without waiting for an absent agent", async () => {
-    vi.stubGlobal("__AGENT_PREVIEW_ENABLED__", false)
-    await renderSettled()
-    expect(
-      await screen.findByRole("dialog", { name: title })
-    ).toBeInTheDocument()
-    fireEvent.click(screen.getByText("settings.embeddings.bundled.keep"))
-    expect(fixture.command).toHaveBeenCalledWith("keep")
-  })
-
   it.each(["fresh", "dismissed", "onboarding"])(
     "does not show for %s profiles",
     async (profile) => {
-      fixture.settings.set(SETTINGS.AGENT_ANNOUNCEMENT_DISMISSED.key, true)
       if (profile === "fresh") fixture.mode = "bundled"
       if (profile === "dismissed") fixture.dismissed = true
       if (profile === "onboarding") fixture.stage = "privacy"

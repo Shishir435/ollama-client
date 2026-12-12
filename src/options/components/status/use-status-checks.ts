@@ -15,19 +15,12 @@ import {
   EXCLUDE_URL_PATTERNS_SETTING,
   TAB_ACCESS_SETTING
 } from "@/lib/storage/content-policy-settings"
-import { SETTINGS } from "@/lib/storage/settings"
 import { getWebSearchBackend } from "@/lib/tools/web-search"
 
 /** `off` is a feature the user has not turned on, which is not a problem. */
 export type StatusTone = HealthTone | "off"
 
-export type StatusCheckId =
-  | "chat"
-  | "files"
-  | "pages"
-  | "web"
-  | "tools"
-  | "agent"
+export type StatusCheckId = "chat" | "files" | "pages" | "web" | "tools"
 
 export interface StatusCheck {
   id: StatusCheckId
@@ -53,16 +46,12 @@ const CONNECTOR_FAILURES = new Set<PublicConnector["status"]>([
 
 /**
  * One line per thing a message can pass through, in the order it does: the
- * model, the user's files, the page, the web, tools, the agent. Each line is
+ * model, the user's files, the page, the web, tools. Each line is
  * read from the same state the feature itself uses — the chat health check,
  * the embedding status, the stored switches — so Status can never report a
  * feature healthy that the side panel reports broken.
  */
-export const useStatusChecks = ({
-  agentAvailable
-}: {
-  agentAvailable: boolean
-}) => {
+export const useStatusChecks = () => {
   const { t } = useTranslation()
   const health = useConnectionHealth()
   const { selectedModel, selectedProviderId, providerCatalogs } =
@@ -72,7 +61,6 @@ export const useStatusChecks = ({
     getProviderDisplayName(selectedProviderId)
   const [tabAccess] = useSetting(TAB_ACCESS_SETTING)
   const [excluded] = useSetting(EXCLUDE_URL_PATTERNS_SETTING)
-  const [agentEnabled] = useSetting(SETTINGS.AGENT_ENABLED)
   const { config: webSearch } = useWebSearchConfig()
   const {
     connectors,
@@ -167,20 +155,7 @@ export const useStatusChecks = ({
                 })
               : t("settings.status.tools.off"),
       tab: "tools"
-    },
-    ...(agentAvailable
-      ? [
-          {
-            id: "agent" as const,
-            tone: agentEnabled ? ("success" as const) : ("off" as const),
-            title: t("settings.status.checks.agent"),
-            detail: agentEnabled
-              ? t("settings.status.agent.on")
-              : t("settings.status.agent.off"),
-            tab: "agent" as const
-          }
-        ]
-      : [])
+    }
   ]
 
   return {

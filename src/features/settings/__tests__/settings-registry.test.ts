@@ -22,7 +22,7 @@ describe("settings-registry", () => {
   })
 
   it("gives web search, connectors and profiles pages of their own", () => {
-    expect(SETTINGS_TABS).toHaveLength(10)
+    expect(SETTINGS_TABS).toHaveLength(9)
     expect(resolveSettingsTab("providers")).toBe("models")
     expect(resolveSettingsTab("saved-knowledge")).toBe("knowledge")
     expect(resolveSettingsTab("data-backup")).toBe("privacy")
@@ -129,11 +129,9 @@ describe("settings-registry", () => {
       expect(hit?.tab).toBe("knowledge")
     })
 
-    it("finds Connectors by its Experimental label, like the agent", () => {
+    it("finds Connectors by its Experimental label", () => {
       const ids = searchSettings("experimental").map((e) => e.id)
-      expect(ids).toEqual(
-        expect.arrayContaining(["connectors", "agent-enabled"])
-      )
+      expect(ids).toEqual(expect.arrayContaining(["connectors"]))
     })
 
     it("matches by id words", () => {
@@ -147,11 +145,9 @@ describe("settings-registry", () => {
       )
     })
 
-    it("matches the browser agent to its own tab", () => {
-      const hit = searchSettings("browser agent").find(
-        (e) => e.id === "agent-enabled"
-      )
-      expect(hit?.tab).toBe("agent")
+    it("does not offer the retired browser agent", () => {
+      expect(SETTINGS_TABS).not.toContain("agent")
+      expect(getSettingsEntry("agent-enabled")).toBeUndefined()
     })
 
     it("matches selection actions to the content extraction tab", () => {

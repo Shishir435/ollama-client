@@ -109,7 +109,6 @@ export function useSelectionHandoff({
           sessions.setCurrentSessionId(handoff.sessionId)
           onNewChat()
           input.clearPendingChatSend()
-          input.dropAgentFollowUp()
           input.setInput(selectionDraft(handoff.text))
         }
         applied = true
