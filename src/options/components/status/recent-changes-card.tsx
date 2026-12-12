@@ -41,7 +41,7 @@ export const RecentChangesCard = ({
   }
 
   return (
-    <Card className="gap-3 p-4">
+    <Card id="recent-changes" tabIndex={-1} className="gap-3 p-4 outline-none">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <History className="icon-md text-muted-foreground" />
         {t("settings.history.title")}

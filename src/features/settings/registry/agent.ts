@@ -39,7 +39,7 @@ export const AGENT_SETTINGS = [
     labelKey: "agent.settings.context_window.label",
     descriptionKey: "agent.settings.context_window.description",
     storageKey: STORAGE_KEYS.AGENT.CONTEXT_WINDOW,
-    level: "power",
+    advanced: true,
     searchKeys: [
       "agent.settings.title",
       "agent.settings.context_window.auto",
@@ -54,7 +54,7 @@ export const AGENT_SETTINGS = [
     labelKey: "agent.settings.completion_reviewer.label",
     descriptionKey: "agent.settings.completion_reviewer.description",
     storageKey: STORAGE_KEYS.AGENT.COMPLETION_REVIEWER,
-    level: "advanced",
+    advanced: true,
     searchKeys: [
       "agent.settings.title",
       "agent.settings.completion_reviewer.same_as_run"
@@ -68,7 +68,7 @@ export const AGENT_SETTINGS = [
     labelKey: "agent.settings.vision.label",
     descriptionKey: "agent.settings.vision.description",
     storageKey: STORAGE_KEYS.AGENT.VISION,
-    level: "advanced",
+    advanced: true,
     searchKeys: [
       "agent.settings.vision.auto",
       "agent.settings.vision.always",

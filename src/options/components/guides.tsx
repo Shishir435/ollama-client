@@ -1,100 +1,64 @@
-import { ExternalLink, Notebook } from "lucide-react"
+import { ExternalLink, Heart } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { SectionStack } from "@/components/layout"
-import { SettingsCard } from "@/components/settings"
-import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/class-names"
 import { GUIDES } from "@/lib/constants-ui"
 import { buildGenericIssueReportUrl } from "@/lib/error-report"
 
-const guideFocusId = (labelKey: string) =>
-  `guide-${labelKey.split(".")[labelKey.split(".").length - 2] ?? "item"}`
+const linkClass =
+  "flex items-center gap-3 rounded-control py-3 text-sm text-foreground hover:text-status-info-text outline-none focus-visible:ring-2 focus-visible:ring-focus"
 
-export const Guides = () => {
+const groups = {
+  setup: ["setup", "library"],
+  support: ["faq", "issue"],
+  project: ["github"]
+} as const
+
+export const Guides = ({ group }: { group?: keyof typeof groups }) => {
   const { t } = useTranslation()
-
   return (
-    <SectionStack>
-      <SettingsCard
-        icon={Notebook}
-        focusId="guides-card"
-        title={t("guides.title")}
-        description={t("guides.description")}>
-        <div className="grid gap-3">
-          {GUIDES.map(
-            ({ labelKey, href, descriptionKey, badgeKey, icon: Icon }) => (
-              <Card
-                key={href}
-                data-settings-focus="true"
-                data-settings-focus-id={guideFocusId(labelKey)}
-                className="group transition-all hover:border-primary/20 hover:shadow-xs">
-                <CardContent className="flex items-center justify-between">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="shrink-0 text-muted-foreground transition-colors group-hover:text-primary">
-                      <Icon className="icon-md" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex items-center gap-2">
-                        <h4 className="truncate text-sm font-medium">
-                          {t(labelKey)}
-                        </h4>
-                        <Badge variant="secondary" className="shrink-0 text-xs">
-                          {t(badgeKey)}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {t(descriptionKey)}
-                      </p>
-                    </div>
-                  </div>
-                  <a
-                    href={
-                      labelKey === "guides.items.issue.label"
-                        ? buildGenericIssueReportUrl()
-                        : href
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={t(labelKey)}
-                    className={cn(
-                      buttonVariants({ variant: "link" }),
-                      "flex items-center justify-center"
-                    )}>
-                    <ExternalLink className="icon-xs" aria-hidden="true" />
-                  </a>
-                </CardContent>
-              </Card>
-            )
-          )}
-        </div>
-
-        <div className="border-t pt-4">
-          <div
+    <div className="divide-y divide-border">
+      {GUIDES.map(({ labelKey, href, descriptionKey, icon: Icon }) => {
+        const id = labelKey.split(".").at(-2)
+        if (group && !groups[group].some((key) => key === id)) return null
+        return (
+          <a
+            key={labelKey}
             data-settings-focus="true"
-            data-settings-focus-id="guide-support"
-            className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <div className="text-center sm:text-left">
-              <h4 className="mb-1 text-sm font-medium">
-                {t("guides.support.title")}
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                {t("guides.support.description")}
-              </p>
-            </div>
-            <div className="shrink-0">
-              <a
-                href="https://www.producthunt.com/products/ollama-client"
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm font-medium underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus">
-                {t("guides.support.link")}
-              </a>
-            </div>
-          </div>
-        </div>
-      </SettingsCard>
-    </SectionStack>
+            data-settings-focus-id={`guide-${id}`}
+            className={linkClass}
+            href={id === "issue" ? buildGenericIssueReportUrl() : href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t(labelKey)}
+            aria-describedby={`guide-${id}-description`}>
+            <Icon
+              className="icon-md shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">{t(labelKey)}</span>
+              <span
+                id={`guide-${id}-description`}
+                className="block text-xs text-muted-foreground">
+                {t(descriptionKey)}
+              </span>
+            </span>
+            <ExternalLink className="icon-sm shrink-0" aria-hidden />
+          </a>
+        )
+      })}
+      {(!group || group === "project") && (
+        <a
+          data-settings-focus="true"
+          data-settings-focus-id="guide-support"
+          href="https://www.producthunt.com/products/ollama-client"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClass}>
+          <Heart className="icon-md text-muted-foreground" aria-hidden />
+          <span className="flex-1 font-medium">{t("guides.support.link")}</span>
+          <ExternalLink className="icon-sm" aria-hidden />
+        </a>
+      )}
+    </div>
   )
 }

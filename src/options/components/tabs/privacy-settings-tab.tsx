@@ -33,7 +33,11 @@ const PrivacyGroup = ({
     id={id}
     tabIndex={-1}
     aria-labelledby={`${id}-heading`}
-    className="scroll-mt-4 space-y-4 outline-none">
+    className={
+      id === PRIVACY_SECTION_IDS.reset
+        ? "scroll-mt-4 space-y-4 border-t border-destructive/40 pt-6 outline-none"
+        : "scroll-mt-4 space-y-4 outline-none"
+    }>
     <div className="space-y-1">
       <h2 id={`${id}-heading`} className="text-lg font-semibold tracking-tight">
         {title}

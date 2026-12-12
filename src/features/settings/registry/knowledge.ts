@@ -1,19 +1,7 @@
 import { STORAGE_KEYS } from "@/lib/constants"
 import type { SettingsEntryDefinition } from "./types"
 
-export const KNOWLEDGE_SETTINGS = [
-  {
-    id: "bundled-embeddings",
-    sectionId: "embeddings-model",
-    labelKey: "settings.embeddings.bundled.title",
-    descriptionKey: "settings.embeddings.bundled.offer",
-    searchKeys: [
-      "settings.embeddings.bundled.migrate",
-      "settings.embeddings.bundled.keep"
-    ],
-    aliases: ["ONNX", "MiniLM", "offline embeddings"]
-  },
-  // ---- Context: Conversation Context -------------------------------------
+export const CONVERSATION_CONTEXT = [
   {
     id: "memory-enabled",
     sectionId: "conversation-context",
@@ -35,23 +23,24 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "conversation-context",
     labelKey: "chat.backfill.title",
     descriptionKey: "chat.backfill.description",
-    level: "power",
+    advanced: true,
     keywords: ["backfill", "history", "embed", "index"]
   },
-
-  // ---- Context: Prompt Budget --------------------------------------------
   {
     id: "max-tab-context-chars",
     sectionId: "prompt-budget",
     labelKey: "settings.prompt_context_limits.max_tab_context_chars",
-    level: "advanced",
+    advanced: true,
     keywords: ["tab context", "characters", "limit", "budget"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const CONTEXT_LIMITS = [
   {
     id: "max-rag-context-chars",
     sectionId: "prompt-budget",
     labelKey: "settings.prompt_context_limits.max_rag_context_chars",
-    level: "advanced",
+    advanced: true,
     keywords: ["rag context", "characters", "limit", "budget"]
   },
   {
@@ -59,7 +48,7 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "prompt-budget",
     labelKey: "settings.prompt_context_limits.max_tool_result_chars",
     descriptionKey: "settings.prompt_context_limits.max_tool_result_chars_hint",
-    level: "advanced",
+    advanced: true,
     keywords: ["tool result", "characters", "limit", "budget"]
   },
   {
@@ -67,33 +56,12 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "prompt-budget",
     labelKey: "settings.prompt_context_limits.auto_refresh_label",
     descriptionKey: "settings.prompt_context_limits.auto_refresh_description",
-    level: "advanced",
+    advanced: true,
     keywords: ["auto refresh", "tab context"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Context: Grounding ------------------------------------------------
-  {
-    id: "grounded-only-mode",
-    sectionId: "grounding",
-    labelKey: "settings.grounding_mode.label",
-    descriptionKey: "settings.grounding_mode.description",
-    level: "power",
-    keywords: ["grounding", "grounded", "page only", "answer from page"]
-  },
-  {
-    id: "auto-screenshot-on-vision",
-    sectionId: "grounding",
-    labelKey: "chat.input.auto_screenshot",
-    level: "power",
-    aliases: [
-      "auto screenshot",
-      "automatic screenshot",
-      "vision screenshot",
-      "capture screenshot"
-    ]
-  },
-
-  // ---- Context: Connectors -----------------------------------------------
+export const CONNECTORS = [
   {
     id: "connectors",
     sectionId: "connectors",
@@ -120,8 +88,10 @@ export const KNOWLEDGE_SETTINGS = [
       "plugins",
       "external tools"
     ]
-  },
-  // ---- Context: Web Search -----------------------------------------------
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const WEB_SEARCH = [
   {
     id: "web-search-enabled",
     sectionId: "web-search",
@@ -147,7 +117,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "web-search-safe-search",
     sectionId: "web-search",
-    level: "power",
+    advanced: true,
     labelKey: "settings.web_search.safe_search.label",
     descriptionKey: "settings.web_search.safe_search.description",
     keywords: ["safe search", "filter"]
@@ -170,13 +140,14 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "web-search-result-count",
     sectionId: "web-search",
-    level: "power",
+    advanced: true,
     labelKey: "settings.web_search.result_count.label",
     descriptionKey: "settings.web_search.result_count.description",
     keywords: ["result count", "results"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Context: Retrieval ------------------------------------------------
+export const KNOWLEDGE_SETTINGS = [
   {
     id: "rag-enabled",
     sectionId: "retrieval",
@@ -223,15 +194,13 @@ export const KNOWLEDGE_SETTINGS = [
     sectionId: "retrieval",
     labelKey: "knowledge_sets.active_label",
     descriptionKey: "knowledge_sets.active_description",
-    level: "power",
+    advanced: true,
     keywords: ["knowledge set", "active", "collection"]
   },
-
-  // ---- Context: Files ----------------------------------------------------
   {
     id: "max-file-size-mb",
     sectionId: "files",
-    level: "power",
+    advanced: true,
     labelKey: "file_upload.settings.max_file_size_label",
     descriptionKey: "file_upload.settings.max_file_size_description",
     keywords: ["file size", "upload", "limit"]
@@ -239,13 +208,11 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "max-image-size-mb",
     sectionId: "files",
-    level: "power",
+    advanced: true,
     labelKey: "file_upload.settings.max_image_size_label",
     descriptionKey: "file_upload.settings.max_image_size_description",
     keywords: ["image size", "vision", "upload", "limit"]
   },
-
-  // ---- Context: Chunking (advanced) --------------------------------------
   {
     id: "chunk-size",
     sectionId: "chunking",
@@ -272,8 +239,6 @@ export const KNOWLEDGE_SETTINGS = [
     keywords: ["chunking strategy", "splitting"],
     aliases: ["chunking", "semantic", "hybrid", "fixed size"]
   },
-
-  // ---- Embeddings: vector-DB (relocated from Context, Phase 5 #7) --------
   {
     id: "max-embeddings-per-file",
     sectionId: "embedding-limits",
@@ -358,14 +323,23 @@ export const KNOWLEDGE_SETTINGS = [
     ],
     keywords: ["storage statistics", "vectors", "cache", "usage"]
   },
-
-  // ---- Embeddings: model selection ---------------------------------------
+  {
+    id: "bundled-embeddings",
+    sectionId: "embeddings-model",
+    labelKey: "settings.embeddings.bundled.title",
+    descriptionKey: "settings.embeddings.bundled.offer",
+    searchKeys: [
+      "settings.embeddings.bundled.migrate",
+      "settings.embeddings.bundled.keep"
+    ],
+    aliases: ["ONNX", "MiniLM", "offline embeddings"]
+  },
   {
     id: "embeddings-model-select",
     sectionId: "embeddings-model",
     labelKey: "settings.embeddings.model_select.label",
     descriptionKey: "settings.embeddings.model_select.description",
-    level: "advanced",
+    advanced: true,
     keywords: ["embedding model", "model", "select"]
   },
   {
@@ -377,12 +351,10 @@ export const KNOWLEDGE_SETTINGS = [
     advanced: true,
     keywords: ["advanced", "models", "show"]
   },
-
-  // ---- Embeddings: generation --------------------------------------------
   {
     id: "embeddings-batch-size",
     sectionId: "embeddings-generation",
-    level: "advanced",
+    advanced: true,
     labelKey: "model.embedding_config.batch_size_label",
     descriptionKey: "model.embedding_config.batch_size_description",
     keywords: ["batch size", "generation"],
@@ -391,18 +363,16 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-enable-caching",
     sectionId: "embeddings-generation",
-    level: "advanced",
+    advanced: true,
     labelKey: "model.embedding_config.enable_caching_label",
     descriptionKey: "model.embedding_config.enable_caching_description",
     keywords: ["cache", "caching"],
     aliases: ["embedding cache", "cache embeddings"]
   },
-
-  // ---- Embeddings: feedback ----------------------------------------------
   {
     id: "embeddings-feedback-enabled",
     sectionId: "embeddings-feedback",
-    level: "power",
+    advanced: true,
     labelKey: "model.embedding_config.feedback_enable_label",
     descriptionKey: "model.embedding_config.feedback_enable_description",
     keywords: ["feedback", "learning"],
@@ -411,7 +381,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-show-retrieved-chunks",
     sectionId: "embeddings-feedback",
-    level: "power",
+    advanced: true,
     labelKey: "model.embedding_config.feedback_show_chunks_label",
     descriptionKey: "model.embedding_config.feedback_show_chunks_description",
     keywords: ["chunks", "retrieved", "feedback"],
@@ -420,17 +390,15 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-feedback-clear",
     sectionId: "embeddings-feedback",
-    level: "power",
+    advanced: true,
     labelKey: "model.embedding_config.feedback_clear_button",
     destructive: true,
     keywords: ["clear", "feedback", "delete"]
   },
-
-  // ---- Embeddings: test / migration --------------------------------------
   {
     id: "embeddings-test-generation",
     sectionId: "embeddings-test",
-    level: "power",
+    advanced: true,
     labelKey: "settings.embeddings.test_generation.button",
     descriptionKey: "settings.embeddings.test_generation.description",
     keywords: ["test", "generation", "diagnostic"]
@@ -438,7 +406,7 @@ export const KNOWLEDGE_SETTINGS = [
   {
     id: "embeddings-test-search",
     sectionId: "embeddings-test",
-    level: "power",
+    advanced: true,
     labelKey: "settings.embeddings.test_search.title",
     descriptionKey: "settings.embeddings.test_search.description",
     searchKeys: ["settings.embeddings.test_search.placeholder"],

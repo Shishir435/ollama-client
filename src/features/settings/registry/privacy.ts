@@ -1,13 +1,8 @@
 import { STORAGE_KEYS } from "@/lib/constants"
 import type { SettingsEntryDefinition } from "./types"
 
-const extensionGlobals = globalThis as unknown as {
-  navigator?: { userAgent?: string }
-  browser?: Record<string, unknown>
-  chrome?: Record<string, unknown>
-}
 const firefoxMajorVersion = Number(
-  extensionGlobals.navigator?.userAgent?.match(/Firefox\/(\d+)/i)?.[1] ?? 0
+  globalThis.navigator?.userAgent?.match(/Firefox\/(\d+)/i)?.[1] ?? 0
 )
 /**
  * The tab-groups switch exists only where the permission is optional:
@@ -16,13 +11,7 @@ const firefoxMajorVersion = Number(
  */
 const TAB_GROUPS_AVAILABLE = firefoxMajorVersion >= 139
 
-export const PRIVACY_SETTINGS = [
-  // NOTE: the old "embeddings-search" advanced card (search limit, min
-  // similarity, cache TTL/size, ANN backend/min-vectors) no longer exists in
-  // the UI — its config fields are internal now. Registry entries for it were
-  // removed so search never offers results that focus nothing. The live
-  // search-limit and rerank-threshold sliders in RAG settings have their own
-  // entries ("search-limit-topk", "min-rerank-score").
+export const BACKUP = [
   {
     id: "data-migration-export",
     sectionId: "data-migration",
@@ -36,9 +25,10 @@ export const PRIVACY_SETTINGS = [
     labelKey: "settings.migration.import.button",
     descriptionKey: "settings.migration.import.description",
     keywords: ["import", "restore", "migration", "data backup"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Reset -------------------------------------------------------------
+export const RESETS = [
   {
     id: "reset-settings",
     sectionId: "reset-modules",
@@ -125,9 +115,10 @@ export const PRIVACY_SETTINGS = [
     searchKeys: ["settings.reset.danger_zone.button"],
     aliases: ["reset all", "clear all", "danger zone", "factory reset"],
     destructive: true
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Permissions & Privacy ---------------------------------------------
+export const PRIVACY_SETTINGS = [
   {
     id: "privacy-data-inventory",
     sectionId: "privacy",
@@ -148,26 +139,16 @@ export const PRIVACY_SETTINGS = [
     labelKey: "settings.permissions.title",
     descriptionKey: "settings.permissions.description",
     aliases: ["permissions", "privacy", "access", "consent", "data"]
-  },
-  {
-    id: "browser-tab-access",
-    sectionId: "permissions",
-    labelKey: "settings.presets.fields.tab_access",
-    storageKey: STORAGE_KEYS.BROWSER.TABS_ACCESS,
-    aliases: [
-      "tab access",
-      "other tabs",
-      "open tabs",
-      "read tabs",
-      "stop ai seeing tabs"
-    ]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const PERMISSIONS = [
   {
     id: "model-tools",
     sectionId: "permissions",
     labelKey: "settings.permissions.tools.title",
     descriptionKey: "settings.permissions.tools.description",
-    level: "power",
+    advanced: true,
     searchKeys: [
       "settings.permissions.tools.master.label",
       "settings.permissions.tools.families.browser.label",
@@ -228,7 +209,7 @@ export const PRIVACY_SETTINGS = [
     sectionId: "permissions",
     labelKey: "settings.permissions.tools.perModel.title",
     descriptionKey: "settings.permissions.tools.perModel.description",
-    level: "advanced",
+    advanced: true,
     aliases: ["per model tools", "per-model", "model specific tools"]
   },
   {
@@ -240,7 +221,7 @@ export const PRIVACY_SETTINGS = [
     labelKey: "settings.permissions.tools.perModel.nonNativeFallback.label",
     descriptionKey:
       "settings.permissions.tools.perModel.nonNativeFallback.description",
-    level: "advanced",
+    advanced: true,
     aliases: [
       "non-native tools",
       "prompt-based tools",
@@ -341,7 +322,7 @@ export const PRIVACY_SETTINGS = [
     labelKey: "settings.permissions.scheduled.items.vectorMaintenance.label",
     descriptionKey:
       "settings.permissions.scheduled.items.vectorMaintenance.description",
-    level: "advanced",
+    advanced: true,
     aliases: ["scheduled jobs", "maintenance", "alarms", "cleanup"]
   }
 ] satisfies SettingsEntryDefinition[]

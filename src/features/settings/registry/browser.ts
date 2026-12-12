@@ -1,12 +1,35 @@
+import { STORAGE_KEYS } from "@/lib/constants"
 import type { SettingsEntryDefinition } from "./types"
 
+export const GROUNDING = [
+  {
+    id: "grounded-only-mode",
+    sectionId: "grounding",
+    labelKey: "settings.grounding_mode.label",
+    descriptionKey: "settings.grounding_mode.description",
+    keywords: ["grounding", "grounded", "page only", "answer from page"]
+  },
+  {
+    id: "auto-screenshot-on-vision",
+    sectionId: "grounding",
+    labelKey: "chat.input.auto_screenshot",
+    advanced: true,
+    aliases: [
+      "auto screenshot",
+      "automatic screenshot",
+      "vision screenshot",
+      "capture screenshot"
+    ]
+  }
+] satisfies SettingsEntryDefinition[]
+
 export const BROWSER_SETTINGS = [
-  // ---- Content Extraction ------------------------------------------------
   {
     id: "content-extraction-enabled",
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.enable.label",
     descriptionKey: "settings.content_extraction.enable.description",
+    advanced: true,
     keywords: ["content extraction", "scrape", "page"],
     aliases: ["page reading", "read page", "website text", "current page"]
   },
@@ -14,7 +37,7 @@ export const BROWSER_SETTINGS = [
     id: "content-scraper",
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.scraper.label",
-    level: "power",
+    advanced: true,
     keywords: ["scraper", "extraction", "engine"],
     aliases: ["Defuddle", "Readability", "code-friendly", "article-focused"]
   },
@@ -22,7 +45,7 @@ export const BROWSER_SETTINGS = [
     id: "scroll-strategy",
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.scroll_strategy.label",
-    level: "advanced",
+    advanced: true,
     keywords: ["scroll", "strategy"]
   },
   {
@@ -30,15 +53,14 @@ export const BROWSER_SETTINGS = [
     sectionId: "content-extraction",
     labelKey: "settings.content_extraction.scroll_depth.label",
     descriptionKey: "settings.content_extraction.scroll_depth.description",
-    level: "advanced",
+    advanced: true,
     keywords: ["scroll", "depth"]
   },
   {
     id: "site-overrides",
     sectionId: "site-overrides",
-    labelKey: "model.site_overrides.title",
-    descriptionKey: "model.site_overrides.description",
-    level: "power",
+    labelKey: "settings.permissions.siteProfiles.title",
+    descriptionKey: "settings.permissions.siteProfiles.description",
     searchKeys: [
       "model.site_overrides.scroll_strategy_label",
       "model.site_overrides.scroll_depth_label",
@@ -54,8 +76,6 @@ export const BROWSER_SETTINGS = [
       "domain rules"
     ]
   },
-  // selection-actions labels are localized in Phase 6 #13; ids/keys reserved
-  // here so search + focus light up the moment those keys land.
   {
     id: "selection-actions-enabled",
     sectionId: "selection-actions",
@@ -69,8 +89,17 @@ export const BROWSER_SETTINGS = [
     labelKey: "settings.content_extraction.selection_actions_min_chars.label",
     descriptionKey:
       "settings.content_extraction.selection_actions_min_chars.description",
-    level: "power",
+    advanced: true,
     keywords: ["selection", "minimum", "characters"]
+  },
+  {
+    id: "selection-actions-list",
+    sectionId: "selection-actions",
+    labelKey: "settings.content_extraction.selection_actions_list.label",
+    descriptionKey:
+      "settings.content_extraction.selection_actions_list.description",
+    advanced: true,
+    keywords: ["selection", "customize", "toolbar", "actions"]
   },
   {
     id: "scroll-delay",
@@ -99,5 +128,21 @@ export const BROWSER_SETTINGS = [
     labelKey: "settings.content_extraction.timeout.max_wait",
     advanced: true,
     keywords: ["max wait", "timeout", "milliseconds"]
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const TAB_ACCESS = [
+  {
+    id: "browser-tab-access",
+    sectionId: "content-extraction",
+    labelKey: "settings.presets.fields.tab_access",
+    storageKey: STORAGE_KEYS.BROWSER.TABS_ACCESS,
+    aliases: [
+      "tab access",
+      "other tabs",
+      "open tabs",
+      "read tabs",
+      "stop ai seeing tabs"
+    ]
   }
 ] satisfies SettingsEntryDefinition[]

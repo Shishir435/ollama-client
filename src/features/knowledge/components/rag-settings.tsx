@@ -281,37 +281,37 @@ export const RAGSettings = () => {
       </SettingsLevelGate>
 
       <SettingsLevelGate settingId="active-knowledge-set">
+        <SettingsFormField
+          focusId="active-knowledge-set"
+          htmlFor="active-knowledge-set-select"
+          label={t("knowledge_sets.active_label")}
+          description={t("knowledge_sets.active_description")}>
+          <Select
+            value={activeKnowledgeSetId}
+            onValueChange={(value) => {
+              if (value !== null) void handleKnowledgeSetChange(value)
+            }}>
+            <SelectTrigger id="active-knowledge-set-select">
+              <SelectValue
+                placeholder={t("knowledge_sets.active_placeholder")}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {knowledgeSets.map((set) => (
+                  <SelectItem key={set.id} value={set.id}>
+                    {set.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </SettingsFormField>
+
         <Accordion className="w-full">
           <AccordionItem value="knowledge-sets">
             <AccordionTrigger>{t("knowledge_sets.title")}</AccordionTrigger>
             <AccordionContent className="space-y-6 pt-4">
-              <SettingsFormField
-                focusId="active-knowledge-set"
-                htmlFor="active-knowledge-set-select"
-                label={t("knowledge_sets.active_label")}
-                description={t("knowledge_sets.active_description")}>
-                <Select
-                  value={activeKnowledgeSetId}
-                  onValueChange={(value) => {
-                    if (value !== null) void handleKnowledgeSetChange(value)
-                  }}>
-                  <SelectTrigger id="active-knowledge-set-select">
-                    <SelectValue
-                      placeholder={t("knowledge_sets.active_placeholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {knowledgeSets.map((set) => (
-                        <SelectItem key={set.id} value={set.id}>
-                          {set.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </SettingsFormField>
-
               <SettingsFormField
                 label={t("knowledge_sets.create_label")}
                 description={t("knowledge_sets.create_description")}>

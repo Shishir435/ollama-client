@@ -1201,23 +1201,12 @@
       "tooltip": "Provider version: {{version}}"
     },
     "site_overrides": {
-      "title": "Site-specific overrides",
-      "description": "Configure custom extraction settings for specific sites using regex patterns",
       "add_pattern_label": "Add site pattern",
-      "pattern_placeholder": "medium.com or ^https://twitter\\.com/.*",
-      "pattern_empty_error": "Site pattern cannot be empty",
+      "pattern_placeholder": "example.com or docs.example.com/private/*",
       "pattern_exists_error": "Site override already exists",
-      "pattern_invalid_error": "Invalid regular expression pattern",
-      "examples": "Examples: <0>medium.com</0> or <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "Active overrides",
-      "site_count": "{{count}} site",
-      "site_count_plural": "{{count}} sites",
-      "select_site_label": "Select site to configure",
-      "select_placeholder": "Select a site...",
+      "pattern_invalid_error": "Enter a valid domain, path pattern or regular expression.",
       "search_placeholder": "Search sites...",
       "no_sites_found": "No sites found.",
-      "no_overrides": "No site-specific overrides configured",
-      "no_overrides_hint": "Add patterns to customize extraction settings for specific sites",
       "scroll_strategy_label": "Scroll strategy",
       "scroll_depth_label": "Scroll depth",
       "add_button": "Add",
@@ -1593,7 +1582,7 @@
       "destinations": {
         "title": "What leaves this computer",
         "providers_read_failed": "Couldn’t read the provider list.",
-        "none": "Nothing. Every model, search and tool you use runs on this computer.",
+        "none": "No remote destinations configured.",
         "description_one": "{{count}} address outside this computer receives data. Turn a feature off and it leaves this list.",
         "description_other": "{{count}} addresses outside this computer receive data. Turn a feature off and it leaves this list.",
         "sends": {
@@ -1617,7 +1606,6 @@
     },
     "chat_display": {
       "title": "Chat display",
-      "description": "Configure how chat information is displayed",
       "session_metrics_label": "Show session metrics",
       "session_metrics_description": "Display token usage, duration, and speed in the chat header"
     },
@@ -1693,11 +1681,10 @@
       "needs_modifier": "Add Ctrl/Cmd or Alt. A single key would trigger while you type in the chat."
     },
     "content_extraction": {
-      "title": "Content extraction",
-      "description": "Configure default content extraction behavior for all websites.",
+      "title": "Reading options",
       "enable": {
-        "label": "Allow content extraction",
-        "description": "Enable enhanced content extraction with lazy loading support"
+        "label": "Load more page content",
+        "description": "Scroll to load content that appears as you read."
       },
       "selection_actions": {
         "label": "Show a toolbar when you select text",
@@ -1708,24 +1695,21 @@
         "description": "Selections shorter than this stay hidden."
       },
       "selection_actions_list": {
-        "label": "Selection action list",
-        "description": "Choose which local text actions appear in the page toolbar."
+        "label": "Customize toolbar",
+        "description": "Choose the actions available for selected text."
       },
       "scraper": {
-        "label": "Content scraper",
+        "label": "Page reader",
         "auto": {
           "label": "Auto",
-          "description": "Picks the best method for each page (recommended)",
           "detail": "Works on most sites. It tries a method that keeps code and formatting, then a second one if the page gives nothing."
         },
         "defuddle": {
           "label": "Code-friendly",
-          "description": "For documentation, GitHub and developer sites (uses Defuddle)",
           "detail": "Keeps code blocks and formatting intact."
         },
         "readability": {
           "label": "Article-focused",
-          "description": "For news and blog posts (uses Readability)",
           "detail": "Pulls out the main article text and drops menus and ads."
         }
       },
@@ -1759,17 +1743,15 @@
         "network_timeout": "Wait for the page to finish loading",
         "max_wait": "Longest wait for a page"
       },
-      "badges": {
-        "recommended": "Recommended",
-        "active": "Active"
-      }
+      "access_note": "Page text you include in a message goes to your selected provider.",
+      "auto_note": "Always attaching tabs can send their text to your provider. The switch controls tab access and answers. Extraction preferences apply separately."
     },
     "model": {
       "title": "Model settings",
       "switch_model": "Switch model",
       "description": "Applies to {{model}}.",
       "configuration_title": "Model configuration",
-      "configuration_description": "Configure your AI model parameters.",
+      "configuration_description": "Choose a model to change its settings.",
       "system": {
         "title": "System configuration",
         "description": "Configure system prompts and stop sequences to control model behavior.",
@@ -2017,30 +1999,20 @@
         }
       },
       "siteProfiles": {
-        "title": "Per-site context profiles",
-        "description": "Create local rules for sites that should always, never, or normally use page context. “Never read” sites are excluded from extraction and tab tools.",
+        "title": "Site rules",
+        "description": "Choose when to attach matching tabs and whether answers should use only the page. A domain also covers its subdomains.",
         "empty": "No site rules yet. Add a domain like mail.google.com or *.company.com.",
-        "matchPreview": "Current draft matches existing rule: {{name}}.",
         "fields": {
-          "enabled": "Enable rule",
-          "name": "Name",
-          "pattern": "Site pattern",
-          "tabContext": "Tab context",
-          "groundedOnly": "Grounded mode"
-        },
-        "placeholders": {
-          "add": "example.com or *.example.com",
-          "name": "Work docs",
-          "pattern": "docs.company.com"
+          "enabled": "Enable context rule",
+          "tabContext": "Attach tabs",
+          "groundedOnly": "Answer from the page only"
         },
         "actions": {
-          "add": "Add rule",
-          "currentSite": "Add current site",
           "delete": "Delete rule"
         },
         "modes": {
-          "inherit": "Use global setting",
-          "always": "Always on",
+          "inherit": "Use default",
+          "always": "Always",
           "never": "Never"
         }
       },
@@ -2500,7 +2472,7 @@
       "preview_hint": "These settings will change:",
       "footer_note": "You can fine-tune any of these afterward in Settings.",
       "fields": {
-        "tab_access": "Allow models to read your other open tabs",
+        "tab_access": "Allow page access",
         "grounded_only": "Restrict answers to the current page only",
         "auto_refresh_tab": "Automatically refresh context from the open tab",
         "auto_embed_chat": "Automatically embed chat history for memory",
@@ -2543,9 +2515,9 @@
       "error_title": "Couldn't reset section"
     },
     "sections": {
-      "overview": "Overview",
-      "uses": "What it can use",
-      "you": "You"
+      "overview": "General",
+      "uses": "Context",
+      "you": "Access"
     },
     "speech": {
       "title": "Speech settings",
@@ -2736,7 +2708,7 @@
       },
       "modules": {
         "theme": {
-          "title": "Theme & UI",
+          "title": "Theme",
           "description": "The light/dark preference returns to its default. Nothing else changes."
         },
         "browser": {
@@ -3052,10 +3024,10 @@
       "pages": {
         "general": "Chat & appearance",
         "models": "Models",
-        "knowledge": "Your files & memory",
+        "knowledge": "Files & memory",
         "web": "Web search",
-        "tools": "Tools & connectors",
-        "browser": "This page & tabs",
+        "tools": "Tools & MCP",
+        "browser": "Pages & tabs",
         "agent": "Browser agent",
         "privacy": "Privacy & data",
         "all": "All settings",
@@ -3063,8 +3035,8 @@
       }
     },
     "status": {
-      "nav": "Status",
-      "title": "Status",
+      "nav": "Overview",
+      "title": "Overview",
       "description": "Each line is checked from the same state the side panel uses, in the order a message travels.",
       "checking": "Checking…",
       "checks": {
@@ -3076,9 +3048,9 @@
         "agent": "Browser agent"
       },
       "pages": {
-        "on": "Reads the page you ask about. Never reads incognito tabs.",
-        "on_excluded_one": "Reads the page you ask about, except on {{count}} site you excluded. Never reads incognito tabs.",
-        "on_excluded_other": "Reads the page you ask about, except on {{count}} sites you excluded. Never reads incognito tabs.",
+        "on": "Reads the page you ask about.",
+        "on_excluded_one": "Reads the page you ask about, except on {{count}} site you excluded.",
+        "on_excluded_other": "Reads the page you ask about, except on {{count}} sites you excluded.",
         "off": "Off. The model can’t read the page you’re on until this is turned on."
       },
       "web": {
@@ -3109,11 +3081,11 @@
       "summary": {
         "attention_one": "{{count}} thing needs your attention.",
         "attention_other": "{{count}} things need your attention.",
-        "ok": "Everything you’ve turned on is working."
+        "ok": "Enabled features are ready."
       },
       "data": {
         "title": "Where your data goes",
-        "none": "Nothing leaves this computer with your current settings.",
+        "none": "No remote destinations configured.",
         "some_one": "Everything stays on this computer except what goes to {{hosts}}.",
         "some_other": "Everything stays on this computer except what goes to {{count}} addresses: {{hosts}}.",
         "action": "See what is sent and stored"
@@ -3131,7 +3103,7 @@
     },
     "all": {
       "search_label": "Search all settings",
-      "search_placeholder": "Search {{count}} settings, by name or a term like num_ctx",
+      "search_placeholder": "Filter by name or keyword",
       "filters": {
         "label": "Show",
         "everything": "Everything",
@@ -3160,18 +3132,18 @@
     "title": "Guides & documentation",
     "description": "Need help setting up Ollama Client or exploring features? Check out these useful resources",
     "support": {
-      "title": "Support the project",
+      "title": "Project & community",
       "description": "Help us grow by featuring Ollama Client on Product Hunt",
       "link": "Feature us on Product Hunt"
     },
     "items": {
       "setup": {
-        "label": "Ollama Client setup guide",
+        "label": "Provider setup guide",
         "description": "Complete installation and configuration guide",
         "badge": "Guide"
       },
       "library": {
-        "label": "Official Ollama model library",
+        "label": "Ollama model library",
         "description": "Browse available AI models and documentation",
         "badge": "Library"
       },
@@ -3182,11 +3154,11 @@
       },
       "issue": {
         "label": "Open a GitHub issue",
-        "description": "Report bugs or rough edges before leaving a store review",
+        "description": "Review the draft before posting it on GitHub.",
         "badge": "Support"
       },
       "faq": {
-        "label": "Troubleshooting & FAQ",
+        "label": "Known issues and answers",
         "description": "Common issues and community support",
         "badge": "Help"
       }

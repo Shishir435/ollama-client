@@ -75,67 +75,41 @@ export const SCROLL_STRATEGY_OPTIONS = [
 
 /** User-selectable page content extraction strategies. */
 export const CONTENT_SCRAPER_OPTIONS = [
-  {
-    value: "auto" as ContentScraper,
-    label: "Auto",
-    description: "Smart fallback: Defuddle → Readability",
-    detail:
-      "Best for most websites. Tries Defuddle first for better markdown and code formatting, falls back to Readability if needed.",
-    recommended: true
-  },
-  {
-    value: "defuddle" as ContentScraper,
-    label: "Defuddle",
-    description: "Technical & code-heavy content",
-    detail:
-      "Best for GitHub, documentation, Stack Overflow, and developer blogs. Preserves code blocks and markdown structure.",
-    recommended: false
-  },
-  {
-    value: "readability" as ContentScraper,
-    label: "Readability",
-    description: "Articles & blog posts",
-    detail:
-      "Best for news articles, Medium posts, and traditional blog content. Mozilla's proven algorithm for clean text extraction.",
-    recommended: false
-  }
-]
+  "auto",
+  "defuddle",
+  "readability"
+] as const satisfies readonly ContentScraper[]
 
 export const GUIDES = [
   {
     labelKey: "guides.items.setup.label",
     href: EXTERNAL_URLS.SETUP_GUIDE,
     icon: BookOpen,
-    descriptionKey: "guides.items.setup.description",
-    badgeKey: "guides.items.setup.badge"
+    descriptionKey: "guides.items.setup.description"
   },
   {
     labelKey: "guides.items.library.label",
     href: `${DEFAULT_MODEL_LIBRARY_BASE_URL}/library`,
     icon: Library,
-    descriptionKey: "guides.items.library.description",
-    badgeKey: "guides.items.library.badge"
+    descriptionKey: "guides.items.library.description"
   },
   {
     labelKey: "guides.items.github.label",
     href: "https://github.com/Shishir435/ollama-client",
     icon: Github,
-    descriptionKey: "guides.items.github.description",
-    badgeKey: "guides.items.github.badge"
+    descriptionKey: "guides.items.github.description"
   },
   {
     labelKey: "guides.items.issue.label",
     href: EXTERNAL_URLS.GITHUB_NEW_ISSUE,
     icon: Bug,
-    descriptionKey: "guides.items.issue.description",
-    badgeKey: "guides.items.issue.badge"
+    descriptionKey: "guides.items.issue.description"
   },
   {
     labelKey: "guides.items.faq.label",
     href: "https://github.com/Shishir435/ollama-client/issues",
     icon: HelpCircle,
-    descriptionKey: "guides.items.faq.description",
-    badgeKey: "guides.items.faq.badge"
+    descriptionKey: "guides.items.faq.description"
   }
 ]
 

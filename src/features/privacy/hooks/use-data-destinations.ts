@@ -16,6 +16,7 @@ import {
   classifyEndpointScope,
   type EndpointScope
 } from "@/lib/providers/endpoint-scope"
+import { isOllamaCloudModel } from "@/lib/providers/provider-errors"
 import {
   type ProviderConfig,
   ProviderId,
@@ -194,6 +195,9 @@ const useEmbeddingDestinations = () => {
 export const useDataDestinations = () => {
   const {
     enabledProviders = [],
+    selectedProviderId,
+    selectedModel,
+    models = [],
     providersKnown,
     providersReadFailed = false,
     refresh: retryChatProviders
@@ -224,6 +228,19 @@ export const useDataDestinations = () => {
     updateConnector
   } = useConnectorList()
 
+  // A local Ollama daemon can forward a cloud model's prompts off-device.
+  const ollama =
+    selectedProviderId === ProviderId.OLLAMA ||
+    selectedProviderId?.startsWith("custom:ollama:")
+  const cloudModel =
+    ollama &&
+    (isOllamaCloudModel(selectedModel) ||
+      models.some(
+        (model) =>
+          model.name === selectedModel &&
+          (model.providerId ?? ProviderId.OLLAMA) === selectedProviderId &&
+          (model.cloud || model.details?.format === "cloud")
+      ))
   const destinations = useMemo(() => {
     const providerKey = (destination: DataDestination) =>
       `${destination.id}:${destination.host}`
@@ -243,6 +260,20 @@ export const useDataDestinations = () => {
       )
     }
     const list = [...providers.values()]
+    if (
+      cloudModel &&
+      !list.some(
+        (item) => item.host === "ollama.com" && item.embedding !== "only"
+      )
+    ) {
+      list.push({
+        id: `provider:${selectedProviderId}`,
+        kind: "provider",
+        name: "Ollama Cloud",
+        host: "ollama.com",
+        scope: "internet"
+      })
+    }
     if (searchEnabled) {
       const backend = getWebSearchBackend(searchProvider)
       const address = describeAddress(
@@ -274,6 +305,8 @@ export const useDataDestinations = () => {
     return list
   }, [
     enabledProviders,
+    cloudModel,
+    selectedProviderId,
     embeddingDestinations,
     searchEnabled,
     searchProvider,

@@ -1,7 +1,7 @@
 import { STORAGE_KEYS } from "@/lib/constants"
 import type { SettingsEntryDefinition } from "./types"
 
-export const GENERAL_SETTINGS = [
+export const DISCLOSURE = [
   {
     id: "settings-disclosure-level",
     sectionId: "general",
@@ -9,8 +9,10 @@ export const GENERAL_SETTINGS = [
     descriptionKey: "settings.disclosure.description",
     storageKey: STORAGE_KEYS.UI.SETTINGS_LEVEL,
     aliases: ["basic settings", "power settings", "advanced settings"]
-  },
-  // ---- General -----------------------------------------------------------
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const APPEARANCE = [
   {
     id: "language-select",
     sectionId: "general",
@@ -19,13 +21,27 @@ export const GENERAL_SETTINGS = [
     aliases: ["language", "locale", "translation"]
   },
   {
+    id: "theme-mode",
+    sectionId: "general",
+    labelKey: "settings.reset.modules.theme.title",
+    searchKeys: [
+      "common.theme.light",
+      "common.theme.dark",
+      "common.theme.system"
+    ],
+    aliases: ["theme", "appearance", "light", "dark"]
+  },
+  {
     id: "show-session-metrics",
     sectionId: "general",
     labelKey: "settings.chat_display.session_metrics_label",
     descriptionKey: "settings.chat_display.session_metrics_description",
     storageKey: STORAGE_KEYS.CHAT.SHOW_SESSION_METRICS,
     aliases: ["metrics", "tokens", "performance", "stats"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const PRESETS = [
   {
     id: "settings-presets",
     sectionId: "presets",
@@ -42,9 +58,10 @@ export const GENERAL_SETTINGS = [
       "settings.presets.privacy_strict.description"
     ],
     aliases: ["preset", "presets", "profiles", "quick setup"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Voices ------------------------------------------------------------
+export const CHAT_CONTROLS = [
   {
     id: "voice-selection",
     sectionId: "voices",
@@ -63,8 +80,6 @@ export const GENERAL_SETTINGS = [
     labelKey: "settings.speech.pitch_label",
     keywords: ["pitch", "tone", "tts", "speech"]
   },
-
-  // ---- Prompts -----------------------------------------------------------
   {
     id: "prompt-templates",
     sectionId: "prompts",
@@ -94,8 +109,6 @@ export const GENERAL_SETTINGS = [
     ],
     aliases: ["prompt templates", "templates", "system prompt template"]
   },
-
-  // ---- Shortcuts ---------------------------------------------------------
   {
     id: "browser-shortcuts",
     sectionId: "shortcuts",

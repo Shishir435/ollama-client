@@ -1,53 +1,32 @@
-import {
-  AlertCircle,
-  Check,
-  ChevronsUpDown,
-  Globe,
-  Plus,
-  Target,
-  Trash2
-} from "lucide-react"
+import { ChevronRight, Globe, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
-import { Trans, useTranslation } from "react-i18next"
-import { EmptyState } from "@/components/feedback"
-import { FieldStack, FormGrid } from "@/components/layout"
+import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
+import { FormGrid } from "@/components/layout"
 import {
-  SettingsActionRow,
+  AdvancedSection,
   SettingsCard,
-  SettingsFormField
+  SettingsSelectField,
+  SettingsSwitch
 } from "@/components/settings"
-import { Badge } from "@/components/ui/badge"
+import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from "@/components/ui/command"
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from "@/components/ui/popover"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
+import { SelectItem } from "@/components/ui/select"
 import {
   ScrollDepthField,
   ScrollStrategyField,
   TimeoutInputField
 } from "@/features/model/components/content-extraction-fields"
-import { cn } from "@/lib/class-names"
-import type { PerSiteProfile, PerSiteRuleMode } from "@/lib/per-site-profiles"
+import type { PerSiteProfile } from "@/lib/per-site-profiles"
+import { validateExclusionPattern } from "@/lib/url-exclusion-pattern"
+import { compileSafePattern } from "@/lib/url-pattern"
 import type { ContentExtractionConfig } from "@/types"
 import { TIMEOUT_FIELDS } from "./content-extraction-constants"
 
@@ -62,7 +41,9 @@ export interface SiteSpecificOverridesProps {
   ) => void
   onUpdateSiteProfile: (
     pattern: string,
-    updates: Partial<Pick<PerSiteProfile, "tabContext" | "groundedOnly">>
+    updates: Partial<
+      Pick<PerSiteProfile, "tabContext" | "groundedOnly" | "enabled">
+    >
   ) => void
 }
 
@@ -77,325 +58,242 @@ export const SiteSpecificOverrides = ({
   const { t } = useTranslation()
   const [newSitePattern, setNewSitePattern] = useState("")
   const [sitePatternError, setSitePatternError] = useState("")
-  const [selectedSiteOverrideState, setSelectedSiteOverride] = useState<
-    string | null
-  >(null)
-  const siteKeys = Object.keys(config.siteOverrides)
-  const selectedSiteOverride = siteKeys.includes(
-    selectedSiteOverrideState ?? ""
+  const [selected, setSelected] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
+  const profiles = new Map(
+    perSiteProfiles.map((profile) => [profile.pattern, profile])
   )
-    ? selectedSiteOverrideState
-    : (siteKeys[0] ?? null)
-  const [siteOverrideOpen, setSiteOverrideOpen] = useState(false)
+  const patterns = [
+    ...new Set([...Object.keys(config.siteOverrides), ...profiles.keys()])
+  ]
+  const visible = patterns.filter((pattern) =>
+    pattern.toLowerCase().includes(query.toLowerCase().trim())
+  )
+  const pattern = selected && patterns.includes(selected) ? selected : null
+  const profile = pattern ? profiles.get(pattern) : undefined
+  const override = pattern ? (config.siteOverrides[pattern] ?? {}) : {}
 
-  const handleAddSiteOverride = () => {
-    const trimmed = newSitePattern.trim()
-    if (!trimmed) {
-      setSitePatternError(t("model.site_overrides.pattern_empty_error"))
+  const add = () => {
+    const next = newSitePattern.trim()
+    if (patterns.includes(next)) {
+      setSitePatternError(t("model.site_overrides.pattern_exists_error"))
       return
     }
-    try {
-      new RegExp(trimmed)
-      if (!config.siteOverrides[trimmed]) {
-        onAddSiteOverride(trimmed)
-        setNewSitePattern("")
-        setSitePatternError("")
-        // Auto-select the newly added site
-        setSelectedSiteOverride(trimmed)
-        setSiteOverrideOpen(false)
-      } else {
-        setSitePatternError(t("model.site_overrides.pattern_exists_error"))
-      }
-    } catch {
+    // Wildcards and URL paths are valid profile patterns, as are guarded regexes.
+    if (
+      validateExclusionPattern(next) ||
+      !compileSafePattern(next.replace(/^\*\./, ".*\\."))
+    ) {
       setSitePatternError(t("model.site_overrides.pattern_invalid_error"))
+      return
     }
+    onAddSiteOverride(next)
+    setQuery("")
+    setNewSitePattern("")
+    setSitePatternError("")
+    setSelected(next)
   }
 
-  const renderContextRuleSelect = (
-    value: PerSiteRuleMode,
-    onValueChange: (value: PerSiteRuleMode) => void,
-    label: string
-  ) => (
-    <SettingsFormField label={label} labelClassName="text-xs">
-      <Select
-        value={value}
-        onValueChange={(next) => {
-          if (next !== null) onValueChange(next as PerSiteRuleMode)
-        }}>
-        <SelectTrigger className="h-9" aria-label={label}>
-          <SelectValue>
-            {() => t(`settings.permissions.siteProfiles.modes.${value}`)}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {(["inherit", "always", "never"] as PerSiteRuleMode[]).map((mode) => (
-            <SelectItem key={mode} value={mode}>
-              {t(`settings.permissions.siteProfiles.modes.${mode}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </SettingsFormField>
+  const ruleSummary = (rule?: PerSiteProfile) => {
+    if (!rule) return t("settings.content_extraction.title")
+    if (!rule.enabled) return t("common.toggle.off")
+    const fields = (["tabContext", "groundedOnly"] as const)
+      .filter((key) => rule[key] !== "inherit")
+      .map((key) =>
+        [
+          t(`settings.permissions.siteProfiles.fields.${key}`),
+          t(`settings.permissions.siteProfiles.modes.${rule[key]}`)
+        ].join(" · ")
+      )
+    return (
+      fields.join(" / ") || t("settings.permissions.siteProfiles.modes.inherit")
+    )
+  }
+
+  const ruleField = (key: "tabContext" | "groundedOnly") => (
+    <SettingsSelectField
+      id={`rule-${key}`}
+      disabled={profile?.enabled === false}
+      label={t(`settings.permissions.siteProfiles.fields.${key}`)}
+      value={profile?.[key] ?? "inherit"}
+      onValueChange={(mode) => {
+        if (
+          pattern &&
+          (mode === "inherit" || mode === "always" || mode === "never")
+        ) {
+          onUpdateSiteProfile(pattern, { [key]: mode })
+        }
+      }}>
+      {(["inherit", "always", "never"] as const).map((mode) => (
+        <SelectItem key={mode} value={mode}>
+          {t(`settings.permissions.siteProfiles.modes.${mode}`)}
+        </SelectItem>
+      ))}
+    </SettingsSelectField>
   )
 
   return (
     <SettingsCard
       focusId="site-overrides"
-      icon={Target}
-      title={t("model.site_overrides.title")}
-      description={t("model.site_overrides.description")}
-      contentClassName="space-y-5"
-      headerClassName="pb-4">
-      <SettingsFormField
-        label={
-          <div className="flex items-center gap-2">
-            <Globe className="icon-md text-muted-foreground" />
-            {t("model.site_overrides.add_pattern_label")}
-          </div>
-        }
-        description={
-          <Trans
-            i18nKey="model.site_overrides.examples"
-            components={[<code key="code" className="rounded bg-muted px-1" />]}
-          />
-        }>
-        <SettingsActionRow>
-          <div className="flex-1">
-            <Input
-              id="site-pattern"
-              value={newSitePattern}
-              onChange={(e) => {
-                setNewSitePattern(e.target.value)
-                if (sitePatternError) setSitePatternError("")
-              }}
-              placeholder={t("model.site_overrides.pattern_placeholder")}
-              className={cn(
-                "h-9 font-mono text-sm",
-                sitePatternError && "border-destructive"
-              )}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault()
-                  handleAddSiteOverride()
-                }
-              }}
-            />
-            {sitePatternError && (
-              <div className="mt-1 flex items-center gap-1 text-xs text-destructive">
-                <AlertCircle className="icon-xs" />
-                {sitePatternError}
-              </div>
-            )}
-          </div>
-          <Button
-            onClick={handleAddSiteOverride}
-            size="sm"
-            className="h-9 whitespace-nowrap px-3"
-            disabled={!newSitePattern.trim()}>
-            <Plus className="mr-1 icon-xs" />
-            {t("model.site_overrides.add_button")}
-          </Button>
-        </SettingsActionRow>
-      </SettingsFormField>
-
-      {Object.keys(config.siteOverrides).length > 0 ? (
-        <FieldStack>
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-medium">
-              {t("model.site_overrides.active_overrides")}
-            </h4>
-            <Badge variant="secondary" className="text-xs">
-              {Object.keys(config.siteOverrides).length === 1
-                ? t("model.site_overrides.site_count", {
-                    count: Object.keys(config.siteOverrides).length
-                  })
-                : t("model.site_overrides.site_count_plural", {
-                    count: Object.keys(config.siteOverrides).length
-                  })}
-            </Badge>
-          </div>
-
-          {/* Site Selector Dropdown */}
-          <SettingsFormField
-            label={t("model.site_overrides.select_site_label")}>
-            <Popover open={siteOverrideOpen} onOpenChange={setSiteOverrideOpen}>
-              <PopoverTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    aria-haspopup="listbox"
-                    className="w-full justify-between"
-                  />
-                }>
-                <span className="truncate font-mono text-sm">
-                  {selectedSiteOverride ||
-                    t("model.site_overrides.select_placeholder")}
-                </span>
-                <ChevronsUpDown className="ml-2 icon-md shrink-0 opacity-50" />
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-(--radix-popover-trigger-width) p-0"
-                align="start">
-                <Command>
-                  <CommandInput
-                    placeholder={t("model.site_overrides.search_placeholder")}
-                    className="h-9"
-                  />
-                  <CommandList>
-                    <CommandEmpty>
-                      {t("model.site_overrides.no_sites_found")}
-                    </CommandEmpty>
-                    <CommandGroup>
-                      {Object.keys(config.siteOverrides).map((pattern) => (
-                        <CommandItem
-                          key={pattern}
-                          value={pattern}
-                          onSelect={() => {
-                            setSelectedSiteOverride(pattern)
-                            setSiteOverrideOpen(false)
-                          }}>
-                          <Check
-                            className={cn(
-                              "mr-2 icon-md",
-                              selectedSiteOverride === pattern
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                          <code className="font-mono text-sm">{pattern}</code>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </SettingsFormField>
-
-          {/* Selected Site Configuration */}
-          {selectedSiteOverride &&
-            config.siteOverrides[selectedSiteOverride] && (
-              <Card className="border-dashed">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <code className="rounded bg-muted px-2 py-1 font-mono text-xs">
-                        {selectedSiteOverride}
-                      </code>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="size-8 p-0"
-                      aria-label={t("model.site_overrides.remove_site", {
-                        pattern: selectedSiteOverride
-                      })}
-                      onClick={() => {
-                        onRemoveSiteOverride(selectedSiteOverride)
-                        const remaining = Object.keys(
-                          config.siteOverrides
-                        ).filter((p) => p !== selectedSiteOverride)
-                        setSelectedSiteOverride(
-                          remaining.length > 0 ? remaining[0] : null
-                        )
-                      }}>
-                      <Trash2 className="icon-xs" />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {(() => {
-                    const override = config.siteOverrides[selectedSiteOverride]
-                    const profile = perSiteProfiles.find(
-                      (item) => item.pattern === selectedSiteOverride
-                    )
-                    return (
-                      <>
-                        <FormGrid>
-                          <ScrollStrategyField
-                            value={
-                              override.scrollStrategy || config.scrollStrategy
-                            }
-                            onValueChange={(value) =>
-                              onUpdateSiteOverride(selectedSiteOverride, {
-                                scrollStrategy: value
-                              })
-                            }
-                            id={`site-${selectedSiteOverride}-strategy`}
-                            label={t(
-                              "model.site_overrides.scroll_strategy_label"
-                            )}
-                            labelClassName="text-xs"
-                            compact
-                            triggerClassName="h-9"
-                          />
-                          <ScrollDepthField
-                            depth={override.scrollDepth ?? config.scrollDepth}
-                            onValueChange={(value) =>
-                              onUpdateSiteOverride(selectedSiteOverride, {
-                                scrollDepth: value
-                              })
-                            }
-                            label={t("model.site_overrides.scroll_depth_label")}
-                          />
-                        </FormGrid>
-                        <Separator />
-                        <FormGrid>
-                          {renderContextRuleSelect(
-                            profile?.tabContext ?? "inherit",
-                            (value) =>
-                              onUpdateSiteProfile(selectedSiteOverride, {
-                                tabContext: value
-                              }),
-                            t(
-                              "settings.permissions.siteProfiles.fields.tabContext"
-                            )
-                          )}
-                          {renderContextRuleSelect(
-                            profile?.groundedOnly ?? "inherit",
-                            (value) =>
-                              onUpdateSiteProfile(selectedSiteOverride, {
-                                groundedOnly: value
-                              }),
-                            t(
-                              "settings.permissions.siteProfiles.fields.groundedOnly"
-                            )
-                          )}
-                        </FormGrid>
-                        <Separator />
-                        <FormGrid>
-                          {TIMEOUT_FIELDS.map((field) => (
-                            <TimeoutInputField
-                              key={field.id}
-                              field={field}
-                              value={override[field.name] ?? config[field.name]}
-                              onValueChange={(value) =>
-                                onUpdateSiteOverride(selectedSiteOverride, {
-                                  [field.name]: value
-                                })
-                              }
-                              id={`site-${selectedSiteOverride}-${field.id}`}
-                              label={field.label}
-                              labelClassName="text-xs"
-                              inputClassName="h-9 text-center"
-                            />
-                          ))}
-                        </FormGrid>
-                      </>
-                    )
-                  })()}
-                </CardContent>
-              </Card>
-            )}
-        </FieldStack>
-      ) : (
-        <EmptyState
-          className="min-h-32 py-6"
-          icon={Target}
-          title={t("model.site_overrides.no_overrides")}
-          description={t("model.site_overrides.no_overrides_hint")}
+      title={t("settings.permissions.siteProfiles.title")}
+      description={t("settings.permissions.siteProfiles.description")}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+        className="flex items-center gap-2">
+        <Input
+          id="site-pattern"
+          aria-label={t("model.site_overrides.add_pattern_label")}
+          value={newSitePattern}
+          onChange={(e) => {
+            setNewSitePattern(e.target.value)
+            setSitePatternError("")
+          }}
+          placeholder={t("model.site_overrides.pattern_placeholder")}
+          aria-invalid={!!sitePatternError}
+          aria-describedby={sitePatternError ? "pattern-error" : undefined}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={!newSitePattern.trim()}>
+          <Plus className="icon-sm" />
+          {t("model.site_overrides.add_button")}
+        </Button>
+      </form>
+      {sitePatternError && (
+        <p id="pattern-error" role="alert" className="text-xs text-destructive">
+          {sitePatternError}
+        </p>
+      )}
+      {(patterns.length > 5 || query) && (
+        <Input
+          type="search"
+          value={query}
+          placeholder={t("model.site_overrides.search_placeholder")}
+          aria-label={t("model.site_overrides.search_placeholder")}
+          onChange={(e) => setQuery(e.target.value)}
         />
       )}
+      <ul className="divide-y divide-border">
+        {visible.map((site) => {
+          const rule = profiles.get(site)
+          return (
+            <li key={site} className="flex items-center gap-2">
+              <button
+                type="button"
+                className="flex flex-1 min-w-0 flex-wrap items-center gap-2 py-3 text-sm text-left rounded-control hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus"
+                onClick={() => setSelected(site)}>
+                <Globe
+                  className="icon-md shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <span className="flex-1 wrap-anywhere">{site}</span>
+                <span className="text-xs text-muted-foreground">
+                  {ruleSummary(rule)}
+                </span>
+                <ChevronRight className="icon-sm shrink-0" aria-hidden />
+              </button>
+              <TooltipActionButton
+                icon={Trash2}
+                iconClassName="icon-sm"
+                size="icon"
+                variant="ghost"
+                label={t("model.site_overrides.remove_site", { pattern: site })}
+                onClick={() => setRemoving(site)}
+              />
+            </li>
+          )
+        })}
+      </ul>
+      {!visible.length && (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            patterns.length
+              ? "model.site_overrides.no_sites_found"
+              : "settings.permissions.siteProfiles.empty"
+          )}
+        </p>
+      )}
+      <ConfirmActionDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title={t("settings.permissions.siteProfiles.actions.delete")}
+        description={t("model.site_overrides.remove_site", {
+          pattern: removing
+        })}
+        confirmLabel={t("settings.permissions.siteProfiles.actions.delete")}
+        destructive
+        onConfirm={() => {
+          if (removing) onRemoveSiteOverride(removing)
+          setRemoving(null)
+        }}
+      />
+      <Dialog
+        open={!!pattern}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null)
+        }}>
+        {pattern && (
+          <DialogContent className="sm:max-w-xl max-h-[85dvh] overflow-y-auto">
+            <DialogTitle className="pr-8 wrap-anywhere">{pattern}</DialogTitle>
+            <DialogDescription>
+              {t("settings.content_extraction.auto_note")}
+            </DialogDescription>
+            <SettingsSwitch
+              id="profile-enabled"
+              label={t("settings.permissions.siteProfiles.fields.enabled")}
+              checked={profile?.enabled ?? true}
+              onCheckedChange={(enabled) =>
+                onUpdateSiteProfile(pattern, { enabled })
+              }
+            />
+            <FormGrid>
+              {ruleField("tabContext")}
+              {ruleField("groundedOnly")}
+            </FormGrid>
+            <AdvancedSection title={t("settings.content_extraction.title")}>
+              <FormGrid>
+                <ScrollStrategyField
+                  compact
+                  id="site-strategy"
+                  value={override.scrollStrategy ?? config.scrollStrategy}
+                  onValueChange={(scrollStrategy) =>
+                    onUpdateSiteOverride(pattern, { scrollStrategy })
+                  }
+                  label={t("model.site_overrides.scroll_strategy_label")}
+                />
+                <ScrollDepthField
+                  depth={override.scrollDepth ?? config.scrollDepth}
+                  onValueChange={(scrollDepth) =>
+                    onUpdateSiteOverride(pattern, { scrollDepth })
+                  }
+                  label={t("model.site_overrides.scroll_depth_label")}
+                />
+                {TIMEOUT_FIELDS.map((field) => (
+                  <TimeoutInputField
+                    key={field.id}
+                    id={`site-${field.id}`}
+                    field={field}
+                    value={override[field.name] ?? config[field.name]}
+                    onValueChange={(value) =>
+                      onUpdateSiteOverride(pattern, { [field.name]: value })
+                    }
+                    label={t(
+                      `settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`
+                    )}
+                  />
+                ))}
+              </FormGrid>
+            </AdvancedSection>
+          </DialogContent>
+        )}
+      </Dialog>
     </SettingsCard>
   )
 }

@@ -548,6 +548,9 @@ export const ModelMenu = ({
             )
           }
           tooltip={triggerLabel}
+          tooltipSide={
+            selectedModel || trigger || health ? "top" : "inline-end"
+          }
           icon={
             trigger ? undefined : (
               <>

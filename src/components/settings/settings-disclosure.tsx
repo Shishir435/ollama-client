@@ -10,11 +10,7 @@ import {
 } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import {
-  getSettingsEntry,
-  getSettingsEntryLevel,
-  type SettingsLevel
-} from "@/features/settings/settings-registry"
+import { getSettingsEntry } from "@/features/settings/settings-registry"
 
 /**
  * Whether every gated control renders. Outside the options page, gates
@@ -142,19 +138,15 @@ export const SettingsCardFoldContext = createContext<SettingsCardFold | null>(
  */
 export const SettingsLevelGate = ({
   settingId,
-  level,
   children
 }: {
   settingId?: string
-  level?: SettingsLevel
   children: ReactNode
 }) => {
   const revealAll = useContext(RevealAllContext)
   const scope = useContext(DisclosureScopeContext)
   const [open, setOpen] = useState(false)
-  const required =
-    level ?? getSettingsEntryLevel(getSettingsEntry(settingId ?? ""))
-  const gated = required !== "basic"
+  const gated = settingId === undefined || getSettingsEntry(settingId)?.advanced
   const counter = scope?.counter
   const fold = useMemo(
     () => ({ folded: !open, toggle: () => setOpen((current) => !current) }),

@@ -36,9 +36,11 @@ const line = (value: unknown) => `${JSON.stringify(value)}\n`
 export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
+  capabilities = ["completion"],
   pages = {}
 }: {
   model: string
+  capabilities?: string[]
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
 }): Promise<FakeChatServer> => {
@@ -55,7 +57,7 @@ export const startFakeChatServer = async ({
           })
         )
       } else if (path === "/api/show") {
-        response.end(JSON.stringify({ capabilities: ["completion"] }))
+        response.end(JSON.stringify({ capabilities }))
       } else if (path === "/api/chat") {
         const chat = JSON.parse(body) as ChatBody
         chats.push(chat)
@@ -106,13 +108,23 @@ export const startFakeChatServer = async ({
 export const openConfiguredPanel = async (
   panel: Page,
   extensionId: string,
-  { origin, model }: { origin: string; model: string }
+  {
+    origin,
+    model,
+    local = {}
+  }: { origin: string; model: string; local?: Record<string, unknown> }
 ): Promise<void> => {
   await panel.goto(`chrome-extension://${extensionId}/manifest.json`)
   await waitForProviderDefaults(panel)
   await panel.evaluate(
-    async ({ origin, model }) => {
+    async ({ origin, model, local }) => {
       await chrome.storage.local.set({
+        ...Object.fromEntries(
+          Object.entries(local).map(([key, value]) => [
+            key,
+            JSON.stringify(value)
+          ])
+        ),
         "onboarding-state-v2": JSON.stringify({
           version: 2,
           stage: "complete"
@@ -137,7 +149,7 @@ export const openConfiguredPanel = async (
         })
       })
     },
-    { origin, model }
+    { origin, model, local }
   )
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`)
 }

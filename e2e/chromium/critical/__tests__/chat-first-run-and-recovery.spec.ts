@@ -59,7 +59,8 @@ const openPanelOn = async (
   options: { selectModel: boolean }
 ): Promise<Page> => {
   const panel = await extension.context.newPage()
-  await panel.goto(`chrome-extension://${extension.extensionId}/sidepanel.html`)
+  // Finish configuring the fixture before the panel can discover a provider.
+  await panel.goto(`chrome-extension://${extension.extensionId}/manifest.json`)
   await waitForProviderDefaults(panel)
   await panel.evaluate(
     async ({ origin, model, selectModel }) => {
@@ -87,7 +88,7 @@ const openPanelOn = async (
     },
     { origin, model: MODEL, selectModel: options.selectModel }
   )
-  await panel.reload()
+  await panel.goto(`chrome-extension://${extension.extensionId}/sidepanel.html`)
   return panel
 }
 

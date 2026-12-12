@@ -128,7 +128,7 @@ const ToneTile = ({ tone, id }: { tone: StatusTone; id: StatusCheckId }) => {
     <span
       aria-hidden
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-panel",
+        "flex size-7 shrink-0 items-center justify-center rounded-panel",
         style.tile
       )}>
       <Icon
@@ -211,13 +211,15 @@ const StatusRow = ({
     ? tested.ok
       ? t("settings.status.web.tested", { count: tested.count })
       : t(tested.key, tested.params)
-    : check.detail
+    : tone === "off"
+      ? t("common.toggle.off")
+      : check.detail
   const attention = needsAttention(tone)
 
   return (
     <li
       className={cn(
-        "flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-1 py-3",
         attention && "bg-tint-warning/40"
       )}>
       <ToneTile tone={tone} id={check.id} />
@@ -256,7 +258,7 @@ const StatusRow = ({
             )}
             <Button
               type="button"
-              variant={check.tone === "off" ? "default" : "outline"}
+              variant={attention ? "outline" : "ghost"}
               size="sm"
               aria-label={t("settings.status.actions.open_named", {
                 name: check.title
@@ -330,18 +332,33 @@ export default function SettingsStatusPanel({
   const anyChecking = status.checks.some((check) => check.tone === "neutral")
 
   return (
-    <section aria-labelledby="settings-status-heading" className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2
-            id="settings-status-heading"
-            className="text-xl font-semibold tracking-tight">
-            {t("settings.status.title")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("settings.status.description")}
-          </p>
-        </div>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <output
+          aria-live="polite"
+          className={cn(
+            "flex items-center gap-2 text-sm",
+            attentionCount > 0
+              ? "rounded-control bg-tint-warning px-3 py-2"
+              : "text-muted-foreground"
+          )}>
+          {attentionCount > 0 ? (
+            <TriangleAlert className="icon-md shrink-0 text-status-warning-text" />
+          ) : anyChecking ? (
+            <Loader2 className="icon-md shrink-0 animate-spin text-muted-foreground" />
+          ) : (
+            <Check className="icon-md shrink-0 text-status-success-text" />
+          )}
+          <span>
+            {attentionCount > 0
+              ? t("settings.status.summary.attention", {
+                  count: attentionCount
+                })
+              : anyChecking
+                ? t("settings.status.checking")
+                : t("settings.status.summary.ok")}
+          </span>
+        </output>
         <Button
           type="button"
           variant="outline"
@@ -355,32 +372,8 @@ export default function SettingsStatusPanel({
         </Button>
       </div>
 
-      <output
-        aria-live="polite"
-        className={cn(
-          "flex items-center gap-3 rounded-panel border px-4 py-3 text-sm",
-          attentionCount > 0
-            ? "border-status-warning/40 bg-tint-warning"
-            : "border-border bg-surface-sunken"
-        )}>
-        {attentionCount > 0 ? (
-          <TriangleAlert className="icon-md shrink-0 text-status-warning-text" />
-        ) : anyChecking ? (
-          <Loader2 className="icon-md shrink-0 animate-spin text-muted-foreground" />
-        ) : (
-          <Check className="icon-md shrink-0 text-status-success-text" />
-        )}
-        <span>
-          {attentionCount > 0
-            ? t("settings.status.summary.attention", { count: attentionCount })
-            : anyChecking
-              ? t("settings.status.checking")
-              : t("settings.status.summary.ok")}
-        </span>
-      </output>
-
-      <div className="flex flex-wrap items-start gap-5">
-        <Card className="min-w-0 flex-[999_1_28rem] gap-0 overflow-hidden p-0">
+      <div className="space-y-5">
+        <Card className="gap-0 rounded-none border-y p-0 ring-0">
           <ul className="divide-y divide-border">
             {status.checks.map((check) => (
               <StatusRow
@@ -392,7 +385,7 @@ export default function SettingsStatusPanel({
             ))}
           </ul>
         </Card>
-        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <SideCard
             icon={Send}
             title={t("settings.status.data.title")}

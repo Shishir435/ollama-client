@@ -1,0 +1,49 @@
+/* Keep the flat sections specific to Options. Other surfaces share the components. */
+@layer utilities {
+  .options-page [data-settings-card] {
+    gap: 0.75rem;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    padding-block: 0;
+  }
+
+  .options-page [data-settings-card]:not(.ring-2) {
+    box-shadow: none;
+  }
+
+  .options-page [data-settings-card] > [data-slot="card-header"] {
+    border-bottom: 1px solid var(--border);
+    padding: 0 0 0.5rem;
+  }
+
+  .options-page [data-settings-card] > [data-slot="card-content"] {
+    padding-inline: 0;
+  }
+
+  .options-page
+    [data-settings-card]
+    > [data-slot="card-header"]
+    [data-slot="card-title"] {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .options-page
+    [data-settings-card]
+    > [data-slot="card-header"]
+    [data-slot="card-description"] {
+    font-size: 0.8125rem;
+  }
+
+  .options-page [data-settings-switch] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .options-page [data-settings-switch] [data-slot="switch"][data-checked] {
+    background-color: var(--status-info);
+  }
+}
