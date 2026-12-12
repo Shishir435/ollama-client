@@ -8,11 +8,12 @@ import {
 } from "@/lib/per-site-profile-settings"
 import { PER_SITE_PROFILE_SETTING } from "@/lib/storage/per-site-profile-setting"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
-import { compileSafePattern } from "@/lib/url-pattern"
+import { profilePatternMatchesUrl } from "@/lib/url-pattern"
 
 export type { PerSiteProfile, PerSiteProfileSettings, PerSiteRuleMode }
 export {
   DEFAULT_PER_SITE_PROFILE_SETTINGS,
+  profilePatternMatchesUrl,
   PerSiteProfileSettingsSchema,
   parsePerSiteProfileSettings
 }
@@ -56,53 +57,6 @@ export const normalizePerSiteProfiles = (
         pattern: profile.pattern
       })
     )
-
-const wildcardToRegExp = (pattern: string): RegExp => {
-  const escaped = pattern
-    .split("*")
-    .map((part) => part.replace(/[|\\{}()[\]^$+?.]/g, "\\$&"))
-    .join(".*")
-  return new RegExp(`^${escaped}`, "i")
-}
-
-const looksLikeExplicitRegExp = (pattern: string): boolean =>
-  /[\\^$+?()[\]{}|]/.test(pattern)
-
-export const profilePatternMatchesUrl = (
-  pattern: string,
-  url: string
-): boolean => {
-  const trimmed = pattern.trim()
-  if (!trimmed || !url) return false
-
-  try {
-    const parsed = new URL(url)
-    const hostname = parsed.hostname.toLowerCase()
-    const target = `${hostname}${parsed.pathname}`.toLowerCase()
-    const lowerPattern = trimmed.toLowerCase()
-
-    if (!lowerPattern.includes("/") && !lowerPattern.includes("*")) {
-      if (hostname === lowerPattern || hostname.endsWith(`.${lowerPattern}`)) {
-        return true
-      }
-      return false
-    }
-
-    if (wildcardToRegExp(lowerPattern).test(target)) {
-      return true
-    }
-  } catch {
-    if (wildcardToRegExp(trimmed.toLowerCase()).test(url.toLowerCase())) {
-      return true
-    }
-  }
-
-  if (looksLikeExplicitRegExp(trimmed)) {
-    return compileSafePattern(trimmed, "i")?.test(url) ?? false
-  }
-
-  return false
-}
 
 export const getMatchingPerSiteProfile = (
   url: string,

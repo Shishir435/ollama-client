@@ -1154,23 +1154,12 @@
       "tooltip": "Versión de Provider: {{version}}"
     },
     "site_overrides": {
-      "title": "Ajustes específicos por sitio",
-      "description": "Configura ajustes de extracción personalizados para sitios específicos usando patrones de regex",
       "add_pattern_label": "Añadir patrón de sitio",
       "pattern_placeholder": "medium.com o ^https://twitter\\.com/.*",
-      "pattern_empty_error": "El patrón de sitio no puede estar vacío",
       "pattern_exists_error": "La anulación de sitio ya existe",
       "pattern_invalid_error": "Patrón de expresión regular no válido",
-      "examples": "Ejemplos: <0>medium.com</0> o <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "Ajustes activos",
-      "site_count": "{{count}} sitio",
-      "site_count_plural": "{{count}} sitios",
-      "select_site_label": "Selecciona el sitio que quieres configurar",
-      "select_placeholder": "Selecciona un sitio...",
       "search_placeholder": "Buscar sitios...",
       "no_sites_found": "No se encontraron sitios.",
-      "no_overrides": "No hay anulaciones específicas del sitio configuradas",
-      "no_overrides_hint": "Añade patrones para personalizar los ajustes de extracción para sitios específicos",
       "scroll_strategy_label": "Estrategia de desplazamiento",
       "scroll_depth_label": "Profundidad de desplazamiento",
       "add_button": "Añadir",
@@ -1617,7 +1606,6 @@
     },
     "chat_display": {
       "title": "Visualización del chat",
-      "description": "Configura cómo se muestra la información del chat",
       "session_metrics_label": "Mostrar métricas de sesión",
       "session_metrics_description": "Mostrar uso de tokens, duración y velocidad en el encabezado del chat"
     },
@@ -1688,7 +1676,6 @@
     },
     "content_extraction": {
       "title": "Extracción de contenido",
-      "description": "Configura el comportamiento de extracción de contenido predeterminado para todos los sitios web.",
       "enable": {
         "label": "Permitir extracción de contenido",
         "description": "Habilitar la extracción de contenido mejorada con soporte para carga diferida (lazy loading)"
@@ -1697,17 +1684,14 @@
         "label": "Extractor de contenido",
         "auto": {
           "label": "Automático",
-          "description": "Elige el mejor método para cada página (recomendado)",
           "detail": "Funciona en la mayoría de sitios. Prueba un método que conserva código y formato y, si la página no da nada, un segundo."
         },
         "defuddle": {
           "label": "Apto para código",
-          "description": "Para documentación, GitHub y sitios de desarrollo (usa Defuddle)",
           "detail": "Mantiene intactos los bloques de código y el formato."
         },
         "readability": {
           "label": "Centrado en artículos",
-          "description": "Para noticias y entradas de blog (usa Readability)",
           "detail": "Extrae el texto principal del artículo y descarta menús y anuncios."
         }
       },
@@ -1741,10 +1725,6 @@
         "max_wait": "Espera máxima por página",
         "section_title": "Tiempos de espera de carga de página (avanzado)"
       },
-      "badges": {
-        "recommended": "Recomendado",
-        "active": "Activo"
-      },
       "selection_actions": {
         "description": "Resume, explica, acorta o reescribe el texto seleccionado directamente en la página.",
         "label": "Mostrar una barra de herramientas al seleccionar texto"
@@ -1756,14 +1736,16 @@
       "selection_actions_min_chars": {
         "description": "Las selecciones más cortas que esto permanecen ocultas.",
         "label": "Mínimo de caracteres seleccionados"
-      }
+      },
+      "access_note": "El texto de las páginas que incluyas en un mensaje se envía al proveedor elegido.",
+      "auto_note": "Adjuntar pestañas siempre puede enviar texto al proveedor. El interruptor controla el acceso y las respuestas. La extracción se configura por separado."
     },
     "model": {
       "title": "Configuración del modelo",
       "switch_model": "Cambiar modelo",
       "description": "Se aplica a {{model}}.",
       "configuration_title": "Configuración del modelo",
-      "configuration_description": "Configura los parámetros de tu modelo de IA.",
+      "configuration_description": "Elige un modelo para cambiar sus ajustes.",
       "system": {
         "title": "Configuración del sistema",
         "description": "Configura los prompts del sistema y las secuencias de parada para controlar el comportamiento del modelo.",
@@ -2324,9 +2306,9 @@
       "description": "Conecta un servidor de modelos y elige cómo funcionan los chats, las páginas y el conocimiento."
     },
     "sections": {
-      "overview": "Resumen",
-      "uses": "Qué puede usar",
-      "you": "Tú"
+      "overview": "General",
+      "uses": "Contexto",
+      "you": "Acceso"
     },
     "speech": {
       "title": "Ajustes de voz",
@@ -2883,22 +2865,12 @@
         "title": "Perfiles de contexto por sitio",
         "description": "Crea reglas locales para sitios que deben usar el contexto de página siempre, nunca o de forma normal. Los sitios “Nunca leer” se excluyen de la extracción y de las herramientas de pestañas.",
         "empty": "Aún no hay reglas de sitio. Añade un dominio como mail.google.com o *.company.com.",
-        "matchPreview": "El borrador actual coincide con una regla existente: {{name}}.",
         "fields": {
           "enabled": "Activar regla",
-          "name": "Nombre",
-          "pattern": "Patrón del sitio",
           "tabContext": "Contexto de pestaña",
           "groundedOnly": "Modo fundamentado"
         },
-        "placeholders": {
-          "add": "example.com o *.example.com",
-          "name": "Docs de trabajo",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "Añadir regla",
-          "currentSite": "Añadir sitio actual",
           "delete": "Eliminar regla"
         },
         "modes": {
@@ -3063,8 +3035,8 @@
       }
     },
     "status": {
-      "nav": "Estado",
-      "title": "Estado",
+      "nav": "Resumen",
+      "title": "Resumen",
       "description": "Cada línea se comprueba con el mismo estado que usa el panel lateral, en el orden en que viaja un mensaje.",
       "checking": "Comprobando…",
       "checks": {
@@ -3076,9 +3048,9 @@
         "agent": "Agente del navegador"
       },
       "pages": {
-        "on": "Lee la página sobre la que preguntas. Nunca lee pestañas de incógnito.",
-        "on_excluded_one": "Lee la página sobre la que preguntas, salvo en {{count}} sitio que excluiste. Nunca lee pestañas de incógnito.",
-        "on_excluded_other": "Lee la página sobre la que preguntas, salvo en {{count}} sitios que excluiste. Nunca lee pestañas de incógnito.",
+        "on": "Lee la página sobre la que preguntas.",
+        "on_excluded_one": "Lee la página sobre la que preguntas, salvo en {{count}} sitio que excluiste.",
+        "on_excluded_other": "Lee la página sobre la que preguntas, salvo en {{count}} sitios que excluiste.",
         "off": "Desactivado. El modelo no puede leer la página en la que estás hasta que lo actives."
       },
       "web": {
@@ -3131,7 +3103,7 @@
     },
     "all": {
       "search_label": "Buscar en todos los ajustes",
-      "search_placeholder": "Buscar entre {{count}} ajustes, por nombre o un término como num_ctx",
+      "search_placeholder": "Filtrar por nombre o palabra clave",
       "filters": {
         "label": "Mostrar",
         "everything": "Todo",

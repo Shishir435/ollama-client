@@ -1154,23 +1154,12 @@
       "tooltip": "Provider-Version: {{version}}"
     },
     "site_overrides": {
-      "title": "Website-spezifische Überschreibungen",
-      "description": "Konfigurieren Sie benutzerdefinierte Extraktionseinstellungen für bestimmte Sites mithilfe von Regex-Mustern",
       "add_pattern_label": "Website-Muster hinzufügen",
       "pattern_placeholder": "medium.com oder ^https://twitter\\.com/.*",
-      "pattern_empty_error": "Site-Muster darf nicht leer sein",
       "pattern_exists_error": "Site-Überschreibung existiert bereits",
       "pattern_invalid_error": "Ungültiges reguläres Ausdrucksmuster",
-      "examples": "Beispiele: <0>medium.com</0> oder <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "Aktive Überschreibungen",
-      "site_count": "{{count}} Site",
-      "site_count_plural": "{{count}} Sites",
-      "select_site_label": "Website zum Konfigurieren auswählen",
-      "select_placeholder": "Eine Site auswählen...",
       "search_placeholder": "Sites suchen...",
       "no_sites_found": "Keine Sites gefunden.",
-      "no_overrides": "Keine Site-spezifischen Überschreibungen konfiguriert",
-      "no_overrides_hint": "Fügen Sie Muster hinzu, um die Extraktionseinstellungen für bestimmte Sites anzupassen",
       "scroll_strategy_label": "Scroll-Strategie",
       "scroll_depth_label": "Scroll-Tiefe",
       "add_button": "Hinzufügen",
@@ -1617,7 +1606,6 @@
     },
     "chat_display": {
       "title": "Chat-Anzeige",
-      "description": "Konfigurieren Sie die Anzeige von Chat-Informationen",
       "session_metrics_label": "Sitzungsmetriken anzeigen",
       "session_metrics_description": "Token-Nutzung, Dauer und Geschwindigkeit in der Chat-Kopfzeile anzeigen"
     },
@@ -1688,7 +1676,6 @@
     },
     "content_extraction": {
       "title": "Inhaltsextraktion",
-      "description": "Konfigurieren Sie das Standardverhalten der Inhaltsextraktion für alle Websites.",
       "enable": {
         "label": "Inhaltsextraktion zulassen",
         "description": "Erweiterte Inhaltsextraktion mit Lazy-Loading-Unterstützung aktivieren"
@@ -1697,17 +1684,14 @@
         "label": "Inhalts-Scraper",
         "auto": {
           "label": "Automatisch",
-          "description": "Wählt für jede Seite die beste Methode (empfohlen)",
           "detail": "Funktioniert auf den meisten Websites. Es wird zuerst eine Methode versucht, die Code und Formatierung erhält, und bei leerem Ergebnis eine zweite."
         },
         "defuddle": {
           "label": "Code-freundlich",
-          "description": "Für Dokumentation, GitHub und Entwickler-Websites (nutzt Defuddle)",
           "detail": "Erhält Codeblöcke und Formatierung."
         },
         "readability": {
           "label": "Artikelorientiert",
-          "description": "Für Nachrichten und Blogbeiträge (nutzt Readability)",
           "detail": "Holt den Haupttext des Artikels heraus und lässt Menüs und Werbung weg."
         }
       },
@@ -1741,10 +1725,6 @@
         "max_wait": "Längste Wartezeit pro Seite",
         "section_title": "Zeitlimits für das Laden von Seiten (erweitert)"
       },
-      "badges": {
-        "recommended": "Empfohlen",
-        "active": "Aktiv"
-      },
       "selection_actions": {
         "description": "Ausgewählten Text direkt auf der Seite zusammenfassen, erklären, kürzen oder umschreiben.",
         "label": "Symbolleiste bei Textauswahl anzeigen"
@@ -1756,14 +1736,16 @@
       "selection_actions_min_chars": {
         "description": "Auswahlen, die kürzer als dieser Wert sind, bleiben ausgeblendet.",
         "label": "Mindestanzahl ausgewählter Zeichen"
-      }
+      },
+      "access_note": "Mitgesendeter Seitentext geht an den ausgewählten Anbieter.",
+      "auto_note": "Automatisch angehängte Tabs können Text an deinen Anbieter senden. Der Schalter steuert Tabzugriff und Antworten. Die Extraktion ist unabhängig davon."
     },
     "model": {
       "title": "Modelleinstellungen",
       "switch_model": "Modell wechseln",
       "description": "Gilt für {{model}}.",
       "configuration_title": "Modellkonfiguration",
-      "configuration_description": "Konfigurieren Sie Ihre KI-Modellparameter.",
+      "configuration_description": "Wähle ein Modell aus, um seine Einstellungen zu ändern.",
       "system": {
         "title": "Systemkonfiguration",
         "description": "Konfigurieren Sie System-Prompts und Stoppsequenzen, um das Modellverhalten zu steuern.",
@@ -2324,9 +2306,9 @@
       "description": "Verbinden Sie einen Modellserver und legen Sie dann fest, wie Chats, Seiten und Wissen funktionieren."
     },
     "sections": {
-      "overview": "Übersicht",
-      "uses": "Was genutzt werden kann",
-      "you": "Du"
+      "overview": "Allgemein",
+      "uses": "Kontext",
+      "you": "Zugriff"
     },
     "speech": {
       "title": "Spracheinstellungen",
@@ -2883,22 +2865,12 @@
         "title": "Kontextprofile pro Website",
         "description": "Erstelle lokale Regeln für Websites, die Seitenkontext immer, nie oder normal verwenden sollen. „Nie lesen“-Sites sind von Extraktion und Tab-Tools ausgeschlossen.",
         "empty": "Noch keine Website-Regeln. Füge eine Domain wie mail.google.com oder *.company.com hinzu.",
-        "matchPreview": "Der aktuelle Entwurf passt zu einer bestehenden Regel: {{name}}.",
         "fields": {
           "enabled": "Regel aktivieren",
-          "name": "Name",
-          "pattern": "Website-Muster",
           "tabContext": "Tab-Kontext",
           "groundedOnly": "Grounding-Modus"
         },
-        "placeholders": {
-          "add": "example.com oder *.example.com",
-          "name": "Arbeitsdokumente",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "Regel hinzufügen",
-          "currentSite": "Aktuelle Website hinzufügen",
           "delete": "Regel löschen"
         },
         "modes": {
@@ -3063,8 +3035,8 @@
       }
     },
     "status": {
-      "nav": "Status",
-      "title": "Status",
+      "nav": "Übersicht",
+      "title": "Übersicht",
       "description": "Jede Zeile wird aus demselben Zustand geprüft wie im Seitenbereich, in der Reihenfolge, in der eine Nachricht läuft.",
       "checking": "Wird geprüft…",
       "checks": {
@@ -3076,9 +3048,9 @@
         "agent": "Browser-Agent"
       },
       "pages": {
-        "on": "Liest die Seite, nach der du fragst. Liest nie Inkognito-Tabs.",
-        "on_excluded_one": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Website. Liest nie Inkognito-Tabs.",
-        "on_excluded_other": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Websites. Liest nie Inkognito-Tabs.",
+        "on": "Liest die Seite, nach der du fragst.",
+        "on_excluded_one": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Website.",
+        "on_excluded_other": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Websites.",
         "off": "Aus. Das Modell kann die Seite, auf der du bist, nicht lesen, bis du dies einschaltest."
       },
       "web": {
@@ -3131,7 +3103,7 @@
     },
     "all": {
       "search_label": "Alle Einstellungen durchsuchen",
-      "search_placeholder": "{{count}} Einstellungen durchsuchen, nach Name oder Begriff wie num_ctx",
+      "search_placeholder": "Nach Name oder Begriff filtern",
       "filters": {
         "label": "Anzeigen",
         "everything": "Alles",

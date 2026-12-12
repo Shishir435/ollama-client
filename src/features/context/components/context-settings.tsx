@@ -1,10 +1,9 @@
-import { BookOpen, Scissors, ShieldCheck, Upload } from "lucide-react"
+import { BookOpen, Scissors, Upload } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SectionStack, TwoColumnGrid } from "@/components/layout"
-import { SettingsCard, SettingsSwitch } from "@/components/settings"
+import { SettingsCard } from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { ChatBackfillCard } from "@/features/chat/components/chat-backfill-card"
-import { GroundingModeSettings } from "@/features/context/components/grounding-mode-settings"
 import { PromptContextLimitsSettings } from "@/features/context/components/prompt-context-limits-settings"
 import { FileUploadSettings } from "@/features/file-upload/components/file-upload-settings"
 import {
@@ -12,27 +11,9 @@ import {
   TextSplittingSettings
 } from "@/features/knowledge/components"
 import { MemorySettings } from "@/features/memory/components/memory-settings"
-import { useSetting } from "@/hooks/use-setting"
-import { SETTINGS } from "@/lib/storage/settings"
-
-const AutoScreenshotSettings = () => {
-  const { t } = useTranslation()
-  const [autoScreenshotOnVision, setAutoScreenshotOnVision] = useSetting(
-    SETTINGS.AUTO_SCREENSHOT_ON_VISION
-  )
-
-  return (
-    <SettingsSwitch
-      id="auto-screenshot-on-vision"
-      label={t("chat.input.auto_screenshot")}
-      checked={autoScreenshotOnVision}
-      onCheckedChange={setAutoScreenshotOnVision}
-    />
-  )
-}
 
 /**
- * Files & memory: conversation context, prompt budget, grounding, retrieval,
+ * Files & memory: conversation context, prompt budget, retrieval,
  * and file/chunking controls. Web search and connectors have pages of their own.
  *
  * Vector-store/embedding-store controls (storage stats, database maintenance,
@@ -55,18 +36,6 @@ export const ContextSettings = () => {
 
       <SettingsLevelGate settingId="max-tab-context-chars">
         <PromptContextLimitsSettings />
-      </SettingsLevelGate>
-
-      <SettingsLevelGate settingId="grounded-only-mode">
-        <SettingsCard
-          icon={ShieldCheck}
-          title={t("settings.context.sections.grounding")}
-          description={t("settings.context.sections.grounding_description")}>
-          <div className="grid gap-4">
-            <GroundingModeSettings />
-            <AutoScreenshotSettings />
-          </div>
-        </SettingsCard>
       </SettingsLevelGate>
 
       <SettingsLevelGate settingId="rag-enabled">

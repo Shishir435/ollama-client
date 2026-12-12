@@ -19,7 +19,7 @@ import { SettingsRowSurface } from "./settings-row"
 export interface SettingsCardProps {
   icon?: LucideIcon
   title: string
-  description: string
+  description?: string
   badge?: React.ReactNode
   children?: React.ReactNode
   className?: string
@@ -76,6 +76,7 @@ export const SettingsCard = ({
 
   return (
     <Card
+      data-settings-card=""
       className={cn(className, fold?.folded && "self-start")}
       data-settings-focus-id={focusId}>
       <CardHeader className={fold?.folded ? "pb-0" : headerClassName || "pb-4"}>
@@ -95,9 +96,11 @@ export const SettingsCard = ({
             <div className="flex items-center gap-3">{headerActions}</div>
           )}
         </div>
-        <CardDescription className="max-w-prose text-sm">
-          {description}
-        </CardDescription>
+        {description && (
+          <CardDescription className="max-w-prose text-sm">
+            {description}
+          </CardDescription>
+        )}
       </CardHeader>
       {!fold?.folded && (
         <CardContent className={contentClassName || "space-y-4"}>

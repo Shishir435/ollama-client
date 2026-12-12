@@ -55,3 +55,56 @@ export const matchesUserPattern = (value: string, pattern: string): boolean => {
   if (regex) return regex.test(input)
   return input.includes(pattern)
 }
+
+const wildcardToRegExp = (pattern: string): RegExp => {
+  const escaped = pattern
+    .split("*")
+    .map((part) => part.replace(/[|\\{}()[\]^$+?.]/g, "\\$&"))
+    .join(".*")
+  return new RegExp(`^${escaped}`, "i")
+}
+
+const looksLikeExplicitRegExp = (pattern: string): boolean =>
+  /[\\^$+?()[\]{}|]/.test(pattern)
+
+/**
+ * Match a site-rule pattern the way the Site rules page describes it: a plain
+ * domain covers its subdomains, `*` stands for any text and a path matches as
+ * a prefix. Explicit regular expressions still run through the guarded
+ * compiler.
+ */
+export const profilePatternMatchesUrl = (
+  pattern: string,
+  url: string
+): boolean => {
+  const trimmed = pattern.trim()
+  if (!trimmed || !url) return false
+
+  try {
+    const parsed = new URL(url)
+    const hostname = parsed.hostname.toLowerCase()
+    const target = `${hostname}${parsed.pathname}`.toLowerCase()
+    const lowerPattern = trimmed.toLowerCase()
+
+    if (!lowerPattern.includes("/") && !lowerPattern.includes("*")) {
+      if (hostname === lowerPattern || hostname.endsWith(`.${lowerPattern}`)) {
+        return true
+      }
+      return false
+    }
+
+    if (wildcardToRegExp(lowerPattern).test(target)) {
+      return true
+    }
+  } catch {
+    if (wildcardToRegExp(trimmed.toLowerCase()).test(url.toLowerCase())) {
+      return true
+    }
+  }
+
+  if (looksLikeExplicitRegExp(trimmed)) {
+    return compileSafePattern(trimmed, "i")?.test(url) ?? false
+  }
+
+  return false
+}

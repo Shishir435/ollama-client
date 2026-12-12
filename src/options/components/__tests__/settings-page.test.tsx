@@ -176,12 +176,50 @@ describe("SettingsPage", () => {
     window.history.replaceState({}, "", "/")
   })
 
+  it("expands and focuses toolbar actions from a search link", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?tab=browser&focus=selection-actions-list"
+    )
+    render(<SettingsPage />)
+    const list = await screen.findByRole("group", {
+      name: "settings.content_extraction.selection_actions_list.description"
+    })
+    await waitFor(() =>
+      expect(within(list).getAllByRole("checkbox")[0]).toHaveFocus()
+    )
+  })
+
+  it("keeps old links to page-only answers on the new Browser page", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?tab=knowledge&focus=grounded-only-mode"
+    )
+    render(<SettingsPage />)
+    const toggle = await screen.findByRole("switch", {
+      name: "settings.grounding_mode.label"
+    })
+    await waitFor(() => expect(toggle).toHaveFocus())
+  })
+
+  it("still opens All settings directly", async () => {
+    window.history.replaceState({}, "", "/?tab=all")
+    render(<SettingsPage />)
+    expect(
+      await screen.findByRole("searchbox", {
+        name: "settings.all.search_label"
+      })
+    ).toBeInTheDocument()
+  })
+
   it("opens Status by default and links into a page", async () => {
     render(<SettingsPage />)
 
     expect(await screen.findByText("status panel")).toBeInTheDocument()
     expect(window.location.search).toBe("")
-    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+    expect(screen.getByRole("button", { current: "page" })).toHaveTextContent(
       "settings.status.nav"
     )
 
@@ -202,6 +240,37 @@ describe("SettingsPage", () => {
     } finally {
       statusChecks.attention = []
     }
+  })
+
+  it("keeps the Status warning in view under the narrow picker", async () => {
+    statusChecks.attention = [{ id: "web" }]
+    window.history.replaceState({}, "", "/?tab=models")
+    try {
+      render(<SettingsPage />)
+      const warning = await screen.findByRole("button", {
+        name: "settings.status.nav · settings.status.summary.attention"
+      })
+      fireEvent.click(warning)
+      expect(
+        screen.getByRole("combobox", { name: "settings.nav_label" })
+      ).toHaveValue("home")
+      expect(
+        screen.queryByRole("button", {
+          name: "settings.status.nav · settings.status.summary.attention"
+        })
+      ).toBeNull()
+    } finally {
+      statusChecks.attention = []
+    }
+  })
+
+  it("shows the Experimental badge in the narrow picker", () => {
+    render(<SettingsPage />)
+    expect(
+      screen.getByRole("option", {
+        name: "settings.nav.pages.tools · agent.experimental_badge"
+      })
+    ).toHaveTextContent("settings.nav.pages.tools · agent.experimental_badge")
   })
 
   it("gives web search, tools and all settings their own pages", async () => {
@@ -238,8 +307,8 @@ describe("SettingsPage", () => {
       })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("tab", { name: "settings.nav.pages.privacy" })
-    ).toHaveAttribute("aria-selected", "true")
+      screen.getByRole("button", { name: "settings.nav.pages.privacy" })
+    ).toHaveAttribute("aria-current", "page")
   })
 
   it("keeps a tab named by the URL even with no provider", async () => {
@@ -308,29 +377,14 @@ describe("SettingsPage", () => {
     )
   })
 
-  it("focuses settings search with Ctrl+K", () => {
+  it("uses one search for the header and Ctrl+K at every width", () => {
     render(<SettingsPage />)
-    const searches = screen.getAllByRole("combobox")
-
+    const search = screen.getByRole("combobox", {
+      name: "settings.search.placeholder"
+    })
     fireEvent.keyDown(window, { key: "k", ctrlKey: true })
-
-    expect(searches.some((search) => search === document.activeElement)).toBe(
-      true
-    )
-  })
-
-  it("renders mobile search before mobile navigation", () => {
-    render(<SettingsPage />)
-
-    const mobileSearch = screen.getAllByRole("combobox")[1]
-    const nav = screen.getAllByRole("navigation", {
-      name: "settings.nav_label"
-    })[1]
-
-    expect(
-      mobileSearch.compareDocumentPosition(nav) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+    expect(search).toHaveFocus()
+    expect(search.closest("header")).not.toBeNull()
   })
 
   it("puts the one disclosure switch on General, not in the header", () => {
@@ -355,16 +409,17 @@ describe("SettingsPage", () => {
     ).toHaveLength(1)
   })
 
-  it("gives the mobile tab strip tab semantics and the panel its label", () => {
+  it("keeps the narrow picker, sidebar and URL on the same page", async () => {
     render(<SettingsPage />)
-
-    const tabs = screen.getByRole("tablist", { name: "settings.nav_label" })
-    const selected = within(tabs).getByRole("tab", { selected: true })
-    expect(selected).toHaveAttribute("aria-controls", "settings-tabpanel")
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
-      "aria-labelledby",
-      selected.id
+    const picker = screen.getByRole("combobox", { name: "settings.nav_label" })
+    expect(picker).toHaveValue("home")
+    fireEvent.change(picker, { target: { value: "browser" } })
+    expect(screen.getByRole("button", { current: "page" })).toHaveTextContent(
+      "settings.nav.pages.browser"
     )
+    expect(window.location.search).toBe("?tab=browser")
+    act(() => window.history.back())
+    await waitFor(() => expect(picker).toHaveValue("home"))
   })
 
   it("asks before leaving a tab that holds an unsaved draft", async () => {
@@ -423,7 +478,9 @@ describe("SettingsPage", () => {
 
   it("writes the selected record focus id into the URL", () => {
     render(<SettingsPage />)
-    const search = screen.getAllByRole("combobox")[0]
+    const search = screen.getByRole("combobox", {
+      name: "settings.search.placeholder"
+    })
 
     fireEvent.change(search, { target: { value: "base url" } })
     const result = screen.getByRole("option", {
@@ -440,9 +497,12 @@ describe("SettingsPage", () => {
     window.history.replaceState({}, "", "/?tab=models")
     render(<SettingsPage />)
     expect(screen.queryByText("temperature control")).toBeNull()
-    fireEvent.change(screen.getAllByRole("combobox")[0], {
-      target: { value: "temperature" }
-    })
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "settings.search.placeholder" }),
+      {
+        target: { value: "temperature" }
+      }
+    )
     fireEvent.click(screen.getByRole("option", { name: /temperature/ }))
 
     const control = await screen.findByRole("button", {
@@ -492,7 +552,12 @@ describe("SettingsPage", () => {
       target.id = "provider-picker"
       row.appendChild(target)
       const scroll = vi.spyOn(row, "scrollIntoView")
-      screen.getByRole("tabpanel").appendChild(row)
+      const loading = document.createElement("div")
+      loading.setAttribute("aria-busy", "true")
+      screen.getByRole("main").append(loading, row)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(scroll).not.toHaveBeenCalled()
+      loading.removeAttribute("aria-busy")
 
       if (navigated) {
         await new Promise((resolve) => setTimeout(resolve, 0))

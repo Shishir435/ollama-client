@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { SETTINGS_REGISTRY_ORDER } from "../registry/order"
 import {
   getSectionEntries,
   getSettingsEntrySectionId,
   getSettingsEntry,
-  getSettingsEntryLevel,
   getSettingsForTab,
   isSettingsTab,
   rankSettings,
@@ -19,7 +17,7 @@ describe("settings-registry", () => {
   it("resolves a settings control before another entry that links to it", () => {
     expect(getSettingsEntry("embeddings-model-select")).toMatchObject({
       id: "embeddings-model-select",
-      level: "advanced"
+      advanced: true
     })
   })
 
@@ -42,14 +40,6 @@ describe("settings-registry", () => {
     const dupes = ids.filter((id, i) => ids.indexOf(id) !== i)
     expect(dupes).toEqual([])
     expect(unique.size).toBe(ids.length)
-  })
-
-  it("preserves stable registry and search tie-break ordering", () => {
-    expect(SETTINGS_REGISTRY.map((entry) => entry.id)).toEqual(
-      SETTINGS_REGISTRY_ORDER.filter((id) =>
-        SETTINGS_REGISTRY.some((entry) => entry.id === id)
-      )
-    )
   })
 
   it("uses kebab-case ids", () => {
@@ -88,49 +78,32 @@ describe("settings-registry", () => {
   })
 
   it("getSettingsEntry finds by id", () => {
-    expect(getSettingsEntry("grounded-only-mode")?.tab).toBe("knowledge")
+    expect(getSettingsEntry("grounded-only-mode")?.tab).toBe("browser")
     expect(getSettingsEntry("does-not-exist")).toBeUndefined()
   })
 
-  it("drives progressive disclosure from registry metadata", () => {
-    expect(getSettingsEntryLevel(getSettingsEntry("language-select"))).toBe(
-      "basic"
-    )
-    // What a general user needs is visible at the default level.
+  it("keeps everyday controls visible and folds tuning controls", () => {
     for (const id of [
+      "language-select",
       "web-search-enabled",
       "rag-enabled",
       "selection-actions-enabled",
       "connectors",
-      "memory-enabled"
-    ]) {
-      expect(getSettingsEntryLevel(getSettingsEntry(id)), id).toBe("basic")
-    }
-    // Tuning and internals are not.
+      "memory-enabled",
+      "prompt-templates"
+    ])
+      expect(getSettingsEntry(id)?.advanced, id).toBe(false)
     for (const id of [
       "stop-sequences",
       "embeddings-test-generation",
       "embeddings-show-retrieved-chunks",
-      "max-file-size-mb"
-    ]) {
-      expect(getSettingsEntryLevel(getSettingsEntry(id)), id).toBe("power")
-    }
-    expect(
-      getSettingsEntryLevel(getSettingsEntry("embeddings-batch-size"))
-    ).toBe("advanced")
-    expect(getSettingsEntryLevel(getSettingsEntry("temperature"))).toBe(
-      "advanced"
-    )
-    expect(getSettingsEntryLevel(getSettingsEntry("voice-selection"))).toBe(
-      "power"
-    )
-    // The prompt library is the user's own content, so it is never gated.
-    expect(getSettingsEntryLevel(getSettingsEntry("prompt-templates"))).toBe(
-      "basic"
-    )
-    expect(
-      getSettingsEntryLevel(getSettingsEntry("shortcut-focus-input"))
-    ).toBe("power")
+      "max-file-size-mb",
+      "embeddings-batch-size",
+      "temperature",
+      "voice-selection",
+      "shortcut-focus-input"
+    ])
+      expect(getSettingsEntry(id)?.advanced, id).toBe(true)
   })
 
   it("derives persistence scope from registered storage metadata", () => {

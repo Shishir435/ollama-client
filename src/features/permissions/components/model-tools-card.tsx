@@ -36,9 +36,9 @@ import {
 
 const ModelToolOverridesSection = () => {
   const { t } = useTranslation()
-  const { models } = useProviderModels()
+  const { models, selectedModelRef } = useProviderModels()
   const [overrides, setOverrides] = useState<ToolModelOverrideMap>({})
-  const [targetKey, setTargetKey] = useState("")
+  const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [effectiveState, setEffectiveState] = useState<{
     key: string
     settings: ToolFamilySettings
@@ -51,6 +51,7 @@ const ModelToolOverridesSection = () => {
         return {
           providerId,
           name: model.name,
+          label: `${model.name} (${model.providerName || providerId})`,
           key: toolModelOverrideKey(providerId, model.name)
         }
       }),
@@ -65,6 +66,14 @@ const ModelToolOverridesSection = () => {
     reloadOverrides()
   }, [reloadOverrides])
 
+  const targetKey =
+    pickedKey ??
+    (selectedModelRef
+      ? toolModelOverrideKey(
+          selectedModelRef.providerId,
+          selectedModelRef.modelId
+        )
+      : null)
   const target = entries.find((entry) => entry.key === targetKey) ?? null
   const targetProviderId = target?.providerId
   const targetName = target?.name
@@ -140,9 +149,9 @@ const ModelToolOverridesSection = () => {
       </div>
 
       <Select
-        value={targetKey}
+        value={target?.key ?? null}
         onValueChange={(value) => {
-          if (value !== null) setTargetKey(value)
+          if (value !== null) setPickedKey(value)
         }}>
         <SelectTrigger
           data-settings-focus-id="model-tools-per-model"
@@ -150,13 +159,14 @@ const ModelToolOverridesSection = () => {
           <SelectValue
             placeholder={t(
               "settings.permissions.tools.perModel.selectPlaceholder"
-            )}
-          />
+            )}>
+            {target?.label}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {entries.map((entry) => (
             <SelectItem key={entry.key} value={entry.key}>
-              {entry.name}
+              {entry.label}
               {overrides[entry.key]
                 ? ` · ${t("settings.permissions.tools.perModel.customBadge")}`
                 : ""}
