@@ -112,11 +112,6 @@ describe("ToolRegistry", () => {
     expect((await reg.listDefinitions()).map((d) => d.name)).toEqual(["two"])
   })
 
-  /**
-   * The internal source's list follows the agent opt-in. Its first answer,
-   * cached, kept `browser_task` missing for the worker's whole life after the
-   * user turned the agent on — in every chat, new ones included.
-   */
   it("asks a volatile source again on every listing", async () => {
     const reg = new ToolRegistry()
     let offered = [def("one")]
@@ -127,14 +122,12 @@ describe("ToolRegistry", () => {
     })
 
     expect((await reg.listDefinitions()).map((d) => d.name)).toEqual(["one"])
-    offered = [def("one"), def("browser_task")]
+    offered = [def("one"), def("two")]
     expect((await reg.listDefinitions()).map((d) => d.name)).toEqual([
       "one",
-      "browser_task"
+      "two"
     ])
-    expect((await reg.call("browser_task", {}, {})).content).toBe(
-      "a:browser_task"
-    )
+    expect((await reg.call("two", {}, {})).content).toBe("a:two")
   })
 
   it("keeps caching a list no volatile source contributes to", async () => {

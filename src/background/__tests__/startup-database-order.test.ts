@@ -42,7 +42,6 @@ const TASK_NAMES = [
   "backup-import",
   "provider-migration",
   "embedding-migration",
-  "recover-agent",
   "prune-tool-loops",
   "resume-turns",
   "resume-ingestion",
@@ -72,9 +71,6 @@ vi.mock("@/application/embeddings/message-indexer", () => ({
 vi.mock("@/lib/app-reset", () => ({
   resumePendingAppLifecycle: () => resumePendingAppLifecycle()
 }))
-vi.mock("@/lib/feature-flags", () => ({
-  AGENT_PREVIEW_ENABLED: true
-}))
 vi.mock("@/lib/storage/backup-import-transaction", () => ({
   recoverBackupImport: (signal?: AbortSignal) =>
     tasks["backup-import"].run(signal)
@@ -89,10 +85,6 @@ vi.mock("@/lib/migration/embedding-dimension-migration", () => ({
 }))
 vi.mock("@/lib/embeddings/vector-cleanup-receipts", () => ({
   sweepVectorCleanupReceipts: vi.fn().mockResolvedValue(0)
-}))
-vi.mock("@/background/agent/agent-recovery", () => ({
-  recoverAndPruneAgentRuns: (signal?: AbortSignal) =>
-    tasks["recover-agent"].run(signal)
 }))
 vi.mock("@/lib/repositories/tool-loop-runs", () => ({
   pruneStaleToolLoopRuns: (_olderThan: unknown, signal?: AbortSignal) =>
@@ -201,21 +193,6 @@ afterEach(async () => {
 })
 
 describe("background database startup", () => {
-  it("supervises unattended continuation only after all workflow recovery settles", async () => {
-    const recovery = vi.fn(async (signal: AbortSignal) => {
-      signal.throwIfAborted()
-      expect(finished).toHaveLength(TASK_NAMES.length)
-    })
-    const { initializeBackgroundStartup } = await loadStartup()
-    const ready = initializeBackgroundStartup(Promise.resolve(), recovery)
-    await settle()
-    expect(recovery).not.toHaveBeenCalled()
-    releaseAll()
-    await ready
-    expect(recovery).toHaveBeenCalledOnce()
-    expect(recovery.mock.calls[0][0]).toBeInstanceOf(AbortSignal)
-  })
-
   it("touches no database until the persistence owner is ready", async () => {
     let markReady: () => void = () => undefined
     const persistenceReady = new Promise<void>((resolve) => {
@@ -259,7 +236,7 @@ describe("background database startup", () => {
     // Two workflows at a time, and only once the migrations are done.
     expect(started.slice(3)).toHaveLength(2)
     expect(started.slice(3)).toEqual(
-      expect.arrayContaining(["recover-agent", "prune-tool-loops"])
+      expect.arrayContaining(["prune-tool-loops", "resume-turns"])
     )
     expect(peakInFlight).toBe(2)
 

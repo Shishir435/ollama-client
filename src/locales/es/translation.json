@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "Paso del agente",
-      "navigate": "Navegar: {{url}}",
-      "open_tab": "Abrir pestaña: {{url}}",
-      "scroll_up": "Desplazar hacia arriba",
-      "scroll_down": "Desplazar hacia abajo",
-      "scroll_left": "Desplazar hacia la izquierda",
-      "scroll_right": "Desplazar hacia la derecha",
-      "switch_tab": "Cambiar a otra pestaña",
-      "wait": "Esperar a {{condition}}",
-      "clear_and_type": "Reemplazar el texto del campo",
-      "press_key": "Pulsar {{key}}",
-      "type": "Escribir en el campo",
-      "replace_text": "Editar el texto del campo",
-      "drag": "Arrastrar el control a un destino",
-      "select": "Seleccionar opción",
-      "check": "Marcar la casilla",
-      "uncheck": "Desmarcar la casilla",
-      "back": "Ir atrás",
-      "forward": "Ir adelante",
-      "click": "Hacer clic en el control",
-      "double_click": "Hacer doble clic en el control",
-      "click_point": "Hacer clic en un punto de la captura",
-      "zoom": "Ampliar la captura",
-      "look": "Tomar una captura nueva",
-      "hover": "Pasar el cursor sobre el control",
-      "read": "Leer la página",
-      "inspect": "Inspeccionar {{region}}",
-      "find": "Buscar «{{query}}»",
-      "extract_text": "Leer el texto de la página",
-      "handle_dialog_accept": "Aceptar el diálogo de la página",
-      "handle_dialog_dismiss": "Descartar el diálogo de la página",
-      "fill_form": "Rellenar campos del formulario: {{count}}",
-      "extract": "Consultar en la página: {{count}}",
-      "call_page_tool": "Usar la herramienta de la página «{{tool}}»"
-    },
-    "approval": {
-      "title": "Aprobación necesaria",
-      "risk": {
-        "low": "Riesgo bajo",
-        "medium": "Riesgo medio",
-        "high": "Riesgo alto",
-        "critical": "Riesgo crítico"
-      },
-      "allow": "Permitir una vez",
-      "reject": "Rechazar",
-      "allowForRun": "Permitir siempre este tipo de acción en {{origin}} durante esta ejecución",
-      "values": {
-        "entered": "Lo que se escribirá",
-        "sent": "Lo que enviará el formulario",
-        "masked": "Oculto (confidencial)",
-        "checked": "Marcado",
-        "unchecked": "Sin marcar",
-        "empty": "(vacío)",
-        "planned": "El plan indica: {{value}}",
-        "omitted_one": "{{count}} campo más no mostrado",
-        "omitted_other": "{{count}} campos más no mostrados"
-      },
-      "origin": "Sitio: {{origin}}",
-      "allowForRunClasses": "Permitir siempre {{classes}} en {{origin}} durante esta ejecución",
-      "grantClass": {
-        "activation": "clics",
-        "form_mutation": "escribir y seleccionar",
-        "submission": "envíos de formularios"
-      }
-    },
-    "browser_disconnected": "El control del navegador se desconectó, por lo que Agent se pausó. Revisa la página antes de continuar.",
-    "controls": {
-      "label": "Controles del Agente",
-      "pause": "Pausar",
-      "resume": "Reanudar",
-      "stop": "Detener",
-      "takeover_start": "Haré este paso yo",
-      "takeover_done": "Terminé — continuar",
-      "stopping": "Deteniendo…"
-    },
-    "error": {
-      "already_running": "Ya hay una ejecución de Agent en curso.",
-      "browser_control_unavailable": "Agent no pudo conectar el control del navegador. Cierra DevTools u otro depurador e inténtalo de nuevo.",
-      "follow_up_unavailable": "Esa ejecución ya no se puede continuar desde aquí. Empieza de nuevo para plantear la tarea otra vez.",
-      "permission_denied": "El agente no puede observar páginas en este navegador.",
-      "tab_unsupported": "Agent no puede ejecutarse en esta página. Abre una página web normal e inténtalo de nuevo.",
-      "unreadable_update": "El panel recibió una actualización que no pudo leer.",
-      "unknown": "Agent no pudo completar esa solicitud.",
-      "disconnected": "El agente se estaba reconectando y no lo recibió. Inténtalo de nuevo.",
-      "turn_has_run": "Este mensaje ya inició una tarea en el navegador.",
-      "steer_unavailable": "La ejecución no está trabajando ahora, así que no pudo tomarlo. Páusala y corrígela.",
-      "consent_stale": "La ejecución avanzó desde que se mostró esa opción, así que no se guardó. Revisa la ejecución y vuelve a elegir.",
-      "stop_disconnected": "Detener no llegó al agente, así que puede seguir en ejecución. Pulsa Detener de nuevo."
-    },
-    "failure": {
-      "budget_exhausted": "La ejecución agotó su presupuesto de pasos. Acote el objetivo o vuelva a empezar desde el estado actual de la página.",
-      "budget_exhausted_time": "La ejecución alcanzó su límite de tiempo. Acota el objetivo o vuelve a plantearlo desde donde está la página ahora.",
-      "budget_exhausted_tokens": "La ejecución usó todo su presupuesto de tokens. Acota el objetivo o vuelve a plantearlo desde donde está la página ahora.",
-      "command_refused": "El modelo siguió nombrando controles que la página no ofrece: ocultos, fuera de pantalla o ya desaparecidos. Desplácese primero hasta lo que necesita, o pruebe un modelo que lea las páginas con más cuidado.",
-      "goal_failed": "El modelo indicó que no puede hacerlo. Pruebe un objetivo más claro u otro modelo.",
-      "invalid_decision": "El modelo respondió repetidamente en un formato inutilizable. Un modelo mayor con llamadas a herramientas suele resolverlo.",
-      "model_unavailable": "No se pudo alcanzar el modelo. Compruebe que el proveedor está activo y vuelva a iniciar.",
-      "observation_failed": "No se pudo leer la página. Recárguela, asegúrese de que no sea una página del navegador o de la tienda, e inténtelo de nuevo.",
-      "policy_blocked": "La ejecución pidió algo que la política rechaza. Plantee un objetivo que no lo requiera o hágalo usted.",
-      "stale_snapshot": "La página cambió bajo la ejecución. Vuelva a empezar desde la página tal como está ahora.",
-      "unsupported_page": "La ejecución no puede trabajar en esta página. Vaya a una página web normal y vuelva a empezar.",
-      "verification_failed": "La ejecución no pudo confirmar el efecto de su última acción. Revise la página antes de volver a empezar.",
-      "unknown": "La ejecución se detuvo por un motivo que no pudo nombrar. Revise la página y vuelva a empezar."
-    },
-    "model": {
-      "label": "Modelo"
-    },
-    "observations": "{{count}} observaciones",
-    "privacy": {
-      "remote_notice": "Las observaciones de página se enviarán continuamente a este proveedor remoto mientras se ejecute el Agente.",
-      "remote_notice_screenshots": "Las observaciones de página y las capturas del área visible se enviarán continuamente a este proveedor remoto mientras el Agente se ejecuta."
-    },
-    "progress": "{{count}} de {{budget}} observaciones",
-    "workflowProgress": "{{done}} de {{total}} partes hechas",
-    "question": {
-      "title": "Agent necesita una respuesta",
-      "inputLabel": "Tu respuesta",
-      "placeholder": "Escribe tu respuesta",
-      "send": "Enviar respuesta"
-    },
-    "pageReadPartial": "Esta página es muy grande, así que el agente puede no ver todos los controles. Busca lo que necesita.",
-    "screenshots": {
-      "label": "Capturas de pantalla",
-      "sent": "Las capturas del área visible se envían al modelo",
-      "unused": "No se usan con un modelo solo de texto",
-      "unknown": "Aún no determinado"
-    },
-    "status": {
-      "submitted": "Iniciando",
-      "planning": "Analizando la tarea",
-      "observing": "Observando página",
-      "deciding": "Eligiendo siguiente paso",
-      "awaiting_approval": "Esperando aprobación",
-      "awaiting_takeover": "Esperándote",
-      "executing": "Realizando acción",
-      "verifying": "Verificando resultado",
-      "pause_requested": "Pausando",
-      "paused": "En pausa",
-      "cancelling": "Deteniendo",
-      "completed": "Completado",
-      "completed_unverified": "Hecho, sin comprobar todo",
-      "partial": "Parcialmente hecho",
-      "failed": "Falló",
-      "cancelled": "Detenido"
-    },
-    "step_status": {
-      "planned": "Planificado",
-      "approved": "Aprobado",
-      "executing": "En curso",
-      "executed": "Hecho",
-      "verified": "Verificado",
-      "rejected": "Rechazado",
-      "failed": "Falló",
-      "uncertain": "Revisar",
-      "dialog_opened": "Diálogo abierto"
-    },
-    "tab": {
-      "label": "Pestaña controlada",
-      "missing": "Abre una página compatible",
-      "show": "Mostrar esta pestaña"
-    },
-    "tabs": {
-      "label": "Pestañas controladas",
-      "count_one": "{{count}} pestaña",
-      "count_other": "{{count}} pestañas"
-    },
-    "takeover": {
-      "title": "Toma el control de este paso",
-      "instruction": {
-        "file_upload": "Toma el control de la página, elige tú el archivo y luego continúa.",
-        "sensitive_step": "Toma el control de la página, completa tú el paso sensible y luego continúa."
-      }
-    },
-    "unresolved": "Esta acción puede haber ocurrido. Revisa la página antes de continuar.",
-    "unresolved_reviewed": "He revisado la página: continuar",
-    "unresolved_done": "Ya está hecho — terminar",
-    "work_log": {
-      "action_needs_review": "Este paso requiere revisión.",
-      "title": "Registro de trabajo",
-      "target": "«{{name}}»",
-      "reasoning": "Razonamiento"
-    },
-    "correction": "En pausa. Describe qué debe cambiar y continúa.",
-    "experimental_badge": "Experimental",
-    "announcement": {
-      "title": "Experimental: un agente del navegador en el chat",
-      "description": "Tu modelo de chat ahora puede realizar tareas en tus pestañas: hacer clic, escribir y moverse entre páginas por ti. Permanece desactivado hasta que lo actives.",
-      "hosted_models": "Funciona mejor con modelos alojados potentes (por ejemplo, a través de OpenRouter o un proveedor en la nube). Los modelos locales pequeños a menudo no logran completar tareas de varios pasos.",
-      "approvals": "Pregunta antes de enviar formularios, iniciar sesión, pagar o eliminar algo, y puedes detenerlo en cualquier momento.",
-      "coming": "Es una versión temprana. Habrá detalles por pulir; llegarán más mejoras en las próximas versiones.",
-      "later": "Ahora no",
-      "enable": "Activar agente",
-      "data_leaves": "El contenido de la página se envía al modelo que elegiste. Con un proveedor remoto, sale de tu dispositivo.",
-      "routine": "En el modo predeterminado de «acciones rutinarias», los clics y la escritura en el sitio de la tarea se ejecutan sin preguntar. Cámbialo en Ajustes → Agente."
-    },
-    "settings": {
-      "title": "Agente del navegador",
-      "description": "Lo que una ejecución puede hacer sin preguntar, cuánto contexto puede pedir a su modelo y cuándo captura la página.",
-      "enabled": {
-        "label": "Permitir que el modelo de chat use el agente del navegador",
-        "description": "Permite al modelo hacer clic, escribir y navegar en tus pestañas. Experimental: su eficacia varía mucho según el modelo."
-      },
-      "context_window": {
-        "label": "Ventana de contexto",
-        "description": "Automático toma la ventana más pequeña que informan este modelo y este servidor, y recurre a un tamaño conservador cuando ninguno lo dice. Fija un tamaño tú mismo si has subido el límite de tu servidor o si a una ejecución se le ha agotado la memoria.",
-        "auto": "Automático",
-        "custom": "Fijar un tamaño"
-      },
-      "vision": {
-        "label": "Capturas de pantalla",
-        "description": "Cada captura de pantalla ocupa parte del contexto del modelo en ese paso. Automático toma una en el primer paso, tras un paso que no ha funcionado y en páginas que no se pueden leer como texto.",
-        "auto": "Cuando el paso la necesita",
-        "always": "En cada paso",
-        "never": "Nunca"
-      },
-      "permission_mode": {
-        "label": "Acciones rutinarias",
-        "description": "Indica si cada nueva ejecución puede hacer clic y escribir en el sitio de inicio sin preguntar. Enviar, eliminar, iniciar sesión, pagar y los sitios nuevos se consultan, y lo que permitas solo se mantiene para tareas posteriores del mismo chat. «Preguntar solo fuera del plan» también permite que una ejecución realice sin preguntar los pasos que nombra su plan, incluido el envío o el pedido que nombra.",
-        "allow_routine": "Permitir en el sitio inicial",
-        "approve_each": "Aprobar cada acción",
-        "follow_plan": "Preguntar solo fuera del plan"
-      },
-      "completion_reviewer": {
-        "label": "Revisor de finalización",
-        "description": "Cuando una ejecución afirma algo que las comprobaciones integradas no pueden confirmar, este modelo lee las pruebas verificadas de la ejecución y dice si respaldan la afirmación. Nunca actúa en el navegador. Un modelo distinto solo recibe esas pruebas si está activado, puede usar herramientas y, en un servidor remoto, has aceptado enviar contenido de páginas a modelos remotos.",
-        "same_as_run": "El mismo modelo que la ejecución"
-      }
-    },
-    "card": {
-      "title": "Ejecución del agente",
-      "loading": "Cargando la ejecución…",
-      "missing": "El registro de esta ejecución ya no está disponible.",
-      "outcome": "{{met}} de {{total}} hechas",
-      "outcome_visual_one": "{{count}} visto solo en una captura, sin confirmar en el texto",
-      "outcome_visual_other": "{{count}} vistos solo en una captura, sin confirmar en el texto",
-      "continue": "Continuar",
-      "retry": "Reintentar",
-      "start_over": "Empezar de nuevo",
-      "ask": "Preguntar sobre esto",
-      "step_count_one": "{{count}} paso",
-      "step_count_other": "{{count}} pasos",
-      "page_count_one": "{{count}} página",
-      "page_count_other": "{{count}} páginas",
-      "contract": {
-        "title": "Lo que pedía la tarea",
-        "limit": "Límite",
-        "delegated": "(redacción del asistente)",
-        "tier": {
-          "verified": "Comprobado",
-          "supported": "Revisado",
-          "claimed": "Sin comprobar",
-          "unmet": "No hecho"
-        }
-      },
-      "banner": {
-        "completed_unverified": "Algunas respuestas no se comprobaron. Tómalas como no confirmadas.",
-        "partial": "Solo se hizo una parte de la tarea.",
-        "failed": "La tarea no se hizo.",
-        "cancelled": "La ejecución se detuvo antes de terminar."
-      },
-      "cancelled_effect": {
-        "none": "Aún no se había realizado ninguna acción.",
-        "happened": "La última acción sí se realizó.",
-        "unknown": "Puede que la última acción se haya realizado o no. Revisa la página.",
-        "not_run": "La última acción no se realizó."
-      }
-    },
-    "follow_up": {
-      "continue_message": "Continúa la tarea en el navegador.",
-      "retry_message": "Vuelve a intentar la tarea en el navegador."
-    },
-    "paused_panel_closed": "En pausa porque se cerró el panel lateral. Reanuda cuando quieras.",
-    "approval_text": {
-      "approve_plan": "Ejecutar este plan sin preguntar en cada paso",
-      "approve_plan_consequence": "Los pasos que siguen los resultados indicados abajo se ejecutan sin preguntar, incluido un envío o un pedido que el plan nombre. Todo lo que esté fuera del plan, eliminar, iniciar sesión y pagar sigue requiriendo confirmación. Rechazar pausa la ejecución y después se preguntará en cada paso.",
-      "accept_dialog": "Aceptar el {{kind}} de la página",
-      "accept_dialog_origin": "Aceptar el {{kind}} de {{origin}}",
-      "dismiss_dialog": "Descartar el {{kind}} de la página",
-      "dismiss_dialog_origin": "Descartar el {{kind}} de {{origin}}",
-      "dismiss_dialog_consequence": "Se indica al diálogo que fue descartado y no se confirma nada.",
-      "accept_dialog_consequence": "La página continúa como si hubieras pulsado su botón de confirmar, haga lo que haga.",
-      "accept_leave_consequence": "Se permite salir de la página. Lo que no haya guardado se pierde.",
-      "dialog_unreadable": "Su texto no se leyó: el diálogo pertenece a un marco que esta ejecución no puede leer.",
-      "fill_fields": "Establecer campos del formulario en un paso: {{count}}",
-      "fill_fields_consequence": "Cada control de la lista se establece en orden y se detiene en el primero que no se pueda establecer. El agente no pulsa Enviar, pero la página puede enviar el formulario automáticamente o guardar los cambios mientras escribes.",
-      "adopt_tab": "Tomar la pestaña «{{tab}}» en {{url}}",
-      "navigate": "Ir a {{url}}",
-      "navigate_consequence": "El navegador abre exactamente esta dirección: {{url}}",
-      "routine_follows": "Los clics y la escritura en {{origin}} se harán después sin preguntar, como en el sitio donde empezó esta tarea. Enviar un formulario seguirá pidiendo permiso.",
-      "no_submit_consequence": "Esto se introduce en el control mostrado abajo. No hay un paso de envío después, así que una página que guarda mientras escribes puede almacenarlo de inmediato.",
-      "command_consequence": "El navegador realiza esta acción en el control mostrado abajo.",
-      "prior_form": "Una ejecución anterior de esta tarea ya envió este formulario. Aprueba solo si es un envío nuevo y no el mismo otra vez.",
-      "repeated_effect": "Esta ejecución ya hizo esto una vez con el mismo control de esta página. Aprueba solo si debe volver a ocurrir.",
-      "unknown_prior_effect": "No se pudo leer el registro de acciones de esta ejecución. Esta acción podría repetir un efecto anterior. Aprueba solo si es seguro repetirla.",
-      "adopt_untitled_tab": "Tomar una pestaña en {{url}}"
-    },
-    "dialog_kind": {
-      "alert": "aviso",
-      "confirm": "diálogo de confirmación",
-      "prompt": "diálogo de entrada",
-      "beforeunload": "diálogo de salida de la página",
-      "dialog": "diálogo"
-    },
-    "question_text": {
-      "completion_refused": "No pude confirmar el resultado. ¿Se completó la tarea? Si no, ¿qué debo hacer ahora?",
-      "commands_refused": "No se pudo realizar la última acción. ¿Qué debería intentar en su lugar?",
-      "no_progress": "Estoy repitiendo acciones sin avanzar. ¿Qué debería hacer de otra forma? También puedes detenerme y terminar la tarea tú.",
-      "recovery_tried_one": "Primero probé otro enfoque.",
-      "recovery_tried_other": "Primero probé {{count}} enfoques distintos.",
-      "too_many_outcomes": "Esta tarea pide {{count}} resultados distintos y una ejecución puede seguir {{max}}. ¿Cuáles debe hacer esta ejecución? El resto puede venir en otra.",
-      "too_many_items": "Esta tarea nombra {{count}} filas o registros y una ejecución puede seguir {{max}}. ¿Cuáles debe hacer esta ejecución? El resto puede venir en otra.",
-      "too_many_constraints": "Esta tarea fija {{count}} límites distintos y una ejecución puede mantener {{max}}. ¿Cuáles importan en esta ejecución?",
-      "confirm_removal": "Tu respuesta puede significar que esta tarea ya no necesita: {{list}}. Responde sí para quitarlo o no para conservarlo todo.",
-      "confirm_lift": "Tu respuesta puede significar que estos límites ya no se aplican: {{list}}. Responde «allow» para quitarlos; cualquier otra respuesta los mantiene."
-    },
-    "start_gate": {
-      "after_page": "El modelo leyó contenido de una página antes de escribir esta tarea, así que siempre se pregunta.",
-      "other_tab": "Esta tarea se ejecuta en una pestaña distinta de la que estás viendo.",
-      "supervised": "El agente trabaja en la página paso a paso y pregunta antes de cualquier acción importante. Chrome muestra un aviso de depuración mientras trabaja.",
-      "routine": "En este sitio, los clics, la escritura y las búsquedas de esta tarea se ejecutan sin volver a preguntar. Publicar o enviar otros formularios, iniciar sesión, pagar, eliminar y abrir otros sitios siguen pidiendo permiso.",
-      "plan": "Los pasos que siguen el plan de esta tarea se ejecutan sin preguntar. Eso incluye enviar un mensaje, enviar un formulario o hacer un pedido si el plan lo indica, así que lee el plan antes de aprobarlo. Los pasos fuera del plan, iniciar sesión, pagar, borrar y abrir otros sitios siguen preguntando, y la ejecución vuelve a preguntar si una página intenta darle instrucciones. Apruebas el plan una vez, antes de su primer paso.",
-      "experimental_model": "Las llamadas a herramientas están activadas para este modelo porque tú lo configuraste, no porque el modelo lo indique. Un modelo que no sabe llamar herramientas no llegará lejos."
-    },
-    "steer": {
-      "label": "Guiar al agente",
-      "placeholder": "Corrígelo sin pausar…",
-      "send": "Enviar al agente",
-      "queued": "Enviado. El agente lo leerá en su próximo paso.",
-      "heard": "El agente ha tenido en cuenta tu corrección."
-    },
-    "worker_lost": "La ejecución en el navegador se interrumpió. La recuperación segura requiere la sesión del navegador y la página autorizadas originalmente; de lo contrario, reanuda la tarea manualmente.",
-    "unattended": {
-      "label": "Continuar esta tarea con el panel cerrado",
-      "help": "Reanuda la tarea después de activar esta opción. Se usarán las pestañas, los sitios y el proveedor actuales. Las aprobaciones, el inicio de sesión y los CAPTCHA siguen requiriendo tu intervención. Detén la tarea desde el menú contextual de la página o con el atajo de teclado para detener el agente. Cerrar el navegador o suspender el equipo puede interrumpir el trabajo.",
-      "active": "La continuación con el panel cerrado está activada para esta tarea. Las tareas nuevas requieren un nuevo consentimiento.",
-      "decision_interrupted": "Esta decisión sigue pendiente. Reanuda la tarea para volver a comprobar la página y solicitar una nueva decisión:",
-      "scope_changed": "El alcance de la tarea cambió. Revisa el permiso para continuar con el panel cerrado.",
-      "scope": "Pestañas: {{tabs}} · Proveedor: {{provider}} · Modelo: {{model}}",
-      "stop_menu": "Detener el agente del navegador"
-    },
-    "readiness": {
-      "show_details": "Mostrar detalles",
-      "hide_details": "Ocultar detalles",
-      "not_qualified": {
-        "title": "Agente del navegador: funciona con este modelo, aún no calificado.",
-        "fix": "Puede llamar a herramientas, pero no tiene una calificación registrada, así que revisa lo que informa."
-      },
-      "experimental": {
-        "title": "Agente del navegador: las llamadas a herramientas de este modelo no están confirmadas.",
-        "fix": "Confirma las llamadas a herramientas en las capacidades del modelo o elige un modelo con llamadas a herramientas confirmadas."
-      },
-      "unsupported": {
-        "title": "Agente del navegador: este modelo no puede controlarlo.",
-        "fix": "Elige un modelo con llamadas a herramientas confirmadas."
-      },
-      "alternatives": "En este proveedor: {{models}}."
-    }
-  },
   "common": {
     "theme": {
       "toggle": "Alternar Tema",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "Chat privado con LLM mediante Ollama, LM Studio y llama.cpp, con RAG local, búsqueda web y contexto de página.",
     "action_default_title": "Abrir Ollama Client",
-    "stop_browser_agent_menu": "Detener el agente del navegador",
-    "agent_task_completed": "Completado",
-    "agent_task_attention": "En pausa",
-    "agent_task_unchecked": "Hecho, sin comprobar todo",
     "ask_selection_menu": "Preguntar a Ollama Client sobre esto",
     "tool_limit_reached": "Se alcanzó el límite de llamadas a herramientas antes de tener una respuesta. Vuelve a preguntar con una petición más concreta.",
     "add_selection_context_menu": "Añadir la selección como contexto al chat de Ollama Client",
@@ -728,8 +364,7 @@
         "results_other": "{{count}} resultados",
         "restoreSession": "Reabriendo una pestaña cerrada",
         "list_reminders": "Listando recordatorios",
-        "cancel_reminder": "Cancelando recordatorio",
-        "browser_task": "Tarea en el navegador"
+        "cancel_reminder": "Cancelando recordatorio"
       },
       "debug": "Mostrar razonamiento",
       "loading_model": "Cargando el modelo en memoria…"
@@ -868,12 +503,9 @@
       "not_granted": "No se concedió el permiso. Puedes intentarlo de nuevo o administrarlo en Ajustes.",
       "resume_failed": "No se pudo continuar la solicitud. Inténtalo de nuevo.",
       "reminders": "Recordatorios",
-      "agent": {
-        "title": "El agente del navegador está desactivado",
-        "description": "Parece una tarea en el navegador. El agente es experimental y funciona mejor con modelos alojados.",
-        "enable": "Activar y continuar",
-        "continue_without": "Responder sin el agente",
-        "manage": "Ajustes del agente"
+      "retired_agent": {
+        "title": "Esta solicitud esperaba al agente del navegador, que se ha eliminado.",
+        "continue": "Responder sin el agente"
       }
     },
     "errors": {
@@ -958,7 +590,6 @@
         "web": "Búsqueda web",
         "web_setup": "Configurar la búsqueda web",
         "web_unsupported": "Este modelo no puede buscar en la web",
-        "agent": "Agente del navegador (experimental)",
         "tabs_blocked": "Desactivado en la configuración para todos los chats"
       },
       "button_label": "Más: {{count}}",
@@ -1570,8 +1201,6 @@
         "chat_count": "{{sessions}} sesiones · {{messages}} mensajes",
         "knowledge": "Conocimiento y memoria",
         "knowledge_count": "{{files}} archivos indexados",
-        "agent": "Ejecuciones del agente",
-        "agent_count": "{{runs}} ejecuciones guardadas y recibos de recuperación",
         "settings": "Ajustes locales y secretos de proveedores",
         "settings_description": "Endpoints, claves API, permisos y estado del dispositivo",
         "preferences": "Preferencias portátiles",
@@ -1924,7 +1553,6 @@
     "tabs": {
       "general": "Chat",
       "extraction": "Página y pestañas",
-      "agent": "Agente",
       "context": "Conocimiento y web",
       "embeddings": "Conocimiento guardado",
       "providers": "Proveedores",
@@ -2669,7 +2297,7 @@
       },
       "browser_builtin": {
         "name": "Integrado en el navegador",
-        "description": "Chat de texto opcional con un modelo gestionado por el navegador. Puede requerir una descarga. No admite imágenes, herramientas ni el agente del navegador. El navegador gestiona el muestreo y el contexto.",
+        "description": "Chat de texto opcional con un modelo gestionado por el navegador. Puede requerir una descarga. No admite imágenes ni herramientas. El navegador gestiona el muestreo y el contexto.",
         "unavailable": "No disponible en este navegador o dispositivo.",
         "downloadable": "Se requiere descargar el modelo.",
         "downloading": "El navegador está descargando el modelo.",
@@ -3028,7 +2656,6 @@
         "web": "Búsqueda web",
         "tools": "Herramientas y conectores",
         "browser": "Esta página y pestañas",
-        "agent": "Agente del navegador",
         "privacy": "Privacidad y datos",
         "all": "Todos los ajustes",
         "help": "Ayuda"
@@ -3044,8 +2671,7 @@
         "files": "Tus archivos y memoria",
         "pages": "Lectura de páginas",
         "web": "Búsqueda web",
-        "tools": "Herramientas y conectores",
-        "agent": "Agente del navegador"
+        "tools": "Herramientas y conectores"
       },
       "pages": {
         "on": "Lee la página sobre la que preguntas.",
@@ -3064,10 +2690,6 @@
         "on_other": "{{count}} conectores con {{tools}} herramientas que el modelo puede usar.",
         "off": "Aún no hay conectores. Añade GitHub, tus archivos o cualquier servidor MCP para que el modelo pueda actuar por ti.",
         "failing": "{{name}}: {{reason}}"
-      },
-      "agent": {
-        "on": "Activado. El modelo puede hacer clic y escribir en una pestaña, y pregunta antes de cada paso.",
-        "off": "Desactivado. Si lo activas, el modelo puede hacer clic y escribir en una pestaña por ti."
       },
       "actions": {
         "servers": "Servidores de modelos",
@@ -3126,7 +2748,8 @@
       "undo_named": "Deshacer el cambio en {{name}}",
       "undo_stale": "Ese ajuste se volvió a cambiar después, así que no se deshizo nada.",
       "changed_ago": "cambiado {{ago}}"
-    }
+    },
+    "experimental_badge": "Experimental"
   },
   "guides": {
     "title": "Guías y documentación",

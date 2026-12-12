@@ -51,7 +51,7 @@ const APP_SETTINGS_MODULES = [
  * `getAllResetKeys()` stays resettable by "Erase all data" but is left off the
  * page on purpose, because a row for it would describe nothing a user chose:
  *
- * - AGENT, BACKUP, PERSISTENCE, APP_LIFECYCLE, ONBOARDING,
+ * - BACKUP, PERSISTENCE, APP_LIFECYCLE, ONBOARDING,
  *   ONBOARDING_PERMISSIONS_SEEN, DIAGNOSTICS, BACKGROUND: internal bookkeeping,
  *   restart state and one-time notices.
  * - CHAT, UI, LANGUAGE, FILE_UPLOAD, IMAGES, EXPORT, MEMORY: folded into

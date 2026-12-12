@@ -24,7 +24,7 @@ export type OptionalApiPermission =
   | "alarms"
   | "sessions"
 
-type RequestableApiPermission = OptionalApiPermission | "webNavigation"
+type RequestableApiPermission = OptionalApiPermission
 
 /**
  * `alarms` is genuinely requestable at runtime in Chrome MV3, but
@@ -87,14 +87,6 @@ export const hasPermission = async (
 export const requestPermission = async (
   perm: OptionalApiPermission
 ): Promise<boolean> => requestPermissions([perm])
-
-/**
- * Is the Chromium Agent perception path available? `webNavigation` is an
- * install-time permission there, so this is false only on a browser that never
- * declared it — never a prompt to answer.
- */
-export const hasAgentPerceptionPermission = (): Promise<boolean> =>
-  hasApiPermission("webNavigation")
 
 /** Request several related optional permissions from one user gesture. */
 export const requestPermissions = async (

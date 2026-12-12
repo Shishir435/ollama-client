@@ -268,9 +268,11 @@ describe("SettingsPage", () => {
     render(<SettingsPage />)
     expect(
       screen.getByRole("option", {
-        name: "settings.nav.pages.tools · agent.experimental_badge"
+        name: "settings.nav.pages.tools · settings.experimental_badge"
       })
-    ).toHaveTextContent("settings.nav.pages.tools · agent.experimental_badge")
+    ).toHaveTextContent(
+      "settings.nav.pages.tools · settings.experimental_badge"
+    )
   })
 
   it("gives web search, tools and all settings their own pages", async () => {

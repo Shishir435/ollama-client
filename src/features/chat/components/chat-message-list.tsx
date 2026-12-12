@@ -28,10 +28,7 @@ export interface ChatMessageListProps {
   onUpdateMessage: (message: ChatMessage, content: string) => void
   onForkMessage: (message: ChatMessage, content: string) => void
   onDeleteMessage: (message: ChatMessage) => void
-  onResolvePermission: (
-    message: ChatMessage,
-    enable?: boolean
-  ) => Promise<PermissionResumeResult>
+  onResolvePermission: (message: ChatMessage) => Promise<PermissionResumeResult>
   onNavigate?: (nodeId: number | string) => void
   /** Ask the model to continue after the latest answer failed part-way. */
   onContinue?: () => void
@@ -295,7 +292,7 @@ export const ChatMessageList = ({
                   onDelete={() => onDeleteMessage(msg)}
                   onResolvePermission={
                     msg.metrics?.permissionNotice
-                      ? (enable?: boolean) => onResolvePermission(msg, enable)
+                      ? () => onResolvePermission(msg)
                       : undefined
                   }
                   onNavigate={onNavigate}

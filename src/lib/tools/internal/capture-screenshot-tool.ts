@@ -15,8 +15,7 @@ import {
 
 /**
  * `capture_screenshot` (0.11.17) — let a vision-capable model look at the user's
- * visible tab. The agent counterpart to the manual/auto screenshot attach
- * (0.11.5): there the user attaches a screenshot, here the model can decide to.
+ * visible tab when the user asks about its contents.
  *
  * Runs in the background service worker. `tabs.captureVisibleTab` returns a data
  * URL, which we split into the raw base64 the provider message shape wants. Only
@@ -60,7 +59,7 @@ const captureVisibleTabImage = async (
 export const captureScreenshotDefinition: ToolDefinition = {
   name: "capture_screenshot",
   description:
-    "Capture a screenshot of the user's currently visible browser tab and look at it. Use when the user asks what is on screen, refers to something visual on the page (a chart, image, diagram, layout), or when reading the page text is not enough to answer. Do not use it as a routine extra step around browser_task; if the user explicitly asks for a screenshot or visual inspection, honor that request even if browser_task ran. Returns the screenshot image for you to analyze.",
+    "Capture a screenshot of the user's currently visible browser tab and look at it. Use if the user explicitly asks for a screenshot, asks what is on screen, refers to something visual on the page (a chart, image, diagram, layout), or when reading the page text is not enough to answer. Returns the screenshot image for you to analyze.",
   displayNameKey: "chat.reasoning.trace.capture_screenshot",
   category: "browser",
   iconKey: "camera",

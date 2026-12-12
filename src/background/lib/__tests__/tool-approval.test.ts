@@ -78,27 +78,21 @@ describe("a chat grant across a worker restart", () => {
   })
 
   it("is still there when a fresh worker reads it back", async () => {
-    await addSessionGrant("s1", "browser_task", { chat: true })
+    await addSessionGrant("s1", "test_tool", { chat: true })
     resetSessionGrantCacheForTests()
-    expect(await hasSessionGrant("s1", "browser_task", { chat: true })).toBe(
-      true
-    )
+    expect(await hasSessionGrant("s1", "test_tool", { chat: true })).toBe(true)
   })
 
   it("covers the chat on any site and after a page read, and nothing else", async () => {
-    await addSessionGrant("s1", "browser_task", { chat: true })
-    expect(await hasSessionGrant("s1", "browser_task", { chat: true })).toBe(
-      true
-    )
+    await addSessionGrant("s1", "test_tool", { chat: true })
+    expect(await hasSessionGrant("s1", "test_tool", { chat: true })).toBe(true)
     expect(
-      await hasSessionGrant("s1", "browser_task", {
+      await hasSessionGrant("s1", "test_tool", {
         origin: "https://other.example",
         taintGeneration: 1
       })
     ).toBe(false)
-    expect(await hasSessionGrant("s2", "browser_task", { chat: true })).toBe(
-      false
-    )
+    expect(await hasSessionGrant("s2", "test_tool", { chat: true })).toBe(false)
   })
 })
 

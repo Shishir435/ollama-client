@@ -7,13 +7,11 @@ import { useStatusChecks } from "./use-status-checks"
  * a settings page that is not Status.
  */
 export default function StatusAttentionProbe({
-  agentAvailable,
   onAttention
 }: {
-  agentAvailable: boolean
   onAttention: (count: number) => void
 }) {
-  const { attention } = useStatusChecks({ agentAvailable })
+  const { attention } = useStatusChecks()
   const count = attention.length
   useEffect(() => onAttention(count), [count, onAttention])
   return null

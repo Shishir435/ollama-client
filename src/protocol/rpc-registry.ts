@@ -1,12 +1,4 @@
 import {
-  AgentForgetChatRowsRequestSchema,
-  AgentForgetChatRowsResultSchema,
-  AgentGetReadinessRequestSchema,
-  AgentGetReadinessResultSchema,
-  AgentGetRunRequestSchema,
-  AgentGetRunResultSchema
-} from "@ollama-client/contracts/agent-rpc"
-import {
   ConnectorResultSchema,
   ConnectorsListRequestSchema,
   ConnectorsListResultSchema,
@@ -367,46 +359,9 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
     timeoutMs: 5_000,
     operation: "command"
   },
-  /*
-   * Extension pages only, like every method: a page-controlled script that
-   * could send this would be able to stop a run and delete the receipts of
-   * what it already did. Bounded by the stops it waits on, each of which
-   * detaches a browser session.
-   */
-  [RpcMethod.AgentForgetChatRows]: {
-    request: AgentForgetChatRowsRequestSchema,
-    response: AgentForgetChatRowsResultSchema,
-    allowedSources: extensionPagesOnly,
-    timeoutMs: 30_000,
-    operation: "command"
-  },
-  /**
-   * A chat card reading the run it reports. A read with no side effects, so a
-   * card that times out simply asks again on its next refresh.
-   */
-  [RpcMethod.AgentGetRun]: {
-    request: AgentGetRunRequestSchema,
-    response: AgentGetRunResultSchema,
-    allowedSources: extensionPagesOnly,
-    timeoutMs: 10_000,
-    operation: "query"
-  },
-  /**
-   * The composer asking whether the selected model could drive the agent.
-   * A read: the verdict is memoized in memory only, never written, so a
-   * timed-out answer is simply asked for again.
-   */
-  [RpcMethod.AgentGetReadiness]: {
-    request: AgentGetReadinessRequestSchema,
-    response: AgentGetReadinessResultSchema,
-    allowedSources: extensionPagesOnly,
-    timeoutMs: 15_000,
-    operation: "query"
-  },
   /**
    * The whole delete of a conversation, owned by the background so a panel
-   * closed mid-delete cannot leave it half-done. Bounded by the agent stops it
-   * waits on, like `AgentForgetChatRows`, plus the row and vector deletes.
+   * closed mid-delete cannot leave it half-done.
    */
   [RpcMethod.SessionsDelete]: {
     request: SessionsDeleteRequestSchema,

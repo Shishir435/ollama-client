@@ -258,7 +258,6 @@ const measureMockedChat = async (
   await page.evaluate(
     async ({ origin, model }) => {
       await chrome.storage.sync.set({
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           {
             id: "ollama",

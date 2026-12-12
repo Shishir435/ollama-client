@@ -1,3 +1,4 @@
+import { ChatMessageMetricsSchema } from "@ollama-client/contracts/chat"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { OptionalPermissionNoticeCard } from "../optional-permission-notice-card"
@@ -80,55 +81,32 @@ describe("OptionalPermissionNoticeCard", () => {
     ).toBeInTheDocument()
   })
 
-  describe("the browser agent notice", () => {
-    const agentNotice = {
+  it("still reads a request saved for the retired browser agent and answers it as chat", async () => {
+    const legacy = {
       capabilityId: "browserAgent" as const,
       focusId: "agent-enabled",
-      labelKey: "settings.tabs.agent",
+      labelKey: "settings.agent.title",
       missingPermissions: []
     }
+    expect(
+      ChatMessageMetricsSchema.parse({ permissionNotice: legacy })
+        .permissionNotice
+    ).toEqual(legacy)
 
-    it("turns the agent on and continues", async () => {
-      const onEnable = vi.fn().mockResolvedValue("started")
-      render(
-        <OptionalPermissionNoticeCard
-          notice={agentNotice}
-          onEnable={onEnable}
-        />
-      )
-      fireEvent.click(
-        screen.getByRole("button", { name: "chat.permissions.agent.enable" })
-      )
-      await waitFor(() => expect(onEnable).toHaveBeenCalledWith(true))
-    })
+    const onEnable = vi.fn().mockResolvedValue("started")
+    render(<OptionalPermissionNoticeCard notice={legacy} onEnable={onEnable} />)
 
-    /** A message can look like a browser task without being one. */
-    it("continues without turning it on", async () => {
-      const onEnable = vi.fn().mockResolvedValue("started")
-      render(
-        <OptionalPermissionNoticeCard
-          notice={agentNotice}
-          onEnable={onEnable}
-        />
-      )
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: "chat.permissions.agent.continue_without"
-        })
-      )
-      await waitFor(() => expect(onEnable).toHaveBeenCalledWith(false))
-    })
-
-    it("links to the agent tab", () => {
-      render(
-        <OptionalPermissionNoticeCard notice={agentNotice} onEnable={vi.fn()} />
-      )
-      fireEvent.click(
-        screen.getByRole("button", { name: /chat.permissions.agent.manage/ })
-      )
-      expect(browserMocks.getUrl).toHaveBeenCalledWith(
-        "options.html?tab=agent&focus=agent-enabled"
-      )
-    })
+    expect(
+      screen.getByText("chat.permissions.retired_agent.title")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "chat.permissions.manage" })
+    ).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "chat.permissions.retired_agent.continue"
+      })
+    )
+    await waitFor(() => expect(onEnable).toHaveBeenCalledOnce())
   })
 })

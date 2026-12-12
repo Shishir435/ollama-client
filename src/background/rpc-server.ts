@@ -29,7 +29,6 @@ import {
 import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import { generateInNativeWorker } from "@/lib/embeddings/native/worker-client"
 import { isAppError } from "@/lib/error-utils"
-import { AGENT_PREVIEW_ENABLED } from "@/lib/feature-flags"
 import { IngestionService } from "@/lib/ingestion/ingestion-service"
 import { logger } from "@/lib/logger"
 import { browserModelAvailability } from "@/lib/providers/browser-built-in/bridge"
@@ -194,24 +193,6 @@ const handlers = {
   [RpcMethod.DiagnosticsGetBundle]: async (request, signal) =>
     DiagnosticsService.getBundle(signal, request.sessionId),
   [RpcMethod.DiagnosticsClear]: async () => DiagnosticsService.clear(),
-  [RpcMethod.AgentForgetChatRows]: async (request) => {
-    if (!AGENT_PREVIEW_ENABLED) return { forgotten: true }
-    const { forgetAgentChatRows } =
-      await import("@/background/agent/agent-forget-rpc")
-    return forgetAgentChatRows(request)
-  },
-  [RpcMethod.AgentGetRun]: async (request) => {
-    if (!AGENT_PREVIEW_ENABLED) return {}
-    const { getAgentRunCard } =
-      await import("@/background/agent/agent-run-card-rpc")
-    return getAgentRunCard(request)
-  },
-  [RpcMethod.AgentGetReadiness]: async (request, signal) => {
-    if (!AGENT_PREVIEW_ENABLED) return { qualified: false }
-    const { getAgentReadiness } =
-      await import("@/background/agent/agent-readiness-rpc")
-    return getAgentReadiness(request, signal)
-  },
   [RpcMethod.SessionsDelete]: async (request) => {
     const { deleteSessionData } = await import("@/background/session-delete")
     return deleteSessionData(request)

@@ -9,12 +9,9 @@ import {
 import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants/keys"
 import { getOnboardingState } from "@/lib/onboarding/state"
-import { readSetting } from "@/lib/storage/setting-access"
-import { SETTINGS } from "@/lib/storage/settings"
 import { useNativeEmbeddings } from "../hooks/use-native-embeddings"
 import { NativeEmbeddingFields } from "./native-embedding-fields"
 
-/** Existing profiles choose their embedding route after onboarding and the agent notice. */
 export const NativeEmbeddingAnnouncementDialog = () => {
   const { t } = useTranslation()
   const native = useNativeEmbeddings()
@@ -27,21 +24,11 @@ export const NativeEmbeddingAnnouncementDialog = () => {
     const check = async () => {
       const current = ++revision
       const onboarding = await getOnboardingState()
-      const agentPending =
-        typeof __AGENT_PREVIEW_ENABLED__ !== "undefined" &&
-        __AGENT_PREVIEW_ENABLED__
-          ? !(await readSetting(SETTINGS.AGENT_ANNOUNCEMENT_DISMISSED)) &&
-            !(await readSetting(SETTINGS.AGENT_ENABLED))
-          : false
       if (active && current === revision)
-        setReady(onboarding.stage === "complete" && !agentPending)
+        setReady(onboarding.stage === "complete")
     }
     const onChanged = (changes: Record<string, unknown>) => {
-      if (
-        changes[STORAGE_KEYS.ONBOARDING.STATE] ||
-        changes[SETTINGS.AGENT_ANNOUNCEMENT_DISMISSED.key] ||
-        changes[SETTINGS.AGENT_ENABLED.key]
-      ) {
+      if (changes[STORAGE_KEYS.ONBOARDING.STATE]) {
         void check().catch(() => undefined)
       }
     }

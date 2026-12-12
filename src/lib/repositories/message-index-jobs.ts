@@ -29,6 +29,15 @@ export const acknowledgeMessageIndexJob = async (
   )
 }
 
+/**
+ * Rows that hold a retired browser agent's saved result. Their text can quote
+ * untrusted pages, so memory neither indexes nor recalls them.
+ */
+export const listAgentResultMessageIds = async (): Promise<number[]> =>
+  (await query("SELECT id FROM messages WHERE agentRunId IS NOT NULL")).map(
+    (row) => Number(row.id)
+  )
+
 /** A rebuild repairs legacy tail loss without storing another content copy. */
 export const queueMessageIndexJobs = async (
   messageIds: number[],
@@ -36,12 +45,12 @@ export const queueMessageIndexJobs = async (
 ): Promise<void> => {
   if (rebuild)
     await run(
-      "INSERT OR REPLACE INTO message_index_jobs SELECT id, lower(hex(randomblob(16))) FROM messages WHERE role IN ('user', 'assistant') AND done = 1"
+      "INSERT OR REPLACE INTO message_index_jobs SELECT id, lower(hex(randomblob(16))) FROM messages WHERE role IN ('user', 'assistant') AND done = 1 AND agentRunId IS NULL"
     )
   else
     for (const id of messageIds)
       await run(
-        "INSERT OR REPLACE INTO message_index_jobs SELECT id, lower(hex(randomblob(16))) FROM messages WHERE id = ? AND role IN ('user', 'assistant') AND done = 1",
+        "INSERT OR REPLACE INTO message_index_jobs SELECT id, lower(hex(randomblob(16))) FROM messages WHERE id = ? AND role IN ('user', 'assistant') AND done = 1 AND agentRunId IS NULL",
         [id]
       )
   await flushSave()

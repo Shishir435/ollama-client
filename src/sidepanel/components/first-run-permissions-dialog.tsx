@@ -599,7 +599,7 @@ export const FirstRunPermissionsDialog = () => {
         <DialogContent finalFocus={onboardingFinalFocus}>
           <DialogHeader>
             <div className="flex items-center justify-between">
-              <div className="flex size-9 items-center justify-center rounded-control bg-app-primary-soft text-app-agent">
+              <div className="flex size-9 items-center justify-center rounded-control bg-app-primary-soft text-primary">
                 <Icon className="icon-md" />
               </div>
               <div className="flex items-center gap-2">

@@ -89,7 +89,6 @@
 
   --app-primary: var(--primary);
   --app-primary-soft: var(--secondary);
-  --app-agent: var(--primary);
   --app-tool: oklch(0.53 0.12 265);
   --app-user: oklch(0.48 0.13 225);
   --surface-sidebar: oklch(0.985 0.006 195);
@@ -181,7 +180,6 @@
 
   --app-primary: var(--primary);
   --app-primary-soft: var(--secondary);
-  --app-agent: var(--primary);
   --app-tool: oklch(0.76 0.11 265);
   --app-user: oklch(0.78 0.12 225);
   --surface-sidebar: oklch(0.162 0.011 235);

@@ -16,9 +16,6 @@ vi.mock("@/lib/embeddings/vector-cleanup-receipts", () => ({
 vi.mock("@/lib/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }))
-vi.mock("@/lib/agent-run-events", () => ({
-  forgetAgentRuns: vi.fn().mockResolvedValue(undefined)
-}))
 vi.mock("@/protocol/session-client", () => ({
   requestSessionDelete: vi.fn().mockResolvedValue(undefined)
 }))
@@ -260,15 +257,15 @@ describe("loadSessionMessages", () => {
       {
         id: 2,
         role: "assistant" as const,
-        content: "The browser agent is off",
+        content: "Bookmarks access is off",
         sessionId: SESSION_ID,
         parentId: 1,
         timestamp: 2,
         metrics: {
           permissionNotice: {
-            capabilityId: "browserAgent",
-            focusId: "agent-enabled",
-            labelKey: "settings.tabs.agent",
+            capabilityId: "bookmarks",
+            focusId: "bookmarks",
+            labelKey: "settings.permissions.bookmarks",
             missingPermissions: [],
             resolvedAt: 3
           }

@@ -29,11 +29,7 @@ export const isLocalRequestBudgetFailure = (
  */
 export interface ErrorRecoveryContext {
   error: ChatMessageError
-  /**
-   * Re-run the failed turn. Absent when the message cannot be regenerated —
-   * a turn that delegated a browser run, whose effects a second attempt would
-   * repeat beside the first.
-   */
+  /** Omitted when another attempt could repeat an external action. */
   retry?: () => void
   /**
    * Ask the model to carry on from the partial answer it had. Present only on

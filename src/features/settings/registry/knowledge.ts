@@ -69,7 +69,7 @@ export const CONNECTORS = [
     descriptionKey: "settings.connectors.description",
     storageKey: STORAGE_KEYS.CONNECTORS.LIST,
     searchKeys: [
-      "agent.experimental_badge",
+      "settings.experimental_badge",
       "settings.connectors.catalog.description",
       "settings.connectors.import.label"
     ],

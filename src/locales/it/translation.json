@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "Passo dell’agente",
-      "navigate": "Naviga: {{url}}",
-      "open_tab": "Apri scheda: {{url}}",
-      "scroll_up": "Scorri verso l’alto",
-      "scroll_down": "Scorri verso il basso",
-      "scroll_left": "Scorri a sinistra",
-      "scroll_right": "Scorri a destra",
-      "switch_tab": "Passa a un’altra scheda",
-      "wait": "Attendi {{condition}}",
-      "clear_and_type": "Sostituisci il testo del campo",
-      "press_key": "Premi {{key}}",
-      "type": "Scrivi nel campo",
-      "replace_text": "Modifica il testo del campo",
-      "drag": "Trascina il controllo su una destinazione",
-      "select": "Seleziona un’opzione",
-      "check": "Seleziona la casella",
-      "uncheck": "Deseleziona la casella",
-      "back": "Torna indietro",
-      "forward": "Vai avanti",
-      "click": "Fai clic sul controllo",
-      "double_click": "Fai doppio clic sul controllo",
-      "click_point": "Fai clic su un punto dello screenshot",
-      "zoom": "Ingrandisci lo screenshot",
-      "look": "Acquisisci un nuovo screenshot",
-      "hover": "Passa sopra il controllo",
-      "read": "Leggi la pagina",
-      "inspect": "Ispeziona {{region}}",
-      "find": "Cerca «{{query}}»",
-      "extract_text": "Leggi il testo della pagina",
-      "handle_dialog_accept": "Accetta la finestra di dialogo della pagina",
-      "handle_dialog_dismiss": "Chiudi la finestra di dialogo della pagina",
-      "fill_form": "Compila campi del modulo: {{count}}",
-      "extract": "Cerca nella pagina: {{count}}",
-      "call_page_tool": "Usa lo strumento della pagina «{{tool}}»"
-    },
-    "approval": {
-      "title": "Approvazione richiesta",
-      "risk": {
-        "low": "Rischio basso",
-        "medium": "Rischio medio",
-        "high": "Rischio alto",
-        "critical": "Rischio critico"
-      },
-      "allow": "Consenti una volta",
-      "reject": "Rifiuta",
-      "allowForRun": "Consenti sempre questo tipo di azione su {{origin}} per questa esecuzione",
-      "values": {
-        "entered": "Cosa verrà inserito",
-        "sent": "Cosa invierà il modulo",
-        "masked": "Nascosto (sensibile)",
-        "checked": "Selezionato",
-        "unchecked": "Non selezionato",
-        "empty": "(vuoto)",
-        "planned": "Il piano prevede: {{value}}",
-        "omitted_one": "{{count}} altro campo non mostrato",
-        "omitted_other": "{{count}} altri campi non mostrati"
-      },
-      "origin": "Sito: {{origin}}",
-      "allowForRunClasses": "Consenti sempre {{classes}} su {{origin}} per questa esecuzione",
-      "grantClass": {
-        "activation": "clic",
-        "form_mutation": "digitazione e selezione",
-        "submission": "invii di moduli"
-      }
-    },
-    "browser_disconnected": "Il controllo del browser si è disconnesso, quindi Agent è in pausa. Controlla la pagina prima di riprendere.",
-    "controls": {
-      "label": "Controlli Agente",
-      "pause": "Pausa",
-      "resume": "Riprendi",
-      "stop": "Interrompi",
-      "takeover_start": "Faccio io questo passaggio",
-      "takeover_done": "Fatto — continua",
-      "stopping": "Arresto in corso…"
-    },
-    "error": {
-      "already_running": "Un’esecuzione di Agent è già in corso.",
-      "browser_control_unavailable": "Agent non ha potuto collegare il controllo del browser. Chiudi DevTools o un altro debugger e riprova.",
-      "follow_up_unavailable": "Questa esecuzione non può più essere proseguita da qui. Ricomincia per assegnare di nuovo il compito.",
-      "permission_denied": "L’agente non può osservare le pagine in questo browser.",
-      "tab_unsupported": "Agent non può essere eseguito su questa pagina. Apri una normale pagina web e riprova.",
-      "unreadable_update": "Il pannello ha ricevuto un aggiornamento che non è riuscito a leggere.",
-      "unknown": "Agent non ha potuto completare la richiesta.",
-      "disconnected": "L’agente si stava riconnettendo e non l’ha ricevuto. Riprova.",
-      "turn_has_run": "Questo messaggio ha già avviato un’attività nel browser.",
-      "steer_unavailable": "L’esecuzione non sta lavorando ora e non ha potuto recepirlo. Mettila in pausa e correggila.",
-      "consent_stale": "L’esecuzione è andata avanti da quando è stata mostrata questa scelta, quindi non è stata salvata. Controlla l’esecuzione e scegli di nuovo.",
-      "stop_disconnected": "L'arresto non ha raggiunto l'agente, che potrebbe essere ancora in esecuzione. Premi di nuovo Interrompi."
-    },
-    "failure": {
-      "budget_exhausted": "L'esecuzione ha esaurito il budget di passi. Restringi l'obiettivo o riparti dallo stato attuale della pagina.",
-      "budget_exhausted_time": "L’esecuzione ha raggiunto il limite di tempo. Restringi l’obiettivo o reimpostalo dal punto in cui si trova ora la pagina.",
-      "budget_exhausted_tokens": "L’esecuzione ha esaurito il budget di token. Restringi l’obiettivo o reimpostalo dal punto in cui si trova ora la pagina.",
-      "command_refused": "Il modello ha continuato a indicare controlli che la pagina non offre: nascosti, fuori schermo o già scomparsi. Scorri prima fino a ciò che ti serve, oppure prova un modello che legga le pagine con più attenzione.",
-      "goal_failed": "Il modello ha dichiarato di non poterlo fare. Prova un obiettivo più chiaro o un altro modello.",
-      "invalid_decision": "Il modello ha risposto ripetutamente in una forma inutilizzabile. Di solito basta un modello più grande con chiamata di strumenti.",
-      "model_unavailable": "Il modello non è raggiungibile. Verifica che il provider sia attivo, poi riavvia.",
-      "observation_failed": "Non è stato possibile leggere la pagina. Ricaricala, assicurati che non sia una pagina del browser o dello store e riprova.",
-      "policy_blocked": "L'esecuzione ha chiesto qualcosa che la policy rifiuta. Scegli un obiettivo che non lo richieda oppure esegui tu quel passo.",
-      "stale_snapshot": "La pagina è cambiata sotto l'esecuzione. Riparti dalla pagina così com'è ora.",
-      "unsupported_page": "L'esecuzione non può operare su questa pagina. Passa a una normale pagina web e riparti.",
-      "verification_failed": "L'esecuzione non ha potuto confermare l'effetto dell'ultima azione. Controlla la pagina prima di riavviare.",
-      "unknown": "L'esecuzione si è fermata per un motivo non identificabile. Controlla la pagina e riavvia."
-    },
-    "model": {
-      "label": "Modello"
-    },
-    "observations": "{{count}} osservazioni",
-    "privacy": {
-      "remote_notice": "Le osservazioni della pagina saranno inviate continuamente a questo provider remoto mentre l’Agente è in esecuzione.",
-      "remote_notice_screenshots": "Le osservazioni della pagina e gli screenshot dell’area visibile saranno inviati continuamente a questo provider remoto mentre l’Agente è in esecuzione."
-    },
-    "progress": "{{count}} di {{budget}} osservazioni",
-    "workflowProgress": "{{done}} di {{total}} parti completate",
-    "question": {
-      "title": "Agent ha bisogno di una risposta",
-      "inputLabel": "La tua risposta",
-      "placeholder": "Scrivi la tua risposta",
-      "send": "Invia risposta"
-    },
-    "pageReadPartial": "Questa pagina è molto grande, quindi l'agente potrebbe non vedere tutti i controlli. Cerca ciò di cui ha bisogno.",
-    "screenshots": {
-      "label": "Screenshot",
-      "sent": "Gli screenshot dell’area visibile vengono inviati al modello",
-      "unused": "Non usati con un modello solo testo",
-      "unknown": "Non ancora determinato"
-    },
-    "status": {
-      "submitted": "Avvio",
-      "planning": "Analisi dell'attività",
-      "observing": "Osservazione pagina",
-      "deciding": "Scelta passaggio",
-      "awaiting_approval": "In attesa di approvazione",
-      "awaiting_takeover": "In attesa di te",
-      "executing": "Azione in corso",
-      "verifying": "Verifica risultato",
-      "pause_requested": "Pausa in corso",
-      "paused": "In pausa",
-      "cancelling": "Interruzione",
-      "completed": "Completato",
-      "completed_unverified": "Fatto, non tutto verificato",
-      "partial": "Parzialmente completato",
-      "failed": "Non riuscito",
-      "cancelled": "Interrotto"
-    },
-    "step_status": {
-      "planned": "Pianificato",
-      "approved": "Approvato",
-      "executing": "In corso",
-      "executed": "Fatto",
-      "verified": "Verificato",
-      "rejected": "Rifiutato",
-      "failed": "Non riuscito",
-      "uncertain": "Controlla",
-      "dialog_opened": "Finestra di dialogo aperta"
-    },
-    "tab": {
-      "label": "Scheda controllata",
-      "missing": "Apri una pagina supportata",
-      "show": "Mostra questa scheda"
-    },
-    "tabs": {
-      "label": "Schede controllate",
-      "count_one": "{{count}} scheda",
-      "count_other": "{{count}} schede"
-    },
-    "takeover": {
-      "title": "Prendi il controllo di questo passaggio",
-      "instruction": {
-        "file_upload": "Prendi il controllo della pagina, scegli tu il file, poi continua.",
-        "sensitive_step": "Prendi il controllo della pagina, completa tu il passaggio riservato, poi continua."
-      }
-    },
-    "unresolved": "Questa azione potrebbe essere avvenuta. Controlla la pagina prima di continuare.",
-    "unresolved_reviewed": "Ho controllato la pagina: continua",
-    "unresolved_done": "Fatto — termina",
-    "work_log": {
-      "action_needs_review": "Questo passaggio richiede una verifica.",
-      "title": "Registro attività",
-      "target": "«{{name}}»",
-      "reasoning": "Ragionamento"
-    },
-    "correction": "In pausa. Descrivi cosa cambiare, poi continua.",
-    "experimental_badge": "Sperimentale",
-    "announcement": {
-      "title": "Sperimentale: un agente del browser nella chat",
-      "description": "Il tuo modello di chat ora può svolgere attività nelle tue schede: fare clic, digitare e spostarsi tra le pagine al posto tuo. Resta disattivato finché non lo attivi.",
-      "hosted_models": "Funziona meglio con modelli ospitati capaci (ad esempio tramite OpenRouter o un provider cloud). I modelli locali piccoli spesso non riescono a completare attività in più passaggi.",
-      "approvals": "Chiede prima di inviare moduli, accedere, pagare o eliminare qualsiasi cosa, e puoi fermarlo in qualsiasi momento.",
-      "coming": "È una prima versione. Aspettati qualche imperfezione; altri miglioramenti arriveranno nelle prossime versioni.",
-      "later": "Non ora",
-      "enable": "Attiva l’agente",
-      "data_leaves": "Il contenuto delle pagine viene inviato al modello scelto. Con un provider remoto lascia il tuo dispositivo.",
-      "routine": "Nella modalità predefinita «azioni di routine», clic e digitazione sul sito dell'attività vengono eseguiti senza chiedere. Puoi cambiarlo in Impostazioni → Agente."
-    },
-    "settings": {
-      "title": "Agente del browser",
-      "description": "Cosa può fare un’esecuzione senza chiedere, quanto contesto può chiedere al modello e quando cattura la pagina.",
-      "enabled": {
-        "label": "Consenti al modello di chat di usare l’agente del browser",
-        "description": "Permette al modello di fare clic, digitare e navigare nelle tue schede. Sperimentale: l'efficacia varia molto da un modello all'altro."
-      },
-      "context_window": {
-        "label": "Finestra di contesto",
-        "description": "Automatico prende la finestra più piccola che questo modello e questo server dichiarano, e ripiega su una dimensione prudente quando nessuno dei due si esprime. Imposta tu una dimensione se hai alzato il limite del tuo server o se un'esecuzione ha esaurito la memoria.",
-        "auto": "Automatico",
-        "custom": "Imposta una dimensione"
-      },
-      "vision": {
-        "label": "Screenshot",
-        "description": "Ogni screenshot occupa parte del contesto del modello in quel passo. Automatico ne scatta uno al primo passo, dopo un passo non riuscito e sulle pagine che non si possono leggere come testo.",
-        "auto": "Quando il passo ne ha bisogno",
-        "always": "A ogni passo",
-        "never": "Mai"
-      },
-      "permission_mode": {
-        "label": "Azioni di routine",
-        "description": "Indica se ogni nuova esecuzione può fare clic e scrivere sul sito di partenza senza chiedere. Invio, eliminazione, accesso, pagamento e nuovi siti vengono chiesti, e ciò che consenti vale solo per le attività successive della stessa chat. «Chiedi solo fuori dal piano» consente inoltre a un'esecuzione di svolgere senza chiedere i passaggi indicati dal suo piano, compreso l'invio o l'ordine che indica.",
-        "allow_routine": "Consenti sul sito iniziale",
-        "approve_each": "Approva ogni azione",
-        "follow_plan": "Chiedi solo fuori dal piano"
-      },
-      "completion_reviewer": {
-        "label": "Revisore del completamento",
-        "description": "Quando un'esecuzione dichiara qualcosa che i controlli integrati non possono confermare, questo modello legge le prove verificate dell'esecuzione e dice se supportano la dichiarazione. Non agisce mai nel browser. Un modello diverso riceve quelle prove solo se è attivo, può chiamare strumenti e, per un server remoto, hai acconsentito a inviare il contenuto delle pagine a modelli remoti.",
-        "same_as_run": "Lo stesso modello dell'esecuzione"
-      }
-    },
-    "card": {
-      "title": "Esecuzione dell'agente",
-      "loading": "Caricamento dell'esecuzione…",
-      "missing": "Il registro di questa esecuzione non è più disponibile.",
-      "outcome": "{{met}} di {{total}} completate",
-      "outcome_visual_one": "{{count}} visto solo in uno screenshot, non confermato dal testo",
-      "outcome_visual_other": "{{count}} visti solo in uno screenshot, non confermati dal testo",
-      "continue": "Continua",
-      "retry": "Riprova",
-      "start_over": "Ricomincia",
-      "ask": "Chiedi a riguardo",
-      "step_count_one": "{{count}} passaggio",
-      "step_count_other": "{{count}} passaggi",
-      "page_count_one": "{{count}} pagina",
-      "page_count_other": "{{count}} pagine",
-      "contract": {
-        "title": "Cosa chiedeva l’attività",
-        "limit": "Limite",
-        "delegated": "(parole dell’assistente)",
-        "tier": {
-          "verified": "Verificato",
-          "supported": "Rivisto",
-          "claimed": "Non verificato",
-          "unmet": "Non fatto"
-        }
-      },
-      "banner": {
-        "completed_unverified": "Alcune risposte non sono state verificate. Considerale non confermate.",
-        "partial": "È stata svolta solo una parte dell’attività.",
-        "failed": "L’attività non è stata svolta.",
-        "cancelled": "L’esecuzione è stata interrotta prima della fine."
-      },
-      "cancelled_effect": {
-        "none": "Nessuna azione era stata eseguita.",
-        "happened": "L'ultima azione è stata eseguita.",
-        "unknown": "Non è chiaro se l'ultima azione sia stata eseguita. Controlla la pagina.",
-        "not_run": "L'ultima azione non è stata eseguita."
-      }
-    },
-    "follow_up": {
-      "continue_message": "Continua l’attività nel browser.",
-      "retry_message": "Riprova l’attività nel browser."
-    },
-    "paused_panel_closed": "In pausa perché il pannello laterale è stato chiuso. Riprendi quando vuoi.",
-    "approval_text": {
-      "approve_plan": "Esegui questo piano senza chiedere a ogni passaggio",
-      "approve_plan_consequence": "I passaggi che seguono i risultati qui sotto vengono eseguiti senza chiedere, compreso un invio o un ordine indicato dal piano. Tutto ciò che è fuori dal piano, l'eliminazione, l'accesso e il pagamento vengono ancora chiesti. Rifiutare mette in pausa l'esecuzione e poi verrà chiesto a ogni passaggio.",
-      "accept_dialog": "Accetta la {{kind}} della pagina",
-      "accept_dialog_origin": "Accetta la {{kind}} di {{origin}}",
-      "dismiss_dialog": "Chiudi la {{kind}} della pagina",
-      "dismiss_dialog_origin": "Chiudi la {{kind}} di {{origin}}",
-      "dismiss_dialog_consequence": "Alla finestra viene comunicato che è stata chiusa e nulla viene confermato.",
-      "accept_dialog_consequence": "La pagina prosegue come se avessi premuto il suo pulsante di conferma, qualunque cosa faccia.",
-      "accept_leave_consequence": "La pagina può essere lasciata. Ciò che non è stato salvato va perso.",
-      "dialog_unreadable": "Il testo non è stato letto: la finestra appartiene a un frame che questa esecuzione non può leggere.",
-      "fill_fields": "Imposta campi del modulo in un solo passaggio: {{count}}",
-      "fill_fields_consequence": "Ogni controllo elencato viene impostato in ordine, fermandosi al primo che non si può impostare. L’agente non preme Invia, ma la pagina può inviare il modulo automaticamente o salvare le modifiche mentre scrivi.",
-      "adopt_tab": "Prendi la scheda «{{tab}}» su {{url}}",
-      "navigate": "Vai a {{url}}",
-      "navigate_consequence": "Il browser apre esattamente questo indirizzo: {{url}}",
-      "routine_follows": "Clic e digitazione su {{origin}} avverranno poi senza chiedere, come sul sito da cui è partita questa attività. L’invio di un modulo chiederà comunque.",
-      "no_submit_consequence": "Questo viene inserito nel controllo mostrato sotto. Non segue alcun invio, quindi una pagina che salva mentre scrivi può memorizzarlo subito.",
-      "command_consequence": "Il browser esegue questa azione sul controllo mostrato sotto.",
-      "prior_form": "Un’esecuzione precedente di questa attività ha già inviato questo modulo. Approva solo se si tratta di un nuovo invio e non dello stesso.",
-      "repeated_effect": "Questa esecuzione l’ha già fatto una volta, con lo stesso controllo su questa pagina. Approva solo se deve accadere di nuovo.",
-      "unknown_prior_effect": "Il registro delle azioni di questa esecuzione non è leggibile. Questa azione potrebbe ripetere un effetto precedente. Approva solo se ripeterla è sicuro.",
-      "adopt_untitled_tab": "Prendi una scheda su {{url}}"
-    },
-    "dialog_kind": {
-      "alert": "finestra di avviso",
-      "confirm": "finestra di conferma",
-      "prompt": "finestra di inserimento",
-      "beforeunload": "finestra di uscita dalla pagina",
-      "dialog": "finestra di dialogo"
-    },
-    "question_text": {
-      "completion_refused": "Non sono riuscito a confermare il risultato. L’attività è completata? In caso contrario, cosa devo fare adesso?",
-      "commands_refused": "L’ultima azione non è riuscita. Cosa dovrei provare invece?",
-      "no_progress": "Sto ripetendo azioni senza fare progressi. Cosa dovrei fare diversamente? Puoi anche fermarmi e completare tu l’attività.",
-      "recovery_tried_one": "Ho prima provato un altro approccio.",
-      "recovery_tried_other": "Ho prima provato {{count}} approcci diversi.",
-      "too_many_outcomes": "Questa attività chiede {{count}} risultati distinti e un'esecuzione può seguirne {{max}}. Quali deve svolgere questa esecuzione? Il resto può seguire in un'altra.",
-      "too_many_items": "Questa attività indica {{count}} righe o record e un'esecuzione può seguirne {{max}}. Quali deve svolgere questa esecuzione? Il resto può seguire in un'altra.",
-      "too_many_constraints": "Questa attività fissa {{count}} limiti distinti e un'esecuzione può tenerne {{max}}. Quali contano per questa esecuzione?",
-      "confirm_removal": "La tua risposta potrebbe significare che questa attività non richiede più: {{list}}. Rispondi sì per rimuovere, o no per tenere tutto.",
-      "confirm_lift": "La tua risposta potrebbe significare che questi limiti non valgono più: {{list}}. Rispondi «allow» per toglierli; qualsiasi altra risposta li mantiene."
-    },
-    "start_gate": {
-      "after_page": "Il modello ha letto il contenuto di una pagina prima di scrivere questa attività, quindi viene sempre chiesta conferma.",
-      "other_tab": "Questa attività viene eseguita in una scheda diversa da quella che stai guardando.",
-      "supervised": "L’agente lavora sulla pagina un passo alla volta e chiede prima di qualsiasi azione importante. Nel frattempo Chrome mostra un banner di debug.",
-      "routine": "Su questo sito, clic, digitazione e ricerche per questa attività vengono eseguiti senza chiedere di nuovo. Pubblicare o inviare altri moduli, accedere, pagare, eliminare e aprire altri siti richiedono ancora conferma.",
-      "plan": "I passaggi che seguono il piano di questa attività vengono eseguiti senza chiedere. Ciò include inviare un messaggio, un modulo o un ordine se il piano lo prevede, quindi leggi il piano prima di approvarlo. I passaggi fuori dal piano, l'accesso, i pagamenti, le eliminazioni e l'apertura di altri siti chiedono ancora, e l'esecuzione torna a chiedere se una pagina cerca di darle istruzioni. Approvi il piano una sola volta, prima del primo passaggio.",
-      "experimental_model": "Le chiamate agli strumenti sono attive per questo modello perché le hai abilitate tu, non perché il modello le dichiari. Un modello che non sa chiamare strumenti non andrà lontano."
-    },
-    "steer": {
-      "label": "Guida l’agente",
-      "placeholder": "Correggilo senza metterlo in pausa…",
-      "send": "Invia all’agente",
-      "queued": "Inviato. L’agente lo leggerà al prossimo passaggio.",
-      "heard": "L’agente ha recepito la tua correzione."
-    },
-    "worker_lost": "L’esecuzione nel browser è stata interrotta. Per un ripristino sicuro servono la sessione del browser e la pagina autorizzate in origine; altrimenti riprendi manualmente.",
-    "unattended": {
-      "label": "Continuare questa attività con il pannello chiuso",
-      "help": "Riprendi dopo aver attivato questa opzione. Verranno usati le schede, i siti e il provider attuali. Le approvazioni, l’accesso e i CAPTCHA richiedono ancora il tuo intervento. Interrompi l’attività dal menu contestuale della pagina o con la scorciatoia da tastiera per arrestare l’agente. La chiusura del browser e la sospensione possono interrompere il lavoro.",
-      "active": "La continuazione con il pannello chiuso è attiva per questa attività. Le nuove attività richiedono un nuovo consenso.",
-      "decision_interrupted": "Questa decisione è ancora in attesa. Riprendi per ricontrollare la pagina e richiedere una nuova decisione:",
-      "scope_changed": "L’ambito dell’attività è cambiato. Rivedi il consenso a continuare con il pannello chiuso.",
-      "scope": "Schede: {{tabs}} · Fornitore: {{provider}} · Modello: {{model}}",
-      "stop_menu": "Arresta l’agente del browser"
-    },
-    "readiness": {
-      "show_details": "Mostra dettagli",
-      "hide_details": "Nascondi dettagli",
-      "not_qualified": {
-        "title": "Agente del browser: funziona con questo modello, non ancora qualificato.",
-        "fix": "Può chiamare strumenti, ma non ha una qualifica registrata, quindi verifica ciò che riporta."
-      },
-      "experimental": {
-        "title": "Agente del browser: la chiamata di strumenti di questo modello non è confermata.",
-        "fix": "Conferma la chiamata di strumenti nelle capacità del modello o scegli un modello con chiamata di strumenti confermata."
-      },
-      "unsupported": {
-        "title": "Agente del browser: questo modello non può guidarlo.",
-        "fix": "Scegli un modello con chiamata di strumenti confermata."
-      },
-      "alternatives": "Su questo provider: {{models}}."
-    }
-  },
   "common": {
     "theme": {
       "toggle": "Cambia Tema",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "Chat private con LLM tramite Ollama, LM Studio e llama.cpp, con RAG locale, ricerca web e contesto di pagina.",
     "action_default_title": "Apri Ollama Client",
-    "stop_browser_agent_menu": "Arresta l’agente del browser",
-    "agent_task_completed": "Completato",
-    "agent_task_attention": "In pausa",
-    "agent_task_unchecked": "Fatto, non tutto verificato",
     "ask_selection_menu": "Chiedi a Ollama Client",
     "tool_limit_reached": "Raggiunto il limite di chiamate agli strumenti prima di avere una risposta. Riprova con una richiesta più mirata.",
     "add_selection_context_menu": "Aggiungi la selezione come contesto alla chat di Ollama Client",
@@ -728,8 +364,7 @@
         "results_other": "{{count}} risultati",
         "restoreSession": "Riapertura di una scheda chiusa",
         "list_reminders": "Elenco promemoria",
-        "cancel_reminder": "Annullamento promemoria",
-        "browser_task": "Attività nel browser"
+        "cancel_reminder": "Annullamento promemoria"
       },
       "debug": "Mostra ragionamento",
       "loading_model": "Caricamento del modello in memoria…"
@@ -868,12 +503,9 @@
       "not_granted": "L’autorizzazione non è stata concessa. Riprova o gestiscila nelle Impostazioni.",
       "resume_failed": "Impossibile continuare la richiesta. Riprova.",
       "reminders": "Promemoria",
-      "agent": {
-        "title": "L’agente del browser è disattivato",
-        "description": "Sembra un’attività nel browser. L’agente è sperimentale e funziona meglio con modelli ospitati.",
-        "enable": "Attiva e continua",
-        "continue_without": "Rispondi senza l'agente",
-        "manage": "Impostazioni agente"
+      "retired_agent": {
+        "title": "Questa richiesta attendeva l’agente del browser, che è stato rimosso.",
+        "continue": "Rispondi senza l'agente"
       }
     },
     "errors": {
@@ -958,7 +590,6 @@
         "web": "Ricerca web",
         "web_setup": "Configura la ricerca web",
         "web_unsupported": "Questo modello non può cercare sul web",
-        "agent": "Agente del browser (sperimentale)",
         "tabs_blocked": "Disattivato nelle impostazioni per tutte le chat"
       },
       "button_label": "Altro: {{count}}",
@@ -1570,8 +1201,6 @@
         "chat_count": "{{sessions}} sessioni · {{messages}} messaggi",
         "knowledge": "Conoscenza e memoria",
         "knowledge_count": "{{files}} file indicizzati",
-        "agent": "Esecuzioni agente",
-        "agent_count": "{{runs}} esecuzioni salvate e ricevute di recupero",
         "settings": "Impostazioni locali e segreti dei provider",
         "settings_description": "Endpoint, chiavi API, permessi e stato del dispositivo",
         "preferences": "Preferenze portabili",
@@ -1924,7 +1553,6 @@
     "tabs": {
       "general": "Chat",
       "extraction": "Pagina e schede",
-      "agent": "Agente",
       "context": "Conoscenza e web",
       "embeddings": "Conoscenza salvata",
       "providers": "Provider",
@@ -2669,7 +2297,7 @@
       },
       "browser_builtin": {
         "name": "Integrato nel browser",
-        "description": "Chat testuale facoltativa con un modello gestito dal browser. Potrebbe essere necessario scaricarlo. Immagini, strumenti e agente del browser non sono supportati. Il browser gestisce campionamento e contesto.",
+        "description": "Chat testuale facoltativa con un modello gestito dal browser. Potrebbe essere necessario scaricarlo. Immagini e strumenti non sono supportati. Il browser gestisce campionamento e contesto.",
         "unavailable": "Non disponibile su questo browser o dispositivo.",
         "downloadable": "È necessario scaricare il modello.",
         "downloading": "Il browser sta scaricando il modello.",
@@ -3028,7 +2656,6 @@
         "web": "Ricerca web",
         "tools": "Strumenti e connettori",
         "browser": "Questa pagina e schede",
-        "agent": "Agente del browser",
         "privacy": "Privacy e dati",
         "all": "Tutte le impostazioni",
         "help": "Aiuto"
@@ -3044,8 +2671,7 @@
         "files": "I tuoi file e memoria",
         "pages": "Lettura delle pagine",
         "web": "Ricerca web",
-        "tools": "Strumenti e connettori",
-        "agent": "Agente del browser"
+        "tools": "Strumenti e connettori"
       },
       "pages": {
         "on": "Legge la pagina di cui chiedi.",
@@ -3064,10 +2690,6 @@
         "on_other": "{{count}} connettori con {{tools}} strumenti che il modello può usare.",
         "off": "Ancora nessun connettore. Aggiungi GitHub, i tuoi file o qualsiasi server MCP perché il modello possa agire per te.",
         "failing": "{{name}}: {{reason}}"
-      },
-      "agent": {
-        "on": "Attivo. Il modello può fare clic e digitare in una scheda e chiede prima di ogni passaggio.",
-        "off": "Disattivato. Se attivo, il modello può fare clic e digitare in una scheda per te."
       },
       "actions": {
         "servers": "Server di modelli",
@@ -3126,7 +2748,8 @@
       "undo_named": "Annulla la modifica a {{name}}",
       "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",
       "changed_ago": "modificato {{ago}}"
-    }
+    },
+    "experimental_badge": "Sperimentale"
   },
   "guides": {
     "title": "Guide e documentazione",

@@ -2,7 +2,11 @@ import { EmbeddingService } from "@/application/embeddings/embedding-service"
 import { chunkTextAsync } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { assessContentQuality } from "@/lib/embeddings/content-quality-filter"
-import { removeLegacyChatVectors, storeVector } from "@/lib/embeddings/storage"
+import {
+  deleteVectors,
+  removeLegacyChatVectors,
+  storeVector
+} from "@/lib/embeddings/storage"
 import { logger } from "@/lib/logger"
 import {
   getMessage,
@@ -10,6 +14,7 @@ import {
 } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
+  listAgentResultMessageIds,
   listMessageIndexJobs,
   queueMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
@@ -19,6 +24,19 @@ import { SETTINGS } from "@/lib/storage/settings"
 let running: Promise<void> | undefined
 let requested = false
 let runningSignal: AbortSignal | undefined
+let agentResultsPurged = false
+
+/**
+ * Saved agent results indexed before the agent was retired stay recallable
+ * until their vectors go. Deleting them also fences each message, so nothing
+ * indexes it again. Runs once per worker; every startup resumes indexing.
+ */
+const purgeAgentResultVectors = async (): Promise<void> => {
+  if (agentResultsPurged) return
+  for (const messageId of await listAgentResultMessageIds())
+    await deleteVectors({ type: "chat", messageId })
+  agentResultsPurged = true
+}
 
 /** Background-owned, durable id-only work survives closing the panel. */
 export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
@@ -69,6 +87,7 @@ export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
 const drive = async (signal?: AbortSignal): Promise<void> => {
   let afterMessageId = 0
   let failed = false
+  await purgeAgentResultVectors()
   for (;;) {
     signal?.throwIfAborted()
     if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return

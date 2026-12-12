@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { storeVector } from "@/lib/embeddings/storage"
+import { deleteVectors, storeVector } from "@/lib/embeddings/storage"
 import { getMessageForIndexing } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
+  listAgentResultMessageIds,
   listMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
@@ -33,6 +34,7 @@ vi.mock("@/lib/embeddings/message-revisions", () => ({
   activateMessageRevision: vi.fn(async () => true)
 }))
 vi.mock("@/lib/embeddings/storage", () => ({
+  deleteVectors: vi.fn(async () => 0),
   storeVector: vi.fn(async () => 1)
 }))
 vi.mock("@/lib/repositories/chat-history", () => ({
@@ -41,6 +43,7 @@ vi.mock("@/lib/repositories/chat-history", () => ({
 vi.mock("@/lib/repositories/message-index-jobs", () => ({
   listMessageIndexJobs: vi.fn(),
   acknowledgeMessageIndexJob: vi.fn(),
+  listAgentResultMessageIds: vi.fn(async () => []),
   queueMessageIndexJobs: vi.fn()
 }))
 vi.mock("@/lib/storage/setting-access", () => ({
@@ -68,6 +71,18 @@ describe("background message indexing recovery", () => {
     vi.mocked(listMessageIndexJobs).mockResolvedValue([])
     vi.mocked(EmbeddingService.generate).mockResolvedValue(embedding)
   })
+  it("removes saved agent results from memory once per worker", async () => {
+    vi.resetModules()
+    vi.mocked(listAgentResultMessageIds).mockResolvedValue([3, 9])
+    const fresh = await import("../message-indexer")
+    await fresh.resumeMessageIndexing()
+    await fresh.resumeMessageIndexing()
+    expect(deleteVectors).toHaveBeenCalledTimes(2)
+    expect(deleteVectors).toHaveBeenCalledWith({ type: "chat", messageId: 3 })
+    expect(deleteVectors).toHaveBeenCalledWith({ type: "chat", messageId: 9 })
+    vi.mocked(listAgentResultMessageIds).mockResolvedValue([])
+  })
+
   it("leaves a failed tail job pending and retries every chunk with the same identity", async () => {
     vi.mocked(listMessageIndexJobs).mockResolvedValueOnce([job])
     vi.mocked(EmbeddingService.generate)
