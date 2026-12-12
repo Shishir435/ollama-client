@@ -340,6 +340,33 @@ describe("durable job rows decode as their writers wrote them", () => {
   )
 
   it(
+    "keeps saved agent results out of memory indexing",
+    async () => {
+      const facade = await boot()
+      const jobs = await import("@/lib/repositories/message-index-jobs")
+      const id = await facade.addMessage({
+        sessionId: "s-rows",
+        role: "assistant",
+        content: "AGENT-RESULT-CANARY",
+        timestamp: 1,
+        done: true,
+        agentRunId: "run-memory"
+      })
+      expect(await jobs.listAgentResultMessageIds()).toContain(id)
+      expect(await facade.getMessageForIndexing(id)).toBeUndefined()
+      for (const job of await jobs.listMessageIndexJobs())
+        await jobs.acknowledgeMessageIndexJob(job)
+      await jobs.queueMessageIndexJobs([id])
+      await jobs.queueMessageIndexJobs([], true)
+      expect(
+        (await jobs.listMessageIndexJobs()).map((job) => job.messageId)
+      ).not.toContain(id)
+      await facade.deleteMessageSubtree(id)
+    },
+    TIMEOUT
+  )
+
+  it(
     "recovers id-only indexing jobs and preserves newer edits during acknowledgement",
     async () => {
       const facade = await boot()
