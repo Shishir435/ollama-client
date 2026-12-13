@@ -157,7 +157,8 @@ const BASE_STORAGE_KEYS = {
     CATALOG_REFRESH_MS: "provider-catalog-refresh-ms"
   },
   THEME: {
-    PREFERENCE: "light-dark-theme"
+    PREFERENCE: "light-dark-theme",
+    APPEARANCE: "appearance-preferences"
   },
   UI: {
     SETTINGS_LEVEL: "settings-disclosure-level"

@@ -61,6 +61,7 @@ export const getSectionEntries = (sectionId: string): SettingsEntry[] =>
 /** Registry tab key → the i18n key of that tab's current nav label. */
 export const SETTINGS_TAB_LABEL_KEYS: Record<SettingsTab, string> = {
   general: "settings.nav.pages.general",
+  appearance: "settings.nav.pages.appearance",
   models: "settings.nav.pages.models",
   knowledge: "settings.nav.pages.knowledge",
   web: "settings.nav.pages.web",

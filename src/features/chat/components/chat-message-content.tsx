@@ -49,6 +49,7 @@ export const ChatMessageContent = ({
 
   return (
     <div
+      data-message-body={isUser ? "user" : "assistant"}
       className={cn(
         "min-w-0 text-[0.9375rem] leading-relaxed",
         isUser

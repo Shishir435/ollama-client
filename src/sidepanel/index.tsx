@@ -12,6 +12,7 @@ import { Chat } from "@/features/chat/components/chat"
 import { useEmbeddingMigration } from "@/features/chat/hooks/use-embedding-migration"
 import { useInterruptedTurnRecovery } from "@/features/chat/hooks/use-interrupted-turn-recovery"
 import { NativeEmbeddingAnnouncementDialog } from "@/features/model/components/native-embedding-announcement-dialog"
+import { useAppearance } from "@/hooks/use-appearance"
 import { useLanguageSync } from "@/hooks/use-language-sync"
 import { useProviderStorageMigration } from "@/hooks/use-provider-storage-migration"
 import { useThemeWatcher } from "@/hooks/use-theme-watcher"
@@ -21,6 +22,7 @@ import { createSidepanelRuntimeMessageListener } from "@/sidepanel/runtime-messa
 
 const IndexSidePanel = () => {
   useThemeWatcher()
+  useAppearance()
   useLanguageSync()
   useEmbeddingMigration()
   useProviderStorageMigration()

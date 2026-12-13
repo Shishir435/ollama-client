@@ -209,6 +209,11 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     scope: "sync-safe",
     reason: DEVELOPMENT ? "Per-image size cap is a user preference." : ""
   },
+  [STORAGE_KEYS.THEME.APPEARANCE]: {
+    key: STORAGE_KEYS.THEME.APPEARANCE,
+    scope: "sync-safe",
+    reason: DEVELOPMENT ? "Portable appearance preferences." : ""
+  },
   [STORAGE_KEYS.THEME.PREFERENCE]: {
     key: STORAGE_KEYS.THEME.PREFERENCE,
     scope: "sync-safe",

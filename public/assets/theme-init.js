@@ -14,6 +14,18 @@
       theme = stored
     }
   } catch (e) {}
+  try {
+    var prefs = JSON.parse(window.localStorage.getItem("ollama-client-appearance-mirror"))
+    if (prefs) {
+      var root = document.documentElement
+      for (var key of ["palette", "accent", "density", "layout", "corners", "syntax"]) {
+        if (typeof prefs[key] === "string" && /^[a-z]{1,12}$/.test(prefs[key])) root.dataset[key] = prefs[key]
+      }
+      if (Number.isInteger(prefs.fontSize) && prefs.fontSize >= 12 && prefs.fontSize <= 22) {
+        root.style.setProperty("--chat-font-size", prefs.fontSize / 16 + "rem")
+      }
+    }
+  } catch (e) {}
   var dark =
     theme === "dark" ||
     (theme === "system" &&

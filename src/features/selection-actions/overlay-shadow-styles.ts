@@ -111,6 +111,12 @@ export const buildShadowStyles = (appStyles: string): string => `
     max-width: 288px !important;
     box-shadow: 0 4px 6px -1px oklch(0 0 0 / 0.12) !important;
   }
+  [data-slot="tooltip-content"]:not([data-instant]) {
+    transition: opacity 120ms ease;
+  }
+  [data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
   .dark [data-slot="tooltip-content"] {
     background-color: var(--card) !important;
     color: var(--card-foreground) !important;
@@ -317,7 +323,7 @@ export const buildShadowStyles = (appStyles: string): string => `
     border: 0;
     background: transparent;
     color: var(--sa-fg);
-    font-size: 15px;
+    font-size: var(--chat-font-size, 15px);
     line-height: 1.48;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -335,7 +341,7 @@ export const buildShadowStyles = (appStyles: string): string => `
     line-height: 1.4;
   }
 
-  .sa-markdown { font-size: 15px; line-height: 1.55; color: var(--sa-fg); overflow-wrap: anywhere; }
+  .sa-markdown { font-size: inherit; line-height: 1.55; color: var(--sa-fg); overflow-wrap: anywhere; }
   .sa-markdown p { margin: 0 0 8px; }
   .sa-markdown p:last-child { margin-bottom: 0; }
   .sa-markdown ul, .sa-markdown ol { margin: 0 0 8px; padding-left: 20px; }
@@ -349,13 +355,13 @@ export const buildShadowStyles = (appStyles: string): string => `
   .sa-markdown h4, .sa-markdown h5, .sa-markdown h6 {
     font-weight: 700; margin: 10px 0 4px; line-height: 1.3;
   }
-  .sa-markdown h1 { font-size: 17px; }
-  .sa-markdown h2 { font-size: 16px; }
-  .sa-markdown h3, .sa-markdown h4, .sa-markdown h5, .sa-markdown h6 { font-size: 15px; }
+  .sa-markdown h1 { font-size: 1.13em; }
+  .sa-markdown h2 { font-size: 1.07em; }
+  .sa-markdown h3, .sa-markdown h4, .sa-markdown h5, .sa-markdown h6 { font-size: 1em; }
   .sa-markdown a { color: var(--sa-accent); text-decoration: underline; cursor: pointer; }
   .sa-markdown code {
     font-family: ui-monospace, monospace;
-    font-size: 13px;
+    font-size: 0.87em;
     background: var(--muted);
     padding: 1px 4px;
     border-radius: 4px;
@@ -370,7 +376,6 @@ export const buildShadowStyles = (appStyles: string): string => `
   .sa-markdown pre code {
     background: none;
     padding: 0;
-    font-size: 13px;
   }
   .sa-markdown blockquote {
     border-left: 3px solid var(--sa-border);

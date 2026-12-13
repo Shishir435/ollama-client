@@ -11,6 +11,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [0.15.3]
 
+### Added
+
+- Appearance settings preview color themes, accents, density, corners, chat
+  text size, message layout and syntax highlighting as you choose them.
+
 ### Changed
 
 - Models shows connection status in each provider row. Open a row to edit

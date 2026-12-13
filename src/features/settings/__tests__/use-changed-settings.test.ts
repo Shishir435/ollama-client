@@ -96,6 +96,13 @@ describe("useChangedSettings", () => {
         ])
     )
     expect(fields).toEqual({
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.palette`]: "color-theme",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.accent`]: "accent-color",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.density`]: "interface-density",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.fontSize`]: "chat-font-size",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.layout`]: "message-layout",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.corners`]: "corner-radius",
+      [`${STORAGE_KEYS.THEME.APPEARANCE}.syntax`]: "code-appearance",
       [`${EMBEDDINGS.CONFIG}.useReranking`]: "use-reranking",
       [`${EMBEDDINGS.CONFIG}.defaultSearchLimit`]: "search-limit-topk",
       [`${EMBEDDINGS.CONFIG}.minRerankScore`]: "min-rerank-score",

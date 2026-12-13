@@ -2127,8 +2127,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Tema e Interfaz",
-          "description": "La preferencia claro/oscuro vuelve al valor predeterminado. Nada más cambia."
+          "title": "Apariencia",
+          "description": "Restaura el modo del sistema y los valores predeterminados de color, espaciado, texto, diseño, esquinas y código."
         },
         "browser": {
           "title": "Acceso a páginas y pestañas",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat y apariencia",
+        "general": "Chat y ajustes generales",
         "models": "Modelos",
         "knowledge": "Tus archivos y memoria",
         "web": "Búsqueda web",
@@ -2658,7 +2658,8 @@
         "browser": "Esta página y pestañas",
         "privacy": "Privacidad y datos",
         "all": "Todos los ajustes",
-        "help": "Ayuda"
+        "help": "Ayuda",
+        "appearance": "Apariencia"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "Ese ajuste se volvió a cambiar después, así que no se deshizo nada.",
       "changed_ago": "cambiado {{ago}}"
     },
-    "experimental_badge": "Experimental"
+    "experimental_badge": "Experimental",
+    "appearance": {
+      "mode": "Modo",
+      "palette": "Tema de color",
+      "accent": "Color de acento",
+      "density": "Densidad de la interfaz",
+      "fontSize": "Tamaño del texto del chat",
+      "layout": "Diseño de mensajes",
+      "corners": "Radio de las esquinas",
+      "syntax": "Tema de código",
+      "zinc": "Zinc",
+      "slate": "Pizarra",
+      "stone": "Piedra",
+      "ocean": "Océano",
+      "forest": "Bosque",
+      "violet": "Violeta",
+      "auto": "Automático",
+      "blue": "Azul",
+      "teal": "Verde azulado",
+      "purple": "Morado",
+      "rose": "Rosa",
+      "amber": "Ámbar",
+      "compact": "Compacta",
+      "comfortable": "Cómoda",
+      "minimal": "Minimalista",
+      "bubble": "Burbuja",
+      "sharp": "Rectas",
+      "subtle": "Suaves",
+      "rounded": "Redondas",
+      "adaptive": "Adaptable",
+      "paper": "Papel",
+      "midnight": "Medianoche",
+      "smaller": "Reducir el texto del chat",
+      "larger": "Aumentar el texto del chat",
+      "preview": "Vista previa",
+      "reset": "Restablecer apariencia",
+      "question": "¿Cómo doy formato a una fecha?",
+      "answer": "Usa el formato de fecha local del navegador."
+    }
   },
   "guides": {
     "title": "Guías y documentación",

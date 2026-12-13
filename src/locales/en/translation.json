@@ -2336,8 +2336,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Theme",
-          "description": "The light/dark preference returns to its default. Nothing else changes."
+          "title": "Appearance",
+          "description": "Restore the system mode and default colors, spacing, chat text, layout, corners and code theme."
         },
         "browser": {
           "title": "Page & tab access",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & appearance",
+        "general": "Chat & general",
         "models": "Models",
         "knowledge": "Files & memory",
         "web": "Web search",
@@ -2658,7 +2658,8 @@
         "browser": "Pages & tabs",
         "privacy": "Privacy & data",
         "all": "All settings",
-        "help": "Help"
+        "help": "Help",
+        "appearance": "Appearance"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "That setting was changed again since, so nothing was undone.",
       "changed_ago": "changed {{ago}}"
     },
-    "experimental_badge": "Experimental"
+    "experimental_badge": "Experimental",
+    "appearance": {
+      "mode": "Mode",
+      "palette": "Color theme",
+      "accent": "Accent color",
+      "density": "Interface density",
+      "fontSize": "Chat font size",
+      "layout": "Message layout",
+      "corners": "Corner radius",
+      "syntax": "Code theme",
+      "zinc": "Zinc",
+      "slate": "Slate",
+      "stone": "Stone",
+      "ocean": "Ocean",
+      "forest": "Forest",
+      "violet": "Violet",
+      "auto": "Automatic",
+      "blue": "Blue",
+      "teal": "Teal",
+      "purple": "Purple",
+      "rose": "Rose",
+      "amber": "Amber",
+      "compact": "Compact",
+      "comfortable": "Comfortable",
+      "minimal": "Minimal",
+      "bubble": "Bubble",
+      "sharp": "Sharp",
+      "subtle": "Subtle",
+      "rounded": "Rounded",
+      "adaptive": "Adaptive",
+      "paper": "Paper",
+      "midnight": "Midnight",
+      "smaller": "Decrease chat font size",
+      "larger": "Increase chat font size",
+      "preview": "Live preview",
+      "reset": "Reset appearance",
+      "question": "How do I format a date?",
+      "answer": "Use the browser’s local date format."
+    }
   },
   "guides": {
     "title": "Guides & documentation",

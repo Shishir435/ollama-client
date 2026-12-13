@@ -8,6 +8,7 @@ import {
   Globe,
   Lock,
   MessageSquare,
+  Palette,
   PanelTop,
   Plug,
   SlidersHorizontal
@@ -64,6 +65,7 @@ const StatusAttentionProbe = lazy(
 const ModelsSettingsTab = lazy(
   () => import("@/options/components/tabs/models-settings-tab")
 )
+const AppearanceTab = lazy(() => import("./tabs/appearance-tab"))
 const BrowserSettingsTab = lazy(
   () => import("@/options/components/tabs/browser-settings-tab")
 )
@@ -135,7 +137,8 @@ export const SettingsPage = () => {
               : undefined
         },
         { key: "models", label: navLabel("models"), icon: Bot },
-        { key: "general", label: navLabel("general"), icon: MessageSquare }
+        { key: "general", label: navLabel("general"), icon: MessageSquare },
+        { key: "appearance", label: navLabel("appearance"), icon: Palette }
       ]
     },
     {
@@ -170,6 +173,7 @@ export const SettingsPage = () => {
   const tabContent: Record<SettingsTab | "home", ReactNode> = {
     home: <SettingsStatusPanel navigateTo={navigateTo} />,
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
+    appearance: <AppearanceTab />,
     models: <ModelsSettingsTab key={providerEpoch} route={route} />,
     browser: (
       <BrowserSettingsTab
@@ -229,9 +233,12 @@ export const SettingsPage = () => {
           "input,button,select,textarea,a,[tabindex]"
         )
           ? focusTarget
-          : focusTarget.querySelector<HTMLElement>(
+          : (focusTarget.querySelector<HTMLElement>(
+              'input[type="radio"]:checked:not(:disabled)'
+            ) ??
+            focusTarget.querySelector<HTMLElement>(
               '[role="switch"][tabindex="0"],input:not([disabled],[aria-hidden="true"]),button:not([disabled]),select,textarea,a[href]'
-            )
+            ))
         control?.focus({ preventScroll: true })
       }
     }

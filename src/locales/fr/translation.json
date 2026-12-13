@@ -2127,8 +2127,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Thème & Interface",
-          "description": "La préférence clair/sombre revient à sa valeur par défaut. Rien d'autre ne change."
+          "title": "Apparence",
+          "description": "Rétablit le mode système et les valeurs par défaut des couleurs, de l’espacement, du texte, de la disposition, des angles et du code."
         },
         "browser": {
           "title": "Accès aux pages et onglets",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat et apparence",
+        "general": "Chat et général",
         "models": "Modèles",
         "knowledge": "Vos fichiers et mémoire",
         "web": "Recherche web",
@@ -2658,7 +2658,8 @@
         "browser": "Cette page et onglets",
         "privacy": "Confidentialité et données",
         "all": "Tous les réglages",
-        "help": "Aide"
+        "help": "Aide",
+        "appearance": "Apparence"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "Ce réglage a été modifié de nouveau depuis, rien n’a donc été annulé.",
       "changed_ago": "modifié {{ago}}"
     },
-    "experimental_badge": "Expérimental"
+    "experimental_badge": "Expérimental",
+    "appearance": {
+      "mode": "Mode",
+      "palette": "Thème de couleurs",
+      "accent": "Couleur d’accentuation",
+      "density": "Densité de l’interface",
+      "fontSize": "Taille du texte du chat",
+      "layout": "Disposition des messages",
+      "corners": "Arrondi des angles",
+      "syntax": "Thème du code",
+      "zinc": "Zinc",
+      "slate": "Ardoise",
+      "stone": "Pierre",
+      "ocean": "Océan",
+      "forest": "Forêt",
+      "violet": "Violet",
+      "auto": "Automatique",
+      "blue": "Bleu",
+      "teal": "Sarcelle",
+      "purple": "Pourpre",
+      "rose": "Rose",
+      "amber": "Ambre",
+      "compact": "Compacte",
+      "comfortable": "Confortable",
+      "minimal": "Minimaliste",
+      "bubble": "Bulle",
+      "sharp": "Droits",
+      "subtle": "Discrets",
+      "rounded": "Arrondis",
+      "adaptive": "Adaptatif",
+      "paper": "Papier",
+      "midnight": "Minuit",
+      "smaller": "Réduire la taille du texte",
+      "larger": "Agrandir le texte du chat",
+      "preview": "Aperçu en direct",
+      "reset": "Réinitialiser l’apparence",
+      "question": "Comment formater une date ?",
+      "answer": "Utilisez le format de date local du navigateur."
+    }
   },
   "guides": {
     "title": "Guides et documentation",

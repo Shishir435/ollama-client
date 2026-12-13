@@ -1,5 +1,11 @@
 /* Keep the flat sections specific to Options. Other surfaces share the components. */
 @layer utilities {
+  :root[data-density="compact"]
+    .options-page
+    :is([data-settings-row], [data-settings-switch], nav button) {
+    padding-block: 0.25rem;
+  }
+
   .options-page [data-settings-card] {
     gap: 0.75rem;
     overflow: visible;
@@ -50,6 +56,6 @@
   }
 
   .options-page [data-settings-switch] [data-slot="switch"][data-checked] {
-    background-color: var(--status-info);
+    background-color: var(--selection-color, var(--status-info));
   }
 }

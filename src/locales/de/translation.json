@@ -2127,8 +2127,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Thema & Benutzeroberfläche",
-          "description": "Die Hell/Dunkel-Einstellung kehrt zum Standard zurück. Sonst ändert sich nichts."
+          "title": "Darstellung",
+          "description": "Systemmodus, Farben, Abstände, Chattext, Layout, Ecken und Code-Design zurücksetzen."
         },
         "browser": {
           "title": "Seiten- und Tab-Zugriff",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & Darstellung",
+        "general": "Chat & Allgemeines",
         "models": "Modelle",
         "knowledge": "Deine Dateien & Gedächtnis",
         "web": "Websuche",
@@ -2658,7 +2658,8 @@
         "browser": "Diese Seite & Tabs",
         "privacy": "Datenschutz & Daten",
         "all": "Alle Einstellungen",
-        "help": "Hilfe"
+        "help": "Hilfe",
+        "appearance": "Darstellung"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "Diese Einstellung wurde seitdem erneut geändert, daher wurde nichts rückgängig gemacht.",
       "changed_ago": "geändert {{ago}}"
     },
-    "experimental_badge": "Experimentell"
+    "experimental_badge": "Experimentell",
+    "appearance": {
+      "mode": "Modus",
+      "palette": "Farbthema",
+      "accent": "Akzentfarbe",
+      "density": "Oberflächendichte",
+      "fontSize": "Schriftgröße im Chat",
+      "layout": "Nachrichtenlayout",
+      "corners": "Eckenradius",
+      "syntax": "Code-Design",
+      "zinc": "Zink",
+      "slate": "Schiefer",
+      "stone": "Stein",
+      "ocean": "Ozean",
+      "forest": "Wald",
+      "violet": "Violett",
+      "auto": "Automatisch",
+      "blue": "Blau",
+      "teal": "Petrol",
+      "purple": "Lila",
+      "rose": "Rosé",
+      "amber": "Bernstein",
+      "compact": "Kompakt",
+      "comfortable": "Komfortabel",
+      "minimal": "Minimal",
+      "bubble": "Sprechblase",
+      "sharp": "Eckig",
+      "subtle": "Dezent",
+      "rounded": "Rund",
+      "adaptive": "Adaptiv",
+      "paper": "Papier",
+      "midnight": "Mitternacht",
+      "smaller": "Schrift im Chat verkleinern",
+      "larger": "Schrift im Chat vergrößern",
+      "preview": "Live-Vorschau",
+      "reset": "Darstellung zurücksetzen",
+      "question": "Wie formatiere ich ein Datum?",
+      "answer": "Verwende das lokale Datumsformat des Browsers."
+    }
   },
   "guides": {
     "title": "Anleitungen und Dokumentation",

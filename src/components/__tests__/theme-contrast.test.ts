@@ -235,6 +235,24 @@ describe("dark surface separation", () => {
 })
 
 describe("code highlighting contrast", () => {
+  it.each(["paper", "midnight"])(
+    "keeps every %s syntax color at AA",
+    (name) => {
+      const rules = read("chat-appearance.css")
+        .split(`[data-syntax="${name}"] {`)[1]
+        .split("}")[0]
+      const [background, ...colors] = [...rules.matchAll(/#[0-9a-f]{6}/gi)].map(
+        (match) => match[0]
+      )
+      expect(colors.length).toBeGreaterThanOrEqual(6)
+      for (const color of colors)
+        expect(
+          contrast(fromHex(color), fromHex(background)),
+          color
+        ).toBeGreaterThanOrEqual(AA)
+    }
+  )
+
   const globals = read("globals.css")
   const lightRules = globals.slice(
     globals.indexOf("pre.hljs {"),

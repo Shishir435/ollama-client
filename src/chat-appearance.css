@@ -1,0 +1,78 @@
+[data-message-body] {
+  font-size: var(--chat-font-size, 0.9375rem);
+}
+[data-density="compact"] [data-message-spacing] {
+  padding-block-start: 0.375rem;
+}
+[data-density="compact"] [data-message-body="user"] {
+  padding-block: 0.25rem;
+}
+[data-layout="minimal"] [data-message-body="user"] {
+  background: transparent;
+  border-radius: 0;
+  border-inline-end: 2px solid var(--primary);
+  padding-block: 0;
+  padding-inline: 0.625rem;
+}
+
+[data-syntax="midnight"] {
+  --code-bg: #171c30;
+  --code-text: #e1e6ff;
+  --code-keyword: #c6abff;
+  --code-string: #88e2bc;
+  --code-literal: #ffbd87;
+  --code-comment: #a1adcc;
+  --code-title: #7ad7ff;
+}
+[data-syntax="paper"] {
+  --code-bg: #faf5e9;
+  --code-text: #42372c;
+  --code-keyword: #962861;
+  --code-string: #1b654a;
+  --code-literal: #924008;
+  --code-comment: #696153;
+  --code-title: #1756a0;
+}
+:is([data-syntax="midnight"], [data-syntax="paper"]) {
+  & pre.hljs code {
+    color: inherit;
+  }
+  & pre.hljs {
+    background: var(--code-bg);
+    color: var(--code-text);
+  }
+  & [data-code-language-label],
+  & .hljs-comment,
+  & .hljs-quote {
+    color: var(--code-comment);
+  }
+  & .hljs-keyword,
+  & .hljs-meta,
+  & .hljs-selector-tag,
+  & .hljs-section,
+  & .hljs-link {
+    color: var(--code-keyword);
+  }
+  & .hljs-string,
+  & .hljs-regexp {
+    color: var(--code-string);
+  }
+  & .hljs-number,
+  & .hljs-literal,
+  & .hljs-symbol,
+  & .hljs-bullet,
+  & .hljs-variable,
+  & .hljs-template-variable,
+  & .hljs-attribute {
+    color: var(--code-literal);
+  }
+  & .hljs-title,
+  & .hljs-type,
+  & .hljs-built_in,
+  & .hljs-builtin-name {
+    color: var(--code-title);
+  }
+  & .hljs-subst {
+    color: var(--code-text);
+  }
+}

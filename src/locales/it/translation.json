@@ -2127,8 +2127,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Tema e Interfaccia",
-          "description": "La preferenza chiaro/scuro torna al valore predefinito. Nient'altro cambia."
+          "title": "Aspetto",
+          "description": "Ripristina la modalità di sistema e i valori predefiniti di colori, spaziatura, testo, layout, angoli e tema del codice."
         },
         "browser": {
           "title": "Accesso a pagine e schede",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat e aspetto",
+        "general": "Chat e generale",
         "models": "Modelli",
         "knowledge": "I tuoi file e memoria",
         "web": "Ricerca web",
@@ -2658,7 +2658,8 @@
         "browser": "Questa pagina e schede",
         "privacy": "Privacy e dati",
         "all": "Tutte le impostazioni",
-        "help": "Aiuto"
+        "help": "Aiuto",
+        "appearance": "Aspetto"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",
       "changed_ago": "modificato {{ago}}"
     },
-    "experimental_badge": "Sperimentale"
+    "experimental_badge": "Sperimentale",
+    "appearance": {
+      "mode": "Modalità",
+      "palette": "Tema colore",
+      "accent": "Colore di risalto",
+      "density": "Densità dell’interfaccia",
+      "fontSize": "Dimensione testo chat",
+      "layout": "Layout messaggi",
+      "corners": "Raggio degli angoli",
+      "syntax": "Tema del codice",
+      "zinc": "Zinco",
+      "slate": "Ardesia",
+      "stone": "Pietra",
+      "ocean": "Oceano",
+      "forest": "Foresta",
+      "violet": "Viola",
+      "auto": "Automatico",
+      "blue": "Blu",
+      "teal": "Ottanio",
+      "purple": "Porpora",
+      "rose": "Rosa",
+      "amber": "Ambra",
+      "compact": "Compatta",
+      "comfortable": "Comoda",
+      "minimal": "Minimale",
+      "bubble": "Fumetto",
+      "sharp": "Netti",
+      "subtle": "Leggeri",
+      "rounded": "Arrotondati",
+      "adaptive": "Adattivo",
+      "paper": "Carta",
+      "midnight": "Mezzanotte",
+      "smaller": "Riduci testo chat",
+      "larger": "Ingrandisci testo chat",
+      "preview": "Anteprima dal vivo",
+      "reset": "Ripristina aspetto",
+      "question": "Come formatto una data?",
+      "answer": "Usa il formato della data locale del browser."
+    }
   },
   "guides": {
     "title": "Guide e documentazione",

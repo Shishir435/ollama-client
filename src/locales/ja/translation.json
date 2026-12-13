@@ -2127,8 +2127,8 @@
       },
       "modules": {
         "theme": {
-          "title": "テーマとインターフェース",
-          "description": "ライト/ダークの設定が既定に戻ります。他は変わりません。"
+          "title": "外観",
+          "description": "システムモードに戻し、配色、間隔、文字、レイアウト、角の丸み、コードテーマを初期設定に戻します。"
         },
         "browser": {
           "title": "ページとタブへのアクセス",
@@ -2650,7 +2650,7 @@
     },
     "nav": {
       "pages": {
-        "general": "チャットと外観",
+        "general": "チャットと一般設定",
         "models": "モデル",
         "knowledge": "ファイルとメモリ",
         "web": "ウェブ検索",
@@ -2658,7 +2658,8 @@
         "browser": "このページとタブ",
         "privacy": "プライバシーとデータ",
         "all": "すべての設定",
-        "help": "ヘルプ"
+        "help": "ヘルプ",
+        "appearance": "外観"
       }
     },
     "status": {
@@ -2750,7 +2751,45 @@
       "undo_stale": "その設定はその後再び変更されたため、元に戻していません。",
       "changed_ago": "{{ago}}に変更"
     },
-    "experimental_badge": "試験運用"
+    "experimental_badge": "試験運用",
+    "appearance": {
+      "mode": "モード",
+      "palette": "カラーテーマ",
+      "accent": "アクセントカラー",
+      "density": "表示密度",
+      "fontSize": "チャットの文字サイズ",
+      "layout": "メッセージの表示",
+      "corners": "角の丸み",
+      "syntax": "コードテーマ",
+      "zinc": "ジンク",
+      "slate": "スレート",
+      "stone": "ストーン",
+      "ocean": "オーシャン",
+      "forest": "フォレスト",
+      "violet": "バイオレット",
+      "auto": "自動",
+      "blue": "ブルー",
+      "teal": "ティール",
+      "purple": "パープル",
+      "rose": "ローズ",
+      "amber": "アンバー",
+      "compact": "コンパクト",
+      "comfortable": "ゆったり",
+      "minimal": "シンプル",
+      "bubble": "吹き出し",
+      "sharp": "直角",
+      "subtle": "控えめ",
+      "rounded": "丸い",
+      "adaptive": "自動調整",
+      "paper": "ペーパー",
+      "midnight": "ミッドナイト",
+      "smaller": "チャットの文字を小さくする",
+      "larger": "チャットの文字を大きくする",
+      "preview": "ライブプレビュー",
+      "reset": "外観をリセット",
+      "question": "日付の書式を整えるには？",
+      "answer": "ブラウザの地域設定に合った日付形式を使います。"
+    }
   },
   "guides": {
     "title": "ガイドとドキュメント",
