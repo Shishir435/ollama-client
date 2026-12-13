@@ -22,11 +22,13 @@ import {
   matchStrength
 } from "@/features/chat/lib/match-strength"
 import { cn } from "@/lib/class-names"
+import { passageLink } from "../lib/citation-passage"
 import { ChunkFeedbackButton } from "./chunk-feedback-button"
 import { CopyButton } from "./copy-button"
 import type { SourceItem } from "./message-sources-sheet"
 import { PreviewSheet } from "./preview-sheet"
 import { hostOf, SearchEngineBadge } from "./search-engine-badge"
+import { ShowPassageButton } from "./show-passage-button"
 
 export type SourceGroup = "local" | "knowledge" | "web"
 
@@ -140,6 +142,11 @@ const SourceDetails = ({
   host?: string
 }) => {
   const { t } = useTranslation()
+  const link =
+    expanded &&
+    group === "web" &&
+    item.url &&
+    passageLink(item.url, item.content)
   return (
     <div className="min-w-0 flex-1">
       {host && (
@@ -197,6 +204,20 @@ const SourceDetails = ({
           </span>
         )}
       </button>
+      {link && (
+        <a
+          className="text-xs underline underline-offset-2"
+          href={link}
+          target="_blank"
+          rel="noreferrer">
+          {t("smart.jump")}
+        </a>
+      )}
+      {expanded && group === "local" && (
+        <div className="mt-1">
+          <ShowPassageButton source={item} />
+        </div>
+      )}
     </div>
   )
 }

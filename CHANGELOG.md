@@ -13,6 +13,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Chat shows estimated context use and a breakdown of attachments. Compact a
+  conversation into an editable draft or open a temporary text chat.
+- Compare selected tabs, jump to cited passages and restrict sites to local
+  page attachments in temporary chats.
+- Files & memory can search, preview, retry, reindex and remove saved documents.
 - Appearance settings preview color themes, accents, density, corners, chat
   text size, message layout and syntax highlighting as you choose them.
 

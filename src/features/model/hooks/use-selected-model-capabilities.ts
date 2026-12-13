@@ -1,4 +1,5 @@
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
+import { reportedContextLengthFromModelInfo } from "@/lib/model-context"
 import {
   getModelCapabilities,
   getProviderCapabilities,
@@ -64,7 +65,9 @@ export const useSelectedModelCapabilities = (): SelectedModelCapabilities => {
     ollamaCapabilities,
     lmStudioModelType: model?.capabilityHints?.modelType,
     capabilityTags: model?.capabilityHints?.capabilityTags,
-    contextLength: model?.capabilityHints?.contextLength,
+    contextLength:
+      reportedContextLengthFromModelInfo(modelInfo?.model_info) ??
+      model?.capabilityHints?.contextLength,
     modalities: model?.capabilityHints?.modalities,
     outputModalities: model?.capabilityHints?.outputModalities,
     supportedParameters: model?.capabilityHints?.supportedParameters,

@@ -49,7 +49,8 @@ export const useContextTabOptions = ({
       const matchingProfile = getMatchingPerSiteProfile(url, {
         profiles: perSiteProfileList
       })
-      if (matchingProfile?.tabContext === "never") return false
+      if (matchingProfile?.tabContext === "never" || matchingProfile?.localOnly)
+        return false
       return !excludedPatterns.some((pattern) =>
         matchesExclusionPattern(url, pattern)
       )

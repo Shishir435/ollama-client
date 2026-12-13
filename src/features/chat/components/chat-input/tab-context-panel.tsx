@@ -130,6 +130,7 @@ interface TabContextPanelProps {
   toggleTab: (id: string) => void
   openPreview: (id: string) => void
   /** The active provider is a public host: page text leaves the user's network. */
+  onCompare?: () => void
   remoteProvider?: boolean
 }
 
@@ -146,6 +147,7 @@ export const TabContextPanel = ({
   refreshTabs,
   toggleTab,
   openPreview,
+  onCompare,
   remoteProvider = false
 }: TabContextPanelProps) => {
   const { t } = useTranslation()
@@ -172,6 +174,15 @@ export const TabContextPanel = ({
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border pt-1.5">
+      {onCompare && selectedTabIds.length > 1 && (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={readyCount !== selectedTabIds.length}
+          onClick={onCompare}>
+          {t("smart.compare")}
+        </Button>
+      )}
       <div className="flex shrink-0 items-center justify-between gap-2 pl-2.5 pr-1 text-2xs font-medium text-muted-foreground">
         {/* Search only filters the list. Hidden selections still feed the next turn. */}
         <output className="min-w-0 truncate" aria-live="polite">

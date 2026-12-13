@@ -8,6 +8,7 @@ import {
   PreviewSheet,
   PreviewTextBlock
 } from "@/features/chat/components/preview-sheet"
+import { ShowPassageButton } from "@/features/chat/components/show-passage-button"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
 import { downloadArtifact } from "@/lib/artifact-download"
 import type { ChatArtifact } from "@/lib/artifacts"
@@ -223,6 +224,11 @@ export const MarkdownCodeBlockActions = ({
             if (!next) setActiveSource(null)
           }}
           title={activeSource.title}
+          actions={
+            activeSource.type === "webpage" ? (
+              <ShowPassageButton source={activeSource} />
+            ) : undefined
+          }
           meta={
             activeSource.page
               ? t("chat.sources.page_number", { page: activeSource.page })

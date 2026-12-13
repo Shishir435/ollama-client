@@ -1,5 +1,5 @@
-import { SquarePen } from "lucide-react"
-import { memo, type ReactNode } from "react"
+import { SquarePen, VenetianMask } from "lucide-react"
+import { lazy, Suspense, useState, memo, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { SettingsButton } from "@/components/settings-button"
@@ -13,6 +13,7 @@ import {
 import type { ChatMessage } from "@/types"
 import { SessionMetricsBar } from "./session-metrics-bar"
 
+const TemporaryChat = lazy(() => import("./temporary-chat"))
 const EMPTY_MESSAGES: ChatMessage[] = []
 
 /** Only the metrics read streaming message state; the header keeps stable props. */
@@ -32,6 +33,7 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
   const [showSessionMetrics] = useSessionMetricsPreference()
   const { t } = useTranslation()
   const startNewChat = useStartNewChat()
+  const [temporary, setTemporary] = useState(false)
 
   return (
     <div className="sticky top-0 z-30 shrink-0 border-b border-border-subtle bg-surface-chat px-1.5 py-1 @lg:px-3">
@@ -53,6 +55,19 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
             label={t("sessions.selector.create_new")}
             icon={<SquarePen className="icon-xs" />}
           />
+          <TooltipActionButton
+            label={t("smart.private")}
+            icon={VenetianMask}
+            iconClassName="icon-sm"
+            variant="ghost"
+            size="icon"
+            onClick={() => setTemporary(true)}
+          />
+          {temporary && (
+            <Suspense fallback={null}>
+              <TemporaryChat onClose={() => setTemporary(false)} />
+            </Suspense>
+          )}
           <SettingsButton
             showText={false}
             variant="ghost"

@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { vectorDb } from "@/lib/embeddings/db"
+import { generateEmbedding } from "@/protocol/embedding-client"
+import {
+  documentPreview,
+  findDocuments,
+  reindexDocument,
+  removeDocument
+} from "../document-library"
+import { knowledgeDb } from "../knowledge-sets"
+
+vi.mock("@/lib/repositories/ingestion-runs", () => ({
+  listIncompleteIngestionRuns: async () => [{ fileId: "busy" }]
+}))
+vi.mock("@/protocol/embedding-client", () => ({ generateEmbedding: vi.fn() }))
+vi.mock("@/lib/embeddings/config", () => ({
+  getEmbeddingConfig: async () => ({ maxStorageSize: 100 })
+}))
+
+const embed = vi.mocked(generateEmbedding)
+describe("document library", () => {
+  beforeEach(async () => {
+    embed.mockReset().mockResolvedValue({
+      model: "new",
+      providerId: "local",
+      embedding: [0, 1]
+    })
+    await vectorDb.vectors.clear()
+    await vectorDb.embeddingState.clear()
+    await knowledgeDb.knowledgeFiles.clear()
+    await knowledgeDb.knowledgeFiles.put({
+      id: "a",
+      fileName: "notes.txt",
+      fileSize: 78,
+      fileType: "text/plain",
+      knowledgeSetId: "default",
+      createdAt: 1
+    })
+    await vectorDb.vectors.bulkAdd(
+      ["First passage", "Second passage", "Other file", "Private chat"].map(
+        (content, i) => ({
+          id: i + 1,
+          content,
+          embedding: [1, 0],
+          metadata: {
+            fileId: i === 2 ? "b" : "a",
+            type: i === 3 ? ("chat" as const) : ("file" as const),
+            source: "fixture",
+            timestamp: 1,
+            embeddingModel: "old",
+            page: i + 1
+          }
+        })
+      )
+    )
+  })
+  it("searches file passages locally and excludes chat rows", async () => {
+    const controller = new AbortController()
+    expect(await documentPreview("a")).toBe("First passage\n\nSecond passage")
+    expect(await findDocuments("SECOND", controller.signal)).toEqual(
+      new Map([["a", "Second passage"]])
+    )
+    expect((await findDocuments("private", controller.signal)).size).toBe(0)
+    controller.abort()
+    expect((await findDocuments("passage", controller.signal)).size).toBe(0)
+    expect(embed).not.toHaveBeenCalled()
+  })
+  it("preserves the entire old index on failure and retries with stable citation ids", async () => {
+    embed
+      .mockResolvedValueOnce({
+        model: "new",
+        providerId: "local",
+        embedding: [0, 1]
+      })
+      .mockResolvedValueOnce({ error: "offline" })
+    const progress = vi.fn()
+    await expect(reindexDocument("a", progress)).rejects.toThrow("offline")
+    expect((await vectorDb.vectors.get(1))?.metadata.embeddingModel).toBe("old")
+    await reindexDocument("a", progress)
+    expect(progress).toHaveBeenLastCalledWith(2, 2)
+    expect(await vectorDb.vectors.get(2)).toMatchObject({
+      content: "Second passage",
+      metadata: { embeddingModel: "new", page: 2 }
+    })
+    expect((await vectorDb.vectors.get(3))?.metadata.embeddingModel).toBe("old")
+    expect(
+      (await knowledgeDb.knowledgeFiles.get("a"))?.lastEmbeddedAt
+    ).toBeGreaterThan(0)
+  })
+  it("rejects concurrent ingestion and removes just one document", async () => {
+    await expect(removeDocument("busy")).rejects.toThrow("Indexing")
+    await removeDocument("a")
+    expect(await knowledgeDb.knowledgeFiles.get("a")).toBeUndefined()
+    expect(await vectorDb.vectors.toCollection().primaryKeys()).toEqual([3, 4])
+  })
+})

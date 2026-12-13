@@ -12,6 +12,7 @@ import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
 import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
+import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
@@ -271,6 +272,7 @@ const readPdfTabResponse = async (
 ): Promise<PageContentResponse> => {
   /** The content script refuses a page while tab access is off; a PDF skips it, so refuse here. */
   if (!(await readSetting(TAB_ACCESS_SETTING))) return accessDisabled(tab.title)
+  if (await isNeverReadUrl(tab.url)) return accessDisabled()
   const read = await readPdfTab(tab, options)
   return read.ok
     ? { success: true, html: read.text, title: read.title }
@@ -443,6 +445,11 @@ export const readTabContent = async (
   }
   const cached = tabContentCache.get(tabId)
   if (!force && cached && cacheMatches(cached, signature, embeddedFrames)) {
+    // A newly restricted page must not be read through an older cache entry.
+    if (signature.url && (await isNeverReadUrl(signature.url))) {
+      dropCacheEntry(tabId)
+      return accessDisabled()
+    }
     touchCacheEntry(tabId, cached)
     return cached.response
   }

@@ -15,7 +15,11 @@ vi.mock("@/lib/storage/setting-access", () => ({
 }))
 
 import { browser, isFirefox } from "@/lib/browser-api"
+vi.mock("@/lib/per-site-profiles", () => ({
+  isNeverReadUrl: vi.fn(async () => false)
+}))
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
+import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { readSetting } from "@/lib/storage/setting-access"
 import {
   clearTabContentCache,
@@ -34,6 +38,15 @@ const pageFor = (tabId: number, html = `<p>${tabId}</p>`) => ({
 })
 
 describe("tab content cache", () => {
+  it("does not reuse a cached page after it becomes local only", async () => {
+    sendMessage.mockResolvedValue(pageFor(1, "private text"))
+    expect((await readTabContent(1)).html).toContain("private text")
+    vi.mocked(isNeverReadUrl).mockResolvedValueOnce(true)
+    expect(await readTabContent(1)).toMatchObject({
+      success: false,
+      reason: "disabled"
+    })
+  })
   beforeEach(() => {
     vi.clearAllMocks()
     clearTabContentCache()

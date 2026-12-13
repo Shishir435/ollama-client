@@ -1,0 +1,283 @@
+import { expect, test } from "../../fixtures/extension"
+import {
+  lastPromptText,
+  openConfiguredPanel,
+  startFakeChatServer
+} from "../../fixtures/fake-chat-server"
+
+test("@critical temporary chat stays separate and compaction starts an editable draft", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const server = await startFakeChatServer({
+    model,
+    reply: "Fixture response."
+  })
+  try {
+    const chat = await extension.context.newPage()
+    await chat.setViewportSize({ width: 350, height: 680 })
+    await openConfiguredPanel(chat, extension.extensionId, {
+      model,
+      origin: server.origin
+    })
+    const input = chat.locator("#chat-input-textarea")
+    await input.fill("x".repeat(55000))
+    await expect(
+      chat.getByRole("button", { name: /Context.*Over capacity/ })
+    ).toBeVisible()
+    expect(server.chats).toHaveLength(0)
+    await input.fill("Normal draft")
+    const dialog = chat.getByRole("dialog")
+    await chat.getByRole("button", { name: "Temporary chat" }).click()
+    await dialog.getByRole("textbox").fill("Temporary message")
+    await dialog.getByRole("textbox").press("Enter")
+    await expect(dialog.getByText("Fixture response.")).toBeVisible()
+    expect(lastPromptText(server.chats)).toContain("Temporary message")
+    await chat.keyboard.press("Escape")
+    await expect(input).toHaveValue("Normal draft")
+    await input.press("Enter")
+    await expect(chat.getByText("Fixture response.")).toBeVisible()
+    expect(lastPromptText(server.chats)).not.toContain("Temporary message")
+    await chat.getByRole("button", { name: /Context.*%/ }).click()
+    await dialog.getByRole("button", { name: "Compact conversation" }).click()
+    const summary = dialog.getByRole("textbox")
+    await expect(summary).toHaveValue(/Normal draft/)
+    await summary.fill("Edited goal")
+    await dialog.getByRole("button", { name: "Start a new draft" }).click()
+    await expect(input).toHaveValue(/Edited goal/)
+    expect(server.chats).toHaveLength(2)
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical manage an indexed document across reloads", async ({
+  extension
+}) => {
+  const page = await extension.context.newPage()
+  await page.goto(
+    `chrome-extension://${extension.extensionId}/options.html?tab=knowledge`
+  )
+  const library = page.locator('[data-settings-focus-id="document-library"]')
+  await expect(library.getByText(/Add a file to search/)).toBeVisible()
+  await library.locator("input[type=file]").setInputFiles({
+    name: "Library.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Observations about the blue kingfisher by the river.")
+  })
+  await expect(library.getByText("Library.txt", { exact: true })).toBeVisible()
+  await expect(library.getByRole("button", { name: "Preview" })).toBeVisible({
+    timeout: 15000
+  })
+  await page.reload()
+  const search = library.getByRole("searchbox")
+  await search.fill("absent")
+  await expect(library.getByText("No matching documents")).toBeVisible()
+  await search.fill("kingfisher")
+  await expect(library.getByText(/blue kingfisher/)).toBeVisible()
+  await library.getByRole("button", { name: "Reindex" }).click()
+  await expect(library.getByRole("button", { name: "Remove" })).toBeEnabled()
+  await expect(library.getByRole("alert")).toHaveCount(0)
+  await library.getByRole("button", { name: "Remove" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove" })
+    .click()
+  await search.clear()
+  await expect(library.getByText(/Add a file to search/)).toBeVisible()
+})
+
+test("@critical compare selected tabs and open the source passage", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const server = await startFakeChatServer({
+    model,
+    pages: {
+      "/a": "<title>Harbour notes</title><article>The coastal route passes the old harbour on its way to the lighthouse.</article>",
+      "/b": "<title>Forest notes</title><article>The inland route passes a forest and a campsite on its way to the lighthouse.</article>"
+    }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      model,
+      origin: server.origin
+    })
+    const pages: (typeof panel)[] = []
+    for (const path of ["/a", "/b"]) {
+      const article = await extension.context.newPage()
+      await article.goto(server.origin + path)
+      pages.push(article)
+    }
+    await panel.bringToFront()
+    const input = panel.locator("#chat-input-textarea")
+    await input.fill("Which is shorter?")
+    await panel.getByRole("button", { name: /^More: / }).click()
+    for (const name of ["Harbour notes", "Forest notes"])
+      await panel.getByRole("button", { name, exact: true }).click()
+    await panel.getByRole("button", { name: "Compare tabs" }).click()
+    await expect(input).toHaveValue(
+      /Compare the selected tabs.*\s+Which is shorter/
+    )
+    await panel.getByRole("button", { name: /Context.*%/ }).click()
+    const context = panel.getByRole("dialog")
+    await expect(context.getByRole("button", { name: "Detach" })).toHaveCount(2)
+    await context.getByText("Harbour notes", { exact: true }).click()
+    await expect(context.getByText(/old harbour/)).toBeVisible()
+    await panel.keyboard.press("Escape")
+    await input.press("Enter")
+    await expect(panel.getByText("Noted.")).toBeVisible({ timeout: 15000 })
+    expect(lastPromptText(server.chats)).toContain("old harbour")
+    expect(lastPromptText(server.chats)).toContain("campsite")
+    await panel.getByRole("button", { name: /View \d+ sources/ }).click()
+    await panel
+      .getByRole("dialog")
+      .getByRole("button", {
+        name: /Harbour notes|Forest notes|Selected tab context/i
+      })
+      .first()
+      .click()
+    await panel.getByRole("button", { name: "Show passage" }).click()
+    await expect
+      .poll(async () =>
+        (
+          await Promise.all(
+            pages.map((page) =>
+              page.evaluate(() => window.getSelection()?.toString())
+            )
+          )
+        ).join("")
+      )
+      .toMatch(/route passes/)
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a local-only site can be attached only through a local temporary chat", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const server = await startFakeChatServer({
+    model,
+    pages: {
+      "/restricted":
+        "<title>Restricted article</title><article>Private notebook passage.</article>"
+    }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      model,
+      origin: server.origin
+    })
+    await panel.evaluate(
+      async (pattern) =>
+        chrome.storage.sync.set({
+          "browser-per-site-profiles": JSON.stringify({
+            profiles: [
+              {
+                id: "rule",
+                name: pattern,
+                pattern,
+                enabled: true,
+                tabContext: "inherit",
+                groundedOnly: "inherit",
+                localOnly: true
+              }
+            ]
+          })
+        }),
+      new URL(server.origin).hostname
+    )
+    await panel.reload()
+    const article = await extension.context.newPage()
+    await article.goto(server.origin + "/restricted")
+    await panel.bringToFront()
+    await panel.getByRole("button", { name: /^More: / }).click()
+    await expect(panel.getByRole("dialog")).toBeVisible()
+    await expect(
+      panel.getByRole("button", { name: "Restricted article", exact: true })
+    ).toHaveCount(0)
+    await panel.keyboard.press("Escape")
+    await panel.getByRole("button", { name: "Temporary chat" }).click()
+    const attach = panel.getByRole("button", { name: "Attach local page" })
+    await expect(attach).toBeVisible()
+    await article.bringToFront()
+    await attach.dispatchEvent("click")
+    await panel.bringToFront()
+    await expect(
+      panel.getByText("Restricted article", { exact: true })
+    ).toBeVisible()
+    const draft = panel.getByRole("dialog").getByRole("textbox")
+    await draft.fill("Summarize")
+    await draft.press("Enter")
+    await expect(panel.getByText("Noted.")).toBeVisible()
+    expect(lastPromptText(server.chats)).toContain("Private notebook passage.")
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical reselect an unindexed attachment and recover its searchable text", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const server = await startFakeChatServer({ model })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      model,
+      origin: server.origin
+    })
+    await panel.evaluate(() =>
+      chrome.storage.sync.set({
+        "file-upload-config": JSON.stringify({
+          maxFileSize: 20971520,
+          autoEmbedFiles: false,
+          showEmbeddingProgress: true,
+          embeddingBatchSize: 3
+        })
+      })
+    )
+    await panel.reload()
+    const file = {
+      name: "Observations.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("The little grebe was nesting on a floating island.")
+    }
+    const picker = panel.waitForEvent("filechooser")
+    await panel.getByRole("button", { name: "Ask about a file" }).click()
+    await (await picker).setFiles(file)
+    await expect(
+      panel.getByText(file.name, { exact: true }).first()
+    ).toBeVisible()
+    const options = await extension.context.newPage()
+    await options.goto(
+      `chrome-extension://${extension.extensionId}/options.html?tab=knowledge`
+    )
+    const library = options.locator(
+      '[data-settings-focus-id="document-library"]'
+    )
+    const choose = async (name: string) => {
+      const pending = options.waitForEvent("filechooser")
+      await library
+        .getByRole("button", { name: "Choose original file" })
+        .click()
+      await (await pending).setFiles({ ...file, name })
+    }
+    await choose("Other.txt")
+    await expect(library.getByRole("alert")).toContainText("same name and size")
+    await choose(file.name)
+    await expect(library.getByRole("button", { name: "Preview" })).toBeEnabled({
+      timeout: 15000
+    })
+    await library.getByRole("button", { name: "Preview" }).click()
+    await expect(library.getByText(/floating island/)).toBeVisible()
+    await expect(library.getByRole("listitem")).toHaveCount(1)
+    expect(server.chats).toHaveLength(0)
+  } finally {
+    await server.close()
+  }
+})

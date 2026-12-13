@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   type Ref,
   useCallback,
   useEffect,
@@ -55,6 +57,8 @@ import {
 import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
+
+const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
 
 export const ChatInputBox = ({
   filePickerRef,
@@ -523,6 +527,19 @@ export const ChatInputBox = ({
       )}
 
       <StorageFullNotice />
+      <Suspense fallback={null}>
+        <ContextCapacity
+          autoScreenshot={
+            !!autoScreenshotOnVision && !visionUnsupported && !images.length
+          }
+          files={processingStates}
+          images={images}
+          removeFile={clearProcessingState}
+          removeImage={removeImage}
+          tabs={tabContents}
+          tabsOn={Boolean(tabAccess)}
+        />
+      </Suspense>
 
       <ComposerShell
         isFocused={focused}

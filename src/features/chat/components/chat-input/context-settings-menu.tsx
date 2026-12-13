@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet"
 import { useContextSettings } from "@/features/chat/hooks/use-context-settings"
 import { useContextTabOptions } from "@/features/chat/hooks/use-context-tab-options"
+import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { PermissionsPanel } from "@/features/permissions/components/permissions-panel"
 import { cn } from "@/lib/class-names"
@@ -252,6 +253,16 @@ export const ContextSettingsMenu = ({
             tabList={
               settings.tabAccess ? (
                 <TabContextPanel
+                  onCompare={() => {
+                    const composer = chatInputStore.getState()
+                    const prompt = t("smart.comparePrompt")
+                    if (!composer.input.startsWith(prompt))
+                      composer.setInput(
+                        [prompt, composer.input].filter(Boolean).join("\n\n")
+                      )
+                    handleOpenChange(false)
+                    composer.requestFocus()
+                  }}
                   filteredTabOptions={tabs.filteredTabOptions}
                   emptyReason={tabs.emptyReason}
                   allVisibleSelected={tabs.allVisibleSelected}

@@ -42,7 +42,10 @@ export interface SiteSpecificOverridesProps {
   onUpdateSiteProfile: (
     pattern: string,
     updates: Partial<
-      Pick<PerSiteProfile, "tabContext" | "groundedOnly" | "enabled">
+      Pick<
+        PerSiteProfile,
+        "tabContext" | "groundedOnly" | "enabled" | "localOnly"
+      >
     >
   ) => void
 }
@@ -106,6 +109,7 @@ export const SiteSpecificOverrides = ({
           t(`settings.permissions.siteProfiles.modes.${rule[key]}`)
         ].join(" · ")
       )
+    if (rule.localOnly) fields.push(t("smart.localOnly"))
     return (
       fields.join(" / ") || t("settings.permissions.siteProfiles.modes.inherit")
     )
@@ -251,6 +255,16 @@ export const SiteSpecificOverrides = ({
               checked={profile?.enabled ?? true}
               onCheckedChange={(enabled) =>
                 onUpdateSiteProfile(pattern, { enabled })
+              }
+            />
+            <SettingsSwitch
+              id="profile-local-only"
+              label={t("smart.localOnly")}
+              description={t("smart.localHint")}
+              checked={profile?.localOnly ?? false}
+              disabled={profile?.enabled === false}
+              onCheckedChange={(localOnly) =>
+                onUpdateSiteProfile(pattern, { localOnly })
               }
             />
             <FormGrid>

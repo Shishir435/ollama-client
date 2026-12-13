@@ -124,6 +124,7 @@ vi.mock("@/lib/knowledge/knowledge-sets", () => ({
 }))
 
 vi.mock("@/lib/plasmo-global-storage", () => ({
+  getPlasmoStoredValue: vi.fn(async () => undefined),
   plasmoSyncStorage: {
     get: vi.fn()
   },

@@ -8,6 +8,7 @@ import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
+  omittedImages?: string[]
   draftSessionId: string | null
   stagedSummaryPage?: StagedSummaryPage
   pageReadRequest?: symbol
@@ -93,6 +94,7 @@ export const selectComposerDraft = (
   // Adopt text typed before the first session exists into that session.
   chatInputStore.setState({
     draftSessionId: sessionId,
+    omittedImages: undefined,
     stagedSummaryPage:
       next?.stagedSummaryPage ??
       (draftSessionId === null && created ? stagedSummaryPage : undefined),

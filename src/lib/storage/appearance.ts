@@ -26,8 +26,10 @@ export const defaultAppearance: Appearance = {
   fontSize: 15
 }
 
-// This descriptor also runs in the selection overlay. Keep it independent of
-// the extension page settings bundle and only pass known fields to the DOM.
+/**
+ * This descriptor also runs in the selection overlay. Keep it independent of
+ * the extension page settings bundle and only pass known fields to the DOM.
+ */
 export const appearanceSetting = defineSetting<Appearance>(
   STORAGE_KEYS.THEME.APPEARANCE,
   {
