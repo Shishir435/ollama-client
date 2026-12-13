@@ -36,7 +36,7 @@
     },
     "cancel": "Annulla",
     "save": "Salva",
-    "continue": "Continua Importazione",
+    "continue": "Continua",
     "reload": "Ricarica Estensione",
     "close": "Chiudi",
     "remove": "Rimuovi",
@@ -2335,6 +2335,7 @@
         "description": "Scarica impostazioni portabili e dati utente come ZIP. Chiavi API, autorizzazioni e dati interni di recupero sono esclusi.",
         "button": "Esporta backup",
         "error_title": "Esportazione non riuscita",
+        "incomplete": "Backup incompleto. Riprova prima di sostituire o eliminare i dati.",
         "success_title": "Backup esportato"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "Inizia con {{model}}",
       "choose_other": "Scegli un altro modello o provider"
     },
+    "save_error": "Impossibile salvare i progressi. Questo passaggio potrebbe ripresentarsi.",
     "load_error": {
       "message": "Impossibile caricare la configurazione. Verifica che l'estensione sia in esecuzione e riprova."
     },
     "outcome": {
       "failed_title": "Impossibile connettersi",
       "ready_title": "Pronto a chattare",
-      "ready_detail": "Trovati {{count}} modello/i.",
-      "ready_manual_detail": "Questo server non elenca modelli, quindi vengono usati i {{count}} ID modello che hai aggiunto.",
+      "ready_detail": "Modelli disponibili · {{count}}",
+      "ready_manual_detail": "Il server non elenca i modelli. ID dei modelli salvati in uso · {{count}}",
       "no_models_title": "Connesso: ancora nessun modello di chat",
       "no_models_pull": "Scarica un modello di chat per iniziare a chattare.",
       "no_models_add_ids": "Aggiungi gli ID modello che vuoi usare, poi riprova il test."

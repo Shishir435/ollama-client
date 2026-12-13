@@ -135,7 +135,7 @@ describe("backupService", () => {
     it("should export all components into a zip with correct manifest", async () => {
       const result = await backupService.exportAll()
 
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
       const zipInstance = vi.mocked(JSZip).mock.instances[0]
       const fileMock = zipInstance.file as any
 
@@ -287,12 +287,13 @@ describe("backupService", () => {
       expect(exportPersistedDatabaseBytes).toHaveBeenCalled()
     })
 
-    it("should still succeed if Dexie export fails (with empty blobs)", async () => {
+    it("reports the missing database and keeps a usable partial archive", async () => {
       const { exportDB } = await import("dexie-export-import")
       vi.mocked(exportDB).mockRejectedValueOnce(new Error("Dexie error"))
 
       const result = await backupService.exportAll()
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
+      expect(result.missing).toEqual(["vectorDb"])
     })
 
     it("should export even when no other SQLite context responds", async () => {
@@ -302,12 +303,49 @@ describe("backupService", () => {
 
       const result = await backupService.exportAll()
 
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
       expect(exportPersistedDatabaseBytes).toHaveBeenCalled()
     })
   })
 
   describe("importAll", () => {
+    it("verifies archive integrity before modifying any store", async () => {
+      vi.mocked(JSZip.loadAsync).mockRejectedValueOnce(
+        new Error("CRC32 mismatch")
+      )
+      const file = new File([], "damaged.zip")
+      await expect(backupService.importAll(file)).rejects.toThrow()
+      expect(JSZip.loadAsync).toHaveBeenCalledWith(file, { checkCRC32: true })
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(importInto).not.toHaveBeenCalled()
+      expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it.each([null, "{invalid"])(
+      "does not replace preferences with half a current backup (%s)",
+      async (local) => {
+        const sections: Record<string, string | null> = {
+          "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+          "sync-storage.json": "{}",
+          "local-storage.json": local
+        }
+        vi.mocked(JSZip.loadAsync).mockResolvedValue({
+          file: (name: string) =>
+            sections[name] ? { async: async () => sections[name] } : null
+        } as any)
+        const result = await backupService.importAll(
+          new File([], "partial.zip")
+        )
+        expect(result.syncStorage).toEqual({
+          ok: false,
+          errorKey: "settings.migration.import_result.status.aborted"
+        })
+        expect(result.localStorage.ok).toBe(false)
+        expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+        expect(chrome.storage.sync.remove).not.toHaveBeenCalled()
+      }
+    )
+
     it("should fail if manifest is missing", async () => {
       vi.mocked(JSZip.loadAsync).mockResolvedValue({
         file: vi.fn().mockReturnValue(null)
@@ -715,6 +753,28 @@ describe("backupService", () => {
         STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE
       )
       expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it("keeps the knowledge database when a declared table is incomplete", async () => {
+      const blob = dexieBackupBlob("KnowledgeDatabase", [
+        "knowledgeSets",
+        "knowledgeFiles"
+      ])
+      const value = JSON.parse(await blob.text())
+      value.data.tables[1].rowCount = 1
+      const incomplete = new Blob([JSON.stringify(value)])
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: (name: string) => {
+          if (name === "manifest.json")
+            return { async: async () => JSON.stringify(mockManifest) }
+          if (name === "knowledge-db.json")
+            return { async: async () => incomplete }
+          return null
+        }
+      } as any)
+      const result = await backupService.importAll(new File([], "invalid.zip"))
+      expect(result.dexie.knowledgeDb.ok).toBe(false)
+      expect(importInto).not.toHaveBeenCalled()
     })
 
     it("rejects malformed knowledge rows before touching the current database", async () => {

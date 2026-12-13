@@ -3,6 +3,7 @@ import { isVideoPage } from "@/contents/page-platforms"
 import {
   answerParts,
   exportNotes,
+  finishNote,
   parseTime,
   parseTranscript,
   selectRange,
@@ -53,6 +54,9 @@ describe("video transcript", () => {
     expect(
       answerParts(note).flatMap((p) => (p.seconds === null ? [] : [p.seconds]))
     ).toEqual([12, 3751])
+    expect(
+      finishNote({ ...note, times: new Set([0, 12, 24, 3751]) }).times
+    ).toEqual(new Set([0, 12, 3751]))
     const md = exportNotes(
       "<Title>",
       "https://www.youtube.com/watch?v=abc&token=secret",

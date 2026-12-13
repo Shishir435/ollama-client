@@ -24,19 +24,17 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useBackupExport } from "@/features/privacy/hooks/use-backup-export"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
-import { useToast } from "@/hooks/use-toast"
 import { scheduleReloadWithReopen } from "@/lib/app-reset"
 import type { ImportResult } from "@/lib/backup-service"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { isAppError } from "@/lib/error-utils"
-import { formatBackupFilenameTimestamp } from "@/lib/format-utils"
 import { logger } from "@/lib/logger"
 
 export const DataMigrationSettings = () => {
   const { t } = useTranslation()
-  const { toast } = useToast()
-  const [isExporting, setIsExporting] = useState(false)
+  const { exporting: isExporting, exportBackup } = useBackupExport()
   const [isImporting, setIsImporting] = useState(false)
 
   const importConfirmDialog = useConfirmAction()
@@ -46,35 +44,8 @@ export const DataMigrationSettings = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const handleExport = async () => {
-    if (isExporting || isImporting) return
-    try {
-      setIsExporting(true)
-      const { backupService } = await import("@/lib/backup-service")
-      const blob = await backupService.exportAll()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `ollama-client-backup-${formatBackupFilenameTimestamp()}.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      toast({ title: t("settings.migration.export.success_title") })
-    } catch (error: unknown) {
-      const errorMessage = getDisplayErrorMessage(
-        error,
-        t("settings.migration.unknown_error")
-      )
-      toast({
-        title: t("settings.migration.export.error_title"),
-        description: errorMessage,
-        variant: "destructive"
-      })
-      logger.error("Export failed", "DataMigrationSettings", { error })
-    } finally {
-      setIsExporting(false)
-    }
+  const handleExport = () => {
+    if (!isExporting && !isImporting) void exportBackup()
   }
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,6 +207,7 @@ export const DataMigrationSettings = () => {
         }
         destructive
         busy={isImporting}
+        confirmLabel={t("settings.migration.import_confirm.confirm")}
         confirmDisabled={isExporting}
         onConfirm={confirmImport}
       />

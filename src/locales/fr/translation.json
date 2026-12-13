@@ -36,7 +36,7 @@
     },
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "continue": "Continuer l'Importation",
+    "continue": "Continuer",
     "reload": "Recharger l'Extension",
     "close": "Fermer",
     "remove": "Supprimer",
@@ -2335,6 +2335,7 @@
         "description": "Téléchargez les réglages portables et les données utilisateur au format ZIP. Les clés API, autorisations et données internes de récupération sont exclues.",
         "button": "Exporter la sauvegarde",
         "error_title": "Échec de l’exportation",
+        "incomplete": "Sauvegarde incomplète. Réessayez avant de remplacer ou de supprimer des données.",
         "success_title": "Sauvegarde exportée"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "Commencer avec {{model}}",
       "choose_other": "Choisir un autre modèle ou fournisseur"
     },
+    "save_error": "Impossible d’enregistrer votre progression. Cette étape pourrait réapparaître.",
     "load_error": {
       "message": "La configuration n'a pas pu se charger. Vérifiez que l'extension fonctionne, puis réessayez."
     },
     "outcome": {
       "failed_title": "Connexion impossible",
       "ready_title": "Prêt à discuter",
-      "ready_detail": "{{count}} modèle(s) trouvé(s).",
-      "ready_manual_detail": "Ce serveur ne liste aucun modèle ; les {{count}} identifiant(s) de modèle ajouté(s) sont utilisés.",
+      "ready_detail": "Modèles disponibles · {{count}}",
+      "ready_manual_detail": "Le serveur ne fournit pas de liste. Identifiants de modèles enregistrés utilisés · {{count}}",
       "no_models_title": "Connecté : aucun modèle de chat pour l'instant",
       "no_models_pull": "Téléchargez un modèle de chat pour commencer à discuter.",
       "no_models_add_ids": "Ajoutez les identifiants de modèle à utiliser, puis testez à nouveau."

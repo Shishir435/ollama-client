@@ -96,6 +96,17 @@ export function answerParts({ answer, times }: VideoNote) {
   })
 }
 
+/** Keep the excerpt start and cited times, not an entire lecture's timestamps
+ * for every answer in the open panel. */
+export function finishNote(note: VideoNote): VideoNote {
+  const times = new Set<number>()
+  const first = note.times.values().next().value
+  if (first !== undefined) times.add(first)
+  for (const part of answerParts(note))
+    if (part.seconds !== null) times.add(part.seconds)
+  return { ...note, times }
+}
+
 export function exportNotes(title: string, url: string, notes: VideoNote[]) {
   const source = new URL(url)
   const id = getYouTubeVideoId(url)
@@ -114,7 +125,14 @@ export function exportNotes(title: string, url: string, notes: VideoNote[]) {
             : escape(text)
         )
         .join("")
-      return `## ${escape(note.title)}\n\n${body}`
+      const start = note.times.values().next().value
+      const time =
+        start === undefined
+          ? ""
+          : id
+            ? `[${stamp(start)}](${clean}&t=${start}s) · `
+            : `${stamp(start)} · `
+      return `## ${time}${escape(note.title)}\n\n${body}`
     })
   ].join("\n\n")
 }

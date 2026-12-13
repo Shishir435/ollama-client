@@ -56,6 +56,45 @@ const inTitleOrder = <T>(id: string, run: () => Promise<T>): Promise<T> => {
   return next
 }
 
+/** All mounted consumers share the initial history read. The store can be
+ * populated by a refresh or a new draft while the database is opening. */
+function createSessionLoader(set: ChatSessionSet, get: ChatSessionGet) {
+  let pending: Promise<void> | undefined
+  const load = async () => {
+    await loadWorkspaces()
+    const all = await repo.getAllSessionsOrderedByRecency()
+    const current = get()
+    if (current.hydrated) return
+    if (current.sessions.length || current.currentSessionId) {
+      const known = new Set(current.sessions.map((session) => session.id))
+      set({
+        sessions: [
+          ...current.sessions,
+          ...all.filter((session) => !known.has(session.id))
+        ],
+        hydrated: true
+      })
+      return
+    }
+    const first = all.find((s) => inWorkspace(s))
+    set({
+      sessions: all,
+      currentSessionId: first?.id ?? null,
+      hasSession: !!first,
+      hydrated: true
+    })
+    if (first) await get().loadSessionMessages(first.id)
+  }
+  return () => {
+    if (pending) return pending
+    if (get().sessions.length || get().hydrated) return Promise.resolve()
+    pending = load().finally(() => {
+      pending = undefined
+    })
+    return pending
+  }
+}
+
 export const createChatSessionListActions = (
   set: ChatSessionSet,
   get: ChatSessionGet
@@ -97,19 +136,7 @@ export const createChatSessionListActions = (
 
   setHighlightedMessage: (message) => set({ highlightedMessage: message }),
 
-  loadSessions: async () => {
-    if (get().sessions.length > 0 || get().hydrated) return
-    await loadWorkspaces()
-    const all = await repo.getAllSessionsOrderedByRecency()
-    const first = all.find((s) => inWorkspace(s))
-    set({
-      sessions: all,
-      currentSessionId: first?.id ?? null,
-      hasSession: !!first,
-      hydrated: true
-    })
-    if (first) await get().loadSessionMessages(first.id)
-  },
+  loadSessions: createSessionLoader(set, get),
 
   refreshSessions: async () => {
     const all = await repo.getAllSessionsOrderedByRecency()

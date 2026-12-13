@@ -36,7 +36,7 @@
     },
     "cancel": "取消",
     "save": "保存",
-    "continue": "继续导入",
+    "continue": "继续",
     "reload": "重新加载扩展",
     "close": "关闭",
     "remove": "移除",
@@ -2335,6 +2335,7 @@
         "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权和内部恢复数据不会包含在内。",
         "button": "导出备份",
         "error_title": "导出失败",
+        "incomplete": "备份不完整。请先重试，再替换或删除数据。",
         "success_title": "备份已导出"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "使用 {{model}} 开始",
       "choose_other": "选择其他模型或提供方"
     },
+    "save_error": "无法保存设置进度。此步骤可能会再次显示。",
     "load_error": {
       "message": "无法加载设置。请确认扩展正在运行，然后重试。"
     },
     "outcome": {
       "failed_title": "无法连接",
       "ready_title": "可以聊天了",
-      "ready_detail": "找到 {{count}} 个模型。",
-      "ready_manual_detail": "此服务器不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
+      "ready_detail": "可用模型 · {{count}}",
+      "ready_manual_detail": "服务器未提供模型列表。正在使用已保存的 {{count}} 个模型 ID。",
       "no_models_title": "已连接 — 还没有聊天模型",
       "no_models_pull": "下载一个聊天模型即可开始聊天。",
       "no_models_add_ids": "添加你想使用的模型 ID，然后重新测试。"

@@ -36,7 +36,7 @@
     },
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "continue": "Import Fortsetzen",
+    "continue": "Weiter",
     "reload": "Erweiterung Neu Laden",
     "close": "Schließen",
     "remove": "Entfernen",
@@ -2335,6 +2335,7 @@
         "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen und interne Wiederherstellungsdaten werden ausgeschlossen.",
         "button": "Backup exportieren",
         "error_title": "Export fehlgeschlagen",
+        "incomplete": "Unvollständige Sicherung. Vor dem Ersetzen oder Löschen von Daten erneut versuchen.",
         "success_title": "Backup exportiert"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "Mit {{model}} starten",
       "choose_other": "Anderes Modell oder anderen Anbieter wählen"
     },
+    "save_error": "Der Fortschritt konnte nicht gespeichert werden. Dieser Schritt wird eventuell erneut angezeigt.",
     "load_error": {
       "message": "Die Einrichtung konnte nicht geladen werden. Prüfe, ob die Erweiterung läuft, und versuche es erneut."
     },
     "outcome": {
       "failed_title": "Keine Verbindung möglich",
       "ready_title": "Bereit zum Chatten",
-      "ready_detail": "{{count}} Modell(e) gefunden.",
-      "ready_manual_detail": "Dieser Server listet keine Modelle auf, daher werden die {{count}} von dir hinzugefügten Modell-ID(s) verwendet.",
+      "ready_detail": "Verfügbare Modelle · {{count}}",
+      "ready_manual_detail": "Der Server liefert keine Modellliste. Verwendete gespeicherte Modell-IDs · {{count}}",
       "no_models_title": "Verbunden – noch keine Chat-Modelle",
       "no_models_pull": "Lade ein Chat-Modell herunter, um mit dem Chatten zu beginnen.",
       "no_models_add_ids": "Füge die gewünschten Modell-IDs hinzu und teste dann erneut."

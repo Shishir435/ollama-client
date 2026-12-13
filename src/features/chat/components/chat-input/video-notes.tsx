@@ -13,6 +13,7 @@ import {
 import {
   answerParts,
   exportNotes,
+  finishNote,
   selectRange,
   stamp,
   type Cue,
@@ -89,9 +90,10 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
   const range = useMemo(() => selectRange(cues, start, end), [cues, start, end])
   const matches = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
-    return (
-      range?.filter((cue) => cue.text.toLocaleLowerCase().includes(query)) ?? []
-    )
+    return query
+      ? (range?.filter((cue) => cue.text.toLocaleLowerCase().includes(query)) ??
+          [])
+      : (range ?? [])
   }, [range, search])
 
   const seek = async (seconds: number) => {
@@ -142,7 +144,8 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         (answer) => setDraft({ ...note, answer })
       )
       controller.signal.throwIfAborted()
-      setNotes((previous) => [{ ...note, answer }, ...previous])
+      const result = finishNote({ ...note, answer })
+      setNotes((previous) => [result, ...previous])
       if (ask) setQuestion("")
     } catch (e) {
       if (!controller.signal.aborted)

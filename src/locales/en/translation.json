@@ -40,7 +40,7 @@
     },
     "cancel": "Cancel",
     "save": "Save",
-    "continue": "Continue Import",
+    "continue": "Continue",
     "reload": "Reload Extension",
     "close": "Close",
     "remove": "Remove",
@@ -2544,6 +2544,7 @@
         "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded.",
         "button": "Export backup",
         "error_title": "Export failed",
+        "incomplete": "Incomplete backup. Retry before replacing or deleting data.",
         "success_title": "Backup exported"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "Start with {{model}}",
       "choose_other": "Choose another model or provider"
     },
+    "save_error": "Couldn’t save setup progress. You may see this step again.",
     "load_error": {
       "message": "Setup couldn't load. Check that the extension is running, then retry."
     },
     "outcome": {
       "failed_title": "Can't connect",
       "ready_title": "Ready to chat",
-      "ready_detail": "Found {{count}} model(s).",
-      "ready_manual_detail": "This server lists no models, so the {{count}} model ID(s) you added are used.",
+      "ready_detail": "Available models · {{count}}",
+      "ready_manual_detail": "The server doesn’t list models. Using your saved model IDs · {{count}}",
       "no_models_title": "Connected — no chat models yet",
       "no_models_pull": "Download a chat model to start chatting.",
       "no_models_add_ids": "Add the model IDs you want to use, then test again."

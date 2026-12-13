@@ -36,7 +36,7 @@
     },
     "cancel": "Cancelar",
     "save": "Guardar",
-    "continue": "Continuar Importación",
+    "continue": "Continuar",
     "reload": "Recargar Extensión",
     "close": "Cerrar",
     "remove": "Eliminar",
@@ -2335,6 +2335,7 @@
         "description": "Descargue ajustes portátiles y datos de usuario como ZIP. Se excluyen claves API, permisos y datos internos de recuperación.",
         "button": "Exportar copia",
         "error_title": "Error al exportar",
+        "incomplete": "Copia incompleta. Vuelve a intentarlo antes de sustituir o eliminar datos.",
         "success_title": "Copia de seguridad exportada"
       },
       "import": {
@@ -3047,14 +3048,15 @@
       "start": "Empezar con {{model}}",
       "choose_other": "Elegir otro modelo o proveedor"
     },
+    "save_error": "No se pudo guardar el progreso. Es posible que vuelvas a ver este paso.",
     "load_error": {
       "message": "No se pudo cargar la configuración. Comprueba que la extensión esté en ejecución y reinténtalo."
     },
     "outcome": {
       "failed_title": "No se puede conectar",
       "ready_title": "Listo para chatear",
-      "ready_detail": "Se encontraron {{count}} modelo(s).",
-      "ready_manual_detail": "Este servidor no lista modelos, así que se usan los {{count}} ID de modelo que añadiste.",
+      "ready_detail": "Modelos disponibles · {{count}}",
+      "ready_manual_detail": "El servidor no ofrece una lista. Se usan tus identificadores de modelo guardados · {{count}}",
       "no_models_title": "Conectado: aún no hay modelos de chat",
       "no_models_pull": "Descarga un modelo de chat para empezar a chatear.",
       "no_models_add_ids": "Añade los ID de modelo que quieras usar y vuelve a probar."
