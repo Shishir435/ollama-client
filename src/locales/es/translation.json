@@ -3066,6 +3066,24 @@
       "failed": "No se pudo reiniciar la configuración. Inténtalo de nuevo."
     }
   },
+  "media": {
+    "title": "Notas del vídeo",
+    "transcript": "Transcripción",
+    "from": "Desde",
+    "to": "Hasta",
+    "end": "Fin del vídeo",
+    "search": "Buscar en la transcripción",
+    "invalid": "Usa m:ss o h:mm:ss. El final debe ser posterior al inicio.",
+    "empty": "Ningún subtítulo empieza en este intervalo.",
+    "more": "Mostrar más",
+    "export": "Exportar notas (.md)",
+    "hint": "Al enviar o resumir, el fragmento se envía a {{model}}. Exporta las notas antes de salir.",
+    "summary": "Resumen y capítulos",
+    "question": "Pregunta sobre este fragmento",
+    "seek": "Ir a {{time}}",
+    "seekError": "Abre el vídeo y espera a que se cargue el reproductor.",
+    "shorten": "Elige un fragmento más corto o un modelo con más contexto."
+  },
   "workspaces": {
     "inUse": "Elige otra colección en {{names}} antes de eliminar esta.",
     "title": "Espacio de trabajo",

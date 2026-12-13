@@ -1,5 +1,6 @@
 import {
   AppWindow,
+  Captions,
   Check as CheckIcon,
   Eye,
   Loader2,
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { TabListEmptyReason } from "@/features/chat/hooks/use-context-tab-options"
+import type { VideoSource } from "@/features/chat/lib/video-reader"
 import { cn } from "@/lib/class-names"
 import { type TabReadIssue, tabReadIssueMessageKey } from "@/lib/tab-read-issue"
 
@@ -25,8 +27,11 @@ const trimPreview = (text: string, max = 140) => {
   return compact.length > max ? `${compact.slice(0, max)}...` : compact
 }
 
+type TabOption = { value: string; label: string; videoUrl?: string }
+
 interface TabOptionRowProps {
-  option: { value: string; label: string }
+  openVideo?: (source: VideoSource) => void
+  option: TabOption
   content: string | undefined
   isSelected: boolean
   isLoading: boolean
@@ -42,6 +47,7 @@ const TabOptionRow = ({
   isSelected,
   isLoading,
   issue,
+  openVideo,
   onToggle,
   onPreview
 }: TabOptionRowProps) => {
@@ -81,7 +87,25 @@ const TabOptionRow = ({
               {t(tabReadIssueMessageKey(issue))}
             </output>
           )}
-          {(content || !issue) && (
+          {option.videoUrl && openVideo && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start text-app-primary"
+              onClick={() => {
+                if (option.videoUrl)
+                  openVideo({
+                    id: Number(option.value),
+                    url: option.videoUrl,
+                    title: option.label
+                  })
+              }}>
+              <Captions className="icon-sm" />
+              {t("media.title")}
+            </Button>
+          )}
+          {(content || (!issue && !option.videoUrl)) && (
             <button
               type="button"
               className={cn(
@@ -113,7 +137,7 @@ const TabOptionRow = ({
 }
 
 interface TabContextPanelProps {
-  filteredTabOptions: { value: string; label: string }[]
+  filteredTabOptions: TabOption[]
   emptyReason?: TabListEmptyReason | null
   allVisibleSelected: boolean
   toggleAllVisible: () => void
@@ -130,6 +154,7 @@ interface TabContextPanelProps {
   toggleTab: (id: string) => void
   openPreview: (id: string) => void
   /** The active provider is a public host: page text leaves the user's network. */
+  openVideo?: (source: VideoSource) => void
   onCompare?: () => void
   remoteProvider?: boolean
 }
@@ -147,6 +172,7 @@ export const TabContextPanel = ({
   refreshTabs,
   toggleTab,
   openPreview,
+  openVideo,
   onCompare,
   remoteProvider = false
 }: TabContextPanelProps) => {
@@ -285,6 +311,7 @@ export const TabContextPanel = ({
               <TabOptionRow
                 key={option.value}
                 option={option}
+                openVideo={openVideo}
                 content={content}
                 isSelected={selectedTabIds.includes(option.value)}
                 isLoading={status.loading}

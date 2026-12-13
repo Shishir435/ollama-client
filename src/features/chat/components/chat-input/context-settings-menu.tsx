@@ -1,4 +1,4 @@
-import { Layers } from "lucide-react"
+import { Captions, Layers } from "lucide-react"
 import { lazy, Suspense, type Ref, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet"
 import { useContextSettings } from "@/features/chat/hooks/use-context-settings"
 import { useContextTabOptions } from "@/features/chat/hooks/use-context-tab-options"
+import type { VideoSource } from "@/features/chat/lib/video-reader"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { cn } from "@/lib/class-names"
@@ -27,6 +28,8 @@ import { ContextMainView } from "./context-main-view"
 import { ContextSubView } from "./context-sub-view"
 import { buildContextSummary, countContextSources } from "./context-summary"
 import { TabContextPanel } from "./tab-context-panel"
+
+const VideoNotes = lazy(() => import("./video-notes"))
 
 const PermissionsPanel = lazy(async () => ({
   default: (await import("@/features/permissions/components/permissions-panel"))
@@ -73,6 +76,7 @@ export const ContextSettingsMenu = ({
     perSiteProfileList: settings.perSiteProfileList
   })
 
+  const [video, setVideo] = useState<VideoSource>()
   const [open, setOpen] = useState(false)
   /**
    * In-sheet sub-views: a tab preview (previewTabId set) or the attachment list
@@ -100,6 +104,7 @@ export const ContextSettingsMenu = ({
     /** The list is read at mount; tabs opened since then appear on open. */
     if (next) void tabs.refreshTabs()
     if (!next) {
+      setVideo(undefined)
       setView("main")
       tabs.closePreview()
     }
@@ -159,7 +164,10 @@ export const ContextSettingsMenu = ({
       />
       <SheetContent
         side="right"
-        className="w-[min(28rem,calc(100vw-1rem))] gap-2 overflow-hidden p-2 sm:max-w-md"
+        className={cn(
+          "w-[min(28rem,calc(100vw-1rem))] gap-2 overflow-hidden p-2 sm:max-w-md",
+          video && "data-[side=right]:w-[calc(100vw-1rem)]"
+        )}
         /**
          * Every text and leading glyph in this sheet sits on one content edge
          * 18px from the sheet's outer edge (8px sheet inset + 10px inner), and
@@ -170,8 +178,12 @@ export const ContextSettingsMenu = ({
         closeButtonClassName="top-2 right-3">
         <SheetHeader className="p-0 pl-2.5 pr-10">
           <SheetTitle className="flex items-center gap-2">
-            <Layers className="icon-sm" />
-            {t("tabs.context")}
+            {video ? (
+              <Captions className="icon-sm" />
+            ) : (
+              <Layers className="icon-sm" />
+            )}
+            {video ? t("media.title") : t("tabs.context")}
           </SheetTitle>
           {/* The summary used to be a bordered card at the top of the main
                 view, spending a full boxed row plus its own uppercase label on
@@ -179,9 +191,19 @@ export const ContextSettingsMenu = ({
                 context it names does not change. As the sheet's description it
                 sits under the title where a subtitle belongs, needs no label to
                 be understood, and stays visible everywhere. */}
-          <SheetDescription>{contextSummary}</SheetDescription>
+          <SheetDescription className={video ? "sr-only" : undefined}>
+            {video ? video.title : contextSummary}
+          </SheetDescription>
         </SheetHeader>
-        {tabs.previewTabId ? (
+        {video && settings.tabAccess ? (
+          <ContextSubView
+            title={video.title}
+            onBack={() => setVideo(undefined)}>
+            <Suspense fallback={<output>{t("common.loading")}</output>}>
+              <VideoNotes source={video} />
+            </Suspense>
+          </ContextSubView>
+        ) : tabs.previewTabId ? (
           <ContextSubView
             title={tabs.previewTab?.title || t("tabs.inspector.untitled")}
             onBack={tabs.closePreview}
@@ -259,6 +281,7 @@ export const ContextSettingsMenu = ({
             tabList={
               settings.tabAccess ? (
                 <TabContextPanel
+                  openVideo={setVideo}
                   onCompare={() => {
                     const composer = chatInputStore.getState()
                     const prompt = t("smart.comparePrompt")

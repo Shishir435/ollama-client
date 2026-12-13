@@ -1,0 +1,126 @@
+import { isVideoPage } from "@/contents/page-platforms"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { useWorkspaceStore } from "@/features/workspaces/store"
+import { browser } from "@/lib/browser-api"
+import { isAppError } from "@/lib/error-utils"
+import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
+import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
+import { summaryPageIssue } from "./summary-page"
+import { streamTemporary } from "./temporary-chat"
+import { parseTranscript, videoPrompt, type Cue } from "./video-transcript"
+
+export type VideoSource = { id: number; url: string; title: string }
+type VideoContext = VideoSource & {
+  sessionId: string | null
+  workspaceId: string
+  localOnly: boolean
+}
+export class VideoError extends Error {}
+
+/** Bind every operation to the exact tab and chat that opened the sheet. */
+async function checkSource(source: VideoContext) {
+  const { id, url, sessionId, workspaceId, localOnly } = source
+  const tab = await browser.tabs.get(id).catch(() => undefined)
+  if (!tab || tab.incognito || tab.url !== url || !isVideoPage(url))
+    throw new VideoError("smart.readError")
+  const issue = await summaryPageIssue(sessionId, url)
+  if (issue) throw new VideoError(issue)
+  const { active, catalog } = useWorkspaceStore.getState()
+  if (
+    chatSessionStore.getState().currentSessionId !== sessionId ||
+    active !== workspaceId ||
+    (catalog.items.find((item) => item.id === active)?.localOnly ?? false) !==
+      localOnly
+  )
+    throw new VideoError("smart.readError")
+}
+
+export async function readVideo(source: VideoContext, signal: AbortSignal) {
+  await checkSource(source)
+  signal.throwIfAborted()
+  const response = await requestPageContentWithRecovery(source.id, "name", {
+    transcriptOnly: true,
+    expectedUrl: source.url,
+    signal
+  })
+  signal.throwIfAborted()
+  await checkSource(source)
+  if (!response.success || !response.transcript)
+    throw new VideoError(
+      tabReadIssueMessageKey(response.issue ?? "transcript_failed")
+    )
+  return parseTranscript(response.transcript)
+}
+
+export async function seekVideo(source: VideoContext, seconds: number) {
+  await checkSource(source)
+  const [result] = await browser.scripting.executeScript({
+    target: { tabId: source.id },
+    args: [source.url, seconds],
+    func: (url: string, time: number) => {
+      if (location.href !== url || !Number.isFinite(time) || time < 0)
+        return false
+      const videos = Array.from(document.querySelectorAll("video"))
+      const video =
+        videos.find((v) => !v.paused) ??
+        videos.find((v) => v.clientWidth > 0) ??
+        videos[0]
+      if (!video || time > video.duration) return false
+      video.currentTime = time
+      return true
+    }
+  })
+  if (!result?.result) throw new VideoError("media.seekError")
+  await browser.tabs.update(source.id, { active: true })
+}
+
+/** A long lecture can exceed the model window. Split summaries at cue
+ * boundaries only when packing rejected the request before any text was sent. */
+export async function generateNotes(
+  source: VideoContext,
+  target: Parameters<typeof streamTemporary>[0],
+  cues: Cue[],
+  question: string,
+  language: string,
+  signal: AbortSignal,
+  update: (answer: string) => void
+) {
+  let answer = ""
+  async function section(part: Cue[], depth: number) {
+    signal.throwIfAborted()
+    await checkSource(source)
+    const prefix = answer ? answer + "\n\n" : ""
+    let received = false
+    try {
+      await streamTemporary(
+        target,
+        videoPrompt(part, question, language),
+        [],
+        signal,
+        (delta) => {
+          if (!received) answer = prefix
+          received = true
+          answer += delta
+          update(answer)
+        },
+        source.localOnly
+      )
+      signal.throwIfAborted()
+      if (!received) throw new VideoError("smart.sendError")
+    } catch (error) {
+      if (
+        received ||
+        !isAppError(error) ||
+        error.code !== "OLC-CONTEXT-TOO-LARGE"
+      )
+        throw error
+      if (question || part.length < 2 || depth >= 5)
+        throw new VideoError("media.shorten")
+      const split = Math.ceil(part.length / 2)
+      await section(part.slice(0, split), depth + 1)
+      await section(part.slice(split), depth + 1)
+    }
+  }
+  await section(cues, 0)
+  return answer
+}

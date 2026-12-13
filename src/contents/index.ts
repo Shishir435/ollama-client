@@ -40,7 +40,7 @@ if (!alreadyLoaded)
     if (message.type !== MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT) return
 
     contentDebugLog("[Content Script] Starting GET_PAGE_CONTENT handler")
-    handleGetPageContent(sendResponse).catch((err) => {
+    handleGetPageContent(sendResponse, message.transcriptUrl).catch((err) => {
       const errorMessage = err instanceof Error ? err.message : String(err)
       logger.error("Error in content script", "ContentScript", {
         error: err,

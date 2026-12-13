@@ -31,6 +31,12 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 - **Selection button:** send highlighted text on any page straight to chat.
 - **Privacy screen:** see everything stored, back it up, or wipe it. No telemetry.
 
+## Video notes
+
+With page access enabled, open **More → Video notes** beside a YouTube video or a Udemy or Coursera lecture. Search captions locally, then choose **Summary and chapters** or ask a question. When the player exposes timestamps, you can jump to a passage and limit the request to captions starting within a time range. The end time is exclusive. Search filters the list only.
+
+The selected model receives the chosen excerpt on request. Long summaries may use multiple requests. Notes stay in the open panel. **Export notes** saves a Markdown file before you leave. Videos without accessible captions cannot be transcribed yet.
+
 ## Workspaces
 
 Open **Chat Sessions → New workspace** to group conversations, choose a preferred model, and set instructions. Select a knowledge set to share its documents or create a separate one. **Saved pages** keeps links on this device. Saving a link does not attach its contents to a prompt.

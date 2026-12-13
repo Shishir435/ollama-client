@@ -3066,6 +3066,24 @@
       "failed": "Impossible de relancer la configuration. Réessayez."
     }
   },
+  "media": {
+    "title": "Notes vidéo",
+    "transcript": "Transcription",
+    "from": "Début",
+    "to": "Fin",
+    "end": "Fin de la vidéo",
+    "search": "Rechercher dans la transcription",
+    "invalid": "Utilisez m:ss ou h:mm:ss. La fin doit suivre le début.",
+    "empty": "Aucun sous-titre ne commence dans cet intervalle.",
+    "more": "Afficher plus",
+    "export": "Exporter les notes (.md)",
+    "hint": "L’extrait est envoyé à {{model}} pour chaque question ou résumé. Exportez vos notes avant de quitter.",
+    "summary": "Résumé et chapitres",
+    "question": "Question sur cet extrait",
+    "seek": "Aller à {{time}}",
+    "seekError": "Ouvrez la vidéo et attendez que le lecteur soit chargé.",
+    "shorten": "Choisissez un extrait plus court ou un modèle avec plus de contexte."
+  },
   "workspaces": {
     "inUse": "Choisissez une autre base dans {{names}} avant la suppression.",
     "title": "Espace de travail",

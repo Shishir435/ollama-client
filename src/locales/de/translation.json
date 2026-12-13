@@ -3066,6 +3066,24 @@
       "failed": "Die Einrichtung konnte nicht neu gestartet werden. Versuche es erneut."
     }
   },
+  "media": {
+    "title": "Videonotizen",
+    "transcript": "Transkript",
+    "from": "Von",
+    "to": "Bis",
+    "end": "Videoende",
+    "search": "Transkript durchsuchen",
+    "invalid": "Verwende m:ss oder h:mm:ss. Das Ende muss nach dem Start liegen.",
+    "empty": "In diesem Bereich beginnen keine Untertitel.",
+    "more": "Mehr anzeigen",
+    "export": "Notizen exportieren (.md)",
+    "hint": "Beim Senden oder Zusammenfassen geht der Ausschnitt an {{model}}. Vor dem Verlassen exportieren.",
+    "summary": "Zusammenfassung und Kapitel",
+    "question": "Frage zum Ausschnitt",
+    "seek": "Zu {{time}} springen",
+    "seekError": "Öffne das Video und warte, bis der Player geladen ist.",
+    "shorten": "Wähle einen kürzeren Ausschnitt oder ein Modell mit größerem Kontextfenster."
+  },
   "workspaces": {
     "inUse": "Wähle in {{names}} zuerst eine andere Sammlung.",
     "title": "Arbeitsbereich",

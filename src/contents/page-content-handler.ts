@@ -13,7 +13,11 @@ import {
   sendTranscriptOnlyResponse
 } from "./extraction-debug"
 import { safeSendResponse } from "./message-response"
-import { isUdemyLecturePage, isYouTubeVideoPage } from "./page-platforms"
+import {
+  isVideoPage,
+  isUdemyLecturePage,
+  isYouTubeVideoPage
+} from "./page-platforms"
 import { isExcludedUrl } from "./url-filter"
 
 const normalizeText = (value: string | null | undefined): string =>
@@ -127,7 +131,8 @@ export type PageContentFailureReason =
   | "pdf"
 
 export const handleGetPageContent = async (
-  sendResponse: (response: unknown) => void
+  sendResponse: (response: unknown) => void,
+  transcriptUrl?: string
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -155,6 +160,27 @@ export const handleGetPageContent = async (
       html: "This page is excluded by your settings.",
       title: document.title || "Untitled"
     })
+    return
+  }
+
+  if (transcriptUrl !== undefined) {
+    const transcript =
+      transcriptUrl === currentUrl &&
+      isVideoPage(currentUrl) &&
+      location.href === currentUrl
+        ? (await getTranscript())?.trim()
+        : undefined
+    if (transcript && location.href === transcriptUrl) {
+      safeSendResponse(sendResponse, { success: true, transcript })
+    } else {
+      safeSendResponse(sendResponse, {
+        success: false,
+        issue:
+          youtubeVideoPage && getYouTubeTranscriptIssue() === "no_captions"
+            ? "transcript_no_captions"
+            : "transcript_failed"
+      })
+    }
     return
   }
 

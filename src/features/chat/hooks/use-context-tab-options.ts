@@ -1,6 +1,7 @@
 import { AppWindow } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { isVideoPage } from "@/contents/page-platforms"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import { useTabContents } from "@/features/tabs/hooks/use-tab-contents"
 import { useTabStatusMap } from "@/features/tabs/hooks/use-tab-status-map"
@@ -62,6 +63,7 @@ export const useContextTabOptions = ({
         // sheet has, and the untruncated string feeds search and the tooltip.
         label: tab.title || tab.url || t("tabs.inspector.untitled"),
         value: String(tab.id),
+        ...(tab.url && isVideoPage(tab.url) ? { videoUrl: tab.url } : {}),
         icon: AppWindow
       }))
   }, [openTabs, t, excludedPatterns, perSiteProfileList])
@@ -199,5 +201,6 @@ export const useContextTabOptions = ({
 type TabOption = {
   label: string
   value: string
+  videoUrl?: string
   icon: typeof AppWindow
 }

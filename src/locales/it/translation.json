@@ -3066,6 +3066,24 @@
       "failed": "Impossibile riavviare la configurazione. Riprova."
     }
   },
+  "media": {
+    "title": "Note video",
+    "transcript": "Trascrizione",
+    "from": "Da",
+    "to": "A",
+    "end": "Fine del video",
+    "search": "Cerca nella trascrizione",
+    "invalid": "Usa m:ss o h:mm:ss. La fine deve essere successiva all’inizio.",
+    "empty": "Nessun sottotitolo inizia in questo intervallo.",
+    "more": "Mostra altro",
+    "export": "Esporta note (.md)",
+    "hint": "Il segmento viene inviato a {{model}} quando fai una domanda o chiedi un riassunto. Esporta le note prima di uscire.",
+    "summary": "Riassunto e capitoli",
+    "question": "Domanda sul segmento",
+    "seek": "Vai a {{time}}",
+    "seekError": "Apri il video e attendi il caricamento del lettore.",
+    "shorten": "Scegli un segmento più breve o un modello con più contesto."
+  },
   "workspaces": {
     "inUse": "Scegli un’altra raccolta in {{names}} prima di eliminare questa.",
     "title": "Area di lavoro",
