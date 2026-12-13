@@ -357,7 +357,12 @@ export const SettingsPage = () => {
               aria-labelledby="settings-heading"
               ref={mainRef}
               className="relative min-w-0 flex-1 overflow-y-auto">
-              <PageBody className="max-w-4xl space-y-6 lg:px-12">
+              <PageBody
+                className={
+                  activeTab
+                    ? "max-w-4xl space-y-6 lg:px-12"
+                    : "max-w-4xl space-y-1 lg:px-12"
+                }>
                 <h1
                   id="settings-heading"
                   ref={headingRef}

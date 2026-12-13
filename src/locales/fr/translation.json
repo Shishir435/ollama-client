@@ -2680,7 +2680,7 @@
         "off": "Désactivé. Le modèle ne peut pas lire la page où vous êtes tant que ce n’est pas activé."
       },
       "web": {
-        "on": "Activée, avec {{provider}}. Le modèle ne cherche que dans les chats où la recherche web est activée.",
+        "on": "Utilise {{provider}} si vous activez la recherche dans une discussion.",
         "off": "Désactivée. Activez-la pour que le modèle consulte des informations récentes.",
         "tested_one": "Fonctionne : la recherche de test a renvoyé {{count}} résultat.",
         "tested_other": "Fonctionne : la recherche de test a renvoyé {{count}} résultats."
@@ -2695,7 +2695,6 @@
         "servers": "Serveurs de modèles",
         "test": "Tester",
         "test_again": "Tester à nouveau",
-        "open": "Ouvrir",
         "open_named": "Ouvrir les réglages de {{name}}",
         "turn_on": "Configurer",
         "check_again": "Vérifier à nouveau"
@@ -2703,13 +2702,14 @@
       "summary": {
         "attention_one": "{{count}} point demande votre attention.",
         "attention_other": "{{count}} points demandent votre attention.",
-        "ok": "Tout ce que vous avez activé fonctionne."
+        "ok": "Tout ce que vous avez activé fonctionne.",
+        "unverified": "Certaines fonctionnalités n’ont pas pu être vérifiées."
       },
       "data": {
         "title": "Où vont vos données",
-        "none": "Avec vos réglages actuels, rien ne quitte cet ordinateur.",
-        "some_one": "Tout reste sur cet ordinateur, sauf ce qui part vers {{hosts}}.",
-        "some_other": "Tout reste sur cet ordinateur, sauf ce qui part vers {{count}} adresses : {{hosts}}.",
+        "none": "Aucune destination distante configurée.",
+        "some_one": "{{count}} destination distante",
+        "some_other": "{{count}} destinations distantes",
         "action": "Voir ce qui est envoyé et stocké"
       },
       "changed": {
@@ -2720,7 +2720,8 @@
         "action": "Vérifier et réinitialiser"
       },
       "chat": {
-        "detail": "{{model}} sur {{provider}}. {{status}}"
+        "missing": "Absent de la liste du fournisseur",
+        "unverified": "Disponibilité non vérifiée"
       }
     },
     "all": {
@@ -2743,7 +2744,7 @@
     },
     "history": {
       "title": "Modifié récemment",
-      "empty": "Aucune modification pour l’instant. Les réglages que vous modifiez ici ou dans le panneau latéral apparaissent ici.",
+      "empty": "Aucune modification récente.",
       "undo": "Annuler",
       "undo_named": "Annuler la modification de {{name}}",
       "undo_stale": "Ce réglage a été modifié de nouveau depuis, rien n’a donc été annulé.",

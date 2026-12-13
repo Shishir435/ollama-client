@@ -2680,7 +2680,7 @@
         "off": "Disattivato. Il modello non può leggere la pagina in cui ti trovi finché non lo attivi."
       },
       "web": {
-        "on": "Attiva, con {{provider}}. Il modello cerca solo nelle chat in cui la ricerca web è attiva.",
+        "on": "Usa {{provider}} quando attivi la ricerca in una chat.",
         "off": "Disattivata. Attivala per far consultare al modello informazioni aggiornate.",
         "tested_one": "Funziona: la ricerca di prova ha restituito {{count}} risultato.",
         "tested_other": "Funziona: la ricerca di prova ha restituito {{count}} risultati."
@@ -2695,7 +2695,6 @@
         "servers": "Server di modelli",
         "test": "Prova",
         "test_again": "Prova di nuovo",
-        "open": "Apri",
         "open_named": "Apri le impostazioni di {{name}}",
         "turn_on": "Configura",
         "check_again": "Controlla di nuovo"
@@ -2703,13 +2702,14 @@
       "summary": {
         "attention_one": "{{count}} cosa richiede la tua attenzione.",
         "attention_other": "{{count}} cose richiedono la tua attenzione.",
-        "ok": "Tutto ciò che hai attivato funziona."
+        "ok": "Tutto ciò che hai attivato funziona.",
+        "unverified": "Impossibile verificare alcune funzionalità."
       },
       "data": {
         "title": "Dove vanno i tuoi dati",
-        "none": "Con le impostazioni attuali, nulla lascia questo computer.",
-        "some_one": "Tutto resta su questo computer, tranne ciò che va a {{hosts}}.",
-        "some_other": "Tutto resta su questo computer, tranne ciò che va a {{count}} indirizzi: {{hosts}}.",
+        "none": "Nessuna destinazione remota configurata.",
+        "some_one": "{{count}} destinazione remota",
+        "some_other": "{{count}} destinazioni remote",
         "action": "Vedi cosa viene inviato e salvato"
       },
       "changed": {
@@ -2720,7 +2720,8 @@
         "action": "Rivedi e ripristina"
       },
       "chat": {
-        "detail": "{{model}} su {{provider}}. {{status}}"
+        "missing": "Non presente nell’elenco del fornitore",
+        "unverified": "Disponibilità non verificata"
       }
     },
     "all": {
@@ -2743,7 +2744,7 @@
     },
     "history": {
       "title": "Modificati di recente",
-      "empty": "Ancora nessuna modifica. Le impostazioni che cambi qui o nel pannello laterale compaiono qui.",
+      "empty": "Nessuna modifica recente.",
       "undo": "Annulla",
       "undo_named": "Annulla la modifica a {{name}}",
       "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",

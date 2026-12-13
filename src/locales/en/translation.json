@@ -2680,7 +2680,7 @@
         "off": "Off. The model can’t read the page you’re on until this is turned on."
       },
       "web": {
-        "on": "On, using {{provider}}. The model searches only in chats where web search is turned on.",
+        "on": "Uses {{provider}} when you turn on search in a chat.",
         "off": "Off. Turn it on to let the model look up current facts.",
         "tested_one": "Working: the test search returned {{count}} result.",
         "tested_other": "Working: the test search returned {{count}} results."
@@ -2695,7 +2695,6 @@
         "servers": "Model servers",
         "test": "Test",
         "test_again": "Test again",
-        "open": "Open",
         "open_named": "Open {{name}} settings",
         "turn_on": "Set up",
         "check_again": "Check again"
@@ -2703,13 +2702,14 @@
       "summary": {
         "attention_one": "{{count}} thing needs your attention.",
         "attention_other": "{{count}} things need your attention.",
-        "ok": "Enabled features are ready."
+        "ok": "Enabled features are ready.",
+        "unverified": "Some features couldn’t be verified."
       },
       "data": {
         "title": "Where your data goes",
         "none": "No remote destinations configured.",
-        "some_one": "Everything stays on this computer except what goes to {{hosts}}.",
-        "some_other": "Everything stays on this computer except what goes to {{count}} addresses: {{hosts}}.",
+        "some_one": "{{count}} remote destination",
+        "some_other": "{{count}} remote destinations",
         "action": "See what is sent and stored"
       },
       "changed": {
@@ -2720,7 +2720,8 @@
         "action": "Review and reset"
       },
       "chat": {
-        "detail": "{{model}} on {{provider}}. {{status}}"
+        "missing": "Not listed by this provider",
+        "unverified": "Availability unverified"
       }
     },
     "all": {
@@ -2743,7 +2744,7 @@
     },
     "history": {
       "title": "Recently changed",
-      "empty": "No changes yet. Settings you change, here or in the side panel, show up here.",
+      "empty": "No recent changes.",
       "undo": "Undo",
       "undo_named": "Undo the change to {{name}}",
       "undo_stale": "That setting was changed again since, so nothing was undone.",
