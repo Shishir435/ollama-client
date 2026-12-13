@@ -94,7 +94,7 @@ export const ChatMessageFooter = ({
             current: siblingIndex + 1,
             total: siblingIds.length
           })}
-          className="m-0 flex h-6 min-w-0 shrink-0 items-center gap-0 rounded-chip border-0 bg-surface-sunken p-0">
+          className="m-0 flex h-6 min-w-0 shrink-0 items-center gap-0 rounded-control border-0 bg-surface-sunken p-0">
           <TooltipActionButton
             variant="ghost"
             ariaLabel={t("chat.actions.previous_version")}
