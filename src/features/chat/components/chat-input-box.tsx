@@ -527,19 +527,6 @@ export const ChatInputBox = ({
       )}
 
       <StorageFullNotice />
-      <Suspense fallback={null}>
-        <ContextCapacity
-          autoScreenshot={
-            !!autoScreenshotOnVision && !visionUnsupported && !images.length
-          }
-          files={processingStates}
-          images={images}
-          removeFile={clearProcessingState}
-          removeImage={removeImage}
-          tabs={tabContents}
-          tabsOn={Boolean(tabAccess)}
-        />
-      </Suspense>
 
       <ComposerShell
         isFocused={focused}
@@ -611,6 +598,23 @@ export const ChatInputBox = ({
         </span>
 
         <ChatInputToolbar
+          capacity={
+            <Suspense fallback={null}>
+              <ContextCapacity
+                autoScreenshot={
+                  !!autoScreenshotOnVision &&
+                  !visionUnsupported &&
+                  !images.length
+                }
+                files={processingStates}
+                images={images}
+                removeFile={clearProcessingState}
+                removeImage={removeImage}
+                tabs={tabContents}
+                tabsOn={Boolean(tabAccess)}
+              />
+            </Suspense>
+          }
           contextTriggerRef={contextTriggerRef}
           isLoading={isLoading}
           onFilesSelected={handleFilesSelected}

@@ -22,11 +22,24 @@ test("@critical temporary chat stays separate and compaction starts an editable 
     })
     const input = chat.locator("#chat-input-textarea")
     await input.fill("x".repeat(55000))
-    await expect(
-      chat.getByRole("button", { name: /Context.*Over capacity/ })
-    ).toBeVisible()
+    const ring = input.locator("..").getByRole("button", { name: /^Context / })
+    const arc = ring.locator("circle").last()
+    await expect(ring).toHaveAccessibleName(/Over capacity/)
+    await expect(arc).toHaveAttribute("stroke-dashoffset", "0")
+    await ring.hover()
+    const preview = chat.getByRole("tooltip")
+    await expect(preview).toContainText("Shorten the draft")
     expect(server.chats).toHaveLength(0)
     await input.fill("Normal draft")
+    await expect(ring).toHaveAccessibleName(/Context.*%/)
+    await expect(arc).toHaveAttribute("stroke-dashoffset", /^[1-9]\d?$/)
+    await chat.mouse.move(2, 2)
+    await expect(preview).toHaveCount(0)
+    await chat.getByRole("button", { name: /^More: / }).press("Tab")
+    await expect(ring).toBeFocused()
+    await expect(preview).toContainText(/About .* of .* tokens/)
+    await expect(preview).toContainText("Draft and selections")
+    await expect(preview).toContainText("Reserved for reply")
     const dialog = chat.getByRole("dialog")
     await chat.getByRole("button", { name: "Temporary chat" }).click()
     await dialog.getByRole("textbox").fill("Temporary message")
@@ -83,7 +96,7 @@ test("@critical manage an indexed document across reloads", async ({
     .getByRole("alertdialog")
     .getByRole("button", { name: "Remove" })
     .click()
-  await search.clear()
+  await expect(search).toHaveCount(0)
   await expect(library.getByText(/Add a file to search/)).toBeVisible()
 })
 
@@ -220,7 +233,7 @@ test("@critical a local-only site can be attached only through a local temporary
   }
 })
 
-test("@critical reselect an unindexed attachment and recover its searchable text", async ({
+test("@critical hide metadata-only chat attachments until a document has saved text", async ({
   extension
 }) => {
   const model = "fixture-chat"
@@ -249,9 +262,21 @@ test("@critical reselect an unindexed attachment and recover its searchable text
     }
     const picker = panel.waitForEvent("filechooser")
     await panel.getByRole("button", { name: "Ask about a file" }).click()
-    await (await picker).setFiles(file)
+    await (
+      await picker
+    ).setFiles([
+      file,
+      {
+        name: "options.html",
+        mimeType: "text/html",
+        buffer: Buffer.from(
+          "<html><body><p>Settings for the extension.</p></body></html>"
+        )
+      }
+    ])
+    await panel.getByRole("button", { name: /^More: / }).click()
     await expect(
-      panel.getByText(file.name, { exact: true }).first()
+      panel.getByRole("button", { name: "2 attachments" })
     ).toBeVisible()
     const options = await extension.context.newPage()
     await options.goto(
@@ -260,16 +285,12 @@ test("@critical reselect an unindexed attachment and recover its searchable text
     const library = options.locator(
       '[data-settings-focus-id="document-library"]'
     )
-    const choose = async (name: string) => {
-      const pending = options.waitForEvent("filechooser")
-      await library
-        .getByRole("button", { name: "Choose original file" })
-        .click()
-      await (await pending).setFiles({ ...file, name })
-    }
-    await choose("Other.txt")
-    await expect(library.getByRole("alert")).toContainText("same name and size")
-    await choose(file.name)
+    await expect(library.getByText(/Add a file to search/)).toBeVisible()
+    await expect(library.getByRole("listitem")).toHaveCount(0)
+    await expect(library.getByRole("searchbox")).toHaveCount(0)
+    const pending = options.waitForEvent("filechooser")
+    await library.getByRole("button", { name: "Add file" }).click()
+    await (await pending).setFiles(file)
     await expect(library.getByRole("button", { name: "Preview" })).toBeEnabled({
       timeout: 15000
     })

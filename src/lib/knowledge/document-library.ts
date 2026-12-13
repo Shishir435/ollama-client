@@ -27,6 +27,13 @@ const chunksFor = (id: string) =>
     .equals(id)
     .filter((doc) => matchesVectorType(doc.metadata.type, "file"))
 
+/** File metadata can outlive the stored content, including after index cleanup.
+ * Only readable document passages count toward a library entry. */
+export const documentChunkCount = (id: string) =>
+  chunksFor(id)
+    .and((doc) => Boolean(doc.content.trim()))
+    .count()
+
 export async function documentPreview(id: string) {
   const parts: string[] = []
   let chars = 0

@@ -1,4 +1,4 @@
-import { type Ref, useContext } from "react"
+import { type ReactNode, type Ref, useContext } from "react"
 import { useTranslation } from "react-i18next"
 import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -12,6 +12,7 @@ import { DestinationIndicator } from "./destination-indicator"
 import { VoiceInputButton } from "./voice-input-button"
 
 export interface ChatInputToolbarProps {
+  capacity?: ReactNode
   contextTriggerRef?: Ref<HTMLButtonElement>
   isLoading: boolean
   onFilesSelected: (files: FileList) => void
@@ -28,6 +29,7 @@ export interface ChatInputToolbarProps {
 }
 
 export const ChatInputToolbar = ({
+  capacity,
   contextTriggerRef,
   isLoading,
   onFilesSelected,
@@ -85,6 +87,7 @@ export const ChatInputToolbar = ({
         it was open, and closing it ended the dictation.
       */}
       <div className="flex shrink-0 items-center gap-0.5">
+        {capacity}
         <FileUploadButton
           onFilesSelected={onFilesSelected}
           disabled={isLoading}

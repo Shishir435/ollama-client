@@ -1,18 +1,15 @@
 import { liveQuery } from "dexie"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  IngestionClient,
-  IngestionFailureError
-} from "@/application/ingestion/ingestion-client"
+import { IngestionClient } from "@/application/ingestion/ingestion-client"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { validateFileForUpload } from "@/features/file-upload/hooks/file-upload-pipeline"
 import { useSetting } from "@/hooks/use-setting"
-import { vectorDb } from "@/lib/embeddings/db"
 import {
   assertIdleFile,
+  documentChunkCount,
   documentPreview,
   findDocuments,
   reindexDocument,
@@ -36,10 +33,7 @@ const readLibrary = async () => {
   const rows = await Promise.all(
     files.map(async (file) => ({
       ...file,
-      chunks: await vectorDb.vectors
-        .where("metadata.fileId")
-        .equals(file.id)
-        .count()
+      chunks: await documentChunkCount(file.id)
     }))
   )
   return { rows, sets: await knowledgeDb.knowledgeSets.toArray() }
@@ -58,7 +52,8 @@ export default function DocumentLibrary() {
   const [task, setTask] = useState("")
   const [error, setError] = useState("")
   const [fileName, setFileName] = useState("")
-  const [retry, setRetry] = useState<Row>()
+  // Offer a retry only while we still hold the actual upload in this view.
+  const [failedUploads, setFailedUploads] = useState(new Map<string, File>())
   const picker = useRef<HTMLInputElement>(null)
   // Progress updates can arrive once per chunk. Only poll the ingestion
   // ledger when the set of documents or the task state changes.
@@ -76,7 +71,9 @@ export default function DocumentLibrary() {
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
-      const runs = await listIncompleteIngestionRuns()
+      const runs = (await listIncompleteIngestionRuns()).filter(
+        (run) => run.autoEmbed
+      )
       if (disposed) return
       setPending(new Set(runs.map((run) => run.fileId)))
       if (runs.length)
@@ -118,71 +115,62 @@ export default function DocumentLibrary() {
       setTask("")
     }
   }
-  const upload = async (file: File) => {
+  const clearFailed = (id: string) =>
+    setFailedUploads((previous) => {
+      if (!previous.has(id)) return previous
+      const next = new Map(previous)
+      next.delete(id)
+      return next
+    })
+  const upload = async (file: File, retry?: Row) => {
     setFileName(file.name)
     const invalid = validateFileForUpload(file, config.maxFileSize)
     if (invalid) {
       setError("file_upload.errors." + invalid.reason)
       return
     }
-    if (
-      retry &&
-      (file.name !== retry.fileName || file.size !== retry.fileSize)
-    ) {
-      setError("smart.sameFile")
-      return
-    }
     await run(file.name, async () => {
       if (retry) {
         await assertIdleFile(retry.id)
-        if (
-          await vectorDb.vectors
-            .where("metadata.fileId")
-            .equals(retry.id)
-            .count()
-        )
+        if (await documentChunkCount(retry.id))
           throw new Error("Already indexed")
+        clearFailed(retry.id)
       }
-      try {
-        await IngestionClient.submitFile(file, {
-          autoEmbed: true,
-          knowledgeSetId: retry?.knowledgeSetId ?? active,
-          retryFileId: retry?.id,
-          onStatus: (job) =>
-            setTask(
-              file.name +
-                " · " +
-                (job.phase === "embedding"
-                  ? t("smart.indexing")
-                  : t("smart.reading"))
-            ),
-          onIndexing: (state) => {
-            if (state === "failed") setError("smart.failed")
-          }
-        })
-      } catch (error) {
-        // A parse failure rolls back registration. Keep the previous failed
-        // entry so choosing a damaged file never loses the recovery action.
-        if (
-          retry &&
-          error instanceof IngestionFailureError &&
-          !(await knowledgeDb.knowledgeFiles.get(retry.id)) &&
-          (await knowledgeDb.knowledgeSets.get(retry.knowledgeSetId))
-        ) {
-          const { chunks: _, ...record } = retry
-          await knowledgeDb.knowledgeFiles.add(record)
+      let id: string | undefined
+      await IngestionClient.submitFile(file, {
+        autoEmbed: true,
+        knowledgeSetId: retry?.knowledgeSetId ?? active,
+        retryFileId: retry?.id,
+        onStatus: (job) => {
+          id = job.fileId
+          setTask(
+            file.name +
+              " · " +
+              (job.phase === "embedding"
+                ? t("smart.indexing")
+                : t("smart.reading"))
+          )
+        },
+        onIndexing: (state) => {
+          if (state !== "failed") return
+          setError("smart.failed")
+          const fileId = id
+          if (fileId)
+            setFailedUploads((previous) => new Map(previous).set(fileId, file))
         }
-        throw error
-      }
+      })
     })
   }
-  const rows =
+  const available =
     data?.rows.filter(
       (file) =>
-        file.fileName
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase()) || matches.has(file.id)
+        file.chunks > 0 || pending.has(file.id) || failedUploads.has(file.id)
     ) ?? []
+  const term = query.trim().toLocaleLowerCase()
+  const rows = available.filter(
+    (file) =>
+      file.fileName.toLocaleLowerCase().includes(term) || matches.has(file.id)
+  )
   const setName = (id: string) =>
     data?.sets.find((s) => s.id === id)?.name ?? id
   return (
@@ -194,23 +182,22 @@ export default function DocumentLibrary() {
         <h2 className="text-base font-semibold">{t("smart.library")}</h2>
         <Button
           disabled={!!task || !data}
-          onClick={() => {
-            setRetry(undefined)
-            picker.current?.click()
-          }}>
+          onClick={() => picker.current?.click()}>
           {t("smart.addFile")}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
         {t("smart.libraryHint", { set: setName(active) })}
       </p>
-      <Input
-        type="search"
-        aria-label={t("smart.search")}
-        placeholder={t("smart.search")}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      {available.length > 0 && (
+        <Input
+          type="search"
+          aria-label={t("smart.search")}
+          placeholder={t("smart.search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       <input
         hidden
         type="file"
@@ -232,7 +219,7 @@ export default function DocumentLibrary() {
       )}
       {data && !rows.length && (
         <p className="py-3 text-center text-sm text-muted-foreground">
-          {t(query ? "smart.noResults" : "smart.noFiles")}
+          {t(available.length ? "smart.noResults" : "smart.noFiles")}
         </p>
       )}
       <ul className="max-h-96 divide-y overflow-auto">
@@ -303,10 +290,10 @@ export default function DocumentLibrary() {
                       variant="outline"
                       disabled={!!task}
                       onClick={() => {
-                        setRetry(row)
-                        picker.current?.click()
+                        const file = failedUploads.get(row.id)
+                        if (file) void upload(file, row)
                       }}>
-                      {t("smart.retry")}
+                      {t("common.actions.retry")}
                     </Button>
                   )}
                   <Button
@@ -343,7 +330,11 @@ export default function DocumentLibrary() {
         confirmLabel={t("smart.remove")}
         onConfirm={async () => {
           if (removing)
-            await run(removing.fileName, () => removeDocument(removing.id))
+            await run(removing.fileName, async () => {
+              await removeDocument(removing.id)
+              clearFailed(removing.id)
+              if (available.length === 1) setQuery("")
+            })
           setRemoving(undefined)
           setPreview(undefined)
         }}

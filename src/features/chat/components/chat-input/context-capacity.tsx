@@ -1,13 +1,19 @@
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent
+} from "@/components/ui/tooltip"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { useSetting } from "@/hooks/use-setting"
 import { useToast } from "@/hooks/use-toast"
 import { browser, openOptionsInTab } from "@/lib/browser-api"
+import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { toDataUrl } from "@/lib/image-utils"
 import {
@@ -71,6 +77,7 @@ function CapacityPanel({
 }: Props) {
   const { t } = useTranslation()
   const { toast } = useToast()
+  const tooltipId = useId()
   const [open, setOpen] = useState(false)
   const [summary, setSummary] = useState("")
   const [busy, setBusy] = useState(false)
@@ -243,24 +250,81 @@ function CapacityPanel({
     }
   }
   if (!modelRef && !attachments.length) return null
+  const label = t("smart.capacity")
+  const usage = percent > 100 ? t("smart.over") : "≈ " + percent + "%"
+  const tokens = t("smart.tokens", {
+    used: used.toLocaleString(),
+    capacity: capacity.toLocaleString()
+  })
+  const tone =
+    percent > 100
+      ? "text-status-danger-text"
+      : percent >= 90
+        ? "text-status-warning-text"
+        : "text-app-primary"
+  const breakdown = (
+    <ContextBreakdown counts={counts} limit={Math.max(capacity, used)} />
+  )
   return (
     <>
-      <button
-        type="button"
-        className={
-          "flex w-full items-center gap-2 rounded-control px-2 py-1 text-xs tabular-nums hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus " +
-          (percent >= 90 ? "text-status-warning-text" : "text-muted-foreground")
-        }
-        onClick={() => setOpen(true)}>
-        <span>{t("smart.capacity")}</span>
-        <span className="h-1 min-w-6 flex-1 overflow-hidden rounded-full bg-muted">
-          <span
-            className="block h-full rounded-full bg-current"
-            style={{ width: Math.min(100, percent) + "%" }}
-          />
-        </span>
-        <span>{percent > 100 ? t("smart.over") : "≈ " + percent + "%"}</span>
-      </button>
+      <Tooltip disabled={open}>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={label + " " + usage}
+              aria-haspopup="dialog"
+              aria-describedby={tooltipId}
+              onClick={() => setOpen(true)}
+            />
+          }>
+          <svg
+            viewBox="0 0 20 20"
+            className={cn("icon-md", tone)}
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5">
+            <circle
+              cx="10"
+              cy="10"
+              r="8"
+              className="text-muted-foreground/30"
+            />
+            <circle
+              cx="10"
+              cy="10"
+              r="8"
+              pathLength="100"
+              transform="rotate(-90 10 10)"
+              strokeDasharray="100"
+              strokeDashoffset={100 - Math.min(100, percent)}
+              className="motion-safe:transition-[stroke-dashoffset]"
+            />
+            {percent > 100 && (
+              <path d="M10 6v5m0 3v.1" strokeWidth="2" strokeLinecap="round" />
+            )}
+          </svg>
+        </TooltipTrigger>
+        <TooltipContent
+          role="tooltip"
+          id={tooltipId}
+          sideOffset={7}
+          align="end"
+          className="block w-64 max-h-[min(80vh,var(--available-height))] overflow-y-auto rounded-panel border bg-popover p-3 text-popover-foreground shadow-lg [&>[data-slot=tooltip-arrow]]:hidden">
+          <div className="flex items-center justify-between gap-2 font-medium">
+            <span>{label}</span>
+            <span className={cn("tabular-nums", tone)}>{usage}</span>
+          </div>
+          <p className="mb-3 mt-0.5 text-muted-foreground">{tokens}</p>
+          {breakdown}
+          {percent >= 90 && (
+            <p className="mt-2 text-status-warning-text">{t("smart.reduce")}</p>
+          )}
+        </TooltipContent>
+      </Tooltip>
       {open && (
         <PreviewSheet
           open
@@ -268,38 +332,10 @@ function CapacityPanel({
             setOpen(next)
             setSummary("")
           }}
-          title={t("smart.capacity")}
-          meta={t("smart.tokens", {
-            used: used.toLocaleString(),
-            capacity: capacity.toLocaleString()
-          })}>
+          title={label}
+          meta={tokens}>
           <div className="space-y-4 p-4 text-sm">
-            <div className="flex h-2 overflow-hidden rounded-full bg-muted">
-              {Object.entries(counts).map(([key, n], i) => (
-                <span
-                  key={key}
-                  className={colors[i]}
-                  style={{
-                    width:
-                      ((key === "output" ? n : paddedInput(n)) /
-                        Math.max(used, capacity)) *
-                        100 +
-                      "%"
-                  }}
-                />
-              ))}
-            </div>
-            <dl>
-              {Object.entries(counts).map(([key, n], i) => (
-                <div key={key} className="flex items-center gap-2 py-1">
-                  <span className={"size-2 rounded-full " + colors[i]} />
-                  <dt className="flex-1">{t("smart." + key)}</dt>
-                  <dd className="tabular-nums">
-                    {(key === "output" ? n : paddedInput(n)).toLocaleString()}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {breakdown}
             <p className="text-xs text-muted-foreground">
               {t("smart.estimate")}
             </p>
@@ -407,5 +443,47 @@ function CapacityPanel({
         </PreviewSheet>
       )}
     </>
+  )
+}
+
+/** Both views use the same reserved output and padded input estimates. */
+function ContextBreakdown({
+  counts,
+  limit
+}: {
+  counts: Record<string, number>
+  limit: number
+}) {
+  const { t } = useTranslation()
+  const segments = Object.entries(counts).map(([key, count], i) => ({
+    key,
+    color: colors[i],
+    value: key === "output" ? count : paddedInput(count)
+  }))
+  return (
+    <div className="space-y-2">
+      <div
+        className="flex h-1.5 overflow-hidden rounded-full bg-muted"
+        aria-hidden="true">
+        {segments.map(({ key, color, value }) => (
+          <span
+            key={key}
+            className={color}
+            style={{ width: (value / limit) * 100 + "%" }}
+          />
+        ))}
+      </div>
+      <dl className="space-y-1.5">
+        {segments.map(({ key, color, value }) => (
+          <div key={key} className="flex items-center justify-between gap-2">
+            <dt className="flex items-center gap-2">
+              <span className={cn("size-2 shrink-0 rounded-full", color)} />
+              {t("smart." + key)}
+            </dt>
+            <dd className="tabular-nums">{value.toLocaleString()}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

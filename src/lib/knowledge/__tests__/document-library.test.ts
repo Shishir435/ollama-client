@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { vectorDb } from "@/lib/embeddings/db"
 import { generateEmbedding } from "@/protocol/embedding-client"
 import {
+  documentChunkCount,
   documentPreview,
   findDocuments,
   reindexDocument,
@@ -53,6 +54,15 @@ describe("document library", () => {
         })
       )
     )
+  })
+  it("counts only saved, nonempty file passages for library rows", async () => {
+    expect(await documentChunkCount("a")).toBe(2)
+    await vectorDb.vectors.update(1, { content: "  " })
+    await vectorDb.vectors.delete(2)
+    expect(await documentChunkCount("a")).toBe(0)
+    await vectorDb.vectors.clear()
+    expect(await knowledgeDb.knowledgeFiles.get("a")).toBeDefined()
+    expect(await documentChunkCount("a")).toBe(0)
   })
   it("searches file passages locally and excludes chat rows", async () => {
     const controller = new AbortController()
