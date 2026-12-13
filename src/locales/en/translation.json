@@ -3066,6 +3066,30 @@
       "failed": "Couldn't restart setup. Try again."
     }
   },
+  "workspaces": {
+    "inUse": "Choose another knowledge set in {{names}} before deleting this one.",
+    "title": "Workspace",
+    "default": "Default workspace",
+    "create": "New workspace",
+    "edit": "Edit workspace",
+    "name": "Workspace name",
+    "model": "Preferred model",
+    "inherit": "Use default model",
+    "instructions": "Instructions",
+    "set": "Knowledge set",
+    "newSet": "Create a separate set",
+    "local": "Local inference only",
+    "privacy": "Workspaces skip shared chat memory. Local mode requires a trusted local model and turns off tools, indexing and knowledge retrieval.",
+    "delete": "Delete workspace",
+    "keep": "Chats return to Default and use its privacy settings. Knowledge sets and files stay saved. Workspace settings and saved links will be removed.",
+    "duplicate": "Choose another workspace name.",
+    "move": "Move chat",
+    "pages": "Saved pages",
+    "bookmark": "Save current page",
+    "files": "Documents",
+    "restricted": "Disabled in this workspace",
+    "choose": "Choose a local model for this workspace."
+  },
   "smart": {
     "capacity": "Context",
     "history": "Conversation",

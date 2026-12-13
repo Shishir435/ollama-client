@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { useWorkspace } from "@/features/workspaces/store"
 import { isAppError } from "@/lib/error-utils"
 import type { ChatMessage } from "@/types"
 import {
@@ -15,6 +16,7 @@ import { PreviewSheet } from "./preview-sheet"
 
 export default function TemporaryChat({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
+  const workspace = useWorkspace()
   const {
     selectedModel,
     selectedProviderId,
@@ -83,10 +85,17 @@ export default function TemporaryChat({ onClose }: { onClose: () => void }) {
     const id = crypto.randomUUID()
     let answer = ""
     try {
-      await streamTemporary(target, prior, urls, controller.signal, (delta) => {
-        answer += delta
-        setMessages([...prior, { id, role: "assistant", content: answer }])
-      })
+      await streamTemporary(
+        target,
+        prior,
+        urls,
+        controller.signal,
+        (delta) => {
+          answer += delta
+          setMessages([...prior, { id, role: "assistant", content: answer }])
+        },
+        workspace?.localOnly
+      )
       controller.signal.throwIfAborted()
       if (!answer) throw new Error()
       setPages(urls)

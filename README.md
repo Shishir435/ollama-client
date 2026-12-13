@@ -31,6 +31,14 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 - **Selection button:** send highlighted text on any page straight to chat.
 - **Privacy screen:** see everything stored, back it up, or wipe it. No telemetry.
 
+## Workspaces
+
+Open **Chat Sessions → New workspace** to group conversations, choose a preferred model, and set instructions. Select a knowledge set to share its documents or create a separate one. **Saved pages** keeps links on this device. Saving a link does not attach its contents to a prompt.
+
+Workspace chats skip shared chat memory. **Local inference only** accepts browser models and loopback endpoints, rejects cloud-tagged models, and turns off model tools, automatic file indexing and knowledge retrieval. Use a trusted model server because a local proxy can still forward requests.
+
+Workspace preferences, saved links and chat assignments stay in this browser profile and are excluded from portable settings backups. Moving a chat changes the rules for future turns. Deleting a workspace returns its chats to Default and keeps its files and knowledge set.
+
 ## Browser support
 
 | Feature | Chrome / Edge / Brave | Firefox |

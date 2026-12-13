@@ -3066,6 +3066,30 @@
       "failed": "Impossible de relancer la configuration. Réessayez."
     }
   },
+  "workspaces": {
+    "inUse": "Choisissez une autre base dans {{names}} avant la suppression.",
+    "title": "Espace de travail",
+    "default": "Espace par défaut",
+    "create": "Nouvel espace",
+    "edit": "Modifier l’espace",
+    "name": "Nom de l’espace",
+    "model": "Modèle préféré",
+    "inherit": "Utiliser le modèle par défaut",
+    "instructions": "Instructions",
+    "set": "Base de connaissances",
+    "newSet": "Créer une base séparée",
+    "local": "Inférence locale uniquement",
+    "privacy": "Les espaces ignorent la mémoire partagée des discussions. Le mode local exige un modèle local fiable et désactive les outils, l’indexation et la recherche de connaissances.",
+    "delete": "Supprimer l’espace",
+    "keep": "Les discussions rejoignent l’espace par défaut et adoptent ses règles de confidentialité. Les bases et fichiers sont conservés. Les réglages et liens de l’espace sont supprimés.",
+    "duplicate": "Choisissez un autre nom.",
+    "move": "Déplacer la discussion",
+    "pages": "Pages enregistrées",
+    "bookmark": "Enregistrer la page active",
+    "files": "Documents",
+    "restricted": "Désactivé dans cet espace",
+    "choose": "Choisissez un modèle local pour cet espace."
+  },
   "smart": {
     "capacity": "Contexte",
     "history": "Conversation",

@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
 import { useSetting } from "@/hooks/use-setting"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
+import { browser } from "@/lib/browser-api"
 import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { DEFAULT_EMBEDDING_CONFIG } from "@/lib/constants"
 import {
@@ -41,6 +42,7 @@ import {
   updateKnowledgeSet
 } from "@/lib/knowledge/knowledge-sets"
 import { SETTINGS } from "@/lib/storage/settings"
+import { readCatalog, WORKSPACE_KEY } from "@/lib/workspaces/catalog"
 
 export const RAGSettings = () => {
   const { t } = useTranslation()
@@ -76,6 +78,32 @@ export const RAGSettings = () => {
     defaultMinRerankScore
   )
   const deleteSetDialog = useConfirmAction()
+  const [owners, setOwners] = useState<string[]>([])
+  useEffect(() => {
+    let disposed = false
+    const refresh = () =>
+      void readCatalog()
+        .then((data) => {
+          if (!disposed)
+            setOwners(
+              data.items
+                .filter((w) => w.knowledgeSetId === activeKnowledgeSetId)
+                .map((w) => w.name)
+            )
+        })
+        .catch(() => {
+          if (!disposed) setOwners([])
+        })
+    const changed = (changes: Record<string, unknown>) => {
+      if (Object.hasOwn(changes, WORKSPACE_KEY)) refresh()
+    }
+    refresh()
+    browser.storage.onChanged.addListener(changed)
+    return () => {
+      disposed = true
+      browser.storage.onChanged.removeListener(changed)
+    }
+  }, [activeKnowledgeSetId])
 
   const activeSet = knowledgeSets.find((set) => set.id === activeKnowledgeSetId)
   const activeDraftSource = JSON.stringify([
@@ -204,6 +232,10 @@ export const RAGSettings = () => {
 
   const handleDeleteKnowledgeSet = async () => {
     if (!activeSet || activeSet.id === DEFAULT_KNOWLEDGE_SET_ID) return
+    if (
+      (await readCatalog()).items.some((w) => w.knowledgeSetId === activeSet.id)
+    )
+      return
     await deleteKnowledgeSet(activeSet.id)
     const activeId = await getActiveKnowledgeSetId()
     setActiveKnowledgeSetIdState(activeId)
@@ -353,12 +385,19 @@ export const RAGSettings = () => {
 
                   <SettingsFormField
                     label={t("knowledge_sets.delete_label")}
-                    description={t("knowledge_sets.delete_description")}>
+                    description={
+                      owners.length
+                        ? t("workspaces.inUse", { names: owners.join(", ") })
+                        : t("knowledge_sets.delete_description")
+                    }>
                     <Button
                       type="button"
                       variant="destructive"
                       onClick={deleteSetDialog.openDialog}
-                      disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}>
+                      disabled={
+                        owners.length > 0 ||
+                        activeSet.id === DEFAULT_KNOWLEDGE_SET_ID
+                      }>
                       {t("knowledge_sets.delete_button")}
                     </Button>
                   </SettingsFormField>

@@ -6,27 +6,17 @@ import { browser } from "@/lib/browser-api"
 import { isContentScriptReadableUrl } from "@/lib/browser-tab-access"
 import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { packProviderRequest } from "@/lib/prompt-budget"
-import {
-  configuredEndpoint,
-  providerEndpointScope
-} from "@/lib/providers/base-url"
+import { configuredEndpoint } from "@/lib/providers/base-url"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
-import { isOllamaCloudModel } from "@/lib/providers/provider-errors"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
-import type { ProviderConfig } from "@/lib/providers/types"
 import { getStoredModelConfigFor } from "@/lib/repositories/model-configs"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ChatMessage, SelectedModelRef } from "@/types"
 
-export const acceptsLocalPages = (
-  provider: Pick<ProviderConfig, "id" | "baseUrl">,
-  model: string
-) =>
-  providerEndpointScope(provider) === "loopback" &&
-  !isOllamaCloudModel(model) &&
-  !/(?:-cloud|:cloud)(?::|$)/i.test(model.trim())
+export const acceptsLocalPages = isLocalModel
 
 export class LocalPageError extends Error {}
 
@@ -68,7 +58,8 @@ export async function streamTemporary(
   messages: ChatMessage[],
   pages: string[],
   signal: AbortSignal,
-  onText: (delta: string) => void
+  onText: (delta: string) => void,
+  localOnly = false
 ) {
   const provider = await ProviderFactory.getProviderForModel(
     ref.modelId,
@@ -81,7 +72,7 @@ export async function streamTemporary(
       configuredEndpoint({ id: ref.providerId, baseUrl: ref.baseUrl })
   )
     throw new Error("Provider changed")
-  if (pages.length) {
+  if (pages.length || localOnly) {
     if (!acceptsLocalPages(provider.config, ref.modelId))
       throw new LocalPageError()
     for (const url of new Set(pages)) await checkPage(url)

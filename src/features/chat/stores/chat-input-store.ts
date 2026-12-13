@@ -8,6 +8,7 @@ import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
 interface ComposerState extends ChatInput {
+  hasStagedAttachments?: boolean
   omittedImages?: string[]
   draftSessionId: string | null
   stagedSummaryPage?: StagedSummaryPage

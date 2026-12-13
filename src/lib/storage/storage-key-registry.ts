@@ -24,6 +24,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       }
     ])
   ),
+  [STORAGE_KEYS.WORKSPACES.CATALOG]: {
+    key: STORAGE_KEYS.WORKSPACES.CATALOG,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Workspace instructions, saved links and references to local chats, knowledge and providers."
+      : ""
+  },
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",

@@ -1,15 +1,12 @@
 import { useId, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent
-} from "@/components/ui/tooltip"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
+import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { useToast } from "@/hooks/use-toast"
 import { browser, openOptionsInTab } from "@/lib/browser-api"
@@ -90,6 +87,7 @@ function CapacityPanel({
   const session = chatSessionStore((s) =>
     s.sessions.find((row) => row.id === s.currentSessionId)
   )
+  const workspace = useWorkspace()
   const config = resolveModelConfig(
     getStoredModelConfig(configs, modelRef?.modelId ?? "", modelRef?.providerId)
   )
@@ -205,7 +203,9 @@ function CapacityPanel({
     tabs: pages,
     files: fileTokens + (autoScreenshot ? 1 : images.length) * IMAGE_TOKENS,
     instructions:
-      154 + textTokens(session?.systemPrompt || config.system || ""),
+      154 +
+      textTokens(workspace?.instructions ?? "") +
+      textTokens(session?.systemPrompt || config.system || ""),
     output: reserve
   }
   const used =
@@ -267,19 +267,19 @@ function CapacityPanel({
   )
   return (
     <>
-      <Tooltip disabled={open}>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={label + " " + usage}
-              aria-haspopup="dialog"
-              aria-describedby={tooltipId}
-              onClick={() => setOpen(true)}
-            />
-          }>
+      <TooltipActionButton
+        tooltipDisabled={open}
+        tooltipId={tooltipId}
+        tooltipSideOffset={7}
+        tooltipAlign="end"
+        type="button"
+        variant="ghost"
+        size="icon"
+        label={label + " " + usage}
+        aria-haspopup="dialog"
+        aria-describedby={tooltipId}
+        onClick={() => setOpen(true)}
+        icon={
           <svg
             viewBox="0 0 20 20"
             className={cn("icon-md", tone)}
@@ -307,24 +307,24 @@ function CapacityPanel({
               <path d="M10 6v5m0 3v.1" strokeWidth="2" strokeLinecap="round" />
             )}
           </svg>
-        </TooltipTrigger>
-        <TooltipContent
-          role="tooltip"
-          id={tooltipId}
-          sideOffset={7}
-          align="end"
-          className="block w-64 max-h-[min(80vh,var(--available-height))] overflow-y-auto rounded-panel border bg-popover p-3 text-popover-foreground shadow-lg [&>[data-slot=tooltip-arrow]]:hidden">
-          <div className="flex items-center justify-between gap-2 font-medium">
-            <span>{label}</span>
-            <span className={cn("tabular-nums", tone)}>{usage}</span>
-          </div>
-          <p className="mb-3 mt-0.5 text-muted-foreground">{tokens}</p>
-          {breakdown}
-          {percent >= 90 && (
-            <p className="mt-2 text-status-warning-text">{t("smart.reduce")}</p>
-          )}
-        </TooltipContent>
-      </Tooltip>
+        }
+        tooltipClassName="block w-64 max-h-[min(80vh,var(--available-height))] overflow-y-auto rounded-panel border bg-popover p-3 text-popover-foreground shadow-lg [&>[data-slot=tooltip-arrow]]:hidden"
+        tooltip={
+          <>
+            <div className="flex items-center justify-between gap-2 font-medium">
+              <span>{label}</span>
+              <span className={cn("tabular-nums", tone)}>{usage}</span>
+            </div>
+            <p className="mb-3 mt-0.5 text-muted-foreground">{tokens}</p>
+            {breakdown}
+            {percent >= 90 && (
+              <p className="mt-2 text-status-warning-text">
+                {t("smart.reduce")}
+              </p>
+            )}
+          </>
+        }
+      />
       {open && (
         <PreviewSheet
           open

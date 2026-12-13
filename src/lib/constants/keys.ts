@@ -75,6 +75,7 @@ export const LEGACY_STORAGE_KEYS = {
 }
 
 const BASE_STORAGE_KEYS = {
+  WORKSPACES: { CATALOG: "workspace_catalog_v1" },
   BACKUP: {
     /** Durable rollback state for interrupted portable-settings imports. */
     IMPORT_JOURNAL: "backup_import_journal_v1"

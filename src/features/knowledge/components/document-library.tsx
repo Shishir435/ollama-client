@@ -39,9 +39,14 @@ const readLibrary = async () => {
   return { rows, sets: await knowledgeDb.knowledgeSets.toArray() }
 }
 
-export default function DocumentLibrary() {
+export default function DocumentLibrary({
+  knowledgeSetId
+}: {
+  knowledgeSetId?: string
+}) {
   const { t } = useTranslation()
-  const [active] = useSetting(KNOWLEDGE_SETTINGS.ACTIVE_SET)
+  const [deviceSet] = useSetting(KNOWLEDGE_SETTINGS.ACTIVE_SET)
+  const active = knowledgeSetId ?? deviceSet
   const [config] = useSetting(SETTINGS.FILE_UPLOAD_CONFIG)
   const [data, setData] = useState<Awaited<ReturnType<typeof readLibrary>>>()
   const [pending, setPending] = useState<Set<string>>(new Set())
@@ -164,7 +169,8 @@ export default function DocumentLibrary() {
   const available =
     data?.rows.filter(
       (file) =>
-        file.chunks > 0 || pending.has(file.id) || failedUploads.has(file.id)
+        (!knowledgeSetId || file.knowledgeSetId === knowledgeSetId) &&
+        (file.chunks > 0 || pending.has(file.id) || failedUploads.has(file.id))
     ) ?? []
   const term = query.trim().toLocaleLowerCase()
   const rows = available.filter(

@@ -3066,6 +3066,30 @@
       "failed": "Impossibile riavviare la configurazione. Riprova."
     }
   },
+  "workspaces": {
+    "inUse": "Scegli un’altra raccolta in {{names}} prima di eliminare questa.",
+    "title": "Area di lavoro",
+    "default": "Area predefinita",
+    "create": "Nuova area",
+    "edit": "Modifica area",
+    "name": "Nome area",
+    "model": "Modello preferito",
+    "inherit": "Usa modello predefinito",
+    "instructions": "Istruzioni",
+    "set": "Raccolta di conoscenze",
+    "newSet": "Crea una raccolta separata",
+    "local": "Solo inferenza locale",
+    "privacy": "Le aree ignorano la memoria condivisa delle chat. La modalità locale richiede un modello locale affidabile e disattiva strumenti, indicizzazione e recupero delle conoscenze.",
+    "delete": "Elimina area",
+    "keep": "Le chat tornano all’area predefinita e ne adottano la privacy. Raccolte e file restano salvati. Impostazioni e link dell’area saranno rimossi.",
+    "duplicate": "Scegli un altro nome.",
+    "move": "Sposta chat",
+    "pages": "Pagine salvate",
+    "bookmark": "Salva pagina corrente",
+    "files": "Documenti",
+    "restricted": "Disattivato in questa area",
+    "choose": "Scegli un modello locale per questa area."
+  },
   "smart": {
     "capacity": "Contesto",
     "history": "Conversazione",

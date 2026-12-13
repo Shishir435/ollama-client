@@ -1,3 +1,9 @@
+import {
+  assignChat,
+  inWorkspace,
+  loadWorkspaces,
+  useWorkspaceStore
+} from "@/features/workspaces/store"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
@@ -70,6 +76,11 @@ export const createChatSessionListActions = (
   | "setSessionTags"
 > => ({
   setCurrentSessionId: (id) => {
+    if (id) {
+      const { catalog, active } = useWorkspaceStore.getState()
+      const owner = catalog.membership[id] ?? ""
+      if (owner !== active) useWorkspaceStore.setState({ active: owner })
+    }
     set((state) => ({
       currentSessionId: id,
       hasSession: id !== null,
@@ -88,29 +99,28 @@ export const createChatSessionListActions = (
 
   loadSessions: async () => {
     if (get().sessions.length > 0 || get().hydrated) return
+    await loadWorkspaces()
     const all = await repo.getAllSessionsOrderedByRecency()
+    const first = all.find((s) => inWorkspace(s))
     set({
       sessions: all,
-      currentSessionId: all.length > 0 ? all[0].id : null,
-      hasSession: all.length > 0,
+      currentSessionId: first?.id ?? null,
+      hasSession: !!first,
       hydrated: true
     })
-    if (all.length > 0) await get().loadSessionMessages(all[0].id)
+    if (first) await get().loadSessionMessages(first.id)
   },
 
   refreshSessions: async () => {
     const all = await repo.getAllSessionsOrderedByRecency()
     const previousCurrent = get().currentSessionId
-    const stillExists = all.some((s) => s.id === previousCurrent)
-    const nextCurrent = stillExists
-      ? previousCurrent
-      : all.length > 0
-        ? all[0].id
-        : null
+    const visible = all.filter((s) => inWorkspace(s))
+    const stillExists = visible.some((s) => s.id === previousCurrent)
+    const nextCurrent = stillExists ? previousCurrent : (visible[0]?.id ?? null)
     set({
       sessions: all,
       currentSessionId: nextCurrent,
-      hasSession: all.length > 0,
+      hasSession: !!nextCurrent,
       hydrated: true
     })
     if (nextCurrent) await get().loadSessionMessages(nextCurrent)
@@ -127,7 +137,15 @@ export const createChatSessionListActions = (
       messages: [],
       currentLeafId: undefined
     }
-    await repo.addSession(newSession)
+    // Bind before publishing the session so a first turn cannot escape its policy.
+    const { active } = useWorkspaceStore.getState()
+    if (active) await assignChat(id, active)
+    try {
+      await repo.addSession(newSession)
+    } catch (error) {
+      if (active) await assignChat(id, "")
+      throw error
+    }
     set((state) => ({
       sessions: [
         newSession,
@@ -166,18 +184,21 @@ export const createChatSessionListActions = (
       const remaining = state.sessions.filter((s) => s.id !== id)
       if (state.currentSessionId !== id) return { sessions: remaining }
       switchedCurrent = true
+      const first = remaining.find((s) => inWorkspace(s))
       return {
-        sessions: remaining.map((session, index) =>
-          index !== 0 && session.messages?.length
+        sessions: remaining.map((session) =>
+          session !== first && session.messages?.length
             ? { ...session, messages: [] }
             : session
         ),
         highlightedMessage: null,
         hasMoreMessages: false,
-        currentSessionId: remaining.length > 0 ? remaining[0].id : null,
-        hasSession: remaining.length > 0
+        currentSessionId: first?.id ?? null,
+        hasSession: !!first
       }
     })
+    if (useWorkspaceStore.getState().catalog.membership[id])
+      await assignChat(id, "")
     const newCurrentId = get().currentSessionId
     if (switchedCurrent && newCurrentId)
       await get().loadSessionMessages(newCurrentId)

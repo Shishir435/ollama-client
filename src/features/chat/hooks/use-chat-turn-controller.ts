@@ -26,6 +26,7 @@ import { selectionContextStore } from "@/features/chat/stores/selection-context-
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { capturedTabUrl } from "@/features/tabs/hooks/use-tab-contents"
+import { useWorkspace, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
@@ -33,6 +34,8 @@ import {
   getPerSiteProfileSettings,
   getMatchingPerSiteProfile
 } from "@/lib/per-site-profiles"
+import { ProviderFactory } from "@/lib/providers/factory"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ActivityEvent, ChatMessage, ImageAttachment } from "@/types"
 
 type ToastFn = (input: {
@@ -122,6 +125,7 @@ export const useChatTurnController = ({
     ActivityEvent[]
   >([])
   const { t } = useTranslation()
+  const workspace = useWorkspace()
 
   const showTurnToast = (turnToast: TurnToast) => {
     toast({
@@ -328,6 +332,17 @@ export const useChatTurnController = ({
       return false
     }
 
+    if (workspace?.localOnly) {
+      const provider = await ProviderFactory.getProviderForModel(
+        resolvedModel,
+        config.selectedModelRef?.providerId
+      ).catch(() => undefined)
+      if (!provider || !isLocalModel(provider.config, resolvedModel)) {
+        toast({ variant: "destructive", title: t("workspaces.choose") })
+        return false
+      }
+    }
+
     // Recheck staged content against rules edited while the composer was open.
     if (
       selectedTabIds.length ||
@@ -414,6 +429,11 @@ export const useChatTurnController = ({
         return false
       }
     }
+    if (
+      useWorkspaceStore.getState().active !== (workspace?.id ?? "") ||
+      chatInputStore.getState().draftSessionId !== composer.draftSessionId
+    )
+      return false
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false
 

@@ -1,5 +1,5 @@
 import { Layers } from "lucide-react"
-import { type Ref, useState } from "react"
+import { lazy, Suspense, type Ref, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,6 @@ import { useContextSettings } from "@/features/chat/hooks/use-context-settings"
 import { useContextTabOptions } from "@/features/chat/hooks/use-context-tab-options"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { PermissionsPanel } from "@/features/permissions/components/permissions-panel"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { classifyEndpointScope } from "@/lib/providers/endpoint-scope"
@@ -28,6 +27,11 @@ import { ContextMainView } from "./context-main-view"
 import { ContextSubView } from "./context-sub-view"
 import { buildContextSummary, countContextSources } from "./context-summary"
 import { TabContextPanel } from "./tab-context-panel"
+
+const PermissionsPanel = lazy(async () => ({
+  default: (await import("@/features/permissions/components/permissions-panel"))
+    .PermissionsPanel
+}))
 
 const EMPTY_PROCESSING_STATES: FileProcessingState[] = []
 const EMPTY_IMAGES: ImageAttachment[] = []
@@ -217,7 +221,9 @@ export const ContextSettingsMenu = ({
             <div
               data-slot="context-permissions-scroll"
               className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
-              <PermissionsPanel compact />
+              <Suspense fallback={null}>
+                <PermissionsPanel compact />
+              </Suspense>
             </div>
           </ContextSubView>
         ) : visibleView === "attachments" ? (

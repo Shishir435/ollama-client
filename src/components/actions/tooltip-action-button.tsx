@@ -27,6 +27,9 @@ export interface TooltipActionButtonProps extends Omit<
   tooltipContainer?: HTMLElement | ShadowRoot | null
   tooltipSide?: React.ComponentProps<typeof TooltipContent>["side"]
   tooltipSideOffset?: React.ComponentProps<typeof TooltipContent>["sideOffset"]
+  tooltipDisabled?: boolean
+  tooltipId?: string
+  tooltipAlign?: React.ComponentProps<typeof TooltipContent>["align"]
   tooltipClassName?: string
 }
 
@@ -45,6 +48,9 @@ export function TooltipActionButton({
   tooltipSide = "top",
   tooltipSideOffset,
   tooltipClassName,
+  tooltipDisabled,
+  tooltipId,
+  tooltipAlign,
   className,
   ...props
 }: TooltipActionButtonProps) {
@@ -70,7 +76,7 @@ export function TooltipActionButton({
       : null
 
   return (
-    <Tooltip>
+    <Tooltip disabled={tooltipDisabled}>
       <TooltipTrigger
         render={
           trigger ?? (
@@ -85,6 +91,9 @@ export function TooltipActionButton({
         {showLabel && <span className={labelClassName}>{resolvedLabel}</span>}
       </TooltipTrigger>
       <TooltipContent
+        id={tooltipId}
+        role="tooltip"
+        align={tooltipAlign}
         container={tooltipContainer}
         side={tooltipSide}
         sideOffset={tooltipSideOffset}

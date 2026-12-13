@@ -5,6 +5,7 @@ import {
   IngestionFailureError,
   IngestionObservationError
 } from "@/application/ingestion/ingestion-client"
+import { useWorkspace } from "@/features/workspaces/store"
 import { DRAFT_SCOPE, useScopedState } from "@/hooks/use-scoped-state"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_FILE_UPLOAD_CONFIG } from "@/lib/constants"
@@ -108,6 +109,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
     [t]
   )
   const [config] = useSetting(SETTINGS.FILE_UPLOAD_CONFIG)
+  const workspace = useWorkspace()
   const safeConfig = config || DEFAULT_FILE_UPLOAD_CONFIG
   const {
     onFileProcessed,
@@ -173,7 +175,8 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
         signal.throwIfAborted()
         setFileState(file, { status: "processing" })
         const result = await IngestionClient.submitFile(file, {
-          autoEmbed: safeConfig.autoEmbedFiles,
+          autoEmbed: !workspace?.localOnly && safeConfig.autoEmbedFiles,
+          ...(workspace && { knowledgeSetId: workspace.knowledgeSetId }),
           signal,
           cancelSignal: controller.signal,
           onIndexing: (next, failure) => {
@@ -226,6 +229,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
       onFileProcessed,
       onError,
       displayError,
+      workspace,
       safeConfig.autoEmbedFiles,
       safeConfig.showEmbeddingProgress,
       setFileState

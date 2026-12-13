@@ -3066,6 +3066,30 @@
       "failed": "Die Einrichtung konnte nicht neu gestartet werden. Versuche es erneut."
     }
   },
+  "workspaces": {
+    "inUse": "Wähle in {{names}} zuerst eine andere Sammlung.",
+    "title": "Arbeitsbereich",
+    "default": "Standardbereich",
+    "create": "Neuer Arbeitsbereich",
+    "edit": "Arbeitsbereich bearbeiten",
+    "name": "Name des Arbeitsbereichs",
+    "model": "Bevorzugtes Modell",
+    "inherit": "Standardmodell verwenden",
+    "instructions": "Anweisungen",
+    "set": "Wissenssammlung",
+    "newSet": "Separate Sammlung erstellen",
+    "local": "Nur lokale Inferenz",
+    "privacy": "Arbeitsbereiche nutzen keinen gemeinsamen Chat-Speicher. Der lokale Modus erfordert ein vertrauenswürdiges lokales Modell und deaktiviert Tools, Indexierung und Wissensabruf.",
+    "delete": "Arbeitsbereich löschen",
+    "keep": "Chats wechseln in den Standardbereich und übernehmen dessen Datenschutz. Sammlungen und Dateien bleiben erhalten. Einstellungen und Links werden entfernt.",
+    "duplicate": "Anderen Namen wählen.",
+    "move": "Chat verschieben",
+    "pages": "Gespeicherte Seiten",
+    "bookmark": "Aktuelle Seite speichern",
+    "files": "Dokumente",
+    "restricted": "In diesem Bereich deaktiviert",
+    "choose": "Wähle ein lokales Modell für diesen Arbeitsbereich."
+  },
   "smart": {
     "capacity": "Kontext",
     "history": "Unterhaltung",

@@ -3066,6 +3066,30 @@
       "failed": "No se pudo reiniciar la configuración. Inténtalo de nuevo."
     }
   },
+  "workspaces": {
+    "inUse": "Elige otra colección en {{names}} antes de eliminar esta.",
+    "title": "Espacio de trabajo",
+    "default": "Espacio predeterminado",
+    "create": "Nuevo espacio",
+    "edit": "Editar espacio",
+    "name": "Nombre del espacio",
+    "model": "Modelo preferido",
+    "inherit": "Usar modelo predeterminado",
+    "instructions": "Instrucciones",
+    "set": "Colección de conocimiento",
+    "newSet": "Crear una colección aparte",
+    "local": "Solo inferencia local",
+    "privacy": "Los espacios no usan la memoria compartida de chats. El modo local requiere un modelo local de confianza y desactiva herramientas, indexación y recuperación de conocimiento.",
+    "delete": "Eliminar espacio",
+    "keep": "Los chats vuelven al espacio predeterminado y adoptan su privacidad. Se conservan colecciones y archivos. Se eliminan ajustes y enlaces guardados del espacio.",
+    "duplicate": "Elige otro nombre.",
+    "move": "Mover chat",
+    "pages": "Páginas guardadas",
+    "bookmark": "Guardar página actual",
+    "files": "Documentos",
+    "restricted": "Desactivado en este espacio",
+    "choose": "Elige un modelo local para este espacio."
+  },
   "smart": {
     "capacity": "Contexto",
     "history": "Conversación",
