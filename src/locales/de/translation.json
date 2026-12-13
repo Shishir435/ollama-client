@@ -2680,7 +2680,7 @@
         "off": "Aus. Das Modell kann die Seite, auf der du bist, nicht lesen, bis du dies einschaltest."
       },
       "web": {
-        "on": "An, mit {{provider}}. Das Modell sucht nur in Chats, in denen die Websuche eingeschaltet ist.",
+        "on": "Verwendet {{provider}}, wenn du die Suche im Chat aktivierst.",
         "off": "Aus. Schalte sie ein, damit das Modell aktuelle Fakten nachschlagen kann.",
         "tested_one": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnis.",
         "tested_other": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnisse."
@@ -2695,7 +2695,6 @@
         "servers": "Modellserver",
         "test": "Testen",
         "test_again": "Erneut testen",
-        "open": "Öffnen",
         "open_named": "Einstellungen für {{name}} öffnen",
         "turn_on": "Einrichten",
         "check_again": "Erneut prüfen"
@@ -2703,13 +2702,14 @@
       "summary": {
         "attention_one": "{{count}} Sache braucht deine Aufmerksamkeit.",
         "attention_other": "{{count}} Dinge brauchen deine Aufmerksamkeit.",
-        "ok": "Alles, was du eingeschaltet hast, funktioniert."
+        "ok": "Alles, was du eingeschaltet hast, funktioniert.",
+        "unverified": "Einige Funktionen konnten nicht überprüft werden."
       },
       "data": {
         "title": "Wohin deine Daten gehen",
-        "none": "Mit deinen aktuellen Einstellungen verlässt nichts diesen Computer.",
-        "some_one": "Alles bleibt auf diesem Computer, außer dem, was an {{hosts}} geht.",
-        "some_other": "Alles bleibt auf diesem Computer, außer dem, was an {{count}} Adressen geht: {{hosts}}.",
+        "none": "Keine externen Ziele konfiguriert.",
+        "some_one": "{{count}} externes Ziel",
+        "some_other": "{{count}} externe Ziele",
         "action": "Ansehen, was gesendet und gespeichert wird"
       },
       "changed": {
@@ -2720,7 +2720,8 @@
         "action": "Prüfen und zurücksetzen"
       },
       "chat": {
-        "detail": "{{model}} auf {{provider}}. {{status}}"
+        "missing": "Bei diesem Anbieter nicht gelistet",
+        "unverified": "Verfügbarkeit nicht bestätigt"
       }
     },
     "all": {
@@ -2743,7 +2744,7 @@
     },
     "history": {
       "title": "Zuletzt geändert",
-      "empty": "Noch keine Änderungen. Einstellungen, die du hier oder im Seitenbereich änderst, erscheinen hier.",
+      "empty": "Keine kürzlichen Änderungen.",
       "undo": "Rückgängig",
       "undo_named": "Änderung an {{name}} rückgängig machen",
       "undo_stale": "Diese Einstellung wurde seitdem erneut geändert, daher wurde nichts rückgängig gemacht.",

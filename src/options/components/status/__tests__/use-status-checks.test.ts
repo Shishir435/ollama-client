@@ -7,8 +7,8 @@ const state = vi.hoisted(() => ({
   settings: new Map<string, unknown>(),
   connectors: [] as unknown[],
   readFailed: false,
-  webEnabled: false,
-  selectedModel: ""
+  chatIssue: "ready",
+  webEnabled: false
 }))
 
 vi.mock("react-i18next", () => ({
@@ -26,17 +26,12 @@ vi.mock("@/hooks/use-setting", () => ({
 }))
 vi.mock("@/features/model/hooks/use-connection-health", () => ({
   useConnectionHealth: () => ({
-    providerTone: "success",
+    chatIssue: state.chatIssue,
+    providerTone: state.chatIssue === "ready" ? "success" : "neutral",
+    embeddings: { loading: false },
     providerLabel: "Ready",
     embeddingTone: "success",
     embeddingText: "Bundled"
-  })
-}))
-vi.mock("@/features/model/hooks/use-provider-models", () => ({
-  useProviderModels: () => ({
-    selectedModel: state.selectedModel,
-    selectedProviderId: "ollama",
-    providerCatalogs: { ollama: { providerName: "Home Ollama" } }
   })
 }))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
@@ -70,18 +65,33 @@ const byId = (checks: StatusCheck[], id: StatusCheck["id"]): StatusCheck => {
 
 describe("useStatusChecks", () => {
   beforeEach(() => {
+    state.chatIssue = "ready"
     state.settings.clear()
     state.connectors = []
     state.readFailed = false
     state.webEnabled = false
-    state.selectedModel = ""
   })
 
-  it("names the chat model and the server it runs on", () => {
-    state.selectedModel = "qwen3:8b"
+  it("uses the provider status for the model card", () => {
     const { result } = renderHook(() => useStatusChecks())
+    expect(byId(result.current.checks, "chat")).toMatchObject({
+      tone: "success",
+      detail: "Ready"
+    })
+  })
+
+  it("stops checking after the provider gives an inconclusive answer", async () => {
+    state.chatIssue = "checking"
+    const { result, rerender } = renderHook(() => useStatusChecks())
+    await waitFor(() =>
+      expect(byId(result.current.checks, "tools").tone).toBe("off")
+    )
+    expect(result.current.checking).toBe(true)
+    state.chatIssue = "unverified"
+    rerender()
+    expect(result.current.checking).toBe(false)
     expect(byId(result.current.checks, "chat").detail).toBe(
-      'settings.status.chat.detail:{"model":"qwen3:8b","provider":"Home Ollama","status":"Ready"}'
+      "settings.status.chat.unverified"
     )
   })
 

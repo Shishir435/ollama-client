@@ -2680,7 +2680,7 @@
         "off": "Desactivado. El modelo no puede leer la página en la que estás hasta que lo actives."
       },
       "web": {
-        "on": "Activada, con {{provider}}. El modelo busca solo en los chats con la búsqueda web activada.",
+        "on": "Usa {{provider}} cuando activas la búsqueda en un chat.",
         "off": "Desactivada. Actívala para que el modelo consulte datos actuales.",
         "tested_one": "Funciona: la búsqueda de prueba devolvió {{count}} resultado.",
         "tested_other": "Funciona: la búsqueda de prueba devolvió {{count}} resultados."
@@ -2695,7 +2695,6 @@
         "servers": "Servidores de modelos",
         "test": "Probar",
         "test_again": "Probar de nuevo",
-        "open": "Abrir",
         "open_named": "Abrir ajustes de {{name}}",
         "turn_on": "Configurar",
         "check_again": "Comprobar de nuevo"
@@ -2703,13 +2702,14 @@
       "summary": {
         "attention_one": "{{count}} cosa necesita tu atención.",
         "attention_other": "{{count}} cosas necesitan tu atención.",
-        "ok": "Todo lo que activaste funciona."
+        "ok": "Todo lo que activaste funciona.",
+        "unverified": "No se pudieron verificar algunas funciones."
       },
       "data": {
         "title": "Adónde van tus datos",
-        "none": "Con tus ajustes actuales, nada sale de este equipo.",
-        "some_one": "Todo se queda en este equipo, salvo lo que va a {{hosts}}.",
-        "some_other": "Todo se queda en este equipo, salvo lo que va a {{count}} direcciones: {{hosts}}.",
+        "none": "No hay destinos remotos configurados.",
+        "some_one": "{{count}} destino remoto",
+        "some_other": "{{count}} destinos remotos",
         "action": "Ver qué se envía y se guarda"
       },
       "changed": {
@@ -2720,7 +2720,8 @@
         "action": "Revisar y restablecer"
       },
       "chat": {
-        "detail": "{{model}} en {{provider}}. {{status}}"
+        "missing": "No figura en la lista del proveedor",
+        "unverified": "Disponibilidad sin verificar"
       }
     },
     "all": {
@@ -2743,7 +2744,7 @@
     },
     "history": {
       "title": "Cambios recientes",
-      "empty": "Aún no hay cambios. Los ajustes que cambies aquí o en el panel lateral aparecerán aquí.",
+      "empty": "Sin cambios recientes.",
       "undo": "Deshacer",
       "undo_named": "Deshacer el cambio en {{name}}",
       "undo_stale": "Ese ajuste se volvió a cambiar después, así que no se deshizo nada.",

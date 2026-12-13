@@ -1,4 +1,4 @@
-import { History, Undo2 } from "lucide-react"
+import { ArrowRight, History, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -28,7 +28,7 @@ export const RecentChangesCard = ({
   changedCount,
   onReview
 }: {
-  changedCount: number
+  changedCount: number | null
   onReview: () => void
 }) => {
   const { t, i18n } = useTranslation()
@@ -41,16 +41,15 @@ export const RecentChangesCard = ({
   }
 
   return (
-    <Card id="recent-changes" tabIndex={-1} className="gap-3 p-4 outline-none">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+    <Card
+      id="recent-changes"
+      tabIndex={-1}
+      className="min-w-0 gap-3 p-4 outline-none @lg:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <History className="icon-md text-muted-foreground" />
         {t("settings.history.title")}
-      </h3>
-      {!loading && recent.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("settings.history.empty")}
-        </p>
-      ) : (
+      </h2>
+      {recent.length > 0 && (
         <ul className="space-y-3">
           {recent.slice(0, VISIBLE).map((item) => {
             const label = changeLabel(t, item)
@@ -60,7 +59,7 @@ export const RecentChangesCard = ({
                 className="flex items-center gap-2 text-sm">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium wrap-break-word">{label}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs wrap-anywhere text-muted-foreground">
                     <SettingValue
                       value={item.change.from ?? item.setting.defaultValue}
                     />
@@ -85,18 +84,26 @@ export const RecentChangesCard = ({
           })}
         </ul>
       )}
-      <div className="border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">
-          {changedCount === 0
-            ? t("settings.status.changed.none")
-            : t("settings.status.changed.some", { count: changedCount })}
+      <div className="space-y-1 text-sm text-muted-foreground">
+        {!loading && recent.length === 0 && (
+          <p>{t("settings.history.empty")}</p>
+        )}
+        <p>
+          {changedCount === null
+            ? t("settings.status.checking")
+            : changedCount === 0
+              ? t("settings.status.changed.none")
+              : t("settings.status.changed.some", { count: changedCount })}
         </p>
+      </div>
+      <div className="mt-auto">
         <Button
           type="button"
           variant="link"
-          className="h-auto p-0"
+          className="h-auto p-0 text-left whitespace-normal text-status-info-text"
           onClick={onReview}>
-          {t("settings.status.changed.action")}
+          {t("settings.status.changed.action")}{" "}
+          <ArrowRight className="icon-sm" />
         </Button>
       </div>
     </Card>
