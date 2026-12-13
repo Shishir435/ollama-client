@@ -129,30 +129,22 @@ const ChatModelCard = ({
     selectedModel ? "settings.home.change_model" : "settings.home.choose_model"
   )
   return (
-    <Card
-      className={cn(
-        "flex-row flex-wrap items-center gap-4 bg-linear-to-r to-transparent p-4 @lg:p-5",
-        tone === "danger"
-          ? "from-tint-danger"
-          : tone === "warning"
-            ? "from-tint-warning"
-            : "from-tint-info"
-      )}>
-      <div className="flex min-w-0 flex-1 basis-60 items-center gap-4">
+    <Card className="flex-row flex-wrap items-center gap-4 p-4 @lg:px-5">
+      <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
         <span
           aria-hidden
           className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-panel bg-card ring-1 ring-surface",
-            attention ? STATUS_STYLES[tone].text : "text-status-info-text"
+            "grid size-8 shrink-0 place-items-center rounded-panel bg-surface-sunken",
+            attention && STATUS_STYLES[tone].text
           )}>
           {selectedModel ? (
             <ProviderIcon
               providerId={selectedProviderId}
               fallbackName={providerName}
-              className="size-7"
+              className="size-5"
             />
           ) : (
-            <Bot className="size-6" />
+            <Bot className="size-5" />
           )}
         </span>
         <div className="min-w-0 space-y-1 wrap-anywhere">
