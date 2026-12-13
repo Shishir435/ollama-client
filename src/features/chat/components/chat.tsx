@@ -379,7 +379,7 @@ const ChatContent = () => {
 
       <div
         ref={composerRef}
-        className="sticky bottom-0 z-10 w-full border-t border-border-subtle bg-surface-chat/95 pb-2 pt-3 backdrop-blur">
+        className="sticky bottom-0 z-10 w-full shrink-0 bg-surface-chat pb-2 pt-1.5">
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox

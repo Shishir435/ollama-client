@@ -37,6 +37,12 @@
     font-size: 0.8125rem;
   }
 
+  .options-page [data-settings-row]:has(+ [data-settings-row]) {
+    border-radius: 0;
+    border-bottom: 1px solid var(--border);
+    margin-block-end: 0;
+  }
+
   .options-page [data-settings-switch] {
     flex-direction: row;
     align-items: center;

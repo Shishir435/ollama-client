@@ -48,7 +48,7 @@ export const ChatInputToolbar = ({
   const attachmentCount = successfulStates.length + images.length
 
   return (
-    <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between gap-2 rounded-control bg-surface-overlay p-1 backdrop-blur">
+    <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between gap-0.5 rounded-control bg-surface-composer p-1 @sm:gap-2">
       <div className="flex min-w-0 flex-1 items-center gap-0.5">
         <div className="flex min-w-0 shrink items-center">
           <ModelMenu

@@ -1,4 +1,4 @@
-import { CircleCheck, FileText, Loader2, X } from "lucide-react"
+import { ChevronDown, FileText, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
@@ -40,7 +40,7 @@ export function AttachmentList({
   onRemoveImage
 }: AttachmentListProps) {
   const { t } = useTranslation()
-  const [expandedFile, setExpandedFile] = useState<string | null>(null)
+  const [expandedFile, setExpandedFile] = useState<File | null>(null)
   const successfulStates = processingStates.filter(
     (state) => state.status === "success"
   )
@@ -93,22 +93,17 @@ export function AttachmentList({
       {successfulStates.map((state) => {
         const previewText = state.result?.text?.trim() ?? ""
         const previewCharCount = previewText.length
-        const isOpen = expandedFile === state.file.name
+        const isOpen = expandedFile === state.file
 
         return (
           <Collapsible
-            key={state.file.name}
+            key={`${state.file.name}:${state.file.lastModified}:${state.file.size}`}
             open={isOpen}
             onOpenChange={(nextOpen) =>
-              setExpandedFile(nextOpen ? state.file.name : null)
+              setExpandedFile(nextOpen ? state.file : null)
             }>
             <div className="overflow-hidden rounded-panel border border-border bg-surface-sunken">
-              <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-                {state.status === "processing" ? (
-                  <Loader2 className="icon-sm shrink-0 animate-spin text-primary" />
-                ) : (
-                  <CircleCheck className="icon-sm shrink-0 text-status-success-text" />
-                )}
+              <div className="flex min-w-0 items-center gap-1.5 px-2 py-1.5">
                 <CollapsibleTrigger
                   className={cn(
                     "flex min-w-0 flex-1 items-center gap-2 text-left",
@@ -126,6 +121,13 @@ export function AttachmentList({
                       count: previewCharCount
                     })}
                   </span>
+                  <ChevronDown
+                    aria-hidden
+                    className={cn(
+                      "icon-xs shrink-0 text-muted-foreground",
+                      isOpen && "rotate-180"
+                    )}
+                  />
                 </CollapsibleTrigger>
                 {previewText && <CopyButton text={previewText} />}
                 <TooltipActionButton

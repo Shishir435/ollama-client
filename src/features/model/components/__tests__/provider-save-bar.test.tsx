@@ -67,6 +67,9 @@ describe("ProviderSaveBar", () => {
       />
     )
     expect(
+      screen.getByText("settings.providers.save_status.failed")
+    ).toBeVisible()
+    expect(
       screen.getByRole("button", { name: "settings.providers.save" })
     ).toBeEnabled()
   })

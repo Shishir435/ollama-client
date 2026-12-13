@@ -164,7 +164,7 @@ export const MarkdownRenderer = ({
     <>
       <div
         ref={containerRef}
-        className="markdown-container typeset typeset-chat max-w-none px-2 py-1">
+        className="markdown-container typeset typeset-chat max-w-none">
         <MarkdownCodeBlockActions html={html} sources={sources} />
       </div>
     </>

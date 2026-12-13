@@ -167,8 +167,7 @@ export const DataMigrationSettings = () => {
   return (
     <SettingsCard
       icon={HardDriveDownload}
-      title={t("settings.migration.title")}
-      description={t("settings.migration.description")}>
+      title={t("settings.migration.title")}>
       <div className="space-y-4">
         <SettingsFormField
           focusId="data-migration-export"

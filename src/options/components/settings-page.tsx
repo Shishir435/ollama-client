@@ -170,10 +170,13 @@ export const SettingsPage = () => {
   const tabContent: Record<SettingsTab | "home", ReactNode> = {
     home: <SettingsStatusPanel navigateTo={navigateTo} />,
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
-    models: (
-      <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
+    models: <ModelsSettingsTab key={providerEpoch} route={route} />,
+    browser: (
+      <BrowserSettingsTab
+        activeFocusId={activeFocusId}
+        navigateTo={navigateTo}
+      />
     ),
-    browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
     knowledge: <KnowledgeSettingsTab activeFocusId={activeFocusId} />,
     web: <WebSettingsTab />,
     tools: <ToolsSettingsTab />,

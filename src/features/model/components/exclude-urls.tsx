@@ -64,6 +64,7 @@ export const ExcludedUrls = ({
 
   return (
     <SettingsCard
+      focusId="excluded-urls"
       icon={Shield}
       title={t("model.exclude_urls.title")}
       description={t("model.exclude_urls.description")}

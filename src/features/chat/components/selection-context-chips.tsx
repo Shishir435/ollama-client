@@ -1,5 +1,6 @@
 import { Quote, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 
 const preview = (text: string, max = 80): string => {
@@ -19,7 +20,7 @@ export function SelectionContextChips() {
   return (
     <ul
       aria-label={t("chat.selection_context.label")}
-      className="flex flex-wrap gap-1 px-3 pt-2">
+      className="flex max-h-[min(6rem,18dvh)] flex-wrap gap-1 overflow-y-auto overscroll-contain pl-2 pr-14 pt-2">
       {items.map((item) => (
         <li
           key={item.id}
@@ -29,15 +30,18 @@ export function SelectionContextChips() {
           }>
           <Quote className="icon-xs shrink-0" />
           <span className="min-w-0 truncate">{preview(item.text)}</span>
-          <button
+          <TooltipActionButton
+            variant="ghost"
+            size="icon-sm"
             type="button"
-            className="shrink-0 rounded-control p-0.5 hover:bg-state-hover hover:text-foreground"
-            aria-label={t("chat.selection_context.remove", {
+            className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
+            label={t("chat.selection_context.remove", {
               text: preview(item.text, 30)
             })}
-            onClick={() => remove(item.id)}>
-            <X className="icon-xs" />
-          </button>
+            onClick={() => remove(item.id)}
+            icon={X}
+            iconClassName="icon-xs"
+          />
         </li>
       ))}
     </ul>

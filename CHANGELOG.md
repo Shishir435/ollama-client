@@ -13,6 +13,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Models shows connection status in each provider row. Open a row to edit
+  its connection, test it, or review unsaved changes.
+- Privacy & data shows page access and counts of site rules and exclusions.
+  Select a row to manage it in Pages & tabs.
+- Chat gives messages and titles more room in narrow panels. The welcome
+  screen offers to explain selected text when a passage is attached.
 - Settings keep your search and current page when you resize the panel.
   Your theme choice survives a reload.
 - Search results take you straight to the matching control. You can undo a

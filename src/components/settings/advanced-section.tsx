@@ -68,7 +68,7 @@ export const AdvancedSection = ({
   )
 
   return (
-    <section className={cn("space-y-4", className)}>
+    <section className={cn(expanded ? "space-y-3" : "space-y-1", className)}>
       <div className="space-y-1">
         {!canCollapse ? (
           headerInner
@@ -83,7 +83,7 @@ export const AdvancedSection = ({
             {headerInner}
           </button>
         )}
-        {description && (
+        {description && expanded && (
           <p className="text-xs text-muted-foreground">{description}</p>
         )}
       </div>

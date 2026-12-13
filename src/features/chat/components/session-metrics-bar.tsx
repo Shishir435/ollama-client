@@ -107,7 +107,7 @@ export const SessionMetricsBar = ({
             whichever metric happened to be available, so its meaning changed
             under the reader. Every value is one tap away in the popover. */}
         <BarChart3 className="icon-xs" />
-        <span>{triggerLabel}</span>
+        <span className="hidden @sm:inline">{triggerLabel}</span>
       </PopoverTrigger>
       <PopoverContent
         align="center"

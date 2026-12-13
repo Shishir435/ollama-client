@@ -1,10 +1,5 @@
-import { MessageSquare } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import {
-  SettingsCard,
-  SettingsRow,
-  SettingsSwitch
-} from "@/components/settings"
+import { SettingsRow, SettingsSwitch } from "@/components/settings"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
 
@@ -14,9 +9,10 @@ export const ChatDisplaySettings = () => {
     useSessionMetricsPreference()
 
   return (
-    <SettingsCard icon={MessageSquare} title={t("settings.chat_display.title")}>
+    <>
       <SettingsRow
         focusId="theme-mode"
+        className="flex-row items-center"
         label={t("settings.reset.modules.theme.title")}
         control={<ThemeToggle />}
       />
@@ -27,6 +23,6 @@ export const ChatDisplaySettings = () => {
         checked={showSessionMetrics}
         onCheckedChange={setShowSessionMetrics}
       />
-    </SettingsCard>
+    </>
   )
 }
