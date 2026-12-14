@@ -62,14 +62,14 @@ export const SettingsSidebar = ({
                         className={cn(
                           "group relative flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-all duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
                           isActive
-                            ? "bg-tint-info font-semibold text-status-info-text"
+                            ? "bg-[var(--selection-tint,var(--tint-info))] font-semibold text-[color:var(--selection-color,var(--status-info-text))]"
                             : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         )}>
                         <Icon
                           className={cn(
                             "icon-md shrink-0 transition-colors duration-150",
                             isActive
-                              ? "text-status-info-text"
+                              ? "text-inherit"
                               : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
                           )}
                         />

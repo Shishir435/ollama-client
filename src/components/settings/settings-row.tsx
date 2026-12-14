@@ -95,6 +95,7 @@ export const SettingsRow = ({
   if (nested) {
     return (
       <div
+        data-settings-row=""
         data-settings-focus={focusId ? "true" : undefined}
         data-settings-focus-id={focusId}
         className={cn("flex rounded-control py-2", layout, className)}

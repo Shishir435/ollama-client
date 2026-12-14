@@ -6,13 +6,16 @@ import { DataMigrationSettings } from "../data-migration-settings"
 const mocks = vi.hoisted(() => ({
   importAll: vi.fn(),
   exportAll: vi.fn(),
+  toast: vi.fn(),
   scheduleReloadWithReopen: vi.fn(() => Promise.resolve())
 }))
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({ toast: mocks.toast })
+}))
 vi.mock("@/lib/app-reset", () => ({
   scheduleReloadWithReopen: mocks.scheduleReloadWithReopen
 }))
@@ -71,8 +74,29 @@ describe("DataMigrationSettings import result", () => {
     })
   })
 
+  it("warns when the downloaded archive is incomplete", async () => {
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {})
+    mocks.exportAll.mockResolvedValueOnce({
+      blob: new Blob(["partial"]),
+      missing: ["knowledgeDb"]
+    })
+    render(<DataMigrationSettings />)
+    fireEvent.click(screen.getByText("settings.migration.export.button"))
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith({
+        title: "settings.migration.export.incomplete",
+        description: "settings.migration.import_result.labels.knowledgeDb",
+        variant: "destructive"
+      })
+    )
+    expect(click).toHaveBeenCalledOnce()
+    click.mockRestore()
+  })
+
   it("blocks import until the backup export settles", async () => {
-    let finishExport!: (value: Blob) => void
+    let finishExport!: (value: { blob: Blob; missing: string[] }) => void
     mocks.exportAll.mockReturnValueOnce(
       new Promise((resolve) => {
         finishExport = resolve
@@ -90,7 +114,7 @@ describe("DataMigrationSettings import result", () => {
     fireEvent.click(confirm)
     expect(mocks.importAll).not.toHaveBeenCalled()
     await act(async () => {
-      finishExport(new Blob(["backup"]))
+      finishExport({ blob: new Blob(["backup"]), missing: [] })
     })
     await waitFor(() => expect(confirm).toBeEnabled())
     fireEvent.click(confirm)

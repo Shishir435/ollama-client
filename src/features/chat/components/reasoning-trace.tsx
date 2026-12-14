@@ -380,7 +380,7 @@ export const ReasoningTrace = ({
 
   return (
     <section className="mb-2 flex max-w-full flex-col gap-1 text-xs">
-      <div className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-chip bg-surface-sunken px-1 py-0.5">
+      <div className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-control bg-surface-sunken px-1 py-0.5">
         <div className="flex shrink-0 items-center gap-0.5">
           <span className="sr-only">{t("chat.reasoning.aria_label")}</span>
           {steps.map((step) => {

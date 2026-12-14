@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants"
 import { getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import type { ChromeSidePanel } from "@/types"
 
@@ -110,12 +111,18 @@ export const initializeContextMenu = () => {
   // it (e.g. persisting the selection) drops the gesture and Chrome rejects the
   // open. So we open first, then return the async delivery work as a promise.
   browser.contextMenus.onClicked.addListener((info, tab) => {
+    const deliver = async (send: () => Promise<void>) => {
+      for (const url of new Set([tab?.url, info.frameUrl, info.pageUrl])) {
+        if (url && (await getActivePerSiteProfile(url))?.localOnly) return
+      }
+      await send()
+    }
     if (
       info.menuItemId === ADD_SELECTION_CONTEXT_MENU_ID &&
       info.selectionText
     ) {
       openSidePanelDuringGesture(tab)
-      return deliverSelectionContext(info.selectionText, tab)
+      return deliver(() => deliverSelectionContext(info.selectionText!, tab))
     }
     if (
       (info.menuItemId === DEFAULT_CONTEXT_MENU_ID ||
@@ -124,7 +131,7 @@ export const initializeContextMenu = () => {
     ) {
       const selectionText = info.selectionText
       openSidePanelDuringGesture(tab)
-      return deliverSelection(selectionText)
+      return deliver(() => deliverSelection(selectionText))
     }
   })
 }

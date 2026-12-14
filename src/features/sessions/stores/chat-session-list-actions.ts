@@ -1,3 +1,9 @@
+import {
+  assignChat,
+  inWorkspace,
+  loadWorkspaces,
+  useWorkspaceStore
+} from "@/features/workspaces/store"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
@@ -50,6 +56,45 @@ const inTitleOrder = <T>(id: string, run: () => Promise<T>): Promise<T> => {
   return next
 }
 
+/** All mounted consumers share the initial history read. The store can be
+ * populated by a refresh or a new draft while the database is opening. */
+function createSessionLoader(set: ChatSessionSet, get: ChatSessionGet) {
+  let pending: Promise<void> | undefined
+  const load = async () => {
+    await loadWorkspaces()
+    const all = await repo.getAllSessionsOrderedByRecency()
+    const current = get()
+    if (current.hydrated) return
+    if (current.sessions.length || current.currentSessionId) {
+      const known = new Set(current.sessions.map((session) => session.id))
+      set({
+        sessions: [
+          ...current.sessions,
+          ...all.filter((session) => !known.has(session.id))
+        ],
+        hydrated: true
+      })
+      return
+    }
+    const first = all.find((s) => inWorkspace(s))
+    set({
+      sessions: all,
+      currentSessionId: first?.id ?? null,
+      hasSession: !!first,
+      hydrated: true
+    })
+    if (first) await get().loadSessionMessages(first.id)
+  }
+  return () => {
+    if (pending) return pending
+    if (get().sessions.length || get().hydrated) return Promise.resolve()
+    pending = load().finally(() => {
+      pending = undefined
+    })
+    return pending
+  }
+}
+
 export const createChatSessionListActions = (
   set: ChatSessionSet,
   get: ChatSessionGet
@@ -70,6 +115,11 @@ export const createChatSessionListActions = (
   | "setSessionTags"
 > => ({
   setCurrentSessionId: (id) => {
+    if (id) {
+      const { catalog, active } = useWorkspaceStore.getState()
+      const owner = catalog.membership[id] ?? ""
+      if (owner !== active) useWorkspaceStore.setState({ active: owner })
+    }
     set((state) => ({
       currentSessionId: id,
       hasSession: id !== null,
@@ -86,31 +136,18 @@ export const createChatSessionListActions = (
 
   setHighlightedMessage: (message) => set({ highlightedMessage: message }),
 
-  loadSessions: async () => {
-    if (get().sessions.length > 0 || get().hydrated) return
-    const all = await repo.getAllSessionsOrderedByRecency()
-    set({
-      sessions: all,
-      currentSessionId: all.length > 0 ? all[0].id : null,
-      hasSession: all.length > 0,
-      hydrated: true
-    })
-    if (all.length > 0) await get().loadSessionMessages(all[0].id)
-  },
+  loadSessions: createSessionLoader(set, get),
 
   refreshSessions: async () => {
     const all = await repo.getAllSessionsOrderedByRecency()
     const previousCurrent = get().currentSessionId
-    const stillExists = all.some((s) => s.id === previousCurrent)
-    const nextCurrent = stillExists
-      ? previousCurrent
-      : all.length > 0
-        ? all[0].id
-        : null
+    const visible = all.filter((s) => inWorkspace(s))
+    const stillExists = visible.some((s) => s.id === previousCurrent)
+    const nextCurrent = stillExists ? previousCurrent : (visible[0]?.id ?? null)
     set({
       sessions: all,
       currentSessionId: nextCurrent,
-      hasSession: all.length > 0,
+      hasSession: !!nextCurrent,
       hydrated: true
     })
     if (nextCurrent) await get().loadSessionMessages(nextCurrent)
@@ -127,7 +164,15 @@ export const createChatSessionListActions = (
       messages: [],
       currentLeafId: undefined
     }
-    await repo.addSession(newSession)
+    // Bind before publishing the session so a first turn cannot escape its policy.
+    const { active } = useWorkspaceStore.getState()
+    if (active) await assignChat(id, active)
+    try {
+      await repo.addSession(newSession)
+    } catch (error) {
+      if (active) await assignChat(id, "")
+      throw error
+    }
     set((state) => ({
       sessions: [
         newSession,
@@ -166,18 +211,21 @@ export const createChatSessionListActions = (
       const remaining = state.sessions.filter((s) => s.id !== id)
       if (state.currentSessionId !== id) return { sessions: remaining }
       switchedCurrent = true
+      const first = remaining.find((s) => inWorkspace(s))
       return {
-        sessions: remaining.map((session, index) =>
-          index !== 0 && session.messages?.length
+        sessions: remaining.map((session) =>
+          session !== first && session.messages?.length
             ? { ...session, messages: [] }
             : session
         ),
         highlightedMessage: null,
         hasMoreMessages: false,
-        currentSessionId: remaining.length > 0 ? remaining[0].id : null,
-        hasSession: remaining.length > 0
+        currentSessionId: first?.id ?? null,
+        hasSession: !!first
       }
     })
+    if (useWorkspaceStore.getState().catalog.membership[id])
+      await assignChat(id, "")
     const newCurrentId = get().currentSessionId
     if (switchedCurrent && newCurrentId)
       await get().loadSessionMessages(newCurrentId)

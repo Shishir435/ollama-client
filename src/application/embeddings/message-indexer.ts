@@ -20,6 +20,7 @@ import {
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 
 let running: Promise<void> | undefined
 let requested = false
@@ -110,7 +111,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
         const { message, revision, token } = prepared
         const content = message.content.trim()
         const quality = assessContentQuality(content, message.role)
-        if (!quality.shouldEmbed) {
+        if (!quality.shouldEmbed || (await workspaceFor(message.sessionId))) {
           await acknowledgeMessageIndexJob(job)
           continue
         }

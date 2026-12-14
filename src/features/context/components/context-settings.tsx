@@ -41,8 +41,7 @@ export const ContextSettings = () => {
       <SettingsLevelGate settingId="rag-enabled">
         <SettingsCard
           icon={BookOpen}
-          title={t("model.embedding_config.rag_settings_title")}
-          description={t("model.embedding_config.rag_settings_description")}>
+          title={t("model.embedding_config.rag_settings_title")}>
           <RAGSettings />
         </SettingsCard>
       </SettingsLevelGate>
@@ -51,8 +50,7 @@ export const ContextSettings = () => {
         <SettingsLevelGate settingId="max-file-size-mb">
           <SettingsCard
             icon={Upload}
-            title={t("settings.context.file_upload.title")}
-            description={t("settings.context.file_upload.description")}>
+            title={t("settings.context.file_upload.title")}>
             <FileUploadSettings />
           </SettingsCard>
         </SettingsLevelGate>

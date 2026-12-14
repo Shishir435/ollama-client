@@ -125,7 +125,10 @@ export const ContentExtractionSettings = ({
   const handleUpdateSiteProfile = (
     pattern: string,
     updates: Partial<
-      Pick<PerSiteProfile, "tabContext" | "groundedOnly" | "enabled">
+      Pick<
+        PerSiteProfile,
+        "tabContext" | "groundedOnly" | "enabled" | "localOnly"
+      >
     >
   ) => {
     setPerSiteProfileSettings((prev) => {

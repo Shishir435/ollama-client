@@ -128,3 +128,21 @@ export const listIncompleteIngestionRuns = async (): Promise<
   )
   return decodeRows(IngestionRunRowSchema, rows, TABLE).map(parseRun)
 }
+
+/**
+ * Files whose latest automatic indexing finished with a failure. Their text is
+ * registered without passages, so the library keeps them listed for a retry
+ * after the page that uploaded them is gone.
+ */
+export const listFailedIndexingFileIds = async (): Promise<string[]> => {
+  const rows = await query(
+    `SELECT r.fileId AS fileId FROM ingestion_runs r
+     WHERE r.autoEmbed = 1 AND r.status = 'completed' AND r.failure IS NOT NULL
+       AND r.createdAt = (
+         SELECT MAX(createdAt) FROM ingestion_runs WHERE fileId = r.fileId
+       )`
+  )
+  return rows.flatMap((row) =>
+    typeof row.fileId === "string" ? [row.fileId] : []
+  )
+}

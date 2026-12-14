@@ -11,8 +11,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [0.15.3]
 
+### Added
+
+- Chat shows estimated context use and a breakdown of attachments. Compact a
+  conversation into an editable draft or open a temporary text chat.
+- Compare selected tabs, jump to cited passages and restrict sites to local
+  page attachments in temporary chats.
+- Files & memory can search, preview, retry, reindex and remove saved documents.
+- Appearance settings preview color themes, accents, density, corners, chat
+  text size, message layout and syntax highlighting as you choose them.
+
 ### Changed
 
+- Models shows connection status in each provider row. Open a row to edit
+  its connection, test it, or review unsaved changes.
+- Privacy & data shows page access and counts of site rules and exclusions.
+  Select a row to manage it in Pages & tabs.
+- Chat gives messages and titles more room in narrow panels. The welcome
+  screen offers to explain selected text when a passage is attached.
 - Settings keep your search and current page when you resize the panel.
   Your theme choice survives a reload.
 - Search results take you straight to the matching control. You can undo a

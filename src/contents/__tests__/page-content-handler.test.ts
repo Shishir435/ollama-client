@@ -44,6 +44,7 @@ vi.mock("../content-extraction", () => ({
 }))
 
 vi.mock("../page-platforms", () => ({
+  isVideoPage: () => true,
   isUdemyLecturePage: mocks.isUdemyLecturePage,
   isYouTubeVideoPage: mocks.isYouTubeVideoPage
 }))
@@ -91,6 +92,25 @@ beforeEach(() => {
 })
 
 describe("handleGetPageContent", () => {
+  it("never substitutes page content or another lecture for a caption-only request", async () => {
+    const send = vi.fn()
+    await handleGetPageContent(send, location.href)
+    expect(send).toHaveBeenCalledWith({
+      success: false,
+      issue: "transcript_failed"
+    })
+    mocks.getTranscript.mockImplementationOnce(async () => {
+      window.history.replaceState({}, "", "/next")
+      return "0:00 changed"
+    })
+    await handleGetPageContent(send, location.href)
+    expect(send).toHaveBeenLastCalledWith({
+      success: false,
+      issue: "transcript_failed"
+    })
+    expect(mocks.extractReadableContent).not.toHaveBeenCalled()
+  })
+
   it("fails closed before extraction when tab access is disabled", async () => {
     mocks.readSetting.mockResolvedValueOnce(false)
     const sendResponse = vi.fn()

@@ -34,7 +34,10 @@ vi.mock("@/background/handlers/handle-tool-confirmation", () => ({
 import { dispatchRetainedMessage } from "../retained-message-handlers"
 
 describe("dispatchRetainedMessage", () => {
-  const sender = { tab: { id: 7 } } as Runtime.MessageSender
+  const sender = {
+    tab: { id: 7 },
+    url: "https://frame.example/"
+  } as Runtime.MessageSender
   const response = vi.fn<SendResponseFunction>()
 
   beforeEach(() => vi.clearAllMocks())
@@ -71,7 +74,8 @@ describe("dispatchRetainedMessage", () => {
     expect(handlers.selection).toHaveBeenCalledWith(
       expect.objectContaining({ payload: "text" }),
       sender.tab,
-      response
+      response,
+      sender.url
     )
 
     const overlay = { requestId: "request-1" }

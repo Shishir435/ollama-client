@@ -6,6 +6,13 @@ import {
   withTranscriptTimestamp
 } from "@/lib/transcripts/shared"
 import { getYouTubeVideoId, isYouTubeVideoPage } from "@/lib/youtube-url"
+import {
+  extractBalancedJson,
+  readYouTubeChapters,
+  type VideoChapter
+} from "./youtube-chapters"
+
+type OnChapters = (chapters: VideoChapter[]) => void
 
 type YouTubeCaptionTrack = {
   baseUrl?: string
@@ -38,16 +45,20 @@ type YouTubePlayerResponse = {
  */
 const YOUTUBE_TRANSCRIPT_PANEL_SELECTOR = [
   "ytd-transcript-renderer",
+  "ytd-transcript-segment-list-renderer",
+  "transcript-search-panel-view-model",
   'yt-section-list-renderer[data-target-id="PAmodern_transcript_view"]',
   'yt-section-list-renderer[panel-target-id="PAmodern_transcript_view"]',
   'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"]',
   'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-timeline-view-consolidated"]'
 ].join(", ")
 
-const MODERN_TRANSCRIPT_SEGMENT_SELECTOR = "transcript-segment-view-model"
+const MODERN_TRANSCRIPT_SEGMENT_SELECTOR =
+  "transcript-segment-view-model, yt-transcript-segment-view-model"
+const MODERN_TRANSCRIPT_HOST_SELECTOR = ".ytwTranscriptSegmentViewModelHost"
 const LEGACY_TRANSCRIPT_SEGMENT_SELECTOR =
   "div.cue-group, ytd-transcript-segment-renderer"
-const ANY_TRANSCRIPT_SEGMENT_SELECTOR = `${MODERN_TRANSCRIPT_SEGMENT_SELECTOR}, ${LEGACY_TRANSCRIPT_SEGMENT_SELECTOR}`
+const ANY_TRANSCRIPT_SEGMENT_SELECTOR = `${MODERN_TRANSCRIPT_SEGMENT_SELECTOR}, ${MODERN_TRANSCRIPT_HOST_SELECTOR}, ${LEGACY_TRANSCRIPT_SEGMENT_SELECTOR}`
 
 /**
  * How long opening the panel may take in all, across every click attempt: a
@@ -65,20 +76,39 @@ const PANEL_SEGMENT_POLL_MS = 250
 /** Segments arrive in batches; the count holding this long means they stopped. */
 const PANEL_SEGMENT_SETTLE_MS = 750
 
-/**
- * The container actually holding transcript segments.
- *
- * A matching container is not enough on its own: the consolidated panel exists
- * while it shows Timeline or Chapters, and treating that as an open transcript
- * skipped the click that would have switched it over. Only these containers
- * are read, never a segment elsewhere: nothing ties stray transcript-shaped
- * markup to the video being watched, and a container the click check below
- * does not watch could not tell a pending load from an ignored click.
- */
-const findTranscriptContainer = (): Element | null =>
-  Array.from(document.querySelectorAll(YOUTUBE_TRANSCRIPT_PANEL_SELECTOR)).find(
-    (container) => container.querySelector(ANY_TRANSCRIPT_SEGMENT_SELECTOR)
-  ) ?? null
+/** YouTube reuses the document when moving between videos. The enclosing
+ * watch page tracks the live selection even when the initial script is stale.
+ * A detached panel can't borrow an ID from a different watch page. */
+const panelVideoId = (panel: Element) =>
+  panel
+    .closest(
+      "ytd-watch-flexy[video-id], ytd-watch-grid[video-id], ytd-engagement-panel-section-list-renderer[video-id]"
+    )
+    ?.getAttribute("video-id")
+
+const HIDDEN_PANEL_SELECTOR =
+  '[hidden], [aria-hidden="true"], [visibility="ENGAGEMENT_PANEL_VISIBILITY_HIDDEN"]'
+
+/** A Chapters or Timeline view can share the same panel without any cues.
+ * Prefer a transcript owned by the current watch page over an unlabelled one. */
+const findTranscriptContainer = (): Element | null => {
+  const videoId = currentYouTubeVideoId()
+  let unlabelled: Element | null = null
+  for (const panel of document.querySelectorAll(
+    YOUTUBE_TRANSCRIPT_PANEL_SELECTOR
+  )) {
+    if (
+      panel.closest(HIDDEN_PANEL_SELECTOR) ||
+      !panel.querySelector(ANY_TRANSCRIPT_SEGMENT_SELECTOR)
+    )
+      continue
+    const owner = panelVideoId(panel)
+    if (owner === videoId) return panel
+    if (!owner) unlabelled ??= panel
+  }
+  return unlabelled
+}
+
 /**
  * Attempts to open the YouTube transcript panel by clicking:
  * 1. The "more" button in description (if collapsed)
@@ -461,45 +491,6 @@ const openYouTubeTranscript = async (): Promise<boolean> => {
   return false
 }
 
-const extractBalancedJson = (
-  source: string,
-  startIndex: number
-): string | null => {
-  let depth = 0
-  let inString = false
-  let escapeNext = false
-
-  for (let i = startIndex; i < source.length; i++) {
-    const char = source[i]
-
-    if (escapeNext) {
-      escapeNext = false
-      continue
-    }
-
-    if (char === "\\") {
-      escapeNext = true
-      continue
-    }
-
-    if (char === '"') {
-      inString = !inString
-      continue
-    }
-
-    if (inString) continue
-
-    if (char === "{") {
-      depth++
-    } else if (char === "}") {
-      depth--
-      if (depth === 0) return source.slice(startIndex, i + 1)
-    }
-  }
-
-  return null
-}
-
 /** Reads the first `ytInitialPlayerResponse` object out of a script or document. */
 const parsePlayerResponse = (source: string): YouTubePlayerResponse | null => {
   let searchFrom = 0
@@ -548,9 +539,7 @@ const currentYouTubeVideoId = (): string => {
  * age-restricted and members-only videos resolve the same way they do in the
  * player.
  */
-const fetchPlayerResponseForVideo = async (
-  videoId: string
-): Promise<YouTubePlayerResponse | null> => {
+const fetchWatchPage = async (videoId: string): Promise<string | null> => {
   try {
     const response = await fetch(
       `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
@@ -563,7 +552,7 @@ const fetchPlayerResponseForVideo = async (
       })
       return null
     }
-    return parsePlayerResponse(await response.text())
+    return await response.text()
   } catch (error) {
     logger.warn("YouTube watch page fetch failed", "TranscriptExtractor", {
       error,
@@ -588,43 +577,33 @@ const fetchPlayerResponseForVideo = async (
  * one without the id. Refetching costs one same-origin request in a case that
  * should not arise, which is the cheaper side to be wrong on.
  */
-const resolveCurrentPlayerResponse =
-  async (): Promise<YouTubePlayerResponse | null> => {
-    const videoId = currentYouTubeVideoId()
-    const inlineResponse = getYouTubePlayerResponse()
-    const inlineVideoId = inlineResponse?.videoDetails?.videoId
+const resolveCurrentPlayerResponse = async (
+  onChapters?: OnChapters
+): Promise<YouTubePlayerResponse | null> => {
+  const videoId = currentYouTubeVideoId()
+  const inlineResponse = getYouTubePlayerResponse()
+  const inlineVideoId = inlineResponse?.videoDetails?.videoId
 
-    // With no id in the URL there is nothing to compare and nothing to refetch.
-    if (!videoId) return inlineResponse
-    if (inlineResponse && inlineVideoId === videoId) return inlineResponse
-
-    logger.info(
-      "Inline YouTube player response is not confirmed as the current video; refetching",
-      "TranscriptExtractor",
-      { inlineVideoId: inlineVideoId || null, videoId }
-    )
-
-    return (await fetchPlayerResponseForVideo(videoId)) ?? null
+  // With no id in the URL there is nothing to compare and nothing to refetch.
+  if (!videoId) return inlineResponse
+  if (inlineResponse && inlineVideoId === videoId) {
+    onChapters?.(readYouTubeChapters(videoId, true))
+    return inlineResponse
   }
 
-/**
- * Whether this document was loaded for the video in the address bar.
- *
- * The staleness that makes the inline player response untrustworthy is exactly
- * what makes it useful here: it is part of the document, so if it still names the
- * video being watched, no navigation has happened since load and every mounted
- * element — the transcript panel included — was rendered for this video. If it
- * names a different video, or names none, the document has moved on and its
- * unlabelled DOM cannot be tied to anything.
- *
- * This needs no new selectors, which matters: YouTube's internal element and
- * attribute names change without notice, and a guess about them would be a second
- * source of silent wrongness rather than a check on the first.
- */
-const documentBelongsToCurrentVideo = (): boolean => {
-  const videoId = currentYouTubeVideoId()
-  if (!videoId) return false
-  return getYouTubePlayerResponse()?.videoDetails?.videoId === videoId
+  logger.info(
+    "Inline YouTube player response is not confirmed as the current video; refetching",
+    "TranscriptExtractor",
+    { inlineVideoId: inlineVideoId || null, videoId }
+  )
+
+  const html = await fetchWatchPage(videoId)
+  const response = html ? parsePlayerResponse(html) : null
+  const owner = response?.videoDetails?.videoId
+  onChapters?.(
+    readYouTubeChapters(videoId, owner === videoId, html ?? undefined)
+  )
+  return owner && owner !== videoId ? null : response
 }
 
 /**
@@ -754,8 +733,10 @@ let lastTranscriptIssue: YouTubeTranscriptIssue | undefined
 export const getYouTubeTranscriptIssue = (): YouTubeTranscriptIssue =>
   lastTranscriptIssue ?? "failed"
 
-const fetchYouTubeCaptionTranscript = async (): Promise<string | null> => {
-  const playerResponse = await resolveCurrentPlayerResponse()
+const fetchYouTubeCaptionTranscript = async (
+  onChapters?: OnChapters
+): Promise<string | null> => {
+  const playerResponse = await resolveCurrentPlayerResponse(onChapters)
   const tracks =
     playerResponse?.captions?.playerCaptionsTracklistRenderer?.captionTracks ||
     []
@@ -825,14 +806,16 @@ const fetchYouTubeCaptionTranscript = async (): Promise<string | null> => {
 
 const extractTextFromYouTubeSegment = (segment: Element): string => {
   const timestamp = normalizeTranscriptTimestamp(
-    segment.querySelector<HTMLElement>(
-      ".ytwTranscriptSegmentViewModelTimestamp, .timestamp, [aria-hidden='true']"
-    )?.textContent
+    segment.querySelector(".ytwTranscriptSegmentViewModelTimestamp, .timestamp")
+      ?.textContent ??
+      segment.querySelector("[aria-hidden='true']")?.textContent
   )
 
-  const modernText = segment.querySelector<HTMLElement>(
-    '.ytAttributedStringHost[role="text"], span[role="text"]'
-  )
+  const modernText =
+    segment.querySelector<HTMLElement>(".ytwTranscriptSegmentViewModelText") ??
+    segment.querySelector<HTMLElement>(
+      '.ytAttributedStringHost[role="text"], span[role="text"]'
+    )
   if (modernText?.textContent)
     return withTranscriptTimestamp(timestamp, modernText.textContent)
 
@@ -854,8 +837,9 @@ const extractTextFromYouTubeSegment = (segment: Element): string => {
   return withTranscriptTimestamp(timestamp, clone.textContent || "")
 }
 
-const extractYouTubePanelTranscript = (): string | null => {
-  const transcriptContainer = findTranscriptContainer()
+const extractYouTubePanelTranscript = (
+  transcriptContainer: Element | null
+): string | null => {
   if (!transcriptContainer) {
     logger.debug("Transcript container not found", "TranscriptExtractor")
     return null
@@ -866,34 +850,24 @@ const extractYouTubePanelTranscript = (): string | null => {
     "TranscriptExtractor"
   )
 
-  const modernSegments = transcriptContainer.querySelectorAll(
-    MODERN_TRANSCRIPT_SEGMENT_SELECTOR
-  )
-  const legacySegments = transcriptContainer.querySelectorAll(
+  /**
+   * A segment can contain a nested host with the same text. Read just one
+   * representation, and skip any collapsed subviews in the combined panel.
+   */
+  const segments = [
+    MODERN_TRANSCRIPT_SEGMENT_SELECTOR,
+    MODERN_TRANSCRIPT_HOST_SELECTOR,
     LEGACY_TRANSCRIPT_SEGMENT_SELECTOR
-  )
-  const segments =
-    modernSegments.length > 0
-      ? modernSegments
-      : legacySegments.length > 0
-        ? legacySegments
-        : transcriptContainer.querySelectorAll(
-            ".cue, .segment-text, ytd-transcript-segment-renderer yt-formatted-string"
-          )
+  ]
+    .map((selector) =>
+      Array.from(transcriptContainer.querySelectorAll(selector)).filter(
+        (segment) => !segment.closest(HIDDEN_PANEL_SELECTOR)
+      )
+    )
+    .find((rows) => rows.length > 0)
+  if (!segments) return null
 
-  logger.info(
-    `Found ${segments.length} transcript segments in panel`,
-    "TranscriptExtractor",
-    {
-      panelTag: transcriptContainer.tagName.toLowerCase(),
-      modernSegments: modernSegments.length,
-      legacySegments: legacySegments.length
-    }
-  )
-
-  if (segments.length === 0) return null
-
-  const transcript = Array.from(segments)
+  const transcript = segments
     .map(extractTextFromYouTubeSegment)
     .filter(Boolean)
     .join("\n")
@@ -901,7 +875,9 @@ const extractYouTubePanelTranscript = (): string | null => {
   return transcript || null
 }
 
-export const extractYouTubeTranscript = async (): Promise<string | null> => {
+export const extractYouTubeTranscript = async (
+  onChapters?: OnChapters
+): Promise<string | null> => {
   if (!isYouTubeVideoPage(window.location.href)) {
     logger.debug("Not a YouTube video page", "TranscriptExtractor")
     return null
@@ -910,10 +886,10 @@ export const extractYouTubeTranscript = async (): Promise<string | null> => {
   logger.info("Starting YouTube transcript extraction", "TranscriptExtractor")
   lastTranscriptIssue = undefined
 
-  // Captions first: the only source verified against the address bar, and the
-  // only one that arrives whole rather than as however much of the panel
-  // YouTube has rendered so far.
-  const captionTranscript = await fetchYouTubeCaptionTranscript()
+  // Verified caption tracks arrive whole, even when the panel renders in batches.
+  const videoId = currentYouTubeVideoId()
+  const captionTranscript = await fetchYouTubeCaptionTranscript(onChapters)
+  if (currentYouTubeVideoId() !== videoId) return null
   if (captionTranscript) {
     logger.info(
       `Successfully extracted caption transcript (${captionTranscript.length} chars)`,
@@ -922,43 +898,23 @@ export const extractYouTubeTranscript = async (): Promise<string | null> => {
     return captionTranscript
   }
 
-  // A panel that was already mounted when this ran is only trustworthy if the
-  // document itself belongs to the video in the address bar. Reading it
-  // otherwise is the original defect wearing a different hat: no id lives in
-  // that DOM, so an unverifiable panel is indistinguishable from one a
-  // navigation left behind.
   const mountedPanel = findTranscriptContainer()
   if (mountedPanel) {
-    if (!documentBelongsToCurrentVideo()) {
-      logger.warn(
-        "Ignoring a mounted transcript panel: this document belongs to another video",
-        "TranscriptExtractor",
-        { videoId: currentYouTubeVideoId() }
-      )
-      // Deliberately no transcript rather than possibly the wrong one. The
-      // caller reports that none was found, which is true and checkable; a
-      // previous video's transcript would be neither.
-      return null
-    }
-
-    const existingPanelTranscript = extractYouTubePanelTranscript()
-    if (existingPanelTranscript) {
-      logger.info(
-        `Falling back to the open panel transcript (${existingPanelTranscript.length} chars)`,
-        "TranscriptExtractor"
-      )
-      return existingPanelTranscript
-    }
+    /**
+     * Legacy panels without a live watch ID still need evidence that the
+     * initial document was loaded for this video.
+     */
+    const owner =
+      panelVideoId(mountedPanel) ??
+      getYouTubePlayerResponse()?.videoDetails?.videoId
+    if (owner !== videoId) return null
+    return extractYouTubePanelTranscript(mountedPanel)
   }
 
-  // Nothing was mounted, so whatever the click renders is built by the live page
-  // for the video it is currently showing — current by construction, with no id
-  // check available or needed.
-  logger.debug("Attempting to open transcript panel...", "TranscriptExtractor")
-  const opened = await openYouTubeTranscript()
-  logger.debug(`Panel open result: ${opened}`, "TranscriptExtractor")
-
-  const result = extractYouTubePanelTranscript()
+  // An unlabelled panel rendered by a fresh click belongs to the live page.
+  await openYouTubeTranscript()
+  if (currentYouTubeVideoId() !== videoId) return null
+  const result = extractYouTubePanelTranscript(findTranscriptContainer())
   if (result) {
     logger.info(
       `Successfully extracted transcript (${result.length} chars)`,

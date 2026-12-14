@@ -1,5 +1,9 @@
 import { browser } from "@/lib/browser-api"
 import { base64ToBytes, stripDataUrlPrefix } from "@/lib/image-utils"
+import {
+  getPerSiteProfileSettings,
+  getMatchingPerSiteProfile
+} from "@/lib/per-site-profiles"
 
 /** Keep the lossless PNG when it's at or under this size (crisper text for the
  * model); above it, re-capture as JPEG so a HiDPI/4K frame stays under the cap. */
@@ -39,7 +43,17 @@ export const captureVisibleTabImage = async (
     throw new Error("Could not resolve the current window to capture")
   }
 
+  const settings = await getPerSiteProfileSettings()
+  const check = async () => {
+    if (!settings.profiles.some((rule) => rule.enabled && rule.localOnly))
+      return
+    const [tab] = await browser.tabs.query({ active: true, windowId: win.id })
+    if (!tab?.url || getMatchingPerSiteProfile(tab.url, settings)?.localOnly)
+      throw new Error("Page is restricted to local temporary chat.")
+  }
+  await check()
   const pngUrl = await browser.tabs.captureVisibleTab(win.id, { format: "png" })
+  await check()
   if (!pngUrl) throw new Error("Screenshot capture returned no data")
 
   const pngBytes = dataUrlToBytes(pngUrl)
@@ -54,6 +68,7 @@ export const captureVisibleTabImage = async (
     format: "jpeg",
     quality: SCREENSHOT_JPEG_QUALITY
   })
+  await check()
   if (!jpegUrl) throw new Error("Screenshot capture returned no data")
   return new File([dataUrlToBytes(jpegUrl)], `screenshot-${timestamp}.jpg`, {
     type: "image/jpeg"

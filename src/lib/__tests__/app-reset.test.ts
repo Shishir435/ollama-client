@@ -20,6 +20,11 @@ import {
 import { clearModelPreferences } from "@/lib/repositories/model-preferences"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
 import { settingWriteLockName } from "@/lib/storage/setting-access"
+import {
+  DEFAULT_VIDEO_NOTES_PROMPT,
+  readVideoNotesPrompt,
+  saveVideoNotesPrompt
+} from "@/lib/storage/video-notes-prompt"
 
 vi.mock("@/lib/browser-api", () => ({
   browser: {
@@ -131,6 +136,17 @@ describe("app-reset", () => {
     await performAppReset("all")
     expect(resetSQLiteDatabase).toHaveBeenCalledWith(false)
   })
+
+  it.each(["APP_SETTINGS", "all"])(
+    "clears the video prompt on %s but preserves it when erasing chats",
+    async (key) => {
+      await saveVideoNotesPrompt("Use three bullets.")
+      await performAppReset("CHAT_SESSIONS")
+      expect(await readVideoNotesPrompt()).toBe("Use three bullets.")
+      await performAppReset(key)
+      expect(await readVideoNotesPrompt()).toBe(DEFAULT_VIDEO_NOTES_PROMPT)
+    }
+  )
 
   it("clears per-model presets and overrides with the provider module", async () => {
     await performAppReset("PROVIDER")

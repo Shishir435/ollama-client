@@ -51,6 +51,18 @@ describe("AttachmentList", () => {
     expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
+  it("expands only the selected file when two attachments share a name", () => {
+    const states: FileProcessingState[] = [1, 2].map((lastModified) => ({
+      file: new File(["text"], "notes.txt", { lastModified }),
+      status: "success"
+    }))
+    render(<AttachmentList processingStates={states} onRemove={vi.fn()} />)
+    const rows = screen.getAllByRole("button", { name: /^notes.txt/ })
+    fireEvent.click(rows[1])
+    expect(rows[1]).toHaveAttribute("aria-expanded", "true")
+    expect(rows[0]).toHaveAttribute("aria-expanded", "false")
+  })
+
   it("shows an empty state when nothing is staged", () => {
     render(<AttachmentList processingStates={[]} onRemove={vi.fn()} />)
     expect(screen.getByText("file_upload.area.empty_hint")).toBeInTheDocument()

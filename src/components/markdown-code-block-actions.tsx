@@ -8,6 +8,7 @@ import {
   PreviewSheet,
   PreviewTextBlock
 } from "@/features/chat/components/preview-sheet"
+import { ShowPassageButton } from "@/features/chat/components/show-passage-button"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
 import { downloadArtifact } from "@/lib/artifact-download"
 import type { ChatArtifact } from "@/lib/artifacts"
@@ -153,10 +154,12 @@ const buildMarkdownNodes = (
 
 export const MarkdownCodeBlockActions = ({
   html,
-  sources
+  sources,
+  renderText
 }: {
   html: string
   sources?: RagSource[]
+  renderText?: (text: string, key: string) => ReactNode
 }) => {
   const { t } = useTranslation()
   const [activeArtifact, setActiveArtifact] = useState<ChatArtifact | null>(
@@ -209,9 +212,9 @@ export const MarkdownCodeBlockActions = ({
             }
             return offset ? [...parts, text.slice(offset)] : text
           }
-        : undefined
+        : renderText
     )
-  }, [html, labels, sources, t])
+  }, [html, labels, sources, t, renderText])
 
   return (
     <>
@@ -223,6 +226,11 @@ export const MarkdownCodeBlockActions = ({
             if (!next) setActiveSource(null)
           }}
           title={activeSource.title}
+          actions={
+            activeSource.type === "webpage" ? (
+              <ShowPassageButton source={activeSource} />
+            ) : undefined
+          }
           meta={
             activeSource.page
               ? t("chat.sources.page_number", { page: activeSource.page })

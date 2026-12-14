@@ -61,6 +61,24 @@ describe("settings history", () => {
     ).toEqual([])
   })
 
+  it("only records actual chat size changes when appearance is first saved", () => {
+    const key = STORAGE_KEYS.THEME.APPEARANCE
+    expect(
+      diffStorageChange(
+        key,
+        { newValue: json({ palette: "ocean", fontSize: 15 }) },
+        1
+      )
+    ).toEqual([])
+    expect(
+      diffStorageChange(
+        key,
+        { newValue: json({ palette: "ocean", fontSize: 18 }) },
+        1
+      )
+    ).toEqual([{ at: 1, storageKey: key, field: "fontSize", from: 15, to: 18 }])
+  })
+
   it("records web search being turned on, never its address or key", () => {
     expect(
       diffStorageChange(

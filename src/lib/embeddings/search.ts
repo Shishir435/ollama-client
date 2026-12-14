@@ -9,6 +9,7 @@ import {
   type KeywordIndexDocument
 } from "@/lib/embeddings/keyword-index"
 import { logger } from "@/lib/logger"
+import { readCatalog } from "@/lib/workspaces/catalog"
 import {
   cleanSearchCache,
   getCacheConfig,
@@ -312,7 +313,12 @@ export const searchHybrid = async (
   const keywordWeight = options.keywordWeight ?? 0.7
   const semanticWeight = options.semanticWeight ?? 0.3
 
+  // Older chat vectors may have been indexed before a chat moved into a workspace.
+  const membership =
+    options.type === "chat" ? (await readCatalog()).membership : undefined
+  const shared = (sessionId?: string) => !sessionId || !membership?.[sessionId]
   const keywordCandidateMatches = (document: KeywordIndexDocument): boolean => {
+    if (!shared(document.metadata.sessionId)) return false
     const queryDimension =
       searchOptions.embeddingDimension ?? queryEmbedding.length
     const documentDimension =
@@ -405,6 +411,7 @@ export const searchHybrid = async (
 
   for (let rank = 0; rank < semanticResults.length; rank++) {
     const result = semanticResults[rank]
+    if (!shared(result.document.metadata.sessionId)) continue
     const id = result.document.id
     if (id === undefined) continue
     scoreMap.set(

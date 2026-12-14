@@ -42,7 +42,8 @@ export const createPerSiteProfile = (
   pattern: input.pattern.trim(),
   enabled: input.enabled ?? true,
   tabContext: input.tabContext ?? "inherit",
-  groundedOnly: input.groundedOnly ?? "inherit"
+  groundedOnly: input.groundedOnly ?? "inherit",
+  ...(input.localOnly && { localOnly: true })
 })
 
 export const normalizePerSiteProfiles = (
@@ -77,9 +78,11 @@ export const getActivePerSiteProfile = async (
   return getMatchingPerSiteProfile(url, settings)
 }
 
+/** General chat, search and tools can hand off to remote services. Only the
+ * isolated local reader in temporary chat may attach a local-only site. */
 export const isNeverReadUrl = async (url: string): Promise<boolean> => {
   const profile = await getActivePerSiteProfile(url)
-  return profile?.tabContext === "never"
+  return profile?.tabContext === "never" || profile?.localOnly === true
 }
 
 export const resolveGroundedOnlyModeForUrls = (

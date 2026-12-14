@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { useMarkdownParser } from "@/hooks/use-markdown-parser"
 import { openExternalUrl, openOptionsInTab, runtime } from "@/lib/browser-api"
 import type { RagSource } from "@/types"
@@ -97,10 +97,12 @@ const openResolvedLink = (
 
 export const MarkdownRenderer = ({
   content,
-  sources
+  sources,
+  renderText
 }: {
   content: string
   sources?: RagSource[]
+  renderText?: (text: string, key: string) => ReactNode
 }) => {
   const html = useMarkdownParser(content)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -164,8 +166,12 @@ export const MarkdownRenderer = ({
     <>
       <div
         ref={containerRef}
-        className="markdown-container typeset typeset-chat max-w-none px-2 py-1">
-        <MarkdownCodeBlockActions html={html} sources={sources} />
+        className="markdown-container typeset typeset-chat max-w-none">
+        <MarkdownCodeBlockActions
+          html={html}
+          sources={sources}
+          renderText={renderText}
+        />
       </div>
     </>
   )

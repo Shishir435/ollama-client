@@ -3,6 +3,7 @@ import type { StorageSyncScope } from "@/lib/storage/storage-key-registry"
 export const SETTINGS_TABS = [
   "models",
   "general",
+  "appearance",
   "browser",
   "knowledge",
   "web",

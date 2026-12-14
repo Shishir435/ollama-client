@@ -159,7 +159,15 @@ const validateDexieExport = async (
     })
   }
   if (!rowSchemas) return
+  const counts = new Map(
+    parsed.data.data.tables.map((table) => [table.name, table.rowCount])
+  )
   for (const table of parsed.data.data.data) {
+    if (counts.get(table.tableName) !== table.rows.length)
+      throw createAppError(`Incomplete ${databaseName} backup`, {
+        kind: "validation"
+      })
+    counts.delete(table.tableName)
     const rowSchema = rowSchemas[table.tableName]
     if (
       !rowSchema ||
@@ -170,6 +178,10 @@ const validateDexieExport = async (
       })
     }
   }
+  if (counts.size)
+    throw createAppError(`Incomplete ${databaseName} backup`, {
+      kind: "validation"
+    })
 }
 
 const validateDexieMetadata = async (
@@ -412,6 +424,22 @@ const importPortableStorageSections = async (
     result.localStorage,
     result.skippedStorageKeys
   )
+  // A settings import replaces omitted keys. Applying only the readable half
+  // would silently clear preferences in the damaged section.
+  if (
+    (syncData === undefined &&
+      (manifestVersion >= 2 || zip.file("sync-storage.json"))) ||
+    (localData === undefined &&
+      (manifestVersion >= 2 || zip.file("local-storage.json")))
+  ) {
+    const aborted = {
+      ok: false,
+      errorKey: "settings.migration.import_result.status.aborted"
+    }
+    if (syncData !== undefined) result.syncStorage = aborted
+    if (localData !== undefined) result.localStorage = aborted
+    return
+  }
   if (syncData === undefined && localData === undefined) return
   try {
     const mergedData = { ...localData, ...syncData }
@@ -421,6 +449,33 @@ const importPortableStorageSections = async (
   } catch (error) {
     if (syncData !== undefined) result.syncStorage = sectionFailure(error)
     if (localData !== undefined) result.localStorage = sectionFailure(error)
+  }
+}
+
+const VIDEO_PROMPT_FILE = "video-notes-prompt.json"
+
+/**
+ * The video notes prompt is a device setting kept in IndexedDB, so it is
+ * reported with the local settings. Backups made before it existed carry no
+ * file and leave the current prompt alone.
+ */
+const importVideoPromptSection = async (
+  zip: JSZip,
+  result: ImportResult
+): Promise<void> => {
+  const file = zip.file(VIDEO_PROMPT_FILE)
+  if (!file) return
+  try {
+    const { summary } = z
+      .object({ summary: z.string().max(20_000).nullable() })
+      .parse(JSON.parse(await file.async("string")))
+    const { resetVideoNotesPrompt, saveVideoNotesPrompt } =
+      await import("@/lib/storage/video-notes-prompt")
+    await (summary === null
+      ? resetVideoNotesPrompt()
+      : saveVideoNotesPrompt(summary))
+  } catch (error) {
+    if (result.localStorage.ok) result.localStorage = sectionFailure(error)
   }
 }
 
@@ -511,7 +566,7 @@ const importDexieSections = async (
 }
 
 export const backupService = {
-  exportAll: async (): Promise<Blob> => {
+  exportAll: async () => {
     logger.info("Exporting all user data...", "Backup")
     const zip = new JSZip()
 
@@ -520,7 +575,7 @@ export const backupService = {
     const manifest = {
       version: BACKUP_MANIFEST_VERSION,
       timestamp: new Date().toISOString(),
-      appVersion: chrome.runtime.getManifest().version,
+      appVersion: browser.runtime.getManifest().version,
       storagePolicy: "portable-settings-v1",
       credentialsIncluded: false
     }
@@ -557,10 +612,32 @@ export const backupService = {
     }
 
     // Dexie-backed vector/knowledge databases. Chat history is SQLite-only.
+    const missing: ("vectorDb" | "knowledgeDb" | "local")[] = []
+    try {
+      const { readVideoNotesOverride } =
+        await import("@/lib/storage/video-notes-prompt")
+      zip.file(
+        VIDEO_PROMPT_FILE,
+        JSON.stringify({ summary: await readVideoNotesOverride() })
+      )
+    } catch (e) {
+      logger.error("Video notes prompt export failed", "Backup", { error: e })
+      missing.push("local")
+    }
     const dexieDbs = [
-      { name: "Vector DB", db: vectorDb, file: "vector-db.json" },
-      { name: "Knowledge DB", db: knowledgeDb, file: "knowledge-db.json" }
-    ]
+      {
+        key: "vectorDb",
+        name: "Vector DB",
+        db: vectorDb,
+        file: "vector-db.json"
+      },
+      {
+        key: "knowledgeDb",
+        name: "Knowledge DB",
+        db: knowledgeDb,
+        file: "knowledge-db.json"
+      }
+    ] as const
 
     for (const item of dexieDbs) {
       try {
@@ -570,16 +647,13 @@ export const backupService = {
         logger.info(`${item.name} exported.`, "Backup")
       } catch (e) {
         logger.error(`${item.name} export failed`, "Backup", { error: e })
-        // We log but don't throw, allowing partial backups
-        zip.file(
-          `${item.file}.error.txt`,
-          `Failed to export ${item.name}: ${e instanceof Error ? e.message : String(e)}`
-        )
+        missing.push(item.key)
+        zip.file(`${item.file}.error.txt`, `Failed to export ${item.name}`)
       }
     }
 
     // Generate blob
-    return await zip.generateAsync({ type: "blob" })
+    return { blob: await zip.generateAsync({ type: "blob" }), missing }
   },
 
   importAll: async (file: File): Promise<ImportResult> => {
@@ -592,12 +666,13 @@ export const backupService = {
       skippedStorageKeys: []
     }
     try {
-      const zip = await JSZip.loadAsync(file)
+      const zip = await JSZip.loadAsync(file, { checkCRC32: true })
       const manifest = await readBackupManifest(zip)
       await withModelPreferenceImportLock(async () => {
         await importSqliteSection(zip, result)
         await importPortableStorageSections(zip, manifest.version, result)
       })
+      await importVideoPromptSection(zip, result)
       await importDexieSections(zip, result)
       result.skippedStorageKeys = [...new Set(result.skippedStorageKeys)].sort()
       return result

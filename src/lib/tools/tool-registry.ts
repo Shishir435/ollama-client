@@ -1,4 +1,6 @@
 import { logger } from "@/lib/logger"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { workspaceAllowsTool } from "@/lib/workspaces/policy"
 import { isHiddenByConnectorScope } from "./connector-scope"
 import type {
   RegisteredTool,
@@ -100,6 +102,13 @@ export class ToolRegistry {
       return { content: `Tool source unavailable: ${name}`, isError: true }
     }
     try {
+      if (
+        !workspaceAllowsTool(
+          await workspaceFor(ctx.sessionId),
+          entry.definition
+        )
+      )
+        return { content: "Tool unavailable in this workspace", isError: true }
       return await source.callTool(name, args, ctx)
     } catch (error) {
       logger.error("Tool execution failed", "ToolRegistry", { name, error })

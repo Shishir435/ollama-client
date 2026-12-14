@@ -5,6 +5,7 @@ import {
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
 import { createDraftSession } from "@/features/sessions/stores/draft-session"
+import { useWorkspace } from "@/features/workspaces/store"
 import { logger } from "@/lib/logger"
 import { loadConnectors } from "./connector-commands"
 
@@ -23,6 +24,7 @@ export const isOfferableConnector = (connector: PublicConnector): boolean =>
  * itself on an empty answer.
  */
 export const useChatConnectorSelection = () => {
+  const workspace = useWorkspace()
   const { sessions, currentSessionId } = useChatSessions(false)
   const [connectors, setConnectors] = useState<PublicConnector[]>([])
 
@@ -86,7 +88,14 @@ export const useChatConnectorSelection = () => {
   }, [])
 
   return {
-    connectors,
+    connectors: workspace
+      ? connectors.filter(
+          (c) =>
+            !workspace.localOnly &&
+            !workspace.disabledTools.includes("connectors") &&
+            !workspace.disabledConnectors.includes(c.id)
+        )
+      : connectors,
     isEnabledForChat: (connectorId: string) => !disabled.has(connectorId),
     toggle
   }

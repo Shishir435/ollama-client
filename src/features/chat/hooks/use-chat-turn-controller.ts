@@ -25,9 +25,17 @@ import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { capturedTabUrl } from "@/features/tabs/hooks/use-tab-contents"
+import { useWorkspace, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
+import {
+  getPerSiteProfileSettings,
+  getMatchingPerSiteProfile
+} from "@/lib/per-site-profiles"
+import { ProviderFactory } from "@/lib/providers/factory"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ActivityEvent, ChatMessage, ImageAttachment } from "@/types"
 
 type ToastFn = (input: {
@@ -117,6 +125,7 @@ export const useChatTurnController = ({
     ActivityEvent[]
   >([])
   const { t } = useTranslation()
+  const workspace = useWorkspace()
 
   const showTurnToast = (turnToast: TurnToast) => {
     toast({
@@ -323,11 +332,68 @@ export const useChatTurnController = ({
       return false
     }
 
+    if (workspace?.localOnly) {
+      const provider = await ProviderFactory.getProviderForModel(
+        resolvedModel,
+        config.selectedModelRef?.providerId
+      ).catch(() => undefined)
+      if (!provider || !isLocalModel(provider.config, resolvedModel)) {
+        toast({ variant: "destructive", title: t("workspaces.choose") })
+        return false
+      }
+    }
+
+    // Recheck staged content against rules edited while the composer was open.
+    if (
+      selectedTabIds.length ||
+      stagedSelections.length ||
+      tabDocuments.length
+    ) {
+      try {
+        const rules = await getPerSiteProfileSettings()
+        if (rules.profiles.some((p) => p.enabled && p.localOnly)) {
+          const ids = new Set([
+            ...selectedTabIds,
+            ...tabDocuments.map((d) => d.id)
+          ])
+          const urls = [
+            ...stagedSelections.map((s) => s.url),
+            ...Array.from(ids, capturedTabUrl)
+          ]
+          for (const id of ids)
+            urls.push((await browser.tabs.get(Number(id))).url)
+          if (
+            urls.some(
+              (url) => !url || getMatchingPerSiteProfile(url, rules)?.localOnly
+            )
+          )
+            throw new Error("Restricted page")
+        }
+      } catch {
+        toast({ variant: "destructive", title: t("smart.localHint") })
+        return false
+      }
+    }
+
     // Opening a chat reads image references, not bytes; the history a turn
     // carries has to hold the pictures themselves.
     let conversationMessages: ChatMessage[]
     try {
-      conversationMessages = await hydrateMessageImages(visibleMessages)
+      const omitted = composer.omittedImages
+      conversationMessages = await hydrateMessageImages(
+        omitted?.length
+          ? visibleMessages.map((message) =>
+              message.images?.length
+                ? {
+                    ...message,
+                    images: message.images.filter(
+                      (image) => !omitted.includes(image.imageId)
+                    )
+                  }
+                : message
+            )
+          : visibleMessages
+      )
     } catch (error) {
       logger.error("Failed to read stored images for a turn", "useChat", {
         error
@@ -363,6 +429,11 @@ export const useChatTurnController = ({
         return false
       }
     }
+    if (
+      useWorkspaceStore.getState().active !== (workspace?.id ?? "") ||
+      chatInputStore.getState().draftSessionId !== composer.draftSessionId
+    )
+      return false
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false
 
@@ -424,7 +495,14 @@ ${stagedPage.content}`,
       streamClaim
     })
     if (userMessageId === null) return false
-    if (customInput === undefined) clearSentDraft(sessionId, input, stagedPage)
+    if (customInput === undefined) {
+      clearSentDraft(sessionId, input, stagedPage)
+      if (
+        composer.omittedImages &&
+        chatInputStore.getState().omittedImages === composer.omittedImages
+      )
+        chatInputStore.setState({ omittedImages: undefined })
+    }
     if (stagedSelections.length > 0) {
       selectionContextStore
         .getState()

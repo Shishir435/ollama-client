@@ -1,3 +1,4 @@
+import { FilePlus2, Layers, Lightbulb, Quote, TextSearch } from "lucide-react"
 import { useEffect, useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -10,14 +11,13 @@ import {
   chatInputStore,
   useReadingSummaryPage
 } from "@/features/chat/stores/chat-input-store"
+import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
-
-const PROMPT_KEYS = ["summarize", "explain", "file", "brainstorm"] as const
 
 /** What an empty chat shows above the composer: the product, and any blocker. */
 export const ChatEmptyState = ({
@@ -32,6 +32,7 @@ export const ChatEmptyState = ({
 
   const { t } = useTranslation()
   const feedbackId = useId()
+  const { items } = useSelectionContext()
   const feedback = chatInputStore((state) => state.summaryPageFeedback)
   const [devicePageAccess] = useSetting(SETTINGS.TABS_ACCESS)
   const chatPageDisabled = chatSessionStore(
@@ -57,7 +58,7 @@ export const ChatEmptyState = ({
   /** A chip fills the composer and focuses it; it never sends on its own. */
   const fillComposer = (text: string) => {
     const store = chatInputStore.getState()
-    store.setInput(text)
+    if (!store.input.trim()) store.setInput(text)
     store.requestFocus()
   }
 
@@ -67,6 +68,35 @@ export const ChatEmptyState = ({
       t("tabs.inspector.untitled")
     )
   }
+
+  const actions = [
+    {
+      label: t("welcome.prompts.summarize.label"),
+      icon: TextSearch,
+      run: summarizePage
+    },
+    {
+      label: t("welcome.prompts.file.label"),
+      icon: FilePlus2,
+      run: onAskAboutFile
+    },
+    items.length > 0
+      ? {
+          label: t("welcome.prompts.explain.label"),
+          icon: Quote,
+          run: () => fillComposer(t("welcome.prompts.explain.text"))
+        }
+      : {
+          label: t("settings.nav.pages.browser"),
+          icon: Layers,
+          run: onOpenContext
+        },
+    {
+      label: t("welcome.prompts.brainstorm.label"),
+      icon: Lightbulb,
+      run: () => fillComposer(t("welcome.prompts.brainstorm.text"))
+    }
+  ]
 
   const recoveryAction = feedback?.recovery
   const recovery =
@@ -82,38 +112,36 @@ export const ChatEmptyState = ({
           : undefined
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-auto px-4 py-6 scrollbar-none">
-      <div className="flex flex-col items-center gap-1 text-center">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 overflow-auto px-3 py-4 scrollbar-none @sm:gap-6 @sm:px-4">
+      <div className="flex flex-col items-center gap-1 text-center text-balance">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {t("welcome.title")}
         </h1>
-        <p className="text-sm text-muted-foreground">{t("welcome.subtitle")}</p>
+        {status === "ready" && (
+          <p className="max-w-xs text-sm text-muted-foreground">
+            {t("welcome.prompts.hint")}
+          </p>
+        )}
       </div>
       <ProviderStatusCard />
       {(status === "ready" || feedback) && (
         <div className="flex w-full max-w-sm flex-col items-center gap-3">
           {status === "ready" && (
-            <fieldset className="flex min-w-0 flex-wrap justify-center gap-1.5 border-0 p-0">
+            <fieldset className="grid w-full min-w-0 grid-cols-1 gap-1.5 border-0 p-0 @xs:grid-cols-2">
               <legend className="sr-only">{t("welcome.prompts.label")}</legend>
-              {PROMPT_KEYS.map((key) => (
+              {actions.map(({ label, icon: Icon, run }) => (
                 <Button
-                  key={key}
+                  key={label}
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="rounded-chip"
-                  disabled={key === "summarize" && readingPage}
+                  className="h-auto min-h-10 justify-start gap-2 whitespace-normal border-border bg-transparent px-2 py-2 text-left @sm:px-3"
+                  disabled={run === summarizePage && readingPage}
                   aria-describedby={
-                    key === "summarize" && feedback ? feedbackId : undefined
+                    run === summarizePage && feedback ? feedbackId : undefined
                   }
-                  onClick={
-                    key === "file"
-                      ? onAskAboutFile
-                      : key === "summarize"
-                        ? summarizePage
-                        : () => fillComposer(t(`welcome.prompts.${key}.text`))
-                  }>
-                  {t(`welcome.prompts.${key}.label`)}
+                  onClick={run}>
+                  <Icon aria-hidden className="icon-sm text-muted-foreground" />
+                  {label}
                 </Button>
               ))}
             </fieldset>
@@ -138,27 +166,22 @@ export const ChatEmptyState = ({
             </div>
           )}
           {status === "ready" && (
-            <>
-              <p className="text-center text-xs text-muted-foreground">
-                {t("welcome.prompts.hint")}
-              </p>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                <Switch
-                  size="sm"
-                  checked={config.selectionActionsEnabled}
-                  /** A write before the stored config loads would replace it with defaults. */
-                  disabled={configLoading}
-                  onCheckedChange={(checked) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      selectionActionsEnabled: checked,
-                      showSelectionButton: checked
-                    }))
-                  }
-                />
-                {t("welcome.selection_actions")}
-              </label>
-            </>
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <Switch
+                size="sm"
+                checked={config.selectionActionsEnabled}
+                /** A write before the stored config loads would replace it with defaults. */
+                disabled={configLoading}
+                onCheckedChange={(checked) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    selectionActionsEnabled: checked,
+                    showSelectionButton: checked
+                  }))
+                }
+              />
+              {t("welcome.selection_actions")}
+            </label>
           )}
         </div>
       )}

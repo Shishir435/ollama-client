@@ -10,7 +10,10 @@ import { resolveRetrievalToolsActive } from "@/background/handlers/handle-build-
 import { setAbortController } from "@/background/lib/abort-controller-registry"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { makeGenerationOwner } from "@/background/turns/turn-generation"
+import { ProviderFactory } from "@/lib/providers/factory"
 import { createTurnRun, updateTurnRun } from "@/lib/repositories/turn-runs"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { isLocalModel } from "@/lib/workspaces/policy"
 
 /**
  * Bind the environment-independent turn runtime to this extension's adapters.
@@ -70,6 +73,26 @@ export const withRetrievalToolState = async (
     context.customModel ||
     context.selectedModelRef?.modelId ||
     context.selectedModel
+  const workspace = await workspaceFor(submission.sessionId)
+  if (workspace?.localOnly) {
+    const provider = await ProviderFactory.getProviderForModel(
+      model,
+      submission.providerId
+    )
+    if (!isLocalModel(provider.config, model))
+      throw new Error("Choose a local model for this workspace.")
+    return {
+      ...options,
+      signal,
+      retrievalPolicy: {
+        ...retrievalPolicy,
+        memoryEnabled: false,
+        ragEnabled: false,
+        fileIds: []
+      },
+      retrievalToolsActive: false
+    }
+  }
   const [retrievalToolsActive, contextLengthHint] = await Promise.all([
     resolveRetrievalToolsActive(
       model,

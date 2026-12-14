@@ -2,6 +2,7 @@ import { storeChatMessage } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 
 export interface ChatMemoryPayload {
   userMessage: string
@@ -23,7 +24,7 @@ export const memoryManager = {
 
     // Check if memory is enabled
     const isMemoryEnabled = await readSetting(SETTINGS.MEMORY_ENABLED)
-    if (!isMemoryEnabled) {
+    if (!isMemoryEnabled || (await workspaceFor(sessionId))) {
       return
     }
 

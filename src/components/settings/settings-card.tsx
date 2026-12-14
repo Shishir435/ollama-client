@@ -29,24 +29,7 @@ export interface SettingsCardProps {
   headerActions?: React.ReactNode
 }
 
-/**
- * A standardized settings card component with consistent icon, title, description,
- * and optional badge styling.
- *
- * This component eliminates the repeated Card+CardHeader+CardTitle pattern across
- * settings components and ensures consistent spacing and styling.
- *
- * @example
- * ```tsx
- * <SettingsCard
- *   icon={Globe}
- *   title={t("settings.language.title")}
- *   description={t("settings.language.description")}
- * >
- *   <LanguageSelector />
- * </SettingsCard>
- * ```
- */
+/** Keep supporting text for decisions that need context. Fold it with the controls. */
 export const SettingsCard = ({
   icon: Icon,
   title,
@@ -80,7 +63,7 @@ export const SettingsCard = ({
       className={cn(className, fold?.folded && "self-start")}
       data-settings-focus-id={focusId}>
       <CardHeader className={fold?.folded ? "pb-0" : headerClassName || "pb-4"}>
-        <div className="flex items-center justify-between">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           {fold ? (
             <button
               type="button"
@@ -93,10 +76,12 @@ export const SettingsCard = ({
             heading
           )}
           {headerActions && !fold?.folded && (
-            <div className="flex items-center gap-3">{headerActions}</div>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              {headerActions}
+            </div>
           )}
         </div>
-        {description && (
+        {description && !fold?.folded && (
           <CardDescription className="max-w-prose text-sm">
             {description}
           </CardDescription>

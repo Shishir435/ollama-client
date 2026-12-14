@@ -46,6 +46,8 @@ import {
 } from "@/lib/repositories/tool-loop-runs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import { CHAT_STREAM_EVENT_TYPES } from "@/protocol/streams"
 import type {
   ChatMessage,
@@ -264,6 +266,7 @@ export const handleChatWithModel = withErrorContext(
     const ac = new AbortController()
     setAbortController(abortKey, ac)
 
+    const workspace = await workspaceFor(msg.payload.sessionId)
     const modelParams = await getResolvedModelConfig(model, providerId)
     const conversationMessages = messages.filter(
       (message) => !message.metrics?.permissionNotice
@@ -282,16 +285,27 @@ export const handleChatWithModel = withErrorContext(
     const sessionSystemPrompt = await getSessionSystemPrompt(
       msg.payload.sessionId
     )
-    const systemPrompt =
+    const systemPrompt = [
       sessionSystemPrompt ||
-      modelParams.system ||
-      "You are a helpful AI assistant."
+        modelParams.system ||
+        "You are a helpful AI assistant.",
+      workspace?.instructions
+    ]
+      .filter(Boolean)
+      .join("\n\n")
 
     const provider = await ProviderFactory.getProviderForModel(
       model,
       providerId
     )
     assertProviderEnabled(provider, model)
+    if (workspace?.localOnly && !isLocalModel(provider.config, model)) {
+      throw createAppError("This workspace requires a local model.", {
+        kind: "validation",
+        status: 400,
+        userMessage: "Choose a local model for this workspace."
+      })
+    }
 
     const latestUserText = latestUserMessage(conversationMessages)?.content
     const resolvedCapabilities = await resolveModelCapabilities(

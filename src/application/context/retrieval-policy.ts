@@ -9,6 +9,7 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 import { readChatContextSwitch } from "./chat-context-switches"
 
 /** Resolve scope once in the background; an empty selection never means all files. */
@@ -21,17 +22,22 @@ export const resolveRetrievalPolicy = async (input: {
   signal?: AbortSignal
 }): Promise<RetrievalPolicy> => {
   input.signal?.throwIfAborted()
+  const workspace = await workspaceFor(input.sessionId)
   const ragEnabled = await readChatContextSwitch(input.sessionId, "knowledge")
   const memoryEnabled =
-    input.memoryEnabled && (await readSetting(SETTINGS.MEMORY_ENABLED))
+    !workspace &&
+    input.memoryEnabled &&
+    (await readSetting(SETTINGS.MEMORY_ENABLED))
   const set =
-    input.files?.length || !ragEnabled
+    input.files?.length || !ragEnabled || workspace
       ? undefined
       : await getActiveKnowledgeSet()
   const knowledgeSetId =
     input.files?.length || set?.id === DEFAULT_KNOWLEDGE_SET_ID
       ? undefined
-      : set?.id
+      : ragEnabled
+        ? (workspace?.knowledgeSetId ?? set?.id)
+        : undefined
   const fileIds = input.files?.length
     ? input.files.flatMap((file) =>
         file.metadata.fileId ? [file.metadata.fileId] : []
@@ -62,11 +68,17 @@ export const currentRetrievalPolicy = async (
 ): Promise<RetrievalPolicy | undefined> => {
   signal?.throwIfAborted()
   if (!policy) return undefined
+  const workspace = await workspaceFor(policy.sessionId ?? sessionId)
   const ragEnabled =
     policy.ragEnabled &&
+    (!workspace ||
+      !policy.knowledgeSetId ||
+      workspace.knowledgeSetId === policy.knowledgeSetId) &&
     (await readChatContextSwitch(policy.sessionId ?? sessionId, "knowledge"))
   const memoryEnabled =
-    policy.memoryEnabled && (await readSetting(SETTINGS.MEMORY_ENABLED))
+    !workspace &&
+    policy.memoryEnabled &&
+    (await readSetting(SETTINGS.MEMORY_ENABLED))
   const members = policy.knowledgeSetId
     ? new Set(await getKnowledgeSetFileIds(policy.knowledgeSetId))
     : undefined

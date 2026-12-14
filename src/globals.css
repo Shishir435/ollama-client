@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "./typeset.css";
 @import "./theme-tokens.css";
+@import "./appearance-tokens.css";
+@import "./chat-appearance.css";
 
 @plugin "tailwind-scrollbar" {
   nocompatible: true;

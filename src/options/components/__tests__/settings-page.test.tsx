@@ -74,9 +74,6 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/components/language-selector", () => ({
   LanguageSelector: () => <div>language</div>
 }))
-vi.mock("@/components/performance-warning", () => ({
-  PerformanceWarning: () => <div>performance</div>
-}))
 vi.mock("@/components/social-handles", () => ({
   SocialHandles: () => <div>social handles</div>
 }))
@@ -174,6 +171,29 @@ describe("SettingsPage", () => {
   afterEach(() => {
     useUnsavedChangesStore.getState().clear()
     window.history.replaceState({}, "", "/")
+  })
+
+  it("opens the only page access switch from the privacy summary", async () => {
+    window.history.replaceState({}, "", "/?tab=privacy&focus=permissions-host")
+    render(<SettingsPage />)
+    const access = await screen.findByRole("button", {
+      name: /settings.presets.fields.tab_access/
+    })
+    expect(document.getElementById("browser-tab-access")).toBeNull()
+    fireEvent.click(access)
+    const control = await screen.findByRole("switch", {
+      name: "settings.presets.fields.tab_access"
+    })
+    await waitFor(() => expect(control).toHaveFocus())
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.permissions.host.title" })
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: /model.exclude_urls.title/ })
+    )
+    await waitFor(() =>
+      expect(document.getElementById("exclude-url")).toHaveFocus()
+    )
   })
 
   it("expands and focuses toolbar actions from a search link", async () => {

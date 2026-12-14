@@ -24,6 +24,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       }
     ])
   ),
+  [STORAGE_KEYS.WORKSPACES.CATALOG]: {
+    key: STORAGE_KEYS.WORKSPACES.CATALOG,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Workspace instructions, saved links and references to local chats, knowledge and providers."
+      : ""
+  },
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",
@@ -208,6 +215,11 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     key: STORAGE_KEYS.IMAGES.MAX_SIZE_MB,
     scope: "sync-safe",
     reason: DEVELOPMENT ? "Per-image size cap is a user preference." : ""
+  },
+  [STORAGE_KEYS.THEME.APPEARANCE]: {
+    key: STORAGE_KEYS.THEME.APPEARANCE,
+    scope: "sync-safe",
+    reason: DEVELOPMENT ? "Portable appearance preferences." : ""
   },
   [STORAGE_KEYS.THEME.PREFERENCE]: {
     key: STORAGE_KEYS.THEME.PREFERENCE,

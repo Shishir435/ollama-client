@@ -66,6 +66,47 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+describe("initial chat history", () => {
+  it("shares one load across all consumers and retries after failure", async () => {
+    const { loadSessions } = chatSessionStore.getState()
+    mockRepo.getAllSessionsOrderedByRecency
+      .mockRejectedValueOnce(new Error("locked"))
+      .mockResolvedValueOnce([])
+    await expect(Promise.all([loadSessions(), loadSessions()])).rejects.toThrow(
+      "locked"
+    )
+    expect(mockRepo.getAllSessionsOrderedByRecency).toHaveBeenCalledTimes(1)
+    await Promise.all([loadSessions(), loadSessions(), loadSessions()])
+    expect(mockRepo.getAllSessionsOrderedByRecency).toHaveBeenCalledTimes(2)
+    expect(chatSessionStore.getState().hydrated).toBe(true)
+  })
+  it("keeps a new chat selected when an older snapshot arrives", async () => {
+    const draft = {
+      id: "draft",
+      title: "Draft",
+      createdAt: 2,
+      updatedAt: 2,
+      messages: []
+    }
+    const previous = { ...draft, id: "old" }
+    mockRepo.getAllSessionsOrderedByRecency.mockImplementationOnce(async () => {
+      chatSessionStore.setState({
+        sessions: [draft],
+        currentSessionId: draft.id,
+        hasSession: true
+      })
+      return [previous, draft]
+    })
+    await chatSessionStore.getState().loadSessions()
+    expect(chatSessionStore.getState()).toMatchObject({
+      sessions: [draft, previous],
+      currentSessionId: draft.id,
+      hydrated: true
+    })
+    expect(mockRepo.getSession).not.toHaveBeenCalled()
+  })
+})
+
 describe("loadSessionMessages", () => {
   const chain = (length: number) =>
     Array.from({ length }, (_unused, index) => ({

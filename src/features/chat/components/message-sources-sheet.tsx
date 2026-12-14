@@ -15,6 +15,7 @@ import { CopyButton } from "./copy-button"
 import { PreviewSheet } from "./preview-sheet"
 
 export interface SourceItem {
+  fileId?: string
   partial?: boolean
   citationId?: number
   id: string | number

@@ -1,4 +1,4 @@
-import { Globe, Lock, Sparkles } from "lucide-react"
+import { Lock, Sparkles } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -10,7 +10,6 @@ import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { Button } from "@/components/ui/button"
 import { ApprovalsCard } from "@/features/permissions/components/approvals-card"
 import { ModelToolsCard } from "@/features/permissions/components/model-tools-card"
-import { useSetting } from "@/hooks/use-setting"
 import { browser, supportsSessions, supportsTabGroups } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import {
@@ -25,15 +24,11 @@ import {
   type ScheduledJobId,
   setScheduledJobEnabled
 } from "@/lib/scheduled-jobs"
-import { SETTINGS } from "@/lib/storage/settings"
 
 /**
  * Shared privacy / permissions surface. Reused in the Options "Permissions"
  * tab and chat context popover (pass `compact`). It is the one place users see
  * and revoke optional browser access.
- *
- * Scope: optional API permissions + a read-only note that host access
- * (`<all_urls>`) is standing and intentionally not revocable here.
  */
 
 interface OptionalPermissionMeta {
@@ -85,21 +80,6 @@ const SCHEDULED_JOB_LABELS: Record<
  */
 const COMPACT_ROW =
   "gap-2 rounded-none bg-transparent p-0 py-1.5 ring-0 hover:bg-transparent focus-within:ring-0"
-
-const TabAccessSettings = ({ compact }: { compact?: boolean }) => {
-  const { t } = useTranslation()
-  const [tabAccess, setTabAccess] = useSetting(SETTINGS.TABS_ACCESS)
-
-  return (
-    <SettingsSwitch
-      id="browser-tab-access"
-      className={compact ? COMPACT_ROW : undefined}
-      label={t("settings.presets.fields.tab_access")}
-      checked={tabAccess}
-      onCheckedChange={setTabAccess}
-    />
-  )
-}
 
 const OptionalPermissionRow = ({
   meta,
@@ -304,7 +284,7 @@ const ScheduledJobRow = ({
 }
 
 export interface PermissionsPanelProps {
-  /** Denser layout + omit the host-access note, for the context popover. */
+  /** Denser layout for the context popover. */
   compact?: boolean
 }
 
@@ -336,6 +316,7 @@ export const PermissionsPanel = ({
   return (
     <div className={compact ? "grid gap-3" : "grid gap-4"}>
       <SettingsCard
+        contentClassName="divide-y divide-border"
         {...cardProps}
         focusId="permissions"
         icon={Lock}
@@ -362,16 +343,6 @@ export const PermissionsPanel = ({
       </SettingsLevelGate>
 
       {!compact && <ApprovalsCard />}
-
-      {!compact && (
-        <SettingsCard
-          focusId="permissions-host"
-          icon={Globe}
-          title={t("settings.permissions.host.title")}
-          description={t("settings.permissions.host.description")}>
-          <TabAccessSettings compact={compact} />
-        </SettingsCard>
-      )}
 
       {!compact && (
         <SettingsLevelGate settingId="scheduled-job-vector-maintenance">

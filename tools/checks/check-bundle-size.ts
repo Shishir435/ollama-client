@@ -330,7 +330,9 @@ const budgets: Budget[] = [
     /** The second review round packages to 24,651,845 bytes on Firefox and 23,917,194 on Chrome. */
     /** Those review fixes measure 24,656,097 bytes on Firefox and 23,921,433 on Chrome. */
     /** Recovery controls package to 24,657,328 bytes on Firefox and 23,922,664 on Chrome. */
-    max: isFirefox ? 24_657_700 : 23_923_000
+    /** Video notes chapters, the editable summary prompt and its nine-locale copy package to 24,662,161 bytes on Firefox. */
+    /** The search, library and backup review fixes package to 24,662,714 bytes on Firefox; retain about 1 KB of headroom. */
+    max: isFirefox ? 24_663_700 : 23_923_000
   },
   {
     metric: "background",

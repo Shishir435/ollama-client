@@ -7,6 +7,7 @@ export interface PerSiteProfile {
   enabled: boolean
   tabContext: PerSiteRuleMode
   groundedOnly: PerSiteRuleMode
+  localOnly?: boolean
 }
 
 export interface PerSiteProfileSettings {
@@ -24,7 +25,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isPerSiteProfile = (value: unknown): value is PerSiteProfile =>
   isRecord(value) &&
-  Object.keys(value).length === 6 &&
+  Object.keys(value).every((key) =>
+    [
+      "id",
+      "name",
+      "pattern",
+      "enabled",
+      "tabContext",
+      "groundedOnly",
+      "localOnly"
+    ].includes(key)
+  ) &&
+  (value.localOnly === undefined || typeof value.localOnly === "boolean") &&
   typeof value.id === "string" &&
   value.id.length > 0 &&
   typeof value.name === "string" &&

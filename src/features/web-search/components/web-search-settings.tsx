@@ -256,7 +256,7 @@ export const WebSearchSettings = () => {
       <SettingsSwitch
         id="web-search-enabled"
         label={t("settings.web_search.enable.label")}
-        description={t("settings.web_search.enable.description")}
+
         checked={!!config.enabled}
         onCheckedChange={(enabled) => update({ enabled })}
       />

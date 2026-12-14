@@ -9,6 +9,7 @@ import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { resolveModelConfig } from "@/lib/model-config-utils"
+import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
@@ -33,7 +34,8 @@ const readTranslationLanguageName = async (): Promise<string> => {
 export const handleSelectionAction = async (
   msg: SelectionActionMessage,
   port: ChromePort,
-  isPortClosed: PortStatusFunction
+  isPortClosed: PortStatusFunction,
+  sourceUrls: (string | undefined)[] = []
 ) => {
   const selectedRef = await readSetting(SETTINGS.SELECTED_MODEL_REF)
   const fallbackModel = await readSetting(SETTINGS.SELECTED_MODEL)
@@ -66,6 +68,9 @@ export const handleSelectionAction = async (
   setAbortController(abortKey, ac)
 
   try {
+    for (const url of new Set(sourceUrls))
+      if (url && (await isNeverReadUrl(url)))
+        throw new Error("Site access is restricted")
     const storedModelConfig = await getStoredModelConfigFor(model, providerId)
     const modelParams = resolveModelConfig(storedModelConfig)
     const provider = await ProviderFactory.getProviderForModel(
