@@ -17,6 +17,11 @@ import {
   importDatabaseBytes
 } from "../sqlite/db"
 import { withModelPreferenceImportLock } from "../storage/model-preference-import-lock"
+import {
+  readVideoNotesOverride,
+  resetVideoNotesPrompt,
+  saveVideoNotesPrompt
+} from "../storage/video-notes-prompt"
 
 vi.mock("jszip", () => {
   const MockZip = vi.fn().mockImplementation(
@@ -54,6 +59,12 @@ vi.mock("../sqlite/db", () => ({
 
 vi.mock("../migration/vector-format-migration", () => ({
   resetVectorFormatMigration: vi.fn().mockResolvedValue(undefined)
+}))
+
+vi.mock("../storage/video-notes-prompt", () => ({
+  readVideoNotesOverride: vi.fn().mockResolvedValue(null),
+  resetVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
+  saveVideoNotesPrompt: vi.fn().mockResolvedValue(undefined)
 }))
 
 vi.mock("../embeddings/db", () => ({
@@ -305,6 +316,45 @@ describe("backupService", () => {
 
       expect(result.blob).toBeInstanceOf(Blob)
       expect(exportPersistedDatabaseBytes).toHaveBeenCalled()
+    })
+  })
+
+  describe("video notes prompt", () => {
+    const restore = (prompt: string) => {
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: vi.fn((name: string) => {
+          const text =
+            name === "manifest.json"
+              ? JSON.stringify(mockManifest)
+              : name === "local-storage.json"
+                ? JSON.stringify({ [STORAGE_KEYS.LANGUAGE]: "fr" })
+                : name === "video-notes-prompt.json"
+                  ? prompt
+                  : undefined
+          return text === undefined
+            ? null
+            : { async: vi.fn().mockResolvedValue(text) }
+        })
+      } as any)
+      return backupService.importAll(new File([], "test.zip"))
+    }
+
+    it("exports the saved override, or null for the default", async () => {
+      vi.mocked(readVideoNotesOverride).mockResolvedValueOnce("Three bullets")
+      await backupService.exportAll()
+      const files = (vi.mocked(JSZip).mock.instances[0].file as any).mock.calls
+      const saved = files.find((c: any) => c[0] === "video-notes-prompt.json")
+      expect(JSON.parse(saved[1])).toEqual({ summary: "Three bullets" })
+    })
+
+    it("restores, resets or rejects the prompt with the device settings", async () => {
+      await restore(JSON.stringify({ summary: "Three bullets" }))
+      expect(saveVideoNotesPrompt).toHaveBeenCalledWith("Three bullets")
+      await restore(JSON.stringify({ summary: null }))
+      expect(resetVideoNotesPrompt).toHaveBeenCalledOnce()
+      const result = await restore(JSON.stringify({ summary: 42 }))
+      expect(result.localStorage.ok).toBe(false)
+      expect(saveVideoNotesPrompt).toHaveBeenCalledOnce()
     })
   })
 

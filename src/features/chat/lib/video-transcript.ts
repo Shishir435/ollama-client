@@ -223,14 +223,22 @@ export function answerParts({
 }
 
 /** Keep the excerpt start and cited times, not an entire lecture's timestamps
- * for every answer in the open panel. */
+ * for every answer in the open panel. Drop the original chapter list once the
+ * notes already give every chapter its own heading. */
 export function finishNote(note: VideoNote): VideoNote {
   const times = new Set<number>()
   const first = note.times.values().next().value
   if (first !== undefined) times.add(first)
   for (const part of answerParts(note))
     if (part.seconds !== null) times.add(part.seconds)
-  return { ...note, times }
+  const covered =
+    !!note.chapters?.length &&
+    note.chapters.every(({ seconds }) =>
+      new RegExp(`^#{1,6}[ \\t]*\\[?${stamp(seconds)}(?![\\d:])`, "m").test(
+        note.answer
+      )
+    )
+  return { ...note, times, chapters: covered ? undefined : note.chapters }
 }
 
 /** Include the chapter already in progress at the beginning of an excerpt. */

@@ -110,8 +110,10 @@ export const SemanticChatSearchDialog = ({
   const titleMatches = useMemo(() => {
     const q = normalizedQuery.toLocaleLowerCase()
     if (!q || searchScope === "current") return []
-    return sessions.filter((s) => s.title?.toLocaleLowerCase().includes(q))
-  }, [normalizedQuery, sessions, searchScope])
+    return sessions.filter(
+      (s) => inWorkspace(s, scope) && s.title?.toLocaleLowerCase().includes(q)
+    )
+  }, [normalizedQuery, sessions, searchScope, scope])
 
   const handleSelectSession = useCallback(
     (sessionId: string) => {

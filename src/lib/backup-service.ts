@@ -452,6 +452,33 @@ const importPortableStorageSections = async (
   }
 }
 
+const VIDEO_PROMPT_FILE = "video-notes-prompt.json"
+
+/**
+ * The video notes prompt is a device setting kept in IndexedDB, so it is
+ * reported with the local settings. Backups made before it existed carry no
+ * file and leave the current prompt alone.
+ */
+const importVideoPromptSection = async (
+  zip: JSZip,
+  result: ImportResult
+): Promise<void> => {
+  const file = zip.file(VIDEO_PROMPT_FILE)
+  if (!file) return
+  try {
+    const { summary } = z
+      .object({ summary: z.string().max(20_000).nullable() })
+      .parse(JSON.parse(await file.async("string")))
+    const { resetVideoNotesPrompt, saveVideoNotesPrompt } =
+      await import("@/lib/storage/video-notes-prompt")
+    await (summary === null
+      ? resetVideoNotesPrompt()
+      : saveVideoNotesPrompt(summary))
+  } catch (error) {
+    if (result.localStorage.ok) result.localStorage = sectionFailure(error)
+  }
+}
+
 const importSqliteSection = async (
   zip: JSZip,
   result: ImportResult
@@ -585,7 +612,18 @@ export const backupService = {
     }
 
     // Dexie-backed vector/knowledge databases. Chat history is SQLite-only.
-    const missing: ("vectorDb" | "knowledgeDb")[] = []
+    const missing: ("vectorDb" | "knowledgeDb" | "local")[] = []
+    try {
+      const { readVideoNotesOverride } =
+        await import("@/lib/storage/video-notes-prompt")
+      zip.file(
+        VIDEO_PROMPT_FILE,
+        JSON.stringify({ summary: await readVideoNotesOverride() })
+      )
+    } catch (e) {
+      logger.error("Video notes prompt export failed", "Backup", { error: e })
+      missing.push("local")
+    }
     const dexieDbs = [
       {
         key: "vectorDb",
@@ -634,6 +672,7 @@ export const backupService = {
         await importSqliteSection(zip, result)
         await importPortableStorageSections(zip, manifest.version, result)
       })
+      await importVideoPromptSection(zip, result)
       await importDexieSections(zip, result)
       result.skippedStorageKeys = [...new Set(result.skippedStorageKeys)].sort()
       return result

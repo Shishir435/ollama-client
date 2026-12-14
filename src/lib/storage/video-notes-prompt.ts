@@ -20,11 +20,14 @@ function prompts() {
   return database.table<{ id: string; text: string }, string>("prompts")
 }
 
-export async function readVideoNotesPrompt() {
+/** The saved override only, or null while the built-in default applies. */
+export async function readVideoNotesOverride() {
   const row = await prompts().get("summary")
-  return typeof row?.text === "string" && row.text.trim()
-    ? row.text
-    : DEFAULT_VIDEO_NOTES_PROMPT
+  return typeof row?.text === "string" && row.text.trim() ? row.text : null
+}
+
+export async function readVideoNotesPrompt() {
+  return (await readVideoNotesOverride()) ?? DEFAULT_VIDEO_NOTES_PROMPT
 }
 
 export async function resetVideoNotesPrompt() {

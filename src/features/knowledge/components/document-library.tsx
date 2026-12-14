@@ -20,7 +20,10 @@ import {
   ensureDefaultKnowledgeSet,
   type KnowledgeFileRecord
 } from "@/lib/knowledge/knowledge-sets"
-import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
+import {
+  listFailedIndexingFileIds,
+  listIncompleteIngestionRuns
+} from "@/lib/repositories/ingestion-runs"
 import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
 import { SETTINGS } from "@/lib/storage/settings"
 
@@ -57,9 +60,14 @@ export default function DocumentLibrary({
   const [task, setTask] = useState("")
   const [error, setError] = useState("")
   const [fileName, setFileName] = useState("")
-  // Offer a retry only while we still hold the actual upload in this view.
+  /**
+   * Retry reuses the upload while this view still holds it. Otherwise the
+   * picker asks for the file again and keeps the saved entry's id.
+   */
   const [failedUploads, setFailedUploads] = useState(new Map<string, File>())
+  const [failed, setFailed] = useState<Set<string>>(new Set())
   const picker = useRef<HTMLInputElement>(null)
+  const retrying = useRef<Row>(undefined)
   // Progress updates can arrive once per chunk. Only poll the ingestion
   // ledger when the set of documents or the task state changes.
   const working = Boolean(task)
@@ -76,11 +84,14 @@ export default function DocumentLibrary({
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
-      const runs = (await listIncompleteIngestionRuns()).filter(
-        (run) => run.autoEmbed
-      )
+      const [incomplete, failures] = await Promise.all([
+        listIncompleteIngestionRuns(),
+        listFailedIndexingFileIds()
+      ])
+      const runs = incomplete.filter((run) => run.autoEmbed)
       if (disposed) return
       setPending(new Set(runs.map((run) => run.fileId)))
+      setFailed(new Set(failures))
       if (runs.length)
         timer = setTimeout(
           () => void refresh().catch(() => setError("smart.failed")),
@@ -170,7 +181,10 @@ export default function DocumentLibrary({
     data?.rows.filter(
       (file) =>
         (!knowledgeSetId || file.knowledgeSetId === knowledgeSetId) &&
-        (file.chunks > 0 || pending.has(file.id) || failedUploads.has(file.id))
+        (file.chunks > 0 ||
+          pending.has(file.id) ||
+          failed.has(file.id) ||
+          failedUploads.has(file.id))
     ) ?? []
   const term = query.trim().toLocaleLowerCase()
   const rows = available.filter(
@@ -188,7 +202,10 @@ export default function DocumentLibrary({
         <h2 className="text-base font-semibold">{t("smart.library")}</h2>
         <Button
           disabled={!!task || !data}
-          onClick={() => picker.current?.click()}>
+          onClick={() => {
+            retrying.current = undefined
+            picker.current?.click()
+          }}>
           {t("smart.addFile")}
         </Button>
       </div>
@@ -210,8 +227,10 @@ export default function DocumentLibrary({
         ref={picker}
         onChange={(e) => {
           const file = e.target.files?.[0]
+          const retry = retrying.current
+          retrying.current = undefined
           e.target.value = ""
-          if (file) void upload(file)
+          if (file) void upload(file, retry)
         }}
       />
       {task && <output className="block text-xs wrap-anywhere">{task}</output>}
@@ -297,7 +316,9 @@ export default function DocumentLibrary({
                       disabled={!!task}
                       onClick={() => {
                         const file = failedUploads.get(row.id)
-                        if (file) void upload(file, row)
+                        if (file) return void upload(file, row)
+                        retrying.current = row
+                        picker.current?.click()
                       }}>
                       {t("common.actions.retry")}
                     </Button>

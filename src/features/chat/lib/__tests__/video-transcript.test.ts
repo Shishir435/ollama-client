@@ -187,6 +187,29 @@ describe("video transcript", () => {
     expect(md).toContain("[0:12](https://www.youtube.com/watch?v=abc&t=12s)")
     expect(md).not.toMatch(/secret|t=300s|<Title>/)
   })
+  it("drops the chapter list only when every chapter has a heading", () => {
+    const chapters = [
+      { seconds: 0, title: "Intro" },
+      { seconds: 92, title: "Sales graph" }
+    ]
+    const note = (answer: string) =>
+      finishNote({
+        id: "n",
+        title: "Summary",
+        times: new Set(),
+        answer,
+        chapters
+      })
+    expect(
+      note(
+        "**Summary**\n\n### [0:00] Intro\n- a\n\n### [1:32] Sales graph\n- b"
+      ).chapters
+    ).toBeUndefined()
+    expect(note("### [0:00] Intro\n- a [1:32]").chapters).toEqual(chapters)
+    expect(note("### [0:00] Intro\n### [1:32:10] Later").chapters).toEqual(
+      chapters
+    )
+  })
   it("uses the video title in a portable filename", () => {
     expect(notesFilename("(5) My Video: M6 / M5 - YouTube")).toBe(
       "My Video- M6 - M5 - notes.md"
