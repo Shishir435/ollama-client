@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "要約プロンプトを編集",
+    "promptHint": "この端末上のすべての動画の要約と自動生成されるチャプターに適用されます。質問や元のチャプターには影響しません。",
+    "promptReadError": "要約プロンプトを読み込めませんでした。もう一度お試しください。",
+    "promptSaveError": "プロンプトを保存できませんでした。もう一度お試しください。",
+    "youtubeChapters": "YouTube のチャプター",
     "title": "動画ノート",
     "transcript": "文字起こし",
     "from": "開始",

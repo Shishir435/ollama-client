@@ -4,6 +4,7 @@ import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import { getTranscript } from "@/lib/transcript-extractor"
 import { getYouTubeTranscriptIssue } from "@/lib/transcripts/youtube"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
 import { contentDebugLog } from "./content-debug"
@@ -164,14 +165,19 @@ export const handleGetPageContent = async (
   }
 
   if (transcriptUrl !== undefined) {
+    let chapters: VideoChapter[] = []
     const transcript =
       transcriptUrl === currentUrl &&
       isVideoPage(currentUrl) &&
       location.href === currentUrl
-        ? (await getTranscript())?.trim()
+        ? (
+            await getTranscript((items) => {
+              chapters = items
+            })
+          )?.trim()
         : undefined
     if (transcript && location.href === transcriptUrl) {
-      safeSendResponse(sendResponse, { success: true, transcript })
+      safeSendResponse(sendResponse, { success: true, transcript, chapters })
     } else {
       safeSendResponse(sendResponse, {
         success: false,

@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "Modifier la consigne de résumé",
+    "promptHint": "S’applique aux résumés et aux chapitres générés pour toutes les vidéos sur cet appareil. Les questions et les chapitres d’origine restent inchangés.",
+    "promptReadError": "Impossible de charger la consigne de résumé. Réessayez.",
+    "promptSaveError": "Impossible d’enregistrer la consigne. Réessayez.",
+    "youtubeChapters": "Chapitres YouTube",
     "title": "Notes vidéo",
     "transcript": "Transcription",
     "from": "Début",

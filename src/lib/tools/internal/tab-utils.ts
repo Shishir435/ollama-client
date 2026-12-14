@@ -16,6 +16,7 @@ import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import type { ChromeResponse } from "@/types"
 
 export type { OpenTab, TabAccess }
@@ -32,6 +33,7 @@ const CONTENT_SCRIPT_FILE = "content-scripts/content.js"
 
 export type PageContentResponse = ChromeResponse & {
   transcript?: string
+  chapters?: VideoChapter[]
   html?: string
   title?: string
   /** Why `success` is false, set by the extractor; never parsed from `html`. */

@@ -3,11 +3,17 @@ import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
 import { isAppError } from "@/lib/error-utils"
+import { readVideoNotesPrompt } from "@/lib/storage/video-notes-prompt"
 import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { summaryPageIssue } from "./summary-page"
 import { streamTemporary } from "./temporary-chat"
-import { parseTranscript, videoPrompt, type Cue } from "./video-transcript"
+import {
+  createVideoPrompt,
+  parseTranscript,
+  type Cue
+} from "./video-transcript"
 
 export type VideoSource = { id: number; url: string; title: string }
 type VideoContext = VideoSource & {
@@ -49,7 +55,10 @@ export async function readVideo(source: VideoContext, signal: AbortSignal) {
     throw new VideoError(
       tabReadIssueMessageKey(response.issue ?? "transcript_failed")
     )
-  return parseTranscript(response.transcript)
+  return {
+    cues: parseTranscript(response.transcript),
+    chapters: response.chapters ?? []
+  }
 }
 
 export async function seekVideo(source: VideoContext, seconds: number) {
@@ -81,10 +90,18 @@ export async function generateNotes(
   target: Parameters<typeof streamTemporary>[0],
   cues: Cue[],
   question: string,
-  language: string,
   signal: AbortSignal,
-  update: (answer: string) => void
+  update: (answer: string) => void,
+  chapters: VideoChapter[] = []
 ) {
+  // Read once per request, including when a long summary is split.
+  signal.throwIfAborted()
+  const summaryPrompt = question
+    ? undefined
+    : await readVideoNotesPrompt().catch(() => {
+        throw new VideoError("media.promptReadError")
+      })
+  const promptFor = createVideoPrompt(cues, question, chapters, summaryPrompt)
   let answer = ""
   async function section(part: Cue[], depth: number) {
     signal.throwIfAborted()
@@ -94,7 +111,7 @@ export async function generateNotes(
     try {
       await streamTemporary(
         target,
-        videoPrompt(part, question, language),
+        promptFor(part),
         [],
         signal,
         (delta) => {

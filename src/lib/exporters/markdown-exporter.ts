@@ -23,6 +23,8 @@ import { downloadFile } from "./utils"
 export interface MarkdownExportOptions {
   /** Keep remote http(s) images as images (user opt-in). Default: blocked. */
   allowRemoteImages?: boolean
+  /** Add verified video citations in prose. URLs and code are left intact. */
+  timestampUrl?: (timestamp: string) => string | undefined
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -124,7 +126,11 @@ const sanitizeProse = (
     const image = char === "!" ? INLINE_IMAGE.exec(rest) : null
     if (image) {
       const [whole, rawAlt, uri] = image
-      const alt = sanitizeProse(rawAlt, options, blockedLabel)
+      const alt = sanitizeProse(
+        rawAlt,
+        { ...options, timestampUrl: undefined },
+        blockedLabel
+      )
       const host = remoteHost(uri)
       if (!isAllowedUri(uri, true)) out += alt
       else if (host !== undefined && !options.allowRemoteImages) {
@@ -142,12 +148,35 @@ const sanitizeProse = (
     const link = char === "[" ? INLINE_LINK.exec(rest) : null
     if (link) {
       const [whole, rawLabel, uri] = link
-      const label = sanitizeProse(rawLabel, options, blockedLabel)
+      const label = sanitizeProse(
+        rawLabel,
+        { ...options, timestampUrl: undefined },
+        blockedLabel
+      )
       out += isAllowedUri(uri)
         ? `[${label}${whole.slice(1 + rawLabel.length)}`
         : label
       index += whole.length
       continue
+    }
+    if (
+      options.timestampUrl &&
+      (char === "[" ||
+        (/[0-9]/.test(char) && !/[\w:[/]/.test(text[index - 1] ?? "")))
+    ) {
+      const match =
+        /^(?:\[(\d{1,3}:\d{2}(?::\d{2})?)\](?![(:])|(\d{1,3}:\d{2}(?::\d{2})?)\b)/.exec(
+          rest
+        )
+      if (match) {
+        const timestamp = match[1] ?? match[2]
+        const url = options.timestampUrl(timestamp)
+        if (url && isAllowedUri(url)) {
+          out += `[${timestamp}](${destination(url)})`
+          index += match[0].length
+          continue
+        }
+      }
     }
     out += char
     index += 1

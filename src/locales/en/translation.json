@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "Edit summary prompt",
+    "promptHint": "Applies to summaries and generated chapters for all videos on this device. Questions and original chapters stay unchanged.",
+    "promptReadError": "Couldn’t load the summary prompt. Try again.",
+    "promptSaveError": "Couldn’t save the prompt. Try again.",
+    "youtubeChapters": "YouTube chapters",
     "title": "Video notes",
     "transcript": "Transcript",
     "from": "From",

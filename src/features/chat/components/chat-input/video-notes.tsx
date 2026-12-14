@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { LazyMarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LocalPageError } from "@/features/chat/lib/temporary-chat"
@@ -12,7 +13,7 @@ import {
 } from "@/features/chat/lib/video-reader"
 import {
   answerParts,
-  exportNotes,
+  rangeChapters,
   finishNote,
   selectRange,
   stamp,
@@ -23,6 +24,8 @@ import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspace } from "@/features/workspaces/store"
 import { downloadFile } from "@/lib/exporters/utils"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
+import { VideoPromptEditor } from "./video-prompt-editor"
 
 export default function VideoNotes({ source }: { source: VideoSource }) {
   const workspace = useWorkspace()
@@ -48,7 +51,7 @@ export default function VideoNotes({ source }: { source: VideoSource }) {
 }
 
 function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const {
     selectedModel,
     selectedProviderId,
@@ -57,6 +60,7 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
   } = useProviderModels()
   const [attempt, retry] = useState(0)
   const [cues, setCues] = useState<Cue[]>([])
+  const [chapters, setChapters] = useState<VideoChapter[]>([])
   const [error, setError] = useState("")
   const [search, setSearch] = useState("")
   const [start, setStart] = useState("")
@@ -71,10 +75,13 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
   useEffect(() => {
     const controller = new AbortController()
     readVideo(initial, controller.signal)
-      .then((lines) => {
+      .then(({ cues: lines, chapters }) => {
         if (!lines.length)
           throw new VideoError("tabs.read_issue.transcript_failed")
-        if (!controller.signal.aborted) setCues(lines)
+        if (!controller.signal.aborted) {
+          setCues(lines)
+          setChapters(chapters)
+        }
       })
       .catch((e) => {
         if (!controller.signal.aborted)
@@ -114,6 +121,22 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
     </button>
   )
 
+  const selectedChapters = range?.length
+    ? rangeChapters(chapters, start, end)
+    : []
+  const chapterList = (items: VideoChapter[]) => (
+    <ol className="grid gap-1 py-1">
+      {items.map(({ title, seconds }) => (
+        <li
+          key={seconds}
+          className="flex items-baseline gap-2 leading-relaxed wrap-anywhere">
+          {timeButton(seconds)}
+          {title}
+        </li>
+      ))}
+    </ol>
+  )
+
   const ready = Boolean(
     range?.length && selectedModel && selectedProviderKnown && !draft
   )
@@ -121,11 +144,18 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
     if (!ready || !range || request.current || !selectedModel) return
     const controller = new AbortController()
     request.current = controller
-    const times = new Set(
-      range.flatMap((cue) => (cue.seconds === null ? [] : [cue.seconds]))
-    )
+    const times = new Set([
+      ...range.flatMap((cue) => (cue.seconds === null ? [] : [cue.seconds])),
+      ...(ask ? [] : selectedChapters.map(({ seconds }) => seconds))
+    ])
     const title = ask || t("media.summary")
-    const note = { id: crypto.randomUUID(), title, times, answer: "" }
+    const note = {
+      id: crypto.randomUUID(),
+      title,
+      times,
+      answer: "",
+      chapters: ask ? undefined : selectedChapters
+    }
     setDraft(note)
     setError("")
     setShowNotes(true)
@@ -139,9 +169,9 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         },
         range,
         ask,
-        i18n.language,
         controller.signal,
-        (answer) => setDraft({ ...note, answer })
+        (answer) => setDraft({ ...note, answer }),
+        selectedChapters
       )
       controller.signal.throwIfAborted()
       const result = finishNote({ ...note, answer })
@@ -258,19 +288,33 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
                 <h3 className="font-medium">
                   {first !== undefined && timeButton(first)} {note.title}
                 </h3>
-                <p className="whitespace-pre-wrap">
-                  {note.answer ? (
-                    answerParts(note).map(({ text, seconds, position }) =>
-                      seconds === null ? (
-                        text
-                      ) : (
-                        <span key={position}>{timeButton(seconds)}</span>
+                {note.answer ? (
+                  <LazyMarkdownRenderer
+                    content={note.answer}
+                    renderText={(answer, key) =>
+                      answerParts({ answer, times: note.times }).map(
+                        ({ text, seconds, position }) =>
+                          seconds === null ? (
+                            text
+                          ) : (
+                            <span key={key + "." + position}>
+                              {timeButton(seconds)}
+                            </span>
+                          )
                       )
-                    )
-                  ) : (
-                    <output>{t("common.loading")}</output>
-                  )}
-                </p>
+                    }
+                  />
+                ) : (
+                  <output>{t("common.loading")}</output>
+                )}
+                {!!note.chapters?.length && (
+                  <section className="pt-2">
+                    <h4 className="font-medium">
+                      {t("media.youtubeChapters")}
+                    </h4>
+                    {chapterList(note.chapters)}
+                  </section>
+                )}
               </article>
             )
           })}
@@ -279,6 +323,14 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         <div
           key="transcript"
           className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain">
+          {!!selectedChapters.length && !search.trim() && (
+            <details className="py-2">
+              <summary className="cursor-pointer font-medium">
+                {t("media.youtubeChapters")} · {selectedChapters.length}
+              </summary>
+              {chapterList(selectedChapters)}
+            </details>
+          )}
           {range?.length && !matches.length ? (
             <output>{t("tabs.select.no_matches", { query: search })}</output>
           ) : null}
@@ -310,15 +362,24 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
+            onClick={async () => {
+              const { exportNotes, notesFilename } =
+                await import("@/features/chat/lib/video-export")
               downloadFile(
                 new Blob(
-                  [exportNotes(source.title, source.url, [...notes].reverse())],
+                  [
+                    exportNotes(
+                      source.title,
+                      source.url,
+                      [...notes].reverse(),
+                      t("media.youtubeChapters")
+                    )
+                  ],
                   { type: "text/markdown;charset=utf-8" }
                 ),
-                "video-notes.md"
+                notesFilename(source.title)
               )
-            }>
+            }}>
             {t("media.export")}
           </Button>
         )}
@@ -333,13 +394,16 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
           </Button>
         ) : (
           <>
-            <Button
-              className="h-auto min-h-7 whitespace-normal"
-              variant="secondary"
-              disabled={!ready}
-              onClick={() => void generate("")}>
-              {t("media.summary")}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                className="h-auto min-h-7 min-w-0 flex-1 shrink whitespace-normal"
+                variant="secondary"
+                disabled={!ready}
+                onClick={() => void generate("")}>
+                {t("media.summary")}
+              </Button>
+              <VideoPromptEditor />
+            </div>
             <form
               className="flex gap-1"
               onSubmit={(e) => {

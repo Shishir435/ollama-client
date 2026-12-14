@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "Prompt für Zusammenfassungen bearbeiten",
+    "promptHint": "Gilt für Zusammenfassungen und generierte Kapitel aller Videos auf diesem Gerät. Fragen und Originalkapitel bleiben unverändert.",
+    "promptReadError": "Der Prompt konnte nicht geladen werden. Bitte erneut versuchen.",
+    "promptSaveError": "Der Prompt konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "youtubeChapters": "YouTube-Kapitel",
     "title": "Videonotizen",
     "transcript": "Transkript",
     "from": "Von",

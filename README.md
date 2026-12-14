@@ -35,7 +35,13 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 
 With page access enabled, open **More → Video notes** beside a YouTube video or a Udemy or Coursera lecture. Search captions locally, then choose **Summary and chapters** or ask a question. When the player exposes timestamps, you can jump to a passage and limit the request to captions starting within a time range. The end time is exclusive. Search filters the list only.
 
-The selected model receives the chosen excerpt on request. Long summaries may use multiple requests. Notes stay in the open panel. **Export notes** saves a Markdown file before you leave. Videos without accessible captions cannot be transcribed yet.
+Summaries and generated chapters follow the speaker’s language. The default prompt asks for conversational Roman Hinglish when the speaker mixes Hindi and English, even if the captions spell English phrases in Devanagari. Mostly Hindi speech stays in Devanagari with English technical terms. Questions use the language you ask in unless you request another.
+
+Use the pencil beside **Summary and chapters** to edit the prompt for all videos on this device. **Save** stores the override in IndexedDB. To remove it, choose **Reset to default** and **Save**. This leaves questions and original chapter titles unchanged.
+
+For YouTube, open **YouTube chapters** above the transcript to jump to the original sections. Summaries start with a short overview, then add a few bullets under each original chapter title and timestamp. If no chapters are available, the model writes sections labelled as AI-generated, about one every three minutes.
+
+The selected model receives the chosen excerpt on request. Long summaries may use multiple requests. Notes stay in the open panel. **Export notes** saves a Markdown file named after the video. Export before leaving the panel. Videos without accessible captions cannot be transcribed yet.
 
 ## Workspaces
 

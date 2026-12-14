@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "Modifica il prompt del riepilogo",
+    "promptHint": "Si applica ai riepiloghi e ai capitoli generati per tutti i video su questo dispositivo. Le domande e i capitoli originali restano invariati.",
+    "promptReadError": "Impossibile caricare il prompt del riepilogo. Riprova.",
+    "promptSaveError": "Impossibile salvare il prompt. Riprova.",
+    "youtubeChapters": "Capitoli di YouTube",
     "title": "Note video",
     "transcript": "Trascrizione",
     "from": "Da",

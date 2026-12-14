@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "编辑摘要提示词",
+    "promptHint": "适用于此设备上所有视频的摘要和自动生成的章节。提问和原始章节不受影响。",
+    "promptReadError": "无法加载摘要提示词。请重试。",
+    "promptSaveError": "无法保存提示词。请重试。",
+    "youtubeChapters": "YouTube 章节",
     "title": "视频笔记",
     "transcript": "字幕",
     "from": "开始",

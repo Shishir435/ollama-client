@@ -2,15 +2,18 @@ import { logger } from "@/lib/logger"
 import { extractCourseraTranscript } from "@/lib/transcripts/coursera"
 import { extractUdemyTranscript } from "@/lib/transcripts/udemy"
 import { extractYouTubeTranscript } from "@/lib/transcripts/youtube"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 
-export const getTranscript = async (): Promise<string | null> => {
+export const getTranscript = async (
+  onChapters?: (chapters: VideoChapter[]) => void
+): Promise<string | null> => {
   logger.info(
     "Starting transcript extraction for current page",
     "TranscriptExtractor"
   )
   logger.debug(`Current URL: ${window.location.href}`, "TranscriptExtractor")
 
-  const youtubeTranscript = await extractYouTubeTranscript()
+  const youtubeTranscript = await extractYouTubeTranscript(onChapters)
   if (youtubeTranscript) {
     logger.info("YouTube transcript found", "TranscriptExtractor")
     return youtubeTranscript

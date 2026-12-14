@@ -154,10 +154,12 @@ const buildMarkdownNodes = (
 
 export const MarkdownCodeBlockActions = ({
   html,
-  sources
+  sources,
+  renderText
 }: {
   html: string
   sources?: RagSource[]
+  renderText?: (text: string, key: string) => ReactNode
 }) => {
   const { t } = useTranslation()
   const [activeArtifact, setActiveArtifact] = useState<ChatArtifact | null>(
@@ -210,9 +212,9 @@ export const MarkdownCodeBlockActions = ({
             }
             return offset ? [...parts, text.slice(offset)] : text
           }
-        : undefined
+        : renderText
     )
-  }, [html, labels, sources, t])
+  }, [html, labels, sources, t, renderText])
 
   return (
     <>

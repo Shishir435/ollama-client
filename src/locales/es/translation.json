@@ -3069,6 +3069,11 @@
     }
   },
   "media": {
+    "editPrompt": "Editar instrucciones del resumen",
+    "promptHint": "Se aplica a los resúmenes y capítulos generados de todos los vídeos en este dispositivo. Las preguntas y los capítulos originales no cambian.",
+    "promptReadError": "No se pudieron cargar las instrucciones del resumen. Inténtalo de nuevo.",
+    "promptSaveError": "No se pudieron guardar las instrucciones. Inténtalo de nuevo.",
+    "youtubeChapters": "Capítulos de YouTube",
     "title": "Notas del vídeo",
     "transcript": "Transcripción",
     "from": "Desde",

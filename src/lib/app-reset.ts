@@ -162,6 +162,12 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
     )
   }
 
+  if (key === "all" || key === "APP_SETTINGS") {
+    const { resetVideoNotesPrompt } =
+      await import("@/lib/storage/video-notes-prompt")
+    await resetVideoNotesPrompt()
+  }
+
   if (key === "all" || key === "FEEDBACK") {
     await feedbackService.clearAllFeedback()
   }

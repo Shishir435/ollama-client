@@ -49,7 +49,6 @@ const summarize = (question = "") =>
     target,
     cues,
     question,
-    "en",
     new AbortController().signal,
     vi.fn()
   )
@@ -90,7 +89,6 @@ describe("video reader", () => {
         target,
         cues,
         "",
-        "en",
         new AbortController().signal,
         vi.fn()
       )
@@ -110,6 +108,37 @@ describe("video reader", () => {
     expect(fixtures.stream.mock.calls[1][1][1].content).not.toContain("End")
     expect(fixtures.stream.mock.calls[2][1][1].content).not.toContain("Intro")
     for (const call of fixtures.stream.mock.calls) expect(call[5]).toBe(true)
+  })
+  it("keeps one Hinglish style across sections and follows native chapters", async () => {
+    fixtures.stream
+      .mockRejectedValueOnce(tooLong)
+      .mockImplementation(
+        async (_target, _messages, _pages, _signal, update) => {
+          update("सारांश")
+        }
+      )
+    await generateNotes(
+      source,
+      target,
+      parseTranscript(
+        "0:00 आई सी अ लॉट ऑफ पीपल। आई हैव बिल्ट इट।\n0:10 आज हम बात करेंगे कि ये कैसे काम करता है"
+      ),
+      "",
+      new AbortController().signal,
+      vi.fn(),
+      [{ seconds: 0, title: "Intro" }]
+    )
+    expect(fixtures.stream).toHaveBeenCalledTimes(3)
+    const [, first, next] = fixtures.stream.mock.calls.map(
+      (call) => call[1][0].content as string
+    )
+    for (const system of [first, next]) {
+      expect(system).toContain("Write in conversational Roman Hinglish")
+      expect(system).not.toContain("AI-generated")
+    }
+    expect(first).toContain('one section for each entry in "chapters"')
+    expect(next).toContain("starts inside a section")
+    expect(fixtures.stream.mock.calls[1][1][1].content).not.toContain("आज")
   })
   it("does not split a question and give a partial answer", async () => {
     fixtures.stream.mockRejectedValue(tooLong)
