@@ -59,16 +59,37 @@ export const normalizePerSiteProfiles = (
       })
     )
 
+/**
+ * The longest matching rule wins for ordinary options, but privacy flags are
+ * restrictive: any matching enabled rule that is local-only or never reads
+ * the tab applies, so a broader rule cannot be loosened by a narrower one.
+ */
 export const getMatchingPerSiteProfile = (
   url: string,
   settings: PerSiteProfileSettings
 ): PerSiteProfile | undefined => {
-  return settings.profiles
+  const matches = settings.profiles
     .filter(
       (profile) =>
         profile.enabled && profilePatternMatchesUrl(profile.pattern, url)
     )
-    .sort((a, b) => b.pattern.length - a.pattern.length)[0]
+    .sort((a, b) => b.pattern.length - a.pattern.length)
+  const winner = matches[0]
+  if (!winner) return undefined
+
+  const localOnly = matches.some((profile) => profile.localOnly)
+  const never = matches.some((profile) => profile.tabContext === "never")
+  if (
+    (!localOnly || winner.localOnly) &&
+    (!never || winner.tabContext === "never")
+  ) {
+    return winner
+  }
+  return {
+    ...winner,
+    ...(localOnly && { localOnly: true }),
+    ...(never && { tabContext: "never" as const })
+  }
 }
 
 export const getActivePerSiteProfile = async (

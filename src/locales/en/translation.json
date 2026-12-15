@@ -437,13 +437,11 @@
       "unified_page": "Page & tabs ({{count}})",
       "unified_knowledge": "Knowledge ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "References used in this response",
       "filter_all": "All",
       "filter_web": "Web",
       "filter_knowledge": "Knowledge",
       "filter_local": "Local",
       "show_more": "Show {{count}} more",
-      "disclaimer": "Sources are automatically retrieved and may not always be 100% accurate.",
       "open_all_tabs": "Open all in tabs",
       "partial": "Partially included due to the context limit"
     },
@@ -1172,7 +1170,8 @@
       "pdf_too_large": "This PDF is too large to read.",
       "pdf_unreachable": "Couldn't download this PDF to read it. Check the connection, then refresh.",
       "transcript_no_captions": "This video has no captions available, so there is no transcript to read.",
-      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again."
+      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again.",
+      "transcript_live": "This live stream is still on air. Captions are available after it ends."
     }
   },
   "settings": {
@@ -2541,7 +2540,7 @@
       "description": "Export or import portable settings, chat history, and embedding databases without including API keys or device-only state.",
       "export": {
         "label": "Export privacy-safe backup",
-        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded.",
+        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded. Workspace assignments and saved pages are not included.",
         "button": "Export backup",
         "error_title": "Export failed",
         "incomplete": "Incomplete backup. Retry before replacing or deleting data.",
@@ -2549,7 +2548,7 @@
       },
       "import": {
         "label": "Import backup",
-        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored.",
+        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored. Restored chats land in the Default workspace, so reassign local-only chats afterward.",
         "button": "Import backup"
       },
       "import_confirm": {
@@ -2574,7 +2573,8 @@
         "status": {
           "success": "Success",
           "failed": "Failed",
-          "aborted": "Aborted"
+          "aborted": "Aborted",
+          "skipped": "Not in backup"
         },
         "missing_database": "The backup has no chat database.",
         "missing_section": "This part is missing from the backup.",
@@ -2670,10 +2670,7 @@
       "checking": "Checking…",
       "checks": {
         "chat": "Chat model",
-        "files": "Your files & memory",
-        "pages": "Reading pages",
-        "web": "Web search",
-        "tools": "Tools & connectors"
+        "pages": "Reading pages"
       },
       "pages": {
         "on": "Reads the page you ask about.",
@@ -2698,7 +2695,6 @@
         "test": "Test",
         "test_again": "Test again",
         "open_named": "Open {{name}} settings",
-        "turn_on": "Set up",
         "check_again": "Check again"
       },
       "summary": {
@@ -2712,6 +2708,7 @@
         "none": "No remote destinations configured.",
         "some_one": "{{count}} remote destination",
         "some_other": "{{count}} remote destinations",
+        "more": "+{{count}} more",
         "action": "See what is sent and stored"
       },
       "changed": {
@@ -2789,7 +2786,8 @@
       "preview": "Live preview",
       "reset": "Reset appearance",
       "question": "How do I format a date?",
-      "answer": "Use the browser’s local date format."
+      "answer": "Use the browser’s local date format.",
+      "reset_confirm": "This resets the theme mode, palette, accent, density, layout, corners, syntax colors and chat font size to their defaults."
     }
   },
   "guides": {
@@ -2857,7 +2855,7 @@
     "rename_placeholder": "New name",
     "rename_button": "Rename",
     "delete_label": "Delete knowledge set",
-    "delete_description": "Delete the active knowledge set and its file mapping (embeddings remain).",
+    "delete_description": "Delete the active knowledge set, its files and their indexed text.",
     "delete_button": "Delete",
     "delete_confirm": "Delete \"{{name}}\"? This cannot be undone.",
     "prompt_label": "Instructions for answering from files",
@@ -2869,7 +2867,9 @@
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",
     "min_rerank_label": "Minimum relevance score",
-    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring)."
+    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring).",
+    "delete_busy": "Files in this set are still indexing. Wait for them to finish, then delete the set.",
+    "delete_failed": "Couldn’t delete the knowledge set. Try again."
   },
   "knowledge": {
     "embedding_source": {
@@ -3089,7 +3089,17 @@
     "question": "Ask about this range",
     "seek": "Seek to {{time}}",
     "seekError": "Open the video and wait for the player to load.",
-    "shorten": "Choose a shorter range or a model with more context."
+    "shorten": "Choose a shorter range or a model with more context.",
+    "tabChanged": "This tab no longer shows this video. Reopen Video notes from the video you want.",
+    "adPlaying": "An ad is playing. Seek again after it ends.",
+    "partialTitle": "{{title}} (partial)",
+    "readingCaptions": "Reading captions…",
+    "notesTab": "Notes",
+    "chooseModel": "Choose a model to summarize.",
+    "exportError": "Couldn’t export the notes. Try again.",
+    "rangeHelp": "Captions starting at the end time are not included.",
+    "statusStarted": "Writing notes…",
+    "statusDone": "Notes ready."
   },
   "workspaces": {
     "inUse": "Choose another knowledge set in {{names}} before deleting this one.",
@@ -3106,14 +3116,18 @@
     "local": "Local inference only",
     "privacy": "Workspaces skip shared chat memory. Local mode requires a trusted local model and turns off tools, indexing and knowledge retrieval.",
     "delete": "Delete workspace",
-    "keep": "Chats return to Default and use its privacy settings. Knowledge sets and files stay saved. Workspace settings and saved links will be removed.",
+    "keep": "Chats return to Default and use its privacy settings. Chats from a local-only workspace become unrestricted. Knowledge sets and files stay saved. Workspace settings and saved links will be removed.",
     "duplicate": "Choose another workspace name.",
     "move": "Move chat",
     "pages": "Saved pages",
     "bookmark": "Save current page",
     "files": "Documents",
     "restricted": "Disabled in this workspace",
-    "choose": "Choose a local model for this workspace."
+    "choose": "Choose a local model for this workspace.",
+    "gone": "This workspace was deleted in another window.",
+    "unrestricted": "This chat will no longer be limited to local models, and tools, indexing and knowledge retrieval can be used with it.",
+    "removePage": "Remove {{title}}",
+    "unavailable": "{{model}} (unavailable)"
   },
   "smart": {
     "capacity": "Context",
@@ -3130,7 +3144,7 @@
     "reduce": "Shorten the draft, remove attachments or compact the conversation.",
     "compact": "Compact conversation",
     "compactError": "Couldn’t prepare the draft. Try again.",
-    "compactHint": "Edit these excerpts before continuing. The original chat and its past attachments stay in history.",
+    "compactHint": "Edit these excerpts before continuing. Images aren’t included. The original chat and its past attachments stay in history.",
     "continue": "Continue from this conversation",
     "newChat": "Start a new draft",
     "detach": "Detach",
@@ -3164,6 +3178,38 @@
     "remove": "Remove",
     "removeFile": "Remove “{{name}}”?",
     "keepChat": "This removes the document and its index from saved knowledge. Existing messages and their attachments stay in chat history.",
-    "includeNext": "Include {{name}} in the next message"
+    "includeNext": "Include {{name}} in the next message",
+    "localBlocked": "{{title}} is restricted to local temporary chat. Remove it to send.",
+    "workspaceChanged": "The workspace changed. Check the chat and send again.",
+    "resolving": "Checking model…",
+    "reduceOutput": "Reserved reply space takes about half the context. Lower the max output length or use a model with a larger context.",
+    "reduceTemporary": "Nothing was sent. Start a new temporary chat or remove the attached page.",
+    "closeTemporary": "Close temporary chat?",
+    "closeTemporaryHint": "Closing deletes this conversation. It can’t be recovered.",
+    "compactEmpty": "Nothing to compact yet.",
+    "detachNamed": "Detach {{name}}",
+    "compareNeedsTwo": "Select at least two readable tabs to compare.",
+    "jumpClosed": "That page is closed. Reopen it to show the passage.",
+    "jumpDenied": "Can’t access that page. Check tab access and site rules.",
+    "jumpNotFound": "The passage isn’t on the page anymore. The page may have changed.",
+    "attachRemote": "Attaching a page needs a local model.",
+    "waiting": "Waiting for a reply…",
+    "errBusy": "This file is still indexing. Wait for it to finish.",
+    "errIndexed": "This file is already indexed.",
+    "errChanged": "The document changed while reindexing. Try again.",
+    "errIndexChanging": "The search index is being rebuilt. Try again when it finishes.",
+    "errStorage": "Storage is full. Free space or raise the limit, then retry.",
+    "errMissing": "This document has no saved text to reindex.",
+    "errEmbeddingChanged": "The embedding model changed during reindexing. Try again.",
+    "failedRow": "Indexing failed",
+    "outdated": "Outdated index. Reindex to search it.",
+    "previewTruncated": "Preview shows the first {{limit}} characters.",
+    "previewFile": "Preview {{name}}",
+    "hideFile": "Hide preview of {{name}}",
+    "reindexFile": "Reindex {{name}}",
+    "retryFile": "Retry {{name}}",
+    "removeNamed": "Remove {{name}}",
+    "reindexOutdated_one": "Reindex {{count}} outdated",
+    "reindexOutdated_other": "Reindex {{count}} outdated"
   }
 }

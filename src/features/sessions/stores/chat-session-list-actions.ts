@@ -2,11 +2,13 @@ import {
   assignChat,
   inWorkspace,
   loadWorkspaces,
+  reloadWorkspaces,
   useWorkspaceStore
 } from "@/features/workspaces/store"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
+import { isWorkspaceUnavailable } from "@/lib/workspaces/catalog"
 import { requestSessionDelete } from "@/protocol/session-client"
 import type { ChatSession, ChatSessionState } from "@/types"
 import type { ChatSessionGet, ChatSessionSet } from "./chat-session-store-types"
@@ -117,7 +119,8 @@ export const createChatSessionListActions = (
   setCurrentSessionId: (id) => {
     if (id) {
       const { catalog, active } = useWorkspaceStore.getState()
-      const owner = catalog.membership[id] ?? ""
+      const assigned = catalog.membership[id] ?? ""
+      const owner = catalog.items.some((w) => w.id === assigned) ? assigned : ""
       if (owner !== active) useWorkspaceStore.setState({ active: owner })
     }
     set((state) => ({
@@ -165,8 +168,17 @@ export const createChatSessionListActions = (
       currentLeafId: undefined
     }
     // Bind before publishing the session so a first turn cannot escape its policy.
-    const { active } = useWorkspaceStore.getState()
-    if (active) await assignChat(id, active)
+    let { active } = useWorkspaceStore.getState()
+    if (active)
+      try {
+        await assignChat(id, active)
+      } catch (error) {
+        if (!isWorkspaceUnavailable(error)) throw error
+        /** Deleted in another window: start in Default instead of failing. */
+        active = ""
+        useWorkspaceStore.setState({ active })
+        await reloadWorkspaces().catch(() => undefined)
+      }
     try {
       await repo.addSession(newSession)
     } catch (error) {

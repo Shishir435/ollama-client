@@ -181,7 +181,6 @@ export function UnifiedSourcesButton({
       tooltip={t("chat.sources.unified_tooltip", { count: total })}
       ariaLabel={t("chat.sources.unified_aria", { count: total })}
       title={t("chat.sources.unified_title", { count: total })}
-      subtitle={t("chat.sources.subtitle")}
       note={
         unusedWebItems.length > 0
           ? t("chat.sources.web_unused_hint")

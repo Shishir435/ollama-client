@@ -92,14 +92,14 @@ export const useStatusChecks = () => {
     {
       id: "files",
       tone: health.embeddingTone,
-      title: t("settings.status.checks.files"),
+      title: t("settings.nav.pages.knowledge"),
       detail: health.embeddingText,
       tab: "knowledge"
     },
     {
       id: "pages",
       tone: tabAccess ? "success" : "off",
-      title: t("settings.status.checks.pages"),
+      title: t("settings.nav.pages.browser"),
       detail: tabAccess
         ? userExcluded > 0
           ? t("settings.status.pages.on_excluded", { count: userExcluded })
@@ -111,7 +111,7 @@ export const useStatusChecks = () => {
     {
       id: "web",
       tone: webSearch.enabled ? "success" : "off",
-      title: t("settings.status.checks.web"),
+      title: t("settings.nav.pages.web"),
       detail: webSearch.enabled
         ? t("settings.status.web.on", {
             provider: searchBackend ? t(searchBackend.labelKey) : ""
@@ -130,7 +130,7 @@ export const useStatusChecks = () => {
             : enabledConnectors.length > 0
               ? "success"
               : "off",
-      title: t("settings.status.checks.tools"),
+      title: t("settings.nav.pages.tools"),
       detail: connectorReadFailed
         ? t("settings.connectors.list_read_failed")
         : connectors === null

@@ -1,3 +1,4 @@
+import { normalizeEmbeddingModelName } from "@/lib/constants"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { vectorDb } from "@/lib/embeddings/db"
 import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
@@ -14,6 +15,7 @@ import {
   VECTOR_STORAGE_STATS_ID
 } from "@/lib/embeddings/vector-storage-stats"
 import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
+import { query } from "@/lib/sqlite/db"
 import { generateEmbedding } from "@/protocol/embedding-client"
 import {
   knowledgeDb,
@@ -34,28 +36,96 @@ export const documentChunkCount = (id: string) =>
     .and((doc) => Boolean(doc.content.trim()))
     .count()
 
+/** Key-only counts for the library list; no passage or embedding is loaded. */
+export async function documentChunkCounts() {
+  const counts = new Map<string, number>()
+  const ids = await vectorDb.vectors.where("metadata.fileId").above("").keys()
+  for (const id of ids)
+    counts.set(String(id), (counts.get(String(id)) ?? 0) + 1)
+  return counts
+}
+
+const sameSpace = (
+  doc: StoredVectorDocument["metadata"],
+  current: StoredVectorDocument["metadata"]
+) =>
+  (!doc.embeddingModel ||
+    !current.embeddingModel ||
+    normalizeEmbeddingModelName(doc.embeddingModel) ===
+      normalizeEmbeddingModelName(current.embeddingModel)) &&
+  (!doc.embeddingProviderId ||
+    !current.embeddingProviderId ||
+    doc.embeddingProviderId === current.embeddingProviderId) &&
+  (!doc.embeddingDim ||
+    !current.embeddingDim ||
+    doc.embeddingDim === current.embeddingDim)
+
+/** Search only reads passages from the active embedding model. The newest
+ * stored vector marks it, so a file embedded earlier by another model is stale. */
+export async function outdatedDocuments(ids: string[]) {
+  const outdated = new Set<string>()
+  const newest = await vectorDb.vectors.orderBy("metadata.timestamp").last()
+  if (!newest) return outdated
+  for (const id of ids) {
+    const first = await chunksFor(id).first()
+    if (first && !sameSpace(first.metadata, newest.metadata)) outdated.add(id)
+  }
+  return outdated
+}
+
+/** Latest automatic indexing failure per file, with its recorded reason. */
+export async function listFailedIndexing() {
+  const rows = await query(
+    `SELECT r.fileId AS fileId, r.failure AS failure FROM ingestion_runs r
+     WHERE r.autoEmbed = 1 AND r.status = 'completed' AND r.failure IS NOT NULL
+       AND r.createdAt = (
+         SELECT MAX(createdAt) FROM ingestion_runs WHERE fileId = r.fileId
+       )`
+  )
+  const failures = new Map<string, string>()
+  for (const row of rows)
+    if (typeof row.fileId === "string")
+      failures.set(
+        row.fileId,
+        typeof row.failure === "string" ? row.failure : ""
+      )
+  return failures
+}
+
+export const PREVIEW_LIMIT = 50000
+const SEARCH_SCAN_LIMIT = 20000
+const SEARCH_MATCH_LIMIT = 100
+
 export async function documentPreview(id: string) {
   const parts: string[] = []
   let chars = 0
   await chunksFor(id)
-    .until(() => chars >= 50000)
+    .until(() => chars >= PREVIEW_LIMIT)
     .each((doc) => {
       parts.push(doc.content)
       chars += doc.content.length
     })
-  return parts.join("\n\n").slice(0, 50000)
+  return parts.join("\n\n").slice(0, PREVIEW_LIMIT)
 }
 
-/** Scan saved file text only. Never send library searches to an embedding service. */
+/** Scan saved file text only. Never send library searches to an embedding
+ * service. The scan is capped so long libraries stay responsive. */
 export async function findDocuments(query: string, signal: AbortSignal) {
   const matches = new Map<string, string>()
   const term = query.trim().toLocaleLowerCase()
   if (!term) return matches
+  let scanned = 0
   await vectorDb.vectors
     .where("metadata.fileId")
     .above("")
-    .until(() => signal.aborted)
+    .until(
+      () =>
+        signal.aborted ||
+        scanned >= SEARCH_SCAN_LIMIT ||
+        matches.size >= SEARCH_MATCH_LIMIT
+    )
     .each((doc) => {
+      scanned += 1
       const id = doc.metadata.fileId
       if (
         !id ||
@@ -88,7 +158,8 @@ export async function removeDocument(id: string) {
  * the row ids used by saved citations, page numbers and the original chunks. */
 export async function reindexDocument(
   id: string,
-  onProgress: (done: number, total: number) => void
+  onProgress: (done: number, total: number) => void,
+  signal?: AbortSignal
 ) {
   await assertIdleFile(id)
   const previous = await chunksFor(id).toArray()
@@ -98,6 +169,7 @@ export async function reindexDocument(
   const replacement: StoredVectorDocument[] = []
   onProgress(0, previous.length)
   for (const doc of previous) {
+    signal?.throwIfAborted()
     const result = await generateEmbedding(doc.content)
     if ("error" in result) throw new Error(result.error)
     const { embedding, model, providerId } = result

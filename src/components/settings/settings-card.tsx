@@ -52,7 +52,11 @@ export const SettingsCard = ({
           <ChevronDown className="icon-sm text-muted-foreground" aria-hidden />
         ))}
       {Icon && <Icon className="icon-lg text-muted-foreground" />}
-      <CardTitle className="text-lg">{title}</CardTitle>
+      <CardTitle
+        className="text-lg"
+        {...(fold ? {} : { role: "heading", "aria-level": 3 })}>
+        {title}
+      </CardTitle>
       {badge && <MiniBadge text={badge} />}
     </div>
   )
@@ -65,13 +69,15 @@ export const SettingsCard = ({
       <CardHeader className={fold?.folded ? "pb-0" : headerClassName || "pb-4"}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           {fold ? (
-            <button
-              type="button"
-              aria-expanded={!fold.folded}
-              onClick={fold.toggle}
-              className="-m-1 flex min-w-0 flex-1 rounded-control p-1 text-left outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus">
-              {heading}
-            </button>
+            <h3 className="flex min-w-0 flex-1">
+              <button
+                type="button"
+                aria-expanded={!fold.folded}
+                onClick={fold.toggle}
+                className="-m-1 flex min-w-0 flex-1 rounded-control p-1 text-left outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus">
+                {heading}
+              </button>
+            </h3>
           ) : (
             heading
           )}

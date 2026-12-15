@@ -4,6 +4,7 @@ import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
+import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { useWorkspace } from "@/features/workspaces/store"
@@ -79,13 +80,19 @@ function CapacityPanel({
   const [summary, setSummary] = useState("")
   const [busy, setBusy] = useState(false)
   const { isLoading, isStreaming } = useLoadStream()
-  const { modelRef, capabilities } = useSelectedModelCapabilities()
+  const { modelRef, capabilities, isResolving } = useSelectedModelCapabilities()
   const [configs] = useSetting(SETTINGS.MODEL_CONFIGS)
   const { input, stagedSummaryPage: page } = useChatInput()
   const { items, remove } = useSelectionContext()
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
   const session = chatSessionStore((s) =>
     s.sessions.find((row) => row.id === s.currentSessionId)
+  )
+  const sessionId = chatSessionStore((s) => s.currentSessionId)
+  const disabledConnectors = chatSessionStore(
+    (s) =>
+      s.sessions.find((row) => row.id === s.currentSessionId)
+        ?.disabledConnectorIds
   )
   const workspace = useWorkspace()
   const config = resolveModelConfig(
@@ -96,7 +103,17 @@ function CapacityPanel({
     reported: capabilities?.contextLength,
     cap: autoContextCap(modelRef?.providerId)
   })
-  const reserve = outputReserve(capacity, config.num_predict)
+  const toolEstimate = useToolTokenEstimate(
+    modelRef?.modelId,
+    modelRef?.providerId,
+    sessionId ?? undefined,
+    JSON.stringify([workspace?.id, disabledConnectors])
+  )
+  const reserve =
+    toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)
+  const resolving =
+    isResolving && !config.num_ctx && !capabilities?.contextLength
+  const reserveDominates = reserve * 2 >= capacity
   const omitted = chatInputStore((s) => s.omittedImages)
   const history = useMemo(
     () =>
@@ -204,6 +221,7 @@ function CapacityPanel({
     files: fileTokens + (autoScreenshot ? 1 : images.length) * IMAGE_TOKENS,
     instructions:
       154 +
+      (toolEstimate?.toolTokens ?? 0) +
       textTokens(workspace?.instructions ?? "") +
       textTokens(session?.systemPrompt || config.system || ""),
     output: reserve
@@ -221,8 +239,10 @@ function CapacityPanel({
         session.messages ?? [],
         Math.max(60, Math.min(1800, Math.floor((capacity - reserve) * 0.4)))
       )
-      if (session.id === chatSessionStore.getState().currentSessionId && result)
-        setSummary(result)
+      if (session.id === chatSessionStore.getState().currentSessionId) {
+        if (result) setSummary(result)
+        else toast({ title: t("smart.compactEmpty") })
+      }
     } catch {
       toast({ title: t("smart.compactError"), variant: "destructive" })
     } finally {
@@ -251,13 +271,22 @@ function CapacityPanel({
   }
   if (!modelRef && !attachments.length) return null
   const label = t("smart.capacity")
-  const usage = percent > 100 ? t("smart.over") : "≈ " + percent + "%"
-  const tokens = t("smart.tokens", {
-    used: used.toLocaleString(),
-    capacity: capacity.toLocaleString()
-  })
-  const tone =
-    percent > 100
+  const usage = resolving
+    ? t("smart.resolving")
+    : percent > 100
+      ? t("smart.over")
+      : "≈ " + percent + "%"
+  const tokens = resolving
+    ? t("smart.resolving")
+    : t("smart.tokens", {
+        used: used.toLocaleString(),
+        capacity: capacity.toLocaleString()
+      })
+  const warn = !resolving && percent >= 90
+  const advice = t(reserveDominates ? "smart.reduceOutput" : "smart.reduce")
+  const tone = resolving
+    ? "text-muted-foreground"
+    : percent > 100
       ? "text-status-danger-text"
       : percent >= 90
         ? "text-status-warning-text"
@@ -300,10 +329,10 @@ function CapacityPanel({
               pathLength="100"
               transform="rotate(-90 10 10)"
               strokeDasharray="100"
-              strokeDashoffset={100 - Math.min(100, percent)}
+              strokeDashoffset={100 - (resolving ? 0 : Math.min(100, percent))}
               className="motion-safe:transition-[stroke-dashoffset]"
             />
-            {percent > 100 && (
+            {!resolving && percent > 100 && (
               <path d="M10 6v5m0 3v.1" strokeWidth="2" strokeLinecap="round" />
             )}
           </svg>
@@ -317,11 +346,7 @@ function CapacityPanel({
             </div>
             <p className="mb-3 mt-0.5 text-muted-foreground">{tokens}</p>
             {breakdown}
-            {percent >= 90 && (
-              <p className="mt-2 text-status-warning-text">
-                {t("smart.reduce")}
-              </p>
-            )}
+            {warn && <p className="mt-2 text-status-warning-text">{advice}</p>}
           </>
         }
       />
@@ -339,9 +364,9 @@ function CapacityPanel({
             <p className="text-xs text-muted-foreground">
               {t("smart.estimate")}
             </p>
-            {percent >= 90 && (
+            {warn && (
               <output className="text-xs text-status-warning-text">
-                {t("smart.reduce")}
+                {advice}
               </output>
             )}
             {history > 0 && (
@@ -432,7 +457,11 @@ function CapacityPanel({
                         </pre>
                       )}
                     </details>
-                    <Button variant="ghost" size="sm" onClick={a.drop}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("smart.detachNamed", { name: a.name })}
+                      onClick={a.drop}>
                       {t("smart.detach")}
                     </Button>
                   </div>

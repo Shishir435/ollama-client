@@ -20,6 +20,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Files & memory can search, preview, retry, reindex and remove saved documents.
 - Appearance settings preview color themes, accents, density, corners, chat
   text size, message layout and syntax highlighting as you choose them.
+- Workspaces group chats with their own instructions, model, knowledge set,
+  saved pages, tools and an optional local-only mode.
+- Video notes search YouTube, Udemy and Coursera captions, jump to
+  timestamps, summarize by chapter or time range and export Markdown.
 
 ### Changed
 
@@ -34,6 +38,25 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Search results take you straight to the matching control. You can undo a
   recent change from Overview.
 - Site rules stay visible when disabled. Removing a rule asks for confirmation.
+- Local-only site rules also apply when a narrower rule matches. Patterns
+  accept a scheme, a port and `*.example.com` for the bare domain.
+- A damaged workspace, site rule or appearance setting no longer resets or
+  blocks the rest. Moving a chat out of a local-only workspace asks first.
+- Video notes keep partial summaries, survive closing the sheet and explain
+  when the tab changed video or an ad is playing.
+- Files & memory show why indexing failed, mark outdated indexes and keep a
+  failed retry listed. Deleting a knowledge set removes its embeddings.
+- Restores validate settings before replacing chats, and Erase all data also
+  clears saved file names.
+- Sources show an opened passage at full width. The match strength, page and
+  context-limit note sit under the title instead of cutting it off.
+- Overview uses the same names as the sidebar and lists remote destinations
+  as tags. Recent changes format numbers for your language.
+
+### Fixed
+
+- Uploaded HTML files no longer index their stylesheets, scripts or page
+  title. Reindex HTML files added earlier to drop that text from search.
 
 ### Removed
 

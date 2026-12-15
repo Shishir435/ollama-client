@@ -3,6 +3,8 @@ import { vectorDb } from "@/lib/embeddings/db"
 import { generateEmbedding } from "@/protocol/embedding-client"
 import {
   documentChunkCount,
+  documentChunkCounts,
+  outdatedDocuments,
   documentPreview,
   findDocuments,
   reindexDocument,
@@ -63,6 +65,16 @@ describe("document library", () => {
     await vectorDb.vectors.clear()
     expect(await knowledgeDb.knowledgeFiles.get("a")).toBeDefined()
     expect(await documentChunkCount("a")).toBe(0)
+  })
+  it("counts passages per file from keys and flags files from an older model", async () => {
+    const counts = await documentChunkCounts()
+    expect(counts.get("b")).toBe(1)
+    expect(counts.get("a")).toBeGreaterThanOrEqual(2)
+    await vectorDb.vectors.update(3, {
+      "metadata.embeddingModel": "new",
+      "metadata.timestamp": 9
+    })
+    expect(await outdatedDocuments(["a", "b"])).toEqual(new Set(["a"]))
   })
   it("searches file passages locally and excludes chat rows", async () => {
     const controller = new AbortController()

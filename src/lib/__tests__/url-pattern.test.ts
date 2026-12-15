@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { compileSafePattern, matchesUserPattern } from "@/lib/url-pattern"
+import {
+  compileSafePattern,
+  matchesUserPattern,
+  profilePatternMatchesUrl
+} from "@/lib/url-pattern"
 
 describe("compileSafePattern", () => {
   it("compiles ordinary URL patterns", () => {
@@ -52,5 +56,70 @@ describe("matchesUserPattern", () => {
     const longUrl = `https://example.com/?q=${"x".repeat(10000)}end`
     // "end" sits beyond the cap — pattern must not see it
     expect(matchesUserPattern(longUrl, "end$")).toBe(false)
+  })
+})
+
+describe("profilePatternMatchesUrl", () => {
+  it("ignores a leading scheme", () => {
+    expect(
+      profilePatternMatchesUrl("https://bank.com/*", "https://bank.com/a")
+    ).toBe(true)
+    expect(
+      profilePatternMatchesUrl("https://bank.com", "https://bank.com/")
+    ).toBe(true)
+  })
+
+  it("matches host:port patterns on that port only", () => {
+    expect(
+      profilePatternMatchesUrl("localhost:3000", "http://localhost:3000/x")
+    ).toBe(true)
+    expect(
+      profilePatternMatchesUrl("localhost:3000", "http://localhost:4000/x")
+    ).toBe(false)
+    expect(
+      profilePatternMatchesUrl(
+        "localhost:3000/api/*",
+        "http://localhost:3000/api/v1"
+      )
+    ).toBe(true)
+    expect(
+      profilePatternMatchesUrl("localhost", "http://localhost:3000/")
+    ).toBe(true)
+    expect(profilePatternMatchesUrl("bank.com:443", "https://bank.com/")).toBe(
+      true
+    )
+  })
+
+  it("lets *.domain cover the bare domain too", () => {
+    expect(profilePatternMatchesUrl("*.bank.com", "https://bank.com/")).toBe(
+      true
+    )
+    expect(
+      profilePatternMatchesUrl("*.bank.com", "https://www.bank.com/")
+    ).toBe(true)
+    expect(
+      profilePatternMatchesUrl("*.bank.com", "https://bank.com.evil.org/")
+    ).toBe(false)
+    expect(
+      profilePatternMatchesUrl("*.bank.com", "https://evilbank.com/")
+    ).toBe(false)
+    expect(
+      profilePatternMatchesUrl("*.bank.com/app/*", "https://bank.com/app/x")
+    ).toBe(true)
+  })
+
+  it("keeps wildcard paths from covering sibling prefixes", () => {
+    expect(
+      profilePatternMatchesUrl(
+        "example.com/private/*",
+        "https://example.com/private-notes"
+      )
+    ).toBe(false)
+    expect(
+      profilePatternMatchesUrl(
+        "example.com/private/*",
+        "https://example.com/private/a"
+      )
+    ).toBe(true)
   })
 })

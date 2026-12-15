@@ -69,9 +69,7 @@ describe("UnifiedSourcesSheet", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "chat.sources.unified_aria" })
     )
-    fireEvent.click(
-      screen.getByRole("button", { name: /Annual report.pdf.*Page 7/ })
-    )
+    fireEvent.click(screen.getByRole("button", { name: /^Annual report\.pdf/ }))
     fireEvent.click(
       screen.getByRole("button", {
         name: "Copy citation for Annual report.pdf"

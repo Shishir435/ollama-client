@@ -522,6 +522,23 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
   }
 }
 
+/**
+ * Keys written by the retired browser agent in 0.15.2 and earlier. An explicit
+ * list, never a prefix match: nothing else may be removed under this name.
+ */
+export const RETIRED_STORAGE_KEYS = [
+  "agent-enabled-v1",
+  "agent-announcement-dismissed-v1",
+  "agent-remote-observation-acknowledged-v1",
+  "agent-remote-screenshot-acknowledged-v1",
+  "agent-context-window-v1",
+  "agent-vision-v1",
+  "agent-permission-mode-v1",
+  "agent-completion-reviewer-v1",
+  "agent-unattended-browser-session",
+  "tools-chat-agent-consent-v1"
+] as const
+
 export const getStorageKeyMetadata = (
   key: string
 ): StorageKeyMetadata | undefined => STORAGE_KEY_REGISTRY[key]

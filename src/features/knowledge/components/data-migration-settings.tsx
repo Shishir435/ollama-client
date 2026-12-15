@@ -110,14 +110,20 @@ export const DataMigrationSettings = () => {
     }
   }
 
+  const restoredAnything = importResult
+    ? [
+        importResult.syncStorage,
+        importResult.localStorage,
+        importResult.database,
+        importResult.dexie.vectorDb,
+        importResult.dexie.knowledgeDb
+      ].some((section) => section.ok)
+    : false
+
   const closeResultDialogAndReload = () => {
     resultDialog.closeDialog()
-    /**
-     * Auto-reload when the SQLite chat-history database was restored.
-     * Vector/knowledge DB failures are non-fatal for the reload decision.
-     */
-    const restoredChatHistory = importResult?.database.ok
-    if (restoredChatHistory) {
+    /** Auto-reload when any section was restored; other failures are non-fatal. */
+    if (restoredAnything) {
       /**
        * Restart the whole extension: service worker and every page. The
        * import bumped the SQLite import generation, so any context that
@@ -133,7 +139,7 @@ export const DataMigrationSettings = () => {
     }
   }
 
-  const reloadRequired = Boolean(importResult?.database.ok)
+  const reloadRequired = restoredAnything
 
   return (
     <SettingsCard
@@ -274,19 +280,28 @@ export const DataMigrationSettings = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm">{item.label}</span>
                     <Badge
-                      variant={item.result.ok ? "default" : "destructive"}
+                      variant={
+                        item.result.ok
+                          ? "default"
+                          : item.result.skipped
+                            ? "secondary"
+                            : "destructive"
+                      }
                       className="gap-1">
                       {item.result.ok ? (
                         <CheckCircle className="icon-xs" />
-                      ) : (
+                      ) : item.result.skipped ? null : (
                         <XCircle className="icon-xs" />
                       )}
                       {item.result.ok
                         ? t("settings.migration.import_result.status.success")
-                        : t("settings.migration.import_result.status.failed")}
+                        : item.result.skipped
+                          ? t("settings.migration.import_result.status.skipped")
+                          : t("settings.migration.import_result.status.failed")}
                     </Badge>
                   </div>
                   {!item.result.ok &&
+                    !item.result.skipped &&
                     (item.result.errorKey || item.result.error) && (
                       <p className="text-xs text-destructive mt-1">
                         {item.result.errorKey

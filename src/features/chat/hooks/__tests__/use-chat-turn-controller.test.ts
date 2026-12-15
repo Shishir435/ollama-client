@@ -4,6 +4,7 @@ import { buildRagContext } from "@/application/context/build-context"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import * as browserApi from "@/lib/browser-api"
 import * as profiles from "@/lib/per-site-profiles"
 import type { ChatMessage } from "@/types"
 import { useChatTurnController } from "../use-chat-turn-controller"
@@ -64,6 +65,7 @@ describe("useChatTurnController", () => {
       const generateResponse = vi.fn().mockResolvedValue(true)
       const autoRenameSession = vi.fn().mockResolvedValue(undefined)
       const clearSentDraft = vi.fn()
+      const toast = vi.fn()
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
@@ -81,7 +83,7 @@ describe("useChatTurnController", () => {
           generateResponse,
           claimResponseStream,
           releaseResponseStreamClaim,
-          toast: vi.fn()
+          toast
         })
       )
       let accepted = false
@@ -93,7 +95,8 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         autoRenameSession,
-        clearSentDraft
+        clearSentDraft,
+        toast
       }
     }
 
@@ -232,6 +235,82 @@ describe("useChatTurnController", () => {
       } finally {
         rules.mockRestore()
       }
+    })
+
+    describe("local-only tab recheck", () => {
+      const localRule = () =>
+        vi.spyOn(profiles, "getPerSiteProfileSettings").mockResolvedValue({
+          profiles: [
+            profiles.createPerSiteProfile({
+              pattern: "bank.com",
+              localOnly: true
+            })
+          ]
+        })
+      const tabsGet = (impl: (id: number) => Promise<{ url?: string }>) => {
+        const host = browserApi.browser as any
+        const previous = host.tabs
+        host.tabs = { get: vi.fn(impl) }
+        return {
+          mockRestore: () => {
+            host.tabs = previous
+          }
+        }
+      }
+      const tabsOf = (id: string, title: string) => ({
+        selectedTabIds: [id],
+        tabDocuments: [{ id, title, content: "text" }],
+        contextText: "text"
+      })
+
+      it("skips a closed tab that was not restricted", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => {
+          throw new Error("No tab")
+        })
+        try {
+          const { accepted } = await send("hi", {
+            selectedTabIds: ["7"]
+          })
+          expect(accepted).toBe(true)
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
+
+      it("does not block an uncaptured tab on an unrelated site", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => ({ url: "https://example.com/" }))
+        try {
+          const { accepted } = await send("hi", { selectedTabIds: ["7"] })
+          expect(accepted).toBe(true)
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
+
+      it("names the restricted tab in the toast", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => ({ url: "https://bank.com/acct" }))
+        try {
+          const { accepted, toast, generateResponse } = await send(
+            "hi",
+            tabsOf("7", "My Bank")
+          )
+          expect(accepted).toBe(false)
+          expect(generateResponse).not.toHaveBeenCalled()
+          expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+              title: expect.stringContaining("smart.localBlocked")
+            })
+          )
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
     })
 
     it("omits a prior image for one send without editing the stored message", async () => {

@@ -55,6 +55,19 @@ describe("context tools", () => {
     expect(summary).not.toContain("hidden")
     expect(textTokens(summary)).toBeLessThanOrEqual(100)
   })
+  it("marks the gap when middle messages do not fit", () => {
+    const lines = Array.from({ length: 12 }, (_, i) => ({
+      role: i % 2 ? ("assistant" as const) : ("user" as const),
+      content: `message number ${i} ${"word ".repeat(40)}`
+    }))
+    const summary = compactConversation(lines, 80)
+    expect(summary).toContain("[earlier messages omitted]")
+    expect(summary.split("\n")[1]).toBe("[earlier messages omitted]")
+    expect(textTokens(summary)).toBeLessThanOrEqual(80)
+    expect(
+      compactConversation([{ role: "user", content: "Only" }], 80)
+    ).not.toContain("omitted")
+  })
   it("includes unloaded ancestors on the selected branch", async () => {
     expect(
       await compactBranch(

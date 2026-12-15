@@ -7,7 +7,6 @@ import {
   ExternalLink,
   FileText,
   Globe,
-  Info,
   type LucideIcon,
   User
 } from "lucide-react"
@@ -44,7 +43,6 @@ export interface UnifiedSourcesSheetProps {
   tooltip: string
   ariaLabel: string
   title: string
-  subtitle?: string
   note?: ReactNode
   sections: UnifiedSection[]
   feedback?: { query: string; sessionId?: string }
@@ -128,25 +126,24 @@ const SourceIcon = ({
   </div>
 )
 
-const SourceDetails = ({
+/**
+ * The header row holds only what identifies the source, so the title keeps the
+ * width it needs; the match badge and the context-limit flag sit under it.
+ */
+const SourceHeader = ({
   item,
-  group,
   expanded,
   onToggle,
   host
 }: {
   item: SourceItem
-  group: SourceGroup
   expanded: boolean
   onToggle: () => void
   host?: string
 }) => {
   const { t } = useTranslation()
-  const link =
-    expanded &&
-    group === "web" &&
-    item.url &&
-    passageLink(item.url, item.content)
+  const strength = item.score > 0 ? matchStrength(item.score, "source") : null
+  const hasFacts = item.page !== undefined || item.partial || strength
   return (
     <div className="min-w-0 flex-1">
       {host && (
@@ -165,45 +162,85 @@ const SourceDetails = ({
       <button
         type="button"
         onClick={onToggle}
+        title={item.title}
         className="block w-full min-w-0 text-left">
-        <span className="block truncate text-xs font-medium text-foreground">
+        <span
+          className={cn(
+            "block text-xs font-medium text-foreground",
+            expanded ? "wrap-anywhere" : "truncate"
+          )}>
           {item.title}
         </span>
-        {item.page !== undefined && (
-          <span className="block text-micro text-muted-foreground">
-            {t("chat.sources.page_number", { page: item.page })}
-          </span>
-        )}
-        {item.partial && (
-          <span className="block text-micro text-muted-foreground">
-            {t("chat.sources.partial")}
-          </span>
-        )}
-        {item.content && (
-          <span
-            className={cn(
-              "block text-micro text-muted-foreground",
-              expanded ? "whitespace-pre-wrap wrap-anywhere" : "line-clamp-1"
-            )}>
+        {!expanded && item.content && (
+          <span className="block line-clamp-1 text-micro text-muted-foreground">
             {item.content}
           </span>
         )}
-        {group !== "web" && item.sectionPath && (
-          <span className="block truncate text-micro text-muted-foreground">
-            {item.sectionPath}
-          </span>
-        )}
-        {group !== "web" && item.source && item.source !== "rag" && (
-          <span className="block truncate text-micro text-muted-foreground">
-            {item.source}
-          </span>
-        )}
-        {item.publishedAt && (
-          <span className="block text-micro text-muted-foreground">
-            {t("chat.sources.web_published", { date: item.publishedAt })}
-          </span>
-        )}
       </button>
+      {hasFacts && (
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          {strength && (
+            <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text">
+              {t(MATCH_STRENGTH_LABEL_KEYS[strength])}
+            </span>
+          )}
+          {item.page !== undefined && (
+            <span className="rounded-control bg-muted px-1.5 py-0.5 text-micro text-muted-foreground tabular-nums">
+              {t("chat.sources.page_number", { page: item.page })}
+            </span>
+          )}
+          {item.partial && (
+            <span className="rounded-control bg-tint-warning px-1.5 py-0.5 text-micro font-medium text-status-warning-text">
+              {t("chat.sources.partial")}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The expanded passage uses the full row width below the header. */
+const SourceBody = ({
+  item,
+  group
+}: {
+  item: SourceItem
+  group: SourceGroup
+}) => {
+  const { t } = useTranslation()
+  const link =
+    group === "web" && item.url && passageLink(item.url, item.content)
+  const facts = [
+    { id: "section", text: group !== "web" ? item.sectionPath : undefined },
+    {
+      id: "source",
+      text:
+        group !== "web" && item.source && item.source !== "rag"
+          ? item.source
+          : undefined
+    },
+    {
+      id: "published",
+      text: item.publishedAt
+        ? t("chat.sources.web_published", { date: item.publishedAt })
+        : undefined
+    }
+  ].filter((fact) => Boolean(fact.text))
+  return (
+    <div className="space-y-1.5 px-2 pb-2.5 sm:px-3">
+      {item.content && (
+        <p className="max-h-80 overflow-y-auto rounded-control bg-muted/40 px-2.5 py-2 text-xs leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-anywhere">
+          {item.content}
+        </p>
+      )}
+      {facts.map((fact) => (
+        <span
+          key={fact.id}
+          className="block truncate text-micro text-muted-foreground">
+          {fact.text}
+        </span>
+      ))}
       {link && (
         <a
           className="text-xs underline underline-offset-2"
@@ -213,11 +250,7 @@ const SourceDetails = ({
           {t("smart.jump")}
         </a>
       )}
-      {expanded && group === "local" && (
-        <div className="mt-1">
-          <ShowPassageButton source={item} />
-        </div>
-      )}
+      {group === "local" && <ShowPassageButton source={item} />}
     </div>
   )
 }
@@ -254,11 +287,6 @@ const SourceRowActions = ({
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {item.score > 0 && (
-        <span className="rounded-control bg-tint-success px-1.5 py-0.5 text-micro font-medium text-status-success-text tabular-nums">
-          {t(MATCH_STRENGTH_LABEL_KEYS[matchStrength(item.score, "source")])}
-        </span>
-      )}
       {expanded && (
         <CopyButton
           text={citation}
@@ -299,15 +327,15 @@ const SourceRow = ({
     <div className="group/row">
       <div className="flex items-start gap-2 px-2 py-2 sm:gap-2.5 sm:px-3 sm:py-2.5">
         <SourceIcon group={group} meta={meta} />
-        <SourceDetails
+        <SourceHeader
           item={item}
-          group={group}
           expanded={expanded}
           onToggle={onToggle}
           host={meta.host}
         />
         <SourceRowActions item={item} expanded={expanded} onToggle={onToggle} />
       </div>
+      {expanded && <SourceBody item={item} group={group} />}
       {expanded && feedback && group === "knowledge" && (
         <div className="flex items-center gap-1 pb-2.5 pl-10 sm:pl-13">
           <ChunkFeedbackButton
@@ -323,10 +351,13 @@ const SourceRow = ({
 
 const SourceSection = ({
   section,
-  feedback
+  feedback,
+  showLabel
 }: {
   section: UnifiedSection
   feedback?: { query: string; sessionId?: string }
+  /** A lone section repeats the sheet title, so its label is hidden. */
+  showLabel: boolean
 }) => {
   const { t } = useTranslation()
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
@@ -350,10 +381,18 @@ const SourceSection = ({
 
   return (
     <section className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <h3 className="text-xs font-medium text-muted-foreground">
-          {section.label}
-        </h3>
+      <div
+        className={cn(
+          "flex items-center gap-2 px-0.5",
+          showLabel ? "justify-between" : "justify-end"
+        )}>
+        {showLabel ? (
+          <h3 className="text-xs font-medium text-muted-foreground">
+            {section.label}
+          </h3>
+        ) : (
+          <h3 className="sr-only">{section.label}</h3>
+        )}
         <div className="flex items-center gap-0.5">
           {section.group === "web" && urls.length > 0 && (
             <button
@@ -411,7 +450,6 @@ export function UnifiedSourcesSheet({
   tooltip,
   ariaLabel,
   title,
-  subtitle,
   note,
   sections,
   feedback
@@ -486,7 +524,6 @@ export function UnifiedSourcesSheet({
             {title}
           </span>
         }
-        meta={subtitle}
         className="w-[min(32rem,calc(100vw-1rem))]">
         {tabs.length > 2 && (
           <div className="scroll-fade-x flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border px-1.5 scrollbar-none sm:gap-1 sm:px-3">
@@ -530,14 +567,11 @@ export function UnifiedSourcesSheet({
                 key={`${section.group}-${section.label}`}
                 section={section}
                 feedback={feedback}
+                showLabel={visibleSections.length > 1}
               />
             ))}
           </div>
         </ScrollArea>
-        <div className="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2.5 text-micro text-muted-foreground sm:px-4">
-          <Info className="icon-xs shrink-0" />
-          {t("chat.sources.disclaimer")}
-        </div>
       </PreviewSheet>
     </>
   )

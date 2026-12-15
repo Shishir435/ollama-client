@@ -2,8 +2,12 @@ import { extractContentWithLoading } from "@/lib/content-extractor"
 import { logger } from "@/lib/logger"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
+import type { TabReadIssue } from "@/lib/tab-read-issue"
 import { getTranscript } from "@/lib/transcript-extractor"
-import { getYouTubeTranscriptIssue } from "@/lib/transcripts/youtube"
+import {
+  getYouTubeTranscriptIssue,
+  type YouTubeTranscriptIssue
+} from "@/lib/transcripts/youtube"
 import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
@@ -20,6 +24,13 @@ import {
   isYouTubeVideoPage
 } from "./page-platforms"
 import { isExcludedUrl } from "./url-filter"
+
+const youtubeIssue = (issue: YouTubeTranscriptIssue): TabReadIssue =>
+  issue === "no_captions"
+    ? "transcript_no_captions"
+    : issue === "live"
+      ? "transcript_live"
+      : "transcript_failed"
 
 const normalizeText = (value: string | null | undefined): string =>
   value?.replace(/\s+/g, " ").trim() || ""
@@ -181,10 +192,9 @@ export const handleGetPageContent = async (
     } else {
       safeSendResponse(sendResponse, {
         success: false,
-        issue:
-          youtubeVideoPage && getYouTubeTranscriptIssue() === "no_captions"
-            ? "transcript_no_captions"
-            : "transcript_failed"
+        issue: youtubeVideoPage
+          ? youtubeIssue(getYouTubeTranscriptIssue())
+          : "transcript_failed"
       })
     }
     return
@@ -236,17 +246,20 @@ export const handleGetPageContent = async (
      * gets the same reason as a structured issue they can read in their own
      * language. "No transcript found" alone read as a broken read.
      */
-    const noCaptions = getYouTubeTranscriptIssue() === "no_captions"
+    const issue = youtubeIssue(getYouTubeTranscriptIssue())
     sendTranscriptOnlyResponse({
       sendResponse,
       currentUrl,
       pageTitle,
       transcript,
       platform: "youtube",
-      missingMessage: noCaptions
-        ? "No transcript is available for this YouTube video: it has no captions (the uploader may have turned them off)."
-        : "The transcript for this YouTube video could not be loaded.",
-      missingIssue: noCaptions ? "transcript_no_captions" : "transcript_failed",
+      missingMessage:
+        issue === "transcript_no_captions"
+          ? "No transcript is available for this YouTube video: it has no captions (the uploader may have turned them off)."
+          : issue === "transcript_live"
+            ? "No transcript is available yet: this YouTube video is a live stream that is still on air."
+            : "The transcript for this YouTube video could not be loaded.",
+      missingIssue: issue,
       metadata,
       allowMissing: true
     })

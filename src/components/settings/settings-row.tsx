@@ -87,7 +87,11 @@ export const SettingsRow = ({
           )}
         </div>
       </div>
-      {control && <div className="shrink-0">{control}</div>}
+      {control && (
+        <div className="min-w-0 max-w-full shrink-0 sm:max-w-[55%]">
+          {control}
+        </div>
+      )}
     </>
   )
   const layout = "flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"

@@ -171,7 +171,10 @@ export const IngestionClient = {
       stopCancelling()
       throw error
     }
-    if (ready.status !== "completed" && !ready.processedFile) {
+    if (
+      !ready.processedFile &&
+      (ready.status !== "completed" || ready.failure)
+    ) {
       stopCancelling()
       throw new IngestionFailureError(
         ready.failure ||

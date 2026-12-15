@@ -70,7 +70,7 @@ describe("video reader", () => {
     expect(fixtures.request).toHaveBeenCalledWith(8, "name", {
       expectedUrl: source.url,
       transcriptOnly: true,
-      signal
+      signal: expect.any(AbortSignal)
     })
     fixtures.issue
       .mockResolvedValueOnce(undefined)
@@ -94,6 +94,28 @@ describe("video reader", () => {
       )
     ).rejects.toThrow()
     expect(fixtures.stream).not.toHaveBeenCalled()
+  })
+  it("reports a navigated tab specifically and times out stalled caption reads", async () => {
+    fixtures.get.mockResolvedValueOnce({ url: source.url + "2" })
+    await expect(summarize()).rejects.toThrow("media.tabChanged")
+    vi.useFakeTimers()
+    fixtures.request.mockReturnValue(new Promise(() => {}))
+    const read = expect(
+      readVideo(source, new AbortController().signal)
+    ).rejects.toThrow("transcript_failed")
+    await vi.advanceTimersByTimeAsync(30_000)
+    await read
+    vi.useRealTimers()
+  })
+  it("still summarizes with the default prompt when the saved prompt cannot be read", async () => {
+    const storage = await import("@/lib/storage/video-notes-prompt")
+    vi.spyOn(storage, "readVideoNotesPrompt").mockRejectedValueOnce(
+      new Error("idb")
+    )
+    fixtures.stream.mockImplementation(async (_t, _m, _p, _s, update) =>
+      update("ok")
+    )
+    await expect(summarize()).resolves.toBe("ok")
   })
   it("splits long summaries at cue boundaries and preserves local-only policy", async () => {
     fixtures.stream

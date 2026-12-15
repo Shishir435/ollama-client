@@ -130,10 +130,13 @@ describe("structured setting schemas", () => {
       ModelConfigMapSchema.safeParse({ qwen: { temperature: "hot" } }).success
     ).toBe(false)
     expect(
+      PerSiteProfileSettingsSchema.safeParse({ profiles: "bad" }).success
+    ).toBe(false)
+    expect(
       PerSiteProfileSettingsSchema.safeParse({
         profiles: [{ id: "bad", pattern: 42 }]
-      }).success
-    ).toBe(false)
+      })
+    ).toEqual({ success: true, data: { profiles: [] } })
   })
 
   it("validates capability overrides and probe evidence", () => {

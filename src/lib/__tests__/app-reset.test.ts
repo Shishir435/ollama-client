@@ -9,6 +9,7 @@ import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { vectorDb } from "@/lib/embeddings/db"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
+import { knowledgeDb } from "@/lib/knowledge/knowledge-sets"
 import {
   plasmoDeviceStorage,
   plasmoSyncStorage
@@ -93,6 +94,28 @@ describe("app-reset", () => {
     expect(plasmoDeviceStorage.clear).toHaveBeenCalled()
     expect(withProviderPersistenceLock).toHaveBeenCalledOnce()
     expect(resetProviderStorageUnlocked).toHaveBeenCalled()
+  })
+
+  it("erases knowledge set and file records on a full reset only", async () => {
+    await knowledgeDb.knowledgeSets.put({
+      id: "s1",
+      name: "Set",
+      createdAt: 1,
+      updatedAt: 1
+    })
+    await knowledgeDb.knowledgeFiles.put({
+      id: "f1",
+      knowledgeSetId: "s1",
+      fileName: "secret.pdf",
+      fileType: "application/pdf",
+      fileSize: 1,
+      createdAt: 1
+    })
+    await performAppReset("CHAT_SESSIONS")
+    expect(await knowledgeDb.knowledgeFiles.count()).toBe(1)
+    await performAppReset("all")
+    expect(await knowledgeDb.knowledgeSets.count()).toBe(0)
+    expect(await knowledgeDb.knowledgeFiles.count()).toBe(0)
   })
 
   it("clears derived chat memory and fences when chat ids reset, retaining file vectors", async () => {

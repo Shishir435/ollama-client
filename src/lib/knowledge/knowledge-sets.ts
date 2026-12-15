@@ -1,6 +1,8 @@
 import Dexie, { type Table } from "dexie"
 import { z } from "zod"
 import { KNOWLEDGE_DEFAULTS } from "@/lib/config/knowledge-config"
+import { deleteVectors } from "@/lib/embeddings/storage"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 
@@ -127,8 +129,23 @@ export const updateKnowledgeSet = async (
   })
 }
 
+/** Files in the set are still being indexed; deleting now would orphan them. */
+export class KnowledgeSetBusyError extends Error {
+  constructor() {
+    super("Knowledge set is still indexing")
+  }
+}
+
 export const deleteKnowledgeSet = async (id: string): Promise<void> => {
   if (id === DEFAULT_KNOWLEDGE_SET_ID) return
+  if (
+    (await listIncompleteIngestionRuns()).some(
+      (run) => run.knowledgeSetId === id
+    )
+  )
+    throw new KnowledgeSetBusyError()
+  const fileIds = await getKnowledgeSetFileIds(id)
+  for (const fileId of fileIds) await deleteVectors({ fileId, type: "file" })
   await knowledgeDb.knowledgeSets.delete(id)
   await knowledgeDb.knowledgeFiles.where("knowledgeSetId").equals(id).delete()
   const active = await getActiveKnowledgeSetId()

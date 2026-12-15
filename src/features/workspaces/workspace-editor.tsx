@@ -13,6 +13,7 @@ import { listKnowledgeSets } from "@/lib/knowledge/knowledge-sets"
 import { isChatModel } from "@/lib/onboarding/chat-models"
 import { TOOL_FAMILIES } from "@/lib/tools/tool-families"
 import type { Workspace } from "@/lib/workspaces/catalog"
+import { isLocalModel } from "@/lib/workspaces/policy"
 export const selectClass =
   "min-w-0 w-full rounded-control border border-stroke-control bg-surface-sunken px-2 py-1.5 text-sm text-foreground"
 export function WorkspaceEditor({
@@ -46,10 +47,19 @@ export function WorkspaceEditor({
   const [connectors, setConnectors] = useState<
     Awaited<ReturnType<typeof loadConnectors>>
   >([])
-  const { models } = useProviderModels()
+  const { models, enabledProviders, providersKnown, isLoading } =
+    useProviderModels()
   useEffect(() => {
     void listKnowledgeSets()
-      .then(setSets)
+      .then((list) => {
+        setSets(list)
+        /** A deleted set would otherwise be saved as a dangling id. */
+        setDraft((prev) =>
+          prev.knowledgeSetId && !list.some((s) => s.id === prev.knowledgeSetId)
+            ? { ...prev, knowledgeSetId: "" }
+            : prev
+        )
+      })
       .catch(() => setSets([]))
     void loadConnectors()
       .then((items) => setConnectors(items.filter(isOfferableConnector)))
@@ -57,6 +67,10 @@ export function WorkspaceEditor({
   }, [])
   const patch = (value: Partial<Workspace>) =>
     setDraft((prev) => ({ ...prev, ...value }))
+  const isLocal = (model: NonNullable<Workspace["model"]>) => {
+    const provider = enabledProviders.find((p) => p.id === model.providerId)
+    return !!provider && isLocalModel(provider, model.modelId)
+  }
   const choices = models
     .filter(
       (m) =>
@@ -66,10 +80,13 @@ export function WorkspaceEditor({
       modelId: m.name,
       providerId: m.providerId || DEFAULT_PROVIDER_ID
     }))
+    .filter((m) => !draft.localOnly || isLocal(m))
   const key = (model: Workspace["model"]) =>
     model ? JSON.stringify([model.providerId, model.modelId]) : ""
-  if (draft.model && !choices.some((m) => key(m) === key(draft.model)))
-    choices.push(draft.model)
+  const extra =
+    draft.model && !choices.some((m) => key(m) === key(draft.model))
+      ? draft.model
+      : undefined
   return (
     <form
       className="flex flex-col gap-4 p-4 text-sm"
@@ -92,9 +109,20 @@ export function WorkspaceEditor({
           className={selectClass}
           value={key(draft.model)}
           onChange={(e) =>
-            patch({ model: choices.find((m) => key(m) === e.target.value) })
+            patch({
+              model: [...choices, ...(extra ? [extra] : [])].find(
+                (m) => key(m) === e.target.value
+              )
+            })
           }>
           <option value="">{t("workspaces.inherit")}</option>
+          {extra && (
+            <option value={key(extra)}>
+              {isLoading
+                ? extra.modelId
+                : t("workspaces.unavailable", { model: extra.modelId })}
+            </option>
+          )}
           {choices.map((m) => (
             <option key={key(m)} value={key(m)}>
               {m.modelId} · {m.providerId}
@@ -115,7 +143,11 @@ export function WorkspaceEditor({
         {t("workspaces.set")}
         <select
           className={selectClass}
-          value={draft.knowledgeSetId}
+          value={
+            sets.some((s) => s.id === draft.knowledgeSetId)
+              ? draft.knowledgeSetId
+              : ""
+          }
           onChange={(e) => patch({ knowledgeSetId: e.target.value })}>
           <option value="">{t("workspaces.newSet")}</option>
           {sets.map((s) => (
@@ -130,7 +162,15 @@ export function WorkspaceEditor({
           {t("workspaces.local")}
           <Switch
             checked={draft.localOnly}
-            onCheckedChange={(localOnly) => patch({ localOnly })}
+            onCheckedChange={(localOnly) =>
+              patch({
+                localOnly,
+                ...(localOnly &&
+                  providersKnown &&
+                  draft.model &&
+                  !isLocal(draft.model) && { model: undefined })
+              })
+            }
           />
         </label>
         <p className="text-xs text-muted-foreground">

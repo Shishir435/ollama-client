@@ -36,8 +36,12 @@ function SetupGuide() {
     if (needed) return
     let active = true
     const check = async () => {
-      const state = await getOnboardingState().catch(() => undefined)
-      if (active && state?.stage !== "complete") setNeeded(true)
+      try {
+        const state = await getOnboardingState()
+        if (active && state.stage !== "complete") setNeeded(true)
+      } catch {
+        // A failed read says nothing about onboarding; the watcher retries.
+      }
     }
     const unwatch = watchOnboardingState(() => void check())
     void check()

@@ -84,6 +84,9 @@ export const ChatSessionSelector = () => {
     useDeferredSessionDelete(deleteSession)
   /** Chats waiting out their Undo window are already gone from every list. */
   const scope = useWorkspaceStore()
+  const activeName = scope.catalog.items.find(
+    (w) => w.id === scope.active
+  )?.name
   useEffect(
     () => watchWorkspaces(() => chatSessionStore.getState().currentSessionId),
     []
@@ -241,9 +244,11 @@ export const ChatSessionSelector = () => {
         }
       />
 
-      {scope.active && (
-        <span className="max-w-24 truncate rounded-control bg-app-primary-soft px-1.5 py-1 text-xs text-app-primary">
-          {scope.catalog.items.find((w) => w.id === scope.active)?.name}
+      {activeName && (
+        <span
+          title={activeName}
+          className="max-w-24 truncate rounded-control bg-app-primary-soft px-1.5 py-1 text-xs text-app-primary">
+          {activeName}
         </span>
       )}
       {currentTitle && currentSessionId && (

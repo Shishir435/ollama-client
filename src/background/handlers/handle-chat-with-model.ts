@@ -12,7 +12,10 @@ import {
   buildToolSystemGuidance,
   offersTabTools
 } from "@/background/lib/build-tool-system-guidance"
-import { replayableHistory } from "@/background/lib/conversation-history"
+import {
+  replayableHistory,
+  withoutAgentResults
+} from "@/background/lib/conversation-history"
 import { withErrorContext } from "@/background/lib/error-handler"
 import { isImageOnlyModel } from "@/background/lib/image-only-model"
 import { packProviderRequest } from "@/background/lib/request-budget"
@@ -271,7 +274,9 @@ export const handleChatWithModel = withErrorContext(
     const conversationMessages = messages.filter(
       (message) => !message.metrics?.permissionNotice
     )
-    const preparedMessages = replayableHistory(conversationMessages)
+    const preparedMessages = replayableHistory(
+      withoutAgentResults(conversationMessages)
+    )
     const isMemoryEnabled = await readSetting(SETTINGS.MEMORY_ENABLED)
     const retrievalPolicy = msg.payload.retrievalPolicy
       ? await currentRetrievalPolicy(msg.payload.retrievalPolicy, ac.signal)

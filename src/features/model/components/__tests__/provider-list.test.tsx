@@ -124,6 +124,39 @@ describe("ProviderList", () => {
     expect(container.querySelector(".text-status-success-text")).toBeNull()
   })
 
+  it("keeps an open row with an unsaved draft from folding", () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <ProviderList
+        {...defaults}
+        dirty
+        providers={providers}
+        selectedId="ollama"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={onSelect}
+        onAdd={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Ollama/ }))
+    expect(onSelect).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: /OpenAI/ }))
+    expect(onSelect).toHaveBeenCalledWith("openai")
+    rerender(
+      <ProviderList
+        {...defaults}
+        providers={providers}
+        selectedId="ollama"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={onSelect}
+        onAdd={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Ollama/ }))
+    expect(onSelect).toHaveBeenCalledWith("ollama")
+  })
+
   it("lets manual status override selected provider health", () => {
     const { container } = render(
       <ProviderList

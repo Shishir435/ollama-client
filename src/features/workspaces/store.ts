@@ -3,6 +3,7 @@ import { browser } from "@/lib/browser-api"
 import {
   WORKSPACE_KEY,
   emptyCatalog,
+  findWorkspace,
   readCatalog,
   updateCatalog,
   workspaceById,
@@ -10,11 +11,15 @@ import {
 } from "@/lib/workspaces/catalog"
 import type { SelectedModelRef } from "@/types"
 
-export const useWorkspaceStore = create<{ catalog: Catalog; active: string }>(
-  () => ({ catalog: emptyCatalog(), active: "" })
-)
+/** `staleModelFor` is the workspace whose preferred model is no longer offered. */
+export const useWorkspaceStore = create<{
+  catalog: Catalog
+  active: string
+  staleModelFor: string
+}>(() => ({ catalog: emptyCatalog(), active: "", staleModelFor: "" }))
+/** A missing workspace reads as Default here; background policy still throws. */
 export const useWorkspace = () =>
-  useWorkspaceStore(({ catalog, active }) => workspaceById(catalog, active))
+  useWorkspaceStore(({ catalog, active }) => findWorkspace(catalog, active))
 
 let loading: Promise<void> | undefined
 export function loadWorkspaces() {
@@ -26,6 +31,16 @@ export function loadWorkspaces() {
       loading = undefined
     })
   return loading
+}
+
+/** Re-read after another window changed or deleted a workspace. */
+export async function reloadWorkspaces() {
+  const catalog = await readCatalog()
+  const { active } = useWorkspaceStore.getState()
+  useWorkspaceStore.setState({
+    catalog,
+    active: findWorkspace(catalog, active) ? active : ""
+  })
 }
 
 /** Other windows can edit settings or move the open chat. Switching a different
@@ -40,11 +55,10 @@ export function watchWorkspaces(current: () => string | null) {
         if (request !== revision) return
         const session = current()
         const state = useWorkspaceStore.getState()
-        const active = session
+        const owner = session
           ? (catalog.membership[session] ?? "")
-          : catalog.items.some((w) => w.id === state.active)
-            ? state.active
-            : ""
+          : state.active
+        const active = findWorkspace(catalog, owner) ? owner : ""
         useWorkspaceStore.setState({ catalog, active })
       })
       .catch(() => {

@@ -23,12 +23,15 @@ type VideoContext = VideoSource & {
 }
 export class VideoError extends Error {}
 
+const READ_TIMEOUT_MS = 30_000
+
 /** Bind every operation to the exact tab and chat that opened the sheet. */
 async function checkSource(source: VideoContext) {
   const { id, url, sessionId, workspaceId, localOnly } = source
   const tab = await browser.tabs.get(id).catch(() => undefined)
-  if (!tab || tab.incognito || tab.url !== url || !isVideoPage(url))
+  if (!tab || tab.incognito || !isVideoPage(url))
     throw new VideoError("smart.readError")
+  if (tab.url !== url) throw new VideoError("media.tabChanged")
   const issue = await summaryPageIssue(sessionId, url)
   if (issue) throw new VideoError(issue)
   const { active, catalog } = useWorkspaceStore.getState()
@@ -44,11 +47,27 @@ async function checkSource(source: VideoContext) {
 export async function readVideo(source: VideoContext, signal: AbortSignal) {
   await checkSource(source)
   signal.throwIfAborted()
-  const response = await requestPageContentWithRecovery(source.id, "name", {
-    transcriptOnly: true,
-    expectedUrl: source.url,
-    signal
-  })
+  const timeout = new AbortController()
+  const timer = setTimeout(() => timeout.abort(), READ_TIMEOUT_MS)
+  const timedOut = new VideoError(tabReadIssueMessageKey("transcript_failed"))
+  let response: Awaited<ReturnType<typeof requestPageContentWithRecovery>>
+  try {
+    response = await Promise.race([
+      requestPageContentWithRecovery(source.id, "name", {
+        transcriptOnly: true,
+        expectedUrl: source.url,
+        signal: AbortSignal.any([signal, timeout.signal])
+      }),
+      new Promise<never>((_, reject) =>
+        timeout.signal.addEventListener("abort", () => reject(timedOut))
+      )
+    ])
+  } catch (error) {
+    if (timeout.signal.aborted && !signal.aborted) throw timedOut
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
   signal.throwIfAborted()
   await checkSource(source)
   if (!response.success || !response.transcript)
@@ -68,19 +87,28 @@ export async function seekVideo(source: VideoContext, seconds: number) {
     args: [source.url, seconds],
     func: (url: string, time: number) => {
       if (location.href !== url || !Number.isFinite(time) || time < 0)
-        return false
+        return "failed"
+      if (document.querySelector(".html5-video-player.ad-showing")) return "ad"
       const videos = Array.from(document.querySelectorAll("video"))
       const video =
+        document.querySelector<HTMLVideoElement>(
+          "video.html5-main-video, .html5-video-player:not(.ad-showing) video"
+        ) ??
         videos.find((v) => !v.paused) ??
         videos.find((v) => v.clientWidth > 0) ??
         videos[0]
-      if (!video || time > video.duration) return false
+      if (!video || time > video.duration) return "failed"
       video.currentTime = time
-      return true
+      return "ok"
     }
   })
-  if (!result?.result) throw new VideoError("media.seekError")
-  await browser.tabs.update(source.id, { active: true })
+  if (result?.result === "ad") throw new VideoError("media.adPlaying")
+  if (result?.result !== "ok") throw new VideoError("media.seekError")
+  const tab = await browser.tabs.update(source.id, { active: true })
+  if (tab?.windowId !== undefined)
+    await browser.windows
+      ?.update?.(tab.windowId, { focused: true })
+      .catch(() => undefined)
 }
 
 /** A long lecture can exceed the model window. Split summaries at cue
@@ -98,9 +126,7 @@ export async function generateNotes(
   signal.throwIfAborted()
   const summaryPrompt = question
     ? undefined
-    : await readVideoNotesPrompt().catch(() => {
-        throw new VideoError("media.promptReadError")
-      })
+    : await readVideoNotesPrompt().catch(() => undefined)
   const promptFor = createVideoPrompt(cues, question, chapters, summaryPrompt)
   let answer = ""
   async function section(part: Cue[], depth: number) {

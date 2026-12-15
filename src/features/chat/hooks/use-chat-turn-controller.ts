@@ -349,28 +349,47 @@ export const useChatTurnController = ({
       stagedSelections.length ||
       tabDocuments.length
     ) {
+      let blockedTitle: string | undefined
       try {
         const rules = await getPerSiteProfileSettings()
         if (rules.profiles.some((p) => p.enabled && p.localOnly)) {
+          const restricted = (url: string | undefined) =>
+            !url || Boolean(getMatchingPerSiteProfile(url, rules)?.localOnly)
+          const blockedSelection = stagedSelections.find((s) =>
+            restricted(s.url)
+          )
+          if (blockedSelection) blockedTitle = blockedSelection.title ?? ""
+          const titles = new Map(tabDocuments.map((d) => [d.id, d.title]))
           const ids = new Set([
             ...selectedTabIds,
             ...tabDocuments.map((d) => d.id)
           ])
-          const urls = [
-            ...stagedSelections.map((s) => s.url),
-            ...Array.from(ids, capturedTabUrl)
-          ]
-          for (const id of ids)
-            urls.push((await browser.tabs.get(Number(id))).url)
-          if (
-            urls.some(
-              (url) => !url || getMatchingPerSiteProfile(url, rules)?.localOnly
+          for (const id of ids) {
+            if (blockedTitle !== undefined) break
+            const captured = capturedTabUrl(id)
+            const live = await browser.tabs
+              .get(Number(id))
+              .then((tab) => tab.url)
+              .catch(() => undefined)
+            const urls = [captured, live].filter(
+              (url): url is string => typeof url === "string"
             )
-          )
-            throw new Error("Restricted page")
+            if (urls.some((url) => restricted(url))) {
+              blockedTitle = titles.get(id) ?? ""
+            }
+          }
         }
       } catch {
-        toast({ variant: "destructive", title: t("smart.localHint") })
+        blockedTitle = ""
+      }
+      if (blockedTitle !== undefined) {
+        toast({
+          variant: "destructive",
+          title: blockedTitle
+            ? t("smart.localBlocked", { title: blockedTitle })
+            : t("smart.localHint"),
+          ...(blockedTitle && { description: t("smart.localHint") })
+        })
         return false
       }
     }
@@ -429,10 +448,11 @@ export const useChatTurnController = ({
         return false
       }
     }
-    if (
-      useWorkspaceStore.getState().active !== (workspace?.id ?? "") ||
-      chatInputStore.getState().draftSessionId !== composer.draftSessionId
-    )
+    if (useWorkspaceStore.getState().active !== (workspace?.id ?? "")) {
+      toast({ title: t("smart.workspaceChanged") })
+      return false
+    }
+    if (chatInputStore.getState().draftSessionId !== composer.draftSessionId)
       return false
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false

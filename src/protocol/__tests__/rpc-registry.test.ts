@@ -17,6 +17,7 @@ describe("RPC method registry", () => {
     RpcMethod.ConnectorsList,
     RpcMethod.ProvidersListModels,
     RpcMethod.ModelsGetDetails,
+    RpcMethod.ModelsEstimateToolTokens,
     RpcMethod.ModelsListLoaded,
     RpcMethod.ModelsSearchLibrary,
     RpcMethod.ModelsGetLibraryVariants,

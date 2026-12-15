@@ -47,6 +47,11 @@ test("@critical temporary chat stays separate and compaction starts an editable 
     await expect(dialog.getByText("Fixture response.")).toBeVisible()
     expect(lastPromptText(server.chats)).toContain("Temporary message")
     await chat.keyboard.press("Escape")
+    await chat
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Close", exact: true })
+      .click()
+    await expect(dialog).toHaveCount(0)
     await expect(input).toHaveValue("Normal draft")
     await input.press("Enter")
     await expect(chat.getByText("Fixture response.")).toBeVisible()

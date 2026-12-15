@@ -75,16 +75,19 @@ export const SettingsSidebar = ({
                         />
                         <span className="min-w-0 text-left leading-snug wrap-break-word">
                           {item.label}
-                          {item.badge && (
-                            <span className="block text-xs font-normal text-muted-foreground">
-                              {item.badge}
-                            </span>
-                          )}
                         </span>
+                        {item.badge && (
+                          <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
+                            {item.badge}
+                          </span>
+                        )}
                         {item.attention && (
                           <span
                             title={item.attention}
-                            className="ml-auto size-2 shrink-0 rounded-full bg-status-warning">
+                            className={cn(
+                              "size-2 shrink-0 rounded-full bg-status-warning",
+                              !item.badge && "ml-auto"
+                            )}>
                             <span className="sr-only">{item.attention}</span>
                           </span>
                         )}

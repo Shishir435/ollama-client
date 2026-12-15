@@ -2,10 +2,13 @@ import { sanitizeMarkdownForExport } from "@/lib/exporters/markdown-exporter"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { parseTime, stamp, type VideoNote } from "./video-transcript"
 
-export function notesFilename(title: string) {
-  const clean = title
+const cleanTitle = (title: string) =>
+  title
     .replace(/^\(\d+\)\s*/, "")
     .replace(/\s+[-–—|]\s+(YouTube|Coursera|Udemy)\s*$/i, "")
+
+export function notesFilename(title: string) {
+  const clean = cleanTitle(title)
     .replace(/[\\/:*?"<>|]+/g, "-")
     .replace(/[\p{Cc}\s]+/gu, " ")
     .replace(/^[. ]+/, "")
@@ -36,7 +39,7 @@ export function exportNotes(
   const time = (seconds: number) =>
     id ? `[${stamp(seconds)}](${link(seconds)})` : stamp(seconds)
   return [
-    `# ${escape(title)}`,
+    `# ${escape(cleanTitle(title)) || escape(title)}`,
     clean,
     ...notes.map((note) => {
       const body = sanitizeMarkdownForExport(note.answer, {
