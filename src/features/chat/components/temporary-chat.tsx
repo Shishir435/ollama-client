@@ -66,10 +66,13 @@ export default function TemporaryChat({ onClose }: { onClose: () => void }) {
   const request = useRef<AbortController | null>(null)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => () => request.current?.abort(), [])
-  useEffect(
-    () => end.current?.scrollIntoView?.({ block: "nearest" }),
-    [messages]
-  )
+  /**
+   * Block body on purpose: newer Chromium returns a Promise from
+   * scrollIntoView, and React calls whatever an effect returns as cleanup.
+   */
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "nearest" })
+  }, [messages])
   const attach = async () => {
     setTarget(target)
     setBusy("reading")

@@ -64,6 +64,24 @@ describe("TemporaryChat", () => {
     })
   })
 
+  it("keeps working when scrollIntoView returns a Promise", async () => {
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(
+        () =>
+          Promise.resolve() as unknown as ReturnType<Element["scrollIntoView"]>
+      )
+    try {
+      answerWith("hello back")
+      render(<TemporaryChat onClose={vi.fn()} />)
+      await sendMessage("hi")
+      expect(await screen.findByText("hello back")).toBeInTheDocument()
+      expect(scroll).toHaveBeenCalled()
+    } finally {
+      scroll.mockRestore()
+    }
+  })
+
   it("closes straight away on Escape and the close button when empty", () => {
     const onClose = vi.fn()
     render(<TemporaryChat onClose={onClose} />)
