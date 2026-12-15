@@ -12,7 +12,7 @@ import {
 } from "@/lib/prompt-budget"
 import { pagePassage, passageLink } from "../citation-passage"
 import { compactBranch, compactConversation } from "../compact-conversation"
-import { acceptsLocalPages } from "../temporary-chat"
+import { acceptsLocalPages } from "../direct-stream"
 vi.mock("@/lib/repositories/chat-history", () => ({
   getMessageAncestorPage: async () => [
     { id: 1, role: "user", content: "First goal" }

@@ -13,7 +13,7 @@ vi.mock("@/lib/browser-api", () => ({
   browser: { tabs: { get: fixtures.get } }
 }))
 vi.mock("../summary-page", () => ({ summaryPageIssue: fixtures.issue }))
-vi.mock("../temporary-chat", () => ({ streamTemporary: fixtures.stream }))
+vi.mock("../direct-stream", () => ({ streamDirect: fixtures.stream }))
 vi.mock("@/lib/tools/internal/tab-utils", () => ({
   requestPageContentWithRecovery: fixtures.request
 }))

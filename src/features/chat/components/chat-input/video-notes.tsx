@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { LazyMarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LocalPageError } from "@/features/chat/lib/temporary-chat"
+import { LocalPageError } from "@/features/chat/lib/direct-stream"
 import {
   generateNotes,
   readVideo,

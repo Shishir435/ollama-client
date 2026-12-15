@@ -49,7 +49,7 @@ export const captureVisibleTabImage = async (
       return
     const [tab] = await browser.tabs.query({ active: true, windowId: win.id })
     if (!tab?.url || getMatchingPerSiteProfile(tab.url, settings)?.localOnly)
-      throw new Error("Page is restricted to local temporary chat.")
+      throw new Error("This page is set to local only.")
   }
   await check()
   const pngUrl = await browser.tabs.captureVisibleTab(win.id, { format: "png" })

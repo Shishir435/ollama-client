@@ -99,8 +99,11 @@ export const getActivePerSiteProfile = async (
   return getMatchingPerSiteProfile(url, settings)
 }
 
-/** General chat, search and tools can hand off to remote services. Only the
- * isolated local reader in temporary chat may attach a local-only site. */
+/**
+ * General chat, search and tools can hand off to remote services, so they
+ * never read a local-only site. Only Video notes, sent straight to a local
+ * model, may.
+ */
 export const isNeverReadUrl = async (url: string): Promise<boolean> => {
   const profile = await getActivePerSiteProfile(url)
   return profile?.tabContext === "never" || profile?.localOnly === true

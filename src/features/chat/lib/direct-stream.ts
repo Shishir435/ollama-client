@@ -2,7 +2,6 @@ import {
   resolveExcludedUrlPatterns,
   urlMatchesAny
 } from "@/contents/url-filter"
-import { browser } from "@/lib/browser-api"
 import { isContentScriptReadableUrl } from "@/lib/browser-tab-access"
 import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { packProviderRequest } from "@/lib/prompt-budget"
@@ -31,29 +30,12 @@ async function checkPage(url: string) {
     throw new LocalPageError()
 }
 
-/** A user-initiated read with no extraction cache, vectors, or saved handoff. */
-export async function readTemporaryPage() {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
-  if (!tab?.url || tab.id === undefined || tab.incognito)
-    throw new LocalPageError()
-  await checkPage(tab.url)
-  const [capture] = await browser.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: () => ({
-      url: location.href,
-      text:
-        window.getSelection()?.toString().trim() ||
-        document.body.innerText.trim()
-    })
-  })
-  const result = capture?.result as { url: string; text: string } | undefined
-  if (!result?.text || result.url !== tab.url) throw new LocalPageError()
-  return { url: tab.url, title: tab.title || tab.url, text: result.text }
-}
-
-/** Send directly to a single chosen provider. No turn ledger, memory,
- * connectors, automatic page context, remote markdown or saved messages. */
-export async function streamTemporary(
+/**
+ * Send directly to a single chosen provider. No turn ledger, memory,
+ * connectors, automatic page context, remote markdown or saved messages.
+ * Video notes use it so a transcript never enters chat history.
+ */
+export async function streamDirect(
   ref: SelectedModelRef & { baseUrl: string },
   messages: ChatMessage[],
   pages: string[],
@@ -104,5 +86,5 @@ export async function streamTemporary(
     },
     signal
   )
-  if (failed) throw new Error("Temporary response failed")
+  if (failed) throw new Error("Direct response failed")
 }

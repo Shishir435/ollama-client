@@ -35,7 +35,7 @@ vi.mock("@/features/workspaces/store", () => ({
   useWorkspace: () => undefined
 }))
 
-vi.mock("@/features/chat/lib/temporary-chat", () => ({
+vi.mock("@/features/chat/lib/direct-stream", () => ({
   LocalPageError: class LocalPageError extends Error {}
 }))
 

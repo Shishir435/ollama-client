@@ -7,8 +7,8 @@ import { readVideoNotesPrompt } from "@/lib/storage/video-notes-prompt"
 import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
 import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
+import { streamDirect } from "./direct-stream"
 import { summaryPageIssue } from "./summary-page"
-import { streamTemporary } from "./temporary-chat"
 import {
   createVideoPrompt,
   parseTranscript,
@@ -115,7 +115,7 @@ export async function seekVideo(source: VideoContext, seconds: number) {
  * boundaries only when packing rejected the request before any text was sent. */
 export async function generateNotes(
   source: VideoContext,
-  target: Parameters<typeof streamTemporary>[0],
+  target: Parameters<typeof streamDirect>[0],
   cues: Cue[],
   question: string,
   signal: AbortSignal,
@@ -135,7 +135,7 @@ export async function generateNotes(
     const prefix = answer ? answer + "\n\n" : ""
     let received = false
     try {
-      await streamTemporary(
+      await streamDirect(
         target,
         promptFor(part),
         [],

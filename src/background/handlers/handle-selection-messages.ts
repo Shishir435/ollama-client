@@ -232,7 +232,7 @@ export const handleSelectionMessage = (
   const checkSite = async () => {
     for (const url of new Set([tab?.url, frameUrl]))
       if (url && (await getActivePerSiteProfile(url))?.localOnly)
-        throw new Error("This site is restricted to local temporary chat.")
+        throw new Error("This site is set to local only.")
   }
 
   /**
