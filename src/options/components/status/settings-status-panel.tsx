@@ -230,9 +230,7 @@ const StatusRow = ({
     ? tested.ok
       ? t("settings.status.web.tested", { count: tested.count })
       : t(tested.key, tested.params)
-    : tone === "off"
-      ? t("common.toggle.off")
-      : check.detail
+    : check.detail
   const attention = needsAttention(tone)
 
   const detailId = useId()
@@ -295,15 +293,12 @@ const StatusRow = ({
           )}
         </Button>
       )}
-      {tone === "off" && (
-        <span className="text-xs font-medium text-status-info-text">
-          {t("settings.status.actions.turn_on")}
-        </span>
-      )}
       <ChevronRight className="icon-md shrink-0 text-muted-foreground" />
     </li>
   )
 }
+
+const VISIBLE_HOSTS = 3
 
 const DataDestinationsCard = ({ navigateTo }: { navigateTo: Navigate }) => {
   const { t } = useTranslation()
@@ -329,19 +324,30 @@ const DataDestinationsCard = ({ navigateTo }: { navigateTo: Navigate }) => {
         <ShieldCheck className="icon-md text-muted-foreground" />
         {t("settings.status.data.title")}
       </h2>
-      <div className="space-y-1 text-sm text-muted-foreground">
-        <p>{summary}</p>
-        {!providerReadFailed &&
-          !connectorReadFailed &&
-          !destinationsLoading &&
-          hosts.length > 0 && (
-            <p className="font-mono text-xs wrap-anywhere text-foreground">
-              {hosts.slice(0, 3).join(", ")}
-              {hosts.length > 3 && " …"}
-            </p>
-          )}
-      </div>
-      <div className="mt-auto">
+      <p className="text-sm text-muted-foreground">{summary}</p>
+      {!providerReadFailed &&
+        !connectorReadFailed &&
+        !destinationsLoading &&
+        hosts.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {hosts.slice(0, VISIBLE_HOSTS).map((host) => (
+              <li
+                key={host}
+                title={host}
+                className="max-w-full truncate rounded-control border border-border bg-surface-sunken px-2 py-0.5 text-xs text-foreground">
+                {host}
+              </li>
+            ))}
+            {hosts.length > VISIBLE_HOSTS && (
+              <li className="px-1 py-0.5 text-xs text-muted-foreground">
+                {t("settings.status.data.more", {
+                  count: hosts.length - VISIBLE_HOSTS
+                })}
+              </li>
+            )}
+          </ul>
+        )}
+      <div>
         <Button
           type="button"
           variant="link"
@@ -431,7 +437,7 @@ export default function SettingsStatusPanel({
           ))}
         </ul>
       </Card>
-      <div className="grid gap-4 @2xl:grid-cols-2">
+      <div className="grid items-start gap-4 @2xl:grid-cols-2">
         <DataDestinationsCard navigateTo={navigateTo} />
         <RecentChangesCard
           changedCount={changedLoading ? null : changed.length}

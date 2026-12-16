@@ -2,6 +2,7 @@ import { importInto } from "dexie-export-import"
 import JSZip from "jszip"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { browser } from "@/lib/browser-api"
+import { clearChatVectorState } from "../app-reset"
 import { backupService } from "../backup-service"
 import { STORAGE_KEYS } from "../constants/keys"
 import { knowledgeDb } from "../knowledge/knowledge-sets"
@@ -65,6 +66,10 @@ vi.mock("../storage/video-notes-prompt", () => ({
   readVideoNotesOverride: vi.fn().mockResolvedValue(null),
   resetVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
   saveVideoNotesPrompt: vi.fn().mockResolvedValue(undefined)
+}))
+
+vi.mock("../app-reset", () => ({
+  clearChatVectorState: vi.fn().mockResolvedValue(undefined)
 }))
 
 vi.mock("../embeddings/db", () => ({
@@ -395,6 +400,83 @@ describe("backupService", () => {
         expect(chrome.storage.sync.remove).not.toHaveBeenCalled()
       }
     )
+
+    const zipWith = (files: Record<string, string>) =>
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: (name: string) =>
+          name in files ? { async: async () => files[name] } : null
+      } as any)
+
+    it("validates settings before replacing the chat database", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": JSON.stringify({
+          [STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE]: JSON.stringify(-1)
+        }),
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: "x" })
+      })
+      const result = await backupService.importAll(new File([], "bad.zip"))
+      expect(result.syncStorage.ok).toBe(false)
+      expect(result.database).toEqual({
+        ok: false,
+        errorKey: "settings.migration.import_result.status.aborted"
+      })
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(saveVideoNotesPrompt).not.toHaveBeenCalled()
+      expect(importInto).not.toHaveBeenCalled()
+    })
+
+    it("aborts before the chat database when the video prompt is invalid", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": "{}",
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: 42 })
+      })
+      const result = await backupService.importAll(new File([], "bad.zip"))
+      expect(result.localStorage.ok).toBe(false)
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it("skips the video prompt when the settings write fails", async () => {
+      vi.spyOn(
+        await import("../storage/backup-import-transaction"),
+        "importPortableStorageTransaction"
+      ).mockRejectedValueOnce(new Error("quota"))
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": "{}",
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: "x" })
+      })
+      const result = await backupService.importAll(new File([], "w.zip"))
+      expect(result.syncStorage.error).toBe("quota")
+      expect(saveVideoNotesPrompt).not.toHaveBeenCalled()
+    })
+
+    it("clears chat vectors when the chat database came back without a vector file", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify(mockManifest),
+        "database.sqlite": "bytes"
+      })
+      const result = await backupService.importAll(new File([], "old.zip"))
+      expect(result.database.ok).toBe(true)
+      expect(clearChatVectorState).toHaveBeenCalledOnce()
+      expect(result.dexie.vectorDb.skipped).toBe(true)
+    })
+
+    it("leaves vectors alone when the chat database was not restored", async () => {
+      zipWith({ "manifest.json": JSON.stringify(mockManifest) })
+      const result = await backupService.importAll(new File([], "old.zip"))
+      expect(clearChatVectorState).not.toHaveBeenCalled()
+      expect(result.localStorage.skipped).toBe(true)
+      expect(result.syncStorage.skipped).toBe(true)
+    })
 
     it("should fail if manifest is missing", async () => {
       vi.mocked(JSZip.loadAsync).mockResolvedValue({

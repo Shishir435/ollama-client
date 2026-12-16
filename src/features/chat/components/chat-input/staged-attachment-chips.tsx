@@ -44,6 +44,7 @@ export function StagedAttachmentChips({
 }) {
   const { t } = useTranslation()
   if (!pageTitle && states.length === 0 && images.length === 0) return null
+  const seen = new Map<string, number>()
 
   return (
     <ul
@@ -79,9 +80,12 @@ export function StagedAttachmentChips({
           state.status === "queued" || state.status === "processing"
         const name = state.file.name
         const status = t(`file_upload.preview.status.${state.status}`)
+        const fileKey = `${name}:${state.file.lastModified}:${state.file.size}`
+        const occurrence = seen.get(fileKey) ?? 0
+        seen.set(fileKey, occurrence + 1)
         return (
           <li
-            key={`${name}:${state.file.lastModified}:${state.file.size}`}
+            key={`${fileKey}:${occurrence}`}
             data-status={state.status}
             title={failed ? state.error : undefined}
             aria-label={

@@ -36,6 +36,7 @@ import {
   DEFAULT_KNOWLEDGE_SET_ID,
   DEFAULT_RAG_PROMPT,
   deleteKnowledgeSet,
+  KnowledgeSetBusyError,
   getActiveKnowledgeSetId,
   listKnowledgeSets,
   setActiveKnowledgeSetId,
@@ -78,6 +79,7 @@ export const RAGSettings = () => {
     defaultMinRerankScore
   )
   const deleteSetDialog = useConfirmAction()
+  const [deleteError, setDeleteError] = useState<{ id: string; key: string }>()
   const [owners, setOwners] = useState<string[]>([])
   useEffect(() => {
     let disposed = false
@@ -236,7 +238,19 @@ export const RAGSettings = () => {
       (await readCatalog()).items.some((w) => w.knowledgeSetId === activeSet.id)
     )
       return
-    await deleteKnowledgeSet(activeSet.id)
+    setDeleteError(undefined)
+    try {
+      await deleteKnowledgeSet(activeSet.id)
+    } catch (error) {
+      setDeleteError({
+        id: activeSet.id,
+        key:
+          error instanceof KnowledgeSetBusyError
+            ? "knowledge_sets.delete_busy"
+            : "knowledge_sets.delete_failed"
+      })
+      return
+    }
     const activeId = await getActiveKnowledgeSetId()
     setActiveKnowledgeSetIdState(activeId)
     await refreshKnowledgeSets()
@@ -386,9 +400,11 @@ export const RAGSettings = () => {
                   <SettingsFormField
                     label={t("knowledge_sets.delete_label")}
                     description={
-                      owners.length
-                        ? t("workspaces.inUse", { names: owners.join(", ") })
-                        : t("knowledge_sets.delete_description")
+                      deleteError?.id === activeSet.id
+                        ? t(deleteError.key)
+                        : owners.length
+                          ? t("workspaces.inUse", { names: owners.join(", ") })
+                          : t("knowledge_sets.delete_description")
                     }>
                     <Button
                       type="button"

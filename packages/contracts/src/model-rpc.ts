@@ -86,6 +86,35 @@ const ModelDetailsSchema = z
   })
   .strict()
 
+/**
+ * Estimate of the tool-definition tokens a turn adds to the request. The
+ * per-chat connector choice is read by the worker from the stored session.
+ */
+export const ModelsEstimateToolTokensRequestSchema = z
+  .object({
+    modelId: z.string().min(1).max(500),
+    providerId: z.string().min(1).max(200).optional(),
+    sessionId: z.string().min(1).max(200).optional()
+  })
+  .strict()
+export const ModelsEstimateToolTokensResultSchema = z
+  .object({
+    toolTokens: z.number().int().nonnegative(),
+    /** Output allowance the provider will put on the wire, when it names one. */
+    outputReserve: z.number().int().positive().optional(),
+    /** Tools offered only when the draft asks for them, priced by name. */
+    intentToolTokens: z
+      .record(z.string().min(1).max(100), z.number().int().nonnegative())
+      .optional()
+  })
+  .strict()
+export type ModelsEstimateToolTokensRequest = z.input<
+  typeof ModelsEstimateToolTokensRequestSchema
+>
+export type ModelsEstimateToolTokensResult = z.infer<
+  typeof ModelsEstimateToolTokensResultSchema
+>
+
 export const ModelsGetDetailsRequestSchema = ModelRefSchema
 
 /**

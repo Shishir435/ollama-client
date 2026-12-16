@@ -5,7 +5,7 @@ import {
   startFakeChatServer
 } from "../../fixtures/fake-chat-server"
 
-test("@critical temporary chat stays separate and compaction starts an editable draft", async ({
+test("@critical context ring warns over capacity and compaction starts an editable draft", async ({
   extension
 }) => {
   const model = "fixture-chat"
@@ -41,16 +41,9 @@ test("@critical temporary chat stays separate and compaction starts an editable 
     await expect(preview).toContainText("Draft and selections")
     await expect(preview).toContainText("Reserved for reply")
     const dialog = chat.getByRole("dialog")
-    await chat.getByRole("button", { name: "Temporary chat" }).click()
-    await dialog.getByRole("textbox").fill("Temporary message")
-    await dialog.getByRole("textbox").press("Enter")
-    await expect(dialog.getByText("Fixture response.")).toBeVisible()
-    expect(lastPromptText(server.chats)).toContain("Temporary message")
-    await chat.keyboard.press("Escape")
-    await expect(input).toHaveValue("Normal draft")
     await input.press("Enter")
     await expect(chat.getByText("Fixture response.")).toBeVisible()
-    expect(lastPromptText(server.chats)).not.toContain("Temporary message")
+    expect(lastPromptText(server.chats)).toContain("Normal draft")
     await chat.getByRole("button", { name: /Context.*%/ }).click()
     await dialog.getByRole("button", { name: "Compact conversation" }).click()
     const summary = dialog.getByRole("textbox")
@@ -58,7 +51,7 @@ test("@critical temporary chat stays separate and compaction starts an editable 
     await summary.fill("Edited goal")
     await dialog.getByRole("button", { name: "Start a new draft" }).click()
     await expect(input).toHaveValue(/Edited goal/)
-    expect(server.chats).toHaveLength(2)
+    expect(server.chats).toHaveLength(1)
   } finally {
     await server.close()
   }
@@ -168,7 +161,7 @@ test("@critical compare selected tabs and open the source passage", async ({
   }
 })
 
-test("@critical a local-only site can be attached only through a local temporary chat", async ({
+test("@critical a local-only site is never offered as chat context", async ({
   extension
 }) => {
   const model = "fixture-chat"
@@ -213,21 +206,6 @@ test("@critical a local-only site can be attached only through a local temporary
     await expect(
       panel.getByRole("button", { name: "Restricted article", exact: true })
     ).toHaveCount(0)
-    await panel.keyboard.press("Escape")
-    await panel.getByRole("button", { name: "Temporary chat" }).click()
-    const attach = panel.getByRole("button", { name: "Attach local page" })
-    await expect(attach).toBeVisible()
-    await article.bringToFront()
-    await attach.dispatchEvent("click")
-    await panel.bringToFront()
-    await expect(
-      panel.getByText("Restricted article", { exact: true })
-    ).toBeVisible()
-    const draft = panel.getByRole("dialog").getByRole("textbox")
-    await draft.fill("Summarize")
-    await draft.press("Enter")
-    await expect(panel.getByText("Noted.")).toBeVisible()
-    expect(lastPromptText(server.chats)).toContain("Private notebook passage.")
   } finally {
     await server.close()
   }

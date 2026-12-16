@@ -11,7 +11,11 @@ import {
 } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { useWorkspace, setWorkspaceModel } from "@/features/workspaces/store"
+import {
+  useWorkspace,
+  useWorkspaceStore,
+  setWorkspaceModel
+} from "@/features/workspaces/store"
 import { useOnboardingState } from "@/hooks/use-onboarding-state"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
@@ -75,6 +79,11 @@ export type ProviderCatalogState =
       /** Only the ids the server itself returned. */
       discoveredNames: ReadonlySet<string>
     }
+
+const isMissingFromCatalog = (
+  state: ProviderCatalogState | undefined,
+  modelId: string
+) => state?.status === "listed" && !state.modelNames.has(modelId)
 
 export interface ProviderCatalog {
   providerId: string
@@ -397,7 +406,28 @@ export const useProviderModels = () => {
     ? undefined
     : activeWorkspace
   const deviceModel = isSelectedModelRef(storedModelRef) ? storedModelRef : null
-  const selectedModelRef = workspace?.model ?? deviceModel
+  /** A removed or disabled provider or model falls back to the device choice. */
+  const workspaceModel =
+    workspace?.model &&
+    !(
+      (providerList !== undefined &&
+        !enabledProviders.some((p) => p.id === workspace.model?.providerId)) ||
+      isMissingFromCatalog(
+        providerCatalogs[workspace.model.providerId]?.state,
+        workspace.model.modelId
+      )
+    )
+      ? workspace.model
+      : undefined
+  const staleModelFor =
+    workspace?.model && !workspaceModel && !isLoadingProviders
+      ? workspace.id
+      : ""
+  useEffect(() => {
+    if (useWorkspaceStore.getState().staleModelFor !== staleModelFor)
+      useWorkspaceStore.setState({ staleModelFor })
+  }, [staleModelFor])
+  const selectedModelRef = workspaceModel ?? deviceModel
   const selectedModel =
     selectedModelRef?.modelId ?? (isModelRefLoading ? "" : legacyModel)
   const selectedModelData = models.find((m) => m.name === selectedModel)
@@ -610,7 +640,9 @@ export const useProviderModels = () => {
     isSelectedModelLoading:
       !selectedModel && (isModelRefLoading || isLegacyModelLoading),
     setSelectedModel: persistSelectedModel,
-    selectionConflictModel: workspace?.model ? null : selectionConflictModel,
+    selectionConflictModel: workspaceModel ? null : selectionConflictModel,
+    /** The workspace's preferred model when it can still be used. */
+    workspaceModel,
     clearSelectionConflict: () => setSelectionConflictModel(null),
     isLoading,
     error,

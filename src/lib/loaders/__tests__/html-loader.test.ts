@@ -70,5 +70,31 @@ describe("HtmlLoader", () => {
       expect(docs).toHaveLength(1)
       expect(docs[0].pageContent).toBe("")
     })
+
+    it("drops stylesheets, scripts and the document head", async () => {
+      const html = `<!DOCTYPE html><html><head><title>Ollama Client</title>
+        <style>.note[role=group] * { color: red; }</style>
+        <script>window.track = true</script></head>
+        <body><h1>Guide</h1><p>Readable text.</p>
+        <noscript>Enable JavaScript</noscript>
+        <template><p>Hidden template</p></template>
+        <style>body { margin: 0 }</style></body></html>`
+
+      const docs = await new HtmlLoader({ html, url: "page.html" }).load()
+      const text = docs[0].pageContent
+
+      expect(text).toContain("# Guide")
+      expect(text).toContain("Readable text.")
+      for (const leaked of [
+        "Ollama Client",
+        "color: red",
+        "role=group",
+        "window.track",
+        "Enable JavaScript",
+        "Hidden template",
+        "margin: 0"
+      ])
+        expect(text).not.toContain(leaked)
+    })
   })
 })

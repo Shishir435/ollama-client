@@ -45,6 +45,21 @@ describe("applyStorageWrites", () => {
     expect(store.get("embeddings-config")).toMatchObject({ chunkSize: 500 })
   })
 
+  it("compares object and array guards structurally", async () => {
+    store.set("some-list-setting", ["a", { b: 1 }])
+    const undo = (expected: unknown) =>
+      applyStorageWrites([
+        {
+          storageKey: "some-list-setting",
+          value: [],
+          expected: { value: expected }
+        }
+      ])
+    expect(await undo(["a", { b: 2 }])).toBe(false)
+    expect(await undo(["a", { b: 1 }])).toBe(true)
+    expect(store.get("some-list-setting")).toEqual([])
+  })
+
   it("merges field writes into validated config and drops unknown fields", async () => {
     store.set("embeddings-config", { chunkSize: 500, batchSize: 5, keepMe: 1 })
     await applyStorageWrites([

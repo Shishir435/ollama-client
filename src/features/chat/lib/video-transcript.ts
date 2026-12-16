@@ -92,11 +92,16 @@ type Part = {
 const SECTION =
   "### [time] Title, followed by one to three one-sentence bullets with that section's key points, each ending with the [timestamp] it comes from."
 
-function summaryFormat({ cues, chapters, first, split, continues }: Part) {
+function splitLead({ first }: Part) {
+  return first
+    ? "This is the first part of a long video. Do not write an overall summary."
+    : "This continues notes already written for earlier parts. No summary, introduction or conclusion."
+}
+
+function summaryFormat(part: Part) {
+  const { cues, chapters, first, split, continues } = part
   const lead = split
-    ? first
-      ? "This is the first part of a long video. Do not write an overall summary."
-      : "This continues notes already written for earlier parts. No summary, introduction or conclusion."
+    ? splitLead(part)
     : "Start with **Summary**: two or three sentences on the speaker's main message."
   if (chapters.length || continues) {
     return [
@@ -163,6 +168,7 @@ export function createVideoPrompt(
         : chapters.length
           ? 'The original YouTube chapters are in "chapters" and are shown to the viewer separately.'
           : "There are no original chapters. Label any generated chapter outline as AI-generated.",
+      !builtIn && current.split ? splitLead(current) : "",
       hinglish
         ? "This speaker mixes Hindi and English. Write in conversational Roman Hinglish using only Latin letters. Keep whole English phrases in English. Avoid formal Hindi."
         : ""

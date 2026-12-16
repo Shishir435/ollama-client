@@ -88,7 +88,17 @@ export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
 const drive = async (signal?: AbortSignal): Promise<void> => {
   let afterMessageId = 0
   let failed = false
-  await purgeAgentResultVectors()
+  try {
+    await purgeAgentResultVectors()
+  } catch (error) {
+    logger.warn(
+      "Agent result purge failed; retrying next start",
+      "MessageIndexer",
+      {
+        error
+      }
+    )
+  }
   for (;;) {
     signal?.throwIfAborted()
     if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return

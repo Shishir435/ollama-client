@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { LazyMarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LocalPageError } from "@/features/chat/lib/temporary-chat"
+import { LocalModelRequiredError } from "@/features/chat/lib/direct-stream"
 import {
   generateNotes,
   readVideo,
@@ -27,19 +27,25 @@ import { downloadFile } from "@/lib/exporters/utils"
 import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { VideoPromptEditor } from "./video-prompt-editor"
 
+/** Notes survive Back and closing the sheet, but not a reload. */
+const savedNotes = new Map<string, VideoNote[]>()
+const SAVED_LIMIT = 10
+
 export default function VideoNotes({ source }: { source: VideoSource }) {
   const workspace = useWorkspace()
   const { currentSessionId } = useChatSessions(false)
   const workspaceId = workspace?.id ?? ""
   const localOnly = workspace?.localOnly ?? false
+  const key = JSON.stringify([
+    source.url,
+    currentSessionId,
+    workspaceId,
+    localOnly
+  ])
   return (
     <Reader
-      key={JSON.stringify([
-        source.url,
-        currentSessionId,
-        workspaceId,
-        localOnly
-      ])}
+      key={key}
+      cacheKey={key}
       source={{
         ...source,
         sessionId: currentSessionId,
@@ -50,7 +56,13 @@ export default function VideoNotes({ source }: { source: VideoSource }) {
   )
 }
 
-function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
+function Reader({
+  source,
+  cacheKey
+}: {
+  source: Parameters<typeof readVideo>[0]
+  cacheKey: string
+}) {
   const { t } = useTranslation()
   const {
     selectedModel,
@@ -66,12 +78,41 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
   const [start, setStart] = useState("")
   const [end, setEnd] = useState("")
   const [question, setQuestion] = useState("")
-  const [notes, setNotes] = useState<VideoNote[]>([])
+  const [notes, setNotes] = useState<VideoNote[]>(
+    () => savedNotes.get(cacheKey) ?? []
+  )
+  const [status, setStatus] = useState("")
+  const summaryButton = useRef<HTMLButtonElement>(null)
+  const stopButton = useRef<HTMLButtonElement>(null)
+  const hadDraft = useRef(false)
+  const addNote = (note: VideoNote) =>
+    setNotes((previous) => {
+      const next = [note, ...previous]
+      savedNotes.delete(cacheKey)
+      savedNotes.set(cacheKey, next)
+      for (const old of savedNotes.keys()) {
+        if (savedNotes.size <= SAVED_LIMIT) break
+        savedNotes.delete(old)
+      }
+      return next
+    })
   const [draft, setDraft] = useState<VideoNote>()
   const [showNotes, setShowNotes] = useState(false)
   const [limit, setLimit] = useState(50)
   const request = useRef<AbortController | null>(null)
   const [initial] = useState(source)
+  /** Each streamed update replaces `draft`; move focus only when it starts. */
+  const generating = Boolean(draft)
+  useEffect(() => {
+    if (generating) {
+      hadDraft.current = true
+      stopButton.current?.focus()
+    } else if (hadDraft.current) {
+      hadDraft.current = false
+      const active = document.activeElement
+      if (!active || active === document.body) summaryButton.current?.focus()
+    }
+  }, [generating])
   useEffect(() => {
     const controller = new AbortController()
     readVideo(initial, controller.signal)
@@ -146,7 +187,7 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
     request.current = controller
     const times = new Set([
       ...range.flatMap((cue) => (cue.seconds === null ? [] : [cue.seconds])),
-      ...(ask ? [] : selectedChapters.map(({ seconds }) => seconds))
+      ...selectedChapters.map(({ seconds }) => seconds)
     ])
     const title = ask || t("media.summary")
     const note = {
@@ -159,6 +200,8 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
     setDraft(note)
     setError("")
     setShowNotes(true)
+    setStatus(t("media.statusStarted"))
+    let latest = ""
     try {
       const answer = await generateNotes(
         source,
@@ -170,23 +213,36 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         range,
         ask,
         controller.signal,
-        (answer) => setDraft({ ...note, answer }),
+        (answer) => {
+          latest = answer
+          setDraft({ ...note, answer })
+        },
         selectedChapters
       )
       controller.signal.throwIfAborted()
       const result = finishNote({ ...note, answer })
-      setNotes((previous) => [result, ...previous])
+      addNote(result)
+      setStatus(t("media.statusDone"))
       if (ask) setQuestion("")
     } catch (e) {
+      setStatus("")
+      if (latest.trim())
+        addNote(
+          finishNote({
+            ...note,
+            title: t("media.partialTitle", { title }),
+            answer: latest
+          })
+        )
       if (!controller.signal.aborted)
         setError(
           e instanceof VideoError
             ? e.message
-            : e instanceof LocalPageError
+            : e instanceof LocalModelRequiredError
               ? "workspaces.choose"
               : "smart.sendError"
         )
-      if (!notes.length) setShowNotes(false)
+      if (!notes.length && !latest.trim()) setShowNotes(false)
     } finally {
       request.current = null
       setDraft(undefined)
@@ -207,7 +263,7 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         </Button>
       </div>
     ) : (
-      <output>{t("common.loading")}</output>
+      <output>{t("media.readingCaptions")}</output>
     )
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 pb-2 text-xs">
@@ -225,7 +281,7 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
           disabled={!notes.length && !draft}
           aria-pressed={showNotes}
           onClick={() => setShowNotes(true)}>
-          {t("media.title")} · {notes.length}
+          {t("media.notesTab")} · {notes.length}
         </Button>
       </div>
       {timed && (
@@ -236,6 +292,8 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
               placeholder="0:00"
               value={start}
               disabled={!!draft}
+              aria-invalid={!range}
+              aria-describedby="video-range-help"
               onChange={(e) => {
                 setStart(e.target.value)
                 setShowNotes(false)
@@ -249,6 +307,8 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
               placeholder={t("media.end")}
               value={end}
               disabled={!!draft}
+              aria-invalid={!range}
+              aria-describedby="video-range-help"
               onChange={(e) => {
                 setEnd(e.target.value)
                 setShowNotes(false)
@@ -258,6 +318,16 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
           </label>
         </div>
       )}
+      {timed && (
+        <p
+          id="video-range-help"
+          className="text-2xs text-muted-foreground wrap-anywhere">
+          {!range ? t("media.invalid") : t("media.rangeHelp")}
+        </p>
+      )}
+      <output className="sr-only" aria-live="polite">
+        {status}
+      </output>
       {!showNotes && (
         <Input
           type="search"
@@ -271,7 +341,9 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         />
       )}
       {!range ? (
-        <output>{t("media.invalid")}</output>
+        timed ? null : (
+          <output>{t("media.invalid")}</output>
+        )
       ) : !range.length ? (
         <output>{t("media.empty")}</output>
       ) : null}
@@ -363,22 +435,26 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
             size="sm"
             variant="outline"
             onClick={async () => {
-              const { exportNotes, notesFilename } =
-                await import("@/features/chat/lib/video-export")
-              downloadFile(
-                new Blob(
-                  [
-                    exportNotes(
-                      source.title,
-                      source.url,
-                      [...notes].reverse(),
-                      t("media.youtubeChapters")
-                    )
-                  ],
-                  { type: "text/markdown;charset=utf-8" }
-                ),
-                notesFilename(source.title)
-              )
+              try {
+                const { exportNotes, notesFilename } =
+                  await import("@/features/chat/lib/video-export")
+                downloadFile(
+                  new Blob(
+                    [
+                      exportNotes(
+                        source.title,
+                        source.url,
+                        [...notes].reverse(),
+                        t("media.youtubeChapters")
+                      )
+                    ],
+                    { type: "text/markdown;charset=utf-8" }
+                  ),
+                  notesFilename(source.title)
+                )
+              } catch {
+                setError("media.exportError")
+              }
             }}>
             {t("media.export")}
           </Button>
@@ -386,10 +462,13 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
         <p className="text-2xs text-muted-foreground wrap-anywhere">
           {selectedModel && selectedProviderKnown
             ? t("media.hint", { model: selectedModel })
-            : t("smart.sendError")}
+            : t("media.chooseModel")}
         </p>
         {draft ? (
-          <Button variant="outline" onClick={() => request.current?.abort()}>
+          <Button
+            ref={stopButton}
+            variant="outline"
+            onClick={() => request.current?.abort()}>
             {t("smart.stop")}
           </Button>
         ) : (
@@ -397,6 +476,7 @@ function Reader({ source }: { source: Parameters<typeof readVideo>[0] }) {
             <div className="flex items-center gap-1">
               <Button
                 className="h-auto min-h-7 min-w-0 flex-1 shrink whitespace-normal"
+                ref={summaryButton}
                 variant="secondary"
                 disabled={!ready}
                 onClick={() => void generate("")}>

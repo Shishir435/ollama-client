@@ -17,8 +17,20 @@ export function ShowPassageButton({
       size="sm"
       variant="outline"
       onClick={async () => {
-        if (!(await highlightPassage(passage).catch(() => false)))
-          toast({ title: t("smart.jumpError"), variant: "destructive" })
+        const result = await highlightPassage(passage).catch(() => undefined)
+        if (result !== "ok")
+          toast({
+            title: t(
+              result === "closed"
+                ? "smart.jumpClosed"
+                : result === "denied"
+                  ? "smart.jumpDenied"
+                  : result === "notFound"
+                    ? "smart.jumpNotFound"
+                    : "smart.jumpError"
+            ),
+            variant: "destructive"
+          })
       }}>
       {t("smart.jump")}
     </Button>

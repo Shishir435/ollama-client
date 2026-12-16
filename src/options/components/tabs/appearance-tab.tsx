@@ -2,9 +2,11 @@ import { Check, Minus, Monitor, Moon, Plus, RotateCcw, Sun } from "lucide-react"
 import { type ReactNode, useContext } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
+import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { Button } from "@/components/ui/button"
 import { appearanceIds } from "@/features/settings/registry/general"
 import { AppearanceContext } from "@/hooks/use-appearance"
+import { useConfirmAction } from "@/hooks/use-confirm-action"
 import { cn } from "@/lib/class-names"
 import {
   type Appearance,
@@ -164,6 +166,7 @@ export default function AppearanceTab() {
   const { t } = useTranslation()
   const setting = useContext(AppearanceContext)
   const { theme, setTheme } = useThemeStore()
+  const confirmReset = useConfirmAction()
   if (!setting || setting[2].isLoading)
     return (
       <div
@@ -187,16 +190,22 @@ export default function AppearanceTab() {
 
   return (
     <div className="@container">
+      <ConfirmActionDialog
+        open={confirmReset.open}
+        onOpenChange={confirmReset.onOpenChange}
+        title={t("settings.appearance.reset")}
+        description={t("settings.appearance.reset_confirm")}
+        confirmLabel={t("settings.reset.module_dialog.confirm")}
+        onConfirm={() => {
+          setValue(defaultAppearance)
+          setTheme("system")
+          confirmReset.closeDialog()
+        }}
+      />
       <div className="grid gap-6 @2xl:grid-cols-[1.15fr_1fr] @2xl:gap-8">
         <Preview
           reset={
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setValue(defaultAppearance)
-                setTheme("system")
-              }}>
+            <Button variant="ghost" size="sm" onClick={confirmReset.openDialog}>
               <RotateCcw aria-hidden className="icon-xs" />
               {t("settings.appearance.reset")}
             </Button>

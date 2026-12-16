@@ -404,13 +404,11 @@
       "unified_page": "页面和标签页 ({{count}})",
       "unified_knowledge": "知识 ({{count}})",
       "unified_web": "网页 ({{count}})",
-      "subtitle": "此回答使用的来源",
       "filter_all": "全部",
       "filter_web": "网络",
       "filter_knowledge": "知识",
       "filter_local": "本地",
       "show_more": "再显示 {{count}} 个",
-      "disclaimer": "来源为自动检索，可能并非始终 100% 准确。",
       "open_all_tabs": "在标签页中全部打开",
       "partial": "由于上下文限制，仅包含部分内容"
     },
@@ -1172,7 +1170,8 @@
       "pdf_too_large": "此 PDF 太大,无法读取。",
       "pdf_unreachable": "无法下载此 PDF 进行读取。请检查网络连接后再刷新。",
       "transcript_no_captions": "此视频没有可用字幕,因此没有可读取的文字记录。",
-      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。"
+      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。",
+      "transcript_live": "此直播仍在进行中。直播结束后才会提供字幕。"
     }
   },
   "settings": {
@@ -2332,7 +2331,7 @@
       "description": "导出或导入可迁移设置、聊天记录和嵌入数据库，不包含 API 密钥或仅限设备的状态。",
       "export": {
         "label": "导出隐私安全备份",
-        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权和内部恢复数据不会包含在内。",
+        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权、临时交接和恢复数据不会包含在内。工作区分配和已保存的页面也不包含在内。",
         "button": "导出备份",
         "error_title": "导出失败",
         "incomplete": "备份不完整。请先重试，再替换或删除数据。",
@@ -2340,7 +2339,7 @@
       },
       "import": {
         "label": "导入备份",
-        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。",
+        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。恢复的聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
         "button": "导入备份"
       },
       "import_confirm": {
@@ -2365,7 +2364,8 @@
         "status": {
           "success": "成功",
           "failed": "失败",
-          "aborted": "已中止"
+          "aborted": "已中止",
+          "skipped": "备份中没有"
         },
         "missing_database": "备份中没有聊天数据库。",
         "missing_section": "备份中缺少此部分。",
@@ -2670,10 +2670,7 @@
       "checking": "正在检查…",
       "checks": {
         "chat": "聊天模型",
-        "files": "你的文件和记忆",
-        "pages": "读取页面",
-        "web": "网络搜索",
-        "tools": "工具与连接器"
+        "pages": "读取页面"
       },
       "pages": {
         "on": "读取你询问的页面。",
@@ -2698,7 +2695,6 @@
         "test": "测试",
         "test_again": "再次测试",
         "open_named": "打开 {{name}} 设置",
-        "turn_on": "设置",
         "check_again": "重新检查"
       },
       "summary": {
@@ -2712,6 +2708,7 @@
         "none": "未配置远程目标。",
         "some_one": "{{count}} 个远程目标",
         "some_other": "{{count}} 个远程目标",
+        "more": "另外 {{count}} 个",
         "action": "查看发送和存储的内容"
       },
       "changed": {
@@ -2789,7 +2786,8 @@
       "preview": "实时预览",
       "reset": "重置外观",
       "question": "如何设置日期格式？",
-      "answer": "使用浏览器的本地日期格式。"
+      "answer": "使用浏览器的本地日期格式。",
+      "reset_confirm": "这会将主题模式、调色板、强调色、密度、布局、圆角、语法颜色和聊天字号恢复为默认值。"
     }
   },
   "guides": {
@@ -2857,7 +2855,7 @@
     "rename_placeholder": "新名称",
     "rename_button": "重命名",
     "delete_label": "删除知识集",
-    "delete_description": "删除当前知识集及其文件映射（嵌入仍保留）。",
+    "delete_description": "删除当前知识集、其文件及已索引的文本。",
     "delete_button": "删除",
     "delete_confirm": "确定删除“{{name}}”吗？此操作无法撤销。",
     "prompt_label": "根据文件回答的指令",
@@ -2869,7 +2867,9 @@
     "min_similarity_label": "最小相似度",
     "min_similarity_description": "该知识集分块的最小相似度阈值。",
     "min_rerank_label": "最低相关性分数",
-    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。"
+    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。",
+    "delete_busy": "此知识集中的文件仍在建立索引。请等待完成后再删除知识集。",
+    "delete_failed": "无法删除知识集，请重试。"
   },
   "knowledge": {
     "embedding_source": {
@@ -3089,7 +3089,17 @@
     "question": "针对所选片段提问",
     "seek": "跳转到 {{time}}",
     "seekError": "请打开视频，等待播放器加载完毕。",
-    "shorten": "请选择较短的片段或上下文窗口更大的模型。"
+    "shorten": "请选择较短的片段或上下文窗口更大的模型。",
+    "tabChanged": "此标签页已不再显示这个视频。请从目标视频重新打开视频笔记。",
+    "adPlaying": "正在播放广告。广告结束后请再次跳转。",
+    "partialTitle": "{{title}}（部分）",
+    "readingCaptions": "正在读取字幕…",
+    "notesTab": "笔记",
+    "chooseModel": "请选择用于总结的模型。",
+    "exportError": "无法导出笔记，请重试。",
+    "rangeHelp": "不包含在结束时间开始的字幕。",
+    "statusStarted": "正在撰写笔记…",
+    "statusDone": "笔记已就绪。"
   },
   "workspaces": {
     "inUse": "删除之前，请在 {{names}} 中选择其他知识库。",
@@ -3106,14 +3116,18 @@
     "local": "仅本地推理",
     "privacy": "工作区不使用共享聊天记忆。本地模式需要可信的本地模型，并关闭工具、索引和知识检索。",
     "delete": "删除工作区",
-    "keep": "聊天将返回默认工作区并采用其隐私设置。知识库和文件会保留。工作区设置和已保存的链接将被删除。",
+    "keep": "聊天将返回默认工作区并采用其隐私设置。仅限本地工作区中的聊天将不再受限。知识库和文件会保留。工作区设置和已保存的链接将被删除。",
     "duplicate": "请选择其他名称。",
     "move": "移动聊天",
     "pages": "已保存的页面",
     "bookmark": "保存当前页面",
     "files": "文档",
     "restricted": "此工作区已禁用",
-    "choose": "请为此工作区选择本地模型。"
+    "choose": "请为此工作区选择本地模型。",
+    "gone": "此工作区已在另一个窗口中删除。",
+    "unrestricted": "此聊天将不再限于本地模型，并可使用工具、索引和知识检索。",
+    "removePage": "移除 {{title}}",
+    "unavailable": "{{model}}（不可用）"
   },
   "smart": {
     "capacity": "上下文",
@@ -3130,7 +3144,7 @@
     "reduce": "请缩短草稿、移除附件或精简对话。",
     "compact": "精简对话",
     "compactError": "无法创建草稿，请重试。",
-    "compactHint": "请编辑这些摘录后再继续。原对话及其附件将保留在历史记录中。",
+    "compactHint": "请编辑这些摘录后再继续。不包含图片。原对话及其附件将保留在历史记录中。",
     "continue": "继续此对话",
     "newChat": "新建草稿",
     "detach": "移除附件",
@@ -3138,15 +3152,12 @@
     "comparePrompt": "请并排对比所选标签页，引用各页面，指出差异和缺失的信息。",
     "jump": "显示原文",
     "jumpError": "找不到原文，请确认原页面已打开且可访问。",
-    "private": "临时聊天",
-    "privateHint": "关闭后将清除此文字聊天。扩展不会保存历史记录或记忆。提供商可能保留请求。",
     "readError": "无法读取此页面，请检查访问权限和站点规则。",
     "sendError": "无法获取回复，请检查模型和连接。",
     "stop": "停止",
     "send": "发送",
-    "attachLocal": "本地附加页面",
     "localOnly": "仅限本地",
-    "localHint": "请从已保存的聊天中移除受限页面，在临时聊天中用本地模型附加页面。请使用不会转发请求的可信端点。",
+    "localHint": "聊天从不发送仅限本地网站的页面。",
     "failed": "请检查文件、嵌入模型和可用存储空间后重试。",
     "indexing": "正在索引",
     "reading": "正在读取",
@@ -3155,6 +3166,7 @@
     "addFile": "添加文件",
     "search": "搜索文件名和已保存的文本",
     "noResults": "没有匹配的文档",
+    "searchLimited": "资料库较大，搜索已提前停止。请添加词语缩小范围。",
     "noFiles": "添加文件后即可搜索其内容。",
     "chunks": "{{total}} 个片段",
     "unindexed": "未索引",
@@ -3164,6 +3176,33 @@
     "remove": "移除",
     "removeFile": "移除“{{name}}”？",
     "keepChat": "此操作将从已保存的知识中移除文档及其索引。已有消息及附件将保留在聊天历史中。",
-    "includeNext": "在下一条消息中包含 {{name}}"
+    "includeNext": "在下一条消息中包含 {{name}}",
+    "localBlocked": "{{title}} 已设为仅限本地。请移除后再发送。",
+    "workspaceChanged": "工作区已更改。请检查聊天后重新发送。",
+    "resolving": "正在检查模型…",
+    "reduceOutput": "为回复预留的空间约占上下文的一半。请调低最大输出长度，或换用上下文更大的模型。",
+    "compactEmpty": "暂时没有可精简的内容。",
+    "detachNamed": "移除 {{name}}",
+    "compareNeedsTwo": "请至少选择两个可读取的标签页进行对比。",
+    "jumpClosed": "该页面已关闭。重新打开后即可显示该段落。",
+    "jumpDenied": "无法访问该页面。请检查标签页访问权限和站点规则。",
+    "jumpNotFound": "页面上已找不到该段落，页面可能已更改。",
+    "errBusy": "此文件仍在建立索引，请等待完成。",
+    "errIndexed": "此文件已建立索引。",
+    "errChanged": "重新索引期间文档发生了变化，请重试。",
+    "errIndexChanging": "搜索索引正在重建，请在完成后重试。",
+    "errStorage": "存储空间已满。请释放空间或提高上限后重试。",
+    "errMissing": "此文档没有可重新索引的已保存文本。",
+    "errEmbeddingChanged": "重新索引期间嵌入模型发生了变化，请重试。",
+    "failedRow": "索引失败",
+    "outdated": "索引已过时。重新索引后才能搜索。",
+    "previewTruncated": "预览显示前 {{limit}} 个字符。",
+    "previewFile": "预览 {{name}}",
+    "hideFile": "隐藏 {{name}} 的预览",
+    "reindexFile": "重新索引 {{name}}",
+    "retryFile": "重试 {{name}}",
+    "removeNamed": "移除 {{name}}",
+    "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
+    "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
   }
 }

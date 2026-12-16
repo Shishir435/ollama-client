@@ -3,6 +3,8 @@ import type { ChatMessage } from "@/types"
 
 type Line = Pick<ChatMessage, "role" | "content">
 
+const OMITTED_MARKER = "[earlier messages omitted]"
+
 /** An editable, offline extract. Keep the opening goal and recent decisions.
  * Never ask the model to summarize a prompt that is already too large. */
 export const compactConversation = (messages: Line[], budget: number) => {
@@ -10,7 +12,8 @@ export const compactConversation = (messages: Line[], budget: number) => {
     (m) => (m.role === "user" || m.role === "assistant") && m.content.trim()
   )
   const picked: string[] = []
-  let left = budget
+  let count = 0
+  let left = lines.length > 1 ? budget - textTokens(OMITTED_MARKER) - 2 : budget
   for (const index of [
     0,
     ...lines
@@ -42,7 +45,9 @@ export const compactConversation = (messages: Line[], budget: number) => {
       (low < value.length || message.content.length > cap * 4 ? "…" : "")
     left -= textTokens(line) + 2
     picked.splice(index === 0 ? 0 : 1, 0, line)
+    count++
   }
+  if (count > 0 && count < lines.length) picked.splice(1, 0, OMITTED_MARKER)
   return picked.join("\n")
 }
 

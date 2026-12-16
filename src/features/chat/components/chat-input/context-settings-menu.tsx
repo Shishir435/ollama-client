@@ -17,6 +17,7 @@ import { useContextTabOptions } from "@/features/chat/hooks/use-context-tab-opti
 import type { VideoSource } from "@/features/chat/lib/video-reader"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { classifyEndpointScope } from "@/lib/providers/endpoint-scope"
@@ -282,7 +283,11 @@ export const ContextSettingsMenu = ({
               settings.tabAccess ? (
                 <TabContextPanel
                   openVideo={setVideo}
-                  onCompare={() => {
+                  onCompare={(readyIds) => {
+                    if (readyIds.length < tabs.selectedTabIds.length)
+                      useSelectedTabsStore
+                        .getState()
+                        .setSelectedTabIds(readyIds)
                     const composer = chatInputStore.getState()
                     const prompt = t("smart.comparePrompt")
                     if (!composer.input.startsWith(prompt))

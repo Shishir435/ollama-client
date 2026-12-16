@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { Globe } from "lucide-react"
 import { describe, expect, it } from "vitest"
 import { SettingsCard } from "../settings-card"
+import { SettingsCardFoldContext } from "../settings-disclosure"
 
 describe("SettingsCard", () => {
   it("renders with title and description", () => {
@@ -132,5 +133,30 @@ describe("SettingsCard", () => {
 
     expect(screen.getByText("Child 1")).toBeInTheDocument()
     expect(screen.getByText("Child 2")).toBeInTheDocument()
+  })
+
+  it("exposes the title as a heading, wrapping the fold button when foldable", () => {
+    const { unmount } = render(
+      <SettingsCard title="Plain">
+        <div>Content</div>
+      </SettingsCard>
+    )
+    expect(
+      screen.getByRole("heading", { name: "Plain", level: 3 })
+    ).toBeVisible()
+    unmount()
+
+    render(
+      <SettingsCardFoldContext.Provider
+        value={{ folded: true, toggle: () => {} }}>
+        <SettingsCard title="Foldable">
+          <div>Content</div>
+        </SettingsCard>
+      </SettingsCardFoldContext.Provider>
+    )
+    const heading = screen.getByRole("heading", { name: "Foldable", level: 3 })
+    expect(
+      heading.querySelector("button[aria-expanded='false']")
+    ).not.toBeNull()
   })
 })

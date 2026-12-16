@@ -41,29 +41,36 @@ export function pagePassage(title: string, excerpt: string, fileId?: string) {
   if (fallback) return { title: fallback[1], text }
 }
 
+export type PassageResult = "ok" | "closed" | "denied" | "notFound"
+
+/** Tab titles gain unread-count prefixes like "(3) Inbox" while the page stays the same. */
+const stableTitle = (title: string | undefined) =>
+  (title ?? "").replace(/^(?:\(\d+\)|\[\d+\]|•)\s*/, "").trim()
+
 /** Only search the original open page. No saved browsing URL or navigation. */
 export async function highlightPassage(passage: {
   tabId?: number
   title: string
   text: string
-}) {
-  if (!(await readSetting(TAB_ACCESS_SETTING))) return false
+}): Promise<PassageResult> {
+  if (!(await readSetting(TAB_ACCESS_SETTING))) return "denied"
   const candidates =
     passage.tabId !== undefined
-      ? [await browser.tabs.get(passage.tabId)]
+      ? [await browser.tabs.get(passage.tabId).catch(() => undefined)]
       : (await browser.tabs.query({ currentWindow: true })).filter(
-          (tab) => tab.title === passage.title
+          (tab) => stableTitle(tab.title) === stableTitle(passage.title)
         )
   const tab = candidates[0]
+  if (candidates.length > 1) return "notFound"
+  if (!tab) return "closed"
   if (
-    candidates.length !== 1 ||
-    tab?.id === undefined ||
+    tab.id === undefined ||
     tab.incognito ||
-    tab.title !== passage.title ||
+    stableTitle(tab.title) !== stableTitle(passage.title) ||
     !tab.url ||
     (await classifyTabAccess(tab.url)) !== "ok"
   )
-    return false
+    return "denied"
   const [response] = await browser.scripting.executeScript({
     target: { tabId: tab.id },
     args: [tab.url, passage.text],
@@ -81,9 +88,9 @@ export async function highlightPassage(passage: {
       return view.find?.(text, false, false, true) ?? false
     }
   })
-  if (!response?.result) return false
+  if (!response?.result) return "notFound"
   await browser.tabs.update(tab.id, { active: true })
   if (tab.windowId !== undefined)
     await browser.windows.update(tab.windowId, { focused: true })
-  return true
+  return "ok"
 }

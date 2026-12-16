@@ -25,17 +25,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isPerSiteProfile = (value: unknown): value is PerSiteProfile =>
   isRecord(value) &&
-  Object.keys(value).every((key) =>
-    [
-      "id",
-      "name",
-      "pattern",
-      "enabled",
-      "tabContext",
-      "groundedOnly",
-      "localOnly"
-    ].includes(key)
-  ) &&
   (value.localOnly === undefined || typeof value.localOnly === "boolean") &&
   typeof value.id === "string" &&
   value.id.length > 0 &&
@@ -45,19 +34,31 @@ const isPerSiteProfile = (value: unknown): value is PerSiteProfile =>
   RULE_MODES.includes(value.tabContext) &&
   RULE_MODES.includes(value.groundedOnly)
 
+const pickProfile = (profile: PerSiteProfile): PerSiteProfile => ({
+  id: profile.id,
+  name: profile.name,
+  pattern: profile.pattern,
+  enabled: profile.enabled,
+  tabContext: profile.tabContext,
+  groundedOnly: profile.groundedOnly,
+  ...(profile.localOnly !== undefined && { localOnly: profile.localOnly })
+})
+
+/** Invalid profiles are dropped one by one so one bad rule cannot switch off
+ * the rest, including local-only rules. */
 export const PerSiteProfileSettingsSchema = {
   safeParse: (
     value: unknown
   ): { success: true; data: PerSiteProfileSettings } | { success: false } => {
-    if (
-      !isRecord(value) ||
-      Object.keys(value).some((key) => key !== "profiles") ||
-      !Array.isArray(value.profiles) ||
-      !value.profiles.every(isPerSiteProfile)
-    ) {
+    if (!isRecord(value) || !Array.isArray(value.profiles)) {
       return { success: false }
     }
-    return { success: true, data: { profiles: value.profiles } }
+    return {
+      success: true,
+      data: {
+        profiles: value.profiles.filter(isPerSiteProfile).map(pickProfile)
+      }
+    }
   }
 }
 

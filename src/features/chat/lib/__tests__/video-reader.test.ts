@@ -13,7 +13,7 @@ vi.mock("@/lib/browser-api", () => ({
   browser: { tabs: { get: fixtures.get } }
 }))
 vi.mock("../summary-page", () => ({ summaryPageIssue: fixtures.issue }))
-vi.mock("../temporary-chat", () => ({ streamTemporary: fixtures.stream }))
+vi.mock("../direct-stream", () => ({ streamDirect: fixtures.stream }))
 vi.mock("@/lib/tools/internal/tab-utils", () => ({
   requestPageContentWithRecovery: fixtures.request
 }))
@@ -70,7 +70,7 @@ describe("video reader", () => {
     expect(fixtures.request).toHaveBeenCalledWith(8, "name", {
       expectedUrl: source.url,
       transcriptOnly: true,
-      signal
+      signal: expect.any(AbortSignal)
     })
     fixtures.issue
       .mockResolvedValueOnce(undefined)
@@ -95,28 +95,46 @@ describe("video reader", () => {
     ).rejects.toThrow()
     expect(fixtures.stream).not.toHaveBeenCalled()
   })
+  it("reports a navigated tab specifically and times out stalled caption reads", async () => {
+    fixtures.get.mockResolvedValueOnce({ url: source.url + "2" })
+    await expect(summarize()).rejects.toThrow("media.tabChanged")
+    vi.useFakeTimers()
+    fixtures.request.mockReturnValue(new Promise(() => {}))
+    const read = expect(
+      readVideo(source, new AbortController().signal)
+    ).rejects.toThrow("transcript_failed")
+    await vi.advanceTimersByTimeAsync(30_000)
+    await read
+    vi.useRealTimers()
+  })
+  it("still summarizes with the default prompt when the saved prompt cannot be read", async () => {
+    const storage = await import("@/lib/storage/video-notes-prompt")
+    vi.spyOn(storage, "readVideoNotesPrompt").mockRejectedValueOnce(
+      new Error("idb")
+    )
+    fixtures.stream.mockImplementation(async (_t, _m, _s, update) =>
+      update("ok")
+    )
+    await expect(summarize()).resolves.toBe("ok")
+  })
   it("splits long summaries at cue boundaries and preserves local-only policy", async () => {
     fixtures.stream
       .mockRejectedValueOnce(tooLong)
-      .mockImplementation(
-        async (_target, messages, _pages, _signal, update) => {
-          update(messages[1].content.includes("Intro") ? "Opening" : "Closing")
-        }
-      )
+      .mockImplementation(async (_target, messages, _signal, update) => {
+        update(messages[1].content.includes("Intro") ? "Opening" : "Closing")
+      })
     await expect(summarize()).resolves.toEqual("Opening\n\nClosing")
     expect(fixtures.stream).toHaveBeenCalledTimes(3)
     expect(fixtures.stream.mock.calls[1][1][1].content).not.toContain("End")
     expect(fixtures.stream.mock.calls[2][1][1].content).not.toContain("Intro")
-    for (const call of fixtures.stream.mock.calls) expect(call[5]).toBe(true)
+    for (const call of fixtures.stream.mock.calls) expect(call[4]).toBe(true)
   })
   it("keeps one Hinglish style across sections and follows native chapters", async () => {
     fixtures.stream
       .mockRejectedValueOnce(tooLong)
-      .mockImplementation(
-        async (_target, _messages, _pages, _signal, update) => {
-          update("सारांश")
-        }
-      )
+      .mockImplementation(async (_target, _messages, _signal, update) => {
+        update("सारांश")
+      })
     await generateNotes(
       source,
       target,

@@ -197,6 +197,38 @@ describe("handleChatWithModel", () => {
       )
     })
 
+    it("replays a saved agent result as the neutral placeholder", async () => {
+      const message: ChatWithModelMessage = {
+        type: "CHAT_WITH_MODEL",
+        payload: {
+          model: "llama3:latest",
+          messages: [
+            { role: "user", content: "Open the page" },
+            {
+              role: "assistant",
+              content: "UNTRUSTED PAGE TEXT",
+              agentRunId: "run-1"
+            },
+            { role: "user", content: "Thanks" }
+          ]
+        }
+      }
+
+      await handleChatWithModel(message, mockPort, mockIsPortClosed)
+
+      const sent = mockStreamChat.mock.calls[0][0].messages
+      expect(JSON.stringify(sent)).not.toContain("UNTRUSTED PAGE TEXT")
+      expect(
+        sent
+          .filter((m: { role: string }) => m.role !== "system")
+          .map((m: { role: string; content: string }) => [m.role, m.content])
+      ).toEqual([
+        ["user", "Open the page"],
+        ["assistant", "(no reply)"],
+        ["user", "Thanks"]
+      ])
+    })
+
     it("should use custom base URL from storage", async () => {
       const { ProviderFactory } = await import("@/lib/providers/factory")
       const message: ChatWithModelMessage = {

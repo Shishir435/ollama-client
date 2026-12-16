@@ -88,7 +88,9 @@ test("@critical video notes search, range, citations, export and navigation", as
     await video.goto("about:blank")
     await panel.bringToFront()
     await sheet.getByRole("button", { name: "Summary and chapters" }).click()
-    await expect(sheet.getByRole("alert")).toContainText("read this page")
+    await expect(sheet.getByRole("alert")).toContainText(
+      "no longer shows this video"
+    )
     expect(server.chats).toHaveLength(2)
   } finally {
     await server.close()

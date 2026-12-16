@@ -25,6 +25,7 @@ export function VideoPromptEditor() {
   const [draft, setDraft] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!open) return
@@ -39,7 +40,7 @@ export function VideoPromptEditor() {
     return () => {
       active = false
     }
-  }, [open])
+  }, [open, attempt])
 
   async function save() {
     if (!draft?.trim() || saving) return
@@ -98,9 +99,22 @@ export function VideoPromptEditor() {
           <output>{t("common.loading")}</output>
         ) : null}
         {error && (
-          <p role="alert" className="text-status-warning-text">
-            {t(error)}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-status-warning-text">
+              {t(error)}
+            </p>
+            {draft === undefined && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setError("")
+                  setAttempt((a) => a + 1)
+                }}>
+                {t("common.actions.retry")}
+              </Button>
+            )}
+          </div>
         )}
         <div className="flex flex-wrap items-center justify-end gap-1">
           <Button

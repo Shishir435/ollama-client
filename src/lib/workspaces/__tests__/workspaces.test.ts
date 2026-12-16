@@ -104,6 +104,64 @@ describe("workspace policies", () => {
     })
     await expect(workspaceFor("r")).rejects.toThrow("Workspace unavailable")
   })
+  it("keeps working when one stored workspace is invalid", async () => {
+    vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+      [WORKSPACE_KEY]: {
+        active: "gone",
+        items: [
+          { ...workspace, disabledTools: ["history", "renamed"] },
+          { id: "broken", name: "Broken", localOnly: "yes" },
+          { nope: true }
+        ],
+        membership: { r: "research", b: "broken", x: 4 }
+      }
+    })
+    const catalog = await readCatalog()
+    expect(catalog.active).toBe("")
+    expect(catalog.items[0].disabledTools).toEqual(["history"])
+    expect(catalog.items).toHaveLength(2)
+    expect(catalog.items[1]).toMatchObject({
+      id: "broken",
+      localOnly: true,
+      disabledConnectors: []
+    })
+    expect(catalog.membership).toEqual({ r: "research", b: "broken" })
+  })
+  it("still saves the catalog when a damaged workspace lost its set", async () => {
+    vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+      [WORKSPACE_KEY]: {
+        active: "",
+        items: [workspace, { id: "broken", name: "Broken", localOnly: "yes" }],
+        membership: { b: "broken" }
+      }
+    })
+    const next = await updateCatalog((data) => {
+      data.active = "research"
+    })
+    expect(next.active).toBe("research")
+    expect(next.items[1]).toMatchObject({
+      id: "broken",
+      knowledgeSetId: "recovered-broken",
+      localOnly: true
+    })
+    expect(next.membership).toEqual({ b: "broken" })
+  })
+  it("reads an unparseable catalog as empty", async () => {
+    vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+      [WORKSPACE_KEY]: "garbage"
+    })
+    expect(await readCatalog()).toEqual(emptyCatalog())
+  })
+  it("releases chats only for a workspace the change deleted", async () => {
+    await updateCatalog((data) => {
+      data.membership.orphan = "never-existed"
+      data.items = data.items.filter((w) => w.id !== "research")
+    })
+    const { membership } = await readCatalog()
+    expect(membership.r).toBeUndefined()
+    expect(membership.orphan).toBe("never-existed")
+    expect(membership.p).toBe("personal")
+  })
   it("narrows per-chat choices, connector availability and device permissions", () => {
     const tool: ToolDefinition = {
       name: "list_issues",
@@ -127,7 +185,18 @@ describe("workspace policies", () => {
       })
     ).toBe(false)
     expect(workspaceSwitch(workspace, "tabs", true, false)).toBe(false)
-    expect(workspaceSwitch(workspace, "web", undefined, false)).toBe(true)
+    expect(workspaceSwitch(workspace, "tabs", undefined, true)).toBe(true)
+    expect(
+      workspaceSwitch(
+        { ...workspace, disabledTools: ["browser"] },
+        "tabs",
+        undefined,
+        true
+      )
+    ).toBe(false)
+    expect(workspaceSwitch(workspace, "web", undefined, false)).toBe(false)
+    expect(workspaceSwitch(workspace, "web", undefined, true)).toBe(true)
+    expect(workspaceSwitch(workspace, "web", true, false)).toBe(true)
     expect(workspaceSwitch(workspace, "web", false, true)).toBe(false)
     expect(workspaceSwitch(local, "web", true, true)).toBe(false)
   })

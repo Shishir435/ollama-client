@@ -1106,6 +1106,17 @@ describe("YouTube transcript extractor", () => {
         expect(getYouTubeTranscriptIssue()).toBe("no_captions")
       })
 
+      it("says a stream that is still on air has no transcript yet", async () => {
+        const script = document.createElement("script")
+        script.textContent = `var ytInitialPlayerResponse = ${JSON.stringify({
+          videoDetails: { videoId: "123", isLive: true }
+        })};`
+        document.head.appendChild(script)
+
+        expect(await getTranscript()).toBeNull()
+        expect(getYouTubeTranscriptIssue()).toBe("live")
+      })
+
       it("does not say there are no captions when the track exists but could not be fetched", async () => {
         mountPlayerResponse("123")
         failCaptionFetch()

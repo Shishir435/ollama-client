@@ -95,4 +95,23 @@ describe("StagedAttachmentChips", () => {
     fireEvent.click(screen.getByRole("button", { name: "remove shot.png" }))
     expect(onRemoveImage).toHaveBeenCalledWith("img-1")
   })
+
+  it("renders the same file staged twice without duplicate keys", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const file = named("same.txt")
+    render(
+      <StagedAttachmentChips
+        states={[
+          { file, status: "success" },
+          { file, status: "success" }
+        ]}
+        onRemoveFile={noop}
+        onRetryFile={noop}
+        onRemoveImage={noop}
+      />
+    )
+    expect(screen.getAllByRole("listitem")).toHaveLength(2)
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
 })

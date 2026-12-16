@@ -248,7 +248,17 @@ describe("SettingsStatusPanel", () => {
     expect(
       screen.getByText('settings.status.data.some:{"count":4}')
     ).toBeInTheDocument()
-    expect(screen.getByText("searx.lan, a.test, b.test …")).toBeVisible()
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual(
+      expect.arrayContaining([
+        "searx.lan",
+        "a.test",
+        "b.test",
+        'settings.status.data.more:{"count":1}'
+      ])
+    )
+    expect(screen.queryByText("c.test")).toBeNull()
     fireEvent.click(
       screen.getByRole("button", { name: "settings.status.data.action" })
     )

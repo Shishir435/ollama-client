@@ -70,13 +70,17 @@ describe("downloadFile", () => {
       .spyOn(URL, "revokeObjectURL")
       .mockImplementation(() => {})
 
+    vi.useFakeTimers()
     realDownloadFile(new Blob(["hi"]), "out.txt")
 
     expect(anchor.download).toBe("out.txt")
     expect(anchor.href).toBe("blob:fake")
     expect(clickSpy).toHaveBeenCalled()
+    expect(revokeSpy).not.toHaveBeenCalled()
+    vi.runAllTimers()
     expect(revokeSpy).toHaveBeenCalledWith("blob:fake")
 
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 })

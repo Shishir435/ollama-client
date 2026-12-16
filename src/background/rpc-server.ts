@@ -17,6 +17,7 @@ import {
   checkEmbeddingModelExists,
   prepareEmbeddingModel
 } from "@/background/handlers/handle-embedding-download"
+import { estimateToolTokens } from "@/background/lib/estimate-tool-tokens"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { DiagnosticsService } from "@/lib/diagnostics/diagnostics-service"
@@ -114,6 +115,8 @@ const handlers = {
     ProviderRpcService.icons(request, signal),
   [RpcMethod.ModelsGetDetails]: async (request, signal) =>
     ModelRpcService.getDetails(request, signal),
+  [RpcMethod.ModelsEstimateToolTokens]: async (request, signal) =>
+    estimateToolTokens(request, signal),
   [RpcMethod.ModelsListLoaded]: async (request, signal) =>
     ModelRpcService.listLoaded(request, signal),
   [RpcMethod.ModelsUnload]: async (request, signal) =>

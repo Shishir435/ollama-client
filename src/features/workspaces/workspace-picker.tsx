@@ -22,20 +22,31 @@ import {
 } from "@/features/sessions/stores/chat-session-store"
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
 import { browser } from "@/lib/browser-api"
-import { createKnowledgeSet } from "@/lib/knowledge/knowledge-sets"
+import {
+  createKnowledgeSet,
+  deleteKnowledgeSet
+} from "@/lib/knowledge/knowledge-sets"
 import {
   isPageLink,
+  isWorkspaceUnavailable,
   updateCatalog,
   workspaceById,
   type Workspace,
   type Catalog
 } from "@/lib/workspaces/catalog"
-import { inWorkspace, useWorkspace, useWorkspaceStore } from "./store"
+import {
+  inWorkspace,
+  reloadWorkspaces,
+  useWorkspace,
+  useWorkspaceStore
+} from "./store"
 import { WorkspaceEditor, selectClass } from "./workspace-editor"
 
 const Library = lazy(
   () => import("@/features/knowledge/components/document-library")
 )
+
+class DuplicateName extends Error {}
 
 type View = "create" | "edit" | "move" | "pages" | "files"
 
@@ -51,6 +62,7 @@ export default function WorkspacePicker({
   const { isLoading, isStreaming } = useLoadStream()
   const [view, setView] = useState<View>()
   const [confirm, setConfirm] = useState(false)
+  const [moveTo, setMoveTo] = useState<{ id: string; name: string }>()
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const busy = isLoading || isStreaming || saving
@@ -60,8 +72,11 @@ export default function WorkspacePicker({
     setError("")
     try {
       await work()
-    } catch {
-      setError(t("settings.write_failed"))
+    } catch (error) {
+      if (isWorkspaceUnavailable(error)) {
+        setError(t("workspaces.gone"))
+        await reloadWorkspaces().catch(() => undefined)
+      } else setError(t("settings.write_failed"))
     } finally {
       setSaving(false)
     }
@@ -100,33 +115,53 @@ export default function WorkspacePicker({
     }
     changeView()
   }
+  const isDuplicate = (data: Catalog, draft: Workspace) =>
+    data.items.some(
+      (w) =>
+        w.id !== draft.id &&
+        w.name.toLocaleLowerCase() === draft.name.toLocaleLowerCase()
+    )
   const save = (draft: Workspace) =>
     void run(async () => {
-      if (
-        catalog.items.some(
-          (w) =>
-            w.id !== draft.id &&
-            w.name.toLocaleLowerCase() === draft.name.toLocaleLowerCase()
-        )
-      ) {
+      if (isDuplicate(catalog, draft)) {
         setError(t("workspaces.duplicate"))
         return
       }
-      const knowledgeSetId =
-        draft.knowledgeSetId ||
-        (await createKnowledgeSet({ name: draft.name })).id
-      await activate(draft.id, (data) => {
-        const existing =
-          view === "edit" ? workspaceById(data, draft.id) : undefined
-        if (existing)
-          Object.assign(existing, {
-            ...draft,
-            knowledgeSetId,
-            pages: existing.pages
-          })
-        else data.items.push({ ...draft, knowledgeSetId })
-      })
+      let created = ""
+      try {
+        const knowledgeSetId =
+          draft.knowledgeSetId ||
+          (created = (await createKnowledgeSet({ name: draft.name })).id)
+        await activate(draft.id, (data) => {
+          if (isDuplicate(data, draft)) throw new DuplicateName()
+          const existing =
+            view === "edit" ? workspaceById(data, draft.id) : undefined
+          if (existing)
+            Object.assign(existing, {
+              ...draft,
+              knowledgeSetId,
+              pages: existing.pages
+            })
+          else data.items.push({ ...draft, knowledgeSetId })
+        })
+      } catch (error) {
+        if (created) await deleteKnowledgeSet(created).catch(() => undefined)
+        if (!(error instanceof DuplicateName)) throw error
+        setError(t("workspaces.duplicate"))
+      }
     })
+  const moveChat = (key: string) =>
+    run(() =>
+      activate(
+        key,
+        (data) => {
+          if (!sessionId) return
+          if (key) data.membership[sessionId] = key
+          else delete data.membership[sessionId]
+        },
+        true
+      )
+    )
   const pages = (change: (ws: Workspace) => void) =>
     void run(async () => {
       const next = await updateCatalog((data) => {
@@ -238,7 +273,10 @@ export default function WorkspacePicker({
           )}
           {view === "move" && sessionId && (
             <div className="space-y-2 p-4">
-              {[{ id: "", name: t("workspaces.default") }, ...catalog.items]
+              {[
+                { id: "", name: t("workspaces.default"), localOnly: false },
+                ...catalog.items
+              ]
                 .filter((w) => w.id !== active)
                 .map((w) => (
                   <Button
@@ -246,18 +284,10 @@ export default function WorkspacePicker({
                     variant="outline"
                     key={w.id}
                     disabled={busy}
-                    onClick={() =>
-                      void run(() =>
-                        activate(
-                          w.id,
-                          (data) => {
-                            if (w.id) data.membership[sessionId] = w.id
-                            else delete data.membership[sessionId]
-                          },
-                          true
-                        )
-                      )
-                    }>
+                    onClick={() => {
+                      if (workspace?.localOnly && !w.localOnly) setMoveTo(w)
+                      else void moveChat(w.id)
+                    }}>
                     {w.name}
                   </Button>
                 ))}
@@ -309,7 +339,7 @@ export default function WorkspacePicker({
                       disabled={busy}
                       variant="ghost"
                       size="icon"
-                      label={t("common.remove") + " " + page.title}
+                      label={t("workspaces.removePage", { title: page.title })}
                       onClick={() =>
                         pages((item) => {
                           item.pages = item.pages.filter(
@@ -324,6 +354,21 @@ export default function WorkspacePicker({
               </ul>
             </div>
           )}
+          <ConfirmActionDialog
+            open={!!moveTo}
+            onOpenChange={(open) => {
+              if (!open) setMoveTo(undefined)
+            }}
+            destructive
+            title={t("workspaces.move")}
+            description={t("workspaces.unrestricted")}
+            confirmLabel={t("workspaces.move")}
+            onConfirm={() => {
+              const key = moveTo?.id ?? ""
+              setMoveTo(undefined)
+              void moveChat(key)
+            }}
+          />
           <ConfirmActionDialog
             open={confirm}
             onOpenChange={setConfirm}

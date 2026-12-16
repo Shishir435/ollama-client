@@ -35,22 +35,29 @@ export const appearanceSetting = defineSetting<Appearance>(
   {
     defaultValue: defaultAppearance,
     parser: {
+      /**
+       * Field-by-field merge: a value written by a newer or older build keeps
+       * every field it still gets right and defaults the rest, so a sync-safe
+       * read never resets the whole object.
+       */
       safeParse(value) {
-        if (!value || typeof value !== "object") return { success: false }
-        const data = value as Appearance
-        if (
-          !Number.isInteger(data.fontSize) ||
-          data.fontSize < MIN_CHAT_FONT ||
-          data.fontSize > MAX_CHAT_FONT
-        )
+        if (!value || typeof value !== "object" || Array.isArray(value))
           return { success: false }
+        const input = value as Record<string, unknown>
+        const data: Record<string, unknown> = { ...defaultAppearance }
         for (const [key, choices] of Object.entries(appearanceChoices)) {
-          if (
-            !choices.some((choice) => choice === data[key as keyof Appearance])
-          )
-            return { success: false }
+          if (choices.some((choice) => choice === input[key]))
+            data[key] = input[key]
         }
-        return { success: true, data }
+        const size = input.fontSize
+        if (
+          typeof size === "number" &&
+          Number.isInteger(size) &&
+          size >= MIN_CHAT_FONT &&
+          size <= MAX_CHAT_FONT
+        )
+          data.fontSize = size
+        return { success: true, data: data as Appearance }
       }
     }
   }

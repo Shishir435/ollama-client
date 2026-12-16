@@ -191,6 +191,22 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).not.toHaveBeenCalled()
   })
 
+  it("says a live YouTube stream has no transcript yet", async () => {
+    mocks.isYouTubeVideoPage.mockReturnValueOnce(true)
+    mocks.getYouTubeVideoId.mockReturnValueOnce("video-live")
+    mocks.getYouTubeTranscriptIssue.mockReturnValueOnce("live")
+    const sendResponse = vi.fn()
+
+    await handleGetPageContent(sendResponse)
+
+    const response = sendResponse.mock.calls[0]?.[0] as {
+      html: string
+      issue?: string
+    }
+    expect(response.html).toContain("live stream that is still on air")
+    expect(response.issue).toBe("transcript_live")
+  })
+
   it("does not claim a video has no captions when the transcript merely failed to load", async () => {
     mocks.isYouTubeVideoPage.mockReturnValueOnce(true)
     mocks.getYouTubeVideoId.mockReturnValueOnce("video-500")

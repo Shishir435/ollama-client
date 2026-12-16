@@ -43,9 +43,9 @@ test("@critical narrow chat keeps model selection, messages and the provider edi
     await expect(url).toHaveValue(server.origin)
     await expect(url).toBeInViewport({ ratio: 1 })
     await url.fill(server.origin + "/draft")
+    /** An unsaved draft keeps the row open so Save and Discard stay reachable. */
     await provider.click()
-    await expect(url).toBeHidden()
-    await provider.click()
+    await expect(provider).toHaveAttribute("aria-expanded", "true")
     await expect(url).toHaveValue(server.origin + "/draft")
     await page.setViewportSize({ width: 1200, height: 850 })
     await page.getByRole("button", { name: "Discard", exact: true }).click()

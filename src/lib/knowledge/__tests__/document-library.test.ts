@@ -3,6 +3,8 @@ import { vectorDb } from "@/lib/embeddings/db"
 import { generateEmbedding } from "@/protocol/embedding-client"
 import {
   documentChunkCount,
+  documentChunkCounts,
+  outdatedDocuments,
   documentPreview,
   findDocuments,
   reindexDocument,
@@ -64,16 +66,55 @@ describe("document library", () => {
     expect(await knowledgeDb.knowledgeFiles.get("a")).toBeDefined()
     expect(await documentChunkCount("a")).toBe(0)
   })
+  it("counts passages per file from keys and flags files from an older model", async () => {
+    const counts = await documentChunkCounts()
+    expect(counts.get("b")).toBe(1)
+    expect(counts.get("a")).toBeGreaterThanOrEqual(2)
+    await vectorDb.vectors.update(3, {
+      "metadata.embeddingModel": "new",
+      "metadata.timestamp": 9
+    })
+    expect(await outdatedDocuments(["a", "b"])).toEqual(new Set(["a"]))
+  })
+  it("compares files with the active embedding model when it is known", async () => {
+    expect(await outdatedDocuments(["a", "b"])).toEqual(new Set())
+    expect(
+      await outdatedDocuments(["a", "b"], { embeddingModel: "new" })
+    ).toEqual(new Set(["a", "b"]))
+  })
   it("searches file passages locally and excludes chat rows", async () => {
     const controller = new AbortController()
     expect(await documentPreview("a")).toBe("First passage\n\nSecond passage")
-    expect(await findDocuments("SECOND", controller.signal)).toEqual(
-      new Map([["a", "Second passage"]])
-    )
-    expect((await findDocuments("private", controller.signal)).size).toBe(0)
+    expect(await findDocuments("SECOND", controller.signal)).toEqual({
+      matches: new Map([["a", "Second passage"]]),
+      complete: true
+    })
+    expect(
+      (await findDocuments("private", controller.signal)).matches.size
+    ).toBe(0)
     controller.abort()
-    expect((await findDocuments("passage", controller.signal)).size).toBe(0)
+    expect(
+      (await findDocuments("passage", controller.signal)).matches.size
+    ).toBe(0)
     expect(embed).not.toHaveBeenCalled()
+  })
+  it("reports a search that stopped at the match cap", async () => {
+    await vectorDb.vectors.bulkAdd(
+      Array.from({ length: 101 }, (_, i) => ({
+        id: 100 + i,
+        content: "shared term",
+        embedding: [1, 0],
+        metadata: {
+          fileId: `many-${i}`,
+          type: "file" as const,
+          source: "fixture",
+          timestamp: 1
+        }
+      }))
+    )
+    const result = await findDocuments("shared", new AbortController().signal)
+    expect(result.matches.size).toBe(100)
+    expect(result.complete).toBe(false)
   })
   it("preserves the entire old index on failure and retries with stable citation ids", async () => {
     embed

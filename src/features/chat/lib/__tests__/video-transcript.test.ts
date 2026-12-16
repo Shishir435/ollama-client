@@ -103,6 +103,24 @@ describe("video transcript", () => {
     expect(next.content).not.toContain("Then write the label")
     expect(next.content).toContain("No summary")
   })
+  it("keeps split-part guidance with an edited summary prompt", () => {
+    const promptFor = createVideoPrompt(mixed, "", [], "Custom notes.")
+    const [first] = promptFor(mixed.slice(0, 1))
+    const [next] = promptFor(mixed.slice(1))
+    expect(first.content).toContain("Custom notes.")
+    expect(first.content).toContain("Do not write an overall summary")
+    expect(next.content).toContain("No summary")
+    expect(promptFor()[0].content).not.toContain("No summary")
+  })
+  it("titles exported notes without tab-count and site noise", () => {
+    const md = exportNotes(
+      "(3) Title - YouTube",
+      "https://www.youtube.com/watch?v=abc",
+      [],
+      "Chapters"
+    )
+    expect(md.startsWith("# Title\n")).toBe(true)
+  })
   it("gives each original chapter to the split part that holds its captions", () => {
     const talk = parseTranscript("0:00 A\n0:10 B\n0:20 C\n0:30 D")
     const sent = (chapters: { seconds: number; title: string }[]) => {

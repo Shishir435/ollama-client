@@ -144,7 +144,11 @@ export const ProviderList = ({
                 id={`provider-row-${provider.id}`}
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => onSelect(provider.id)}
+                onClick={() => {
+                  /** Folding hides Save and Discard, so a draft keeps its row open. */
+                  if (open && dirty) return
+                  onSelect(provider.id)
+                }}
                 onKeyDown={(event) => moveFocus(event, provider.id)}
                 className="h-auto min-h-11 w-full justify-start gap-2 px-2 py-2 text-sm">
                 <ProviderIcon

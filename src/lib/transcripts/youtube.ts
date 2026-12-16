@@ -33,6 +33,8 @@ type YouTubePlayerResponse = {
   /** Which video this payload describes — the staleness check below needs it. */
   videoDetails?: {
     videoId?: string
+    /** True while a stream is on air; its captions only exist after it ends. */
+    isLive?: boolean
   }
 }
 
@@ -726,7 +728,7 @@ const parseXmlTranscript = (payload: string): string | null => {
  * never loaded, is `failed`, because telling someone a video has no captions
  * when the request merely failed would be wrong.
  */
-export type YouTubeTranscriptIssue = "no_captions" | "failed"
+export type YouTubeTranscriptIssue = "no_captions" | "live" | "failed"
 
 let lastTranscriptIssue: YouTubeTranscriptIssue | undefined
 
@@ -742,7 +744,9 @@ const fetchYouTubeCaptionTranscript = async (
     []
   const selectedTrack = selectCaptionTrack(tracks)
   if (playerResponse && tracks.length === 0) {
-    lastTranscriptIssue = "no_captions"
+    lastTranscriptIssue = playerResponse.videoDetails?.isLive
+      ? "live"
+      : "no_captions"
   }
 
   if (!selectedTrack?.baseUrl) {

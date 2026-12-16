@@ -102,6 +102,10 @@ test("@critical appearance previews and updates an open chat, persists and reset
         .evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true)
     await options.getByRole("button", { name: "Reset appearance" }).click()
+    await options
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Reset", exact: true })
+      .click()
     await expect(radio("System")).toBeChecked()
     await expect(radio("Zinc")).toBeChecked()
     await expect(user).toHaveCSS("font-size", "15px")

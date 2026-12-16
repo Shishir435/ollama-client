@@ -9,7 +9,7 @@ import {
   SquareCheck,
   SquareMinus
 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { EmptyState } from "@/components/feedback"
@@ -155,7 +155,8 @@ interface TabContextPanelProps {
   openPreview: (id: string) => void
   /** The active provider is a public host: page text leaves the user's network. */
   openVideo?: (source: VideoSource) => void
-  onCompare?: () => void
+  /** Gets the ids of the selected tabs that read successfully. */
+  onCompare?: (readyIds: string[]) => void
   remoteProvider?: boolean
 }
 
@@ -178,14 +179,16 @@ export const TabContextPanel = ({
 }: TabContextPanelProps) => {
   const { t } = useTranslation()
   const [confirmingAll, setConfirmingAll] = useState(false)
-  let readyCount = 0
+  const compareHintId = useId()
+  const readyIds: string[] = []
   let failedCount = 0
   for (const id of selectedTabIds) {
     const { loading, error } = getTabStatus(id)
     if (loading) continue
     if (error) failedCount++
-    else if (tabContents[Number(id)]?.html?.trim()) readyCount++
+    else if (tabContents[Number(id)]?.html?.trim()) readyIds.push(id)
   }
+  const readyCount = readyIds.length
   const addedCount = filteredTabOptions.filter(
     (option) => !selectedTabIds.includes(option.value)
   ).length
@@ -201,13 +204,23 @@ export const TabContextPanel = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border pt-1.5">
       {onCompare && selectedTabIds.length > 1 && (
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={readyCount !== selectedTabIds.length}
-          onClick={onCompare}>
-          {t("smart.compare")}
-        </Button>
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={readyCount < 2}
+            aria-describedby={readyCount < 2 ? compareHintId : undefined}
+            onClick={() => onCompare(readyIds)}>
+            {t("smart.compare")}
+          </Button>
+          {readyCount < 2 && (
+            <output
+              id={compareHintId}
+              className="px-1.5 text-2xs text-muted-foreground">
+              {t("smart.compareNeedsTwo")}
+            </output>
+          )}
+        </>
       )}
       <div className="flex shrink-0 items-center justify-between gap-2 pl-2.5 pr-1 text-2xs font-medium text-muted-foreground">
         {/* Search only filters the list. Hidden selections still feed the next turn. */}

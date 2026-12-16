@@ -56,7 +56,7 @@ export const RecentChangesCard = ({
             return (
               <li
                 key={item.change.id}
-                className="flex items-center gap-2 text-sm">
+                className="flex items-start gap-2 text-sm">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium wrap-break-word">{label}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs wrap-anywhere text-muted-foreground">
@@ -74,6 +74,7 @@ export const RecentChangesCard = ({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="shrink-0"
                   aria-label={t("settings.history.undo_named", { name: label })}
                   onClick={() => void runUndo(item)}>
                   <Undo2 className="icon-sm" />
@@ -96,7 +97,7 @@ export const RecentChangesCard = ({
               : t("settings.status.changed.some", { count: changedCount })}
         </p>
       </div>
-      <div className="mt-auto">
+      <div>
         <Button
           type="button"
           variant="link"

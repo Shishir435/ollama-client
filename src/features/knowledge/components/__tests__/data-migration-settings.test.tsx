@@ -142,4 +142,24 @@ describe("DataMigrationSettings import result", () => {
       expect(mocks.scheduleReloadWithReopen).toHaveBeenCalledTimes(1)
     )
   })
+
+  it("reloads when only settings were restored and shows missing parts as not in the backup", async () => {
+    const failed = { ok: false, error: "x" }
+    const missing = { ok: false, skipped: true, errorKey: "missing" }
+    mocks.importAll.mockResolvedValue({
+      syncStorage: ok,
+      localStorage: missing,
+      database: failed,
+      dexie: { vectorDb: missing, knowledgeDb: failed },
+      skippedStorageKeys: []
+    })
+    await importFile()
+    expect(
+      screen.getByText("settings.migration.import_result.reload_required")
+    ).toBeTruthy()
+    expect(
+      screen.getAllByText("settings.migration.import_result.status.skipped")
+    ).toHaveLength(2)
+    expect(screen.queryByText("missing")).toBeNull()
+  })
 })
