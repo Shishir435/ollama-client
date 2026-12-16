@@ -15,6 +15,31 @@ const files = {
   "README.md":
     "63ea99bf681a2e9eda4f6a537d5ed8fda95d1677111656da37e9cfd080c3af02"
 }
+/**
+ * Hugging Face occasionally answers a CI download with a transient error.
+ * Retry with a short backoff; the checksum still decides what is accepted.
+ */
+async function download(url: string, file: string) {
+  const delays = [2000, 5000, 10000]
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(120000)
+    }).catch((error: unknown) => error)
+    if (response instanceof Response && response.ok)
+      return Buffer.from(await response.arrayBuffer())
+    const reason =
+      response instanceof Response
+        ? `HTTP ${response.status}`
+        : String(response)
+    if (attempt >= delays.length)
+      throw new Error(
+        `Could not fetch bundled embedding asset: ${file} (${reason})`
+      )
+    console.warn(`Retrying ${file} after ${reason}`)
+    await new Promise((done) => setTimeout(done, delays[attempt]))
+  }
+}
+
 export async function prepareBundledEmbeddings() {
   const directory = resolve(".cache/bundled-embeddings")
   const runtime = JSON.parse(
@@ -50,10 +75,7 @@ export async function prepareBundledEmbeddings() {
     const valid = (value: Buffer | undefined) =>
       value && createHash("sha256").update(value).digest("hex") === expected
     if (!valid(bytes)) {
-      const response = await fetch(url, { signal: AbortSignal.timeout(120000) })
-      if (!response.ok)
-        throw new Error(`Could not fetch bundled embedding asset: ${file}`)
-      bytes = Buffer.from(await response.arrayBuffer())
+      bytes = await download(url, file)
       if (!valid(bytes))
         throw new Error(`Bundled embedding checksum mismatch: ${file}`)
       await mkdir(resolve(destination, ".."), { recursive: true })
