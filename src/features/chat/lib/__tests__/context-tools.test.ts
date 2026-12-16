@@ -10,9 +10,9 @@ import {
   messageTokens,
   IMAGE_TOKENS
 } from "@/lib/prompt-budget"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import { pagePassage, passageLink } from "../citation-passage"
 import { compactBranch, compactConversation } from "../compact-conversation"
-import { acceptsLocalPages } from "../direct-stream"
 vi.mock("@/lib/repositories/chat-history", () => ({
   getMessageAncestorPage: async () => [
     { id: 1, role: "user", content: "First goal" }
@@ -93,14 +93,11 @@ describe("context tools", () => {
   })
   it("restricts local pages to loopback endpoints without cloud tags", () => {
     const provider = { id: "ollama", baseUrl: "http://localhost:11434" }
-    expect(acceptsLocalPages(provider, "llama")).toBe(true)
-    expect(acceptsLocalPages(provider, "llama:cloud")).toBe(false)
-    expect(acceptsLocalPages(provider, "llama-cloud:latest")).toBe(false)
+    expect(isLocalModel(provider, "llama")).toBe(true)
+    expect(isLocalModel(provider, "llama:cloud")).toBe(false)
+    expect(isLocalModel(provider, "llama-cloud:latest")).toBe(false)
     expect(
-      acceptsLocalPages(
-        { ...provider, baseUrl: "https://example.org" },
-        "llama"
-      )
+      isLocalModel({ ...provider, baseUrl: "https://example.org" }, "llama")
     ).toBe(false)
     const profile = createPerSiteProfile({
       pattern: "example.org",

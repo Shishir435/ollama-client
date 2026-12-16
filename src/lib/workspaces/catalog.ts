@@ -74,20 +74,29 @@ function recoverWorkspace(raw: unknown): Workspace | undefined {
     id: raw.id
   })
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 60) : ""
-  return {
+  /**
+   * The placeholder must pass the write schema too, or every later save of
+   * the catalog fails. A missing set id points at an empty set; the editor
+   * drops it and creates a real one on the next save. A placeholder that
+   * still fails is dropped: its chats then fail closed as unavailable.
+   */
+  const placeholder = workspaceSchema.safeParse({
     id: raw.id,
-    name: name || raw.id.slice(0, 60),
+    name: name || raw.id.trim().slice(0, 60),
     instructions:
       typeof raw.instructions === "string"
         ? raw.instructions.slice(0, 8000)
         : "",
     knowledgeSetId:
-      typeof raw.knowledgeSetId === "string" ? raw.knowledgeSetId : "",
+      typeof raw.knowledgeSetId === "string" && raw.knowledgeSetId
+        ? raw.knowledgeSetId
+        : `recovered-${raw.id}`,
     localOnly: true,
     disabledTools: [...TOOL_FAMILIES],
     disabledConnectors: [],
     pages: []
-  }
+  })
+  return placeholder.success ? placeholder.data : undefined
 }
 
 export function parseCatalog(raw: unknown): Catalog {

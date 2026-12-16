@@ -1,34 +1,14 @@
-import {
-  resolveExcludedUrlPatterns,
-  urlMatchesAny
-} from "@/contents/url-filter"
-import { isContentScriptReadableUrl } from "@/lib/browser-tab-access"
-import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { packProviderRequest } from "@/lib/prompt-budget"
 import { configuredEndpoint } from "@/lib/providers/base-url"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { getStoredModelConfigFor } from "@/lib/repositories/model-configs"
-import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
-import { readSetting } from "@/lib/storage/setting-access"
 import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ChatMessage, SelectedModelRef } from "@/types"
 
-export const acceptsLocalPages = isLocalModel
-
-export class LocalPageError extends Error {}
-
-async function checkPage(url: string) {
-  if (
-    !isContentScriptReadableUrl(url) ||
-    !/^https?:/.test(url) ||
-    !(await readSetting(TAB_ACCESS_SETTING)) ||
-    (await getActivePerSiteProfile(url))?.tabContext === "never" ||
-    urlMatchesAny(url, await resolveExcludedUrlPatterns())
-  )
-    throw new LocalPageError()
-}
+/** A local-only workspace refused a model that is not local. */
+export class LocalModelRequiredError extends Error {}
 
 /**
  * Send directly to a single chosen provider. No turn ledger, memory,
@@ -38,7 +18,6 @@ async function checkPage(url: string) {
 export async function streamDirect(
   ref: SelectedModelRef & { baseUrl: string },
   messages: ChatMessage[],
-  pages: string[],
   signal: AbortSignal,
   onText: (delta: string) => void,
   localOnly = false
@@ -54,11 +33,8 @@ export async function streamDirect(
       configuredEndpoint({ id: ref.providerId, baseUrl: ref.baseUrl })
   )
     throw new Error("Provider changed")
-  if (pages.length || localOnly) {
-    if (!acceptsLocalPages(provider.config, ref.modelId))
-      throw new LocalPageError()
-    for (const url of new Set(pages)) await checkPage(url)
-  }
+  if (localOnly && !isLocalModel(provider.config, ref.modelId))
+    throw new LocalModelRequiredError()
   const config = await getStoredModelConfigFor(ref.modelId, ref.providerId)
   const limit = await resolveProviderNumCtx(
     provider,

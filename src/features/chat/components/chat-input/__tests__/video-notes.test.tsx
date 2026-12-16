@@ -36,7 +36,7 @@ vi.mock("@/features/workspaces/store", () => ({
 }))
 
 vi.mock("@/features/chat/lib/direct-stream", () => ({
-  LocalPageError: class LocalPageError extends Error {}
+  LocalModelRequiredError: class LocalModelRequiredError extends Error {}
 }))
 
 vi.mock("@/features/chat/lib/video-reader", () => ({
@@ -233,5 +233,22 @@ describe("VideoNotes", () => {
 
     const stop = await screen.findByRole("button", { name: "smart.stop" })
     await waitFor(() => expect(stop).toHaveFocus())
+  })
+
+  it("leaves focus where the user put it while notes stream", async () => {
+    let update: Update = () => {}
+    mocks.generateNotes.mockImplementation((...args: GenerateArgs) => {
+      update = args[5]
+      return new Promise(() => {})
+    })
+    await renderNotes()
+    summarise()
+    const stop = await screen.findByRole("button", { name: "smart.stop" })
+    await waitFor(() => expect(stop).toHaveFocus())
+    const elsewhere = screen.getAllByRole("button").find((b) => b !== stop)!
+    elsewhere.focus()
+    act(() => update("First line"))
+    await screen.findByText("First line")
+    expect(elsewhere).toHaveFocus()
   })
 })

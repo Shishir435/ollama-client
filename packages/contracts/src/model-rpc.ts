@@ -101,7 +101,11 @@ export const ModelsEstimateToolTokensResultSchema = z
   .object({
     toolTokens: z.number().int().nonnegative(),
     /** Output allowance the provider will put on the wire, when it names one. */
-    outputReserve: z.number().int().positive().optional()
+    outputReserve: z.number().int().positive().optional(),
+    /** Tools offered only when the draft asks for them, priced by name. */
+    intentToolTokens: z
+      .record(z.string().min(1).max(100), z.number().int().nonnegative())
+      .optional()
   })
   .strict()
 export type ModelsEstimateToolTokensRequest = z.input<

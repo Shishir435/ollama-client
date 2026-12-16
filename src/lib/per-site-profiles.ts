@@ -100,9 +100,8 @@ export const getActivePerSiteProfile = async (
 }
 
 /**
- * General chat, search and tools can hand off to remote services, so they
- * never read a local-only site. Only Video notes, sent straight to a local
- * model, may.
+ * Chat, search, tools and Video notes can all hand page text to a model or
+ * remote service, so none of them reads a local-only site.
  */
 export const isNeverReadUrl = async (url: string): Promise<boolean> => {
   const profile = await getActivePerSiteProfile(url)

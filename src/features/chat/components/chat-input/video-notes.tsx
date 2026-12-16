@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { LazyMarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LocalPageError } from "@/features/chat/lib/direct-stream"
+import { LocalModelRequiredError } from "@/features/chat/lib/direct-stream"
 import {
   generateNotes,
   readVideo,
@@ -101,8 +101,10 @@ function Reader({
   const [limit, setLimit] = useState(50)
   const request = useRef<AbortController | null>(null)
   const [initial] = useState(source)
+  /** Each streamed update replaces `draft`; move focus only when it starts. */
+  const generating = Boolean(draft)
   useEffect(() => {
-    if (draft) {
+    if (generating) {
       hadDraft.current = true
       stopButton.current?.focus()
     } else if (hadDraft.current) {
@@ -110,7 +112,7 @@ function Reader({
       const active = document.activeElement
       if (!active || active === document.body) summaryButton.current?.focus()
     }
-  }, [draft])
+  }, [generating])
   useEffect(() => {
     const controller = new AbortController()
     readVideo(initial, controller.signal)
@@ -236,7 +238,7 @@ function Reader({
         setError(
           e instanceof VideoError
             ? e.message
-            : e instanceof LocalPageError
+            : e instanceof LocalModelRequiredError
               ? "workspaces.choose"
               : "smart.sendError"
         )

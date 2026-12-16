@@ -58,6 +58,30 @@ describe("estimateToolTokens", () => {
     )
   })
 
+  it("prices browser-data tools separately so the draft decides", async () => {
+    const bookmarks = { ...tool, name: "search_bookmarks" }
+    mocks.getProviderForModel.mockResolvedValue({})
+    mocks.disabled.mockResolvedValue([])
+    mocks.config.mockResolvedValue({})
+    mocks.resolveModelTools.mockResolvedValue({
+      tools: [tool, bookmarks],
+      mode: "native"
+    })
+
+    const result = await estimateToolTokens({ modelId: "m" })
+
+    expect(mocks.resolveModelTools.mock.calls[0][9]).toBe(true)
+    expect(result).toEqual({
+      toolTokens: textTokens(JSON.stringify([tool])),
+      intentToolTokens: {
+        search_bookmarks: textTokens(JSON.stringify(bookmarks)) + 1
+      }
+    })
+    expect(ModelsEstimateToolTokensResultSchema.safeParse(result).success).toBe(
+      true
+    )
+  })
+
   it("reports the provider's output allowance when it names one", async () => {
     const getOutputTokenLimit = vi.fn().mockReturnValue(4096)
     mocks.getProviderForModel.mockResolvedValue({ getOutputTokenLimit })

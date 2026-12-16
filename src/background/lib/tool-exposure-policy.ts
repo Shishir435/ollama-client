@@ -28,7 +28,9 @@ const REQUIRED_PERMISSION_BY_TOOL: Partial<
 export const filterToolsForTurn = async (
   definitions: ToolDefinition[],
   latestUserText: string | undefined,
-  retrievalPolicy?: RetrievalPolicy
+  retrievalPolicy?: RetrievalPolicy,
+  /** Keep tools whose only missing gate is the request's wording. Counting only; never for a send. */
+  anyIntent = false
 ): Promise<ToolDefinition[]> => {
   const userText = latestUserText?.trim() ?? ""
   const permissionResults = new Map<OptionalApiPermission, Promise<boolean>>()
@@ -47,7 +49,7 @@ export const filterToolsForTurn = async (
       if (!retrievalToolAllowed(definition.name, retrievalPolicy)) return false
       const permission = REQUIRED_PERMISSION_BY_TOOL[definition.name]
       if (permission && !(await permissionGranted(permission))) return false
-      return matchesToolPermissionIntent(definition.name, userText)
+      return anyIntent || matchesToolPermissionIntent(definition.name, userText)
     })
   )
 

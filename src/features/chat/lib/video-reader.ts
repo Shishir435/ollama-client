@@ -1,6 +1,7 @@
 import { isVideoPage } from "@/contents/page-platforms"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspaceStore } from "@/features/workspaces/store"
+import { anySignal } from "@/lib/any-signal"
 import { browser } from "@/lib/browser-api"
 import { isAppError } from "@/lib/error-utils"
 import { readVideoNotesPrompt } from "@/lib/storage/video-notes-prompt"
@@ -56,7 +57,7 @@ export async function readVideo(source: VideoContext, signal: AbortSignal) {
       requestPageContentWithRecovery(source.id, "name", {
         transcriptOnly: true,
         expectedUrl: source.url,
-        signal: AbortSignal.any([signal, timeout.signal])
+        signal: anySignal([signal, timeout.signal])
       }),
       new Promise<never>((_, reject) =>
         timeout.signal.addEventListener("abort", () => reject(timedOut))
@@ -138,7 +139,6 @@ export async function generateNotes(
       await streamDirect(
         target,
         promptFor(part),
-        [],
         signal,
         (delta) => {
           if (!received) answer = prefix

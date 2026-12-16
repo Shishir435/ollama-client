@@ -127,6 +127,25 @@ describe("workspace policies", () => {
     })
     expect(catalog.membership).toEqual({ r: "research", b: "broken" })
   })
+  it("still saves the catalog when a damaged workspace lost its set", async () => {
+    vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
+      [WORKSPACE_KEY]: {
+        active: "",
+        items: [workspace, { id: "broken", name: "Broken", localOnly: "yes" }],
+        membership: { b: "broken" }
+      }
+    })
+    const next = await updateCatalog((data) => {
+      data.active = "research"
+    })
+    expect(next.active).toBe("research")
+    expect(next.items[1]).toMatchObject({
+      id: "broken",
+      knowledgeSetId: "recovered-broken",
+      localOnly: true
+    })
+    expect(next.membership).toEqual({ b: "broken" })
+  })
   it("reads an unparseable catalog as empty", async () => {
     vi.mocked(browser.storage.local.get).mockResolvedValueOnce({
       [WORKSPACE_KEY]: "garbage"

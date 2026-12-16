@@ -112,7 +112,7 @@ describe("video reader", () => {
     vi.spyOn(storage, "readVideoNotesPrompt").mockRejectedValueOnce(
       new Error("idb")
     )
-    fixtures.stream.mockImplementation(async (_t, _m, _p, _s, update) =>
+    fixtures.stream.mockImplementation(async (_t, _m, _s, update) =>
       update("ok")
     )
     await expect(summarize()).resolves.toBe("ok")
@@ -120,25 +120,21 @@ describe("video reader", () => {
   it("splits long summaries at cue boundaries and preserves local-only policy", async () => {
     fixtures.stream
       .mockRejectedValueOnce(tooLong)
-      .mockImplementation(
-        async (_target, messages, _pages, _signal, update) => {
-          update(messages[1].content.includes("Intro") ? "Opening" : "Closing")
-        }
-      )
+      .mockImplementation(async (_target, messages, _signal, update) => {
+        update(messages[1].content.includes("Intro") ? "Opening" : "Closing")
+      })
     await expect(summarize()).resolves.toEqual("Opening\n\nClosing")
     expect(fixtures.stream).toHaveBeenCalledTimes(3)
     expect(fixtures.stream.mock.calls[1][1][1].content).not.toContain("End")
     expect(fixtures.stream.mock.calls[2][1][1].content).not.toContain("Intro")
-    for (const call of fixtures.stream.mock.calls) expect(call[5]).toBe(true)
+    for (const call of fixtures.stream.mock.calls) expect(call[4]).toBe(true)
   })
   it("keeps one Hinglish style across sections and follows native chapters", async () => {
     fixtures.stream
       .mockRejectedValueOnce(tooLong)
-      .mockImplementation(
-        async (_target, _messages, _pages, _signal, update) => {
-          update("सारांश")
-        }
-      )
+      .mockImplementation(async (_target, _messages, _signal, update) => {
+        update("सारांश")
+      })
     await generateNotes(
       source,
       target,

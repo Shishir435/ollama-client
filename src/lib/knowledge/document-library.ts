@@ -45,10 +45,12 @@ export async function documentChunkCounts() {
   return counts
 }
 
-const sameSpace = (
-  doc: StoredVectorDocument["metadata"],
-  current: StoredVectorDocument["metadata"]
-) =>
+export type EmbeddingSpace = Pick<
+  StoredVectorDocument["metadata"],
+  "embeddingModel" | "embeddingProviderId" | "embeddingDim"
+>
+
+const sameSpace = (doc: EmbeddingSpace, current: EmbeddingSpace) =>
   (!doc.embeddingModel ||
     !current.embeddingModel ||
     normalizeEmbeddingModelName(doc.embeddingModel) ===
@@ -60,15 +62,23 @@ const sameSpace = (
     !current.embeddingDim ||
     doc.embeddingDim === current.embeddingDim)
 
-/** Search only reads passages from the active embedding model. The newest
- * stored vector marks it, so a file embedded earlier by another model is stale. */
-export async function outdatedDocuments(ids: string[]) {
+/**
+ * Search only reads passages from the active embedding model, so a file
+ * embedded by another model is stale. The caller passes the active space when
+ * it can resolve one; otherwise the newest stored vector stands in for it.
+ */
+export async function outdatedDocuments(
+  ids: string[],
+  active?: EmbeddingSpace
+) {
   const outdated = new Set<string>()
-  const newest = await vectorDb.vectors.orderBy("metadata.timestamp").last()
-  if (!newest) return outdated
+  const current =
+    active ??
+    (await vectorDb.vectors.orderBy("metadata.timestamp").last())?.metadata
+  if (!current) return outdated
   for (const id of ids) {
     const first = await chunksFor(id).first()
-    if (first && !sameSpace(first.metadata, newest.metadata)) outdated.add(id)
+    if (first && !sameSpace(first.metadata, current)) outdated.add(id)
   }
   return outdated
 }
@@ -108,12 +118,15 @@ export async function documentPreview(id: string) {
   return parts.join("\n\n").slice(0, PREVIEW_LIMIT)
 }
 
-/** Scan saved file text only. Never send library searches to an embedding
- * service. The scan is capped so long libraries stay responsive. */
+/**
+ * Scan saved file text only. Never send library searches to an embedding
+ * service. The scan is capped so long libraries stay responsive; `complete`
+ * is false when a cap stopped it, so the list can say matches may be missing.
+ */
 export async function findDocuments(query: string, signal: AbortSignal) {
   const matches = new Map<string, string>()
   const term = query.trim().toLocaleLowerCase()
-  if (!term) return matches
+  if (!term) return { matches, complete: true }
   let scanned = 0
   await vectorDb.vectors
     .where("metadata.fileId")
@@ -140,7 +153,10 @@ export async function findDocuments(query: string, signal: AbortSignal) {
           doc.content.slice(Math.max(0, index - 60), index + term.length + 90)
         )
     })
-  return matches
+  return {
+    matches,
+    complete: scanned < SEARCH_SCAN_LIMIT && matches.size < SEARCH_MATCH_LIMIT
+  }
 }
 
 export async function assertIdleFile(id: string) {

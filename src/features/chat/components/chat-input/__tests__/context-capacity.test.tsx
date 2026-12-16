@@ -65,6 +65,7 @@ vi.mock("../../message-image-display", () => ({
   MessageImageDisplay: () => null
 }))
 
+import { chatInputStore } from "../../../stores/chat-input-store"
 import ContextCapacity from "../context-capacity"
 
 const props = {
@@ -113,6 +114,22 @@ describe("ContextCapacity tool definitions", () => {
     render(<ContextCapacity {...props} />)
 
     expect(screen.getByTestId("label").textContent).toContain("smart.over")
+  })
+
+  it("counts a browser-data tool only once the draft asks for it", () => {
+    mocks.estimate.mockReturnValue({
+      toolTokens: 0,
+      intentToolTokens: { search_bookmarks: 2000 }
+    })
+    chatInputStore.setState({ input: "hello" })
+    const { unmount } = render(<ContextCapacity {...props} />)
+    const plain = instructions()
+    unmount()
+
+    chatInputStore.setState({ input: "search my bookmarks for recipes" })
+    render(<ContextCapacity {...props} />)
+    expect(instructions() - plain).toBeGreaterThanOrEqual(2000)
+    chatInputStore.setState({ input: "" })
   })
 
   it("uses the provider's output allowance as the reserve", () => {

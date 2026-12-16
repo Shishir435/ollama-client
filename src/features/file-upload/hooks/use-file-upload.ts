@@ -8,6 +8,7 @@ import {
 import { useWorkspace } from "@/features/workspaces/store"
 import { DRAFT_SCOPE, useScopedState } from "@/hooks/use-scoped-state"
 import { useSetting } from "@/hooks/use-setting"
+import { anySignal } from "@/lib/any-signal"
 import { DEFAULT_FILE_UPLOAD_CONFIG } from "@/lib/constants"
 import { vectorStorageFullLimit } from "@/lib/embeddings/vector-storage-full"
 import { pdfFailureCode } from "@/lib/file-processors/pdf-failure"
@@ -158,10 +159,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
       if (removed.current.has(file)) return
       const controller = new AbortController()
       controllers.current.set(file, controller)
-      const signal = AbortSignal.any([
-        observation.current.signal,
-        controller.signal
-      ])
+      const signal = anySignal([observation.current.signal, controller.signal])
       /**
        * The file is sendable once extracted; indexing for search carries on
        * in the background and reports here. The controller stays registered

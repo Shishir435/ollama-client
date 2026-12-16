@@ -19,6 +19,7 @@ import {
   resolveModelConfig
 } from "@/lib/model-config-utils"
 import { autoContextCap, resolveEffectiveContext } from "@/lib/model-context"
+import { matchesToolPermissionIntent } from "@/lib/optional-permission-intent"
 import {
   IMAGE_TOKENS,
   messageTokens,
@@ -50,6 +51,17 @@ interface Props {
   tabs: Record<number, { title: string; html: string } | undefined>
   tabsOn: boolean
 }
+
+/** Browser-data tools join the send only when the draft asks for them. */
+const intentToolTokens = (
+  priced: Record<string, number> | undefined,
+  draft: string
+) =>
+  Object.entries(priced ?? {}).reduce(
+    (sum, [name, tokens]) =>
+      matchesToolPermissionIntent(name, draft) ? sum + tokens : sum,
+    0
+  )
 
 const colors = [
   "bg-primary",
@@ -107,7 +119,13 @@ function CapacityPanel({
     modelRef?.modelId,
     modelRef?.providerId,
     sessionId ?? undefined,
-    JSON.stringify([workspace?.id, disabledConnectors])
+    /** Output settings change the reserve the worker reports. */
+    JSON.stringify([
+      workspace?.id,
+      disabledConnectors,
+      config.num_predict,
+      config.reasoning_effort
+    ])
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)
@@ -222,6 +240,7 @@ function CapacityPanel({
     instructions:
       154 +
       (toolEstimate?.toolTokens ?? 0) +
+      intentToolTokens(toolEstimate?.intentToolTokens, input) +
       textTokens(workspace?.instructions ?? "") +
       textTokens(session?.systemPrompt || config.system || ""),
     output: reserve

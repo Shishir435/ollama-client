@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { validateFileForUpload } from "@/features/file-upload/hooks/file-upload-pipeline"
 import { useSetting } from "@/hooks/use-setting"
+import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import {
   assertIdleFile,
   documentChunkCount,
   documentChunkCounts,
   documentPreview,
+  type EmbeddingSpace,
   findDocuments,
   listFailedIndexing,
   outdatedDocuments,
@@ -27,23 +29,45 @@ import {
 import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
 import { SETTINGS } from "@/lib/storage/settings"
+import { generateEmbedding } from "@/protocol/embedding-client"
 
 type Row = KnowledgeFileRecord & { chunks: number; outdated: boolean }
-const readLibrary = async () => {
+const readLibrary = async (space?: EmbeddingSpace) => {
   const files = await knowledgeDb.knowledgeFiles
     .orderBy("createdAt")
     .reverse()
     .toArray()
   const counts = await documentChunkCounts()
   const outdated = await outdatedDocuments(
-    files.filter((file) => counts.get(file.id)).map((file) => file.id)
+    files.filter((file) => counts.get(file.id)).map((file) => file.id),
+    space
   )
   const rows: Row[] = files.map((file) => ({
     ...file,
     chunks: counts.get(file.id) ?? 0,
     outdated: outdated.has(file.id)
   }))
-  return { rows, sets: await knowledgeDb.knowledgeSets.toArray() }
+  return {
+    rows,
+    sets: await knowledgeDb.knowledgeSets.toArray(),
+    indexMode: (await readNativeIndexState().catch(() => undefined))?.mode
+  }
+}
+
+/**
+ * The model retrieval embeds with depends on the chat model, provider
+ * availability and the bundled index, so ask the background for one vector
+ * of a fixed word, the way a search would. No user text is sent. When the
+ * probe fails, the newest stored vector stands in.
+ */
+const probeEmbeddingSpace = async (): Promise<EmbeddingSpace | undefined> => {
+  const result = await generateEmbedding("library").catch(() => undefined)
+  if (!result || "error" in result) return undefined
+  return {
+    embeddingModel: result.model,
+    embeddingProviderId: result.providerId,
+    embeddingDim: result.embedding.length
+  }
 }
 
 const KNOWN_ERRORS: Record<string, string> = {
@@ -67,10 +91,18 @@ export default function DocumentLibrary({
   const [deviceSet] = useSetting(KNOWLEDGE_SETTINGS.ACTIVE_SET)
   const active = knowledgeSetId ?? deviceSet
   const [config] = useSetting(SETTINGS.FILE_UPLOAD_CONFIG)
+  const [embeddingConfig] = useSetting(SETTINGS.EMBEDDING_CONFIG)
+  const [embeddingModel] = useSetting(SETTINGS.EMBEDDING_SELECTED_MODEL)
+  const [chatModel] = useSetting(SETTINGS.SELECTED_MODEL_REF)
+  const [space, setSpace] = useState<EmbeddingSpace>()
   const [data, setData] = useState<Awaited<ReturnType<typeof readLibrary>>>()
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState("")
-  const [matches, setMatches] = useState(new Map<string, string>())
+  const [search, setSearch] = useState({
+    matches: new Map<string, string>(),
+    complete: true
+  })
+  const { matches } = search
   const [preview, setPreview] = useState<{ id: string; text: string }>()
   const [removing, setRemoving] = useState<Row>()
   const [task, setTask] = useState("")
@@ -99,12 +131,36 @@ export default function DocumentLibrary({
   }, [])
   useEffect(() => {
     void ensureDefaultKnowledgeSet().catch(() => setError("smart.failed"))
-    const sub = liveQuery(readLibrary).subscribe({
+  }, [])
+  useEffect(() => {
+    const sub = liveQuery(() => readLibrary(space)).subscribe({
       next: setData,
       error: () => setError("smart.failed")
     })
     return () => sub.unsubscribe()
-  }, [])
+  }, [space])
+  /**
+   * Probe again whenever a setting that picks the embedding route changes.
+   * With nothing indexed nothing can be outdated, so no model is contacted.
+   */
+  const route = data?.rows.some((row) => row.chunks > 0)
+    ? JSON.stringify([
+        embeddingConfig,
+        embeddingModel,
+        chatModel,
+        data.indexMode
+      ])
+    : ""
+  useEffect(() => {
+    if (!route) return
+    let disposed = false
+    void probeEmbeddingSpace().then((next) => {
+      if (!disposed) setSpace(next)
+    })
+    return () => {
+      disposed = true
+    }
+  }, [route])
   useEffect(() => {
     let disposed = false
     let timer: ReturnType<typeof setTimeout>
@@ -140,7 +196,7 @@ export default function DocumentLibrary({
       () =>
         void findDocuments(query, controller.signal)
           .then((next) => {
-            if (!controller.signal.aborted) setMatches(next)
+            if (!controller.signal.aborted) setSearch(next)
           })
           .catch(() => {
             if (!controller.signal.aborted) setError("smart.failed")
@@ -348,6 +404,11 @@ export default function DocumentLibrary({
             name: fileName,
             max: Math.round(config.maxFileSize / 1048576)
           })}
+        </p>
+      )}
+      {term && !search.complete && (
+        <p className="text-xs text-muted-foreground">
+          {t("smart.searchLimited")}
         </p>
       )}
       {data && !rows.length && (

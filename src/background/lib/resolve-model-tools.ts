@@ -203,7 +203,9 @@ export const resolveModelTools = async (
   signal?: AbortSignal,
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy,
   disabledConnectorIds?: readonly string[],
-  sessionId?: string
+  sessionId?: string,
+  /** Capacity estimates only: see `filterToolsForTurn`. */
+  anyIntent = false
 ): Promise<ResolvedModelTools | undefined> => {
   throwIfAborted(signal)
   if (provider.config.type === "browser") return undefined
@@ -279,7 +281,8 @@ export const resolveModelTools = async (
   const allowed = await filterToolsForTurn(
     governed,
     latestUserText,
-    retrievalPolicy
+    retrievalPolicy,
+    anyIntent
   )
   if (allowed.length === 0) return undefined
   const webSearchConfig = await getWebSearchConfig()

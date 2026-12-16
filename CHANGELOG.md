@@ -45,7 +45,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Video notes keep partial summaries, survive closing the sheet and explain
   when the tab changed video or an ad is playing.
 - Files & memory show why indexing failed, mark outdated indexes and keep a
-  failed retry listed. Deleting a knowledge set removes its embeddings.
+  failed retry listed. Search says when it stopped early in a large library.
+  Deleting a knowledge set removes its embeddings.
 - Restores validate settings before replacing chats, and Erase all data also
   clears saved file names.
 - Sources show an opened passage at full width. The match strength, page and
@@ -56,7 +57,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - Uploaded HTML files no longer index their stylesheets, scripts or page
-  title. Reindex HTML files added earlier to drop that text from search.
+  title. Remove and upload HTML files added earlier again to drop that text
+  from search.
 
 ### Removed
 

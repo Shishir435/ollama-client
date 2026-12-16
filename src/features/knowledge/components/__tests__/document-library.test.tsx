@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { findDocuments } from "@/lib/knowledge/document-library"
 import DocumentLibrary from "../document-library"
 
 const fixtures = vi.hoisted(() => ({
@@ -58,13 +59,23 @@ vi.mock("@/lib/knowledge/document-library", () => ({
   listFailedIndexing: fixtures.failed,
   PREVIEW_LIMIT: 50000,
   documentPreview: vi.fn(),
-  findDocuments: vi.fn(async () => new Map()),
+  findDocuments: vi.fn(async () => ({ matches: new Map(), complete: true })),
   reindexDocument: fixtures.reindex,
   removeDocument: vi.fn()
 }))
 vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   knowledgeDb: {},
   ensureDefaultKnowledgeSet: vi.fn(async () => {})
+}))
+vi.mock("@/lib/embeddings/native/state", () => ({
+  readNativeIndexState: vi.fn(async () => ({ mode: "provider" }))
+}))
+vi.mock("@/protocol/embedding-client", () => ({
+  generateEmbedding: vi.fn(async () => ({
+    model: "nomic",
+    providerId: "ollama",
+    embedding: [0, 1]
+  }))
 }))
 vi.mock("@/lib/repositories/ingestion-runs", () => ({
   listIncompleteIngestionRuns: vi.fn(async () => [])
@@ -74,6 +85,10 @@ describe("DocumentLibrary", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     fixtures.outdated.clear()
+    vi.mocked(findDocuments).mockResolvedValue({
+      matches: new Map(),
+      complete: true
+    })
     fixtures.failed.mockResolvedValue(new Map([["lost", "Provider down"]]))
   })
 
@@ -140,6 +155,19 @@ describe("DocumentLibrary", () => {
       "stale"
     ])
     expect(await screen.findByRole("alert")).toBeTruthy()
+  })
+
+  it("says when a search stopped before reading the whole library", async () => {
+    vi.mocked(findDocuments).mockResolvedValue({
+      matches: new Map([["ready", "match"]]),
+      complete: false
+    })
+    render(<DocumentLibrary />)
+    await screen.findByText("ready.txt")
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "term" }
+    })
+    expect(await screen.findByText("smart.searchLimited")).toBeTruthy()
   })
 
   it("hides the bulk action when nothing is outdated", async () => {
