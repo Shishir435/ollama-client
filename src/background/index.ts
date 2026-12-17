@@ -4,7 +4,6 @@ import { startPersistenceTopology } from "@/background/persistence-readiness"
 import { registerPortRouter } from "@/background/port-router"
 import { initializeBackgroundStartup } from "@/background/startup"
 import { registerTabLifecycle } from "@/background/tab-lifecycle"
-import { AGENT_PREVIEW_ENABLED } from "@/lib/feature-flags"
 
 /**
  * The persistence topology starts first and hands its readiness to startup,
@@ -14,21 +13,7 @@ import { AGENT_PREVIEW_ENABLED } from "@/lib/feature-flags"
  * these lines happen to run in.
  */
 const persistenceReady = startPersistenceTopology()
-const databaseReady = initializeBackgroundStartup(
-  persistenceReady,
-  async (signal) => {
-    signal.throwIfAborted()
-    const composition = await agentComposition
-    signal.throwIfAborted()
-    await composition?.service.recoverUnattended(signal)
-  }
-)
-
-const agentComposition = AGENT_PREVIEW_ENABLED
-  ? import("@/background/agent/agent-composition").then(
-      ({ createAgentComposition }) => createAgentComposition(databaseReady)
-    )
-  : Promise.resolve(undefined)
+void initializeBackgroundStartup(persistenceReady)
 registerPortRouter()
 registerMessageRouter()
 registerTabLifecycle()

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest"
 
 const sourceRoot = join(process.cwd(), "src")
 const chatRuntimeRoot = join(process.cwd(), "packages/chat-runtime/src")
-const agentRuntimeRoot = join(process.cwd(), "packages/agent-runtime/src")
 const contractsRoot = join(process.cwd(), "packages/contracts/src")
 const runtimeCoreRoot = join(process.cwd(), "packages/runtime-core/src")
 const olcRoot = join(process.cwd(), "packages/olc")
@@ -99,22 +98,22 @@ const importsAtRuntime = (source: string, modulePath: RegExp): boolean =>
 
 describe("architecture import boundaries", () => {
   it("recognizes every module dependency form used by source contracts", () => {
-    const forbidden = /@\/features\/agent\/[^"']+/
+    const forbidden = /@\/features\/example\/[^"']+/
     const references = [
-      'import "@/features/agent/register"',
-      'import { run } from "@/features/agent/runtime"',
-      'import type { Agent } from "@/features/agent/types"',
-      'import agent = require("@/features/agent/runtime")',
-      'export { run } from "@/features/agent/runtime"',
-      'export * from "@/features/agent/public"',
+      'import "@/features/example/register"',
+      'import { run } from "@/features/example/runtime"',
+      'import type { Example } from "@/features/example/types"',
+      'import example = require("@/features/example/runtime")',
+      'export { run } from "@/features/example/runtime"',
+      'export * from "@/features/example/public"',
       `import {
         run
-      } from "@/features/agent/runtime"`,
+      } from "@/features/example/runtime"`,
       `export {
         run
-      } from "@/features/agent/runtime"`,
-      'const runtime = import("@/features/agent/runtime")',
-      'const runtime = require("@/features/agent/runtime")'
+      } from "@/features/example/runtime"`,
+      'const runtime = import("@/features/example/runtime")',
+      'const runtime = require("@/features/example/runtime")'
     ]
 
     expect(references.every((source) => importsModule(source, forbidden))).toBe(
@@ -207,10 +206,8 @@ describe("architecture import boundaries", () => {
     expect(offenders).toEqual([])
   })
 
-  it("keeps debugger API access inside the browser session manager", () => {
-    const owner = "background/agent/agent-browser-session-manager.ts"
+  it("keeps debugger API access out of the extension", () => {
     const offenders = productionSources.filter((file) => {
-      if (file === owner) return false
       const source = readFileSync(join(sourceRoot, file), "utf8")
       if (!source.includes("debugger")) return false
       const parsed = ts.createSourceFile(
@@ -322,12 +319,7 @@ describe("architecture import boundaries", () => {
   })
 
   it("keeps lower layers independent of background composition", () => {
-    const lowerLayerRoots = [
-      "application/",
-      "lib/",
-      "protocol/",
-      "features/agent/"
-    ]
+    const lowerLayerRoots = ["application/", "lib/", "protocol/"]
     const offenders = productionSources.filter((file) => {
       if (!lowerLayerRoots.some((root) => file.startsWith(root))) return false
       const source = readFileSync(join(sourceRoot, file), "utf8")
@@ -335,69 +327,6 @@ describe("architecture import boundaries", () => {
     })
 
     expect(offenders).toEqual([])
-  })
-
-  it("prevents agent application and features from importing chat", () => {
-    const agentRoots = [
-      "application/agent/",
-      "features/agent/",
-      "lib/browser-agent/"
-    ]
-    const offenders = productionSources.filter((file) => {
-      if (!agentRoots.some((root) => file.startsWith(root))) return false
-      const source = readFileSync(join(sourceRoot, file), "utf8")
-      return importsModule(
-        source,
-        /(?:@\/(?:application\/turns|background\/turns|features\/chat)\/[^"']+|@ollama-client\/chat-runtime(?:\/[^"']+)?)/
-      )
-    })
-
-    expect(offenders).toEqual([])
-  })
-
-  it("prevents chat application and features from importing agent", () => {
-    const chatRoots = ["application/turns/", "features/chat/"]
-    const offenders = productionSources.filter((file) => {
-      if (!chatRoots.some((root) => file.startsWith(root))) return false
-      const source = readFileSync(join(sourceRoot, file), "utf8")
-      return importsModule(
-        source,
-        /(?:@\/(?:application|features)\/agent\/[^"']+|@\/lib\/browser-agent\/[^"']+|@ollama-client\/agent-runtime(?:\/[^"']+)?)/
-      )
-    })
-
-    expect(offenders).toEqual([])
-  })
-
-  it("prevents background agent modules from importing chat", () => {
-    const offenders = productionSources
-      .filter((file) => file.startsWith("background/agent/"))
-      .flatMap((file) => {
-        const source = readFileSync(join(sourceRoot, file), "utf8")
-        return referencedModules(source)
-          .filter((module) =>
-            /^@\/(?:application\/turns|features\/chat|background\/turns)\//.test(
-              module
-            )
-          )
-          .map((module) => ({ file, module }))
-      })
-
-    expect(offenders).toEqual([])
-  })
-
-  it("allows chat and agent domains to depend on shared infrastructure", () => {
-    const references = [
-      'import type { AgentRunState } from "@ollama-client/contracts"',
-      'import { FEATURE_FLAGS } from "@/lib/feature-flags"',
-      'import type { AppFailure } from "@/lib/errors"'
-    ]
-    const forbidden =
-      /@\/(?:application\/turns|features\/(?:agent|chat))\/[^"']+/
-
-    expect(references.some((source) => importsModule(source, forbidden))).toBe(
-      false
-    )
   })
 
   it("keeps package candidates free of environment and UI adapters", () => {
@@ -471,27 +400,6 @@ describe("architecture import boundaries", () => {
         )
         .map((module) => ({
           file: relative(chatRuntimeRoot, file).replaceAll("\\", "/"),
-          module
-        }))
-    })
-
-    expect(offenders).toEqual([])
-  })
-
-  it("keeps agent-runtime behind contracts and relative ports", () => {
-    const runtimeSources = walk(agentRuntimeRoot)
-      .filter((file) => file.endsWith(".ts"))
-      .filter((file) => !file.endsWith(".test.ts"))
-    const offenders = runtimeSources.flatMap((file) => {
-      const source = readFileSync(file, "utf8")
-      return referencedModules(source)
-        .filter(
-          (module) =>
-            !module.startsWith(".") &&
-            !module.startsWith("@ollama-client/contracts")
-        )
-        .map((module) => ({
-          file: relative(agentRuntimeRoot, file).replaceAll("\\", "/"),
           module
         }))
     })

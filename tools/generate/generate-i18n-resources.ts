@@ -28,10 +28,6 @@ type ExtensionMessages = {
   short_name: string
   description: string
   action_default_title: string
-  stop_browser_agent_menu: string
-  agent_task_completed: string
-  agent_task_attention: string
-  agent_task_unchecked: string
   ask_selection_menu: string
   add_selection_context_menu: string
   tool_limit_reached: string
@@ -56,10 +52,6 @@ function assertExtensionMessages(
     "short_name",
     "description",
     "action_default_title",
-    "stop_browser_agent_menu",
-    "agent_task_completed",
-    "agent_task_attention",
-    "agent_task_unchecked",
     "ask_selection_menu",
     "add_selection_context_menu",
     "tool_limit_reached",
@@ -104,22 +96,6 @@ function withPlaceholders(message: string, description: string) {
 
 function toChromeMessages(extension: ExtensionMessages) {
   return {
-    stopBrowserAgentMenu: {
-      message: extension.stop_browser_agent_menu,
-      description: "Stop the active browser agent task"
-    },
-    agentTaskCompleted: {
-      message: extension.agent_task_completed,
-      description: "Browser task completed"
-    },
-    agentTaskAttention: {
-      message: extension.agent_task_attention,
-      description: "Browser task needs human attention"
-    },
-    agentTaskUnchecked: {
-      message: extension.agent_task_unchecked,
-      description: "Browser task finished with answers that were not checked"
-    },
     extName: {
       message: extension.name,
       description: "Extension name shown by Chrome and Chrome Web Store"

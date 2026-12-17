@@ -13,6 +13,7 @@ import {
 } from "@/lib/content-extractor"
 import { getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { addSession, deleteSessionRow } from "@/lib/repositories/chat-history"
 import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
@@ -206,7 +207,8 @@ export const handleSelectionMessage = (
   tab:
     | { windowId?: number; id?: number; title?: string; url?: string }
     | undefined,
-  sendResponse: SendResponseFunction
+  sendResponse: SendResponseFunction,
+  frameUrl?: string
 ): true => {
   if (message.fromBackground) {
     safeSendResponse(sendResponse, { success: true })
@@ -227,6 +229,11 @@ export const handleSelectionMessage = (
   }
 
   const request = parsed.data
+  const checkSite = async () => {
+    for (const url of new Set([tab?.url, frameUrl]))
+      if (url && (await getActivePerSiteProfile(url))?.localOnly)
+        throw new Error("This site is set to local only.")
+  }
 
   /**
    * Added as context to the chat that is already open: no session is created,
@@ -234,7 +241,8 @@ export const handleSelectionMessage = (
    */
   if (typeof request !== "string" && request.destination === "context") {
     openSidePanelDuringGesture(tab)
-    stageSelectionContext(request.text, tab)
+    checkSite()
+      .then(() => stageSelectionContext(request.text, tab))
       .then((handoff) => {
         safeSendResponse(sendResponse, { success: true })
         postSelectionToSidePanels(handoff)
@@ -250,6 +258,7 @@ export const handleSelectionMessage = (
 
   /** A pending handoff must never point at a session that failed to persist. */
   const stageSelection = async (): Promise<SelectionChatHandoff> => {
+    await checkSite()
     const handoff: SelectionChatHandoff =
       typeof request === "string"
         ? request

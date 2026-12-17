@@ -31,9 +31,7 @@ CREATE TABLE IF NOT EXISTS messages (
   replayArtifact TEXT,
   error TEXT,
   updatedAt INTEGER,
-  -- Which Agent run produced this message, and the bounded projection a later
-  -- turn reads instead of the run's step log. Both nullable: a chat that never
-  -- started a run is every column empty and every query unchanged.
+  -- Legacy browser-agent results stay readable. Handoffs are no longer loaded.
   agentRunId TEXT,
   agentHandoff TEXT,
   FOREIGN KEY(sessionId) REFERENCES sessions(id) ON DELETE CASCADE
@@ -168,12 +166,7 @@ CREATE TABLE IF NOT EXISTS model_pull_runs (
 
 CREATE INDEX IF NOT EXISTS idx_model_pull_runs_status ON model_pull_runs(status);
 
--- Agent owns its own lifecycle. The checkpoint is bounded and compacted
--- atomically with a terminal status transition.
--- The linkage columns say which conversation a run belongs to. They carry no
--- foreign key to messages on purpose: a key would put agent rows inside the
--- message-subtree delete transaction, which repairs sessions.currentLeafId and
--- must not gain a new way to fail.
+-- Preserve old backups and migration counts. Chat deletion removes linked runs.
 CREATE TABLE IF NOT EXISTS agent_runs (
   id TEXT PRIMARY KEY,
   status TEXT NOT NULL,

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useSpeechSynthesis } from "@/features/chat/hooks/use-speech-synthesis"
 import { useChatExport } from "@/features/sessions/hooks/use-export-chat"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import { useWorkspaceStore } from "@/features/workspaces/store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab } from "@/lib/browser-api"
@@ -78,7 +79,11 @@ export const useChatKeyboardShortcuts = ({
     },
     searchMessages: (e) => {
       e.preventDefault()
-      useSearchDialogStore.getState().openSearchDialog()
+      if (useWorkspaceStore.getState().active) {
+        document
+          .querySelector<HTMLButtonElement>("[data-workspace-history]")
+          ?.click()
+      } else useSearchDialogStore.getState().openSearchDialog()
     },
     clearChat: (e) => {
       e.preventDefault()

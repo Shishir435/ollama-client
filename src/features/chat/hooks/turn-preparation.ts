@@ -14,12 +14,6 @@ import type {
  */
 export type { TurnToast } from "@ollama-client/contracts/turns"
 
-/**
- * Pure pre-send gate. The turn controller (and, later, the agent loop) share
- * these guards, so they live here as a single testable verdict rather than a
- * ladder of inline early returns. A `false` verdict without a toast is a silent
- * no-op (stream busy, or nothing to send); a toast means tell the user why.
- */
 export type PreconditionVerdict =
   | { proceed: true }
   | { proceed: false; toast?: TurnToast }

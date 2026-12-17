@@ -2,7 +2,11 @@ import { EmbeddingService } from "@/application/embeddings/embedding-service"
 import { chunkTextAsync } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { assessContentQuality } from "@/lib/embeddings/content-quality-filter"
-import { removeLegacyChatVectors, storeVector } from "@/lib/embeddings/storage"
+import {
+  deleteVectors,
+  removeLegacyChatVectors,
+  storeVector
+} from "@/lib/embeddings/storage"
 import { logger } from "@/lib/logger"
 import {
   getMessage,
@@ -10,15 +14,30 @@ import {
 } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
+  listAgentResultMessageIds,
   listMessageIndexJobs,
   queueMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 
 let running: Promise<void> | undefined
 let requested = false
 let runningSignal: AbortSignal | undefined
+let agentResultsPurged = false
+
+/**
+ * Saved agent results indexed before the agent was retired stay recallable
+ * until their vectors go. Deleting them also fences each message, so nothing
+ * indexes it again. Runs once per worker; every startup resumes indexing.
+ */
+const purgeAgentResultVectors = async (): Promise<void> => {
+  if (agentResultsPurged) return
+  for (const messageId of await listAgentResultMessageIds())
+    await deleteVectors({ type: "chat", messageId })
+  agentResultsPurged = true
+}
 
 /** Background-owned, durable id-only work survives closing the panel. */
 export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
@@ -69,6 +88,17 @@ export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
 const drive = async (signal?: AbortSignal): Promise<void> => {
   let afterMessageId = 0
   let failed = false
+  try {
+    await purgeAgentResultVectors()
+  } catch (error) {
+    logger.warn(
+      "Agent result purge failed; retrying next start",
+      "MessageIndexer",
+      {
+        error
+      }
+    )
+  }
   for (;;) {
     signal?.throwIfAborted()
     if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return
@@ -91,7 +121,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
         const { message, revision, token } = prepared
         const content = message.content.trim()
         const quality = assessContentQuality(content, message.role)
-        if (!quality.shouldEmbed) {
+        if (!quality.shouldEmbed || (await workspaceFor(message.sessionId))) {
           await acknowledgeMessageIndexJob(job)
           continue
         }
@@ -104,6 +134,11 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
         for (let index = 0; index < chunks.length; index++) {
           signal?.throwIfAborted()
           if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return
+          /**
+           * A chat moved into a workspace mid-job sends no more text to the
+           * embedding provider. Search already skips its earlier chunks.
+           */
+          if (await workspaceFor(message.sessionId)) break
           const result = await EmbeddingService.generate(
             chunks[index].text,
             undefined,

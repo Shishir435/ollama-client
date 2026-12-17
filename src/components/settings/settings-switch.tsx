@@ -22,6 +22,7 @@ export const SettingsSwitch = ({
   className
 }: SettingsSwitchProps) => (
   <SettingsRow
+    data-settings-switch=""
     focusId={id}
     htmlFor={id}
     label={label}

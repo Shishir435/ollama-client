@@ -1,5 +1,6 @@
 import {
-  createElement,
+  lazy,
+  Suspense,
   type Ref,
   useCallback,
   useEffect,
@@ -15,7 +16,6 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
-import { useAgentComposerNotice } from "@/features/chat/lib/agent-composer-notice"
 import {
   chatInputStore,
   useChatInput,
@@ -58,6 +58,8 @@ import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
+const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
+
 export const ChatInputBox = ({
   filePickerRef,
   contextTriggerRef,
@@ -77,7 +79,6 @@ export const ChatInputBox = ({
 }) => {
   const { t } = useTranslation()
   const { toast } = useToast()
-  const AgentNotice = useAgentComposerNotice()
   const { input, setInput, stagedSummaryPage, readingPage } = useChatInput()
   const {
     promptLibraryOpen,
@@ -527,8 +528,6 @@ export const ChatInputBox = ({
 
       <StorageFullNotice />
 
-      {AgentNotice && createElement(AgentNotice)}
-
       <ComposerShell
         isFocused={focused}
         isDragging={isDragging}
@@ -599,6 +598,23 @@ export const ChatInputBox = ({
         </span>
 
         <ChatInputToolbar
+          capacity={
+            <Suspense fallback={null}>
+              <ContextCapacity
+                autoScreenshot={
+                  !!autoScreenshotOnVision &&
+                  !visionUnsupported &&
+                  !images.length
+                }
+                files={processingStates}
+                images={images}
+                removeFile={clearProcessingState}
+                removeImage={removeImage}
+                tabs={tabContents}
+                tabsOn={Boolean(tabAccess)}
+              />
+            </Suspense>
+          }
           contextTriggerRef={contextTriggerRef}
           isLoading={isLoading}
           onFilesSelected={handleFilesSelected}

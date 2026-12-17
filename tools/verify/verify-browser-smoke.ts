@@ -6,6 +6,7 @@ import { LANGUAGES } from "../../src/i18n/languages"
 
 interface ExtensionManifest {
   manifest_version?: number
+  commands?: Record<string, unknown>
   permissions?: string[]
   optional_permissions?: string[]
   host_permissions?: string[]
@@ -336,34 +337,33 @@ const main = (): void => {
   )
   expectLazyLocaleArtifacts("build/chrome-mv3-prod", "Chrome")
   expectLazyLocaleArtifacts("build/firefox-mv2-prod", "Firefox")
-  expectChunk(
-    "build/chrome-mv3-prod",
-    /^agent-workspace-[\w-]+\.js$/,
-    true,
-    "Agent Preview",
-    "Chrome"
-  )
-  expectChunk(
-    "build/firefox-mv2-prod",
-    /^agent-workspace-[\w-]+\.js$/,
-    false,
-    "Agent Preview",
-    "Firefox"
-  )
-  expectBuiltFile(
-    "build/chrome-mv3-prod/content-scripts/agent-control.js",
-    "runtime-injected Agent control",
-    "Chrome"
-  )
-  assert(
-    !existsSync(
-      resolve(
-        rootDir,
-        "build/firefox-mv2-prod/content-scripts/agent-control.js"
-      )
-    ),
-    "Firefox build should not include Agent control content script"
-  )
+  for (const [name, root, manifest] of [
+    ["Chrome", "build/chrome-mv3-prod", chromeManifest],
+    ["Firefox", "build/firefox-mv2-prod", firefoxManifest]
+  ] as const) {
+    expectChunk(
+      root,
+      /^agent-workspace-[\w-]+\.js$/,
+      false,
+      "Agent Preview",
+      name
+    )
+    assert(
+      !existsSync(resolve(rootDir, root, "content-scripts/agent-control.js")),
+      name + " ships the agent script"
+    )
+    assert(
+      !manifest.commands?.["stop-agent"],
+      name + " registers the agent shortcut"
+    )
+    assert(
+      ![
+        ...(manifest.permissions ?? []),
+        ...(manifest.optional_permissions ?? [])
+      ].includes("debugger"),
+      name + " requests debugger access"
+    )
+  }
 
   expectPermission(chromeManifest, "storage", "Chrome")
   expectPermission(chromeManifest, "tabs", "Chrome")

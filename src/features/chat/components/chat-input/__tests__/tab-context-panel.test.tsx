@@ -164,3 +164,81 @@ describe("TabContextPanel read issues", () => {
     expect(screen.getAllByText("tabs.inspector.no_content")).toHaveLength(3)
   })
 })
+
+describe("TabContextPanel compare", () => {
+  const ready = { html: "text" }
+  const status = (id: string) =>
+    id === "3" ? { loading: false, error: "failed" } : { loading: false }
+
+  it("compares the readable tabs when one selected tab failed", () => {
+    const onCompare = vi.fn()
+    renderPanel({
+      onCompare,
+      selectedTabIds: ["1", "2", "3"],
+      tabContents: { 1: ready, 2: ready, 3: ready },
+      getTabStatus: status
+    })
+    fireEvent.click(screen.getByRole("button", { name: "smart.compare" }))
+    expect(onCompare).toHaveBeenCalledWith(["1", "2"])
+  })
+
+  it("explains why compare is disabled with fewer than two readable tabs", () => {
+    const onCompare = vi.fn()
+    renderPanel({
+      onCompare,
+      selectedTabIds: ["1", "3"],
+      tabContents: { 1: ready, 3: ready },
+      getTabStatus: status
+    })
+    const button = screen.getByRole("button", { name: "smart.compare" })
+    expect(button).toBeDisabled()
+    expect(screen.getByText("smart.compareNeedsTwo")).toBeTruthy()
+  })
+
+  it("enables compare with exactly two readable tabs and no hint", () => {
+    const onCompare = vi.fn()
+    renderPanel({
+      onCompare,
+      selectedTabIds: ["1", "2"],
+      tabContents: { 1: ready, 2: ready },
+      getTabStatus: status
+    })
+    const button = screen.getByRole("button", { name: "smart.compare" })
+    expect(button).toBeEnabled()
+    expect(button).not.toHaveAttribute("aria-describedby")
+    expect(screen.queryByText("smart.compareNeedsTwo")).toBeNull()
+  })
+
+  it("links the disabled button to its hint", () => {
+    renderPanel({
+      onCompare: vi.fn(),
+      selectedTabIds: ["1", "3"],
+      tabContents: { 1: ready, 3: ready },
+      getTabStatus: status
+    })
+    const hint = screen.getByText("smart.compareNeedsTwo")
+    expect(
+      screen.getByRole("button", { name: "smart.compare" })
+    ).toHaveAttribute("aria-describedby", hint.id)
+  })
+
+  it("does not count a tab that is still loading as readable", () => {
+    renderPanel({
+      onCompare: vi.fn(),
+      selectedTabIds: ["1", "2"],
+      tabContents: { 1: ready, 2: ready },
+      getTabStatus: (id) => ({ loading: id === "2" })
+    })
+    expect(screen.getByRole("button", { name: "smart.compare" })).toBeDisabled()
+    expect(screen.getByText("smart.compareNeedsTwo")).toBeTruthy()
+  })
+
+  it("offers no compare for a single selected tab", () => {
+    renderPanel({
+      onCompare: vi.fn(),
+      selectedTabIds: ["1"],
+      tabContents: { 1: ready }
+    })
+    expect(screen.queryByRole("button", { name: "smart.compare" })).toBeNull()
+  })
+})

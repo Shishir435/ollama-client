@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
 import { useSetting } from "@/hooks/use-setting"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
+import { browser } from "@/lib/browser-api"
 import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { DEFAULT_EMBEDDING_CONFIG } from "@/lib/constants"
 import {
@@ -35,12 +36,14 @@ import {
   DEFAULT_KNOWLEDGE_SET_ID,
   DEFAULT_RAG_PROMPT,
   deleteKnowledgeSet,
+  KnowledgeSetBusyError,
   getActiveKnowledgeSetId,
   listKnowledgeSets,
   setActiveKnowledgeSetId,
   updateKnowledgeSet
 } from "@/lib/knowledge/knowledge-sets"
 import { SETTINGS } from "@/lib/storage/settings"
+import { readCatalog, WORKSPACE_KEY } from "@/lib/workspaces/catalog"
 
 export const RAGSettings = () => {
   const { t } = useTranslation()
@@ -76,6 +79,33 @@ export const RAGSettings = () => {
     defaultMinRerankScore
   )
   const deleteSetDialog = useConfirmAction()
+  const [deleteError, setDeleteError] = useState<{ id: string; key: string }>()
+  const [owners, setOwners] = useState<string[]>([])
+  useEffect(() => {
+    let disposed = false
+    const refresh = () =>
+      void readCatalog()
+        .then((data) => {
+          if (!disposed)
+            setOwners(
+              data.items
+                .filter((w) => w.knowledgeSetId === activeKnowledgeSetId)
+                .map((w) => w.name)
+            )
+        })
+        .catch(() => {
+          if (!disposed) setOwners([])
+        })
+    const changed = (changes: Record<string, unknown>) => {
+      if (Object.hasOwn(changes, WORKSPACE_KEY)) refresh()
+    }
+    refresh()
+    browser.storage.onChanged.addListener(changed)
+    return () => {
+      disposed = true
+      browser.storage.onChanged.removeListener(changed)
+    }
+  }, [activeKnowledgeSetId])
 
   const activeSet = knowledgeSets.find((set) => set.id === activeKnowledgeSetId)
   const activeDraftSource = JSON.stringify([
@@ -204,7 +234,23 @@ export const RAGSettings = () => {
 
   const handleDeleteKnowledgeSet = async () => {
     if (!activeSet || activeSet.id === DEFAULT_KNOWLEDGE_SET_ID) return
-    await deleteKnowledgeSet(activeSet.id)
+    if (
+      (await readCatalog()).items.some((w) => w.knowledgeSetId === activeSet.id)
+    )
+      return
+    setDeleteError(undefined)
+    try {
+      await deleteKnowledgeSet(activeSet.id)
+    } catch (error) {
+      setDeleteError({
+        id: activeSet.id,
+        key:
+          error instanceof KnowledgeSetBusyError
+            ? "knowledge_sets.delete_busy"
+            : "knowledge_sets.delete_failed"
+      })
+      return
+    }
     const activeId = await getActiveKnowledgeSetId()
     setActiveKnowledgeSetIdState(activeId)
     await refreshKnowledgeSets()
@@ -281,37 +327,37 @@ export const RAGSettings = () => {
       </SettingsLevelGate>
 
       <SettingsLevelGate settingId="active-knowledge-set">
+        <SettingsFormField
+          focusId="active-knowledge-set"
+          htmlFor="active-knowledge-set-select"
+          label={t("knowledge_sets.active_label")}
+          description={t("knowledge_sets.active_description")}>
+          <Select
+            value={activeKnowledgeSetId}
+            onValueChange={(value) => {
+              if (value !== null) void handleKnowledgeSetChange(value)
+            }}>
+            <SelectTrigger id="active-knowledge-set-select">
+              <SelectValue
+                placeholder={t("knowledge_sets.active_placeholder")}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {knowledgeSets.map((set) => (
+                  <SelectItem key={set.id} value={set.id}>
+                    {set.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </SettingsFormField>
+
         <Accordion className="w-full">
           <AccordionItem value="knowledge-sets">
             <AccordionTrigger>{t("knowledge_sets.title")}</AccordionTrigger>
             <AccordionContent className="space-y-6 pt-4">
-              <SettingsFormField
-                focusId="active-knowledge-set"
-                htmlFor="active-knowledge-set-select"
-                label={t("knowledge_sets.active_label")}
-                description={t("knowledge_sets.active_description")}>
-                <Select
-                  value={activeKnowledgeSetId}
-                  onValueChange={(value) => {
-                    if (value !== null) void handleKnowledgeSetChange(value)
-                  }}>
-                  <SelectTrigger id="active-knowledge-set-select">
-                    <SelectValue
-                      placeholder={t("knowledge_sets.active_placeholder")}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {knowledgeSets.map((set) => (
-                        <SelectItem key={set.id} value={set.id}>
-                          {set.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </SettingsFormField>
-
               <SettingsFormField
                 label={t("knowledge_sets.create_label")}
                 description={t("knowledge_sets.create_description")}>
@@ -353,12 +399,21 @@ export const RAGSettings = () => {
 
                   <SettingsFormField
                     label={t("knowledge_sets.delete_label")}
-                    description={t("knowledge_sets.delete_description")}>
+                    description={
+                      deleteError?.id === activeSet.id
+                        ? t(deleteError.key)
+                        : owners.length
+                          ? t("workspaces.inUse", { names: owners.join(", ") })
+                          : t("knowledge_sets.delete_description")
+                    }>
                     <Button
                       type="button"
                       variant="destructive"
                       onClick={deleteSetDialog.openDialog}
-                      disabled={activeSet.id === DEFAULT_KNOWLEDGE_SET_ID}>
+                      disabled={
+                        owners.length > 0 ||
+                        activeSet.id === DEFAULT_KNOWLEDGE_SET_ID
+                      }>
                       {t("knowledge_sets.delete_button")}
                     </Button>
                   </SettingsFormField>

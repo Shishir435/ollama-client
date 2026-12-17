@@ -1,43 +1,6 @@
 import type { SettingsEntryDefinition } from "./types"
 
-export const MODELS_SETTINGS = [
-  {
-    id: "browser-built-in",
-    sectionId: "providers",
-    labelKey: "settings.providers.browser_builtin.name",
-    descriptionKey: "settings.providers.browser_builtin.description",
-    searchKeys: [
-      "settings.providers.browser_builtin.download",
-      "settings.providers.browser_builtin.enable"
-    ],
-    aliases: ["Prompt API", "LanguageModel"]
-  },
-  {
-    id: "model-download",
-    sectionId: "model-management",
-    labelKey: "settings.model_management.name_label",
-    descriptionKey: "settings.model_management.name_help",
-    searchKeys: [
-      "settings.model_management.title",
-      "settings.model_management.download"
-    ],
-    keywords: ["download", "pull", "install", "delete", "remove", "model"]
-  },
-  // ---- Models: system ----------------------------------------------------
-  {
-    id: "system-prompt",
-    sectionId: "model-system",
-    labelKey: "settings.model.system.prompt_label",
-    keywords: ["system", "persona", "instructions"]
-  },
-  {
-    id: "stop-sequences",
-    sectionId: "model-system",
-    level: "power",
-    labelKey: "settings.model.system.stop_sequences_label",
-    keywords: ["stop", "sequences"]
-  },
-
+export const MODEL_CONFIGURATION = [
   {
     id: "answer-style",
     sectionId: "model-answer-style",
@@ -50,8 +13,19 @@ export const MODELS_SETTINGS = [
     ],
     keywords: ["creativity", "randomness", "precise", "creative", "style"]
   },
-
-  // ---- Models: sampling parameters (advanced) ----------------------------
+  {
+    id: "system-prompt",
+    sectionId: "model-system",
+    labelKey: "settings.model.system.prompt_label",
+    keywords: ["system", "persona", "instructions"]
+  },
+  {
+    id: "stop-sequences",
+    sectionId: "model-system",
+    advanced: true,
+    labelKey: "settings.model.system.stop_sequences_label",
+    keywords: ["stop", "sequences"]
+  },
   {
     id: "reasoning-effort",
     sectionId: "model-parameters",
@@ -125,14 +99,12 @@ export const MODELS_SETTINGS = [
     advanced: true,
     keywords: ["repeat", "last n", "repetition"]
   },
-
-  // ---- Models: runtime ---------------------------------------------------
   {
     id: "keep-alive",
     sectionId: "model-runtime",
     labelKey: "settings.model.runtime.keep_alive_label",
     descriptionKey: "settings.model.runtime.keep_alive_description",
-    level: "advanced",
+    advanced: true,
     keywords: ["keep alive", "memory", "unload"]
   },
   {
@@ -140,7 +112,7 @@ export const MODELS_SETTINGS = [
     sectionId: "model-runtime",
     labelKey: "settings.model.runtime.warm_on_select_label",
     descriptionKey: "settings.model.runtime.warm_on_select_description",
-    level: "advanced",
+    advanced: true,
     keywords: ["warm", "preload"]
   },
   {
@@ -148,11 +120,12 @@ export const MODELS_SETTINGS = [
     sectionId: "model-runtime",
     labelKey: "settings.model.runtime.unload_on_switch_label",
     descriptionKey: "settings.model.runtime.unload_on_switch_description",
-    level: "advanced",
+    advanced: true,
     keywords: ["unload", "memory", "switch"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Providers ---------------------------------------------------------
+export const PROVIDER_SETTINGS = [
   {
     id: "provider-picker",
     sectionId: "providers",
@@ -179,6 +152,28 @@ export const MODELS_SETTINGS = [
       "localhost",
       "remote"
     ]
+  },
+  {
+    id: "model-download",
+    sectionId: "model-management",
+    labelKey: "settings.model_management.name_label",
+    descriptionKey: "settings.model_management.name_help",
+    searchKeys: [
+      "settings.model_management.title",
+      "settings.model_management.download"
+    ],
+    keywords: ["download", "pull", "install", "delete", "remove", "model"]
+  },
+  {
+    id: "browser-built-in",
+    sectionId: "providers",
+    labelKey: "settings.providers.browser_builtin.name",
+    descriptionKey: "settings.providers.browser_builtin.description",
+    searchKeys: [
+      "settings.providers.browser_builtin.download",
+      "settings.providers.browser_builtin.enable"
+    ],
+    aliases: ["Prompt API", "LanguageModel"]
   },
   {
     id: "provider-add",
@@ -243,7 +238,7 @@ export const MODELS_SETTINGS = [
   {
     id: "provider-icon-lookup",
     sectionId: "providers",
-    level: "power",
+    advanced: true,
     labelKey: "settings.providers.icon_lookup.label",
     descriptionKey: "settings.providers.icon_lookup.description",
     aliases: [

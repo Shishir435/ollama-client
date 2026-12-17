@@ -1,22 +1,25 @@
 import {
+  ArrowRight,
   Bot,
-  Check,
   ChevronDown,
-  Circle,
+  ChevronRight,
   CircleAlert,
+  CircleCheck,
+  CircleHelp,
   FolderOpen,
   Globe,
   type LucideIcon,
   Loader2,
-  MousePointerClick,
   PanelTop,
   Plug,
   RefreshCw,
-  Send,
+  Server,
+  ShieldCheck,
   TriangleAlert
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ProviderIcon } from "@/components/icons/provider-icon"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -32,7 +35,9 @@ import {
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { cn } from "@/lib/class-names"
 import { isChatModel } from "@/lib/onboarding/chat-models"
+import { getProviderDisplayName } from "@/lib/providers/registry"
 import { ProviderId } from "@/lib/providers/types"
+import { STATUS_STYLES } from "@/lib/ui-status"
 import { RecentChangesCard } from "./recent-changes-card"
 import {
   needsAttention,
@@ -49,40 +54,7 @@ const CHECK_ICON: Record<StatusCheckId, LucideIcon> = {
   files: FolderOpen,
   pages: PanelTop,
   web: Globe,
-  tools: Plug,
-  agent: MousePointerClick
-}
-
-const TONE_STYLE: Record<
-  StatusTone,
-  { icon: LucideIcon; tile: string; glyph: string; spin?: boolean }
-> = {
-  success: {
-    icon: Check,
-    tile: "bg-tint-success",
-    glyph: "text-status-success-text"
-  },
-  warning: {
-    icon: TriangleAlert,
-    tile: "bg-tint-warning",
-    glyph: "text-status-warning-text"
-  },
-  danger: {
-    icon: CircleAlert,
-    tile: "bg-tint-danger",
-    glyph: "text-status-danger-text"
-  },
-  neutral: {
-    icon: Loader2,
-    tile: "bg-surface-sunken",
-    glyph: "text-muted-foreground",
-    spin: true
-  },
-  off: {
-    icon: Circle,
-    tile: "bg-surface-sunken",
-    glyph: "text-muted-foreground"
-  }
+  tools: Plug
 }
 
 type WebTest =
@@ -121,27 +93,27 @@ const useWebSearchTest = () => {
   return { test: stored, run }
 }
 
-const ToneTile = ({ tone, id }: { tone: StatusTone; id: StatusCheckId }) => {
-  const style = TONE_STYLE[tone]
-  const Icon = tone === "off" ? CHECK_ICON[id] : style.icon
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-panel",
-        style.tile
-      )}>
-      <Icon
-        className={cn("icon-md", style.glyph, style.spin && "animate-spin")}
-      />
-    </span>
-  )
-}
-
-const ChatActions = ({ navigateTo }: { navigateTo: Navigate }) => {
+const ChatModelCard = ({
+  check,
+  navigateTo
+}: {
+  check: StatusCheck
+  navigateTo: Navigate
+}) => {
   const { t } = useTranslation()
-  const { models, selectedModel, providerCatalogs, isLoading } =
-    useProviderModels()
+  const {
+    models,
+    selectedModel,
+    selectedProviderId,
+    providerCatalogs,
+    isLoading
+  } = useProviderModels()
+  const providerName =
+    providerCatalogs[selectedProviderId]?.providerName ??
+    getProviderDisplayName(selectedProviderId)
+  const tone = check.tone === "off" ? "neutral" : check.tone
+  const attention = needsAttention(tone)
+  const StatusIcon = tone === "danger" ? CircleAlert : TriangleAlert
   const hasChatModels = models.some(
     (model) =>
       isChatModel(model) &&
@@ -157,34 +129,81 @@ const ChatActions = ({ navigateTo }: { navigateTo: Navigate }) => {
     selectedModel ? "settings.home.change_model" : "settings.home.choose_model"
   )
   return (
-    <>
-      {hasChatModels && (
-        <ModelMenu
-          tooltipTextContent={pickerLabel}
-          trigger={
-            <Button type="button" variant="outline" size="sm">
-              {pickerLabel}
-              <ChevronDown className="icon-sm" />
-            </Button>
-          }
-        />
-      )}
-      {showDownload && (
+    <Card className="flex-row flex-wrap items-center gap-4 p-4 @lg:px-5">
+      <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-panel bg-surface-sunken",
+            attention && STATUS_STYLES[tone].text
+          )}>
+          {selectedModel ? (
+            <ProviderIcon
+              providerId={selectedProviderId}
+              fallbackName={providerName}
+              className="size-5"
+            />
+          ) : (
+            <Bot className="size-5" />
+          )}
+        </span>
+        <div className="min-w-0 space-y-1 wrap-anywhere">
+          <h2 className="text-xs font-medium text-muted-foreground">
+            {check.title}
+          </h2>
+          <p className="text-lg leading-tight font-semibold tracking-tight">
+            {selectedModel || check.detail}
+          </p>
+          {selectedModel && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="text-muted-foreground">{providerName}</span>
+              <span
+                role={attention ? "status" : undefined}
+                className={cn(
+                  "inline-flex items-center gap-1.5",
+                  STATUS_STYLES[tone].text
+                )}>
+                {attention ? (
+                  <StatusIcon className="icon-sm shrink-0" />
+                ) : (
+                  <span className="size-1.5 shrink-0 rounded-full bg-current" />
+                )}
+                {check.detail}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {hasChatModels && (
+          <ModelMenu
+            tooltipTextContent={pickerLabel}
+            trigger={
+              <Button type="button" size="lg">
+                {pickerLabel}
+                <ChevronDown className="icon-sm" />
+              </Button>
+            }
+          />
+        )}
+        {showDownload && (
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => navigateTo("models", "model-download")}>
+            {t("settings.model_management.download")}
+          </Button>
+        )}
         <Button
           type="button"
-          size="sm"
-          onClick={() => navigateTo("models", "model-download")}>
-          {t("settings.model_management.download")}
+          variant="ghost"
+          size="lg"
+          onClick={() => navigateTo("models", "provider-picker")}>
+          <Server className="icon-sm" />
+          {t("settings.status.actions.servers")}
         </Button>
-      )}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => navigateTo("models", "provider-picker")}>
-        {t("settings.status.actions.servers")}
-      </Button>
-    </>
+      </div>
+    </Card>
   )
 }
 
@@ -214,213 +233,216 @@ const StatusRow = ({
     : check.detail
   const attention = needsAttention(tone)
 
+  const detailId = useId()
+  const Icon = CHECK_ICON[check.id]
+  const style = STATUS_STYLES[tone === "off" ? "neutral" : tone]
+  const AlertIcon = tone === "danger" ? CircleAlert : TriangleAlert
+
   return (
     <li
       className={cn(
-        "flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-5",
-        attention && "bg-tint-warning/40"
+        "relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-state-hover @lg:px-5",
+        attention && style.bgSoft
       )}>
-      <ToneTile tone={tone} id={check.id} />
-      <div className="min-w-0 flex-1 basis-56">
-        <h3 className="text-sm font-semibold">{check.title}</h3>
+      <span
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-panel bg-surface-sunken",
+          attention ? style.text : "text-muted-foreground"
+        )}>
+        <Icon className="icon-lg" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-semibold">
+          <button
+            type="button"
+            className="text-left wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            aria-label={t("settings.status.actions.open_named", {
+              name: check.title
+            })}
+            aria-describedby={detailId}
+            onClick={() => navigateTo(check.tab, check.focusId)}>
+            {check.title}
+          </button>
+        </h2>
         <p
+          id={detailId}
           className={cn(
             "mt-0.5 text-sm wrap-anywhere",
-            attention ? "text-foreground" : "text-muted-foreground"
+            attention ? style.text : "text-muted-foreground"
           )}
           role={attention ? "status" : undefined}>
+          {attention && <AlertIcon className="icon-sm mr-1 inline" />}
           {detail}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {check.id === "chat" ? (
-          <ChatActions navigateTo={navigateTo} />
-        ) : (
-          <>
-            {check.id === "web" && check.tone !== "off" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={webTest.test.state === "testing"}
-                onClick={() => void webTest.run()}>
-                {webTest.test.state === "testing" && (
-                  <Loader2 className="icon-sm animate-spin" />
-                )}
-                {t(
-                  tested
-                    ? "settings.status.actions.test_again"
-                    : "settings.status.actions.test"
-                )}
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant={check.tone === "off" ? "default" : "outline"}
-              size="sm"
-              aria-label={t("settings.status.actions.open_named", {
-                name: check.title
-              })}
-              onClick={() => navigateTo(check.tab, check.focusId)}>
-              {t(
-                check.tone === "off"
-                  ? "settings.status.actions.turn_on"
-                  : "settings.status.actions.open"
-              )}
-            </Button>
-          </>
-        )}
-      </div>
+      {check.id === "web" && check.tone !== "off" && (
+        <Button
+          type="button"
+          variant="outline"
+          className="relative"
+          size="sm"
+          disabled={webTest.test.state === "testing"}
+          onClick={() => void webTest.run()}>
+          {webTest.test.state === "testing" && (
+            <Loader2 className="icon-sm animate-spin" />
+          )}
+          {t(
+            tested
+              ? "settings.status.actions.test_again"
+              : "settings.status.actions.test"
+          )}
+        </Button>
+      )}
+      <ChevronRight className="icon-md shrink-0 text-muted-foreground" />
     </li>
   )
 }
 
-const SideCard = ({
-  icon: Icon,
-  title,
-  body,
-  action,
-  onAction
-}: {
-  icon: LucideIcon
-  title: string
-  body: string
-  action: string
-  onAction: () => void
-}) => (
-  <Card className="gap-2 p-4">
-    <h3 className="flex items-center gap-2 text-sm font-semibold">
-      <Icon className="icon-md text-muted-foreground" />
-      {title}
-    </h3>
-    <p className="text-sm text-muted-foreground">{body}</p>
-    <div>
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto p-0"
-        onClick={onAction}>
-        {action}
-      </Button>
-    </div>
-  </Card>
-)
+const VISIBLE_HOSTS = 3
 
-export default function SettingsStatusPanel({
-  navigateTo,
-  agentAvailable
-}: {
-  navigateTo: Navigate
-  agentAvailable: boolean
-}) {
+const DataDestinationsCard = ({ navigateTo }: { navigateTo: Navigate }) => {
   const { t } = useTranslation()
-  const status = useStatusChecks({ agentAvailable })
-  const { refresh } = useProviderModels()
-  const webTest = useWebSearchTest()
   const {
     offDevice,
     loading: destinationsLoading,
     connectorReadFailed,
     providerReadFailed
   } = useDataDestinations()
+  const hosts = [...new Set(offDevice.map((item) => item.host))]
+  const summary = providerReadFailed
+    ? t("settings.privacy_spine.destinations.providers_read_failed")
+    : connectorReadFailed
+      ? t("settings.connectors.list_read_failed")
+      : destinationsLoading
+        ? t("settings.status.checking")
+        : hosts.length === 0
+          ? t("settings.status.data.none")
+          : t("settings.status.data.some", { count: hosts.length })
+  return (
+    <Card className="min-w-0 gap-3 p-4 @lg:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <ShieldCheck className="icon-md text-muted-foreground" />
+        {t("settings.status.data.title")}
+      </h2>
+      <p className="text-sm text-muted-foreground">{summary}</p>
+      {!providerReadFailed &&
+        !connectorReadFailed &&
+        !destinationsLoading &&
+        hosts.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {hosts.slice(0, VISIBLE_HOSTS).map((host) => (
+              <li
+                key={host}
+                title={host}
+                className="max-w-full truncate rounded-control border border-border bg-surface-sunken px-2 py-0.5 text-xs text-foreground">
+                {host}
+              </li>
+            ))}
+            {hosts.length > VISIBLE_HOSTS && (
+              <li className="px-1 py-0.5 text-xs text-muted-foreground">
+                {t("settings.status.data.more", {
+                  count: hosts.length - VISIBLE_HOSTS
+                })}
+              </li>
+            )}
+          </ul>
+        )}
+      <div>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 text-left whitespace-normal text-status-info-text"
+          onClick={() => navigateTo("privacy")}>
+          {t("settings.status.data.action")} <ArrowRight className="icon-sm" />
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+export default function SettingsStatusPanel({
+  navigateTo
+}: {
+  navigateTo: Navigate
+}) {
+  const { t } = useTranslation()
+  const status = useStatusChecks()
+  const { refresh } = useProviderModels()
+  const webTest = useWebSearchTest()
+  const chat = status.checks.find((check) => check.id === "chat")
+  const features = status.checks.filter((check) => check.id !== "chat")
   const { changed, loading: changedLoading } = useChangedSettings()
   const webFailed =
     webTest.test.state === "done" && !webTest.test.result.ok ? 1 : 0
   const attentionCount = status.attention.length + webFailed
-  const anyChecking = status.checks.some((check) => check.tone === "neutral")
+  const unverified = status.checks.some((check) => check.tone === "neutral")
 
   return (
-    <section aria-labelledby="settings-status-heading" className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2
-            id="settings-status-heading"
-            className="text-xl font-semibold tracking-tight">
-            {t("settings.status.title")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("settings.status.description")}
-          </p>
-        </div>
+    <section className="@container space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <output
+          aria-live="polite"
+          className={cn(
+            "flex items-center gap-2 text-sm",
+            attentionCount > 0
+              ? "rounded-control bg-tint-warning px-3 py-2"
+              : "text-muted-foreground"
+          )}>
+          {attentionCount > 0 ? (
+            <TriangleAlert className="icon-md shrink-0 text-status-warning-text" />
+          ) : status.checking ? (
+            <Loader2 className="icon-md shrink-0 animate-spin text-muted-foreground" />
+          ) : unverified ? (
+            <CircleHelp className="icon-md shrink-0" />
+          ) : (
+            <CircleCheck className="icon-md shrink-0 text-status-success-text" />
+          )}
+          <span>
+            {attentionCount > 0
+              ? t("settings.status.summary.attention", {
+                  count: attentionCount
+                })
+              : status.checking
+                ? t("settings.status.checking")
+                : unverified
+                  ? t("settings.status.summary.unverified")
+                  : t("settings.status.summary.ok")}
+          </span>
+        </output>
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="ghost"
+          className="text-muted-foreground"
           onClick={() => {
             refresh()
             status.retryConnectors()
           }}>
           <RefreshCw className="icon-sm" />
-          {t("settings.status.actions.check_again")}
+          <span className="@max-xs:sr-only">
+            {t("settings.status.actions.check_again")}
+          </span>
         </Button>
       </div>
 
-      <output
-        aria-live="polite"
-        className={cn(
-          "flex items-center gap-3 rounded-panel border px-4 py-3 text-sm",
-          attentionCount > 0
-            ? "border-status-warning/40 bg-tint-warning"
-            : "border-border bg-surface-sunken"
-        )}>
-        {attentionCount > 0 ? (
-          <TriangleAlert className="icon-md shrink-0 text-status-warning-text" />
-        ) : anyChecking ? (
-          <Loader2 className="icon-md shrink-0 animate-spin text-muted-foreground" />
-        ) : (
-          <Check className="icon-md shrink-0 text-status-success-text" />
-        )}
-        <span>
-          {attentionCount > 0
-            ? t("settings.status.summary.attention", { count: attentionCount })
-            : anyChecking
-              ? t("settings.status.checking")
-              : t("settings.status.summary.ok")}
-        </span>
-      </output>
-
-      <div className="flex flex-wrap items-start gap-5">
-        <Card className="min-w-0 flex-[999_1_28rem] gap-0 overflow-hidden p-0">
-          <ul className="divide-y divide-border">
-            {status.checks.map((check) => (
-              <StatusRow
-                key={check.id}
-                check={check}
-                navigateTo={navigateTo}
-                webTest={webTest}
-              />
-            ))}
-          </ul>
-        </Card>
-        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-4">
-          <SideCard
-            icon={Send}
-            title={t("settings.status.data.title")}
-            body={
-              providerReadFailed
-                ? t("settings.privacy_spine.destinations.providers_read_failed")
-                : connectorReadFailed
-                  ? t("settings.connectors.list_read_failed")
-                  : destinationsLoading
-                    ? t("settings.status.checking")
-                    : offDevice.length === 0
-                      ? t("settings.status.data.none")
-                      : t("settings.status.data.some", {
-                          count: offDevice.length,
-                          hosts: offDevice
-                            .slice(0, 3)
-                            .map((item) => item.host)
-                            .join(", ")
-                        })
-            }
-            action={t("settings.status.data.action")}
-            onAction={() => navigateTo("privacy")}
-          />
-          <RecentChangesCard
-            changedCount={changedLoading ? 0 : changed.length}
-            onReview={() => navigateTo("all", undefined)}
-          />
-        </div>
+      {chat && <ChatModelCard check={chat} navigateTo={navigateTo} />}
+      <Card className="gap-0 p-0">
+        <ul className="divide-y divide-border">
+          {features.map((check) => (
+            <StatusRow
+              key={check.id}
+              check={check}
+              navigateTo={navigateTo}
+              webTest={webTest}
+            />
+          ))}
+        </ul>
+      </Card>
+      <div className="grid items-start gap-4 @2xl:grid-cols-2">
+        <DataDestinationsCard navigateTo={navigateTo} />
+        <RecentChangesCard
+          changedCount={changedLoading ? null : changed.length}
+          onReview={() => navigateTo("all", undefined)}
+        />
       </div>
     </section>
   )

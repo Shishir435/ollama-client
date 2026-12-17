@@ -6,10 +6,12 @@ import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
+import { AppearanceContext, useAppearance } from "@/hooks/use-appearance"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import { useLanguageSync } from "@/hooks/use-language-sync"
 import "../extension-fonts.css"
 import "../globals.css"
+import "./settings.css"
 import "@/i18n/config"
 import { useProviderStorageMigration } from "@/hooks/use-provider-storage-migration"
 import { useSetting } from "@/hooks/use-setting"
@@ -22,6 +24,7 @@ import { useThemeStore } from "@/stores/theme"
 
 export const OptionsIndex = () => {
   useThemeWatcher()
+  const appearance = useAppearance()
   useLanguageSync()
   useProviderStorageMigration()
 
@@ -73,7 +76,9 @@ export const OptionsIndex = () => {
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
         <TooltipProvider>
-          <SettingsPage />
+          <AppearanceContext.Provider value={appearance}>
+            <SettingsPage />
+          </AppearanceContext.Provider>
           <DevThemePane />
           <Toaster position={"top-center"} closeButton={true} />
         </TooltipProvider>

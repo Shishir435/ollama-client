@@ -55,3 +55,80 @@ export const matchesUserPattern = (value: string, pattern: string): boolean => {
   if (regex) return regex.test(input)
   return input.includes(pattern)
 }
+
+const wildcardToRegExp = (pattern: string): RegExp => {
+  const escaped = pattern
+    .split("*")
+    .map((part) => part.replace(/[|\\{}()[\]^$+?.]/g, "\\$&"))
+    .join(".*")
+  return new RegExp(`^${escaped}`, "i")
+}
+
+const looksLikeExplicitRegExp = (pattern: string): boolean =>
+  /[\\^$+?()[\]{}|]/.test(pattern)
+
+const SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:\/\//
+
+const DEFAULT_PORTS: Record<string, string> = { "http:": "80", "https:": "443" }
+
+const hostMatches = (hostPattern: string, host: string, wildcard: boolean) =>
+  wildcard
+    ? new RegExp(`${wildcardToRegExp(hostPattern).source}$`, "i").test(host)
+    : host === hostPattern || host.endsWith(`.${hostPattern}`)
+
+/**
+ * Match a site-rule pattern the way the Site rules page describes it: a plain
+ * domain covers its subdomains, `*` stands for any text and a path matches as
+ * a prefix. A leading scheme is ignored, `host:port` patterns match that port
+ * and `*.example.com` also covers `example.com`. Explicit regular expressions
+ * still run through the guarded compiler.
+ */
+export const profilePatternMatchesUrl = (
+  pattern: string,
+  url: string
+): boolean => {
+  const trimmed = pattern.trim()
+  if (!trimmed || !url) return false
+
+  const lowerPattern = trimmed.toLowerCase().replace(SCHEME_PREFIX, "")
+  const slash = lowerPattern.indexOf("/")
+  const hostPart = slash === -1 ? lowerPattern : lowerPattern.slice(0, slash)
+  const pathPart = slash === -1 ? "" : lowerPattern.slice(slash)
+  const hostPatterns = [hostPart]
+  if (hostPart.startsWith("*.") && hostPart.length > 2) {
+    hostPatterns.push(hostPart.slice(2))
+  }
+  const hasPort = /:\d+$/.test(hostPart)
+
+  try {
+    const parsed = new URL(url)
+    const hostname = parsed.hostname.toLowerCase()
+    const host = hasPort
+      ? `${hostname}:${parsed.port || DEFAULT_PORTS[parsed.protocol] || ""}`
+      : hostname
+
+    for (const hostPattern of hostPatterns) {
+      if (slash === -1) {
+        if (hostMatches(hostPattern, host, lowerPattern.includes("*"))) {
+          return true
+        }
+      } else if (
+        wildcardToRegExp(`${hostPattern}${pathPart}`).test(
+          `${host}${parsed.pathname.toLowerCase()}`
+        )
+      ) {
+        return true
+      }
+    }
+  } catch {
+    if (wildcardToRegExp(lowerPattern).test(url.toLowerCase())) {
+      return true
+    }
+  }
+
+  if (looksLikeExplicitRegExp(trimmed)) {
+    return compileSafePattern(trimmed, "i")?.test(url) ?? false
+  }
+
+  return false
+}

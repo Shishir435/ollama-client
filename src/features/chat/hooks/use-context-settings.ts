@@ -3,7 +3,6 @@ import {
   BrainCircuit,
   Camera,
   type LucideIcon,
-  MousePointerClick,
   Search,
   ShieldCheck
 } from "lucide-react"
@@ -12,9 +11,9 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
+import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
-import { AGENT_PREVIEW_COMPILED } from "@/lib/feature-flags"
 import {
   type PerSiteProfileSettings,
   parsePerSiteProfileSettings
@@ -48,6 +47,7 @@ export interface ContextToggleAction {
 export const useContextSettings = () => {
   const { t } = useTranslation()
 
+  const workspace = useWorkspace()
   const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
   const [tabAccess, setTabAccess, tabAccessAllowed] =
     useChatContextSwitch("tabs")
@@ -60,7 +60,6 @@ export const useContextSettings = () => {
   const [config] = useSetting(SETTINGS.CONTENT_EXTRACTION_CONFIG)
   const [oldPatterns] = useSetting(SETTINGS.EXCLUDE_URL_PATTERNS)
   const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
-  const [agentEnabled, setAgentEnabled] = useSetting(SETTINGS.AGENT_ENABLED)
 
   const { capabilities, isResolving } = useSelectedModelCapabilities()
   const { config: webSearchConfig } = useWebSearchConfig()
@@ -76,14 +75,6 @@ export const useContextSettings = () => {
    */
   const webSearchConfigured = Boolean(webSearchConfig.enabled)
   const canCallTools = Boolean(capabilities?.toolCalling) || isResolving
-  /**
-   * The agent reaches the model as a tool, so the row is offered where tools
-   * are; Firefox has no agent and folds the row away. It flips the same
-   * opt-in as the settings tab.
-   */
-  const showAgent =
-    AGENT_PREVIEW_COMPILED &&
-    (Boolean(capabilities?.toolCalling) || isResolving)
 
   // Each row carries one stable label. They used to change with state — "Tabs"
   // became "Tab+" and "RAG" became "RAG+" when switched on — which made the
@@ -111,46 +102,47 @@ export const useContextSettings = () => {
         },
     {
       key: "rag",
+      disabled:
+        workspace?.localOnly || workspace?.disabledTools.includes("knowledge"),
       checked: Boolean(useRAG),
       onClick: () => void setUseRAG(!useRAG),
       icon: BrainCircuit,
       label: t("chat.context.rows.knowledge")
     },
-    !webSearchConfigured
+    workspace?.localOnly || workspace?.disabledTools.includes("web")
       ? {
           key: "web",
-          onClick: () => void openSettingsFocus("web-search-enabled"),
+          disabled: true,
+          checked: false,
+          onClick: () => undefined,
           icon: Search,
-          label: t("chat.context.rows.web_setup")
+          label: t("chat.context.rows.web"),
+          description: t("workspaces.restricted")
         }
-      : !canCallTools
+      : !webSearchConfigured
         ? {
             key: "web",
-            checked: false,
-            disabled: true,
-            onClick: () => undefined,
+            onClick: () => void openSettingsFocus("web-search-enabled"),
             icon: Search,
-            label: t("chat.context.rows.web"),
-            description: t("chat.context.rows.web_unsupported")
+            label: t("chat.context.rows.web_setup")
           }
-        : {
-            key: "web",
-            checked: webSearchActive,
-            onClick: () => void setWebSearchActive(!webSearchActive),
-            icon: Search,
-            label: t("chat.context.rows.web")
-          },
-    ...(showAgent
-      ? [
-          {
-            key: "agent",
-            checked: agentEnabled === true,
-            onClick: () => setAgentEnabled(agentEnabled !== true),
-            icon: MousePointerClick,
-            label: t("chat.context.rows.agent")
-          }
-        ]
-      : []),
+        : !canCallTools
+          ? {
+              key: "web",
+              checked: false,
+              disabled: true,
+              onClick: () => undefined,
+              icon: Search,
+              label: t("chat.context.rows.web"),
+              description: t("chat.context.rows.web_unsupported")
+            }
+          : {
+              key: "web",
+              checked: webSearchActive,
+              onClick: () => void setWebSearchActive(!webSearchActive),
+              icon: Search,
+              label: t("chat.context.rows.web")
+            },
     {
       key: "grounded",
       checked: Boolean(groundedOnlyMode),

@@ -59,9 +59,18 @@ type ParameterSaveStatus =
   | { kind: "saved" }
   | { kind: "rejected"; fields: (keyof FormValues)[] }
 
-export const ModelSettingsForm = () => {
+export const ModelSettingsForm = ({
+  missingModelFocusId
+}: {
+  missingModelFocusId?: string
+}) => {
   const { t } = useTranslation()
-  const { models = [], selectedModel, selectedProviderId } = useProviderModels()
+  const {
+    models = [],
+    selectedModel,
+    selectedProviderId,
+    isSelectedModelLoading
+  } = useProviderModels()
 
   const [config, updateConfig] = useModelConfig(
     selectedModel,
@@ -256,6 +265,7 @@ export const ModelSettingsForm = () => {
     return (
       <SectionStack>
         <SettingsCard
+          focusId={isSelectedModelLoading ? undefined : missingModelFocusId}
           icon={Settings}
           title={t("settings.model.configuration_title")}
           description={t("settings.model.configuration_description")}>

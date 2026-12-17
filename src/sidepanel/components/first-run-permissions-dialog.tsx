@@ -176,6 +176,13 @@ export const FirstRunPermissionsDialog = () => {
   const { createSession, setCurrentSessionId } = useChatSessions(false)
   const [open, setOpen] = useState(false)
   const [stage, setStage] = useState<OnboardingStage>("privacy")
+  const heading = useRef<HTMLHeadingElement>(null)
+  const previousStep = useRef<OnboardingStage | null>(null)
+  useEffect(() => {
+    if (open && previousStep.current && previousStep.current !== stage)
+      heading.current?.focus()
+    previousStep.current = open ? stage : null
+  }, [open, stage])
   const [providers, setProviders] = useState<PublicProviderConfig[]>([])
   const [providerId, setProviderId] = useState<string>()
   const [models, setModels] = useState<ProvidersListModelsResult["models"]>([])
@@ -382,10 +389,13 @@ export const FirstRunPermissionsDialog = () => {
     []
   )
 
+  const reportSaveError = () =>
+    toast({ variant: "destructive", title: t("onboarding.save_error") })
+
   const persistStage = async (next: OnboardingStage) => {
     navigated.current = true
     setStage(next)
-    await updateOnboardingState({ stage: next })
+    await updateOnboardingState({ stage: next }).catch(reportSaveError)
   }
 
   const chooseProvider = async (chosen: PublicProviderConfig) => {
@@ -396,7 +406,12 @@ export const FirstRunPermissionsDialog = () => {
     setModels([])
     setConnectionVerified(false)
     setConnectionError(undefined)
-    await selectOnboardingProvider(id)
+    try {
+      await selectOnboardingProvider(id)
+    } catch {
+      reportSaveError()
+      return
+    }
     setStage("provider-connection")
     if (providerScope(chosen) === "loopback") void testConnection(chosen)
   }
@@ -487,10 +502,18 @@ export const FirstRunPermissionsDialog = () => {
     }
   }
 
-  const closeAndSkip = () => {
+  const closeAndSkip = async () => {
+    if (busy || addProviderOpen) return
     loadGeneration.current += 1
-    void skipOnboarding()
-    setOpen(false)
+    setBusy(true)
+    try {
+      await skipOnboarding()
+    } catch {
+      reportSaveError()
+    } finally {
+      setOpen(false)
+      setBusy(false)
+    }
   }
 
   const openTestChat = async () => {
@@ -590,16 +613,15 @@ export const FirstRunPermissionsDialog = () => {
              * while a step is working or the nested add-provider dialog is up
              * is not one.
              */
-            if (busy || addProviderOpen) return
-            loadGeneration.current += 1
-            void skipOnboarding()
+            void closeAndSkip()
+            return
           }
           setOpen(next)
         }}>
         <DialogContent finalFocus={onboardingFinalFocus}>
           <DialogHeader>
             <div className="flex items-center justify-between">
-              <div className="flex size-9 items-center justify-center rounded-control bg-app-primary-soft text-app-agent">
+              <div className="flex size-9 items-center justify-center rounded-control bg-app-primary-soft text-primary">
                 <Icon className="icon-md" />
               </div>
               <div className="flex items-center gap-2">
@@ -643,7 +665,9 @@ export const FirstRunPermissionsDialog = () => {
 
             {stage === "privacy" && (
               <>
-                <DialogTitle>{t("onboarding.privacy.title")}</DialogTitle>
+                <DialogTitle ref={heading} tabIndex={-1}>
+                  {t("onboarding.privacy.title")}
+                </DialogTitle>
                 <DialogDescription>
                   {t("onboarding.privacy.description")}
                 </DialogDescription>
@@ -668,7 +692,7 @@ export const FirstRunPermissionsDialog = () => {
 
             {stage === "provider-choice" && (
               <>
-                <DialogTitle>
+                <DialogTitle ref={heading} tabIndex={-1}>
                   {t("onboarding.provider.choose_title")}
                 </DialogTitle>
                 <DialogDescription>
@@ -712,7 +736,7 @@ export const FirstRunPermissionsDialog = () => {
 
             {stage === "provider-connection" && (
               <>
-                <DialogTitle>
+                <DialogTitle ref={heading} tabIndex={-1}>
                   {t("onboarding.provider.connect_title")}
                 </DialogTitle>
                 <DialogDescription>
@@ -764,7 +788,9 @@ export const FirstRunPermissionsDialog = () => {
 
             {stage === "model-choice" && (
               <>
-                <DialogTitle>{t("onboarding.model.title")}</DialogTitle>
+                <DialogTitle ref={heading} tabIndex={-1}>
+                  {t("onboarding.model.title")}
+                </DialogTitle>
                 <DialogDescription>
                   {t("onboarding.model.description")}
                 </DialogDescription>
@@ -835,7 +861,9 @@ export const FirstRunPermissionsDialog = () => {
 
             {stage === "test-chat" && (
               <>
-                <DialogTitle>{t("onboarding.test_chat.title")}</DialogTitle>
+                <DialogTitle ref={heading} tabIndex={-1}>
+                  {t("onboarding.test_chat.title")}
+                </DialogTitle>
                 <DialogDescription>
                   {t("onboarding.test_chat.description")}
                 </DialogDescription>
@@ -931,10 +959,21 @@ export const FirstRunPermissionsDialog = () => {
             )}
             {stage === "test-chat" && (
               <>
-                <Button variant="ghost" onClick={closeAndSkip}>
+                <Button disabled={busy} variant="ghost" onClick={closeAndSkip}>
                   {t("onboarding.test_chat.skip")}
                 </Button>
-                <Button onClick={() => void openTestChat()}>
+                <Button
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true)
+                    try {
+                      await openTestChat()
+                    } catch {
+                      setLoadError(true)
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}>
                   {t("onboarding.test_chat.open_chat")}
                 </Button>
               </>

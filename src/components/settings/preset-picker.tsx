@@ -1,8 +1,16 @@
-import { Layers, type LucideIcon, Shield, Sparkles, Zap } from "lucide-react"
+import {
+  ChevronRight,
+  Layers,
+  type LucideIcon,
+  Shield,
+  Sparkles,
+  Zap
+} from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SettingsCard } from "@/components/settings/settings-card"
 import { SettingsChangeDialog } from "@/components/settings/settings-change-dialog"
+import { SettingsHelp } from "@/components/settings/settings-help"
 import { applyStorageWrites } from "@/features/settings/apply-settings"
 import {
   SETTINGS_PRESETS,
@@ -66,20 +74,33 @@ export const PresetPicker = () => {
       icon={Sparkles}
       focusId="settings-presets"
       title={t("settings.presets.title")}
-      description={t("settings.presets.description")}>
-      <div className="grid gap-2 sm:grid-cols-2">
+      headerActions={
+        <SettingsHelp title={t("settings.presets.title")}>
+          <p>{t("settings.presets.description")}</p>
+          <p className="text-muted-foreground">
+            {t("welcome.performance_notice.message")}
+          </p>
+        </SettingsHelp>
+      }>
+      <div className="divide-y divide-border">
         {SETTINGS_PRESETS.map((preset) => (
           <button
             key={preset.id}
             type="button"
             onClick={() => choose(preset)}
-            className="flex min-w-0 flex-col items-start gap-0.5 rounded-control border border-stroke-control bg-surface-sunken p-3 text-left transition-colors hover:border-primary/40 hover:bg-state-hover">
-            <span className="min-w-0 max-w-full text-sm font-medium wrap-anywhere">
-              {t(preset.labelKey)}
+            className="flex w-full min-w-0 items-center gap-2 rounded-control px-1 py-2.5 text-left transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-focus">
+            <span className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3">
+              <span className="text-sm font-medium wrap-anywhere">
+                {t(preset.labelKey)}
+              </span>
+              <span className="min-w-0 max-w-full text-xs text-muted-foreground wrap-anywhere">
+                {t(preset.descriptionKey)}
+              </span>
             </span>
-            <span className="min-w-0 max-w-full text-xs text-muted-foreground wrap-anywhere">
-              {t(preset.descriptionKey)}
-            </span>
+            <ChevronRight
+              className="icon-sm shrink-0 text-muted-foreground"
+              aria-hidden
+            />
           </button>
         ))}
       </div>

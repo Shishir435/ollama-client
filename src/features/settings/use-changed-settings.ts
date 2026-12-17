@@ -5,10 +5,12 @@ import {
   getPlasmoStorageForKey,
   getPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
+import { defaultAppearance, type Appearance } from "@/lib/storage/appearance"
 import { watchPortableOverflow } from "@/lib/storage/portable-overflow"
 import { getSettingDescriptor } from "@/lib/storage/setting-registry"
 import { DEFAULT_WEB_SEARCH_CONFIG } from "@/lib/tools/web-search/config"
 import { applyStorageWrites, type SettingWrite } from "./apply-settings"
+import { appearanceIds } from "./registry/general"
 import {
   getSettingsEntry,
   SETTINGS_REGISTRY,
@@ -52,6 +54,12 @@ const FIELD_ENTRY_IDS: Record<string, string> = {
  * default provider differs by install age, so "changed" would mislead.
  */
 const EXTRA_TRACKED = [
+  ...(Object.keys(appearanceIds) as (keyof Appearance)[]).map((field) => ({
+    storageKey: STORAGE_KEYS.THEME.APPEARANCE,
+    field,
+    defaultValue: defaultAppearance[field],
+    entryId: appearanceIds[field]
+  })),
   {
     storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
     field: "enabled",

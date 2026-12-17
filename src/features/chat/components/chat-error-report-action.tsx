@@ -31,7 +31,7 @@ import { ChatModelMenuContext } from "./chat-model-menu-provider"
  * lets a long label truncate within its chip.
  */
 const errorChipCls =
-  "h-6 min-w-0 gap-1 rounded-chip border px-2 text-micro shadow-none hover:border-border"
+  "h-6 min-w-0 gap-1 rounded-control border px-2 text-micro shadow-none hover:border-border"
 const recoveryChipCls = cn(
   errorChipCls,
   "shrink-0 border-border-subtle bg-surface-sunken text-foreground hover:bg-state-hover"

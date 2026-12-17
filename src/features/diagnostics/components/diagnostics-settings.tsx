@@ -15,7 +15,11 @@ import { openExternalUrl } from "@/lib/browser-api"
 import { buildDiagnosticIssueUrl } from "@/lib/error-report"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
-export const DiagnosticsSettings = () => {
+export const DiagnosticsSettings = ({
+  children
+}: {
+  children?: React.ReactNode
+}) => {
   const { t } = useTranslation()
   const { toast } = useToast()
   const [running, setRunning] = useState(false)
@@ -161,6 +165,7 @@ export const DiagnosticsSettings = () => {
           </div>
         </div>
       )}
+      {children}
       <ConfirmActionDialog
         open={confirmClear}
         onOpenChange={setConfirmClear}

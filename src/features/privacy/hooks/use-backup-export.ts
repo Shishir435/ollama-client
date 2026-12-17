@@ -6,8 +6,8 @@ import { formatBackupFilenameTimestamp } from "@/lib/format-utils"
 import { logger } from "@/lib/logger"
 
 /**
- * Downloads a full backup archive. Returns whether the file was handed to the
- * browser, so a destructive flow can offer "back up first" and know it worked.
+ * Download recoverable data even if part failed. Only a complete export
+ * counts as success in flows that can overwrite or erase the original.
  */
 export const useBackupExport = () => {
   const { t } = useTranslation()
@@ -18,15 +18,28 @@ export const useBackupExport = () => {
     setExporting(true)
     try {
       const { backupService } = await import("@/lib/backup-service")
-      const blob = await backupService.exportAll()
+      const { blob, missing } = await backupService.exportAll()
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `ollama-client-backup-${formatBackupFilenameTimestamp()}.zip`
-      document.body.appendChild(anchor)
-      anchor.click()
-      document.body.removeChild(anchor)
-      URL.revokeObjectURL(url)
+      try {
+        anchor.href = url
+        anchor.download = `ollama-client-backup-${missing.length ? "partial-" : ""}${formatBackupFilenameTimestamp()}.zip`
+        document.body.appendChild(anchor)
+        anchor.click()
+      } finally {
+        anchor.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+      if (missing.length) {
+        toast({
+          title: t("settings.migration.export.incomplete"),
+          description: missing
+            .map((key) => t(`settings.migration.import_result.labels.${key}`))
+            .join(", "),
+          variant: "destructive"
+        })
+        return false
+      }
       toast({ title: t("settings.migration.export.success_title") })
       return true
     } catch (error: unknown) {

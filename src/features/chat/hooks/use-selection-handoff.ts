@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { assignChat, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
@@ -106,10 +107,12 @@ export function useSelectionHandoff({
             await clearPendingHandoff(handoff)
             throw new Error("Selection chat unavailable")
           }
+          const { active, catalog } = useWorkspaceStore.getState()
+          if (active && !catalog.membership[handoff.sessionId])
+            await assignChat(handoff.sessionId, active)
           sessions.setCurrentSessionId(handoff.sessionId)
           onNewChat()
           input.clearPendingChatSend()
-          input.dropAgentFollowUp()
           input.setInput(selectionDraft(handoff.text))
         }
         applied = true

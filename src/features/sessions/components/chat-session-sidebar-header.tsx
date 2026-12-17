@@ -14,7 +14,7 @@ export const ChatSessionSidebarHeader = () => {
   return (
     <SheetHeader className="flex-row items-center justify-between border-b border-sidebar-border px-3 py-2.5">
       <div className="flex min-w-0 items-center gap-2">
-        <div className="flex size-7 items-center justify-center rounded-control bg-app-primary-soft text-app-agent">
+        <div className="flex size-7 items-center justify-center rounded-control bg-app-primary-soft text-primary">
           <MessageSquare className="icon-sm" />
         </div>
         <SheetTitle className="truncate text-xs font-semibold text-sidebar-foreground">

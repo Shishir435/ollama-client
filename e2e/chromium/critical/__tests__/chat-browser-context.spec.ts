@@ -103,8 +103,6 @@ test("@critical chat names the panel's tab and reads it through current_tab", as
     await panel.evaluate(
       async ({ origin, model }) => {
         await chrome.storage.sync.set({
-          /** The agent announcement would otherwise cover the composer. */
-          "agent-announcement-dismissed-v1": JSON.stringify(true),
           llm_providers_config_v1: JSON.stringify([
             {
               id: "ollama",
@@ -160,6 +158,30 @@ test("@critical chat names the panel's tab and reads it through current_tab", as
       .at(-1)
       ?.messages?.find((message) => message.role === "tool")
     expect(toolResult?.content).toContain(PAGE_TEXT)
+
+    const activity = panel.getByRole("button", {
+      name: "Activity",
+      exact: true
+    })
+    const trace = panel.locator("section").filter({ has: activity }).last()
+    const header = trace.locator(":scope > div").first()
+    await expect(header).toHaveCSS("border-radius", "6px")
+    await activity.click()
+    const details = trace.locator(":scope > div").nth(1)
+    await expect(details).toBeVisible()
+    const options = await extension.context.newPage()
+    await options.goto(
+      `chrome-extension://${extension.extensionId}/options.html?tab=appearance`
+    )
+    for (const [name, radius] of [
+      ["Sharp", "0px"],
+      ["Rounded", "12px"],
+      ["Subtle", "6px"]
+    ]) {
+      await options.getByRole("radio", { name, exact: true }).check()
+      await expect(header).toHaveCSS("border-radius", radius)
+      await expect(details).toHaveCSS("border-radius", radius)
+    }
   } finally {
     /**
      * The extension keeps its provider connections alive, and `close` waits

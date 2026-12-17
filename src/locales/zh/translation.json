@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "代理步骤",
-      "navigate": "导航：{{url}}",
-      "open_tab": "打开标签页：{{url}}",
-      "scroll_up": "向上滚动",
-      "scroll_down": "向下滚动",
-      "scroll_left": "向左滚动",
-      "scroll_right": "向右滚动",
-      "switch_tab": "切换到另一个标签页",
-      "wait": "等待 {{condition}}",
-      "clear_and_type": "替换字段中的文本",
-      "press_key": "按 {{key}}",
-      "type": "在字段中输入",
-      "replace_text": "编辑字段中的文本",
-      "drag": "将控件拖到目标位置",
-      "select": "选择选项",
-      "check": "勾选复选框",
-      "uncheck": "取消勾选复选框",
-      "back": "后退",
-      "forward": "前进",
-      "click": "点击控件",
-      "double_click": "双击控件",
-      "click_point": "点击截图中的某个位置",
-      "zoom": "放大截图",
-      "look": "重新截图",
-      "hover": "悬停在控件上",
-      "read": "读取页面",
-      "inspect": "查看 {{region}}",
-      "find": "查找“{{query}}”",
-      "extract_text": "读取页面文本",
-      "handle_dialog_accept": "接受页面对话框",
-      "handle_dialog_dismiss": "关闭页面对话框",
-      "fill_form": "填写表单字段：{{count}}",
-      "extract": "在页面上查找：{{count}}",
-      "call_page_tool": "使用页面工具“{{tool}}”"
-    },
-    "approval": {
-      "title": "需要批准",
-      "risk": {
-        "low": "低风险",
-        "medium": "中等风险",
-        "high": "高风险",
-        "critical": "严重风险"
-      },
-      "allow": "允许一次",
-      "reject": "拒绝",
-      "allowForRun": "本次运行始终允许在 {{origin}} 上执行此类操作",
-      "values": {
-        "entered": "将输入的内容",
-        "sent": "表单将发送的内容",
-        "masked": "已隐藏（敏感）",
-        "checked": "已勾选",
-        "unchecked": "未勾选",
-        "empty": "（空）",
-        "planned": "计划中的值：{{value}}",
-        "omitted_one": "另有 {{count}} 个字段未显示",
-        "omitted_other": "另有 {{count}} 个字段未显示"
-      },
-      "origin": "网站：{{origin}}",
-      "allowForRunClasses": "本次运行中始终允许在 {{origin}} 上执行{{classes}}",
-      "grantClass": {
-        "activation": "点击",
-        "form_mutation": "输入和选择",
-        "submission": "表单提交"
-      }
-    },
-    "browser_disconnected": "浏览器控制已断开，因此 Agent 已暂停。请检查页面后再继续。",
-    "controls": {
-      "label": "智能体控制",
-      "pause": "暂停",
-      "resume": "继续",
-      "stop": "停止",
-      "takeover_start": "这一步由我来操作",
-      "takeover_done": "我已完成 — 继续",
-      "stopping": "正在停止…"
-    },
-    "error": {
-      "already_running": "已有一个 Agent 运行正在进行。",
-      "browser_control_unavailable": "Agent 无法连接浏览器控制。请关闭 DevTools 或其他调试器后重试。",
-      "follow_up_unavailable": "此运行已无法从这里继续。请重新开始以再次设置任务。",
-      "permission_denied": "Agent 无法在此浏览器中观察页面。",
-      "tab_unsupported": "Agent 无法在此页面运行。请打开普通网页后重试。",
-      "unreadable_update": "面板收到了无法读取的更新。",
-      "unknown": "Agent 无法完成该请求。",
-      "disconnected": "Agent 正在重新连接，未收到该请求。请重试。",
-      "turn_has_run": "此消息已启动过一个浏览器任务。",
-      "steer_unavailable": "运行当前未在工作，因此无法接收。请暂停后再纠正。",
-      "consent_stale": "显示该选项后运行已继续进行，因此未保存。请检查运行后重新选择。",
-      "stop_disconnected": "停止指令未送达智能体，它可能仍在运行。请再次点击“停止”。"
-    },
-    "failure": {
-      "budget_exhausted": "运行已用完全部步骤预算。请缩小目标，或从页面当前状态重新开始。",
-      "budget_exhausted_time": "运行已达到时间上限。请缩小目标，或从页面当前状态重新设置。",
-      "budget_exhausted_tokens": "运行已用完全部令牌预算。请缩小目标，或从页面当前状态重新设置。",
-      "command_refused": "模型反复指定页面并不提供的控件——隐藏的、屏幕外的，或已经消失的。请先滚动到需要的位置，或改用能更仔细读取页面的模型。",
-      "goal_failed": "模型表示无法完成。请把目标写得更清楚，或换一个模型。",
-      "invalid_decision": "模型反复以无法使用的形式作答。改用支持工具调用的更大模型通常可以解决。",
-      "model_unavailable": "无法连接模型。请确认提供方正在运行，然后重新开始。",
-      "observation_failed": "无法读取页面。请重新加载，确认它不是浏览器或商店页面，然后重试。",
-      "policy_blocked": "运行请求了策略拒绝的操作。请设定不需要该操作的目标，或由你自己完成这一步。",
-      "stale_snapshot": "页面在运行过程中发生了变化。请从页面当前状态重新开始。",
-      "unsupported_page": "运行无法在此页面上工作。请切换到普通网页后重新开始。",
-      "verification_failed": "运行无法确认上一步操作的结果。重新开始前请检查页面。",
-      "unknown": "运行因无法说明的原因停止。请检查页面后重新开始。"
-    },
-    "model": {
-      "label": "模型"
-    },
-    "observations": "{{count}} 次观察",
-    "privacy": {
-      "remote_notice": "智能体运行期间，页面观察内容将持续发送给此远程提供商。",
-      "remote_notice_screenshots": "Agent 运行期间，页面观测结果和视口截图将持续发送到此远程提供商。"
-    },
-    "progress": "{{budget}} 次观察中的第 {{count}} 次",
-    "workflowProgress": "已完成 {{done}}/{{total}} 部分",
-    "question": {
-      "title": "Agent 需要答复",
-      "inputLabel": "你的答复",
-      "placeholder": "输入你的答复",
-      "send": "发送答复"
-    },
-    "pageReadPartial": "此页面非常大，代理可能看不到所有控件。它会搜索所需的内容。",
-    "screenshots": {
-      "label": "截图",
-      "sent": "视口截图会发送给模型",
-      "unused": "纯文本模型不使用",
-      "unknown": "尚未确定"
-    },
-    "status": {
-      "submitted": "正在启动",
-      "planning": "正在梳理任务",
-      "observing": "正在观察页面",
-      "deciding": "正在选择下一步",
-      "awaiting_approval": "等待批准",
-      "awaiting_takeover": "等待你的操作",
-      "executing": "正在执行操作",
-      "verifying": "正在验证结果",
-      "pause_requested": "正在暂停",
-      "paused": "已暂停",
-      "cancelling": "正在停止",
-      "completed": "已完成",
-      "completed_unverified": "已完成，部分未核实",
-      "partial": "部分完成",
-      "failed": "失败",
-      "cancelled": "已停止"
-    },
-    "step_status": {
-      "planned": "已计划",
-      "approved": "已批准",
-      "executing": "执行中",
-      "executed": "已执行",
-      "verified": "已验证",
-      "rejected": "已拒绝",
-      "failed": "失败",
-      "uncertain": "需检查",
-      "dialog_opened": "已打开对话框"
-    },
-    "tab": {
-      "label": "受控标签页",
-      "missing": "请打开受支持的网页",
-      "show": "显示此标签页"
-    },
-    "tabs": {
-      "label": "受控标签页",
-      "count_one": "{{count}} 个标签页",
-      "count_other": "{{count}} 个标签页"
-    },
-    "takeover": {
-      "title": "接管此步骤",
-      "instruction": {
-        "file_upload": "接管页面，自己选择文件，然后继续。",
-        "sensitive_step": "接管页面，自己完成敏感步骤，然后继续。"
-      }
-    },
-    "unresolved": "此操作可能已经发生。请先检查页面，再决定是否继续。",
-    "unresolved_reviewed": "已查看页面 — 继续",
-    "unresolved_done": "已完成 — 结束",
-    "work_log": {
-      "action_needs_review": "此步骤需要检查。",
-      "title": "工作日志",
-      "target": "“{{name}}”",
-      "reasoning": "推理"
-    },
-    "correction": "已暂停。说明需要更改的内容，然后继续。",
-    "experimental_badge": "实验性",
-    "announcement": {
-      "title": "实验性：聊天中的浏览器代理",
-      "description": "你的聊天模型现在可以在标签页中替你完成任务：点击、输入并在页面之间跳转。在你开启之前，它保持关闭。",
-      "hosted_models": "搭配能力较强的托管模型（例如通过 OpenRouter 或云服务商）效果最好。小型本地模型往往无法完成多步骤任务。",
-      "approvals": "在提交表单、登录、付款或删除任何内容之前，它都会先询问你，你也可以随时停止它。",
-      "coming": "这是早期版本，难免有不完善之处；后续版本会持续改进。",
-      "later": "暂不",
-      "enable": "开启代理",
-      "data_leaves": "页面内容会发送给你选择的模型。使用远程提供商时，内容会离开你的设备。",
-      "routine": "在默认的“常规操作”模式下，任务网站上的点击和输入会不经询问直接执行。可在 设置 → 智能体 中更改。"
-    },
-    "settings": {
-      "title": "浏览器代理",
-      "description": "运行在不询问的情况下可以做什么、可向模型请求多少上下文，以及何时为页面截图。",
-      "enabled": {
-        "label": "允许聊天模型使用浏览器代理",
-        "description": "让模型在你的标签页中点击、输入和导航。实验性功能：效果因模型而异，差别很大。"
-      },
-      "context_window": {
-        "label": "上下文窗口",
-        "description": "自动模式取该模型与该服务器所报告的较小窗口；两者都未说明时退回到保守大小。如果你调高了服务器自身的上限，或某次运行耗尽了内存，可自行设定大小。",
-        "auto": "自动",
-        "custom": "自行设定"
-      },
-      "vision": {
-        "label": "屏幕截图",
-        "description": "每张截图都会占用模型在该步骤的一部分上下文。自动模式会在第一步、某一步未成功之后，以及无法以文本读取的页面上截图。",
-        "auto": "步骤需要时",
-        "always": "每一步",
-        "never": "从不"
-      },
-      "permission_mode": {
-        "label": "常规操作",
-        "description": "每次新运行是否可以在起始网站上无需询问即可点击和输入。提交、删除、登录、付款和新网站都会询问，你允许的内容只会延续到同一聊天中的后续任务。“仅在计划之外询问”还允许运行无需询问即可执行其计划列出的步骤，包括计划中列出的发送或下单。",
-        "allow_routine": "在起始网站上允许",
-        "approve_each": "逐项批准操作",
-        "follow_plan": "仅在计划之外询问"
-      },
-      "completion_reviewer": {
-        "label": "完成情况审核模型",
-        "description": "当运行声称完成了内置检查无法确认的结果时，此模型会读取运行中经过核实的证据，判断其是否支持该声明。它从不在浏览器中执行操作。只有当另一个模型已启用、能够调用工具，且在其为远程服务器时你已同意向远程模型发送页面内容，才会把这些证据发送给它。",
-        "same_as_run": "与运行相同的模型"
-      }
-    },
-    "card": {
-      "title": "智能体运行",
-      "loading": "正在加载运行…",
-      "missing": "此运行的记录已不可用。",
-      "outcome": "已完成 {{met}}/{{total}}",
-      "outcome_visual_one": "{{count}} 项仅在截图中看到，未经页面文本确认",
-      "outcome_visual_other": "{{count}} 项仅在截图中看到，未经页面文本确认",
-      "continue": "继续",
-      "retry": "重试",
-      "start_over": "重新开始",
-      "ask": "就此提问",
-      "step_count_one": "{{count}} 个步骤",
-      "step_count_other": "{{count}} 个步骤",
-      "page_count_one": "{{count}} 个页面",
-      "page_count_other": "{{count}} 个页面",
-      "contract": {
-        "title": "任务要求的内容",
-        "limit": "限制",
-        "delegated": "（助手的措辞）",
-        "tier": {
-          "verified": "已核实",
-          "supported": "已审查",
-          "claimed": "未核实",
-          "unmet": "未完成"
-        }
-      },
-      "banner": {
-        "completed_unverified": "部分答案未经核实，请视为未确认。",
-        "partial": "任务只完成了一部分。",
-        "failed": "任务未完成。",
-        "cancelled": "运行在完成前被停止。"
-      },
-      "cancelled_effect": {
-        "none": "尚未执行任何操作。",
-        "happened": "最后一个操作已经执行。",
-        "unknown": "最后一个操作是否已执行尚不确定，请检查页面。",
-        "not_run": "最后一个操作没有执行。"
-      }
-    },
-    "follow_up": {
-      "continue_message": "继续这个浏览器任务。",
-      "retry_message": "重新尝试这个浏览器任务。"
-    },
-    "paused_panel_closed": "侧边栏已关闭，因此已暂停。准备好后继续。",
-    "approval_text": {
-      "approve_plan": "执行此计划，无需每一步询问",
-      "approve_plan_consequence": "遵循以下结果的步骤将无需询问即可运行，包括计划中列出的发送或下单。计划之外的任何操作、删除、登录和付款仍会询问。拒绝将暂停运行，之后每一步都会询问。",
-      "accept_dialog": "接受页面的{{kind}}",
-      "accept_dialog_origin": "接受来自 {{origin}} 的{{kind}}",
-      "dismiss_dialog": "关闭页面的{{kind}}",
-      "dismiss_dialog_origin": "关闭来自 {{origin}} 的{{kind}}",
-      "dismiss_dialog_consequence": "对话框会被告知已关闭，不会确认任何内容。",
-      "accept_dialog_consequence": "页面会像你按下了它的确认按钮一样继续，无论该操作是什么。",
-      "accept_leave_consequence": "允许离开页面。未保存的内容将丢失。",
-      "dialog_unreadable": "未读取其文本：该对话框属于此运行无权读取的框架。",
-      "fill_fields": "一步设置表单字段：{{count}}",
-      "fill_fields_consequence": "按顺序设置下面列出的每个控件，遇到无法设置的控件即停止。代理不会点击“提交”，但页面可能自动提交表单，或在输入时保存更改。",
-      "adopt_tab": "接管 {{url}} 上的标签页“{{tab}}”",
-      "navigate": "前往 {{url}}",
-      "navigate_consequence": "浏览器将打开这个完整地址：{{url}}",
-      "routine_follows": "之后在 {{origin}} 上的点击和输入将不再询问，与本任务开始的网站相同。提交表单仍会询问。",
-      "no_submit_consequence": "这将输入到下方显示的控件中。之后没有提交步骤，因此边输入边保存的页面可能会立即保存。",
-      "command_consequence": "浏览器将在下方显示的控件上执行此操作。",
-      "prior_form": "此任务之前的一次运行已经提交过这个表单。只有在这是一次新的提交而不是重复提交时才批准。",
-      "repeated_effect": "此运行已经通过此页面上的同一控件执行过一次。只有在需要再次执行时才批准。",
-      "unknown_prior_effect": "无法读取本次运行的操作记录。此操作可能重复之前的效果。只有确认重复操作安全时才批准。",
-      "adopt_untitled_tab": "接管 {{url}} 上的一个标签页"
-    },
-    "dialog_kind": {
-      "alert": "提示框",
-      "confirm": "确认对话框",
-      "prompt": "输入对话框",
-      "beforeunload": "离开页面对话框",
-      "dialog": "对话框"
-    },
-    "question_text": {
-      "completion_refused": "无法确认结果。任务完成了吗？如果没有，接下来该怎么做？",
-      "commands_refused": "上一步操作未能执行。我应该改试什么？",
-      "no_progress": "我在重复操作却没有进展。我应该换种什么做法？你也可以停止我，自己完成任务。",
-      "recovery_tried_one": "我已先尝试了 {{count}} 种其他方法。",
-      "recovery_tried_other": "我已先尝试了 {{count}} 种其他方法。",
-      "too_many_outcomes": "此任务要求 {{count}} 个不同的结果，而一次运行最多跟踪 {{max}} 个。这次运行应完成哪些？其余的可以在另一次运行中继续。",
-      "too_many_items": "此任务列出了 {{count}} 行或记录，而一次运行最多跟踪 {{max}} 个。这次运行应完成哪些？其余的可以在另一次运行中继续。",
-      "too_many_constraints": "此任务设定了 {{count}} 个不同的限制，而一次运行最多保留 {{max}} 个。这次运行需要遵守哪些？",
-      "confirm_removal": "你的回答可能表示此任务不再需要：{{list}}。回复“是”以移除，或回复“否”以全部保留。",
-      "confirm_lift": "你的回答可能表示这些限制不再适用：{{list}}。回复“allow”以解除；其他任何回复都会保留它们。"
-    },
-    "start_gate": {
-      "after_page": "模型在写下此任务前读取过页面内容，因此每次都会询问。",
-      "other_tab": "此任务将在另一个标签页中运行，而不是你正在查看的标签页。",
-      "supervised": "智能体会在页面上逐步操作，执行任何重要操作前都会询问。运行期间 Chrome 会显示调试横幅。",
-      "routine": "在此网站上，此任务的点击、输入和搜索将不再询问。发布或提交其他表单、登录、付款、删除和打开其他网站仍会询问。",
-      "plan": "符合此任务计划的步骤会不经询问直接运行。如果计划中列出了发送消息、提交表单或下单，这些也会直接执行，因此请在批准前阅读计划。计划之外的步骤、登录、付款、删除和打开其他网站仍会询问；如果页面试图向其下达指令，运行也会恢复为询问。计划只需在第一步之前批准一次。",
-      "experimental_model": "此模型的工具调用是你手动开启的，而非模型自身报告支持。无法调用工具的模型走不了多远。"
-    },
-    "steer": {
-      "label": "引导代理",
-      "placeholder": "无需暂停即可纠正…",
-      "send": "发送给代理",
-      "queued": "已发送。代理将在下一步读取。",
-      "heard": "代理已采纳你的纠正。"
-    },
-    "worker_lost": "浏览器执行已中断。安全恢复需要最初授权的浏览器会话和页面；否则请手动恢复。",
-    "unattended": {
-      "label": "关闭面板后继续此任务",
-      "help": "启用后请恢复任务。将使用当前标签页、网站和服务提供商。审批、登录和验证码仍需您参与。可通过页面右键菜单或停止代理的键盘快捷键停止任务。关闭浏览器或进入睡眠状态可能会中断工作。",
-      "active": "此任务已启用关闭面板后继续执行。新任务需要重新授权。",
-      "decision_interrupted": "此人工决策仍未得到回答。恢复任务以重新检查页面并请求新的决策：",
-      "scope_changed": "任务范围已更改。继续之前，请检查关闭面板后继续执行的授权。",
-      "scope": "标签页：{{tabs}} · 提供商：{{provider}} · 模型：{{model}}",
-      "stop_menu": "停止浏览器代理"
-    },
-    "readiness": {
-      "show_details": "显示详情",
-      "hide_details": "隐藏详情",
-      "not_qualified": {
-        "title": "浏览器代理：可与此模型配合使用，但尚未通过认证。",
-        "fix": "它可以调用工具，但没有记录在案的认证结果，请核对它的报告。"
-      },
-      "experimental": {
-        "title": "浏览器代理：此模型的工具调用尚未确认。",
-        "fix": "请在模型能力中确认工具调用，或选择工具调用已确认的模型。"
-      },
-      "unsupported": {
-        "title": "浏览器代理：此模型无法驱动它。",
-        "fix": "请选择工具调用已确认的模型。"
-      },
-      "alternatives": "此提供商上可用：{{models}}。"
-    }
-  },
   "common": {
     "theme": {
       "toggle": "切换主题",
@@ -396,7 +36,7 @@
     },
     "cancel": "取消",
     "save": "保存",
-    "continue": "继续导入",
+    "continue": "继续",
     "reload": "重新加载扩展",
     "close": "关闭",
     "remove": "移除",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "通过 Ollama、LM Studio 和 llama.cpp 进行私密 LLM 聊天，支持本地 RAG、网页搜索和页面上下文。",
     "action_default_title": "打开 Ollama Client",
-    "stop_browser_agent_menu": "停止浏览器代理",
-    "agent_task_completed": "已完成",
-    "agent_task_attention": "已暂停",
-    "agent_task_unchecked": "已完成，部分未核实",
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
@@ -728,8 +364,7 @@
         "results_other": "{{count}} 条结果",
         "restoreSession": "重新打开已关闭的标签页",
         "list_reminders": "列出提醒",
-        "cancel_reminder": "正在取消提醒",
-        "browser_task": "浏览器任务"
+        "cancel_reminder": "正在取消提醒"
       },
       "debug": "显示思考过程",
       "loading_model": "正在将模型加载到内存…"
@@ -769,13 +404,11 @@
       "unified_page": "页面和标签页 ({{count}})",
       "unified_knowledge": "知识 ({{count}})",
       "unified_web": "网页 ({{count}})",
-      "subtitle": "此回答使用的来源",
       "filter_all": "全部",
       "filter_web": "网络",
       "filter_knowledge": "知识",
       "filter_local": "本地",
       "show_more": "再显示 {{count}} 个",
-      "disclaimer": "来源为自动检索，可能并非始终 100% 准确。",
       "open_all_tabs": "在标签页中全部打开",
       "partial": "由于上下文限制，仅包含部分内容"
     },
@@ -868,12 +501,9 @@
       "not_granted": "未授予权限。你可以重试，或在设置中进行管理。",
       "resume_failed": "无法继续该请求。请重试。",
       "reminders": "提醒",
-      "agent": {
-        "title": "浏览器代理已关闭",
-        "description": "这看起来是需要在浏览器中完成的任务。代理为实验性功能，搭配托管模型效果最好。",
-        "enable": "开启并继续",
-        "continue_without": "不使用智能体直接回答",
-        "manage": "代理设置"
+      "retired_agent": {
+        "title": "此请求在等待浏览器代理，但该代理已被移除。",
+        "continue": "不使用智能体直接回答"
       }
     },
     "errors": {
@@ -958,7 +588,6 @@
         "web": "网页搜索",
         "web_setup": "设置网页搜索",
         "web_unsupported": "此模型无法搜索网页",
-        "agent": "浏览器代理（实验性）",
         "tabs_blocked": "已在设置中对所有聊天关闭"
       },
       "button_label": "更多：{{count}}",
@@ -1154,23 +783,12 @@
       "tooltip": "Provider 版本: {{version}}"
     },
     "site_overrides": {
-      "title": "特定站点覆盖设置",
-      "description": "使用正则表达式模式为特定站点配置自定义提取设置",
       "add_pattern_label": "添加站点模式",
       "pattern_placeholder": "medium.com 或 ^https://twitter\\.com/.*",
-      "pattern_empty_error": "站点模式不能为空",
       "pattern_exists_error": "站点覆盖设置已存在",
       "pattern_invalid_error": "无效的正则表达式模式",
-      "examples": "示例: <0>medium.com</0> 或 <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "生效的覆盖设置",
-      "site_count": "{{count}} 个站点",
-      "site_count_plural": "{{count}} 个站点",
-      "select_site_label": "选择要配置的站点",
-      "select_placeholder": "选择一个站点...",
       "search_placeholder": "搜索站点...",
       "no_sites_found": "未找到站点。",
-      "no_overrides": "未配置特定站点覆盖设置",
-      "no_overrides_hint": "添加模式以自定义特定站点的提取设置",
       "scroll_strategy_label": "滚动策略",
       "scroll_depth_label": "滚动深度",
       "add_button": "添加",
@@ -1552,7 +1170,8 @@
       "pdf_too_large": "此 PDF 太大,无法读取。",
       "pdf_unreachable": "无法下载此 PDF 进行读取。请检查网络连接后再刷新。",
       "transcript_no_captions": "此视频没有可用字幕,因此没有可读取的文字记录。",
-      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。"
+      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。",
+      "transcript_live": "此直播仍在进行中。直播结束后才会提供字幕。"
     }
   },
   "settings": {
@@ -1581,8 +1200,6 @@
         "chat_count": "{{sessions}} 个会话 · {{messages}} 条消息",
         "knowledge": "知识和记忆",
         "knowledge_count": "已索引 {{files}} 个文件",
-        "agent": "智能体运行",
-        "agent_count": "{{runs}} 个已保存运行和恢复记录",
         "settings": "本地设置和提供商密钥",
         "settings_description": "端点、API 密钥、权限和设备状态",
         "preferences": "可同步偏好",
@@ -1617,7 +1234,6 @@
     },
     "chat_display": {
       "title": "聊天显示",
-      "description": "配置聊天信息的显示方式",
       "session_metrics_label": "显示会话指标",
       "session_metrics_description": "在聊天标题栏显示令牌使用量、时长和速度"
     },
@@ -1688,7 +1304,6 @@
     },
     "content_extraction": {
       "title": "内容提取",
-      "description": "配置所有网站的默认内容提取行为。",
       "enable": {
         "label": "允许内容提取",
         "description": "启用支持懒加载的增强内容提取"
@@ -1697,17 +1312,14 @@
         "label": "内容抓取器",
         "auto": {
           "label": "自动",
-          "description": "为每个页面选择最佳方式（推荐）",
           "detail": "适用于大多数网站。先尝试保留代码和格式的方式，页面无结果时再用第二种。"
         },
         "defuddle": {
           "label": "适合代码",
-          "description": "适用于文档、GitHub 和开发者网站（使用 Defuddle）",
           "detail": "保留代码块和格式。"
         },
         "readability": {
           "label": "适合文章",
-          "description": "适用于新闻和博客文章（使用 Readability）",
           "detail": "提取文章正文，去掉菜单和广告。"
         }
       },
@@ -1741,10 +1353,6 @@
         "max_wait": "单个页面的最长等待时间",
         "section_title": "页面加载超时（高级）"
       },
-      "badges": {
-        "recommended": "推荐",
-        "active": "活动"
-      },
       "selection_actions": {
         "description": "直接在页面上总结、解释、缩短或改写选中的文本。",
         "label": "选中文本时显示工具栏"
@@ -1756,14 +1364,16 @@
       "selection_actions_min_chars": {
         "description": "短于此长度的选中文本将不予显示。",
         "label": "最少选中字符数"
-      }
+      },
+      "access_note": "消息中附加的网页文本会发送给所选提供商。",
+      "auto_note": "始终附加标签页可能会将其文本发送给提供商。此开关控制标签页访问和回答方式。提取设置单独生效。"
     },
     "model": {
       "title": "模型设置",
       "switch_model": "切换模型",
       "description": "应用于 {{model}}。",
       "configuration_title": "模型配置",
-      "configuration_description": "配置您的 AI 模型参数。",
+      "configuration_description": "选择一个模型以更改其设置。",
       "system": {
         "title": "系统配置",
         "description": "配置系统提示词和停止序列以控制模型行为。",
@@ -1942,7 +1552,6 @@
     "tabs": {
       "general": "聊天",
       "extraction": "页面和标签页",
-      "agent": "代理",
       "context": "知识与网络",
       "embeddings": "已保存的知识",
       "providers": "服务商",
@@ -2324,9 +1933,9 @@
       "description": "连接模型服务器，然后选择聊天、页面和知识的工作方式。"
     },
     "sections": {
-      "overview": "概览",
-      "uses": "可使用的内容",
-      "you": "你"
+      "overview": "常规",
+      "uses": "上下文",
+      "you": "访问权限"
     },
     "speech": {
       "title": "语音设置",
@@ -2517,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "主题与界面",
-          "description": "浅色/深色偏好恢复为默认值，其他内容不变。"
+          "title": "外观",
+          "description": "恢复系统模式和默认的颜色、间距、聊天字号、布局、圆角及代码主题。"
         },
         "browser": {
           "title": "页面与标签页访问",
@@ -2687,7 +2296,7 @@
       },
       "browser_builtin": {
         "name": "浏览器内置",
-        "description": "使用浏览器管理的模型进行可选文字聊天。可能需要下载模型。不支持图片、工具或浏览器智能体。采样和上下文由浏览器管理。",
+        "description": "使用浏览器管理的模型进行可选文字聊天。可能需要下载模型。不支持图片或工具。采样和上下文由浏览器管理。",
         "unavailable": "此浏览器或设备不可用。",
         "downloadable": "需要下载模型。",
         "downloading": "浏览器正在下载模型。",
@@ -2722,14 +2331,15 @@
       "description": "导出或导入可迁移设置、聊天记录和嵌入数据库，不包含 API 密钥或仅限设备的状态。",
       "export": {
         "label": "导出隐私安全备份",
-        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权和内部恢复数据不会包含在内。",
+        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权、临时交接和恢复数据不会包含在内。工作区分配和已保存的页面也不包含在内。",
         "button": "导出备份",
         "error_title": "导出失败",
+        "incomplete": "备份不完整。请先重试，再替换或删除数据。",
         "success_title": "备份已导出"
       },
       "import": {
         "label": "导入备份",
-        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。",
+        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。恢复的聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
         "button": "导入备份"
       },
       "import_confirm": {
@@ -2754,7 +2364,8 @@
         "status": {
           "success": "成功",
           "failed": "失败",
-          "aborted": "已中止"
+          "aborted": "已中止",
+          "skipped": "备份中没有"
         },
         "missing_database": "备份中没有聊天数据库。",
         "missing_section": "备份中缺少此部分。",
@@ -2883,22 +2494,12 @@
         "title": "按站点设置上下文配置",
         "description": "为不同站点创建本地规则，控制页面上下文始终使用、从不使用或跟随全局设置。“从不读取”的站点会从提取和标签页工具中排除。",
         "empty": "还没有站点规则。添加 mail.google.com 或 *.company.com 这样的域名。",
-        "matchPreview": "当前草稿匹配已有规则：{{name}}。",
         "fields": {
           "enabled": "启用规则",
-          "name": "名称",
-          "pattern": "站点模式",
           "tabContext": "标签页上下文",
           "groundedOnly": "基于上下文模式"
         },
-        "placeholders": {
-          "add": "example.com 或 *.example.com",
-          "name": "工作文档",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "添加规则",
-          "currentSite": "添加当前站点",
           "delete": "删除规则"
         },
         "modes": {
@@ -3050,39 +2651,35 @@
     },
     "nav": {
       "pages": {
-        "general": "聊天与外观",
+        "general": "聊天和常规设置",
         "models": "模型",
         "knowledge": "你的文件和记忆",
         "web": "网络搜索",
         "tools": "工具与连接器",
         "browser": "此页面和标签页",
-        "agent": "浏览器智能体",
         "privacy": "隐私与数据",
         "all": "所有设置",
-        "help": "帮助"
+        "help": "帮助",
+        "appearance": "外观"
       }
     },
     "status": {
-      "nav": "状态",
-      "title": "状态",
+      "nav": "概览",
+      "title": "概览",
       "description": "每一行都根据侧边栏使用的同一状态检查,顺序与消息的流转顺序一致。",
       "checking": "正在检查…",
       "checks": {
         "chat": "聊天模型",
-        "files": "你的文件和记忆",
-        "pages": "读取页面",
-        "web": "网络搜索",
-        "tools": "工具与连接器",
-        "agent": "浏览器智能体"
+        "pages": "读取页面"
       },
       "pages": {
-        "on": "读取你询问的页面。从不读取无痕标签页。",
-        "on_excluded_one": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
-        "on_excluded_other": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。从不读取无痕标签页。",
+        "on": "读取你询问的页面。",
+        "on_excluded_one": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。",
+        "on_excluded_other": "读取你询问的页面,但你已排除的 {{count}} 个网站除外。",
         "off": "已关闭。开启之前,模型无法读取你当前所在的页面。"
       },
       "web": {
-        "on": "已开启,使用 {{provider}}。模型只在开启了网络搜索的聊天中搜索。",
+        "on": "在聊天中开启搜索时使用 {{provider}}。",
         "off": "已关闭。开启后,模型可以查询最新信息。",
         "tested_one": "运行正常:测试搜索返回了 {{count}} 条结果。",
         "tested_other": "运行正常:测试搜索返回了 {{count}} 条结果。"
@@ -3093,29 +2690,25 @@
         "off": "还没有连接器。添加 GitHub、你的文件或任意 MCP 服务器,模型就能替你操作。",
         "failing": "{{name}}:{{reason}}"
       },
-      "agent": {
-        "on": "已开启。模型可以在标签页中点击和输入,并在每一步之前征求你的同意。",
-        "off": "已关闭。开启后,模型可以替你在标签页中点击和输入。"
-      },
       "actions": {
         "servers": "模型服务器",
         "test": "测试",
         "test_again": "再次测试",
-        "open": "打开",
         "open_named": "打开 {{name}} 设置",
-        "turn_on": "设置",
         "check_again": "重新检查"
       },
       "summary": {
         "attention_one": "有 {{count}} 项需要你处理。",
         "attention_other": "有 {{count}} 项需要你处理。",
-        "ok": "你开启的所有功能都运行正常。"
+        "ok": "你开启的所有功能都运行正常。",
+        "unverified": "部分功能无法验证。"
       },
       "data": {
         "title": "你的数据去向",
-        "none": "按当前设置,没有任何内容离开这台电脑。",
-        "some_one": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
-        "some_other": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
+        "none": "未配置远程目标。",
+        "some_one": "{{count}} 个远程目标",
+        "some_other": "{{count}} 个远程目标",
+        "more": "另外 {{count}} 个",
         "action": "查看发送和存储的内容"
       },
       "changed": {
@@ -3126,12 +2719,13 @@
         "action": "查看并重置"
       },
       "chat": {
-        "detail": "{{provider}} 上的 {{model}}。{{status}}"
+        "missing": "此提供商未列出该模型",
+        "unverified": "可用性尚未验证"
       }
     },
     "all": {
       "search_label": "搜索所有设置",
-      "search_placeholder": "在 {{count}} 项设置中搜索,可按名称或 num_ctx 之类的术语",
+      "search_placeholder": "按名称或关键词筛选",
       "filters": {
         "label": "显示",
         "everything": "全部",
@@ -3149,11 +2743,51 @@
     },
     "history": {
       "title": "最近更改",
-      "empty": "还没有更改。你在这里或侧边栏中更改的设置会显示在这里。",
+      "empty": "最近没有更改。",
       "undo": "撤销",
       "undo_named": "撤销对 {{name}} 的更改",
       "undo_stale": "该设置之后又被更改过，因此未撤销任何内容。",
       "changed_ago": "{{ago}}更改"
+    },
+    "experimental_badge": "实验性",
+    "appearance": {
+      "mode": "模式",
+      "palette": "配色主题",
+      "accent": "强调色",
+      "density": "界面密度",
+      "fontSize": "聊天字号",
+      "layout": "消息布局",
+      "corners": "圆角大小",
+      "syntax": "代码主题",
+      "zinc": "锌灰",
+      "slate": "石板",
+      "stone": "岩石",
+      "ocean": "海洋",
+      "forest": "森林",
+      "violet": "紫罗兰",
+      "auto": "自动",
+      "blue": "蓝色",
+      "teal": "青绿",
+      "purple": "紫色",
+      "rose": "玫红",
+      "amber": "琥珀",
+      "compact": "紧凑",
+      "comfortable": "舒适",
+      "minimal": "极简",
+      "bubble": "气泡",
+      "sharp": "直角",
+      "subtle": "微圆",
+      "rounded": "圆润",
+      "adaptive": "自适应",
+      "paper": "纸张",
+      "midnight": "午夜",
+      "smaller": "减小聊天字号",
+      "larger": "增大聊天字号",
+      "preview": "实时预览",
+      "reset": "重置外观",
+      "question": "如何设置日期格式？",
+      "answer": "使用浏览器的本地日期格式。",
+      "reset_confirm": "这会将主题模式、调色板、强调色、密度、布局、圆角、语法颜色和聊天字号恢复为默认值。"
     }
   },
   "guides": {
@@ -3221,7 +2855,7 @@
     "rename_placeholder": "新名称",
     "rename_button": "重命名",
     "delete_label": "删除知识集",
-    "delete_description": "删除当前知识集及其文件映射（嵌入仍保留）。",
+    "delete_description": "删除当前知识集、其文件及已索引的文本。",
     "delete_button": "删除",
     "delete_confirm": "确定删除“{{name}}”吗？此操作无法撤销。",
     "prompt_label": "根据文件回答的指令",
@@ -3233,7 +2867,9 @@
     "min_similarity_label": "最小相似度",
     "min_similarity_description": "该知识集分块的最小相似度阈值。",
     "min_rerank_label": "最低相关性分数",
-    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。"
+    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。",
+    "delete_busy": "此知识集中的文件仍在建立索引。请等待完成后再删除知识集。",
+    "delete_failed": "无法删除知识集，请重试。"
   },
   "knowledge": {
     "embedding_source": {
@@ -3412,14 +3048,15 @@
       "start": "使用 {{model}} 开始",
       "choose_other": "选择其他模型或提供方"
     },
+    "save_error": "无法保存设置进度。此步骤可能会再次显示。",
     "load_error": {
       "message": "无法加载设置。请确认扩展正在运行，然后重试。"
     },
     "outcome": {
       "failed_title": "无法连接",
       "ready_title": "可以聊天了",
-      "ready_detail": "找到 {{count}} 个模型。",
-      "ready_manual_detail": "此服务器不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
+      "ready_detail": "可用模型 · {{count}}",
+      "ready_manual_detail": "服务器未提供模型列表。正在使用已保存的 {{count}} 个模型 ID。",
       "no_models_title": "已连接 — 还没有聊天模型",
       "no_models_pull": "下载一个聊天模型即可开始聊天。",
       "no_models_add_ids": "添加你想使用的模型 ID，然后重新测试。"
@@ -3430,5 +3067,142 @@
       "started": "设置将在侧边栏中打开。",
       "failed": "无法重新开始设置，请重试。"
     }
+  },
+  "media": {
+    "editPrompt": "编辑摘要提示词",
+    "promptHint": "适用于此设备上所有视频的摘要和自动生成的章节。提问和原始章节不受影响。",
+    "promptReadError": "无法加载摘要提示词。请重试。",
+    "promptSaveError": "无法保存提示词。请重试。",
+    "youtubeChapters": "YouTube 章节",
+    "title": "视频笔记",
+    "transcript": "字幕",
+    "from": "开始",
+    "to": "结束",
+    "end": "视频末尾",
+    "search": "搜索字幕",
+    "invalid": "请使用 m:ss 或 h:mm:ss 格式。结束时间必须晚于开始时间。",
+    "empty": "此范围内没有开始的字幕。",
+    "more": "显示更多",
+    "export": "导出笔记 (.md)",
+    "hint": "提问或生成摘要时，选定片段会发送给 {{model}}。离开前请导出笔记。",
+    "summary": "摘要与章节",
+    "question": "针对所选片段提问",
+    "seek": "跳转到 {{time}}",
+    "seekError": "请打开视频，等待播放器加载完毕。",
+    "shorten": "请选择较短的片段或上下文窗口更大的模型。",
+    "tabChanged": "此标签页已不再显示这个视频。请从目标视频重新打开视频笔记。",
+    "adPlaying": "正在播放广告。广告结束后请再次跳转。",
+    "partialTitle": "{{title}}（部分）",
+    "readingCaptions": "正在读取字幕…",
+    "notesTab": "笔记",
+    "chooseModel": "请选择用于总结的模型。",
+    "exportError": "无法导出笔记，请重试。",
+    "rangeHelp": "不包含在结束时间开始的字幕。",
+    "statusStarted": "正在撰写笔记…",
+    "statusDone": "笔记已就绪。"
+  },
+  "workspaces": {
+    "inUse": "删除之前，请在 {{names}} 中选择其他知识库。",
+    "title": "工作区",
+    "default": "默认工作区",
+    "create": "新建工作区",
+    "edit": "编辑工作区",
+    "name": "工作区名称",
+    "model": "首选模型",
+    "inherit": "使用默认模型",
+    "instructions": "指令",
+    "set": "知识库",
+    "newSet": "创建独立知识库",
+    "local": "仅本地推理",
+    "privacy": "工作区不使用共享聊天记忆。本地模式需要可信的本地模型，并关闭工具、索引和知识检索。",
+    "delete": "删除工作区",
+    "keep": "聊天将返回默认工作区并采用其隐私设置。仅限本地工作区中的聊天将不再受限。知识库和文件会保留。工作区设置和已保存的链接将被删除。",
+    "duplicate": "请选择其他名称。",
+    "move": "移动聊天",
+    "pages": "已保存的页面",
+    "bookmark": "保存当前页面",
+    "files": "文档",
+    "restricted": "此工作区已禁用",
+    "choose": "请为此工作区选择本地模型。",
+    "gone": "此工作区已在另一个窗口中删除。",
+    "unrestricted": "此聊天将不再限于本地模型，并可使用工具、索引和知识检索。",
+    "removePage": "移除 {{title}}",
+    "unavailable": "{{model}}（不可用）"
+  },
+  "smart": {
+    "capacity": "上下文",
+    "history": "对话",
+    "draft": "草稿和选中文本",
+    "tabs": "页面",
+    "files": "文件和图片",
+    "instructions": "指令和格式",
+    "output": "为回复预留",
+    "selection": "选中文本",
+    "over": "超出容量",
+    "tokens": "约 {{used}} / {{capacity}} 个令牌",
+    "estimate": "根据可见消息和完整附件估算。检索、工具和模型可能会改变最终用量。",
+    "reduce": "请缩短草稿、移除附件或精简对话。",
+    "compact": "精简对话",
+    "compactError": "无法创建草稿，请重试。",
+    "compactHint": "请编辑这些摘录后再继续。不包含图片。原对话及其附件将保留在历史记录中。",
+    "continue": "继续此对话",
+    "newChat": "新建草稿",
+    "detach": "移除附件",
+    "compare": "对比标签页",
+    "comparePrompt": "请并排对比所选标签页，引用各页面，指出差异和缺失的信息。",
+    "jump": "显示原文",
+    "jumpError": "找不到原文，请确认原页面已打开且可访问。",
+    "readError": "无法读取此页面，请检查访问权限和站点规则。",
+    "sendError": "无法获取回复，请检查模型和连接。",
+    "stop": "停止",
+    "send": "发送",
+    "localOnly": "仅限本地",
+    "localHint": "聊天从不发送仅限本地网站的页面。",
+    "failed": "请检查文件、嵌入模型和可用存储空间后重试。",
+    "indexing": "正在索引",
+    "reading": "正在读取",
+    "library": "文档",
+    "libraryHint": "新文件将添加至 {{set}}。索引时会向所配置的嵌入模型发送文本。",
+    "addFile": "添加文件",
+    "search": "搜索文件名和已保存的文本",
+    "noResults": "没有匹配的文档",
+    "searchLimited": "资料库较大，搜索已提前停止。请添加词语缩小范围。",
+    "noFiles": "添加文件后即可搜索其内容。",
+    "chunks": "{{total}} 个片段",
+    "unindexed": "未索引",
+    "hide": "隐藏",
+    "preview": "预览",
+    "reindex": "重建索引",
+    "remove": "移除",
+    "removeFile": "移除“{{name}}”？",
+    "keepChat": "此操作将从已保存的知识中移除文档及其索引。已有消息及附件将保留在聊天历史中。",
+    "includeNext": "在下一条消息中包含 {{name}}",
+    "localBlocked": "{{title}} 已设为仅限本地。请移除后再发送。",
+    "workspaceChanged": "工作区已更改。请检查聊天后重新发送。",
+    "resolving": "正在检查模型…",
+    "reduceOutput": "为回复预留的空间约占上下文的一半。请调低最大输出长度，或换用上下文更大的模型。",
+    "compactEmpty": "暂时没有可精简的内容。",
+    "detachNamed": "移除 {{name}}",
+    "compareNeedsTwo": "请至少选择两个可读取的标签页进行对比。",
+    "jumpClosed": "该页面已关闭。重新打开后即可显示该段落。",
+    "jumpDenied": "无法访问该页面。请检查标签页访问权限和站点规则。",
+    "jumpNotFound": "页面上已找不到该段落，页面可能已更改。",
+    "errBusy": "此文件仍在建立索引，请等待完成。",
+    "errIndexed": "此文件已建立索引。",
+    "errChanged": "重新索引期间文档发生了变化，请重试。",
+    "errIndexChanging": "搜索索引正在重建，请在完成后重试。",
+    "errStorage": "存储空间已满。请释放空间或提高上限后重试。",
+    "errMissing": "此文档没有可重新索引的已保存文本。",
+    "errEmbeddingChanged": "重新索引期间嵌入模型发生了变化，请重试。",
+    "failedRow": "索引失败",
+    "outdated": "索引已过时。重新索引后才能搜索。",
+    "previewTruncated": "预览显示前 {{limit}} 个字符。",
+    "previewFile": "预览 {{name}}",
+    "hideFile": "隐藏 {{name}} 的预览",
+    "reindexFile": "重新索引 {{name}}",
+    "retryFile": "重试 {{name}}",
+    "removeNamed": "移除 {{name}}",
+    "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
+    "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
   }
 }

@@ -94,7 +94,7 @@ export const ChatMessageFooter = ({
             current: siblingIndex + 1,
             total: siblingIds.length
           })}
-          className="m-0 flex h-6 min-w-0 shrink-0 items-center gap-0 rounded-chip border-0 bg-surface-sunken p-0">
+          className="m-0 flex h-6 min-w-0 shrink-0 items-center gap-0 rounded-control border-0 bg-surface-sunken p-0">
           <TooltipActionButton
             variant="ghost"
             ariaLabel={t("chat.actions.previous_version")}
@@ -125,7 +125,7 @@ export const ChatMessageFooter = ({
       )}
 
       {/* Main Actions Group */}
-      <div className="flex min-h-6 min-w-0 shrink items-center gap-0 rounded-chip px-0 opacity-100 transition-opacity group-hover:opacity-100">
+      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-0">
         {isUser && onEdit && (
           <TooltipActionButton
             variant="ghost"
@@ -192,7 +192,7 @@ export const ChatMessageFooter = ({
       </div>
 
       {isUser ? (
-        <div className="ml-auto shrink-0 text-micro text-foreground-tertiary tabular-nums">
+        <div className="ml-auto shrink-0 text-micro text-foreground-tertiary tabular-nums transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
           {new Date(msg.timestamp || renderedAt).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit"
@@ -201,10 +201,12 @@ export const ChatMessageFooter = ({
       ) : (
         msg.model && (
           <TooltipActionButton
-            trigger={<span className="ml-auto min-w-0 max-w-full shrink" />}
+            trigger={
+              <span className="ml-auto min-w-12 max-w-56 flex-1 text-right" />
+            }
             tooltip={msg.model}
             icon={
-              <span className="inline-flex h-6 min-w-0 min-w-16 max-w-56 items-center gap-1 rounded-control px-1 text-micro text-foreground-tertiary hover:bg-state-hover hover:text-foreground">
+              <span className="inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-control px-1 text-micro text-foreground-tertiary hover:bg-state-hover hover:text-foreground">
                 {/* The vendor the model id names, so the reply is attributed
                     with the same mark the model menu shows. */}
                 {msg.model === BROWSER_MODEL_ID ? (

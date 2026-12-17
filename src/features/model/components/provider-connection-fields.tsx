@@ -41,7 +41,7 @@ export const ProviderConnectionFields = ({
         htmlFor="provider-base-url-input"
         label={t("settings.providers.base_url")}
         description={
-          defaultBaseUrl ? (
+          defaultBaseUrl && defaultBaseUrl !== activeConfig.baseUrl ? (
             <>
               {t("settings.providers.base_url_default")}: {defaultBaseUrl}
             </>

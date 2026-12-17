@@ -5,29 +5,20 @@ import {
   type HealthTone,
   useConnectionHealth
 } from "@/features/model/hooks/use-connection-health"
-import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import type { SettingsTab } from "@/features/settings/settings-registry"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
-import { getProviderDisplayName } from "@/lib/providers/registry"
 import {
   EXCLUDE_URL_PATTERNS_SETTING,
   TAB_ACCESS_SETTING
 } from "@/lib/storage/content-policy-settings"
-import { SETTINGS } from "@/lib/storage/settings"
 import { getWebSearchBackend } from "@/lib/tools/web-search"
 
 /** `off` is a feature the user has not turned on, which is not a problem. */
 export type StatusTone = HealthTone | "off"
 
-export type StatusCheckId =
-  | "chat"
-  | "files"
-  | "pages"
-  | "web"
-  | "tools"
-  | "agent"
+export type StatusCheckId = "chat" | "files" | "pages" | "web" | "tools"
 
 export interface StatusCheck {
   id: StatusCheckId
@@ -53,26 +44,16 @@ const CONNECTOR_FAILURES = new Set<PublicConnector["status"]>([
 
 /**
  * One line per thing a message can pass through, in the order it does: the
- * model, the user's files, the page, the web, tools, the agent. Each line is
+ * model, the user's files, the page, the web, tools. Each line is
  * read from the same state the feature itself uses — the chat health check,
  * the embedding status, the stored switches — so Status can never report a
  * feature healthy that the side panel reports broken.
  */
-export const useStatusChecks = ({
-  agentAvailable
-}: {
-  agentAvailable: boolean
-}) => {
+export const useStatusChecks = () => {
   const { t } = useTranslation()
   const health = useConnectionHealth()
-  const { selectedModel, selectedProviderId, providerCatalogs } =
-    useProviderModels()
-  const providerName =
-    providerCatalogs?.[selectedProviderId]?.providerName ??
-    getProviderDisplayName(selectedProviderId)
   const [tabAccess] = useSetting(TAB_ACCESS_SETTING)
   const [excluded] = useSetting(EXCLUDE_URL_PATTERNS_SETTING)
-  const [agentEnabled] = useSetting(SETTINGS.AGENT_ENABLED)
   const { config: webSearch } = useWebSearchConfig()
   const {
     connectors,
@@ -99,39 +80,38 @@ export const useStatusChecks = ({
       id: "chat",
       tone: health.providerTone,
       title: t("settings.status.checks.chat"),
-      detail: selectedModel
-        ? t("settings.status.chat.detail", {
-            model: selectedModel,
-            provider: providerName,
-            status: health.providerLabel
-          })
-        : health.providerLabel,
+      detail:
+        health.chatIssue === "model_missing"
+          ? t("settings.status.chat.missing")
+          : health.chatIssue === "unverified"
+            ? t("settings.status.chat.unverified")
+            : health.providerLabel,
       tab: "models",
       focusId: "provider-picker"
     },
     {
       id: "files",
       tone: health.embeddingTone,
-      title: t("settings.status.checks.files"),
+      title: t("settings.nav.pages.knowledge"),
       detail: health.embeddingText,
       tab: "knowledge"
     },
     {
       id: "pages",
       tone: tabAccess ? "success" : "off",
-      title: t("settings.status.checks.pages"),
+      title: t("settings.nav.pages.browser"),
       detail: tabAccess
         ? userExcluded > 0
           ? t("settings.status.pages.on_excluded", { count: userExcluded })
           : t("settings.status.pages.on")
         : t("settings.status.pages.off"),
-      tab: "privacy",
+      tab: "browser",
       focusId: "browser-tab-access"
     },
     {
       id: "web",
       tone: webSearch.enabled ? "success" : "off",
-      title: t("settings.status.checks.web"),
+      title: t("settings.nav.pages.web"),
       detail: webSearch.enabled
         ? t("settings.status.web.on", {
             provider: searchBackend ? t(searchBackend.labelKey) : ""
@@ -150,7 +130,7 @@ export const useStatusChecks = ({
             : enabledConnectors.length > 0
               ? "success"
               : "off",
-      title: t("settings.status.checks.tools"),
+      title: t("settings.nav.pages.tools"),
       detail: connectorReadFailed
         ? t("settings.connectors.list_read_failed")
         : connectors === null
@@ -167,25 +147,15 @@ export const useStatusChecks = ({
                 })
               : t("settings.status.tools.off"),
       tab: "tools"
-    },
-    ...(agentAvailable
-      ? [
-          {
-            id: "agent" as const,
-            tone: agentEnabled ? ("success" as const) : ("off" as const),
-            title: t("settings.status.checks.agent"),
-            detail: agentEnabled
-              ? t("settings.status.agent.on")
-              : t("settings.status.agent.off"),
-            tab: "agent" as const
-          }
-        ]
-      : [])
+    }
   ]
 
   return {
     checks,
-    health,
+    checking:
+      health.chatIssue === "checking" ||
+      health.embeddings.loading ||
+      (connectors === null && !connectorReadFailed),
     retryConnectors,
     attention: checks.filter((check) => needsAttention(check.tone))
   }

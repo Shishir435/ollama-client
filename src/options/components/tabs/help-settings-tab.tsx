@@ -30,22 +30,29 @@ const ResumeSetup = () => {
   return (
     <SettingsCard
       icon={Rocket}
-      title={t("onboarding.resume.title")}
+      focusId="guides-card"
+      title={t("guides.title")}
       description={t("onboarding.resume.description")}>
       <Button variant="outline" size="sm" onClick={() => void resume()}>
         {t("welcome.status.resume_setup")}
       </Button>
+      <Guides group="setup" />
     </SettingsCard>
   )
 }
 
 export default function HelpSettingsTab() {
+  const { t } = useTranslation()
   return (
     <SectionStack>
       <ResumeSetup />
-      <Guides />
-      <DiagnosticsSettings />
-      <SocialHandles />
+      <DiagnosticsSettings>
+        <Guides group="support" />
+      </DiagnosticsSettings>
+      <SettingsCard title={t("guides.support.title")}>
+        <Guides group="project" />
+        <SocialHandles />
+      </SettingsCard>
     </SectionStack>
   )
 }

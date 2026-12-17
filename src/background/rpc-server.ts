@@ -17,6 +17,7 @@ import {
   checkEmbeddingModelExists,
   prepareEmbeddingModel
 } from "@/background/handlers/handle-embedding-download"
+import { estimateToolTokens } from "@/background/lib/estimate-tool-tokens"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { DiagnosticsService } from "@/lib/diagnostics/diagnostics-service"
@@ -29,7 +30,6 @@ import {
 import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import { generateInNativeWorker } from "@/lib/embeddings/native/worker-client"
 import { isAppError } from "@/lib/error-utils"
-import { AGENT_PREVIEW_ENABLED } from "@/lib/feature-flags"
 import { IngestionService } from "@/lib/ingestion/ingestion-service"
 import { logger } from "@/lib/logger"
 import { browserModelAvailability } from "@/lib/providers/browser-built-in/bridge"
@@ -115,6 +115,8 @@ const handlers = {
     ProviderRpcService.icons(request, signal),
   [RpcMethod.ModelsGetDetails]: async (request, signal) =>
     ModelRpcService.getDetails(request, signal),
+  [RpcMethod.ModelsEstimateToolTokens]: async (request, signal) =>
+    estimateToolTokens(request, signal),
   [RpcMethod.ModelsListLoaded]: async (request, signal) =>
     ModelRpcService.listLoaded(request, signal),
   [RpcMethod.ModelsUnload]: async (request, signal) =>
@@ -194,24 +196,6 @@ const handlers = {
   [RpcMethod.DiagnosticsGetBundle]: async (request, signal) =>
     DiagnosticsService.getBundle(signal, request.sessionId),
   [RpcMethod.DiagnosticsClear]: async () => DiagnosticsService.clear(),
-  [RpcMethod.AgentForgetChatRows]: async (request) => {
-    if (!AGENT_PREVIEW_ENABLED) return { forgotten: true }
-    const { forgetAgentChatRows } =
-      await import("@/background/agent/agent-forget-rpc")
-    return forgetAgentChatRows(request)
-  },
-  [RpcMethod.AgentGetRun]: async (request) => {
-    if (!AGENT_PREVIEW_ENABLED) return {}
-    const { getAgentRunCard } =
-      await import("@/background/agent/agent-run-card-rpc")
-    return getAgentRunCard(request)
-  },
-  [RpcMethod.AgentGetReadiness]: async (request, signal) => {
-    if (!AGENT_PREVIEW_ENABLED) return { qualified: false }
-    const { getAgentReadiness } =
-      await import("@/background/agent/agent-readiness-rpc")
-    return getAgentReadiness(request, signal)
-  },
   [RpcMethod.SessionsDelete]: async (request) => {
     const { deleteSessionData } = await import("@/background/session-delete")
     return deleteSessionData(request)

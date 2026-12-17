@@ -256,13 +256,13 @@ export const WebSearchSettings = () => {
       <SettingsSwitch
         id="web-search-enabled"
         label={t("settings.web_search.enable.label")}
-        description={t("settings.web_search.enable.description")}
+
         checked={!!config.enabled}
         onCheckedChange={(enabled) => update({ enabled })}
       />
 
       {executionSource === "client" ? (
-        <SettingsLevelGate level="power">{sourceControls}</SettingsLevelGate>
+        <SettingsLevelGate>{sourceControls}</SettingsLevelGate>
       ) : (
         sourceControls
       )}
@@ -431,7 +431,7 @@ export const WebSearchSettings = () => {
           )}
 
           {config.provider === "searxng" && (
-            <SettingsLevelGate level="power">
+            <SettingsLevelGate>
               <SettingsSliderField
                 label={t("settings.web_search.searxng_pages.label")}
                 description={t("settings.web_search.searxng_pages.description")}

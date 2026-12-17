@@ -59,13 +59,12 @@ const openPanelOn = async (
   options: { selectModel: boolean }
 ): Promise<Page> => {
   const panel = await extension.context.newPage()
-  await panel.goto(`chrome-extension://${extension.extensionId}/sidepanel.html`)
+  // Finish configuring the fixture before the panel can discover a provider.
+  await panel.goto(`chrome-extension://${extension.extensionId}/manifest.json`)
   await waitForProviderDefaults(panel)
   await panel.evaluate(
     async ({ origin, model, selectModel }) => {
       await chrome.storage.sync.set({
-        /** The agent announcement would otherwise cover the composer. */
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           {
             id: "ollama",
@@ -87,7 +86,7 @@ const openPanelOn = async (
     },
     { origin, model: MODEL, selectModel: options.selectModel }
   )
-  await panel.reload()
+  await panel.goto(`chrome-extension://${extension.extensionId}/sidepanel.html`)
   return panel
 }
 
@@ -168,7 +167,6 @@ for (const [origin, label, disclosure] of [
         return Promise.reject(new TypeError("Offline fixture"))
       }
       await chrome.storage.sync.set({
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           {
             id: "ollama",
@@ -196,8 +194,10 @@ for (const [origin, label, disclosure] of [
     const tile = dialog.getByRole("button", {
       name: new RegExp(`Fixture Ollama.*${label}`)
     })
+    await expect(dialog.getByRole("heading")).toBeFocused()
     await expect(tile).toContainText(origin)
     await tile.click()
+    await expect(dialog.getByRole("heading")).toBeFocused()
     await expect(dialog.getByText(disclosure, { exact: false })).toBeVisible()
     await expect(dialog).toContainText(origin)
     const requests = () =>
@@ -248,57 +248,20 @@ test("@critical Chat Sessions stays open during side panel startup", async ({
     await chrome.storage.local.set({
       "onboarding-state-v2": JSON.stringify({ version: 2, stage: "complete" })
     })
-    await chrome.storage.sync.set({
-      "agent-announcement-dismissed-v1": JSON.stringify(true)
-    })
   })
 
   const panel = await extension.context.newPage()
-  let releaseAgent!: () => void
-  const agentLoad = new Promise<void>((resolve) => {
-    releaseAgent = resolve
-  })
-  let agentRequested = false
-  await panel.route("**/chunks/agent-workspace-*.js", async (route) => {
-    agentRequested = true
-    await agentLoad
-    await route.continue()
-  })
-  await panel.addInitScript(() => {
-    chrome.runtime.connect = new Proxy(chrome.runtime.connect, {
-      apply(connect, receiver, args) {
-        const port: chrome.runtime.Port = Reflect.apply(connect, receiver, args)
-        if (port.name === "agent-run-port") {
-          port.onMessage.addListener((message) => {
-            if (message.type === "agent_snapshot") {
-              document.documentElement.dataset.agentReady = "true"
-            }
-          })
-        }
-        return port
-      }
-    })
-  })
-  try {
-    await panel.goto(
-      `chrome-extension://${extension.extensionId}/sidepanel.html`,
-      {
-        waitUntil: "commit"
-      }
-    )
-    await panel.getByRole("button", { name: "Chat Sessions" }).click()
-    const sheet = panel.getByRole("dialog", { name: "Chat Sessions" })
-    await expect(sheet).toBeVisible()
-    await expect.poll(() => agentRequested).toBe(true)
-    releaseAgent()
-    await expect(panel.locator("html")).toHaveAttribute(
-      "data-agent-ready",
-      "true"
-    )
-    await expect(sheet).toBeVisible()
-  } finally {
-    releaseAgent()
-  }
+  await panel.goto(
+    `chrome-extension://${extension.extensionId}/sidepanel.html`,
+    {
+      waitUntil: "commit"
+    }
+  )
+  await panel.getByRole("button", { name: "Chat Sessions" }).click()
+  const sheet = panel.getByRole("dialog", { name: "Chat Sessions" })
+  await expect(sheet).toBeVisible()
+  await panel.waitForLoadState("load")
+  await expect(sheet).toBeVisible()
 })
 
 test("@critical a server that answers but refuses the extension gets the origins fix", async ({

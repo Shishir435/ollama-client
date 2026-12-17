@@ -1,6 +1,7 @@
 import { getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
-import { matchesUserPattern } from "@/lib/url-pattern"
+import { isRegexUrlPattern } from "@/lib/url-exclusion-pattern"
+import { matchesUserPattern, profilePatternMatchesUrl } from "@/lib/url-pattern"
 import type {
   ContentExtractionConfig,
   ExtractionLogEntry,
@@ -39,6 +40,24 @@ export const extractDomain = (url: string): string => {
 }
 
 /**
+ * Reading options share their pattern with the site's context rule, so a
+ * wildcard pattern (`*.example.com`, `example.com/docs/*`) matches exactly as
+ * that rule does. Regular expressions keep their guarded, match-anywhere
+ * behaviour, and other plain patterns match either way so none matches less.
+ */
+const matchesSiteOverridePattern = (
+  url: string,
+  domain: string,
+  pattern: string
+): boolean => {
+  const legacy = () =>
+    matchesUserPattern(url, pattern) || matchesUserPattern(domain, pattern)
+  if (isRegexUrlPattern(pattern)) return legacy()
+  if (pattern.includes("*")) return profilePatternMatchesUrl(pattern, url)
+  return profilePatternMatchesUrl(pattern, url) || legacy()
+}
+
+/**
  * Find matching site override for a URL
  */
 export const findMatchingSiteOverride = (
@@ -52,14 +71,8 @@ export const findMatchingSiteOverride = (
     return siteOverrides[domain]
   }
 
-  // Pattern matching (regex or substring, guarded against unsafe patterns)
   for (const [pattern, config] of Object.entries(siteOverrides)) {
-    if (
-      matchesUserPattern(url, pattern) ||
-      matchesUserPattern(domain, pattern)
-    ) {
-      return config
-    }
+    if (matchesSiteOverridePattern(url, domain, pattern)) return config
   }
 
   return null

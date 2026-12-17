@@ -190,13 +190,21 @@ interface MigrationReceipt {
   failure?: string
 }
 
-/** Every table the source blob populated must arrive with the same count. */
+/**
+ * Every table the source blob populated must arrive with the same count. The
+ * receipt counts each table as imported, before the app can write, so it must
+ * match exactly. The live database may already hold rows that startup work
+ * added since, such as the sync model-preference import, but never fewer.
+ */
 const tableCountsMatch = (
   seeded: Record<string, number>,
-  migrated: Record<string, number>
+  imported: Record<string, number> | undefined,
+  live: Record<string, number>
 ): boolean =>
   Object.entries(seeded).every(
-    ([table, count]) => count === 0 || migrated[table] === count
+    ([table, count]) =>
+      count === 0 ||
+      (imported?.[table] === count && (live[table] ?? 0) >= count)
   )
 
 const runScenarios = async (visible: boolean): Promise<void> => {
@@ -302,8 +310,16 @@ const runScenarios = async (visible: boolean): Promise<void> => {
     )
     record(
       "every-durable-table-migrated",
-      tableCountsMatch(seeded.tables, migratedCounts.tables),
-      { seeded: seeded.tables, migrated: migratedCounts.tables }
+      tableCountsMatch(
+        seeded.tables,
+        migratedReceipt?.importedCounts,
+        migratedCounts.tables
+      ),
+      {
+        seeded: seeded.tables,
+        imported: migratedReceipt?.importedCounts,
+        migrated: migratedCounts.tables
+      }
     )
     record(
       "migrated-database-is-sound",
@@ -364,7 +380,11 @@ const runScenarios = async (visible: boolean): Promise<void> => {
       "interrupted-migration-resumes-exactly",
       resumedCounts.sessions === bigSeed.sessions &&
         resumedCounts.messages === bigSeed.messages &&
-        tableCountsMatch(bigSeed.tables, resumedCounts.tables) &&
+        tableCountsMatch(
+          bigSeed.tables,
+          resumedReceipt?.importedCounts,
+          resumedCounts.tables
+        ) &&
         resumedIntegrity.integrityCheck === "ok" &&
         resumedReceipt?.outcome === "migrated",
       { bigSeed, resumedCounts, resumedIntegrity, resumedReceipt }

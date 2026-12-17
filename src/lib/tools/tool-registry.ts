@@ -1,4 +1,6 @@
 import { logger } from "@/lib/logger"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { workspaceAllowsTool } from "@/lib/workspaces/policy"
 import { isHiddenByConnectorScope } from "./connector-scope"
 import type {
   RegisteredTool,
@@ -37,13 +39,7 @@ export class ToolRegistry {
 
   /** Resolve every source's tools into a deduped, validated definition list. */
   async listDefinitions(): Promise<ToolDefinition[]> {
-    /**
-     * Reuse the cached route map until a register() invalidates it, so direct
-     * callers don't re-run every source's (future async/MCP) listTools per
-     * turn — unless a source is volatile. The internal source's list follows
-     * the agent opt-in, and caching its first answer kept `browser_task`
-     * missing for the worker's whole life after the user turned it on.
-     */
+    // Internal tool availability can change between turns.
     if (this.route && !this.sources.some((source) => source.volatile)) {
       return [...this.route.values()].map((entry) => entry.definition)
     }
@@ -106,6 +102,13 @@ export class ToolRegistry {
       return { content: `Tool source unavailable: ${name}`, isError: true }
     }
     try {
+      if (
+        !workspaceAllowsTool(
+          await workspaceFor(ctx.sessionId),
+          entry.definition
+        )
+      )
+        return { content: "Tool unavailable in this workspace", isError: true }
       return await source.callTool(name, args, ctx)
     } catch (error) {
       logger.error("Tool execution failed", "ToolRegistry", { name, error })

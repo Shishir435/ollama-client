@@ -7,6 +7,7 @@ import {
   X
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { toDataUrl } from "@/lib/image-utils"
@@ -15,7 +16,7 @@ import type { ImageAttachment } from "@/types"
 const CHIP_CLS =
   "flex max-w-full items-center gap-1 rounded-control border py-0.5 pl-1.5 pr-0.5 text-xs"
 const ICON_BUTTON_CLS =
-  "shrink-0 rounded-control p-0.5 hover:bg-state-hover hover:text-foreground"
+  "size-6 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
 
 /**
  * Everything staged for the next message, shown where the user is about to
@@ -43,11 +44,12 @@ export function StagedAttachmentChips({
 }) {
   const { t } = useTranslation()
   if (!pageTitle && states.length === 0 && images.length === 0) return null
+  const seen = new Map<string, number>()
 
   return (
     <ul
       aria-label={t("chat.input.staged_attachments_label")}
-      className="flex flex-wrap gap-1 px-3 pt-2">
+      className="flex max-h-[min(6rem,18dvh)] flex-wrap gap-1 overflow-y-auto overscroll-contain pl-2 pr-14 pt-2">
       {pageTitle && (
         <li
           className={cn(
@@ -58,16 +60,18 @@ export function StagedAttachmentChips({
           <span title={pageTitle} className="min-w-0 truncate">
             {pageTitle}
           </span>
-          <button
+          <TooltipActionButton
+            variant="ghost"
+            size="icon-sm"
             type="button"
             className={ICON_BUTTON_CLS}
-            aria-label={t("welcome.prompts.summarize.remove", {
+            label={t("welcome.prompts.summarize.remove", {
               title: pageTitle
             })}
-            title={t("welcome.prompts.summarize.remove", { title: pageTitle })}
-            onClick={onRemovePage}>
-            <X aria-hidden className="icon-xs" />
-          </button>
+            onClick={onRemovePage}
+            icon={X}
+            iconClassName="icon-xs"
+          />
         </li>
       )}
       {states.map((state) => {
@@ -76,9 +80,12 @@ export function StagedAttachmentChips({
           state.status === "queued" || state.status === "processing"
         const name = state.file.name
         const status = t(`file_upload.preview.status.${state.status}`)
+        const fileKey = `${name}:${state.file.lastModified}:${state.file.size}`
+        const occurrence = seen.get(fileKey) ?? 0
+        seen.set(fileKey, occurrence + 1)
         return (
           <li
-            key={`${name}:${state.file.lastModified}:${state.file.size}`}
+            key={`${fileKey}:${occurrence}`}
             data-status={state.status}
             title={failed ? state.error : undefined}
             aria-label={
@@ -108,23 +115,27 @@ export function StagedAttachmentChips({
               <span className="sr-only">{state.error}</span>
             )}
             {failed && (
-              <button
+              <TooltipActionButton
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 className={ICON_BUTTON_CLS}
-                aria-label={t("file_upload.preview.retry_named", { name })}
-                title={t("file_upload.preview.retry_named", { name })}
-                onClick={() => onRetryFile(state.file)}>
-                <RotateCw aria-hidden className="icon-xs" />
-              </button>
+                label={t("file_upload.preview.retry_named", { name })}
+                onClick={() => onRetryFile(state.file)}
+                icon={RotateCw}
+                iconClassName="icon-xs"
+              />
             )}
-            <button
+            <TooltipActionButton
+              variant="ghost"
+              size="icon-sm"
               type="button"
               className={ICON_BUTTON_CLS}
-              aria-label={t("file_upload.preview.remove_named", { name })}
-              title={t("file_upload.preview.remove_named", { name })}
-              onClick={() => onRemoveFile(state.file)}>
-              <X aria-hidden className="icon-xs" />
-            </button>
+              label={t("file_upload.preview.remove_named", { name })}
+              onClick={() => onRemoveFile(state.file)}
+              icon={X}
+              iconClassName="icon-xs"
+            />
           </li>
         )
       })}
@@ -141,14 +152,16 @@ export function StagedAttachmentChips({
             className="icon-sm shrink-0 rounded-control object-cover"
           />
           <span className="min-w-0 truncate">{image.fileName}</span>
-          <button
+          <TooltipActionButton
+            variant="ghost"
+            size="icon-sm"
             type="button"
             className={ICON_BUTTON_CLS}
-            aria-label={t("chat.input.images.remove", { name: image.fileName })}
-            title={t("chat.input.images.remove", { name: image.fileName })}
-            onClick={() => onRemoveImage(image.imageId)}>
-            <X aria-hidden className="icon-xs" />
-          </button>
+            label={t("chat.input.images.remove", { name: image.fileName })}
+            onClick={() => onRemoveImage(image.imageId)}
+            icon={X}
+            iconClassName="icon-xs"
+          />
         </li>
       ))}
     </ul>

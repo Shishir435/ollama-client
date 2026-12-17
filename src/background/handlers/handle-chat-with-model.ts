@@ -12,7 +12,10 @@ import {
   buildToolSystemGuidance,
   offersTabTools
 } from "@/background/lib/build-tool-system-guidance"
-import { replayableHistory } from "@/background/lib/conversation-history"
+import {
+  replayableHistory,
+  withoutAgentResults
+} from "@/background/lib/conversation-history"
 import { withErrorContext } from "@/background/lib/error-handler"
 import { isImageOnlyModel } from "@/background/lib/image-only-model"
 import { packProviderRequest } from "@/background/lib/request-budget"
@@ -46,6 +49,8 @@ import {
 } from "@/lib/repositories/tool-loop-runs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import { CHAT_STREAM_EVENT_TYPES } from "@/protocol/streams"
 import type {
   ChatMessage,
@@ -96,13 +101,6 @@ export const getSessionDisabledConnectorIds = async (
     )
   }
 }
-
-/**
- * Turns that can delegate a browser task get more model rounds: reading the
- * tabs, the task itself and the answer about it already spend three of the
- * usual five.
- */
-const BROWSER_TASK_MAX_ITERATIONS = 8
 
 const latestUserMessage = (messages: ChatMessage[]): ChatMessage | undefined =>
   [...messages].reverse().find((message) => message.role === "user")
@@ -271,11 +269,14 @@ export const handleChatWithModel = withErrorContext(
     const ac = new AbortController()
     setAbortController(abortKey, ac)
 
+    const workspace = await workspaceFor(msg.payload.sessionId)
     const modelParams = await getResolvedModelConfig(model, providerId)
     const conversationMessages = messages.filter(
       (message) => !message.metrics?.permissionNotice
     )
-    const preparedMessages = replayableHistory(conversationMessages)
+    const preparedMessages = replayableHistory(
+      withoutAgentResults(conversationMessages)
+    )
     const isMemoryEnabled = await readSetting(SETTINGS.MEMORY_ENABLED)
     const retrievalPolicy = msg.payload.retrievalPolicy
       ? await currentRetrievalPolicy(msg.payload.retrievalPolicy, ac.signal)
@@ -289,16 +290,27 @@ export const handleChatWithModel = withErrorContext(
     const sessionSystemPrompt = await getSessionSystemPrompt(
       msg.payload.sessionId
     )
-    const systemPrompt =
+    const systemPrompt = [
       sessionSystemPrompt ||
-      modelParams.system ||
-      "You are a helpful AI assistant."
+        modelParams.system ||
+        "You are a helpful AI assistant.",
+      workspace?.instructions
+    ]
+      .filter(Boolean)
+      .join("\n\n")
 
     const provider = await ProviderFactory.getProviderForModel(
       model,
       providerId
     )
     assertProviderEnabled(provider, model)
+    if (workspace?.localOnly && !isLocalModel(provider.config, model)) {
+      throw createAppError("This workspace requires a local model.", {
+        kind: "validation",
+        status: 400,
+        userMessage: "Choose a local model for this workspace."
+      })
+    }
 
     const latestUserText = latestUserMessage(conversationMessages)?.content
     const resolvedCapabilities = await resolveModelCapabilities(
@@ -432,12 +444,7 @@ export const handleChatWithModel = withErrorContext(
       const toolResultMaxChars = await readSetting(
         SETTINGS.MAX_TOOL_RESULT_CHARS
       )
-      const ctx = buildToolContext(
-        msg,
-        conversationMessages,
-        ac.signal,
-        disabledConnectorIds
-      )
+      const ctx = buildToolContext(msg, ac.signal, disabledConnectorIds)
       const mode: ToolLoopMode = resolvedTools.mode
       const durableRun = msg.payload.requestId
         ? await getToolLoopRun(msg.payload.requestId)
@@ -470,12 +477,6 @@ export const handleChatWithModel = withErrorContext(
           }
         : undefined
 
-      const maxIterations = resolvedTools.tools.some(
-        (tool) => tool.name === "browser_task"
-      )
-        ? BROWSER_TASK_MAX_ITERATIONS
-        : undefined
-
       try {
         if (resolvedTools.mode === "non-native") {
           await streamChatWithNonNativeTools({
@@ -489,8 +490,7 @@ export const handleChatWithModel = withErrorContext(
             ctx,
             toolResultMaxChars,
             initialState,
-            onCheckpoint,
-            maxIterations
+            onCheckpoint
           })
         } else {
           await streamChatWithTools({
@@ -505,8 +505,7 @@ export const handleChatWithModel = withErrorContext(
             toolResultMode:
               resolvedTools.mode === "native-user-results" ? "user" : "tool",
             initialState,
-            onCheckpoint,
-            maxIterations
+            onCheckpoint
           })
         }
       } finally {

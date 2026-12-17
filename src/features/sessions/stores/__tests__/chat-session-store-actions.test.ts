@@ -16,9 +16,6 @@ vi.mock("@/lib/embeddings/vector-cleanup-receipts", () => ({
 vi.mock("@/lib/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }))
-vi.mock("@/lib/agent-run-events", () => ({
-  forgetAgentRuns: vi.fn().mockResolvedValue(undefined)
-}))
 vi.mock("@/protocol/session-client", () => ({
   requestSessionDelete: vi.fn().mockResolvedValue(undefined)
 }))
@@ -67,6 +64,47 @@ function resetStore() {
 beforeEach(() => {
   resetStore()
   vi.clearAllMocks()
+})
+
+describe("initial chat history", () => {
+  it("shares one load across all consumers and retries after failure", async () => {
+    const { loadSessions } = chatSessionStore.getState()
+    mockRepo.getAllSessionsOrderedByRecency
+      .mockRejectedValueOnce(new Error("locked"))
+      .mockResolvedValueOnce([])
+    await expect(Promise.all([loadSessions(), loadSessions()])).rejects.toThrow(
+      "locked"
+    )
+    expect(mockRepo.getAllSessionsOrderedByRecency).toHaveBeenCalledTimes(1)
+    await Promise.all([loadSessions(), loadSessions(), loadSessions()])
+    expect(mockRepo.getAllSessionsOrderedByRecency).toHaveBeenCalledTimes(2)
+    expect(chatSessionStore.getState().hydrated).toBe(true)
+  })
+  it("keeps a new chat selected when an older snapshot arrives", async () => {
+    const draft = {
+      id: "draft",
+      title: "Draft",
+      createdAt: 2,
+      updatedAt: 2,
+      messages: []
+    }
+    const previous = { ...draft, id: "old" }
+    mockRepo.getAllSessionsOrderedByRecency.mockImplementationOnce(async () => {
+      chatSessionStore.setState({
+        sessions: [draft],
+        currentSessionId: draft.id,
+        hasSession: true
+      })
+      return [previous, draft]
+    })
+    await chatSessionStore.getState().loadSessions()
+    expect(chatSessionStore.getState()).toMatchObject({
+      sessions: [draft, previous],
+      currentSessionId: draft.id,
+      hydrated: true
+    })
+    expect(mockRepo.getSession).not.toHaveBeenCalled()
+  })
 })
 
 describe("loadSessionMessages", () => {
@@ -260,15 +298,15 @@ describe("loadSessionMessages", () => {
       {
         id: 2,
         role: "assistant" as const,
-        content: "The browser agent is off",
+        content: "Bookmarks access is off",
         sessionId: SESSION_ID,
         parentId: 1,
         timestamp: 2,
         metrics: {
           permissionNotice: {
-            capabilityId: "browserAgent",
-            focusId: "agent-enabled",
-            labelKey: "settings.tabs.agent",
+            capabilityId: "bookmarks",
+            focusId: "bookmarks",
+            labelKey: "settings.permissions.bookmarks",
             missingPermissions: [],
             resolvedAt: 3
           }

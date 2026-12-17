@@ -64,11 +64,7 @@ export default defineConfig({
       "contextMenus",
       // offscreen: production permission — the hidden document that hosts
       // the single SQLite worker owning durable chat history (Chromium only).
-      // debugger + webNavigation: the browser agent drives the page over CDP
-      // and needs every frame's identity to bind an effect to its frame.
-      // tabGroups: the agent groups the tabs it opens, and the chat reads the
-      // user's groups. All three arrive in 0.14.0 together, so an update from
-      // 0.13.x asks for consent once rather than once per feature.
+      // Page tools check excluded frame URLs and read the user's tab groups.
       // webRequest + webRequestBlocking (Firefox only): Firefox has no DNR,
       // so a blocking listener removes `Origin` from the extension's own
       // requests to configured providers (firefox-origin-guard.ts). Neither
@@ -79,7 +75,6 @@ export default defineConfig({
             "sidePanel",
             "declarativeNetRequest",
             "offscreen",
-            "debugger",
             "webNavigation",
             "tabGroups"
           ])
@@ -105,14 +100,6 @@ export default defineConfig({
     // which a custom command calling `sidePanel.open()` cannot do. Rebindable at
     // chrome://extensions/shortcuts; the browser may drop the default on conflict.
     commands: {
-      ...(browser === "firefox"
-        ? {}
-        : {
-            "stop-agent": {
-              description: "Stop the current browser agent run",
-              suggested_key: { default: "Alt+Shift+X", mac: "Command+Shift+X" }
-            }
-          }),
       _execute_action: {
         suggested_key: {
           default: "Alt+Shift+O",

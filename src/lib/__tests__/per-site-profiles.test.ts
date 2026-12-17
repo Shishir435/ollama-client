@@ -111,6 +111,82 @@ describe("per-site profiles", () => {
     ).toBe(specific)
   })
 
+  it("applies privacy flags from every matching profile", async () => {
+    const { getMatchingPerSiteProfile } =
+      await import("@/lib/per-site-profiles")
+    const base = {
+      enabled: true,
+      tabContext: "inherit" as const,
+      groundedOnly: "inherit" as const
+    }
+    const broad = {
+      ...base,
+      id: "a",
+      name: "a",
+      pattern: "bank.com",
+      localOnly: true
+    }
+    const narrow = { ...base, id: "b", name: "b", pattern: "bank.com/docs" }
+    const never = {
+      ...base,
+      id: "c",
+      name: "c",
+      pattern: "bank.com/docs/x",
+      tabContext: "never" as const
+    }
+
+    expect(
+      getMatchingPerSiteProfile("https://bank.com/docs/y", {
+        profiles: [broad, narrow]
+      })
+    ).toMatchObject({ id: "b", localOnly: true })
+    expect(
+      getMatchingPerSiteProfile("https://bank.com/docs/x", {
+        profiles: [never, narrow]
+      })
+    ).toMatchObject({ id: "c", tabContext: "never" })
+    expect(
+      getMatchingPerSiteProfile("https://bank.com/docs/x", {
+        profiles: [broad, { ...narrow, tabContext: "always" as const }, never]
+      })
+    ).toMatchObject({ localOnly: true, tabContext: "never" })
+  })
+
+  it("drops only invalid stored profiles and tolerates extra keys", async () => {
+    const { getPerSiteProfileSettings } =
+      await import("@/lib/per-site-profiles")
+    mocks.getPlasmoStoredValue.mockResolvedValue({
+      extra: 1,
+      profiles: [
+        { id: "broken", pattern: 42 },
+        {
+          id: "bank",
+          name: "Bank",
+          pattern: "bank.com",
+          enabled: true,
+          tabContext: "inherit",
+          groundedOnly: "inherit",
+          localOnly: true,
+          futureField: "x"
+        }
+      ]
+    })
+
+    await expect(getPerSiteProfileSettings()).resolves.toEqual({
+      profiles: [
+        {
+          id: "bank",
+          name: "Bank",
+          pattern: "bank.com",
+          enabled: true,
+          tabContext: "inherit",
+          groundedOnly: "inherit",
+          localOnly: true
+        }
+      ]
+    })
+  })
+
   it("ignores disabled profiles", async () => {
     const { getMatchingPerSiteProfile } =
       await import("@/lib/per-site-profiles")

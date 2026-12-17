@@ -1,6 +1,6 @@
 import type { SettingsEntryDefinition } from "./types"
 
-export const HELP_SETTINGS = [
+export const DIAGNOSTICS = [
   {
     id: "diagnostics-support",
     sectionId: "diagnostics",
@@ -8,9 +8,10 @@ export const HELP_SETTINGS = [
     descriptionKey: "diagnostics.description",
     searchKeys: ["diagnostics.run", "diagnostics.preview"],
     aliases: ["support bundle", "self test", "support code"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Guides ------------------------------------------------------------
+export const GUIDES = [
   {
     id: "guides-overview",
     focusId: "guides-card",

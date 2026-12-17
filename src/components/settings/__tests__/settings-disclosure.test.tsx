@@ -26,7 +26,7 @@ describe("settings disclosure", () => {
   it("folds a card's less-used controls behind a link inside that card", () => {
     renderFolded(
       <SettingsDisclosureScope>
-        <SettingsLevelGate level="basic">
+        <SettingsLevelGate settingId="language-select">
           <span>basic content</span>
         </SettingsLevelGate>
         <SettingsLevelGate settingId="temperature">
@@ -54,10 +54,10 @@ describe("settings disclosure", () => {
   it("folds a whole card to its header in place, and opens it in full", () => {
     renderFolded(
       <>
-        <SettingsLevelGate level="advanced">
+        <SettingsLevelGate>
           <SettingsCard title="Chunking" description="How files are split">
             <span>chunk size row</span>
-            <SettingsLevelGate level="advanced">
+            <SettingsLevelGate>
               <span>nested advanced row</span>
             </SettingsLevelGate>
           </SettingsCard>
@@ -70,7 +70,7 @@ describe("settings disclosure", () => {
 
     const header = screen.getByRole("button", { name: "Chunking" })
     expect(header).toHaveAttribute("aria-expanded", "false")
-    expect(screen.getByText("How files are split")).toBeInTheDocument()
+    expect(screen.queryByText("How files are split")).toBeNull()
     expect(screen.queryByText("chunk size row")).toBeNull()
     expect(screen.getByText("memory row")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Memory" })).toBeNull()
@@ -78,6 +78,7 @@ describe("settings disclosure", () => {
     fireEvent.click(header)
 
     expect(header).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText("How files are split")).toBeInTheDocument()
     expect(screen.getByText("chunk size row")).toBeInTheDocument()
     /** The user already asked for this card: it does not fold again inside. */
     expect(screen.getByText("nested advanced row")).toBeInTheDocument()

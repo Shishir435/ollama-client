@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "Agent step",
-      "navigate": "Navigate: {{url}}",
-      "open_tab": "Open tab: {{url}}",
-      "scroll_up": "Scroll up",
-      "scroll_down": "Scroll down",
-      "scroll_left": "Scroll left",
-      "scroll_right": "Scroll right",
-      "switch_tab": "Switch to another tab",
-      "wait": "Wait for {{condition}}",
-      "clear_and_type": "Replace text in field",
-      "press_key": "Press {{key}}",
-      "type": "Type in field",
-      "replace_text": "Edit text in field",
-      "drag": "Drag control to a drop target",
-      "select": "Select option",
-      "check": "Check control",
-      "uncheck": "Uncheck control",
-      "back": "Go back",
-      "forward": "Go forward",
-      "click": "Click control",
-      "double_click": "Double-click control",
-      "click_point": "Click at a point in the screenshot",
-      "zoom": "Zoom into the screenshot",
-      "look": "Take a fresh screenshot",
-      "hover": "Hover over control",
-      "read": "Read page",
-      "inspect": "Inspect {{region}}",
-      "find": "Find “{{query}}”",
-      "extract_text": "Read page text",
-      "handle_dialog_accept": "Accept the page’s dialog",
-      "handle_dialog_dismiss": "Dismiss the page’s dialog",
-      "fill_form": "Fill form fields: {{count}}",
-      "extract": "Look up on the page: {{count}}",
-      "call_page_tool": "Use the page’s tool “{{tool}}”"
-    },
-    "approval": {
-      "title": "Approval required",
-      "risk": {
-        "low": "Low risk",
-        "medium": "Medium risk",
-        "high": "High risk",
-        "critical": "Critical risk"
-      },
-      "allow": "Allow once",
-      "reject": "Reject",
-      "allowForRun": "Always allow this kind of action on {{origin}} for this run",
-      "values": {
-        "entered": "What will be entered",
-        "sent": "What the form will send",
-        "masked": "Hidden (sensitive)",
-        "checked": "Checked",
-        "unchecked": "Not checked",
-        "empty": "(empty)",
-        "planned": "The plan says: {{value}}",
-        "omitted_one": "{{count}} more field not shown",
-        "omitted_other": "{{count}} more fields not shown"
-      },
-      "origin": "Site: {{origin}}",
-      "allowForRunClasses": "Always allow {{classes}} on {{origin}} for this run",
-      "grantClass": {
-        "activation": "clicks",
-        "form_mutation": "typing and selecting",
-        "submission": "form submissions"
-      }
-    },
-    "browser_disconnected": "Browser control disconnected, so Agent paused. Review the page before resuming.",
-    "controls": {
-      "label": "Agent controls",
-      "pause": "Pause",
-      "resume": "Resume",
-      "stop": "Stop",
-      "takeover_start": "I’ll do this step",
-      "takeover_done": "I’m done — continue",
-      "stopping": "Stopping…"
-    },
-    "error": {
-      "already_running": "An Agent run is already in progress.",
-      "browser_control_unavailable": "Agent could not attach browser control. Close DevTools or another debugger and try again.",
-      "follow_up_unavailable": "That run can no longer be continued from here. Start over to set the task again.",
-      "permission_denied": "Agent can’t observe pages in this browser.",
-      "tab_unsupported": "Agent cannot run on this page. Open a normal web page and try again.",
-      "unreadable_update": "The panel received an update it could not read.",
-      "unknown": "Agent could not complete that request.",
-      "disconnected": "Agent was reconnecting and didn’t receive that. Try again.",
-      "turn_has_run": "This message already started a browser task.",
-      "steer_unavailable": "The run is not working right now, so it could not take that. Pause it and correct it instead.",
-      "consent_stale": "The run moved on since that choice was shown, so it was not saved. Check the run and choose again.",
-      "stop_disconnected": "Stop didn't reach the agent, so it may still be running. Press Stop again."
-    },
-    "failure": {
-      "budget_exhausted": "The run used its whole step budget. Narrow the goal, or set it again from where the page is now.",
-      "budget_exhausted_time": "The run reached its time limit. Narrow the goal, or set it again from where the page is now.",
-      "budget_exhausted_tokens": "The run used its whole token budget. Narrow the goal, or set it again from where the page is now.",
-      "command_refused": "The model kept naming controls the page does not offer — hidden, off-screen or already gone. Scroll to what you need first, or try a model that reads pages more carefully.",
-      "goal_failed": "The model reported it cannot do this. Try a clearer goal, or a different model.",
-      "invalid_decision": "The model kept answering in a form the run could not use. A larger or tool-calling model usually fixes this.",
-      "model_unavailable": "The model could not be reached. Check the provider is running, then start the run again.",
-      "observation_failed": "The page could not be read. Reload it, make sure it is not a browser or store page, and try again.",
-      "policy_blocked": "The run asked for something policy refuses. Set a goal that does not need it, or do that step yourself.",
-      "stale_snapshot": "The page changed underneath the run. Start it again from the page as it is now.",
-      "unsupported_page": "The run cannot work on this page. Move to an ordinary web page and start again.",
-      "verification_failed": "The run could not confirm what its last action did. Check the page before starting again.",
-      "unknown": "The run stopped for a reason it could not name. Check the page, then start again."
-    },
-    "model": {
-      "label": "Model"
-    },
-    "observations": "{{count}} observations",
-    "privacy": {
-      "remote_notice": "Page observations will be sent continuously to this remote provider while Agent runs.",
-      "remote_notice_screenshots": "Page observations and viewport screenshots will be sent continuously to this remote provider while Agent runs."
-    },
-    "progress": "{{count}} of {{budget}} observations",
-    "workflowProgress": "{{done}} of {{total}} parts done",
-    "question": {
-      "title": "Agent needs an answer",
-      "inputLabel": "Your answer",
-      "placeholder": "Type your answer",
-      "send": "Send answer"
-    },
-    "pageReadPartial": "This page is very large, so the agent may not see every control. It searches for what it needs.",
-    "screenshots": {
-      "label": "Screenshots",
-      "sent": "Viewport screenshots are sent to the model",
-      "unused": "Not used with a text-only model",
-      "unknown": "Not determined yet"
-    },
-    "status": {
-      "submitted": "Starting",
-      "planning": "Working out the task",
-      "observing": "Observing page",
-      "deciding": "Choosing next step",
-      "awaiting_approval": "Waiting for approval",
-      "awaiting_takeover": "Waiting for you",
-      "executing": "Performing action",
-      "verifying": "Verifying result",
-      "pause_requested": "Pausing",
-      "paused": "Paused",
-      "cancelling": "Stopping",
-      "completed": "Completed",
-      "completed_unverified": "Done, not all checked",
-      "partial": "Partly done",
-      "failed": "Failed",
-      "cancelled": "Stopped"
-    },
-    "step_status": {
-      "planned": "Planned",
-      "approved": "Approved",
-      "executing": "Running",
-      "executed": "Done",
-      "verified": "Verified",
-      "rejected": "Rejected",
-      "failed": "Failed",
-      "uncertain": "Review",
-      "dialog_opened": "Dialog opened"
-    },
-    "tab": {
-      "label": "Controlled tab",
-      "missing": "Open a supported web page",
-      "show": "Show this tab"
-    },
-    "tabs": {
-      "label": "Controlled tabs",
-      "count_one": "{{count}} tab",
-      "count_other": "{{count}} tabs"
-    },
-    "takeover": {
-      "title": "Take over this step",
-      "instruction": {
-        "file_upload": "Take control of the page, choose the file yourself, then continue.",
-        "sensitive_step": "Take control of the page, complete the sensitive step yourself, then continue."
-      }
-    },
-    "unresolved": "This action may have happened. Review the page before deciding whether to continue.",
-    "unresolved_reviewed": "I've reviewed the page — continue",
-    "unresolved_done": "It's done — finish",
-    "work_log": {
-      "action_needs_review": "This step needs review.",
-      "title": "Work log",
-      "target": "“{{name}}”",
-      "reasoning": "Reasoning"
-    },
-    "correction": "Paused. Describe what should change, then continue.",
-    "experimental_badge": "Experimental",
-    "announcement": {
-      "title": "Experimental: a browser agent in chat",
-      "description": "Your chat model can now carry out tasks in your tabs, clicking, typing and moving between pages for you. It is off until you turn it on.",
-      "hosted_models": "It works best with capable hosted models (for example through OpenRouter or a cloud provider). Small local models often can't finish a multi-step task.",
-      "approvals": "It asks before submitting forms, signing in, paying or deleting anything, and you can stop it at any time.",
-      "coming": "This is an early version. Expect rough edges; more improvements are coming in the next releases.",
-      "later": "Not now",
-      "enable": "Turn on agent",
-      "data_leaves": "Page contents are sent to the model you chose. With a remote provider they leave your device.",
-      "routine": "In the default \"routine actions\" mode, clicks and typing on the task's site run without asking. Change this in Settings → Agent."
-    },
-    "settings": {
-      "title": "Browser agent",
-      "description": "What a run may do without asking, how much context it may ask its model for, and when it pictures the page.",
-      "enabled": {
-        "label": "Let the chat model use the browser agent",
-        "description": "Lets the model click, type and navigate in your tabs. Experimental: how well it works varies a lot between models."
-      },
-      "context_window": {
-        "label": "Context window",
-        "description": "Automatic reads the smallest window this model and this server both report, and falls back to a conservative size when neither says. Set a size yourself if you have raised your server's own limit, or if a run has run out of memory.",
-        "auto": "Automatic",
-        "custom": "Set a size"
-      },
-      "vision": {
-        "label": "Screenshots",
-        "description": "Each screenshot uses part of the model's context on that step. Automatic takes one on the first step, after a step that didn't work, and on pages that can't be read as text.",
-        "auto": "When the step needs one",
-        "always": "Every step",
-        "never": "Never"
-      },
-      "permission_mode": {
-        "label": "Routine actions",
-        "description": "Whether each new run may click and type on the site it starts on without asking. Submitting, deleting, signing in, paying and new sites are asked about, and what you allow carries to later tasks in the same chat only. “Ask only outside the plan” also lets a run take the steps its plan names, including the send or order it names, without asking.",
-        "allow_routine": "Allow on the starting site",
-        "approve_each": "Approve each action",
-        "follow_plan": "Ask only outside the plan"
-      },
-      "completion_reviewer": {
-        "label": "Completion reviewer",
-        "description": "When a run claims something the built-in checks cannot confirm, this model reads the run's grounded evidence and says whether it supports the claim. It never acts in the browser. A different model is sent that evidence only if it is enabled, can call tools, and, for a remote server, you have agreed to send page content to remote models.",
-        "same_as_run": "Same model as the run"
-      }
-    },
-    "card": {
-      "title": "Agent run",
-      "loading": "Loading the run…",
-      "missing": "This run's record is no longer available.",
-      "outcome": "{{met}} of {{total}} done",
-      "outcome_visual_one": "{{count}} seen only in a screenshot, not confirmed from page text",
-      "outcome_visual_other": "{{count}} seen only in a screenshot, not confirmed from page text",
-      "continue": "Continue",
-      "retry": "Retry",
-      "start_over": "Start over",
-      "ask": "Ask about it",
-      "step_count_one": "{{count}} step",
-      "step_count_other": "{{count}} steps",
-      "page_count_one": "{{count}} page",
-      "page_count_other": "{{count}} pages",
-      "contract": {
-        "title": "What the task asked for",
-        "limit": "Limit",
-        "delegated": "(assistant's wording)",
-        "tier": {
-          "verified": "Checked",
-          "supported": "Reviewed",
-          "claimed": "Not checked",
-          "unmet": "Not done"
-        }
-      },
-      "banner": {
-        "completed_unverified": "Some answers were not checked. Treat them as unconfirmed.",
-        "partial": "Only part of the task was done.",
-        "failed": "The task was not done.",
-        "cancelled": "The run was stopped before it finished."
-      },
-      "cancelled_effect": {
-        "none": "No action had been taken.",
-        "happened": "The last action did happen.",
-        "unknown": "The last action may or may not have happened. Check the page.",
-        "not_run": "The last action did not happen."
-      }
-    },
-    "follow_up": {
-      "continue_message": "Continue the browser task.",
-      "retry_message": "Try the browser task again."
-    },
-    "paused_panel_closed": "Paused because the side panel closed. Resume when you’re ready.",
-    "approval_text": {
-      "approve_plan": "Run this plan without asking at each step",
-      "approve_plan_consequence": "Steps that follow the outcomes below run without asking, including a send or an order the plan names. Anything outside the plan, deleting, signing in and paying still ask. Reject to pause and be asked at every step.",
-      "accept_dialog": "Accept the page’s {{kind}}",
-      "accept_dialog_origin": "Accept the {{kind}} from {{origin}}",
-      "dismiss_dialog": "Dismiss the page’s {{kind}}",
-      "dismiss_dialog_origin": "Dismiss the {{kind}} from {{origin}}",
-      "dismiss_dialog_consequence": "The dialog is told it was dismissed, and nothing is confirmed.",
-      "accept_dialog_consequence": "The page continues as if you pressed its confirm button, whatever that does.",
-      "accept_leave_consequence": "The page is allowed to leave. Anything it hasn’t saved is lost.",
-      "dialog_unreadable": "Its text wasn’t read: the dialog belongs to a frame this run isn’t allowed to read.",
-      "fill_fields": "Set form fields in one step: {{count}}",
-      "fill_fields_consequence": "Each control listed below is set in order, stopping at the first one that can’t be set. Agent does not press Submit, but the page may submit automatically or save changes as you type.",
-      "adopt_tab": "Take over the tab “{{tab}}” at {{url}}",
-      "navigate": "Go to {{url}}",
-      "navigate_consequence": "The browser opens this exact address: {{url}}",
-      "routine_follows": "Clicks and typing on {{origin}} will then run without asking, as on the site this task started on. Submitting a form still asks.",
-      "no_submit_consequence": "This is entered into the control shown below. No submit step follows, so a page that saves as you type may store it right away.",
-      "command_consequence": "The browser performs this action on the control shown below.",
-      "prior_form": "An earlier run in this task already sent this form. Approve only if this is a new submission, not the same one again.",
-      "repeated_effect": "This run already did this once, with the same control on this page. Approve only if it should happen again.",
-      "unknown_prior_effect": "This run’s action record could not be read. This action may repeat an earlier effect. Approve only if repeating it is safe.",
-      "adopt_untitled_tab": "Take over a tab at {{url}}"
-    },
-    "dialog_kind": {
-      "alert": "alert",
-      "confirm": "confirmation dialog",
-      "prompt": "input dialog",
-      "beforeunload": "leave-page dialog",
-      "dialog": "dialog"
-    },
-    "question_text": {
-      "completion_refused": "I couldn’t confirm the result. Is the task done? If not, what should I do next?",
-      "commands_refused": "The last action could not run. What should I try instead?",
-      "no_progress": "I’m repeating actions without making progress. What should I do differently? You can also stop and finish the task yourself.",
-      "recovery_tried_one": "I tried one other approach first.",
-      "recovery_tried_other": "I tried {{count}} other approaches first.",
-      "too_many_outcomes": "This task asks for {{count}} separate outcomes, and one run can track {{max}}. Which should this run do? The rest can follow in another run.",
-      "too_many_items": "This task names {{count}} rows or records, and one run can track {{max}}. Which should this run do? The rest can follow in another run.",
-      "too_many_constraints": "This task sets {{count}} separate limits, and one run can hold {{max}}. Which of them matter for this run?",
-      "confirm_removal": "Your answer may mean this task no longer needs: {{list}}. Reply yes to remove, or no to keep everything.",
-      "confirm_lift": "Your answer may mean these limits no longer apply: {{list}}. Reply allow to lift them; anything else keeps them."
-    },
-    "start_gate": {
-      "after_page": "The model read page content before writing this task, so it is always asked about.",
-      "other_tab": "This task runs on a different tab from the one you are looking at.",
-      "supervised": "The agent works on the page step by step and asks before anything consequential. Chrome shows a debugging banner while it works.",
-      "routine": "On this site, clicks, typing and searches for this task run without asking again. Posting or sending other forms, signing in, paying, deleting and opening other sites still ask.",
-      "plan": "Steps that follow this task's plan run without asking. That includes sending a message, submitting a form or placing an order if the plan lists it, so read the plan before approving it. Steps outside the plan, signing in, paying, deleting and opening other sites still ask, and the run goes back to asking if a page tries to give it instructions. You approve the plan once, before its first step.",
-      "experimental_model": "Tool calling is on for this model because you set it, not because the model reported it. A model that cannot call tools will not get far."
-    },
-    "steer": {
-      "label": "Steer the agent",
-      "placeholder": "Correct it without pausing…",
-      "send": "Send to the agent",
-      "queued": "Sent. The agent reads it at its next step.",
-      "heard": "The agent has taken your correction."
-    },
-    "worker_lost": "Browser execution was interrupted. Safe recovery requires the original authorized browser session and page; otherwise resume manually.",
-    "unattended": {
-      "label": "Continue this task with the panel closed",
-      "help": "Resume after enabling. Uses the current tabs, sites and provider. Approvals, sign-in and CAPTCHA still require you. Stop from the page context menu or the Stop agent keyboard shortcut. Browser shutdown and sleep can interrupt work.",
-      "active": "Panel-close continuation enabled for this task. New tasks require new consent.",
-      "decision_interrupted": "This human decision is still unanswered. Resume to recheck the page and request a fresh decision:",
-      "scope_changed": "Task scope changed. Review panel-close consent before continuing.",
-      "scope": "Tabs: {{tabs}} · Provider: {{provider}} · Model: {{model}}",
-      "stop_menu": "Stop browser agent"
-    },
-    "readiness": {
-      "show_details": "Show details",
-      "hide_details": "Hide details",
-      "not_qualified": {
-        "title": "Browser agent: works with this model, not yet qualified.",
-        "fix": "It can call tools, but it has no recorded qualification pass, so check what it reports."
-      },
-      "experimental": {
-        "title": "Browser agent: this model's tool calling is unconfirmed.",
-        "fix": "Confirm tool calling in the model's capabilities, or pick a model whose tool calling is confirmed."
-      },
-      "unsupported": {
-        "title": "Browser agent: this model cannot drive it.",
-        "fix": "Choose a model whose tool calling is confirmed."
-      },
-      "alternatives": "On this provider: {{models}}."
-    }
-  },
   "common": {
     "theme": {
       "toggle": "Toggle Theme",
@@ -400,7 +40,7 @@
     },
     "cancel": "Cancel",
     "save": "Save",
-    "continue": "Continue Import",
+    "continue": "Continue",
     "reload": "Reload Extension",
     "close": "Close",
     "remove": "Remove",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "Local-first private LLM chat with Ollama, LM Studio, and llama.cpp, with local RAG, web search, and page context.",
     "action_default_title": "Open Ollama Client",
-    "stop_browser_agent_menu": "Stop browser agent",
-    "agent_task_completed": "Completed",
-    "agent_task_attention": "Paused",
-    "agent_task_unchecked": "Done, not all checked",
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
@@ -762,8 +398,7 @@
         "previous_conversation": "Previous conversation",
         "memory": "Memory",
         "results_one": "{{count}} result",
-        "results_other": "{{count}} results",
-        "browser_task": "Browser task"
+        "results_other": "{{count}} results"
       },
       "loading_model": "Loading model into memory…"
     },
@@ -802,13 +437,11 @@
       "unified_page": "Page & tabs ({{count}})",
       "unified_knowledge": "Knowledge ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "References used in this response",
       "filter_all": "All",
       "filter_web": "Web",
       "filter_knowledge": "Knowledge",
       "filter_local": "Local",
       "show_more": "Show {{count}} more",
-      "disclaimer": "Sources are automatically retrieved and may not always be 100% accurate.",
       "open_all_tabs": "Open all in tabs",
       "partial": "Partially included due to the context limit"
     },
@@ -901,12 +534,9 @@
       "not_granted": "Permission was not granted. You can try again or manage it in Settings.",
       "resume_failed": "Couldn’t continue the request. Try again.",
       "reminders": "Reminders",
-      "agent": {
-        "title": "The browser agent is off",
-        "description": "This looks like a task in the browser. The agent is experimental and works best with hosted models.",
-        "enable": "Turn on and continue",
-        "continue_without": "Answer without the agent",
-        "manage": "Agent settings"
+      "retired_agent": {
+        "title": "This request was waiting for the browser agent, which has been removed.",
+        "continue": "Answer without the agent"
       }
     },
     "errors": {
@@ -991,7 +621,6 @@
         "web": "Web search",
         "web_setup": "Set up web search",
         "web_unsupported": "This model can't search the web",
-        "agent": "Browser agent (experimental)",
         "tabs_blocked": "Turned off in settings for all chats"
       },
       "button_label": "More: {{count}}",
@@ -1201,23 +830,12 @@
       "tooltip": "Provider version: {{version}}"
     },
     "site_overrides": {
-      "title": "Site-specific overrides",
-      "description": "Configure custom extraction settings for specific sites using regex patterns",
       "add_pattern_label": "Add site pattern",
-      "pattern_placeholder": "medium.com or ^https://twitter\\.com/.*",
-      "pattern_empty_error": "Site pattern cannot be empty",
+      "pattern_placeholder": "example.com or docs.example.com/private/*",
       "pattern_exists_error": "Site override already exists",
-      "pattern_invalid_error": "Invalid regular expression pattern",
-      "examples": "Examples: <0>medium.com</0> or <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "Active overrides",
-      "site_count": "{{count}} site",
-      "site_count_plural": "{{count}} sites",
-      "select_site_label": "Select site to configure",
-      "select_placeholder": "Select a site...",
+      "pattern_invalid_error": "Enter a valid domain, path pattern or regular expression.",
       "search_placeholder": "Search sites...",
       "no_sites_found": "No sites found.",
-      "no_overrides": "No site-specific overrides configured",
-      "no_overrides_hint": "Add patterns to customize extraction settings for specific sites",
       "scroll_strategy_label": "Scroll strategy",
       "scroll_depth_label": "Scroll depth",
       "add_button": "Add",
@@ -1552,7 +1170,8 @@
       "pdf_too_large": "This PDF is too large to read.",
       "pdf_unreachable": "Couldn't download this PDF to read it. Check the connection, then refresh.",
       "transcript_no_captions": "This video has no captions available, so there is no transcript to read.",
-      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again."
+      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again.",
+      "transcript_live": "This live stream is still on air. Captions are available after it ends."
     }
   },
   "settings": {
@@ -1581,8 +1200,6 @@
         "chat_count": "{{sessions}} sessions · {{messages}} messages",
         "knowledge": "Knowledge and memory",
         "knowledge_count": "{{files}} files indexed",
-        "agent": "Agent runs",
-        "agent_count": "{{runs}} saved runs and recovery receipts",
         "settings": "Local settings and provider secrets",
         "settings_description": "Endpoints, API keys, permissions, and device state",
         "preferences": "Portable preferences",
@@ -1593,7 +1210,7 @@
       "destinations": {
         "title": "What leaves this computer",
         "providers_read_failed": "Couldn’t read the provider list.",
-        "none": "Nothing. Every model, search and tool you use runs on this computer.",
+        "none": "No remote destinations configured.",
         "description_one": "{{count}} address outside this computer receives data. Turn a feature off and it leaves this list.",
         "description_other": "{{count}} addresses outside this computer receive data. Turn a feature off and it leaves this list.",
         "sends": {
@@ -1617,7 +1234,6 @@
     },
     "chat_display": {
       "title": "Chat display",
-      "description": "Configure how chat information is displayed",
       "session_metrics_label": "Show session metrics",
       "session_metrics_description": "Display token usage, duration, and speed in the chat header"
     },
@@ -1693,11 +1309,10 @@
       "needs_modifier": "Add Ctrl/Cmd or Alt. A single key would trigger while you type in the chat."
     },
     "content_extraction": {
-      "title": "Content extraction",
-      "description": "Configure default content extraction behavior for all websites.",
+      "title": "Reading options",
       "enable": {
-        "label": "Allow content extraction",
-        "description": "Enable enhanced content extraction with lazy loading support"
+        "label": "Load more page content",
+        "description": "Scroll to load content that appears as you read."
       },
       "selection_actions": {
         "label": "Show a toolbar when you select text",
@@ -1708,24 +1323,21 @@
         "description": "Selections shorter than this stay hidden."
       },
       "selection_actions_list": {
-        "label": "Selection action list",
-        "description": "Choose which local text actions appear in the page toolbar."
+        "label": "Customize toolbar",
+        "description": "Choose the actions available for selected text."
       },
       "scraper": {
-        "label": "Content scraper",
+        "label": "Page reader",
         "auto": {
           "label": "Auto",
-          "description": "Picks the best method for each page (recommended)",
           "detail": "Works on most sites. It tries a method that keeps code and formatting, then a second one if the page gives nothing."
         },
         "defuddle": {
           "label": "Code-friendly",
-          "description": "For documentation, GitHub and developer sites (uses Defuddle)",
           "detail": "Keeps code blocks and formatting intact."
         },
         "readability": {
           "label": "Article-focused",
-          "description": "For news and blog posts (uses Readability)",
           "detail": "Pulls out the main article text and drops menus and ads."
         }
       },
@@ -1759,17 +1371,15 @@
         "network_timeout": "Wait for the page to finish loading",
         "max_wait": "Longest wait for a page"
       },
-      "badges": {
-        "recommended": "Recommended",
-        "active": "Active"
-      }
+      "access_note": "Page text you include in a message goes to your selected provider.",
+      "auto_note": "Always attaching tabs can send their text to your provider. The switch controls tab access and answers. Extraction preferences apply separately."
     },
     "model": {
       "title": "Model settings",
       "switch_model": "Switch model",
       "description": "Applies to {{model}}.",
       "configuration_title": "Model configuration",
-      "configuration_description": "Configure your AI model parameters.",
+      "configuration_description": "Choose a model to change its settings.",
       "system": {
         "title": "System configuration",
         "description": "Configure system prompts and stop sequences to control model behavior.",
@@ -1948,7 +1558,6 @@
     "tabs": {
       "general": "Chat",
       "extraction": "Page & tabs",
-      "agent": "Agent",
       "context": "Knowledge & web",
       "embeddings": "Saved knowledge",
       "providers": "Providers",
@@ -2017,30 +1626,20 @@
         }
       },
       "siteProfiles": {
-        "title": "Per-site context profiles",
-        "description": "Create local rules for sites that should always, never, or normally use page context. “Never read” sites are excluded from extraction and tab tools.",
+        "title": "Site rules",
+        "description": "Choose when to attach matching tabs and whether answers should use only the page. A domain also covers its subdomains.",
         "empty": "No site rules yet. Add a domain like mail.google.com or *.company.com.",
-        "matchPreview": "Current draft matches existing rule: {{name}}.",
         "fields": {
-          "enabled": "Enable rule",
-          "name": "Name",
-          "pattern": "Site pattern",
-          "tabContext": "Tab context",
-          "groundedOnly": "Grounded mode"
-        },
-        "placeholders": {
-          "add": "example.com or *.example.com",
-          "name": "Work docs",
-          "pattern": "docs.company.com"
+          "enabled": "Enable context rule",
+          "tabContext": "Attach tabs",
+          "groundedOnly": "Answer from the page only"
         },
         "actions": {
-          "add": "Add rule",
-          "currentSite": "Add current site",
           "delete": "Delete rule"
         },
         "modes": {
-          "inherit": "Use global setting",
-          "always": "Always on",
+          "inherit": "Use default",
+          "always": "Always",
           "never": "Never"
         }
       },
@@ -2500,7 +2099,7 @@
       "preview_hint": "These settings will change:",
       "footer_note": "You can fine-tune any of these afterward in Settings.",
       "fields": {
-        "tab_access": "Allow models to read your other open tabs",
+        "tab_access": "Allow page access",
         "grounded_only": "Restrict answers to the current page only",
         "auto_refresh_tab": "Automatically refresh context from the open tab",
         "auto_embed_chat": "Automatically embed chat history for memory",
@@ -2543,9 +2142,9 @@
       "error_title": "Couldn't reset section"
     },
     "sections": {
-      "overview": "Overview",
-      "uses": "What it can use",
-      "you": "You"
+      "overview": "General",
+      "uses": "Context",
+      "you": "Access"
     },
     "speech": {
       "title": "Speech settings",
@@ -2736,8 +2335,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Theme & UI",
-          "description": "The light/dark preference returns to its default. Nothing else changes."
+          "title": "Appearance",
+          "description": "Restore the system mode and default colors, spacing, chat text, layout, corners and code theme."
         },
         "browser": {
           "title": "Page & tab access",
@@ -2906,7 +2505,7 @@
       },
       "browser_builtin": {
         "name": "Browser built-in",
-        "description": "Optional text chat using a model managed by your browser. A model download may be required. Images, tools and the browser agent are not supported. Sampling and context settings are managed by the browser.",
+        "description": "Optional text chat using a model managed by your browser. A model download may be required. Images and tools are not supported. Sampling and context settings are managed by the browser.",
         "unavailable": "Unavailable on this browser or device.",
         "downloadable": "Model download required.",
         "downloading": "The browser is downloading the model.",
@@ -2941,14 +2540,15 @@
       "description": "Export or import portable settings, chat history, and embedding databases without including API keys or device-only state.",
       "export": {
         "label": "Export privacy-safe backup",
-        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded.",
+        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded. Workspace assignments and saved pages are not included.",
         "button": "Export backup",
         "error_title": "Export failed",
+        "incomplete": "Incomplete backup. Retry before replacing or deleting data.",
         "success_title": "Backup exported"
       },
       "import": {
         "label": "Import backup",
-        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored.",
+        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored. Restored chats land in the Default workspace, so reassign local-only chats afterward.",
         "button": "Import backup"
       },
       "import_confirm": {
@@ -2973,7 +2573,8 @@
         "status": {
           "success": "Success",
           "failed": "Failed",
-          "aborted": "Aborted"
+          "aborted": "Aborted",
+          "skipped": "Not in backup"
         },
         "missing_database": "The backup has no chat database.",
         "missing_section": "This part is missing from the backup.",
@@ -3050,39 +2651,35 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & appearance",
+        "general": "Chat & general",
         "models": "Models",
-        "knowledge": "Your files & memory",
+        "knowledge": "Files & memory",
         "web": "Web search",
-        "tools": "Tools & connectors",
-        "browser": "This page & tabs",
-        "agent": "Browser agent",
+        "tools": "Tools & MCP",
+        "browser": "Pages & tabs",
         "privacy": "Privacy & data",
         "all": "All settings",
-        "help": "Help"
+        "help": "Help",
+        "appearance": "Appearance"
       }
     },
     "status": {
-      "nav": "Status",
-      "title": "Status",
+      "nav": "Overview",
+      "title": "Overview",
       "description": "Each line is checked from the same state the side panel uses, in the order a message travels.",
       "checking": "Checking…",
       "checks": {
         "chat": "Chat model",
-        "files": "Your files & memory",
-        "pages": "Reading pages",
-        "web": "Web search",
-        "tools": "Tools & connectors",
-        "agent": "Browser agent"
+        "pages": "Reading pages"
       },
       "pages": {
-        "on": "Reads the page you ask about. Never reads incognito tabs.",
-        "on_excluded_one": "Reads the page you ask about, except on {{count}} site you excluded. Never reads incognito tabs.",
-        "on_excluded_other": "Reads the page you ask about, except on {{count}} sites you excluded. Never reads incognito tabs.",
+        "on": "Reads the page you ask about.",
+        "on_excluded_one": "Reads the page you ask about, except on {{count}} site you excluded.",
+        "on_excluded_other": "Reads the page you ask about, except on {{count}} sites you excluded.",
         "off": "Off. The model can’t read the page you’re on until this is turned on."
       },
       "web": {
-        "on": "On, using {{provider}}. The model searches only in chats where web search is turned on.",
+        "on": "Uses {{provider}} when you turn on search in a chat.",
         "off": "Off. Turn it on to let the model look up current facts.",
         "tested_one": "Working: the test search returned {{count}} result.",
         "tested_other": "Working: the test search returned {{count}} results."
@@ -3093,29 +2690,25 @@
         "off": "No connectors yet. Add GitHub, your files or any MCP server so the model can act for you.",
         "failing": "{{name}}: {{reason}}"
       },
-      "agent": {
-        "on": "On. The model can click and type in a tab, and asks before each step.",
-        "off": "Off. When on, the model can click and type in a tab for you."
-      },
       "actions": {
         "servers": "Model servers",
         "test": "Test",
         "test_again": "Test again",
-        "open": "Open",
         "open_named": "Open {{name}} settings",
-        "turn_on": "Set up",
         "check_again": "Check again"
       },
       "summary": {
         "attention_one": "{{count}} thing needs your attention.",
         "attention_other": "{{count}} things need your attention.",
-        "ok": "Everything you’ve turned on is working."
+        "ok": "Enabled features are ready.",
+        "unverified": "Some features couldn’t be verified."
       },
       "data": {
         "title": "Where your data goes",
-        "none": "Nothing leaves this computer with your current settings.",
-        "some_one": "Everything stays on this computer except what goes to {{hosts}}.",
-        "some_other": "Everything stays on this computer except what goes to {{count}} addresses: {{hosts}}.",
+        "none": "No remote destinations configured.",
+        "some_one": "{{count}} remote destination",
+        "some_other": "{{count}} remote destinations",
+        "more": "+{{count}} more",
         "action": "See what is sent and stored"
       },
       "changed": {
@@ -3126,12 +2719,13 @@
         "action": "Review and reset"
       },
       "chat": {
-        "detail": "{{model}} on {{provider}}. {{status}}"
+        "missing": "Not listed by this provider",
+        "unverified": "Availability unverified"
       }
     },
     "all": {
       "search_label": "Search all settings",
-      "search_placeholder": "Search {{count}} settings, by name or a term like num_ctx",
+      "search_placeholder": "Filter by name or keyword",
       "filters": {
         "label": "Show",
         "everything": "Everything",
@@ -3149,29 +2743,69 @@
     },
     "history": {
       "title": "Recently changed",
-      "empty": "No changes yet. Settings you change, here or in the side panel, show up here.",
+      "empty": "No recent changes.",
       "undo": "Undo",
       "undo_named": "Undo the change to {{name}}",
       "undo_stale": "That setting was changed again since, so nothing was undone.",
       "changed_ago": "changed {{ago}}"
+    },
+    "experimental_badge": "Experimental",
+    "appearance": {
+      "mode": "Mode",
+      "palette": "Color theme",
+      "accent": "Accent color",
+      "density": "Interface density",
+      "fontSize": "Chat font size",
+      "layout": "Message layout",
+      "corners": "Corner radius",
+      "syntax": "Code theme",
+      "zinc": "Zinc",
+      "slate": "Slate",
+      "stone": "Stone",
+      "ocean": "Ocean",
+      "forest": "Forest",
+      "violet": "Violet",
+      "auto": "Automatic",
+      "blue": "Blue",
+      "teal": "Teal",
+      "purple": "Purple",
+      "rose": "Rose",
+      "amber": "Amber",
+      "compact": "Compact",
+      "comfortable": "Comfortable",
+      "minimal": "Minimal",
+      "bubble": "Bubble",
+      "sharp": "Sharp",
+      "subtle": "Subtle",
+      "rounded": "Rounded",
+      "adaptive": "Adaptive",
+      "paper": "Paper",
+      "midnight": "Midnight",
+      "smaller": "Decrease chat font size",
+      "larger": "Increase chat font size",
+      "preview": "Live preview",
+      "reset": "Reset appearance",
+      "question": "How do I format a date?",
+      "answer": "Use the browser’s local date format.",
+      "reset_confirm": "This resets the theme mode, palette, accent, density, layout, corners, syntax colors and chat font size to their defaults."
     }
   },
   "guides": {
     "title": "Guides & documentation",
     "description": "Need help setting up Ollama Client or exploring features? Check out these useful resources",
     "support": {
-      "title": "Support the project",
+      "title": "Project & community",
       "description": "Help us grow by featuring Ollama Client on Product Hunt",
       "link": "Feature us on Product Hunt"
     },
     "items": {
       "setup": {
-        "label": "Ollama Client setup guide",
+        "label": "Provider setup guide",
         "description": "Complete installation and configuration guide",
         "badge": "Guide"
       },
       "library": {
-        "label": "Official Ollama model library",
+        "label": "Ollama model library",
         "description": "Browse available AI models and documentation",
         "badge": "Library"
       },
@@ -3182,11 +2816,11 @@
       },
       "issue": {
         "label": "Open a GitHub issue",
-        "description": "Report bugs or rough edges before leaving a store review",
+        "description": "Review the draft before posting it on GitHub.",
         "badge": "Support"
       },
       "faq": {
-        "label": "Troubleshooting & FAQ",
+        "label": "Known issues and answers",
         "description": "Common issues and community support",
         "badge": "Help"
       }
@@ -3221,7 +2855,7 @@
     "rename_placeholder": "New name",
     "rename_button": "Rename",
     "delete_label": "Delete knowledge set",
-    "delete_description": "Delete the active knowledge set and its file mapping (embeddings remain).",
+    "delete_description": "Delete the active knowledge set, its files and their indexed text.",
     "delete_button": "Delete",
     "delete_confirm": "Delete \"{{name}}\"? This cannot be undone.",
     "prompt_label": "Instructions for answering from files",
@@ -3233,7 +2867,9 @@
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",
     "min_rerank_label": "Minimum relevance score",
-    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring)."
+    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring).",
+    "delete_busy": "Files in this set are still indexing. Wait for them to finish, then delete the set.",
+    "delete_failed": "Couldn’t delete the knowledge set. Try again."
   },
   "knowledge": {
     "embedding_source": {
@@ -3412,14 +3048,15 @@
       "start": "Start with {{model}}",
       "choose_other": "Choose another model or provider"
     },
+    "save_error": "Couldn’t save setup progress. You may see this step again.",
     "load_error": {
       "message": "Setup couldn't load. Check that the extension is running, then retry."
     },
     "outcome": {
       "failed_title": "Can't connect",
       "ready_title": "Ready to chat",
-      "ready_detail": "Found {{count}} model(s).",
-      "ready_manual_detail": "This server lists no models, so the {{count}} model ID(s) you added are used.",
+      "ready_detail": "Available models · {{count}}",
+      "ready_manual_detail": "The server doesn’t list models. Using your saved model IDs · {{count}}",
       "no_models_title": "Connected — no chat models yet",
       "no_models_pull": "Download a chat model to start chatting.",
       "no_models_add_ids": "Add the model IDs you want to use, then test again."
@@ -3430,5 +3067,142 @@
       "started": "Setup will open in the side panel.",
       "failed": "Couldn't restart setup. Try again."
     }
+  },
+  "media": {
+    "editPrompt": "Edit summary prompt",
+    "promptHint": "Applies to summaries and generated chapters for all videos on this device. Questions and original chapters stay unchanged.",
+    "promptReadError": "Couldn’t load the summary prompt. Try again.",
+    "promptSaveError": "Couldn’t save the prompt. Try again.",
+    "youtubeChapters": "YouTube chapters",
+    "title": "Video notes",
+    "transcript": "Transcript",
+    "from": "From",
+    "to": "Until",
+    "end": "End of video",
+    "search": "Search transcript",
+    "invalid": "Use m:ss or h:mm:ss. The end must be after the start.",
+    "empty": "No captions start in this range.",
+    "more": "Show more",
+    "export": "Export notes (.md)",
+    "hint": "The selected range goes to {{model}} when you send or summarize. Export before leaving.",
+    "summary": "Summary and chapters",
+    "question": "Ask about this range",
+    "seek": "Seek to {{time}}",
+    "seekError": "Open the video and wait for the player to load.",
+    "shorten": "Choose a shorter range or a model with more context.",
+    "tabChanged": "This tab no longer shows this video. Reopen Video notes from the video you want.",
+    "adPlaying": "An ad is playing. Seek again after it ends.",
+    "partialTitle": "{{title}} (partial)",
+    "readingCaptions": "Reading captions…",
+    "notesTab": "Notes",
+    "chooseModel": "Choose a model to summarize.",
+    "exportError": "Couldn’t export the notes. Try again.",
+    "rangeHelp": "Captions starting at the end time are not included.",
+    "statusStarted": "Writing notes…",
+    "statusDone": "Notes ready."
+  },
+  "workspaces": {
+    "inUse": "Choose another knowledge set in {{names}} before deleting this one.",
+    "title": "Workspace",
+    "default": "Default workspace",
+    "create": "New workspace",
+    "edit": "Edit workspace",
+    "name": "Workspace name",
+    "model": "Preferred model",
+    "inherit": "Use default model",
+    "instructions": "Instructions",
+    "set": "Knowledge set",
+    "newSet": "Create a separate set",
+    "local": "Local inference only",
+    "privacy": "Workspaces skip shared chat memory. Local mode requires a trusted local model and turns off tools, indexing and knowledge retrieval.",
+    "delete": "Delete workspace",
+    "keep": "Chats return to Default and use its privacy settings. Chats from a local-only workspace become unrestricted. Knowledge sets and files stay saved. Workspace settings and saved links will be removed.",
+    "duplicate": "Choose another workspace name.",
+    "move": "Move chat",
+    "pages": "Saved pages",
+    "bookmark": "Save current page",
+    "files": "Documents",
+    "restricted": "Disabled in this workspace",
+    "choose": "Choose a local model for this workspace.",
+    "gone": "This workspace was deleted in another window.",
+    "unrestricted": "This chat will no longer be limited to local models, and tools, indexing and knowledge retrieval can be used with it.",
+    "removePage": "Remove {{title}}",
+    "unavailable": "{{model}} (unavailable)"
+  },
+  "smart": {
+    "capacity": "Context",
+    "history": "Conversation",
+    "draft": "Draft and selections",
+    "tabs": "Pages",
+    "files": "Files and images",
+    "instructions": "Instructions and formatting",
+    "output": "Reserved for reply",
+    "selection": "Selection",
+    "over": "Over capacity",
+    "tokens": "About {{used}} of {{capacity}} tokens",
+    "estimate": "Estimate for visible messages and full attachments. Retrieval, tools and the model can change the final count.",
+    "reduce": "Shorten the draft, remove attachments or compact the conversation.",
+    "compact": "Compact conversation",
+    "compactError": "Couldn’t prepare the draft. Try again.",
+    "compactHint": "Edit these excerpts before continuing. Images aren’t included. The original chat and its past attachments stay in history.",
+    "continue": "Continue from this conversation",
+    "newChat": "Start a new draft",
+    "detach": "Detach",
+    "compare": "Compare tabs",
+    "comparePrompt": "Compare the selected tabs side by side. Cite each page, highlight differences and flag missing information.",
+    "jump": "Show passage",
+    "jumpError": "Couldn’t find that passage. Check that the original page is open and accessible.",
+    "readError": "Can’t read this page. Check page access and site rules.",
+    "sendError": "Couldn’t get a reply. Check the selected model and connection.",
+    "stop": "Stop",
+    "send": "Send",
+    "localOnly": "Local only",
+    "localHint": "Chat never sends pages from local-only sites.",
+    "failed": "Couldn’t finish. Check the file, embedding model and available storage, then retry.",
+    "indexing": "Indexing",
+    "reading": "Reading",
+    "library": "Documents",
+    "libraryHint": "New files go to {{set}}. Indexing sends text to your configured embedding model.",
+    "addFile": "Add file",
+    "search": "Search file names and saved text",
+    "noResults": "No matching documents",
+    "searchLimited": "Search stopped early in a large library. Add words to narrow it.",
+    "noFiles": "Add a file to search its contents here.",
+    "chunks": "{{total}} passages",
+    "unindexed": "Not indexed",
+    "hide": "Hide",
+    "preview": "Preview",
+    "reindex": "Reindex",
+    "remove": "Remove",
+    "removeFile": "Remove “{{name}}”?",
+    "keepChat": "This removes the document and its index from saved knowledge. Existing messages and their attachments stay in chat history.",
+    "includeNext": "Include {{name}} in the next message",
+    "localBlocked": "{{title}} is set to local only. Remove it to send.",
+    "workspaceChanged": "The workspace changed. Check the chat and send again.",
+    "resolving": "Checking model…",
+    "reduceOutput": "Reserved reply space takes about half the context. Lower the max output length or use a model with a larger context.",
+    "compactEmpty": "Nothing to compact yet.",
+    "detachNamed": "Detach {{name}}",
+    "compareNeedsTwo": "Select at least two readable tabs to compare.",
+    "jumpClosed": "That page is closed. Reopen it to show the passage.",
+    "jumpDenied": "Can’t access that page. Check tab access and site rules.",
+    "jumpNotFound": "The passage isn’t on the page anymore. The page may have changed.",
+    "errBusy": "This file is still indexing. Wait for it to finish.",
+    "errIndexed": "This file is already indexed.",
+    "errChanged": "The document changed while reindexing. Try again.",
+    "errIndexChanging": "The search index is being rebuilt. Try again when it finishes.",
+    "errStorage": "Storage is full. Free space or raise the limit, then retry.",
+    "errMissing": "This document has no saved text to reindex.",
+    "errEmbeddingChanged": "The embedding model changed during reindexing. Try again.",
+    "failedRow": "Indexing failed",
+    "outdated": "Outdated index. Reindex to search it.",
+    "previewTruncated": "Preview shows the first {{limit}} characters.",
+    "previewFile": "Preview {{name}}",
+    "hideFile": "Hide preview of {{name}}",
+    "reindexFile": "Reindex {{name}}",
+    "retryFile": "Retry {{name}}",
+    "removeNamed": "Remove {{name}}",
+    "reindexOutdated_one": "Reindex {{count}} outdated",
+    "reindexOutdated_other": "Reindex {{count}} outdated"
   }
 }

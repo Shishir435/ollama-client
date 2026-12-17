@@ -21,7 +21,6 @@ const gateCommands = [
   "e2e:chromium:critical",
   "e2e:firefox:ui",
   "verify:sw-turn-recovery",
-  "verify:sw-agent-recovery",
   "verify:extraction-inert",
   "verify:opfs-migration",
   "verify:firefox-opfs-migration"
@@ -88,13 +87,6 @@ describe("release gate resolution", () => {
   const ci = workflow("ci.yml")
   const release = workflow("release.yml")
 
-  /**
-   * Contract: release.yml resolves a trusted CI run by looking for one job by
-   * its exact name. The browser work is sharded and the benchmark runs beside
-   * it, so that name belongs to an aggregate job rather than to the job that
-   * does the work — and renaming or dropping it would not fail anything until
-   * a release quietly stopped being gated.
-   */
   it("names a CI job that release.yml can resolve", () => {
     const gate = /select\(\.name == "([^"]+)"\)/.exec(release)?.[1]
     expect(gate).toBeDefined()
@@ -102,43 +94,7 @@ describe("release gate resolution", () => {
   })
 
   it("aggregates every browser job behind that name", () => {
-    expect(ci).toContain(
-      "    name: Critical browser gates\n    needs: [e2e, agent-benchmark, benchmark-record]\n"
-    )
-  })
-
-  /**
-   * A pull request may skip the benchmark, and only a pull request: on a push
-   * or a dispatch, which is where release.yml reads this job from, a skipped
-   * benchmark has to fail the gate rather than pass it.
-   */
-  it("lets only a pull request pass the gate without the benchmark", () => {
-    const gate = ci.slice(ci.indexOf("    name: Critical browser gates\n"))
-    const condition = /    if: >-\n([\s\S]*?)\n    runs-on:/.exec(gate)?.[1]
-    expect(condition?.replace(/\s+/g, " ").trim()).toBe(
-      "!cancelled() && needs.e2e.result == 'success' && ((needs.agent-benchmark.result == 'success' && needs.benchmark-record.result == 'success') || (github.event_name == 'pull_request' && needs.agent-benchmark.result == 'skipped' && needs.benchmark-record.result == 'skipped'))"
-    )
-  })
-
-  /**
-   * The record job is what made the aggregate forty seconds long: a checkout,
-   * an install and three seconds of merging. It runs a file `build-benchmark`
-   * bundled, so neither job may drift back to needing the repository.
-   */
-  it("merges the benchmark from the bundled file, with no install", () => {
-    const job = (name: string) =>
-      ci.slice(ci.indexOf(`  ${name}:\n`)).split(/\n  [a-z0-9-]+:\n/)[0] ?? ""
-    const record = job("benchmark-record")
-    expect(record).toContain("needs: [agent-benchmark, build-benchmark]")
-    expect(record).toContain("name: benchmark-merge-tool")
-    expect(record).toContain("node benchmark-merge/merge-agent-benchmark.mjs")
-    for (const step of ["actions/checkout", "pnpm install", "pnpm benchmark"]) {
-      expect(record).not.toContain(step)
-      expect(job("browser-gates")).not.toContain(step)
-    }
-    const build = job("build-benchmark")
-    expect(build).toContain("pnpm benchmark:merge:bundle")
-    expect(build).toContain("name: benchmark-merge-tool")
+    expect(ci).toContain("    name: Critical browser gates\n    needs: [e2e]\n")
   })
 })
 
@@ -216,16 +172,8 @@ describe("browser gate sharding", () => {
     }
   })
 
-  it("holds app pull requests into release, preview and main to every gate", () => {
+  it("keeps migration checks for app changes targeting release, preview and main", () => {
     expect(ci).toContain("grep -Eq '^(release/.+|preview|main)$'")
-    const benchmark = ci
-      .slice(ci.indexOf("  agent-benchmark:\n"))
-      .split(/\n  [a-z-]+:\n/)[0]
-    expect(benchmark).toContain("needs: [changes, static-checks, build]")
-    expect(benchmark).toContain("needs.changes.outputs.full == 'true'")
-    expect(benchmark).toContain(
-      "contains(github.event.pull_request.labels.*.name, 'run-benchmark')"
-    )
   })
 
   /**

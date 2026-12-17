@@ -1,18 +1,25 @@
 import { SectionStack } from "@/components/layout"
 import { ModelManagementCard } from "@/features/model/components/model-management-card"
 import { ModelSettingsForm } from "@/features/model/components/model-settings-form"
-import { ProviderSettings } from "@/features/model/components/provider-settings"
+import {
+  ProviderSettings,
+  type ProviderSettingsRoute
+} from "@/features/model/components/provider-settings"
+import { MODEL_CONFIGURATION } from "@/features/settings/registry/models"
 
 export default function ModelsSettingsTab({
-  activeFocusId
+  route
 }: {
-  activeFocusId: string | null
+  route: ProviderSettingsRoute
 }) {
+  const parameter = MODEL_CONFIGURATION.find(
+    (entry) => entry.id === route.focusId
+  )
   return (
     <SectionStack>
-      <ProviderSettings activeFocusId={activeFocusId} />
+      <ProviderSettings route={route} />
+      <ModelSettingsForm missingModelFocusId={parameter?.id} />
       <ModelManagementCard />
-      <ModelSettingsForm />
     </SectionStack>
   )
 }

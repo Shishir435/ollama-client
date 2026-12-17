@@ -1,3 +1,4 @@
+import { useWorkspace, useWorkspaceStore } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { SelectedModelRef } from "@/types"
@@ -19,6 +20,14 @@ export interface ChatConfig {
 }
 
 export const useChatConfig = (): ChatConfig => {
+  const activeWorkspace = useWorkspace()
+  const staleModelFor = useWorkspaceStore((state) => state.staleModelFor)
+  /** A model the catalogs no longer list is ignored, as the model menu does. */
+  const workspaceModel =
+    activeWorkspace && staleModelFor !== activeWorkspace.id
+      ? activeWorkspace.model
+      : undefined
+  const workspace = activeWorkspace
   const [selectedModel] = useSetting(SETTINGS.SELECTED_MODEL)
   const [selectedModelRef, , { isLoading: isModelRefLoading }] = useSetting(
     SETTINGS.SELECTED_MODEL_REF
@@ -31,10 +40,11 @@ export const useChatConfig = (): ChatConfig => {
 
   return {
     // A legacy name sent before the ref loads could route to another provider.
-    selectedModel: isModelRefLoading ? "" : selectedModel,
-    selectedModelRef,
-    selectionConflictModel,
-    memoryEnabled,
+    selectedModel:
+      workspaceModel?.modelId ?? (isModelRefLoading ? "" : selectedModel),
+    selectedModelRef: workspaceModel ?? selectedModelRef,
+    selectionConflictModel: workspaceModel ? null : selectionConflictModel,
+    memoryEnabled: !workspace && memoryEnabled,
     maxTabContextChars,
     maxRagContextChars,
     groundedOnlyMode

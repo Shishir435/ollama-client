@@ -12,9 +12,11 @@ import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
 import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
+import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import type { ChromeResponse } from "@/types"
 
 export type { OpenTab, TabAccess }
@@ -30,6 +32,8 @@ export {
 const CONTENT_SCRIPT_FILE = "content-scripts/content.js"
 
 export type PageContentResponse = ChromeResponse & {
+  transcript?: string
+  chapters?: VideoChapter[]
   html?: string
   title?: string
   /** Why `success` is false, set by the extractor; never parsed from `html`. */
@@ -107,11 +111,15 @@ const touchCacheEntry = (tabId: number, entry: TabContentCacheEntry): void => {
 /** The extractor answers per frame, so a read names the frame it wants. */
 const requestPageContent = (
   tabId: number,
-  frameId = 0
+  frameId = 0,
+  transcriptUrl?: string
 ): Promise<PageContentResponse> =>
   browser.tabs.sendMessage(
     tabId,
-    { type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT },
+    {
+      type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT,
+      ...(transcriptUrl ? { transcriptUrl } : {})
+    },
     { frameId }
   ) as Promise<PageContentResponse>
 
@@ -271,6 +279,7 @@ const readPdfTabResponse = async (
 ): Promise<PageContentResponse> => {
   /** The content script refuses a page while tab access is off; a PDF skips it, so refuse here. */
   if (!(await readSetting(TAB_ACCESS_SETTING))) return accessDisabled(tab.title)
+  if (await isNeverReadUrl(tab.url)) return accessDisabled()
   const read = await readPdfTab(tab, options)
   return read.ok
     ? { success: true, html: read.text, title: read.title }
@@ -314,7 +323,12 @@ const readUnmarkedPdf = async (
 export const requestPageContentWithRecovery = async (
   tabId: number,
   embeddedFrames: EmbeddedFrames = "read",
-  options: { signal?: AbortSignal; force?: boolean; expectedUrl?: string } = {}
+  options: {
+    signal?: AbortSignal
+    force?: boolean
+    expectedUrl?: string
+    transcriptOnly?: boolean
+  } = {}
 ): Promise<PageContentResponse> => {
   /**
    * A PDF is read by fetching the document, not by asking the page: the
@@ -328,12 +342,15 @@ export const requestPageContentWithRecovery = async (
   ) {
     throw new Error("The tab changed before it could be read")
   }
-  if (isPdfTabUrl(pdfTab.url)) {
+  const transcriptUrl = options.transcriptOnly ? options.expectedUrl : undefined
+  if (options.transcriptOnly && !transcriptUrl)
+    throw new Error("Missing video URL")
+  if (!transcriptUrl && isPdfTabUrl(pdfTab.url)) {
     return readPdfTabResponse({ ...pdfTab, url: pdfTab.url as string }, options)
   }
   let top: PageContentResponse
   try {
-    top = await requestPageContent(tabId)
+    top = await requestPageContent(tabId, 0, transcriptUrl)
   } catch (firstError) {
     logger.debug("requestPageContent: no receiver, injecting", "tabUtils", {
       error: firstError
@@ -344,12 +361,14 @@ export const requestPageContentWithRecovery = async (
         files: [CONTENT_SCRIPT_FILE]
       })
     } catch (injectError) {
+      if (transcriptUrl) throw injectError
       const pdf = await readUnmarkedPdf(pdfTab, options)
       if (pdf) return pdf
       throw injectError
     }
-    top = await requestPageContent(tabId)
+    top = await requestPageContent(tabId, 0, transcriptUrl)
   }
+  if (transcriptUrl) return top
   /** A PDF served without a `.pdf` path: the page says what it is. */
   if (top.reason === "pdf" && pdfTab.url) {
     return readPdfTabResponse(
@@ -443,6 +462,11 @@ export const readTabContent = async (
   }
   const cached = tabContentCache.get(tabId)
   if (!force && cached && cacheMatches(cached, signature, embeddedFrames)) {
+    // A newly restricted page must not be read through an older cache entry.
+    if (signature.url && (await isNeverReadUrl(signature.url))) {
+      dropCacheEntry(tabId)
+      return accessDisabled()
+    }
     touchCacheEntry(tabId, cached)
     return cached.response
   }

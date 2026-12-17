@@ -481,11 +481,8 @@ A request whose tools the runtime calls is answered with a `tool_calls` delta
 and left parked: the backend session stays alive waiting for the result, and
 whichever later request carries it resumes that same turn.
 
-A client is not obliged to come back. The browser agent, for one, sends a full
-conversation per step and treats the tool call it gets as the step's answer —
-each decision is an isolated session it never resumes. Nothing in the wire
-says so in advance, and it must not be guessed at: a client may legitimately
-start fresh work while still computing a result for a turn it left parked.
+A client can treat a tool call as its final answer or start another request
+while it computes a result. The proxy cannot tell whether it will come back.
 
 So the number of parked turns is bounded instead. `MAX_PARKED_TURNS` (default
 `4`) is how many may sit parked at once; admitting a fresh turn discards the
@@ -717,8 +714,8 @@ new adapter's expectations.
   `include_usage` is set). A response that ends in `tool_calls` carries none:
   both runtimes report a model call's tokens only after its tools answer —
   measured on Codex, nothing arrives while the call is parked — so that leg
-  could only offer a partial count. A turn the client never resumes, such as
-  a browser agent's forced decision, therefore reports no usage at all.
+  could only offer a partial count. A turn the client never resumes reports
+  no usage.
 - **Codex's context window is learned, not listed.** `model/list` carries no
   window, so a Codex model appears in `/v1/models` without `context_length`
   until it has run one turn in this proxy. OpenCode models carry theirs from

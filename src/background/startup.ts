@@ -13,7 +13,6 @@ import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { resumeNativeMigration } from "@/lib/embeddings/native/migration"
 import { initializeBundledInstall } from "@/lib/embeddings/native/state"
 import { sweepVectorCleanupReceipts } from "@/lib/embeddings/vector-cleanup-receipts"
-import { AGENT_PREVIEW_ENABLED } from "@/lib/feature-flags"
 import { IngestionService } from "@/lib/ingestion/ingestion-service"
 import { logger } from "@/lib/logger"
 import { runEmbeddingDimensionMigration } from "@/lib/migration/embedding-dimension-migration"
@@ -30,6 +29,7 @@ import {
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
+import { removeRetiredStorageKeys } from "@/lib/storage/retired-keys"
 import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
 import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
@@ -113,6 +113,11 @@ const registerInstallHandlers = () => {
         logger.warn("Selection loader reinjection failed", "BackgroundSW", {
           error
         })
+      )
+    }
+    if (details.reason === "update") {
+      void removeRetiredStorageKeys().catch((error) =>
+        logger.warn("Retired key cleanup failed", "BackgroundSW", { error })
       )
     }
     if (details.reason === "update" || details.reason === "install") {
@@ -297,16 +302,6 @@ const SCHEMA_STARTUP_TASKS: StartupTask[] = [
  * should not hold up an ingestion job the user is waiting on.
  */
 const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
-  {
-    id: "durable-agent-runs",
-    name: "durable agent runs",
-    run: (signal) => {
-      if (!AGENT_PREVIEW_ENABLED) return Promise.resolve()
-      return import("@/background/agent/agent-recovery").then(
-        ({ recoverAndPruneAgentRuns }) => recoverAndPruneAgentRuns(signal)
-      )
-    }
-  },
   {
     id: "vector-cleanup-receipts",
     name: "pending vector cleanup receipts",
@@ -537,8 +532,7 @@ const runStartupTasks = async (
  */
 const runDatabaseStartup = async (
   lifecycleReady: Promise<boolean>,
-  persistenceReady: Promise<void>,
-  recoverUnattended?: (signal: AbortSignal) => Promise<void>
+  persistenceReady: Promise<void>
 ): Promise<void> => {
   // Observed before the lifecycle branch can return early: an owner failure
   // nobody awaited is an unhandled rejection in the worker.
@@ -569,32 +563,15 @@ const runDatabaseStartup = async (
   }
   await runStartupTasks(SCHEMA_STARTUP_TASKS, 1)
   await runStartupTasks(WORKFLOW_STARTUP_TASKS, WORKFLOW_STARTUP_CONCURRENCY)
-  if (recoverUnattended) {
-    await runStartupTasks(
-      [
-        {
-          id: "unattended-agent-runs",
-          name: "unattended agent continuation",
-          run: recoverUnattended
-        }
-      ],
-      1
-    )
-  }
 }
 
 export const initializeBackgroundStartup = (
-  persistenceReady: Promise<void> = Promise.resolve(),
-  recoverUnattended?: (signal: AbortSignal) => Promise<void>
+  persistenceReady: Promise<void> = Promise.resolve()
 ) => {
   // A scheduled destructive reset must complete before any other startup
   // task opens the chat database — an open handle would block the delete.
   const lifecycleReady = resumeLifecycleWithRetry()
-  const databaseReady = runDatabaseStartup(
-    lifecycleReady,
-    persistenceReady,
-    recoverUnattended
-  )
+  const databaseReady = runDatabaseStartup(lifecycleReady, persistenceReady)
   // MV3 workers can start without a browser onStartup event (extension reload,
   // event wakeup). Reconcile the request-origin rule on every worker boot.
   void updateDNRRules()

@@ -1,5 +1,4 @@
 import {
-  Bot,
   Cloud,
   Database,
   HardDrive,
@@ -12,7 +11,6 @@ import { SettingsCard, SettingsRow } from "@/components/settings"
 import { Badge } from "@/components/ui/badge"
 import { getStorageStats } from "@/lib/embeddings/vector-store"
 import { knowledgeDb } from "@/lib/knowledge/knowledge-sets"
-import { countAgentRuns } from "@/lib/repositories/agent-runs"
 import { countMessages, getAllSessions } from "@/lib/repositories/chat-history"
 
 interface InventoryCounts {
@@ -20,7 +18,6 @@ interface InventoryCounts {
   messages: number
   vectors: number
   knowledgeFiles: number
-  agentRuns: number
 }
 
 export const PrivacyDataInventory = () => {
@@ -34,17 +31,15 @@ export const PrivacyDataInventory = () => {
       getAllSessions(),
       countMessages(),
       getStorageStats(),
-      knowledgeDb.knowledgeFiles.count(),
-      countAgentRuns()
+      knowledgeDb.knowledgeFiles.count()
     ])
-      .then(([sessions, messages, vectors, knowledgeFiles, agentRuns]) => {
+      .then(([sessions, messages, vectors, knowledgeFiles]) => {
         if (!active) return
         setCounts({
           sessions: sessions.length,
           messages,
           vectors: vectors.totalVectors,
-          knowledgeFiles,
-          agentRuns
+          knowledgeFiles
         })
       })
       .catch(() => {
@@ -79,16 +74,6 @@ export const PrivacyDataInventory = () => {
         ? t("settings.privacy_spine.inventory.knowledge_count", {
             files: counts.knowledgeFiles,
             vectors: counts.vectors
-          })
-        : pending
-    },
-    {
-      key: "agent",
-      icon: Bot,
-      label: t("settings.privacy_spine.inventory.agent"),
-      value: counts
-        ? t("settings.privacy_spine.inventory.agent_count", {
-            runs: counts.agentRuns
           })
         : pending
     },

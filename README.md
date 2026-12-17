@@ -29,8 +29,27 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 - **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
 - **Vision** for models that support images.
 - **Selection button:** send highlighted text on any page straight to chat.
-- **Browser agent** (experimental, off by default): the model can open sites, search, click and fill forms, asking you before anything consequential.
 - **Privacy screen:** see everything stored, back it up, or wipe it. No telemetry.
+
+## Video notes
+
+With page access enabled, open **More → Video notes** beside a YouTube video or a Udemy or Coursera lecture. Search captions locally, then choose **Summary and chapters** or ask a question. When the player exposes timestamps, you can jump to a passage and limit the request to captions starting within a time range. The end time is exclusive. Search filters the list only.
+
+Summaries and generated chapters follow the speaker’s language. The default prompt asks for conversational Roman Hinglish when the speaker mixes Hindi and English, even if the captions spell English phrases in Devanagari. Mostly Hindi speech stays in Devanagari with English technical terms. Questions use the language you ask in unless you request another.
+
+Use the pencil beside **Summary and chapters** to edit the prompt for all videos on this device. **Save** stores the override in IndexedDB. To remove it, choose **Reset to default** and **Save**. This leaves questions and original chapter titles unchanged.
+
+For YouTube, open **YouTube chapters** above the transcript to jump to the original sections. Summaries start with a short overview, then add a few bullets under each original chapter title and timestamp. If no chapters are available, the model writes sections labelled as AI-generated, about one every three minutes.
+
+The selected model receives the chosen excerpt on request. Long summaries may use multiple requests. Notes stay in the open panel. **Export notes** saves a Markdown file named after the video. Export before leaving the panel. Videos without accessible captions cannot be transcribed yet.
+
+## Workspaces
+
+Open **Chat Sessions → New workspace** to group conversations, choose a preferred model, and set instructions. Select a knowledge set to share its documents or create a separate one. **Saved pages** keeps links on this device. Saving a link does not attach its contents to a prompt.
+
+Workspace chats skip shared chat memory. **Local inference only** accepts browser models and loopback endpoints, rejects cloud-tagged models, and turns off model tools, automatic file indexing and knowledge retrieval. Use a trusted model server because a local proxy can still forward requests.
+
+Workspace preferences, saved links and chat assignments stay in this browser profile and are excluded from portable settings backups. Moving a chat changes the rules for future turns. Deleting a workspace returns its chats to Default and keeps its files and knowledge set.
 
 ## Browser support
 
@@ -41,10 +60,7 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 | Images, web search, tab tools | ✅ | ✅ |
 | Selection button | ✅ | ✅ |
 | Tab groups | ✅ | optional permission |
-| Browser agent (experimental) | ✅ | ❌ |
 | Minimum version | 116 | 114 |
-
-The agent drives pages through Chrome's debugger API, which Firefox does not offer, so Firefox builds leave it out entirely.
 
 ## Providers
 

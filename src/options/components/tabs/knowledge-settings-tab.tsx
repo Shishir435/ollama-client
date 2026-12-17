@@ -1,5 +1,6 @@
 import { SectionStack } from "@/components/layout"
 import { ContextSettings } from "@/features/context/components/context-settings"
+import DocumentLibrary from "@/features/knowledge/components/document-library"
 import { EmbeddingSettings } from "@/features/model/components/embedding-settings"
 import { getSettingsEntrySectionId } from "@/features/settings/settings-registry"
 
@@ -20,6 +21,7 @@ export default function KnowledgeSettingsTab({
 }) {
   return (
     <SectionStack>
+      <DocumentLibrary />
       <ContextSettings />
       <EmbeddingSettings
         forceOpen={EMBEDDING_SECTIONS.has(

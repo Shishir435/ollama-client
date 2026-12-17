@@ -251,6 +251,31 @@ describe("retrieveContextFromSources", () => {
     expect(result.formattedContext).not.toBe("")
   })
 
+  it("keeps both selected pages when the first has all the keyword matches", async () => {
+    const { generateEmbedding } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(generateEmbedding).mockResolvedValueOnce({ error: "offline" })
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      ["route one", "route two", "alternative"].map((pageContent, index) => ({
+        pageContent,
+        metadata: { fileId: index < 2 ? "1" : "2" }
+      }))
+    )
+    const result = await retrieveContextFromSources(
+      "route",
+      [
+        { id: "1", title: "A", content: "route one route two" },
+        { id: "2", title: "B", content: "alternative" }
+      ],
+      { topK: 2 }
+    )
+    expect(result.documents.map((doc) => doc.content)).toEqual([
+      "route one",
+      "alternative"
+    ])
+  })
+
   it("falls back to keyword context when embedding fails", async () => {
     const { generateEmbedding } =
       await import("@/application/embeddings/embedding-service")

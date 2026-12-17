@@ -24,6 +24,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       }
     ])
   ),
+  [STORAGE_KEYS.WORKSPACES.CATALOG]: {
+    key: STORAGE_KEYS.WORKSPACES.CATALOG,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Workspace instructions, saved links and references to local chats, knowledge and providers."
+      : ""
+  },
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",
@@ -31,81 +38,11 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? '"Allow for this chat" tool grants. Must stay in chrome.storage.session: they survive a worker restart and end with the browser session, never synced or kept on disk.'
       : ""
   },
-  [STORAGE_KEYS.TOOLS.CHAT_AGENT_CONSENT]: {
-    key: STORAGE_KEYS.TOOLS.CHAT_AGENT_CONSENT,
-    scope: "device-local",
-    reason: DEVELOPMENT
-      ? "Routine browser-task consent (clicks, typing, searches per site) a chat carries from one run to the next. chrome.storage.session only, so it ends with the browser session; critical consent is never stored."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.UNATTENDED_BROWSER_SESSION]: {
-    key: STORAGE_KEYS.AGENT.UNATTENDED_BROWSER_SESSION,
-    scope: "device-local",
-    reason: DEVELOPMENT
-      ? "Session-only browser identity for unattended consent. Must stay in chrome.storage.session, never local or sync: browser shutdown must invalidate consent before tab IDs can be reused."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.REMOTE_OBSERVATION_ACKNOWLEDGED]: {
-    key: STORAGE_KEYS.AGENT.REMOTE_OBSERVATION_ACKNOWLEDGED,
-    scope: "sync-safe",
-    reason: DEVELOPMENT
-      ? "One-time privacy acknowledgement for continuous remote page observation; contains no page or provider data."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.REMOTE_SCREENSHOT_ACKNOWLEDGED]: {
-    key: STORAGE_KEYS.AGENT.REMOTE_SCREENSHOT_ACKNOWLEDGED,
-    scope: "sync-safe",
-    reason: DEVELOPMENT
-      ? "Separate acknowledgement that viewport screenshots may reach a remote model; the runtime refuses to send one without it. Contains no page or provider data."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.CONTEXT_WINDOW]: {
-    key: STORAGE_KEYS.AGENT.CONTEXT_WINDOW,
-    scope: "device-local",
-    reason: DEVELOPMENT
-      ? "How much context a run may ask its model for. Device-local because it is a statement about this machine's memory and this server's allocation, not about the account."
-      : ""
-  },
   [STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS]: {
     key: STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS,
     scope: "device-local",
     reason: DEVELOPMENT
       ? "Whether Ollama's hosted-model recommendations are listed. Device-local because whether they work depends on this machine's Ollama being signed in to a plan that covers them."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.COMPLETION_REVIEWER]: {
-    key: STORAGE_KEYS.AGENT.COMPLETION_REVIEWER,
-    scope: "sync-safe",
-    reason: DEVELOPMENT
-      ? "Provider-qualified model chosen to review Agent completions; a preference like the selected model, holding no page or credential data."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.ENABLED]: {
-    key: STORAGE_KEYS.AGENT.ENABLED,
-    scope: "device-local",
-    reason: DEVELOPMENT
-      ? "Opt-in for the experimental browser agent; off means the chat model is never offered browser_task. Device-local because letting a model drive this browser is consent given on this browser."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.ANNOUNCEMENT_DISMISSED]: {
-    key: STORAGE_KEYS.AGENT.ANNOUNCEMENT_DISMISSED,
-    scope: "sync-safe",
-    reason: DEVELOPMENT
-      ? "Whether the experimental browser agent announcement was closed, so it is shown once per account rather than once per device. Contains no page or provider data."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.VISION]: {
-    key: STORAGE_KEYS.AGENT.VISION,
-    scope: "sync-safe",
-    reason: DEVELOPMENT
-      ? "Whether a run may picture the page for a model that can see. A preference about the agent, carrying no page or provider data."
-      : ""
-  },
-  [STORAGE_KEYS.AGENT.PERMISSION_MODE]: {
-    key: STORAGE_KEYS.AGENT.PERMISSION_MODE,
-    scope: "device-local",
-    reason: DEVELOPMENT
-      ? "Whether each new run may click and type on the page it starts on without asking. A preference each run mints its own grants from, never a grant itself; device-local because it is consent given on this browser."
       : ""
   },
   [STORAGE_KEYS.BACKUP.IMPORT_JOURNAL]: {
@@ -278,6 +215,11 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     key: STORAGE_KEYS.IMAGES.MAX_SIZE_MB,
     scope: "sync-safe",
     reason: DEVELOPMENT ? "Per-image size cap is a user preference." : ""
+  },
+  [STORAGE_KEYS.THEME.APPEARANCE]: {
+    key: STORAGE_KEYS.THEME.APPEARANCE,
+    scope: "sync-safe",
+    reason: DEVELOPMENT ? "Portable appearance preferences." : ""
   },
   [STORAGE_KEYS.THEME.PREFERENCE]: {
     key: STORAGE_KEYS.THEME.PREFERENCE,
@@ -579,6 +521,23 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     reason: DEVELOPMENT ? "Keyboard shortcut preferences." : ""
   }
 }
+
+/**
+ * Keys written by the retired browser agent in 0.15.2 and earlier. An explicit
+ * list, never a prefix match: nothing else may be removed under this name.
+ */
+export const RETIRED_STORAGE_KEYS = [
+  "agent-enabled-v1",
+  "agent-announcement-dismissed-v1",
+  "agent-remote-observation-acknowledged-v1",
+  "agent-remote-screenshot-acknowledged-v1",
+  "agent-context-window-v1",
+  "agent-vision-v1",
+  "agent-permission-mode-v1",
+  "agent-completion-reviewer-v1",
+  "agent-unattended-browser-session",
+  "tools-chat-agent-consent-v1"
+] as const
 
 export const getStorageKeyMetadata = (
   key: string

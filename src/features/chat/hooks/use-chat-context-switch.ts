@@ -5,10 +5,12 @@ import {
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
 import { createDraftSession } from "@/features/sessions/stores/draft-session"
+import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { toast } from "@/hooks/use-toast"
 import { logger } from "@/lib/logger"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceSwitch } from "@/lib/workspaces/catalog"
 import type { ChatContextSwitch } from "@/types/chat"
 
 /**
@@ -78,6 +80,6 @@ export const useChatContextSwitch = (
       ),
     [key, t]
   )
-  const value = key === "tabs" && !device ? false : (chosen ?? device)
+  const value = workspaceSwitch(useWorkspace(), key, chosen, device)
   return [value, set, device] as const
 }

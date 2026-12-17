@@ -1,364 +1,4 @@
 {
-  "agent": {
-    "action": {
-      "step": "Agentenschritt",
-      "navigate": "Navigieren: {{url}}",
-      "open_tab": "Tab öffnen: {{url}}",
-      "scroll_up": "Nach oben scrollen",
-      "scroll_down": "Nach unten scrollen",
-      "scroll_left": "Nach links scrollen",
-      "scroll_right": "Nach rechts scrollen",
-      "switch_tab": "Zu einem anderen Tab wechseln",
-      "wait": "Warten auf {{condition}}",
-      "clear_and_type": "Text im Feld ersetzen",
-      "press_key": "{{key}} drücken",
-      "type": "In Feld tippen",
-      "replace_text": "Text im Feld bearbeiten",
-      "drag": "Element auf ein Ziel ziehen",
-      "select": "Option auswählen",
-      "check": "Kontrollkästchen aktivieren",
-      "uncheck": "Kontrollkästchen deaktivieren",
-      "back": "Zurück",
-      "forward": "Vorwärts",
-      "click": "Element anklicken",
-      "double_click": "Element doppelklicken",
-      "click_point": "Auf einen Punkt im Screenshot klicken",
-      "zoom": "In den Screenshot hineinzoomen",
-      "look": "Neuen Screenshot aufnehmen",
-      "hover": "Über Element schweben",
-      "read": "Seite lesen",
-      "inspect": "{{region}} untersuchen",
-      "find": "„{{query}}“ suchen",
-      "extract_text": "Seitentext lesen",
-      "handle_dialog_accept": "Dialog der Seite bestätigen",
-      "handle_dialog_dismiss": "Dialog der Seite abbrechen",
-      "fill_form": "Formularfelder ausfüllen: {{count}}",
-      "extract": "Auf der Seite nachsehen: {{count}}",
-      "call_page_tool": "Werkzeug der Seite „{{tool}}“ verwenden"
-    },
-    "approval": {
-      "title": "Genehmigung erforderlich",
-      "risk": {
-        "low": "Geringes Risiko",
-        "medium": "Mittleres Risiko",
-        "high": "Hohes Risiko",
-        "critical": "Kritisches Risiko"
-      },
-      "allow": "Einmal erlauben",
-      "reject": "Ablehnen",
-      "allowForRun": "Diese Art von Aktion auf {{origin}} für diesen Lauf immer erlauben",
-      "values": {
-        "entered": "Was eingegeben wird",
-        "sent": "Was das Formular sendet",
-        "masked": "Ausgeblendet (vertraulich)",
-        "checked": "Ausgewählt",
-        "unchecked": "Nicht ausgewählt",
-        "empty": "(leer)",
-        "planned": "Laut Plan: {{value}}",
-        "omitted_one": "{{count}} weiteres Feld nicht angezeigt",
-        "omitted_other": "{{count}} weitere Felder nicht angezeigt"
-      },
-      "origin": "Website: {{origin}}",
-      "allowForRunClasses": "{{classes}} auf {{origin}} für diesen Lauf immer erlauben",
-      "grantClass": {
-        "activation": "Klicks",
-        "form_mutation": "Eingaben und Auswahl",
-        "submission": "Formularübermittlungen"
-      }
-    },
-    "browser_disconnected": "Die Browsersteuerung wurde getrennt, daher wurde Agent pausiert. Prüfen Sie die Seite vor dem Fortsetzen.",
-    "controls": {
-      "label": "Agent-Steuerung",
-      "pause": "Pausieren",
-      "resume": "Fortsetzen",
-      "stop": "Stoppen",
-      "takeover_start": "Ich übernehme diesen Schritt",
-      "takeover_done": "Fertig — fortsetzen",
-      "stopping": "Wird gestoppt …"
-    },
-    "error": {
-      "already_running": "Ein Agent-Durchlauf läuft bereits.",
-      "browser_control_unavailable": "Agent konnte die Browsersteuerung nicht verbinden. Schließen Sie DevTools oder einen anderen Debugger und versuchen Sie es erneut.",
-      "follow_up_unavailable": "Dieser Lauf kann hier nicht mehr fortgesetzt werden. Beginne neu, um die Aufgabe erneut zu stellen.",
-      "permission_denied": "Der Agent kann in diesem Browser keine Seiten beobachten.",
-      "tab_unsupported": "Agent kann auf dieser Seite nicht ausgeführt werden. Öffne eine normale Webseite und versuche es erneut.",
-      "unreadable_update": "Das Panel hat eine Aktualisierung erhalten, die es nicht lesen konnte.",
-      "unknown": "Agent konnte diese Anfrage nicht ausführen.",
-      "disconnected": "Der Agent hat sich gerade neu verbunden und das nicht erhalten. Versuche es erneut.",
-      "turn_has_run": "Diese Nachricht hat bereits eine Browser-Aufgabe gestartet.",
-      "steer_unavailable": "Der Lauf arbeitet gerade nicht und konnte das nicht übernehmen. Halten Sie ihn an und korrigieren Sie ihn stattdessen.",
-      "consent_stale": "Der Lauf hat sich seit der Anzeige dieser Auswahl weiterbewegt, daher wurde sie nicht gespeichert. Prüfen Sie den Lauf und wählen Sie erneut.",
-      "stop_disconnected": "Stopp hat den Agenten nicht erreicht, er läuft möglicherweise noch. Drücke erneut auf Stopp."
-    },
-    "failure": {
-      "budget_exhausted": "Der Lauf hat sein gesamtes Schrittbudget verbraucht. Grenzen Sie das Ziel ein oder starten Sie vom aktuellen Stand neu.",
-      "budget_exhausted_time": "Der Lauf hat sein Zeitlimit erreicht. Grenze das Ziel ein oder setze es von der aktuellen Seite aus neu.",
-      "budget_exhausted_tokens": "Der Lauf hat sein gesamtes Token-Budget verbraucht. Grenze das Ziel ein oder setze es von der aktuellen Seite aus neu.",
-      "command_refused": "Das Modell nannte wiederholt Bedienelemente, die die Seite nicht anbietet – verborgen, außerhalb des Bildschirms oder bereits verschwunden. Scrollen Sie zuerst zum Gewünschten oder versuchen Sie ein Modell, das Seiten sorgfältiger liest.",
-      "goal_failed": "Das Modell meldet, dass es dies nicht kann. Formulieren Sie das Ziel klarer oder wählen Sie ein anderes Modell.",
-      "invalid_decision": "Das Modell antwortete wiederholt in einer unbrauchbaren Form. Ein größeres Modell mit Tool-Unterstützung hilft meist.",
-      "model_unavailable": "Das Modell war nicht erreichbar. Prüfen Sie, ob der Anbieter läuft, und starten Sie erneut.",
-      "observation_failed": "Die Seite konnte nicht gelesen werden. Laden Sie sie neu, achten Sie darauf, dass es keine Browser- oder Store-Seite ist, und versuchen Sie es erneut.",
-      "policy_blocked": "Der Lauf verlangte etwas, das die Richtlinie ablehnt. Wählen Sie ein Ziel ohne diesen Schritt oder führen Sie ihn selbst aus.",
-      "stale_snapshot": "Die Seite hat sich unter dem Lauf verändert. Starten Sie vom aktuellen Stand der Seite neu.",
-      "unsupported_page": "Auf dieser Seite kann der Lauf nicht arbeiten. Wechseln Sie zu einer normalen Webseite und starten Sie erneut.",
-      "verification_failed": "Der Lauf konnte die Wirkung seiner letzten Aktion nicht bestätigen. Prüfen Sie die Seite, bevor Sie erneut starten.",
-      "unknown": "Der Lauf endete ohne benennbaren Grund. Prüfen Sie die Seite und starten Sie erneut."
-    },
-    "model": {
-      "label": "Modell"
-    },
-    "observations": "{{count}} Beobachtungen",
-    "privacy": {
-      "remote_notice": "Seitenbeobachtungen werden während des Agent-Laufs fortlaufend an diesen Remote-Anbieter gesendet.",
-      "remote_notice_screenshots": "Seitenbeobachtungen und Viewport-Screenshots werden während des Agent-Laufs fortlaufend an diesen Remote-Anbieter gesendet."
-    },
-    "progress": "{{count}} von {{budget}} Beobachtungen",
-    "workflowProgress": "{{done}} von {{total}} Teilen erledigt",
-    "question": {
-      "title": "Agent benötigt eine Antwort",
-      "inputLabel": "Ihre Antwort",
-      "placeholder": "Antwort eingeben",
-      "send": "Antwort senden"
-    },
-    "pageReadPartial": "Diese Seite ist sehr groß, daher sieht der Agent möglicherweise nicht jedes Bedienelement. Er sucht gezielt nach dem, was er braucht.",
-    "screenshots": {
-      "label": "Screenshots",
-      "sent": "Screenshots des Viewports werden an das Modell gesendet",
-      "unused": "Nicht genutzt bei einem reinen Textmodell",
-      "unknown": "Noch nicht ermittelt"
-    },
-    "status": {
-      "submitted": "Startet",
-      "planning": "Aufgabe wird erfasst",
-      "observing": "Seite wird beobachtet",
-      "deciding": "Nächster Schritt",
-      "awaiting_approval": "Wartet auf Genehmigung",
-      "awaiting_takeover": "Wartet auf Sie",
-      "executing": "Aktion läuft",
-      "verifying": "Ergebnis wird geprüft",
-      "pause_requested": "Pausiert gleich",
-      "paused": "Pausiert",
-      "cancelling": "Wird gestoppt",
-      "completed": "Abgeschlossen",
-      "completed_unverified": "Erledigt, nicht alles geprüft",
-      "partial": "Teilweise erledigt",
-      "failed": "Fehlgeschlagen",
-      "cancelled": "Gestoppt"
-    },
-    "step_status": {
-      "planned": "Geplant",
-      "approved": "Genehmigt",
-      "executing": "Läuft",
-      "executed": "Erledigt",
-      "verified": "Geprüft",
-      "rejected": "Abgelehnt",
-      "failed": "Fehlgeschlagen",
-      "uncertain": "Prüfen",
-      "dialog_opened": "Dialog geöffnet"
-    },
-    "tab": {
-      "label": "Gesteuerter Tab",
-      "missing": "Unterstützte Webseite öffnen",
-      "show": "Diesen Tab anzeigen"
-    },
-    "tabs": {
-      "label": "Gesteuerte Tabs",
-      "count_one": "{{count}} Tab",
-      "count_other": "{{count}} Tabs"
-    },
-    "takeover": {
-      "title": "Diesen Schritt übernehmen",
-      "instruction": {
-        "file_upload": "Übernimm die Seite, wähle die Datei selbst aus und fahre dann fort.",
-        "sensitive_step": "Übernimm die Seite, erledige den vertraulichen Schritt selbst und fahre dann fort."
-      }
-    },
-    "unresolved": "Diese Aktion könnte erfolgt sein. Seite prüfen, bevor Sie fortfahren.",
-    "unresolved_reviewed": "Seite geprüft — fortfahren",
-    "unresolved_done": "Erledigt – beenden",
-    "work_log": {
-      "action_needs_review": "Dieser Schritt muss überprüft werden.",
-      "title": "Arbeitsprotokoll",
-      "target": "„{{name}}“",
-      "reasoning": "Überlegung"
-    },
-    "correction": "Pausiert. Beschreibe die gewünschte Änderung und fahre fort.",
-    "experimental_badge": "Experimentell",
-    "announcement": {
-      "title": "Experimentell: ein Browser-Agent im Chat",
-      "description": "Dein Chat-Modell kann jetzt Aufgaben in deinen Tabs erledigen und dafür klicken, tippen und zwischen Seiten wechseln. Er bleibt aus, bis du ihn einschaltest.",
-      "hosted_models": "Am besten funktioniert er mit leistungsfähigen gehosteten Modellen (zum Beispiel über OpenRouter oder einen Cloud-Anbieter). Kleine lokale Modelle schaffen mehrstufige Aufgaben oft nicht.",
-      "approvals": "Er fragt nach, bevor er Formulare absendet, sich anmeldet, bezahlt oder etwas löscht, und du kannst ihn jederzeit stoppen.",
-      "coming": "Dies ist eine frühe Version. Rechne mit Ecken und Kanten; weitere Verbesserungen kommen in den nächsten Versionen.",
-      "later": "Jetzt nicht",
-      "enable": "Agent einschalten",
-      "data_leaves": "Seiteninhalte werden an das gewählte Modell gesendet. Bei einem Remote-Anbieter verlassen sie dein Gerät.",
-      "routine": "Im Standardmodus „Routineaktionen“ laufen Klicks und Eingaben auf der Website der Aufgabe ohne Nachfrage. Das lässt sich unter Einstellungen → Agent ändern."
-    },
-    "settings": {
-      "title": "Browser-Agent",
-      "description": "Was ein Lauf ohne Rückfrage tun darf, wie viel Kontext er vom Modell anfordern darf und wann er die Seite abbildet.",
-      "enabled": {
-        "label": "Chat-Modell den Browser-Agenten nutzen lassen",
-        "description": "Lässt das Modell in Ihren Tabs klicken, tippen und navigieren. Experimentell: Wie gut das funktioniert, hängt stark vom Modell ab."
-      },
-      "context_window": {
-        "label": "Kontextfenster",
-        "description": "Automatisch nimmt das kleinste Fenster, das dieses Modell und dieser Server melden, und greift auf eine konservative Größe zurück, wenn keiner etwas sagt. Lege selbst eine Größe fest, wenn du das Limit deines Servers erhöht hast oder einem Lauf der Speicher ausgegangen ist.",
-        "auto": "Automatisch",
-        "custom": "Größe festlegen"
-      },
-      "vision": {
-        "label": "Screenshots",
-        "description": "Jeder Screenshot belegt in diesem Schritt einen Teil des Modellkontexts. Automatisch macht einen beim ersten Schritt, nach einem fehlgeschlagenen Schritt und auf Seiten, die sich nicht als Text lesen lassen.",
-        "auto": "Wenn der Schritt eines braucht",
-        "always": "Bei jedem Schritt",
-        "never": "Nie"
-      },
-      "permission_mode": {
-        "label": "Routineaktionen",
-        "description": "Ob jeder neue Lauf auf der Startseite ohne Rückfrage klicken und tippen darf. Absenden, Löschen, Anmelden, Bezahlen und neue Websites werden erfragt, und was du erlaubst, gilt nur für spätere Aufgaben im selben Chat. „Nur außerhalb des Plans fragen“ lässt einen Lauf zusätzlich die Schritte seines Plans ohne Rückfrage ausführen, einschließlich des Sendens oder Bestellens, das der Plan nennt.",
-        "allow_routine": "Auf der Startseite erlauben",
-        "approve_each": "Jede Aktion bestätigen",
-        "follow_plan": "Nur außerhalb des Plans fragen"
-      },
-      "completion_reviewer": {
-        "label": "Abschlussprüfer",
-        "description": "Wenn ein Lauf etwas behauptet, das die eingebauten Prüfungen nicht bestätigen können, liest dieses Modell die belegten Nachweise des Laufs und beurteilt, ob sie die Behauptung stützen. Es handelt nie im Browser. Ein anderes Modell erhält diese Nachweise nur, wenn es aktiviert ist, Tools aufrufen kann und Sie bei einem entfernten Server zugestimmt haben, Seiteninhalte an entfernte Modelle zu senden.",
-        "same_as_run": "Dasselbe Modell wie der Lauf"
-      }
-    },
-    "card": {
-      "title": "Agent-Lauf",
-      "loading": "Lauf wird geladen…",
-      "missing": "Der Eintrag dieses Laufs ist nicht mehr verfügbar.",
-      "outcome": "{{met}} von {{total}} erledigt",
-      "outcome_visual_one": "{{count}} nur im Screenshot gesehen, nicht im Seitentext bestätigt",
-      "outcome_visual_other": "{{count}} nur im Screenshot gesehen, nicht im Seitentext bestätigt",
-      "continue": "Fortsetzen",
-      "retry": "Erneut versuchen",
-      "start_over": "Neu beginnen",
-      "ask": "Dazu fragen",
-      "step_count_one": "{{count}} Schritt",
-      "step_count_other": "{{count}} Schritte",
-      "page_count_one": "{{count}} Seite",
-      "page_count_other": "{{count}} Seiten",
-      "contract": {
-        "title": "Was die Aufgabe verlangt hat",
-        "limit": "Grenze",
-        "delegated": "(Formulierung des Assistenten)",
-        "tier": {
-          "verified": "Geprüft",
-          "supported": "Begutachtet",
-          "claimed": "Nicht geprüft",
-          "unmet": "Nicht erledigt"
-        }
-      },
-      "banner": {
-        "completed_unverified": "Einige Antworten wurden nicht geprüft. Betrachte sie als unbestätigt.",
-        "partial": "Nur ein Teil der Aufgabe wurde erledigt.",
-        "failed": "Die Aufgabe wurde nicht erledigt.",
-        "cancelled": "Der Lauf wurde vor dem Ende gestoppt."
-      },
-      "cancelled_effect": {
-        "none": "Es war noch keine Aktion ausgeführt worden.",
-        "happened": "Die letzte Aktion wurde ausgeführt.",
-        "unknown": "Ob die letzte Aktion ausgeführt wurde, ist unklar. Prüfe die Seite.",
-        "not_run": "Die letzte Aktion wurde nicht ausgeführt."
-      }
-    },
-    "follow_up": {
-      "continue_message": "Setze die Browser-Aufgabe fort.",
-      "retry_message": "Versuche die Browser-Aufgabe noch einmal."
-    },
-    "paused_panel_closed": "Pausiert, weil die Seitenleiste geschlossen wurde. Fortsetzen, wenn du bereit bist.",
-    "approval_text": {
-      "approve_plan": "Diesen Plan ohne Rückfrage bei jedem Schritt ausführen",
-      "approve_plan_consequence": "Schritte, die den unten genannten Ergebnissen folgen, laufen ohne Rückfrage, auch ein Senden oder Bestellen, das der Plan nennt. Alles außerhalb des Plans, Löschen, Anmelden und Bezahlen wird weiterhin abgefragt. Ablehnen pausiert den Lauf, danach wird bei jedem Schritt gefragt.",
-      "accept_dialog": "{{kind}} der Seite bestätigen",
-      "accept_dialog_origin": "{{kind}} von {{origin}} bestätigen",
-      "dismiss_dialog": "{{kind}} der Seite schließen",
-      "dismiss_dialog_origin": "{{kind}} von {{origin}} schließen",
-      "dismiss_dialog_consequence": "Der Dialog wird als geschlossen gemeldet, nichts wird bestätigt.",
-      "accept_dialog_consequence": "Die Seite macht weiter, als hättest du ihre Bestätigen-Schaltfläche gedrückt – was auch immer diese tut.",
-      "accept_leave_consequence": "Die Seite darf verlassen werden. Nicht Gespeichertes geht verloren.",
-      "dialog_unreadable": "Der Text wurde nicht gelesen: Der Dialog gehört zu einem Frame, den dieser Lauf nicht lesen darf.",
-      "fill_fields": "Formularfelder in einem Schritt setzen: {{count}}",
-      "fill_fields_consequence": "Jedes unten aufgeführte Steuerelement wird der Reihe nach gesetzt; beim ersten, das nicht gesetzt werden kann, wird angehalten. Der Agent drückt nicht auf Senden, aber die Seite kann das Formular automatisch senden oder Änderungen beim Tippen speichern.",
-      "adopt_tab": "Den Tab „{{tab}}“ unter {{url}} übernehmen",
-      "navigate": "Zu {{url}} wechseln",
-      "navigate_consequence": "Der Browser öffnet genau diese Adresse: {{url}}",
-      "routine_follows": "Klicks und Eingaben auf {{origin}} laufen danach ohne Rückfrage, wie auf der Seite, auf der diese Aufgabe begonnen hat. Das Absenden eines Formulars fragt weiterhin nach.",
-      "no_submit_consequence": "Dies wird in das unten gezeigte Steuerelement eingegeben. Es folgt kein Senden-Schritt, daher kann eine Seite, die beim Tippen speichert, es sofort übernehmen.",
-      "command_consequence": "Der Browser führt diese Aktion am unten gezeigten Steuerelement aus.",
-      "prior_form": "Ein früherer Lauf dieser Aufgabe hat dieses Formular bereits gesendet. Bestätige nur, wenn es eine neue Übermittlung ist und nicht dieselbe noch einmal.",
-      "repeated_effect": "Dieser Lauf hat das bereits einmal mit demselben Steuerelement auf dieser Seite getan. Bestätige nur, wenn es noch einmal geschehen soll.",
-      "unknown_prior_effect": "Der Aktionsverlauf dieses Laufs konnte nicht gelesen werden. Diese Aktion könnte eine frühere Wirkung wiederholen. Bestätige nur, wenn eine Wiederholung sicher ist.",
-      "adopt_untitled_tab": "Einen Tab unter {{url}} übernehmen"
-    },
-    "dialog_kind": {
-      "alert": "Hinweis",
-      "confirm": "Bestätigungsdialog",
-      "prompt": "Eingabedialog",
-      "beforeunload": "Dialog zum Verlassen der Seite",
-      "dialog": "Dialog"
-    },
-    "question_text": {
-      "completion_refused": "Ich konnte das Ergebnis nicht bestätigen. Ist die Aufgabe erledigt? Wenn nicht, was soll ich als Nächstes tun?",
-      "commands_refused": "Die letzte Aktion konnte nicht ausgeführt werden. Was soll ich stattdessen versuchen?",
-      "no_progress": "Ich wiederhole Aktionen, ohne voranzukommen. Was soll ich anders machen? Du kannst auch anhalten und die Aufgabe selbst beenden.",
-      "recovery_tried_one": "Ich habe zuerst einen anderen Ansatz versucht.",
-      "recovery_tried_other": "Ich habe zuerst {{count}} andere Ansätze versucht.",
-      "too_many_outcomes": "Diese Aufgabe verlangt {{count}} getrennte Ergebnisse, ein Durchlauf kann {{max}} verfolgen. Welche soll dieser Durchlauf erledigen? Der Rest kann in einem weiteren Durchlauf folgen.",
-      "too_many_items": "Diese Aufgabe nennt {{count}} Zeilen oder Einträge, ein Durchlauf kann {{max}} verfolgen. Welche soll dieser Durchlauf erledigen? Der Rest kann in einem weiteren Durchlauf folgen.",
-      "too_many_constraints": "Diese Aufgabe setzt {{count}} getrennte Grenzen, ein Durchlauf kann {{max}} berücksichtigen. Welche davon gelten für diesen Durchlauf?",
-      "confirm_removal": "Deine Antwort könnte bedeuten, dass diese Aufgabe Folgendes nicht mehr braucht: {{list}}. Antworte mit Ja zum Entfernen oder Nein, um alles zu behalten.",
-      "confirm_lift": "Deine Antwort könnte bedeuten, dass diese Grenzen nicht mehr gelten: {{list}}. Antworte mit „allow“, um sie aufzuheben; jede andere Antwort behält sie."
-    },
-    "start_gate": {
-      "after_page": "Das Modell hat vor dem Formulieren dieser Aufgabe Seiteninhalte gelesen, daher wird immer nachgefragt.",
-      "other_tab": "Diese Aufgabe läuft in einem anderen Tab als dem, den Sie gerade ansehen.",
-      "supervised": "Der Agent arbeitet Schritt für Schritt auf der Seite und fragt vor allem Folgenreichen nach. Chrome zeigt währenddessen einen Debugging-Hinweis an.",
-      "routine": "Auf dieser Website laufen Klicks, Eingaben und Suchen für diese Aufgabe ohne erneute Nachfrage. Das Absenden anderer Formulare, Anmelden, Bezahlen, Löschen und das Öffnen anderer Websites werden weiterhin abgefragt.",
-      "plan": "Schritte, die dem Plan dieser Aufgabe folgen, laufen ohne Nachfrage. Dazu gehören das Senden einer Nachricht, das Absenden eines Formulars oder eine Bestellung, wenn der Plan sie nennt – lies den Plan also vor der Freigabe. Schritte außerhalb des Plans, Anmelden, Bezahlen, Löschen und das Öffnen anderer Websites fragen weiterhin nach, und der Lauf fragt wieder nach, wenn eine Seite versucht, ihm Anweisungen zu geben. Du genehmigst den Plan einmal, vor dem ersten Schritt.",
-      "experimental_model": "Tool-Aufrufe sind für dieses Modell aktiv, weil Sie sie eingeschaltet haben, nicht weil das Modell sie meldet. Ein Modell ohne Tool-Aufrufe kommt nicht weit."
-    },
-    "steer": {
-      "label": "Den Agenten lenken",
-      "placeholder": "Korrigieren, ohne anzuhalten…",
-      "send": "An den Agenten senden",
-      "queued": "Gesendet. Der Agent liest es beim nächsten Schritt.",
-      "heard": "Der Agent hat Ihre Korrektur übernommen."
-    },
-    "worker_lost": "Die Browser-Ausführung wurde unterbrochen. Eine sichere Wiederherstellung erfordert die ursprünglich autorisierte Browsersitzung und Seite. Andernfalls setzen Sie die Aufgabe manuell fort.",
-    "unattended": {
-      "label": "Diese Aufgabe bei geschlossenem Panel fortsetzen",
-      "help": "Aktivieren Sie diese Option und setzen Sie die Aufgabe dann fort. Es werden die aktuellen Tabs, Websites und der aktuelle Anbieter verwendet. Genehmigungen, Anmeldung und CAPTCHA erfordern weiterhin Ihre Mitwirkung. Stoppen Sie die Aufgabe über das Kontextmenü der Seite oder das Tastenkürzel zum Stoppen des Agenten. Das Beenden des Browsers und der Ruhezustand können die Arbeit unterbrechen.",
-      "active": "Die Fortsetzung bei geschlossenem Panel ist für diese Aufgabe aktiviert. Neue Aufgaben erfordern eine neue Zustimmung.",
-      "decision_interrupted": "Diese Entscheidung wurde noch nicht getroffen. Setzen Sie die Aufgabe fort, um die Seite erneut zu prüfen und eine neue Entscheidung anzufordern:",
-      "scope_changed": "Der Aufgabenbereich hat sich geändert. Prüfen Sie die Zustimmung zum Fortsetzen bei geschlossenem Panel.",
-      "scope": "Tabs: {{tabs}} · Anbieter: {{provider}} · Modell: {{model}}",
-      "stop_menu": "Browser-Agent stoppen"
-    },
-    "readiness": {
-      "show_details": "Details anzeigen",
-      "hide_details": "Details ausblenden",
-      "not_qualified": {
-        "title": "Browser-Agent: funktioniert mit diesem Modell, noch nicht qualifiziert.",
-        "fix": "Es kann Tools aufrufen, hat aber keinen erfassten Qualifizierungslauf. Prüfe daher, was es meldet."
-      },
-      "experimental": {
-        "title": "Browser-Agent: Der Tool-Aufruf dieses Modells ist nicht bestätigt.",
-        "fix": "Bestätige den Tool-Aufruf in den Fähigkeiten des Modells oder wähle ein Modell mit bestätigtem Tool-Aufruf."
-      },
-      "unsupported": {
-        "title": "Browser-Agent: Dieses Modell kann ihn nicht steuern.",
-        "fix": "Wähle ein Modell mit bestätigtem Tool-Aufruf."
-      },
-      "alternatives": "Bei diesem Anbieter: {{models}}."
-    }
-  },
   "common": {
     "theme": {
       "toggle": "Thema wechseln",
@@ -396,7 +36,7 @@
     },
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "continue": "Import Fortsetzen",
+    "continue": "Weiter",
     "reload": "Erweiterung Neu Laden",
     "close": "Schließen",
     "remove": "Entfernen",
@@ -415,10 +55,6 @@
     "short_name": "Ollama Client",
     "description": "Lokale Erweiterung für private LLM-Chats mit Ollama, LM Studio und llama.cpp, mit lokalem RAG, Websuche und Seitenkontext.",
     "action_default_title": "Ollama Client öffnen",
-    "stop_browser_agent_menu": "Browser-Agent stoppen",
-    "agent_task_completed": "Abgeschlossen",
-    "agent_task_attention": "Pausiert",
-    "agent_task_unchecked": "Erledigt, nicht alles geprüft",
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
@@ -728,8 +364,7 @@
         "results_other": "{{count}} Ergebnisse",
         "restoreSession": "Geschlossenen Tab wieder öffnen",
         "list_reminders": "Erinnerungen auflisten",
-        "cancel_reminder": "Erinnerung wird abgebrochen",
-        "browser_task": "Browser-Aufgabe"
+        "cancel_reminder": "Erinnerung wird abgebrochen"
       },
       "debug": "Denkprozess anzeigen",
       "loading_model": "Modell wird in den Speicher geladen…"
@@ -769,13 +404,11 @@
       "unified_page": "Seite & Tabs ({{count}})",
       "unified_knowledge": "Wissen ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "In dieser Antwort verwendete Quellen",
       "filter_all": "Alle",
       "filter_web": "Web",
       "filter_knowledge": "Wissen",
       "filter_local": "Lokal",
       "show_more": "{{count}} weitere anzeigen",
-      "disclaimer": "Quellen werden automatisch abgerufen und sind möglicherweise nicht immer zu 100 % korrekt.",
       "open_all_tabs": "Alle in Tabs öffnen",
       "partial": "Wegen des Kontextlimits nur teilweise enthalten"
     },
@@ -868,12 +501,9 @@
       "not_granted": "Die Berechtigung wurde nicht erteilt. Versuche es erneut oder verwalte sie in den Einstellungen.",
       "resume_failed": "Die Anfrage konnte nicht fortgesetzt werden. Versuche es erneut.",
       "reminders": "Erinnerungen",
-      "agent": {
-        "title": "Der Browser-Agent ist aus",
-        "description": "Das sieht nach einer Aufgabe im Browser aus. Der Agent ist experimentell und funktioniert am besten mit gehosteten Modellen.",
-        "enable": "Einschalten und fortfahren",
-        "continue_without": "Ohne Agent antworten",
-        "manage": "Agent-Einstellungen"
+      "retired_agent": {
+        "title": "Diese Anfrage wartete auf den Browser-Agenten, der entfernt wurde.",
+        "continue": "Ohne Agent antworten"
       }
     },
     "errors": {
@@ -958,7 +588,6 @@
         "web": "Websuche",
         "web_setup": "Websuche einrichten",
         "web_unsupported": "Dieses Modell kann das Web nicht durchsuchen",
-        "agent": "Browser-Agent (experimentell)",
         "tabs_blocked": "In den Einstellungen für alle Chats ausgeschaltet"
       },
       "button_label": "Mehr: {{count}}",
@@ -1154,23 +783,12 @@
       "tooltip": "Provider-Version: {{version}}"
     },
     "site_overrides": {
-      "title": "Website-spezifische Überschreibungen",
-      "description": "Konfigurieren Sie benutzerdefinierte Extraktionseinstellungen für bestimmte Sites mithilfe von Regex-Mustern",
       "add_pattern_label": "Website-Muster hinzufügen",
       "pattern_placeholder": "medium.com oder ^https://twitter\\.com/.*",
-      "pattern_empty_error": "Site-Muster darf nicht leer sein",
       "pattern_exists_error": "Site-Überschreibung existiert bereits",
       "pattern_invalid_error": "Ungültiges reguläres Ausdrucksmuster",
-      "examples": "Beispiele: <0>medium.com</0> oder <0>^https://twitter\\.com/.*</0>",
-      "active_overrides": "Aktive Überschreibungen",
-      "site_count": "{{count}} Site",
-      "site_count_plural": "{{count}} Sites",
-      "select_site_label": "Website zum Konfigurieren auswählen",
-      "select_placeholder": "Eine Site auswählen...",
       "search_placeholder": "Sites suchen...",
       "no_sites_found": "Keine Sites gefunden.",
-      "no_overrides": "Keine Site-spezifischen Überschreibungen konfiguriert",
-      "no_overrides_hint": "Fügen Sie Muster hinzu, um die Extraktionseinstellungen für bestimmte Sites anzupassen",
       "scroll_strategy_label": "Scroll-Strategie",
       "scroll_depth_label": "Scroll-Tiefe",
       "add_button": "Hinzufügen",
@@ -1552,7 +1170,8 @@
       "pdf_too_large": "Dieses PDF ist zu groß, um gelesen zu werden.",
       "pdf_unreachable": "Dieses PDF konnte nicht zum Lesen heruntergeladen werden. Prüfen Sie die Verbindung und aktualisieren Sie dann.",
       "transcript_no_captions": "Für dieses Video sind keine Untertitel verfügbar, daher gibt es kein Transkript zum Lesen.",
-      "transcript_failed": "Das Transkript für dieses Video konnte nicht geladen werden. Aktualisieren Sie, um es erneut zu versuchen."
+      "transcript_failed": "Das Transkript für dieses Video konnte nicht geladen werden. Aktualisieren Sie, um es erneut zu versuchen.",
+      "transcript_live": "Dieser Livestream läuft noch. Untertitel sind nach dem Ende verfügbar."
     }
   },
   "settings": {
@@ -1581,8 +1200,6 @@
         "chat_count": "{{sessions}} Sitzungen · {{messages}} Nachrichten",
         "knowledge": "Wissen und Gedächtnis",
         "knowledge_count": "{{files}} Dateien indiziert",
-        "agent": "Agent-Ausführungen",
-        "agent_count": "{{runs}} gespeicherte Ausführungen und Wiederherstellungsbelege",
         "settings": "Lokale Einstellungen und Provider-Geheimnisse",
         "settings_description": "Endpunkte, API-Schlüssel, Berechtigungen und Gerätestatus",
         "preferences": "Übertragbare Einstellungen",
@@ -1617,7 +1234,6 @@
     },
     "chat_display": {
       "title": "Chat-Anzeige",
-      "description": "Konfigurieren Sie die Anzeige von Chat-Informationen",
       "session_metrics_label": "Sitzungsmetriken anzeigen",
       "session_metrics_description": "Token-Nutzung, Dauer und Geschwindigkeit in der Chat-Kopfzeile anzeigen"
     },
@@ -1688,7 +1304,6 @@
     },
     "content_extraction": {
       "title": "Inhaltsextraktion",
-      "description": "Konfigurieren Sie das Standardverhalten der Inhaltsextraktion für alle Websites.",
       "enable": {
         "label": "Inhaltsextraktion zulassen",
         "description": "Erweiterte Inhaltsextraktion mit Lazy-Loading-Unterstützung aktivieren"
@@ -1697,17 +1312,14 @@
         "label": "Inhalts-Scraper",
         "auto": {
           "label": "Automatisch",
-          "description": "Wählt für jede Seite die beste Methode (empfohlen)",
           "detail": "Funktioniert auf den meisten Websites. Es wird zuerst eine Methode versucht, die Code und Formatierung erhält, und bei leerem Ergebnis eine zweite."
         },
         "defuddle": {
           "label": "Code-freundlich",
-          "description": "Für Dokumentation, GitHub und Entwickler-Websites (nutzt Defuddle)",
           "detail": "Erhält Codeblöcke und Formatierung."
         },
         "readability": {
           "label": "Artikelorientiert",
-          "description": "Für Nachrichten und Blogbeiträge (nutzt Readability)",
           "detail": "Holt den Haupttext des Artikels heraus und lässt Menüs und Werbung weg."
         }
       },
@@ -1741,10 +1353,6 @@
         "max_wait": "Längste Wartezeit pro Seite",
         "section_title": "Zeitlimits für das Laden von Seiten (erweitert)"
       },
-      "badges": {
-        "recommended": "Empfohlen",
-        "active": "Aktiv"
-      },
       "selection_actions": {
         "description": "Ausgewählten Text direkt auf der Seite zusammenfassen, erklären, kürzen oder umschreiben.",
         "label": "Symbolleiste bei Textauswahl anzeigen"
@@ -1756,14 +1364,16 @@
       "selection_actions_min_chars": {
         "description": "Auswahlen, die kürzer als dieser Wert sind, bleiben ausgeblendet.",
         "label": "Mindestanzahl ausgewählter Zeichen"
-      }
+      },
+      "access_note": "Mitgesendeter Seitentext geht an den ausgewählten Anbieter.",
+      "auto_note": "Automatisch angehängte Tabs können Text an deinen Anbieter senden. Der Schalter steuert Tabzugriff und Antworten. Die Extraktion ist unabhängig davon."
     },
     "model": {
       "title": "Modelleinstellungen",
       "switch_model": "Modell wechseln",
       "description": "Gilt für {{model}}.",
       "configuration_title": "Modellkonfiguration",
-      "configuration_description": "Konfigurieren Sie Ihre KI-Modellparameter.",
+      "configuration_description": "Wähle ein Modell aus, um seine Einstellungen zu ändern.",
       "system": {
         "title": "Systemkonfiguration",
         "description": "Konfigurieren Sie System-Prompts und Stoppsequenzen, um das Modellverhalten zu steuern.",
@@ -1942,7 +1552,6 @@
     "tabs": {
       "general": "Chat",
       "extraction": "Seite & Tabs",
-      "agent": "Agent",
       "context": "Wissen & Web",
       "embeddings": "Gespeichertes Wissen",
       "providers": "Anbieter",
@@ -2324,9 +1933,9 @@
       "description": "Verbinden Sie einen Modellserver und legen Sie dann fest, wie Chats, Seiten und Wissen funktionieren."
     },
     "sections": {
-      "overview": "Übersicht",
-      "uses": "Was genutzt werden kann",
-      "you": "Du"
+      "overview": "Allgemein",
+      "uses": "Kontext",
+      "you": "Zugriff"
     },
     "speech": {
       "title": "Spracheinstellungen",
@@ -2517,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Thema & Benutzeroberfläche",
-          "description": "Die Hell/Dunkel-Einstellung kehrt zum Standard zurück. Sonst ändert sich nichts."
+          "title": "Darstellung",
+          "description": "Systemmodus, Farben, Abstände, Chattext, Layout, Ecken und Code-Design zurücksetzen."
         },
         "browser": {
           "title": "Seiten- und Tab-Zugriff",
@@ -2687,7 +2296,7 @@
       },
       "browser_builtin": {
         "name": "Browser-intern",
-        "description": "Optionaler Textchat mit einem vom Browser verwalteten Modell. Ein Download kann nötig sein. Bilder, Werkzeuge und Browser-Agent werden nicht unterstützt. Der Browser verwaltet Sampling und Kontext.",
+        "description": "Optionaler Textchat mit einem vom Browser verwalteten Modell. Ein Download kann nötig sein. Bilder und Werkzeuge werden nicht unterstützt. Der Browser verwaltet Sampling und Kontext.",
         "unavailable": "In diesem Browser oder auf diesem Gerät nicht verfügbar.",
         "downloadable": "Modell muss heruntergeladen werden.",
         "downloading": "Der Browser lädt das Modell herunter.",
@@ -2722,14 +2331,15 @@
       "description": "Exportieren oder importieren Sie portable Einstellungen, Chat-Verlauf und Einbettungsdatenbanken, ohne API-Schlüssel oder gerätespezifische Daten einzuschließen.",
       "export": {
         "label": "Datenschutzfreundliches Backup exportieren",
-        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen und interne Wiederherstellungsdaten werden ausgeschlossen.",
+        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen, vorübergehende Übergaben und Wiederherstellungsdaten werden ausgeschlossen. Workspace-Zuordnungen und gespeicherte Seiten sind nicht enthalten.",
         "button": "Backup exportieren",
         "error_title": "Export fehlgeschlagen",
+        "incomplete": "Unvollständige Sicherung. Vor dem Ersetzen oder Löschen von Daten erneut versuchen.",
         "success_title": "Backup exportiert"
       },
       "import": {
         "label": "Backup importieren",
-        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt.",
+        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt. Wiederhergestellte Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
         "button": "Backup importieren"
       },
       "import_confirm": {
@@ -2754,7 +2364,8 @@
         "status": {
           "success": "Erfolg",
           "failed": "Fehlgeschlagen",
-          "aborted": "Abgebrochen"
+          "aborted": "Abgebrochen",
+          "skipped": "Nicht im Backup"
         },
         "missing_database": "Das Backup enthält keine Chat-Datenbank.",
         "missing_section": "Dieser Teil fehlt im Backup.",
@@ -2883,22 +2494,12 @@
         "title": "Kontextprofile pro Website",
         "description": "Erstelle lokale Regeln für Websites, die Seitenkontext immer, nie oder normal verwenden sollen. „Nie lesen“-Sites sind von Extraktion und Tab-Tools ausgeschlossen.",
         "empty": "Noch keine Website-Regeln. Füge eine Domain wie mail.google.com oder *.company.com hinzu.",
-        "matchPreview": "Der aktuelle Entwurf passt zu einer bestehenden Regel: {{name}}.",
         "fields": {
           "enabled": "Regel aktivieren",
-          "name": "Name",
-          "pattern": "Website-Muster",
           "tabContext": "Tab-Kontext",
           "groundedOnly": "Grounding-Modus"
         },
-        "placeholders": {
-          "add": "example.com oder *.example.com",
-          "name": "Arbeitsdokumente",
-          "pattern": "docs.company.com"
-        },
         "actions": {
-          "add": "Regel hinzufügen",
-          "currentSite": "Aktuelle Website hinzufügen",
           "delete": "Regel löschen"
         },
         "modes": {
@@ -3050,39 +2651,35 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & Darstellung",
+        "general": "Chat & Allgemeines",
         "models": "Modelle",
         "knowledge": "Deine Dateien & Gedächtnis",
         "web": "Websuche",
         "tools": "Tools & Konnektoren",
         "browser": "Diese Seite & Tabs",
-        "agent": "Browser-Agent",
         "privacy": "Datenschutz & Daten",
         "all": "Alle Einstellungen",
-        "help": "Hilfe"
+        "help": "Hilfe",
+        "appearance": "Darstellung"
       }
     },
     "status": {
-      "nav": "Status",
-      "title": "Status",
+      "nav": "Übersicht",
+      "title": "Übersicht",
       "description": "Jede Zeile wird aus demselben Zustand geprüft wie im Seitenbereich, in der Reihenfolge, in der eine Nachricht läuft.",
       "checking": "Wird geprüft…",
       "checks": {
         "chat": "Chat-Modell",
-        "files": "Deine Dateien & Gedächtnis",
-        "pages": "Seiten lesen",
-        "web": "Websuche",
-        "tools": "Tools & Konnektoren",
-        "agent": "Browser-Agent"
+        "pages": "Seiten lesen"
       },
       "pages": {
-        "on": "Liest die Seite, nach der du fragst. Liest nie Inkognito-Tabs.",
-        "on_excluded_one": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Website. Liest nie Inkognito-Tabs.",
-        "on_excluded_other": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Websites. Liest nie Inkognito-Tabs.",
+        "on": "Liest die Seite, nach der du fragst.",
+        "on_excluded_one": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Website.",
+        "on_excluded_other": "Liest die Seite, nach der du fragst, außer auf {{count}} von dir ausgeschlossenen Websites.",
         "off": "Aus. Das Modell kann die Seite, auf der du bist, nicht lesen, bis du dies einschaltest."
       },
       "web": {
-        "on": "An, mit {{provider}}. Das Modell sucht nur in Chats, in denen die Websuche eingeschaltet ist.",
+        "on": "Verwendet {{provider}}, wenn du die Suche im Chat aktivierst.",
         "off": "Aus. Schalte sie ein, damit das Modell aktuelle Fakten nachschlagen kann.",
         "tested_one": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnis.",
         "tested_other": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnisse."
@@ -3093,29 +2690,25 @@
         "off": "Noch keine Konnektoren. Füge GitHub, deine Dateien oder einen MCP-Server hinzu, damit das Modell für dich handeln kann.",
         "failing": "{{name}}: {{reason}}"
       },
-      "agent": {
-        "on": "An. Das Modell kann in einem Tab klicken und tippen und fragt vor jedem Schritt nach.",
-        "off": "Aus. Wenn an, kann das Modell für dich in einem Tab klicken und tippen."
-      },
       "actions": {
         "servers": "Modellserver",
         "test": "Testen",
         "test_again": "Erneut testen",
-        "open": "Öffnen",
         "open_named": "Einstellungen für {{name}} öffnen",
-        "turn_on": "Einrichten",
         "check_again": "Erneut prüfen"
       },
       "summary": {
         "attention_one": "{{count}} Sache braucht deine Aufmerksamkeit.",
         "attention_other": "{{count}} Dinge brauchen deine Aufmerksamkeit.",
-        "ok": "Alles, was du eingeschaltet hast, funktioniert."
+        "ok": "Alles, was du eingeschaltet hast, funktioniert.",
+        "unverified": "Einige Funktionen konnten nicht überprüft werden."
       },
       "data": {
         "title": "Wohin deine Daten gehen",
-        "none": "Mit deinen aktuellen Einstellungen verlässt nichts diesen Computer.",
-        "some_one": "Alles bleibt auf diesem Computer, außer dem, was an {{hosts}} geht.",
-        "some_other": "Alles bleibt auf diesem Computer, außer dem, was an {{count}} Adressen geht: {{hosts}}.",
+        "none": "Keine externen Ziele konfiguriert.",
+        "some_one": "{{count}} externes Ziel",
+        "some_other": "{{count}} externe Ziele",
+        "more": "+{{count}} weitere",
         "action": "Ansehen, was gesendet und gespeichert wird"
       },
       "changed": {
@@ -3126,12 +2719,13 @@
         "action": "Prüfen und zurücksetzen"
       },
       "chat": {
-        "detail": "{{model}} auf {{provider}}. {{status}}"
+        "missing": "Bei diesem Anbieter nicht gelistet",
+        "unverified": "Verfügbarkeit nicht bestätigt"
       }
     },
     "all": {
       "search_label": "Alle Einstellungen durchsuchen",
-      "search_placeholder": "{{count}} Einstellungen durchsuchen, nach Name oder Begriff wie num_ctx",
+      "search_placeholder": "Nach Name oder Begriff filtern",
       "filters": {
         "label": "Anzeigen",
         "everything": "Alles",
@@ -3149,11 +2743,51 @@
     },
     "history": {
       "title": "Zuletzt geändert",
-      "empty": "Noch keine Änderungen. Einstellungen, die du hier oder im Seitenbereich änderst, erscheinen hier.",
+      "empty": "Keine kürzlichen Änderungen.",
       "undo": "Rückgängig",
       "undo_named": "Änderung an {{name}} rückgängig machen",
       "undo_stale": "Diese Einstellung wurde seitdem erneut geändert, daher wurde nichts rückgängig gemacht.",
       "changed_ago": "geändert {{ago}}"
+    },
+    "experimental_badge": "Experimentell",
+    "appearance": {
+      "mode": "Modus",
+      "palette": "Farbthema",
+      "accent": "Akzentfarbe",
+      "density": "Oberflächendichte",
+      "fontSize": "Schriftgröße im Chat",
+      "layout": "Nachrichtenlayout",
+      "corners": "Eckenradius",
+      "syntax": "Code-Design",
+      "zinc": "Zink",
+      "slate": "Schiefer",
+      "stone": "Stein",
+      "ocean": "Ozean",
+      "forest": "Wald",
+      "violet": "Violett",
+      "auto": "Automatisch",
+      "blue": "Blau",
+      "teal": "Petrol",
+      "purple": "Lila",
+      "rose": "Rosé",
+      "amber": "Bernstein",
+      "compact": "Kompakt",
+      "comfortable": "Komfortabel",
+      "minimal": "Minimal",
+      "bubble": "Sprechblase",
+      "sharp": "Eckig",
+      "subtle": "Dezent",
+      "rounded": "Rund",
+      "adaptive": "Adaptiv",
+      "paper": "Papier",
+      "midnight": "Mitternacht",
+      "smaller": "Schrift im Chat verkleinern",
+      "larger": "Schrift im Chat vergrößern",
+      "preview": "Live-Vorschau",
+      "reset": "Darstellung zurücksetzen",
+      "question": "Wie formatiere ich ein Datum?",
+      "answer": "Verwende das lokale Datumsformat des Browsers.",
+      "reset_confirm": "Dadurch werden Designmodus, Palette, Akzent, Dichte, Layout, Ecken, Syntaxfarben und Chat-Schriftgröße auf die Standardwerte zurückgesetzt."
     }
   },
   "guides": {
@@ -3221,7 +2855,7 @@
     "rename_placeholder": "Neuer Name",
     "rename_button": "Umbenennen",
     "delete_label": "Wissenssammlung löschen",
-    "delete_description": "Löscht die aktive Wissenssammlung und ihre Dateizuordnung (Einbettungen bleiben).",
+    "delete_description": "Die aktive Wissenssammlung samt Dateien und indexiertem Text löschen.",
     "delete_button": "Löschen",
     "delete_confirm": "„{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
     "prompt_label": "Anweisungen zum Antworten aus Dateien",
@@ -3233,7 +2867,9 @@
     "min_similarity_label": "Min. Ähnlichkeit",
     "min_similarity_description": "Minimale Ähnlichkeitsschwelle für Chunks in dieser Wissenssammlung.",
     "min_rerank_label": "Minimale Relevanzbewertung",
-    "min_rerank_description": "Mindestrelevanz, die eine Textstelle aus dieser Wissenssammlung haben muss (Neubewertung)."
+    "min_rerank_description": "Mindestrelevanz, die eine Textstelle aus dieser Wissenssammlung haben muss (Neubewertung).",
+    "delete_busy": "Dateien in dieser Sammlung werden noch indexiert. Warte, bis sie fertig sind, und lösche dann die Sammlung.",
+    "delete_failed": "Die Wissenssammlung konnte nicht gelöscht werden. Versuche es erneut."
   },
   "knowledge": {
     "embedding_source": {
@@ -3412,14 +3048,15 @@
       "start": "Mit {{model}} starten",
       "choose_other": "Anderes Modell oder anderen Anbieter wählen"
     },
+    "save_error": "Der Fortschritt konnte nicht gespeichert werden. Dieser Schritt wird eventuell erneut angezeigt.",
     "load_error": {
       "message": "Die Einrichtung konnte nicht geladen werden. Prüfe, ob die Erweiterung läuft, und versuche es erneut."
     },
     "outcome": {
       "failed_title": "Keine Verbindung möglich",
       "ready_title": "Bereit zum Chatten",
-      "ready_detail": "{{count}} Modell(e) gefunden.",
-      "ready_manual_detail": "Dieser Server listet keine Modelle auf, daher werden die {{count}} von dir hinzugefügten Modell-ID(s) verwendet.",
+      "ready_detail": "Verfügbare Modelle · {{count}}",
+      "ready_manual_detail": "Der Server liefert keine Modellliste. Verwendete gespeicherte Modell-IDs · {{count}}",
       "no_models_title": "Verbunden – noch keine Chat-Modelle",
       "no_models_pull": "Lade ein Chat-Modell herunter, um mit dem Chatten zu beginnen.",
       "no_models_add_ids": "Füge die gewünschten Modell-IDs hinzu und teste dann erneut."
@@ -3430,5 +3067,142 @@
       "started": "Die Einrichtung öffnet sich in der Seitenleiste.",
       "failed": "Die Einrichtung konnte nicht neu gestartet werden. Versuche es erneut."
     }
+  },
+  "media": {
+    "editPrompt": "Prompt für Zusammenfassungen bearbeiten",
+    "promptHint": "Gilt für Zusammenfassungen und generierte Kapitel aller Videos auf diesem Gerät. Fragen und Originalkapitel bleiben unverändert.",
+    "promptReadError": "Der Prompt konnte nicht geladen werden. Bitte erneut versuchen.",
+    "promptSaveError": "Der Prompt konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "youtubeChapters": "YouTube-Kapitel",
+    "title": "Videonotizen",
+    "transcript": "Transkript",
+    "from": "Von",
+    "to": "Bis",
+    "end": "Videoende",
+    "search": "Transkript durchsuchen",
+    "invalid": "Verwende m:ss oder h:mm:ss. Das Ende muss nach dem Start liegen.",
+    "empty": "In diesem Bereich beginnen keine Untertitel.",
+    "more": "Mehr anzeigen",
+    "export": "Notizen exportieren (.md)",
+    "hint": "Beim Senden oder Zusammenfassen geht der Ausschnitt an {{model}}. Vor dem Verlassen exportieren.",
+    "summary": "Zusammenfassung und Kapitel",
+    "question": "Frage zum Ausschnitt",
+    "seek": "Zu {{time}} springen",
+    "seekError": "Öffne das Video und warte, bis der Player geladen ist.",
+    "shorten": "Wähle einen kürzeren Ausschnitt oder ein Modell mit größerem Kontextfenster.",
+    "tabChanged": "Dieser Tab zeigt dieses Video nicht mehr. Öffne die Videonotizen im gewünschten Video erneut.",
+    "adPlaying": "Es läuft gerade Werbung. Springe nach dem Ende erneut.",
+    "partialTitle": "{{title}} (teilweise)",
+    "readingCaptions": "Untertitel werden gelesen…",
+    "notesTab": "Notizen",
+    "chooseModel": "Wähle ein Modell für die Zusammenfassung.",
+    "exportError": "Die Notizen konnten nicht exportiert werden. Versuche es erneut.",
+    "rangeHelp": "Untertitel, die zur Endzeit beginnen, sind nicht enthalten.",
+    "statusStarted": "Notizen werden geschrieben…",
+    "statusDone": "Notizen fertig."
+  },
+  "workspaces": {
+    "inUse": "Wähle in {{names}} zuerst eine andere Sammlung.",
+    "title": "Arbeitsbereich",
+    "default": "Standardbereich",
+    "create": "Neuer Arbeitsbereich",
+    "edit": "Arbeitsbereich bearbeiten",
+    "name": "Name des Arbeitsbereichs",
+    "model": "Bevorzugtes Modell",
+    "inherit": "Standardmodell verwenden",
+    "instructions": "Anweisungen",
+    "set": "Wissenssammlung",
+    "newSet": "Separate Sammlung erstellen",
+    "local": "Nur lokale Inferenz",
+    "privacy": "Arbeitsbereiche nutzen keinen gemeinsamen Chat-Speicher. Der lokale Modus erfordert ein vertrauenswürdiges lokales Modell und deaktiviert Tools, Indexierung und Wissensabruf.",
+    "delete": "Arbeitsbereich löschen",
+    "keep": "Chats wechseln in den Standardbereich und übernehmen dessen Datenschutz. Chats aus einem rein lokalen Bereich sind danach nicht mehr eingeschränkt. Sammlungen und Dateien bleiben erhalten. Einstellungen und Links werden entfernt.",
+    "duplicate": "Anderen Namen wählen.",
+    "move": "Chat verschieben",
+    "pages": "Gespeicherte Seiten",
+    "bookmark": "Aktuelle Seite speichern",
+    "files": "Dokumente",
+    "restricted": "In diesem Bereich deaktiviert",
+    "choose": "Wähle ein lokales Modell für diesen Arbeitsbereich.",
+    "gone": "Dieser Bereich wurde in einem anderen Fenster gelöscht.",
+    "unrestricted": "Dieser Chat ist dann nicht mehr auf lokale Modelle beschränkt, und Werkzeuge, Indexierung und Wissensabruf können genutzt werden.",
+    "removePage": "{{title}} entfernen",
+    "unavailable": "{{model}} (nicht verfügbar)"
+  },
+  "smart": {
+    "capacity": "Kontext",
+    "history": "Unterhaltung",
+    "draft": "Entwurf und Auswahl",
+    "tabs": "Seiten",
+    "files": "Dateien und Bilder",
+    "instructions": "Anweisungen und Formatierung",
+    "output": "Für die Antwort reserviert",
+    "selection": "Auswahl",
+    "over": "Limit überschritten",
+    "tokens": "Ca. {{used}} von {{capacity}} Tokens",
+    "estimate": "Schätzung für sichtbare Nachrichten und vollständige Anhänge. Suche, Werkzeuge und Modell können den Wert ändern.",
+    "reduce": "Entwurf kürzen, Anhänge entfernen oder Unterhaltung kürzen.",
+    "compact": "Unterhaltung kürzen",
+    "compactError": "Entwurf konnte nicht erstellt werden. Erneut versuchen.",
+    "compactHint": "Bearbeite diese Auszüge. Bilder sind nicht enthalten. Der ursprüngliche Chat und seine Anhänge bleiben im Verlauf.",
+    "continue": "Diese Unterhaltung fortsetzen",
+    "newChat": "Neuer Entwurf",
+    "detach": "Lösen",
+    "compare": "Tabs vergleichen",
+    "comparePrompt": "Vergleiche die ausgewählten Tabs nebeneinander. Zitiere jede Seite und nenne Unterschiede und fehlende Informationen.",
+    "jump": "Textstelle zeigen",
+    "jumpError": "Textstelle nicht gefunden. Prüfe, ob die Originalseite geöffnet und zugänglich ist.",
+    "readError": "Seite nicht lesbar. Prüfe Seitenzugriff und Regeln.",
+    "sendError": "Keine Antwort. Prüfe Modell und Verbindung.",
+    "stop": "Stopp",
+    "send": "Senden",
+    "localOnly": "Nur lokal",
+    "localHint": "Der Chat sendet nie Seiten von Websites mit „Nur lokal“.",
+    "failed": "Datei, Einbettungsmodell und freien Speicher prüfen und erneut versuchen.",
+    "indexing": "Indizierung läuft",
+    "reading": "Wird gelesen",
+    "library": "Dokumente",
+    "libraryHint": "Neue Dateien kommen in {{set}}. Die Indizierung sendet Text an dein Einbettungsmodell.",
+    "addFile": "Datei hinzufügen",
+    "search": "Dateinamen und Texte durchsuchen",
+    "noResults": "Keine passenden Dokumente",
+    "searchLimited": "Die Suche wurde in einer großen Bibliothek vorzeitig beendet. Füge Wörter hinzu, um sie einzugrenzen.",
+    "noFiles": "Füge eine Datei hinzu, um ihren Inhalt zu durchsuchen.",
+    "chunks": "{{total}} Textstellen",
+    "unindexed": "Nicht indiziert",
+    "hide": "Ausblenden",
+    "preview": "Vorschau",
+    "reindex": "Neu indizieren",
+    "remove": "Entfernen",
+    "removeFile": "„{{name}}“ entfernen?",
+    "keepChat": "Dokument und Index werden aus dem gespeicherten Wissen entfernt. Nachrichten und Anhänge bleiben im Chatverlauf.",
+    "includeNext": "{{name}} in die nächste Nachricht aufnehmen",
+    "localBlocked": "{{title}} ist auf „Nur lokal“ gesetzt. Zum Senden entfernen.",
+    "workspaceChanged": "Der Arbeitsbereich hat sich geändert. Prüfe den Chat und sende erneut.",
+    "resolving": "Modell wird geprüft…",
+    "reduceOutput": "Der reservierte Antwortplatz belegt etwa die Hälfte des Kontexts. Verringere die maximale Ausgabelänge oder nutze ein Modell mit größerem Kontext.",
+    "compactEmpty": "Noch nichts zu kürzen.",
+    "detachNamed": "{{name}} lösen",
+    "compareNeedsTwo": "Wähle mindestens zwei lesbare Tabs zum Vergleichen aus.",
+    "jumpClosed": "Diese Seite ist geschlossen. Öffne sie erneut, um die Passage zu zeigen.",
+    "jumpDenied": "Kein Zugriff auf diese Seite. Prüfe Tab-Zugriff und Seitenregeln.",
+    "jumpNotFound": "Die Passage steht nicht mehr auf der Seite. Die Seite hat sich möglicherweise geändert.",
+    "errBusy": "Diese Datei wird noch indexiert. Warte, bis es fertig ist.",
+    "errIndexed": "Diese Datei ist bereits indexiert.",
+    "errChanged": "Das Dokument hat sich beim Neuindexieren geändert. Versuche es erneut.",
+    "errIndexChanging": "Der Suchindex wird gerade neu aufgebaut. Versuche es nach Abschluss erneut.",
+    "errStorage": "Der Speicher ist voll. Gib Platz frei oder erhöhe das Limit und versuche es erneut.",
+    "errMissing": "Dieses Dokument hat keinen gespeicherten Text zum Neuindexieren.",
+    "errEmbeddingChanged": "Das Embedding-Modell hat sich beim Neuindexieren geändert. Versuche es erneut.",
+    "failedRow": "Indexierung fehlgeschlagen",
+    "outdated": "Veralteter Index. Neu indexieren, um ihn zu durchsuchen.",
+    "previewTruncated": "Die Vorschau zeigt die ersten {{limit}} Zeichen.",
+    "previewFile": "{{name}} ansehen",
+    "hideFile": "Vorschau von {{name}} ausblenden",
+    "reindexFile": "{{name}} neu indexieren",
+    "retryFile": "{{name}} erneut versuchen",
+    "removeNamed": "{{name}} entfernen",
+    "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
+    "reindexOutdated_other": "{{count}} veraltete neu indexieren"
   }
 }

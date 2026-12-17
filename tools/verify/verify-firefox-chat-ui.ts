@@ -90,7 +90,6 @@ const configureProvider = async (
         "embeddings-bundled-notice-dismissed": JSON.stringify(true)
       }),
       browser.storage.sync.set({
-        "agent-announcement-dismissed-v1": JSON.stringify(true),
         llm_providers_config_v1: JSON.stringify([
           { id: "ollama", type: "ollama", name: "Fixture Ollama", enabled: true, baseUrl: origin }
         ]),
@@ -190,9 +189,49 @@ const main = async (): Promise<void> => {
         "The Firefox toolbar action opened a tab or a normal window"
       )
 
+      const guide = await driver.wait(
+        until.elementLocated(By.css('[role="dialog"]')),
+        timeout
+      )
+      await driver.wait(until.elementIsVisible(guide), timeout)
+      const next = await driver.wait(
+        until.elementLocated(
+          By.xpath('//button[normalize-space(.)="Continue"]')
+        ),
+        timeout
+      )
+      await next.click()
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `return document.activeElement?.matches('[role="dialog"] h2') && document.activeElement.textContent.includes("Choose a provider")`
+          ),
+        timeout,
+        "The next setup heading did not receive keyboard focus"
+      )
+      await driver.actions().sendKeys(Key.ESCAPE).perform()
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(`
+        return browser.storage.local.get("onboarding-state-v2").then(values =>
+          JSON.parse(values["onboarding-state-v2"]).stage === "complete"
+        )`),
+        timeout,
+        "Closing first-run setup did not persist"
+      )
+      console.log(
+        "Firefox setup advanced with keyboard focus and remembered dismissal"
+      )
       await configureProvider(driver, mock.origin)
       const input = await driver.wait(until.elementLocated(composer), timeout)
       await driver.wait(until.elementIsVisible(input), timeout)
+      assert.equal(
+        await driver.executeScript<boolean>(
+          `return performance.getEntriesByType("resource").some(entry=>entry.name.includes("/first-run-permissions-dialog-"))`
+        ),
+        false,
+        "Completed setup loaded the guide again"
+      )
       await input.sendKeys(popupPrompt, Key.ENTER)
       await driver.wait(
         () =>

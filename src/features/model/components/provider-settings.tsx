@@ -27,13 +27,6 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -49,10 +42,7 @@ import { OllamaInstallLink } from "@/features/model/components/ollama-install-li
 import { OllamaOriginsCommand } from "@/features/model/components/ollama-origins-command"
 import { ProviderConnectionFields } from "@/features/model/components/provider-connection-fields"
 import { ProviderCustomModels } from "@/features/model/components/provider-custom-models"
-import {
-  PROVIDER_PANEL_ID,
-  ProviderGrid
-} from "@/features/model/components/provider-grid"
+import { ProviderList } from "@/features/model/components/provider-list"
 import { ProviderSaveBar } from "@/features/model/components/provider-save-bar"
 import { useProviderSettingsState } from "@/features/model/hooks/use-provider-settings-state"
 import {
@@ -61,7 +51,6 @@ import {
 } from "@/features/model/lib/catalog-refresh"
 import { useReportUnsavedChanges } from "@/features/settings/stores/unsaved-changes-store"
 import { useSetting } from "@/hooks/use-setting"
-import { cn } from "@/lib/class-names"
 import { ProviderId } from "@/lib/providers/types"
 import { SETTINGS } from "@/lib/storage/settings"
 import { OllamaRemoteHostCommand } from "./ollama-remote-host-command"
@@ -72,11 +61,15 @@ const ADVANCED_PROVIDER_SETTINGS = new Set([
   "provider-catalog-refresh"
 ])
 
+export interface ProviderSettingsRoute {
+  focusId?: string
+  providerId?: string
+}
+
 export const ProviderSettings = ({
-  activeFocusId = null
+  route
 }: {
-  /** The deep-linked setting, so a link into the advanced group opens it. */
-  activeFocusId?: string | null
+  route: ProviderSettingsRoute
 }) => {
   const { t } = useTranslation()
   const {
@@ -99,7 +92,6 @@ export const ProviderSettings = ({
     saveStatus,
     discardChanges,
     providerHealth,
-    headerStatus,
     handleTestConnection,
     handleSave,
     updateConfig,
@@ -108,6 +100,23 @@ export const ProviderSettings = ({
     addProvider,
     removeProvider
   } = useProviderSettingsState()
+  // A new search or history entry can reopen a field without remounting its draft.
+  const activeFocusId = route.focusId ?? null
+  const [disclosure, setDisclosure] = useState<{
+    route: typeof route
+    open: boolean
+  } | null>(null)
+  const expanded =
+    disclosure?.route === route
+      ? disclosure.open
+      : Boolean(
+          route.providerId ||
+          (activeFocusId?.startsWith("provider-") &&
+            activeFocusId !== "provider-picker" &&
+            activeFocusId !== "provider-add" &&
+            !ADVANCED_PROVIDER_SETTINGS.has(activeFocusId))
+        )
+  const setExpanded = (open: boolean) => setDisclosure({ route, open })
   const [addOpen, setAddOpen] = useState(false)
   const [iconLookup, setIconLookup] = useSetting(
     SETTINGS.PROVIDER_FAVICON_LOOKUP
@@ -126,9 +135,14 @@ export const ProviderSettings = ({
   } | null>(null)
 
   const requestSelect = (id: string) => {
-    if (id === selectedId) return
-    if (hasUnsavedChanges) setPendingNavigation({ kind: "select", id })
-    else setSelectedId(id)
+    if (id === selectedId) {
+      setExpanded(!expanded)
+    } else if (hasUnsavedChanges) {
+      setPendingNavigation({ kind: "select", id })
+    } else {
+      setExpanded(true)
+      setSelectedId(id)
+    }
   }
 
   const requestAdd = () => {
@@ -138,6 +152,7 @@ export const ProviderSettings = ({
 
   const continueNavigation = () => {
     if (pendingNavigation?.kind === "select") {
+      setExpanded(true)
       setSelectedId(pendingNavigation.id, true)
     } else if (pendingNavigation?.kind === "add") {
       setAddOpen(true)
@@ -147,7 +162,7 @@ export const ProviderSettings = ({
 
   if (loading) {
     return (
-      <div className="flex justify-center p-8">
+      <div aria-busy="true" className="flex justify-center p-8">
         <Loader2 className="animate-spin icon-xl" />
       </div>
     )
@@ -156,169 +171,148 @@ export const ProviderSettings = ({
   return (
     <SectionStack>
       <BrowserBuiltInCard />
-      <div
-        data-settings-focus="true"
-        data-settings-focus-id="provider-picker"
-        tabIndex={-1}>
-        <ProviderGrid
+      <div data-settings-focus-id="provider-picker" tabIndex={-1}>
+        <ProviderList
+          expanded={expanded}
+          dirty={hasUnsavedChanges}
           providers={providers}
           selectedId={selectedId}
           providerHealth={providerHealth}
           manualTestStatus={connectionStatus}
           onSelect={requestSelect}
-          onAdd={requestAdd}
-        />
+          onAdd={requestAdd}>
+          {activeConfig && (
+            <div className="space-y-3 px-2 py-3">
+              <InlineActions>
+                <div
+                  className="mr-auto flex items-center gap-2"
+                  data-settings-focus="true"
+                  data-settings-focus-id="provider-enabled">
+                  <Label
+                    htmlFor="enabled-switch"
+                    className="text-sm font-medium">
+                    {activeConfig.enabled
+                      ? t("settings.providers.enabled")
+                      : t("settings.providers.disabled")}
+                  </Label>
+                  <Switch
+                    id="enabled-switch"
+                    checked={activeConfig.enabled}
+                    onCheckedChange={setProviderEnabled}
+                  />
+                </div>
+
+                <Button
+                  data-settings-focus="true"
+                  data-settings-focus-id="provider-test-connection"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleTestConnection}
+                  disabled={testingConnection}>
+                  {testingConnection ? (
+                    <Loader2 className="icon-md mr-2 animate-spin" />
+                  ) : (
+                    <Zap className="icon-md mr-2" />
+                  )}
+                  {t("settings.providers.test")}
+                </Button>
+
+                {isCustomProvider && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-status-danger-text hover:text-status-danger-text"
+                    onClick={() =>
+                      setPendingRemoval({
+                        id: String(activeConfig.id),
+                        name: activeConfig.name
+                      })
+                    }>
+                    <Trash2 className="icon-md mr-2" />
+                    {t("settings.providers.add.remove")}
+                  </Button>
+                )}
+              </InlineActions>
+
+              {/* Connection Status Banner */}
+              {connectionStatus && (
+                <StatusCallout
+                  role={connectionStatus.success ? "status" : "alert"}
+                  variant={
+                    !connectionStatus.success
+                      ? "danger"
+                      : connectionStatus.tone === "warning"
+                        ? "warning"
+                        : "success"
+                  }
+                  icon={
+                    !connectionStatus.success
+                      ? XCircle
+                      : connectionStatus.tone === "warning"
+                        ? TriangleAlert
+                        : CheckCircle2
+                  }
+                  title={
+                    connectionStatus.title ??
+                    (connectionStatus.success
+                      ? t("onboarding.outcome.ready_title")
+                      : t("onboarding.outcome.failed_title"))
+                  }
+                  description={
+                    connectionFixCommand ||
+                    connectionInstallLink ||
+                    connectionRemoteHost ? (
+                      <div className="space-y-2">
+                        <p>{connectionStatus.message}</p>
+                        {connectionFixCommand && <OllamaOriginsCommand />}
+                        {connectionInstallLink && <OllamaInstallLink />}
+                        {connectionRemoteHost && <OllamaRemoteHostCommand />}
+                      </div>
+                    ) : (
+                      connectionStatus.message
+                    )
+                  }
+                />
+              )}
+
+              <FieldStack>
+                <ProviderConnectionFields
+                  activeConfig={activeConfig}
+                  cspCompatibilityHint={cspCompatibilityHint}
+                  isLocalProvider={isLocalProvider}
+                  isRemoteEndpoint={isRemoteEndpoint}
+                  isLocalNetworkEndpoint={isLocalNetworkEndpoint}
+                  updateConfig={updateConfig}
+                />
+
+                {activeConfig.id !== ProviderId.OLLAMA && (
+                  <ProviderCustomModels
+                    activeConfig={activeConfig}
+                    onChange={setCustomModels}
+                  />
+                )}
+              </FieldStack>
+
+              <ProviderSaveBar
+                dirty={hasUnsavedChanges}
+                status={saveStatus}
+                onSave={() => void handleSave(activeConfig)}
+                onDiscard={discardChanges}
+              />
+            </div>
+          )}
+        </ProviderList>
       </div>
 
       <AddProviderDialog
         open={addOpen}
         onOpenChange={setAddOpen}
-        onAdd={addProvider}
+        onAdd={async (input) => {
+          const added = await addProvider(input)
+          if (added) setExpanded(true)
+          return added
+        }}
       />
-
-      {/* Configuration Panel */}
-      {activeConfig && (
-        <Card
-          id={PROVIDER_PANEL_ID}
-          role="tabpanel"
-          aria-labelledby={`provider-tab-${activeConfig.id}`}>
-          <CardHeader className="flex-row items-center justify-between border-b [&>div]:w-full">
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "icon-xs shrink-0 rounded-full ring-2 ring-offset-2 ring-offset-background transition-colors",
-                  headerStatus.dot
-                )}
-              />
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  {activeConfig.name}
-                </CardTitle>
-                <CardDescription>
-                  {t(`settings.providers.${headerStatus.label}`)}
-                </CardDescription>
-              </div>
-            </div>
-
-            <InlineActions className="gap-4">
-              <div
-                className="flex items-center gap-2"
-                data-settings-focus="true"
-                data-settings-focus-id="provider-enabled">
-                <Label htmlFor="enabled-switch" className="text-sm font-medium">
-                  {activeConfig.enabled
-                    ? t("settings.providers.enabled")
-                    : t("settings.providers.disabled")}
-                </Label>
-                <Switch
-                  id="enabled-switch"
-                  checked={activeConfig.enabled}
-                  onCheckedChange={setProviderEnabled}
-                />
-              </div>
-
-              <Button
-                data-settings-focus="true"
-                data-settings-focus-id="provider-test-connection"
-                variant="outline"
-                size="sm"
-                onClick={handleTestConnection}
-                disabled={testingConnection}>
-                {testingConnection ? (
-                  <Loader2 className="icon-md mr-2 animate-spin" />
-                ) : (
-                  <Zap className="icon-md mr-2" />
-                )}
-                {t("settings.providers.test")}
-              </Button>
-
-              {isCustomProvider && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-status-danger-text hover:text-status-danger-text"
-                  onClick={() =>
-                    setPendingRemoval({
-                      id: String(activeConfig.id),
-                      name: activeConfig.name
-                    })
-                  }>
-                  <Trash2 className="icon-md mr-2" />
-                  {t("settings.providers.add.remove")}
-                </Button>
-              )}
-            </InlineActions>
-          </CardHeader>
-
-          {/* Connection Status Banner */}
-          {connectionStatus && (
-            <StatusCallout
-              className="rounded-none border-x-0"
-              role={connectionStatus.success ? "status" : "alert"}
-              variant={
-                !connectionStatus.success
-                  ? "danger"
-                  : connectionStatus.tone === "warning"
-                    ? "warning"
-                    : "success"
-              }
-              icon={
-                !connectionStatus.success
-                  ? XCircle
-                  : connectionStatus.tone === "warning"
-                    ? TriangleAlert
-                    : CheckCircle2
-              }
-              title={
-                connectionStatus.title ??
-                (connectionStatus.success
-                  ? t("onboarding.outcome.ready_title")
-                  : t("onboarding.outcome.failed_title"))
-              }
-              description={
-                connectionFixCommand ||
-                connectionInstallLink ||
-                connectionRemoteHost ? (
-                  <div className="space-y-2">
-                    <p>{connectionStatus.message}</p>
-                    {connectionFixCommand && <OllamaOriginsCommand />}
-                    {connectionInstallLink && <OllamaInstallLink />}
-                    {connectionRemoteHost && <OllamaRemoteHostCommand />}
-                  </div>
-                ) : (
-                  connectionStatus.message
-                )
-              }
-            />
-          )}
-
-          <CardContent>
-            <FieldStack>
-              <ProviderConnectionFields
-                activeConfig={activeConfig}
-                cspCompatibilityHint={cspCompatibilityHint}
-                isLocalProvider={isLocalProvider}
-                isRemoteEndpoint={isRemoteEndpoint}
-                isLocalNetworkEndpoint={isLocalNetworkEndpoint}
-                updateConfig={updateConfig}
-              />
-
-              {activeConfig.id !== ProviderId.OLLAMA && (
-                <ProviderCustomModels
-                  activeConfig={activeConfig}
-                  onChange={setCustomModels}
-                />
-              )}
-            </FieldStack>
-          </CardContent>
-          <ProviderSaveBar
-            dirty={hasUnsavedChanges}
-            status={saveStatus}
-            onSave={() => void handleSave(activeConfig)}
-            onDiscard={discardChanges}
-          />
-        </Card>
-      )}
 
       <AdvancedSection
         title={t("settings.providers.advanced.title")}

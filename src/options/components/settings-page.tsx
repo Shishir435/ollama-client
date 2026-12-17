@@ -4,10 +4,11 @@ import {
   BookOpen,
   FolderOpen,
   Github,
+  History,
   Globe,
   Lock,
   MessageSquare,
-  MousePointerClick,
+  Palette,
   PanelTop,
   Plug,
   SlidersHorizontal
@@ -22,6 +23,7 @@ import {
   useState
 } from "react"
 import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import {
   AppShell,
   PageBody,
@@ -40,8 +42,6 @@ import { SocialLinkButton } from "@/components/social-link-button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import {
   getSettingsEntry,
-  getSettingsEntryLevel,
-  isSettingsTab,
   SETTINGS_TAB_LABEL_KEYS,
   type SettingsTab
 } from "@/features/settings/settings-registry"
@@ -54,7 +54,6 @@ import { useSetting } from "@/hooks/use-setting"
 import { HIGHLIGHT_FOCUS_DELAY_MS } from "@/lib/constants"
 import { SOCIAL_LINKS } from "@/lib/constants-ui"
 import { isMacPlatform } from "@/lib/platform"
-import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
 import GeneralSettingsTab from "@/options/components/tabs/general-settings-tab"
 import { useSettingsRoute } from "./use-settings-route"
@@ -66,16 +65,10 @@ const StatusAttentionProbe = lazy(
 const ModelsSettingsTab = lazy(
   () => import("@/options/components/tabs/models-settings-tab")
 )
+const AppearanceTab = lazy(() => import("./tabs/appearance-tab"))
 const BrowserSettingsTab = lazy(
   () => import("@/options/components/tabs/browser-settings-tab")
 )
-/**
- * Read inline so Firefox, which has no agent, drops the tab and its chunk.
- */
-const AgentSettingsTab =
-  typeof __AGENT_PREVIEW_ENABLED__ !== "undefined" && __AGENT_PREVIEW_ENABLED__
-    ? lazy(() => import("@/options/components/tabs/agent-settings-tab"))
-    : undefined
 const KnowledgeSettingsTab = lazy(
   () => import("@/options/components/tabs/knowledge-settings-tab")
 )
@@ -104,8 +97,8 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
 
 export const SettingsPage = () => {
   const { t } = useTranslation()
-  const desktopSearchRef = useRef<HTMLInputElement>(null)
-  const mobileSearchRef = useRef<HTMLInputElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const [settingsLevel] = useSetting(SETTINGS.SETTINGS_LEVEL)
   const hasUnsaved = useHasUnsavedSettings()
@@ -115,7 +108,7 @@ export const SettingsPage = () => {
     navigateTo,
     heldNavigation,
     setHeldNavigation
-  } = useSettingsRoute(Boolean(AgentSettingsTab))
+  } = useSettingsRoute()
   const activeTab = route.tab === "home" ? undefined : route.tab
   const activeFocusId = route.focusId ?? null
   /**
@@ -124,11 +117,7 @@ export const SettingsPage = () => {
    */
   const revealAll =
     settingsLevel !== "basic" ||
-    getSettingsEntryLevel(
-      activeFocusId ? getSettingsEntry(activeFocusId) : undefined
-    ) !== "basic"
-  const activeNavKey = route.tab
-
+    Boolean(activeFocusId && getSettingsEntry(activeFocusId)?.advanced)
   const [attentionCount, setAttentionCount] = useState(0)
   const navLabel = (tab: SettingsTab) => t(SETTINGS_TAB_LABEL_KEYS[tab])
 
@@ -147,7 +136,9 @@ export const SettingsPage = () => {
                 })
               : undefined
         },
-        { key: "models", label: navLabel("models"), icon: Bot }
+        { key: "models", label: navLabel("models"), icon: Bot },
+        { key: "general", label: navLabel("general"), icon: MessageSquare },
+        { key: "appearance", label: navLabel("appearance"), icon: Palette }
       ]
     },
     {
@@ -155,49 +146,41 @@ export const SettingsPage = () => {
       items: [
         { key: "browser", label: navLabel("browser"), icon: PanelTop },
         { key: "knowledge", label: navLabel("knowledge"), icon: FolderOpen },
-        { key: "web", label: navLabel("web"), icon: Globe },
-        {
-          key: "tools",
-          label: navLabel("tools"),
-          icon: Plug,
-          badge: t("agent.experimental_badge")
-        },
-        ...(AgentSettingsTab
-          ? [
-              {
-                key: "agent",
-                label: navLabel("agent"),
-                icon: MousePointerClick,
-                badge: t("agent.experimental_badge")
-              }
-            ]
-          : [])
+        { key: "web", label: navLabel("web"), icon: Globe }
       ]
     },
     {
       title: t("settings.sections.you"),
       items: [
-        { key: "privacy", label: navLabel("privacy"), icon: Lock },
-        { key: "general", label: navLabel("general"), icon: MessageSquare },
+        {
+          key: "tools",
+          label: navLabel("tools"),
+          icon: Plug,
+          badge: t("settings.experimental_badge")
+        },
+        { key: "privacy", label: navLabel("privacy"), icon: Lock }
+      ]
+    },
+    {
+      title: "",
+      items: [
         { key: "all", label: navLabel("all"), icon: SlidersHorizontal },
         { key: "help", label: navLabel("help"), icon: BookOpen }
       ]
     }
   ]
 
-  const tabContent: Record<string, ReactNode> = {
-    home: (
-      <SettingsStatusPanel
+  const tabContent: Record<SettingsTab | "home", ReactNode> = {
+    home: <SettingsStatusPanel navigateTo={navigateTo} />,
+    general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
+    appearance: <AppearanceTab />,
+    models: <ModelsSettingsTab key={providerEpoch} route={route} />,
+    browser: (
+      <BrowserSettingsTab
+        activeFocusId={activeFocusId}
         navigateTo={navigateTo}
-        agentAvailable={Boolean(AgentSettingsTab)}
       />
     ),
-    general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
-    models: (
-      <ModelsSettingsTab key={providerEpoch} activeFocusId={activeFocusId} />
-    ),
-    browser: <BrowserSettingsTab activeFocusId={activeFocusId} />,
-    ...(AgentSettingsTab ? { agent: <AgentSettingsTab /> } : {}),
     knowledge: <KnowledgeSettingsTab activeFocusId={activeFocusId} />,
     web: <WebSettingsTab />,
     tools: <ToolsSettingsTab />,
@@ -211,15 +194,6 @@ export const SettingsPage = () => {
     (record: SettingsSearchRecord) => navigateTo(record.tab, record.focusId),
     [navigateTo]
   )
-
-  const handleTabChange = (key: string) => {
-    const target = allNavItems.find((item) => item.key === key)?.target
-    if (target && isSettingsTab(target.tab)) {
-      navigateTo(target.tab, target.anchorId)
-    } else if (key === "home" || isSettingsTab(key)) {
-      navigateTo(key)
-    }
-  }
 
   useEffect(() => {
     if (!activeFocusId) return
@@ -238,23 +212,34 @@ export const SettingsPage = () => {
     const selectorId = CSS.escape(activeFocusId)
     const highlightWhenReady = () => {
       const focusTarget =
-        main.querySelector(`#${selectorId}`) ??
+        main.querySelector(`#${selectorId}:not([aria-hidden="true"])`) ??
         main.querySelector(`[data-settings-focus-id="${selectorId}"]`)
-      if (!focusTarget) return
+      // A loading section above the target can still push it off screen.
+      if (!focusTarget || main.querySelector('[aria-busy="true"]')) return
       observer.disconnect()
 
       highlighted =
         focusTarget.closest("[data-settings-focus='true']") || focusTarget
       highlighted.scrollIntoView({
         block: "center",
-        behavior: motionSafeScrollBehavior()
+        behavior: "instant"
       })
       highlighted.classList.add(...ringClasses)
       timer = window.setTimeout(() => {
         highlighted?.classList.remove(...ringClasses)
       }, HIGHLIGHT_FOCUS_DELAY_MS)
       if (focusTarget instanceof HTMLElement) {
-        focusTarget.focus({ preventScroll: true })
+        const control = focusTarget.matches(
+          "input,button,select,textarea,a,[tabindex]"
+        )
+          ? focusTarget
+          : (focusTarget.querySelector<HTMLElement>(
+              'input[type="radio"]:checked:not(:disabled)'
+            ) ??
+            focusTarget.querySelector<HTMLElement>(
+              '[role="switch"][tabindex="0"],input:not([disabled],[aria-hidden="true"]),button:not([disabled]),select,textarea,a[href]'
+            ))
+        control?.focus({ preventScroll: true })
       }
     }
     const observer = new MutationObserver(highlightWhenReady)
@@ -262,7 +247,7 @@ export const SettingsPage = () => {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["id", "data-settings-focus-id"]
+      attributeFilter: ["id", "data-settings-focus-id", "aria-busy"]
     })
     highlightWhenReady()
     return () => {
@@ -284,7 +269,11 @@ export const SettingsPage = () => {
 
   /** A new tab starts at its top, not wherever the last one was scrolled. */
   useEffect(() => {
-    if (!route.focusId) mainRef.current?.scrollTo?.({ top: 0 })
+    if (route.focusId) return
+    mainRef.current?.scrollTo?.({ top: 0 })
+    if (!(document.activeElement instanceof HTMLSelectElement)) {
+      headingRef.current?.focus({ preventScroll: true })
+    }
   }, [route.tab, route.focusId])
 
   const githubLink =
@@ -300,20 +289,15 @@ export const SettingsPage = () => {
        * Leave the shortcut to the page's own editors: Ctrl+K inserts a link in
        * rich text and is a common field binding.
        */
-      const inSearch =
-        event.target === mobileSearchRef.current ||
-        event.target === desktopSearchRef.current
-      if (isEditableTarget(event.target) && !inSearch) return
-
+      const search = searchRef.current
+      if (
+        !search ||
+        (isEditableTarget(event.target) && event.target !== search)
+      )
+        return
       event.preventDefault()
-      const refs = [mobileSearchRef, desktopSearchRef]
-      const visibleSearch =
-        refs.find((ref) => ref.current && ref.current.offsetParent !== null)
-          ?.current ??
-        desktopSearchRef.current ??
-        mobileSearchRef.current
-      visibleSearch?.focus()
-      visibleSearch?.select()
+      search.focus()
+      search.select()
     }
 
     window.addEventListener("keydown", handleKeyDown)
@@ -322,16 +306,30 @@ export const SettingsPage = () => {
 
   return (
     <SettingsDisclosureProvider revealAll={revealAll}>
-      <AppShell>
-        <PageHeader className="z-50">
-          <PageContainer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 bg-surface-chat px-4 py-4 sm:px-6 lg:px-8">
-            <h1 className="col-start-1 row-start-1 min-w-0 text-2xl font-semibold tracking-tight">
-              {t("settings.page.title")}
-            </h1>
-            <p className="col-span-2 row-start-2 min-w-0 text-sm text-muted-foreground">
-              {t("settings.page.description")}
-            </p>
-            <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2">
+      <AppShell className="options-page bg-background">
+        <PageHeader className="z-50 bg-background">
+          <PageContainer className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6 md:flex-nowrap">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 text-base font-semibold tracking-tight">
+              <img src="/assets/icon-64.png" className="size-8" alt="" />
+              <span className="wrap-anywhere text-sm sm:text-base">
+                {t("settings.page.title")}
+              </span>
+            </div>
+            <SettingsSearch
+              activeTab={activeTab}
+              inputRef={searchRef}
+              onSelect={navigateToSetting}
+              showShortcutHint
+              className="order-last w-full md:order-none md:w-72"
+            />
+            <div className="flex shrink-0 items-center gap-1">
+              <TooltipActionButton
+                label={t("settings.history.title")}
+                variant="ghost"
+                size="icon"
+                onClick={() => navigateTo("home", "recent-changes")}
+                icon={<History className="icon-md" />}
+              />
               <SocialLinkButton
                 href={githubLink}
                 icon={Github}
@@ -351,62 +349,49 @@ export const SettingsPage = () => {
         </PageHeader>
 
         <PageContainer className="flex min-h-0 flex-1 overflow-hidden">
-          <div className="hidden w-64 flex-none flex-col border-r border-sidebar-border bg-surface-sidebar md:flex">
-            <div className="p-4 pb-2">
-              <SettingsSearch
-                activeTab={activeTab}
-                inputRef={desktopSearchRef}
-                onSelect={navigateToSetting}
-                showShortcutHint
-              />
-            </div>
+          <div className="hidden w-56 flex-none flex-col border-r md:flex lg:w-60">
             <SettingsSidebar
               sections={navSections}
-              activeTab={activeNavKey}
-              onTabChange={handleTabChange}
-              className="w-full min-h-0 flex-1 p-4 pt-2"
+              activeTab={route.tab}
+              onTabChange={navigateTo}
+              className="w-full min-h-0 flex-1 px-3 py-5"
             />
           </div>
-          <div className="flex flex-col flex-1 overflow-hidden">
-            <div className="px-4 pt-4 sm:px-6 md:hidden">
-              <SettingsSearch
-                activeTab={activeTab}
-                inputRef={mobileSearchRef}
-                onSelect={navigateToSetting}
-                showShortcutHint
-              />
-            </div>
+          <div className="flex min-w-0 flex-col flex-1 overflow-hidden">
             <SettingsMobileNav
               items={allNavItems}
-              activeTab={activeNavKey}
-              onTabChange={handleTabChange}
-              className="flex-none px-4 pt-4 sm:px-6"
+              activeTab={route.tab}
+              onTabChange={navigateTo}
             />
             <main
+              aria-labelledby="settings-heading"
               ref={mainRef}
               className="relative min-w-0 flex-1 overflow-y-auto">
-              <PageBody className="space-y-6">
+              <PageBody
+                className={
+                  activeTab
+                    ? "max-w-4xl space-y-6 lg:px-12"
+                    : "max-w-4xl space-y-1 lg:px-12"
+                }>
+                <h1
+                  id="settings-heading"
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="max-md:sr-only text-2xl font-semibold tracking-tight outline-none">
+                  {activeTab ? navLabel(activeTab) : t("settings.status.title")}
+                </h1>
                 <Suspense
                   fallback={
                     <div className="h-24 animate-pulse rounded-panel bg-surface-sunken" />
                   }>
-                  <div
-                    key={route.tab}
-                    id="settings-tabpanel"
-                    role="tabpanel"
-                    aria-labelledby={`settings-tab-${activeNavKey}`}>
-                    {tabContent[route.tab]}
-                  </div>
+                  <div key={route.tab}>{tabContent[route.tab]}</div>
                 </Suspense>
               </PageBody>
             </main>
           </div>
         </PageContainer>
         <Suspense fallback={null}>
-          <StatusAttentionProbe
-            agentAvailable={Boolean(AgentSettingsTab)}
-            onAttention={setAttentionCount}
-          />
+          <StatusAttentionProbe onAttention={setAttentionCount} />
         </Suspense>
         <ConfirmActionDialog
           open={heldNavigation !== null}

@@ -1,7 +1,8 @@
 import { STORAGE_KEYS } from "@/lib/constants"
+import { appearanceChoices, type Appearance } from "@/lib/storage/appearance"
 import type { SettingsEntryDefinition } from "./types"
 
-export const GENERAL_SETTINGS = [
+export const DISCLOSURE = [
   {
     id: "settings-disclosure-level",
     sectionId: "general",
@@ -9,8 +10,10 @@ export const GENERAL_SETTINGS = [
     descriptionKey: "settings.disclosure.description",
     storageKey: STORAGE_KEYS.UI.SETTINGS_LEVEL,
     aliases: ["basic settings", "power settings", "advanced settings"]
-  },
-  // ---- General -----------------------------------------------------------
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const GENERAL = [
   {
     id: "language-select",
     sectionId: "general",
@@ -25,7 +28,51 @@ export const GENERAL_SETTINGS = [
     descriptionKey: "settings.chat_display.session_metrics_description",
     storageKey: STORAGE_KEYS.CHAT.SHOW_SESSION_METRICS,
     aliases: ["metrics", "tokens", "performance", "stats"]
+  }
+] satisfies SettingsEntryDefinition[]
+
+export const appearanceIds = {
+  palette: "color-theme",
+  accent: "accent-color",
+  density: "interface-density",
+  fontSize: "chat-font-size",
+  layout: "message-layout",
+  corners: "corner-radius",
+  syntax: "code-appearance"
+} satisfies Record<keyof Appearance, string>
+
+export const APPEARANCE = [
+  {
+    id: "theme-mode",
+    sectionId: "appearance",
+    storageKey: STORAGE_KEYS.THEME.PREFERENCE,
+    labelKey: "settings.appearance.mode",
+    searchKeys: [
+      "common.theme.light",
+      "common.theme.dark",
+      "common.theme.system"
+    ],
+    aliases: ["theme", "appearance", "light", "dark"]
   },
+  ...(Object.keys(appearanceIds) as (keyof Appearance)[]).map((key) => ({
+    id: appearanceIds[key],
+    sectionId: "appearance",
+    labelKey: `settings.appearance.${key}`,
+    storageKey: STORAGE_KEYS.THEME.APPEARANCE,
+    searchKeys:
+      key === "fontSize"
+        ? []
+        : appearanceChoices[key].map(
+            (choice) => `settings.appearance.${choice}`
+          ),
+    aliases:
+      key === "syntax"
+        ? ["syntax highlighting", "code theme"]
+        : [key, appearanceIds[key].replaceAll("-", " ")]
+  }))
+] satisfies SettingsEntryDefinition[]
+
+export const PRESETS = [
   {
     id: "settings-presets",
     sectionId: "presets",
@@ -42,9 +89,10 @@ export const GENERAL_SETTINGS = [
       "settings.presets.privacy_strict.description"
     ],
     aliases: ["preset", "presets", "profiles", "quick setup"]
-  },
+  }
+] satisfies SettingsEntryDefinition[]
 
-  // ---- Voices ------------------------------------------------------------
+export const CHAT_CONTROLS = [
   {
     id: "voice-selection",
     sectionId: "voices",
@@ -63,8 +111,6 @@ export const GENERAL_SETTINGS = [
     labelKey: "settings.speech.pitch_label",
     keywords: ["pitch", "tone", "tts", "speech"]
   },
-
-  // ---- Prompts -----------------------------------------------------------
   {
     id: "prompt-templates",
     sectionId: "prompts",
@@ -94,8 +140,6 @@ export const GENERAL_SETTINGS = [
     ],
     aliases: ["prompt templates", "templates", "system prompt template"]
   },
-
-  // ---- Shortcuts ---------------------------------------------------------
   {
     id: "browser-shortcuts",
     sectionId: "shortcuts",

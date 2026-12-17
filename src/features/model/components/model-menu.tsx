@@ -541,13 +541,16 @@ export const ModelMenu = ({
                   <Button
                     variant="ghost"
                     aria-expanded={open}
-                    className="h-8 min-w-0 max-w-full justify-between gap-1.5 rounded-panel px-2 font-medium items-center transition-all"
+                    className="h-8 min-w-0 max-w-full shrink justify-between gap-1 px-1.5 font-medium"
                   />
                 }
               />
             )
           }
           tooltip={triggerLabel}
+          tooltipSide={
+            selectedModel || trigger || health ? "top" : "inline-end"
+          }
           icon={
             trigger ? undefined : (
               <>
@@ -621,7 +624,7 @@ export const ModelMenu = ({
                     {t("model.menu.select_placeholder")}
                   </span>
                 )}
-                <ChevronDown className="icon-md shrink-0 opacity-50" />
+                <ChevronDown className="icon-xs shrink-0 text-muted-foreground" />
               </>
             )
           }
@@ -630,10 +633,10 @@ export const ModelMenu = ({
         <PopoverContent
           initialFocus={searchInputRef}
           aria-label={t("chat.connection.provider")}
-          className="w-[calc(100vw-1rem)] max-w-96 gap-0 overflow-hidden p-0"
+          className="max-h-[min(80dvh,var(--available-height))] w-[calc(100vw-1rem)] max-w-96 gap-0 overflow-y-auto p-0"
           align="start">
           {health && <ConnectionHealthNotice view="chat" health={health} />}
-          <div className="flex h-96 min-h-0 overflow-hidden rounded-b-panel bg-popover text-popover-foreground">
+          <div className="flex h-96 min-h-40 overflow-hidden rounded-b-panel bg-popover text-popover-foreground">
             <nav
               aria-label={t("settings.tabs.providers")}
               className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-hidden border-r border-border bg-surface-sunken p-1.5">

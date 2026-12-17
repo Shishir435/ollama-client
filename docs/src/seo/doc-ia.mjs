@@ -33,7 +33,6 @@ export const DOC_SECTIONS = [
         label: "Context, Images, and Tools",
         slug: "guides/context-and-tools"
       },
-      { label: "Agent (Preview)", slug: "guides/agent-preview" },
       {
         label: "Fix Ollama CORS errors",
         slug: "guides/troubleshooting/ollama-cors-error"
@@ -71,14 +70,6 @@ export const DOC_SECTIONS = [
         label: "vs LM Studio",
         slug: "compare/lm-studio-vs-ollama-client"
       },
-      {
-        label: "Browser Agent Benchmark (interim)",
-        slug: "compare/browser-agent-benchmark-0.14.0"
-      },
-      {
-        label: "Agent qualification baseline",
-        slug: "compare/agent-qualification-baseline"
-      }
     ]
   },
   {

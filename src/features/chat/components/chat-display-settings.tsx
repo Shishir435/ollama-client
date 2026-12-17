@@ -1,6 +1,5 @@
-import { MessageSquare } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { SettingsCard, SettingsSwitch } from "@/components/settings"
+import { SettingsSwitch } from "@/components/settings"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
 
 export const ChatDisplaySettings = () => {
@@ -9,17 +8,12 @@ export const ChatDisplaySettings = () => {
     useSessionMetricsPreference()
 
   return (
-    <SettingsCard
-      icon={MessageSquare}
-      title={t("settings.chat_display.title")}
-      description={t("settings.chat_display.description")}>
-      <SettingsSwitch
-        id="show-session-metrics"
-        label={t("settings.chat_display.session_metrics_label")}
-        description={t("settings.chat_display.session_metrics_description")}
-        checked={showSessionMetrics}
-        onCheckedChange={setShowSessionMetrics}
-      />
-    </SettingsCard>
+    <SettingsSwitch
+      id="show-session-metrics"
+      label={t("settings.chat_display.session_metrics_label")}
+      description={t("settings.chat_display.session_metrics_description")}
+      checked={showSessionMetrics}
+      onCheckedChange={setShowSessionMetrics}
+    />
   )
 }

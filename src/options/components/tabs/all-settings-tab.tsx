@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
-  getSettingsEntryLevel,
+  SETTINGS_TABS,
   SETTINGS_REGISTRY,
   SETTINGS_TAB_LABEL_KEYS,
   type SettingsEntry,
@@ -29,20 +29,6 @@ import { humanizeField, SettingValue } from "../setting-value"
 
 type Navigate = (tab: SettingsTab, focusId?: string) => void
 type Filter = "everything" | "changed" | "advanced"
-
-/** Pages in the order the sidebar lists them. */
-const PAGE_ORDER: SettingsTab[] = [
-  "models",
-  "browser",
-  "knowledge",
-  "web",
-  "tools",
-  "agent",
-  "privacy",
-  "general",
-  "all",
-  "help"
-]
 
 const HIDDEN_ENTRIES = new Set([
   "browser-built-in",
@@ -86,9 +72,15 @@ const ChangedList = ({
       <ul className="divide-y divide-border">
         {changed.map((setting) => {
           const label = t(setting.entry.labelKey)
-          const name = setting.field
-            ? `${label} · ${humanizeField(setting.field)}`
-            : label
+          const appearance = setting.entry.tab === "appearance"
+          const display = (value: unknown) =>
+            appearance && typeof value === "string"
+              ? t(`settings.appearance.${value}`, { defaultValue: value })
+              : value
+          const name =
+            setting.field && !appearance
+              ? `${label} · ${humanizeField(setting.field)}`
+              : label
           const history = latest.get(
             `${setting.storageKey}.${setting.field ?? ""}`
           )
@@ -108,9 +100,9 @@ const ChangedList = ({
                   {name}
                 </button>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <SettingValue value={setting.value} />
+                  <SettingValue value={display(setting.value)} />
                   {t("settings.all.default_was")}
-                  <SettingValue value={setting.defaultValue} />
+                  <SettingValue value={display(setting.defaultValue)} />
                   {history && (
                     <span>
                       ·{" "}
@@ -190,7 +182,7 @@ export default function AllSettingsTab({
     return base.filter(
       (entry) =>
         !HIDDEN_ENTRIES.has(entry.id) &&
-        (filter !== "advanced" || getSettingsEntryLevel(entry) !== "basic")
+        (filter !== "advanced" || entry.advanced)
     )
   }, [deferredQuery, filter, t])
 
@@ -205,8 +197,7 @@ export default function AllSettingsTab({
     return changed.filter((setting) => matched.has(setting.entry.id))
   }, [changed, entries, searching])
 
-  /** Firefox's registry has no agent entries, so its group never forms. */
-  const groups = PAGE_ORDER.map((tab) => ({
+  const groups = SETTINGS_TABS.map((tab) => ({
     tab,
     entries: entries.filter((entry) => entry.tab === tab)
   })).filter((group) => group.entries.length > 0)
@@ -235,9 +226,7 @@ export default function AllSettingsTab({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("settings.all.search_placeholder", {
-              count: SETTINGS_REGISTRY.length
-            })}
+            placeholder={t("settings.all.search_placeholder")}
             aria-label={t("settings.all.search_label")}
             className="pl-9"
           />

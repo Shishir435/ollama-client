@@ -1,15 +1,28 @@
-export { isYouTubeVideoPage } from "@/lib/youtube-url"
+import { isYouTubeVideoPage } from "@/lib/youtube-url"
 
-export const isUdemyLecturePage = (url: string): boolean => {
+export { isYouTubeVideoPage }
+
+const lecture = (url: string, host: string, path: RegExp) => {
   try {
     const parsed = new URL(url)
     return (
-      (parsed.hostname === "udemy.com" ||
-        parsed.hostname.endsWith(".udemy.com")) &&
-      parsed.pathname.includes("/course/") &&
-      parsed.pathname.includes("/learn/lecture/")
+      /^https?:$/.test(parsed.protocol) &&
+      (parsed.hostname === host || parsed.hostname.endsWith(`.${host}`)) &&
+      path.test(parsed.pathname)
     )
   } catch {
-    return url.includes("udemy.com/course/") && url.includes("/learn/lecture/")
+    return false
   }
 }
+
+export const isUdemyLecturePage = (url: string) =>
+  lecture(url, "udemy.com", /\/course\/[^/]+\/learn\/lecture\/[^/]+/)
+
+export const isCourseraLecturePage = (url: string) =>
+  lecture(url, "coursera.org", /\/learn\/[^/]+\/lecture\/[^/]+/)
+
+export const isVideoPage = (url: string) =>
+  /^https?:/i.test(url) &&
+  (isYouTubeVideoPage(url) ||
+    isUdemyLecturePage(url) ||
+    isCourseraLecturePage(url))
