@@ -7,6 +7,7 @@ import {
   listMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 import { EmbeddingService } from "../embedding-service"
 import { resumeMessageIndexing } from "../message-indexer"
 
@@ -49,6 +50,9 @@ vi.mock("@/lib/repositories/message-index-jobs", () => ({
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: vi.fn(async () => true)
 }))
+vi.mock("@/lib/workspaces/catalog", () => ({
+  workspaceFor: vi.fn(async () => undefined)
+}))
 
 const job = { messageId: 7, token: "job-token" }
 const embedding = { embedding: [1, 0], model: "local", providerId: "ollama" }
@@ -70,6 +74,22 @@ describe("background message indexing recovery", () => {
     })
     vi.mocked(listMessageIndexJobs).mockResolvedValue([])
     vi.mocked(EmbeddingService.generate).mockResolvedValue(embedding)
+    vi.mocked(workspaceFor).mockResolvedValue(undefined)
+  })
+
+  it("stops sending a chat's chunks once it moves into a workspace", async () => {
+    vi.mocked(listMessageIndexJobs).mockResolvedValueOnce([job])
+    vi.mocked(workspaceFor)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue({ id: "work", localOnly: true } as never)
+
+    await resumeMessageIndexing()
+
+    expect(
+      vi.mocked(EmbeddingService.generate).mock.calls.map(([text]) => text)
+    ).toEqual(["first chunk"])
+    expect(acknowledgeMessageIndexJob).toHaveBeenCalledWith(job)
   })
   it("removes saved agent results from memory once per worker", async () => {
     vi.resetModules()
