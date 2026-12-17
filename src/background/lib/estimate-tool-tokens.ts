@@ -31,6 +31,9 @@ export const estimateToolTokens = async (
 ): Promise<ModelsEstimateToolTokensResult> => {
   try {
     const { modelId, providerId, sessionId, files } = request
+    const groundedOnlyMode =
+      request.groundedOnlyMode ??
+      Boolean(await readSetting(SETTINGS.GROUNDED_ONLY_MODE))
     const provider = await ProviderFactory.getProviderForModel(
       modelId,
       providerId
@@ -40,9 +43,7 @@ export const estimateToolTokens = async (
       resolveRetrievalPolicy({
         sessionId,
         memoryEnabled: true,
-        groundedOnlyMode: Boolean(
-          await readSetting(SETTINGS.GROUNDED_ONLY_MODE)
-        ),
+        groundedOnlyMode,
         files: files?.map((fileId) => ({
           text: "",
           metadata: { fileName: "", ...(fileId ? { fileId } : {}) }

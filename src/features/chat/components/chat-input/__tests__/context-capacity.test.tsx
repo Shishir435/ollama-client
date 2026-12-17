@@ -43,6 +43,9 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
 vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
   useChatContextSwitch: () => [true, vi.fn(), true]
 }))
+vi.mock("@/features/tabs/hooks/use-open-tab", () => ({
+  useOpenTabs: () => ({ tabs: [] })
+}))
 vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
   useSelectedTabs: () => ({ selectedTabIds: [], setSelectedTabIds: vi.fn() })
 }))
@@ -109,7 +112,7 @@ describe("ContextCapacity tool definitions", () => {
       "p",
       "s1",
       expect.stringContaining("c"),
-      []
+      { files: [], groundedOnlyMode: true }
     )
   })
 
@@ -138,7 +141,7 @@ describe("ContextCapacity tool definitions", () => {
       "p",
       "s1",
       expect.any(String),
-      ["f1", ""]
+      expect.objectContaining({ files: ["f1", ""] })
     )
   })
 

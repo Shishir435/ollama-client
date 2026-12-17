@@ -1,5 +1,6 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { useQuery } from "@tanstack/react-query"
+import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
 import { queryKeys } from "@/lib/query-keys"
 import { extensionRpcClient } from "@/protocol/extension-client"
 
@@ -13,27 +14,40 @@ export const useToolTokenEstimate = (
   providerId: string | undefined,
   sessionId: string | undefined,
   scope: string,
-  /** Staged files by index id, empty while a file is not indexed. */
-  files: string[] = []
+  retrieval: {
+    /** Staged files by index id, empty while a file is not indexed. */
+    files?: string[]
+    /** Grounded mode after the selected pages' site rules. */
+    groundedOnlyMode?: boolean
+  } = {}
 ) =>
   useQuery({
     queryKey: queryKeys.model.toolTokens(
       modelId ?? "",
       providerId ?? "auto",
       sessionId ?? "none",
-      JSON.stringify([scope, files])
+      JSON.stringify([scope, retrieval])
     ),
-    queryFn: ({ signal }) =>
-      extensionRpcClient.call(
+    /**
+     * The worker reads the chat's saved switches, so a switch clicked just now
+     * must be saved first or its old value is cached under the new key.
+     */
+    queryFn: async ({ signal }) => {
+      await contextSwitchesSaved()
+      return extensionRpcClient.call(
         RpcMethod.ModelsEstimateToolTokens,
         {
           modelId: modelId ?? "",
           providerId,
           sessionId,
-          ...(files.length ? { files } : {})
+          ...(retrieval.files?.length ? { files: retrieval.files } : {}),
+          ...(retrieval.groundedOnlyMode !== undefined
+            ? { groundedOnlyMode: retrieval.groundedOnlyMode }
+            : {})
         },
         { signal }
-      ),
+      )
+    },
     enabled: !!modelId,
     staleTime: 30_000,
     retry: false

@@ -80,6 +80,21 @@ describe("estimateToolTokens", () => {
     expect(mocks.resolveModelTools.mock.calls[0][6]).toBe(policy)
   })
 
+  it("uses the composer's grounded mode after site rules", async () => {
+    mocks.getProviderForModel.mockResolvedValue({})
+    mocks.disabled.mockResolvedValue([])
+    mocks.config.mockResolvedValue({})
+    mocks.setting.mockResolvedValue(true)
+    mocks.resolveModelTools.mockResolvedValue(undefined)
+
+    await estimateToolTokens({ modelId: "m", groundedOnlyMode: false })
+
+    expect(mocks.setting).not.toHaveBeenCalled()
+    expect(mocks.policy).toHaveBeenCalledWith(
+      expect.objectContaining({ groundedOnlyMode: false })
+    )
+  })
+
   it("counts the serialized tools with the packer's estimator", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue(["c1"])
