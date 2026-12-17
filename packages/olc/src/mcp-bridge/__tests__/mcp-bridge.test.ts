@@ -854,7 +854,7 @@ describe("mcp bridge", () => {
       const pending = call(session, rpc("client-x", "cancellable"))
       await waitForLogs("got cancellable")
       expect((await call(session, cancelled("client-x"))).status).toBe(202)
-      await waitForLogs("cancelled")
+      await waitForLogs("[fake] cancelled")
       expect(cancelLines()).toEqual([
         '[fake] cancelled {"requestId":2,"reason":"user"}'
       ])
@@ -878,6 +878,8 @@ describe("mcp bridge", () => {
         id: 1,
         error: { code: -32800 }
       })
+      /** The reply comes on stdout and can beat the stderr log line. */
+      await waitForLogs("[fake] cancelled")
       /** A's request was the first one sent to the child after the handshake. */
       expect(cancelLines()).toEqual([
         '[fake] cancelled {"requestId":2,"reason":"user"}'

@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   DEFAULT_VIDEO_NOTES_PROMPT,
   readVideoNotesPrompt,
-  saveVideoNotesPrompt
+  saveVideoNotesPrompt,
+  VIDEO_NOTES_PROMPT_MAX
 } from "@/lib/storage/video-notes-prompt"
 
 export function VideoPromptEditor() {
@@ -92,6 +93,7 @@ export function VideoPromptEditor() {
             aria-label={t("media.editPrompt")}
             className="field-sizing-fixed h-[clamp(9rem,45dvh,22rem)]"
             value={draft}
+            maxLength={VIDEO_NOTES_PROMPT_MAX}
             disabled={saving}
             onChange={(event) => setDraft(event.target.value)}
           />

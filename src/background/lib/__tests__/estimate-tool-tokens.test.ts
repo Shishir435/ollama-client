@@ -1,11 +1,20 @@
 import { ModelsEstimateToolTokensResultSchema } from "@ollama-client/contracts/model-rpc"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   getProviderForModel: vi.fn(),
   resolveModelTools: vi.fn(),
   disabled: vi.fn(),
-  config: vi.fn()
+  config: vi.fn(),
+  policy: vi.fn(),
+  setting: vi.fn()
+}))
+
+vi.mock("@/application/context/retrieval-policy", () => ({
+  resolveRetrievalPolicy: mocks.policy
+}))
+vi.mock("@/lib/storage/setting-access", () => ({
+  readSetting: mocks.setting
 }))
 
 vi.mock("@/lib/providers/factory", () => ({
@@ -33,9 +42,59 @@ const tool = {
   parameters: { type: "object", properties: { q: { type: "string" } } }
 }
 
+beforeEach(() => mocks.policy.mockResolvedValue(undefined))
 afterEach(() => vi.resetAllMocks())
 
 describe("estimateToolTokens", () => {
+  it("offers retrieval tools in the chat's scope, with staged files", async () => {
+    const policy = {
+      memoryEnabled: true,
+      ragEnabled: true,
+      groundedOnlyMode: false,
+      fileIds: ["f1"]
+    }
+    mocks.getProviderForModel.mockResolvedValue({})
+    mocks.disabled.mockResolvedValue([])
+    mocks.config.mockResolvedValue({})
+    mocks.setting.mockResolvedValue(true)
+    mocks.policy.mockResolvedValue(policy)
+    mocks.resolveModelTools.mockResolvedValue({ tools: [tool], mode: "native" })
+
+    await estimateToolTokens({
+      modelId: "m",
+      sessionId: "s",
+      files: ["f1", ""]
+    })
+
+    expect(mocks.policy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: "s",
+        memoryEnabled: true,
+        groundedOnlyMode: true,
+        files: [
+          { text: "", metadata: { fileName: "", fileId: "f1" } },
+          { text: "", metadata: { fileName: "" } }
+        ]
+      })
+    )
+    expect(mocks.resolveModelTools.mock.calls[0][6]).toBe(policy)
+  })
+
+  it("uses the composer's grounded mode after site rules", async () => {
+    mocks.getProviderForModel.mockResolvedValue({})
+    mocks.disabled.mockResolvedValue([])
+    mocks.config.mockResolvedValue({})
+    mocks.setting.mockResolvedValue(true)
+    mocks.resolveModelTools.mockResolvedValue(undefined)
+
+    await estimateToolTokens({ modelId: "m", groundedOnlyMode: false })
+
+    expect(mocks.setting).not.toHaveBeenCalled()
+    expect(mocks.policy).toHaveBeenCalledWith(
+      expect.objectContaining({ groundedOnlyMode: false })
+    )
+  })
+
   it("counts the serialized tools with the packer's estimator", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue(["c1"])

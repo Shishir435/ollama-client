@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
@@ -20,6 +22,10 @@ import {
 } from "@/lib/model-config-utils"
 import { autoContextCap, resolveEffectiveContext } from "@/lib/model-context"
 import { matchesToolPermissionIntent } from "@/lib/optional-permission-intent"
+import {
+  parsePerSiteProfileSettings,
+  resolveGroundedOnlyModeForUrls
+} from "@/lib/per-site-profiles"
 import {
   IMAGE_TOKENS,
   messageTokens,
@@ -115,17 +121,46 @@ function CapacityPanel({
     reported: capabilities?.contextLength,
     cap: autoContextCap(modelRef?.providerId)
   })
+  const [knowledgeOn] = useChatContextSwitch("knowledge")
+  const [memoryEnabled] = useSetting(SETTINGS.MEMORY_ENABLED)
+  const [groundedSetting] = useSetting(SETTINGS.GROUNDED_ONLY_MODE)
+  const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
+  const { tabs: openTabs } = useOpenTabs(tabsOn)
+  /** Same rule a send applies: the selected pages' site rules win. */
+  const groundedOnlyMode = resolveGroundedOnlyModeForUrls(
+    selectedTabIds.flatMap((id) => {
+      const url = openTabs.find((tab) => String(tab.id) === id)?.url
+      return url ? [url] : []
+    }),
+    parsePerSiteProfileSettings(perSiteProfiles).profiles ?? [],
+    Boolean(groundedSetting)
+  )
+  const stagedFileIds = useMemo(
+    () =>
+      files
+        .flatMap((file) =>
+          file.result ? [file.result.metadata.fileId ?? ""] : []
+        )
+        .slice(0, 100),
+    [files]
+  )
   const toolEstimate = useToolTokenEstimate(
     modelRef?.modelId,
     modelRef?.providerId,
     sessionId ?? undefined,
-    /** Output settings change the reserve the worker reports. */
+    /**
+     * Output settings change the reserve the worker reports; the knowledge
+     * switch and memory change which retrieval tools it offers.
+     */
     JSON.stringify([
       workspace?.id,
       disabledConnectors,
       config.num_predict,
-      config.reasoning_effort
-    ])
+      config.reasoning_effort,
+      knowledgeOn,
+      memoryEnabled
+    ]),
+    { files: stagedFileIds, groundedOnlyMode }
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)

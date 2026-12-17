@@ -94,7 +94,11 @@ export const ModelsEstimateToolTokensRequestSchema = z
   .object({
     modelId: z.string().min(1).max(500),
     providerId: z.string().min(1).max(200).optional(),
-    sessionId: z.string().min(1).max(200).optional()
+    sessionId: z.string().min(1).max(200).optional(),
+    /** Staged files by index id; an empty id is a file not indexed yet. */
+    files: z.array(z.string().max(200)).max(100).optional(),
+    /** Grounded mode after the selected pages' site rules. */
+    groundedOnlyMode: z.boolean().optional()
   })
   .strict()
 export const ModelsEstimateToolTokensResultSchema = z

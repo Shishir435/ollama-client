@@ -65,7 +65,8 @@ vi.mock("../migration/vector-format-migration", () => ({
 vi.mock("../storage/video-notes-prompt", () => ({
   readVideoNotesOverride: vi.fn().mockResolvedValue(null),
   resetVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
-  saveVideoNotesPrompt: vi.fn().mockResolvedValue(undefined)
+  saveVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
+  VIDEO_NOTES_PROMPT_MAX: 20_000
 }))
 
 vi.mock("../app-reset", () => ({

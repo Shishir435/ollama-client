@@ -2,18 +2,24 @@ import type {
   ModelsEstimateToolTokensRequest,
   ModelsEstimateToolTokensResult
 } from "@ollama-client/contracts/model-rpc"
+import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
 import { getSessionDisabledConnectorIds } from "@/background/handlers/handle-chat-with-model"
 import { logger } from "@/lib/logger"
 import { matchesToolPermissionIntent } from "@/lib/optional-permission-intent"
 import { textTokens } from "@/lib/prompt-budget"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
+import { readSetting } from "@/lib/storage/setting-access"
+import { SETTINGS } from "@/lib/storage/settings"
 import { resolveModelTools } from "./resolve-model-tools"
 
 /**
  * Tokens the tool definitions add to a turn, resolved the way a send resolves
  * them and counted the way the packer counts them. Any failure is 0 so the
  * composer's meter degrades to its old estimate instead of breaking.
+ *
+ * Retrieval tools follow the chat's scope the way a send resolves it: its
+ * knowledge switch, workspace, memory setting and the staged files.
  *
  * Browser-data tools join a send only when the draft asks for them, so they
  * are priced one by one in `intentToolTokens`; the composer adds those its
@@ -24,12 +30,27 @@ export const estimateToolTokens = async (
   signal?: AbortSignal
 ): Promise<ModelsEstimateToolTokensResult> => {
   try {
-    const { modelId, providerId, sessionId } = request
+    const { modelId, providerId, sessionId, files } = request
+    const groundedOnlyMode =
+      request.groundedOnlyMode ??
+      Boolean(await readSetting(SETTINGS.GROUNDED_ONLY_MODE))
     const provider = await ProviderFactory.getProviderForModel(
       modelId,
       providerId
     )
-    const disabledConnectorIds = await getSessionDisabledConnectorIds(sessionId)
+    const [disabledConnectorIds, retrievalPolicy] = await Promise.all([
+      getSessionDisabledConnectorIds(sessionId),
+      resolveRetrievalPolicy({
+        sessionId,
+        memoryEnabled: true,
+        groundedOnlyMode,
+        files: files?.map((fileId) => ({
+          text: "",
+          metadata: { fileName: "", ...(fileId ? { fileId } : {}) }
+        })),
+        signal
+      }).catch(() => undefined)
+    ])
     const resolved = await resolveModelTools(
       modelId,
       providerId,
@@ -37,7 +58,7 @@ export const estimateToolTokens = async (
       undefined,
       undefined,
       signal,
-      undefined,
+      retrievalPolicy,
       disabledConnectorIds,
       sessionId,
       true
