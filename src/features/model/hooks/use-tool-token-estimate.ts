@@ -12,19 +12,26 @@ export const useToolTokenEstimate = (
   modelId: string | undefined,
   providerId: string | undefined,
   sessionId: string | undefined,
-  scope: string
+  scope: string,
+  /** Staged files by index id, empty while a file is not indexed. */
+  files: string[] = []
 ) =>
   useQuery({
     queryKey: queryKeys.model.toolTokens(
       modelId ?? "",
       providerId ?? "auto",
       sessionId ?? "none",
-      scope
+      JSON.stringify([scope, files])
     ),
     queryFn: ({ signal }) =>
       extensionRpcClient.call(
         RpcMethod.ModelsEstimateToolTokens,
-        { modelId: modelId ?? "", providerId, sessionId },
+        {
+          modelId: modelId ?? "",
+          providerId,
+          sessionId,
+          ...(files.length ? { files } : {})
+        },
         { signal }
       ),
     enabled: !!modelId,

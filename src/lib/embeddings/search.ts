@@ -118,6 +118,8 @@ type VectorSearchOptions = {
   embeddingModel?: string
   embeddingProviderId?: string
   embeddingDimension?: number
+  /** Chats moved into a workspace, dropped before the result limit applies. */
+  excludeSessionIds?: string[]
 }
 
 const baseVectorQuery = (options: VectorSearchOptions): VectorCollection => {
@@ -137,8 +139,14 @@ const applyMetadataFilters = (
   query: VectorCollection,
   options: VectorSearchOptions
 ): VectorCollection => {
-  const { sessionId, fileId, type } = options
+  const { sessionId, fileId, type, excludeSessionIds } = options
   let filtered = query
+  if (excludeSessionIds?.length) {
+    const excluded = new Set(excludeSessionIds)
+    filtered = filtered.filter(
+      (doc) => !doc.metadata.sessionId || !excluded.has(doc.metadata.sessionId)
+    )
+  }
   if (type) {
     filtered = filtered.filter((doc) =>
       matchesVectorType(doc.metadata.type, type)
@@ -376,8 +384,10 @@ export const searchHybrid = async (
   )
 
   // 2. Semantic search (conceptual)
+  const excludeSessionIds = membership ? Object.keys(membership).sort() : []
   const semanticResults = await searchSimilarVectors(queryEmbedding, {
     ...searchOptions,
+    ...(excludeSessionIds.length ? { excludeSessionIds } : {}),
     limit: limit * 3
   })
 
@@ -411,7 +421,6 @@ export const searchHybrid = async (
 
   for (let rank = 0; rank < semanticResults.length; rank++) {
     const result = semanticResults[rank]
-    if (!shared(result.document.metadata.sessionId)) continue
     const id = result.document.id
     if (id === undefined) continue
     scoreMap.set(

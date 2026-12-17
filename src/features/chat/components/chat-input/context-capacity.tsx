@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
@@ -115,17 +116,36 @@ function CapacityPanel({
     reported: capabilities?.contextLength,
     cap: autoContextCap(modelRef?.providerId)
   })
+  const [knowledgeOn] = useChatContextSwitch("knowledge")
+  const [memoryEnabled] = useSetting(SETTINGS.MEMORY_ENABLED)
+  const [groundedOnly] = useSetting(SETTINGS.GROUNDED_ONLY_MODE)
+  const stagedFileIds = useMemo(
+    () =>
+      files
+        .flatMap((file) =>
+          file.result ? [file.result.metadata.fileId ?? ""] : []
+        )
+        .slice(0, 100),
+    [files]
+  )
   const toolEstimate = useToolTokenEstimate(
     modelRef?.modelId,
     modelRef?.providerId,
     sessionId ?? undefined,
-    /** Output settings change the reserve the worker reports. */
+    /**
+     * Output settings change the reserve the worker reports; the knowledge
+     * switch, memory and grounded mode change which retrieval tools it offers.
+     */
     JSON.stringify([
       workspace?.id,
       disabledConnectors,
       config.num_predict,
-      config.reasoning_effort
-    ])
+      config.reasoning_effort,
+      knowledgeOn,
+      memoryEnabled,
+      groundedOnly
+    ]),
+    stagedFileIds
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)

@@ -40,6 +40,9 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
       sessions: [{ id: "s1", messages: [], disabledConnectorIds: ["c"] }]
     })
 }))
+vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
+  useChatContextSwitch: () => [true, vi.fn(), true]
+}))
 vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
   useSelectedTabs: () => ({ selectedTabIds: [], setSelectedTabIds: vi.fn() })
 }))
@@ -105,7 +108,37 @@ describe("ContextCapacity tool definitions", () => {
       "m",
       "p",
       "s1",
-      expect.stringContaining("c")
+      expect.stringContaining("c"),
+      []
+    )
+  })
+
+  it("asks for tool pricing with the staged files' index ids", () => {
+    mocks.estimate.mockReturnValue({ toolTokens: 0 })
+    const staged = (fileId?: string) => ({
+      file: new File(["x"], "a.txt"),
+      status: "success",
+      result: { text: "x", metadata: { fileName: "a.txt", fileId } }
+    })
+    render(
+      <ContextCapacity
+        {...props}
+        files={
+          [
+            staged("f1"),
+            staged(),
+            { file: new File(["y"], "b.txt"), status: "processing" }
+          ] as never
+        }
+      />
+    )
+
+    expect(mocks.estimate).toHaveBeenLastCalledWith(
+      "m",
+      "p",
+      "s1",
+      expect.any(String),
+      ["f1", ""]
     )
   })
 

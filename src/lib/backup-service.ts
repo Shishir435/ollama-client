@@ -504,8 +504,10 @@ const readVideoPromptSection = async (
 ): Promise<{ summary: string | null } | undefined> => {
   const file = zip.file(VIDEO_PROMPT_FILE)
   if (!file) return undefined
+  const { VIDEO_NOTES_PROMPT_MAX } =
+    await import("@/lib/storage/video-notes-prompt")
   return z
-    .object({ summary: z.string().max(20_000).nullable() })
+    .object({ summary: z.string().max(VIDEO_NOTES_PROMPT_MAX).nullable() })
     .parse(JSON.parse(await file.async("string")))
 }
 
