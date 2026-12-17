@@ -19,6 +19,8 @@ export const useToolTokenEstimate = (
     files?: string[]
     /** Grounded mode after the selected pages' site rules. */
     groundedOnlyMode?: boolean
+    /** The workspace a chat not created yet will join. */
+    workspaceId?: string
   } = {}
 ) =>
   useQuery({
@@ -43,6 +45,9 @@ export const useToolTokenEstimate = (
           ...(retrieval.files?.length ? { files: retrieval.files } : {}),
           ...(retrieval.groundedOnlyMode !== undefined
             ? { groundedOnlyMode: retrieval.groundedOnlyMode }
+            : {}),
+          ...(retrieval.workspaceId
+            ? { workspaceId: retrieval.workspaceId }
             : {})
         },
         { signal }

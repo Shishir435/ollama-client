@@ -42,7 +42,9 @@ const tool = {
   parameters: { type: "object", properties: { q: { type: "string" } } }
 }
 
-beforeEach(() => mocks.policy.mockResolvedValue(undefined))
+beforeEach(() => {
+  mocks.policy.mockResolvedValue(undefined)
+})
 afterEach(() => vi.resetAllMocks())
 
 describe("estimateToolTokens", () => {
@@ -78,6 +80,22 @@ describe("estimateToolTokens", () => {
       })
     )
     expect(mocks.resolveModelTools.mock.calls[0][6]).toBe(policy)
+  })
+
+  it("scopes a chat not created yet to its workspace", async () => {
+    mocks.getProviderForModel.mockResolvedValue({})
+    mocks.disabled.mockResolvedValue([])
+    mocks.config.mockResolvedValue({})
+    mocks.setting.mockResolvedValue(false)
+    mocks.resolveModelTools.mockResolvedValue(undefined)
+
+    await estimateToolTokens({ modelId: "m", workspaceId: "w" })
+    await estimateToolTokens({ modelId: "m", sessionId: "s", workspaceId: "w" })
+
+    expect(mocks.policy.mock.calls[0][0].draftWorkspaceId).toBe("w")
+    expect(mocks.resolveModelTools.mock.calls[0][10]).toBe("w")
+    expect(mocks.policy.mock.calls[1][0].draftWorkspaceId).toBeUndefined()
+    expect(mocks.resolveModelTools.mock.calls[1][10]).toBeUndefined()
   })
 
   it("uses the composer's grounded mode after site rules", async () => {

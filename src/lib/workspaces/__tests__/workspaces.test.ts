@@ -71,6 +71,28 @@ describe("workspace policies", () => {
       await resolveRetrievalPolicy({ ...request, sessionId: "old" })
     ).toMatchObject({ fileIds: ["global-file"], memoryEnabled: true })
   })
+  it("scopes a chat not created yet to the workspace it will join", async () => {
+    const draft = { memoryEnabled: true, groundedOnlyMode: false }
+    expect(
+      await resolveRetrievalPolicy({ ...draft, draftWorkspaceId: "research" })
+    ).toMatchObject({
+      fileIds: ["papers-file"],
+      knowledgeSetId: "papers",
+      memoryEnabled: false,
+      ragEnabled: true
+    })
+    expect(
+      await resolveRetrievalPolicy({ ...draft, draftWorkspaceId: "personal" })
+    ).toMatchObject({ fileIds: [], ragEnabled: false, memoryEnabled: false })
+    /** An existing chat keeps its own scope. */
+    expect(
+      await resolveRetrievalPolicy({
+        ...draft,
+        sessionId: "old",
+        draftWorkspaceId: "research"
+      })
+    ).toMatchObject({ fileIds: ["global-file"], memoryEnabled: true })
+  })
   it("limits every replay to the current set and honors local-only restrictions", async () => {
     const policy = await resolveRetrievalPolicy(request)
     await updateCatalog((data) => {

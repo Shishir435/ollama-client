@@ -31,6 +31,7 @@ export const estimateToolTokens = async (
 ): Promise<ModelsEstimateToolTokensResult> => {
   try {
     const { modelId, providerId, sessionId, files } = request
+    const draftWorkspaceId = sessionId ? undefined : request.workspaceId
     const groundedOnlyMode =
       request.groundedOnlyMode ??
       Boolean(await readSetting(SETTINGS.GROUNDED_ONLY_MODE))
@@ -42,6 +43,7 @@ export const estimateToolTokens = async (
       getSessionDisabledConnectorIds(sessionId),
       resolveRetrievalPolicy({
         sessionId,
+        draftWorkspaceId,
         memoryEnabled: true,
         groundedOnlyMode,
         files: files?.map((fileId) => ({
@@ -61,7 +63,8 @@ export const estimateToolTokens = async (
       retrievalPolicy,
       disabledConnectorIds,
       sessionId,
-      true
+      true,
+      draftWorkspaceId
     )
     const offered =
       resolved && resolved.mode !== "non-native" ? resolved.tools : undefined

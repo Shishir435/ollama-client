@@ -31,7 +31,7 @@ import {
 import { getWebSearchConfig } from "@/lib/tools/web-search"
 import { webSearchDefinition } from "@/lib/tools/web-search/web-search-tool"
 import { withWebSearchExecutionPolicy } from "@/lib/tools/web-search/web-search-tool"
-import { workspaceFor } from "@/lib/workspaces/catalog"
+import { workspaceForScope } from "@/lib/workspaces/catalog"
 import { workspaceAllowsTool } from "@/lib/workspaces/policy"
 import { filterToolsForTurn } from "./tool-exposure-policy"
 
@@ -205,11 +205,16 @@ export const resolveModelTools = async (
   disabledConnectorIds?: readonly string[],
   sessionId?: string,
   /** Capacity estimates only: see `filterToolsForTurn`. */
-  anyIntent = false
+  anyIntent = false,
+  /** Capacity estimates only: the workspace a chat not created yet will join. */
+  draftWorkspaceId?: string
 ): Promise<ResolvedModelTools | undefined> => {
   throwIfAborted(signal)
   if (provider.config.type === "browser") return undefined
-  const workspace = await workspaceFor(sessionId ?? retrievalPolicy?.sessionId)
+  const workspace = await workspaceForScope(
+    sessionId ?? retrievalPolicy?.sessionId,
+    draftWorkspaceId
+  )
   if (workspace?.localOnly) return undefined
   const resolvedProviderId = providerId || DEFAULT_PROVIDER_ID
   const { capabilities, probed } =

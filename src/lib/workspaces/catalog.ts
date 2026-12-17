@@ -147,6 +147,17 @@ export const workspaceFor = async (sessionId?: string) => {
   return workspaceById(catalog, catalog.membership[sessionId] ?? "")
 }
 
+/** A chat's workspace or, before the chat exists, the workspace it will join. */
+export const workspaceForScope = async (
+  sessionId?: string,
+  draftWorkspaceId?: string
+) => {
+  if (sessionId) return workspaceFor(sessionId)
+  return draftWorkspaceId
+    ? findWorkspace(await readCatalog(), draftWorkspaceId)
+    : undefined
+}
+
 export function updateCatalog(change: (catalog: Catalog) => void) {
   return withStorageWriteLock(WORKSPACE_KEY, async () => {
     const catalog = await readCatalog()

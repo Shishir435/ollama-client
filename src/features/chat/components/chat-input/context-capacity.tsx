@@ -33,6 +33,7 @@ import {
   paddedInput,
   textTokens
 } from "@/lib/prompt-budget"
+import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ImageAttachment } from "@/types"
 import { compactBranch } from "../../lib/compact-conversation"
@@ -123,6 +124,7 @@ function CapacityPanel({
   })
   const [knowledgeOn] = useChatContextSwitch("knowledge")
   const [memoryEnabled] = useSetting(SETTINGS.MEMORY_ENABLED)
+  const [activeSet] = useSetting(KNOWLEDGE_SETTINGS.ACTIVE_SET)
   const [groundedSetting] = useSetting(SETTINGS.GROUNDED_ONLY_MODE)
   const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
   const { tabs: openTabs } = useOpenTabs(tabsOn)
@@ -150,7 +152,7 @@ function CapacityPanel({
     sessionId ?? undefined,
     /**
      * Output settings change the reserve the worker reports; the knowledge
-     * switch and memory change which retrieval tools it offers.
+     * switch, memory and active set change which retrieval tools it offers.
      */
     JSON.stringify([
       workspace?.id,
@@ -158,9 +160,14 @@ function CapacityPanel({
       config.num_predict,
       config.reasoning_effort,
       knowledgeOn,
-      memoryEnabled
+      memoryEnabled,
+      activeSet
     ]),
-    { files: stagedFileIds, groundedOnlyMode }
+    {
+      files: stagedFileIds,
+      groundedOnlyMode,
+      ...(!sessionId && workspace ? { workspaceId: workspace.id } : {})
+    }
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)

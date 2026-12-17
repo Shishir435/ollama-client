@@ -9,21 +9,38 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
-import { workspaceFor } from "@/lib/workspaces/catalog"
+import {
+  workspaceFor,
+  workspaceForScope,
+  workspaceSwitch
+} from "@/lib/workspaces/catalog"
 import { readChatContextSwitch } from "./chat-context-switches"
 
 /** Resolve scope once in the background; an empty selection never means all files. */
 export const resolveRetrievalPolicy = async (input: {
   /** The chat whose own knowledge switch decides; absent reads the device default. */
   sessionId?: string
+  /** Before the chat exists, the workspace it will join. Ignored with `sessionId`. */
+  draftWorkspaceId?: string
   memoryEnabled: boolean
   groundedOnlyMode: boolean
   files?: ContextFileInput[]
   signal?: AbortSignal
 }): Promise<RetrievalPolicy> => {
   input.signal?.throwIfAborted()
-  const workspace = await workspaceFor(input.sessionId)
-  const ragEnabled = await readChatContextSwitch(input.sessionId, "knowledge")
+  const workspace = await workspaceForScope(
+    input.sessionId,
+    input.draftWorkspaceId
+  )
+  const ragEnabled =
+    input.sessionId || !workspace
+      ? await readChatContextSwitch(input.sessionId, "knowledge")
+      : workspaceSwitch(
+          workspace,
+          "knowledge",
+          undefined,
+          Boolean(await readSetting(SETTINGS.USE_RAG))
+        )
   const memoryEnabled =
     !workspace &&
     input.memoryEnabled &&

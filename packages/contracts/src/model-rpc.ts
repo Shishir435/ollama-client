@@ -98,7 +98,9 @@ export const ModelsEstimateToolTokensRequestSchema = z
     /** Staged files by index id; an empty id is a file not indexed yet. */
     files: z.array(z.string().max(200)).max(100).optional(),
     /** Grounded mode after the selected pages' site rules. */
-    groundedOnlyMode: z.boolean().optional()
+    groundedOnlyMode: z.boolean().optional(),
+    /** The workspace a chat not created yet will join. */
+    workspaceId: z.string().min(1).max(200).optional()
   })
   .strict()
 export const ModelsEstimateToolTokensResultSchema = z
