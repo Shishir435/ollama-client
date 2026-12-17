@@ -75,6 +75,7 @@ export const LEGACY_STORAGE_KEYS = {
 }
 
 const BASE_STORAGE_KEYS = {
+  WORKSPACES: { CATALOG: "workspace_catalog_v1" },
   BACKUP: {
     /** Durable rollback state for interrupted portable-settings imports. */
     IMPORT_JOURNAL: "backup_import_journal_v1"
@@ -157,7 +158,8 @@ const BASE_STORAGE_KEYS = {
     CATALOG_REFRESH_MS: "provider-catalog-refresh-ms"
   },
   THEME: {
-    PREFERENCE: "light-dark-theme"
+    PREFERENCE: "light-dark-theme",
+    APPEARANCE: "appearance-preferences"
   },
   UI: {
     SETTINGS_LEVEL: "settings-disclosure-level"

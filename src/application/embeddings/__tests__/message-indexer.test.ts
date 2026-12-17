@@ -83,6 +83,21 @@ describe("background message indexing recovery", () => {
     vi.mocked(listAgentResultMessageIds).mockResolvedValue([])
   })
 
+  it("keeps indexing when the agent result purge fails, then retries it", async () => {
+    vi.resetModules()
+    vi.mocked(listAgentResultMessageIds)
+      .mockRejectedValueOnce(new Error("db busy"))
+      .mockResolvedValue([5])
+    vi.mocked(deleteVectors).mockClear()
+    vi.mocked(listMessageIndexJobs).mockResolvedValueOnce([job])
+    const fresh = await import("../message-indexer")
+    await expect(fresh.resumeMessageIndexing()).resolves.toBeUndefined()
+    expect(acknowledgeMessageIndexJob).toHaveBeenCalledWith(job)
+    await fresh.resumeMessageIndexing()
+    expect(deleteVectors).toHaveBeenCalledWith({ type: "chat", messageId: 5 })
+    vi.mocked(listAgentResultMessageIds).mockResolvedValue([])
+  })
+
   it("leaves a failed tail job pending and retries every chunk with the same identity", async () => {
     vi.mocked(listMessageIndexJobs).mockResolvedValueOnce([job])
     vi.mocked(EmbeddingService.generate)

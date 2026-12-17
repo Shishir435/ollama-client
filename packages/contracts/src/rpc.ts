@@ -20,6 +20,7 @@ export enum RpcMethod {
   ProvidersIcons = "providers.icons",
   ModelsGetDetails = "models.getDetails",
   ModelsListLoaded = "models.listLoaded",
+  ModelsEstimateToolTokens = "models.estimateToolTokens",
   ModelsUnload = "models.unload",
   ModelsDelete = "models.delete",
   ModelsWarmup = "models.warmup",

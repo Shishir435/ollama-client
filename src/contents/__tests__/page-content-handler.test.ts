@@ -44,6 +44,7 @@ vi.mock("../content-extraction", () => ({
 }))
 
 vi.mock("../page-platforms", () => ({
+  isVideoPage: () => true,
   isUdemyLecturePage: mocks.isUdemyLecturePage,
   isYouTubeVideoPage: mocks.isYouTubeVideoPage
 }))
@@ -91,6 +92,25 @@ beforeEach(() => {
 })
 
 describe("handleGetPageContent", () => {
+  it("never substitutes page content or another lecture for a caption-only request", async () => {
+    const send = vi.fn()
+    await handleGetPageContent(send, location.href)
+    expect(send).toHaveBeenCalledWith({
+      success: false,
+      issue: "transcript_failed"
+    })
+    mocks.getTranscript.mockImplementationOnce(async () => {
+      window.history.replaceState({}, "", "/next")
+      return "0:00 changed"
+    })
+    await handleGetPageContent(send, location.href)
+    expect(send).toHaveBeenLastCalledWith({
+      success: false,
+      issue: "transcript_failed"
+    })
+    expect(mocks.extractReadableContent).not.toHaveBeenCalled()
+  })
+
   it("fails closed before extraction when tab access is disabled", async () => {
     mocks.readSetting.mockResolvedValueOnce(false)
     const sendResponse = vi.fn()
@@ -169,6 +189,22 @@ describe("handleGetPageContent", () => {
     expect(response.html).toContain("Transcript:")
     expect(response.issue).toBe("transcript_no_captions")
     expect(mocks.extractReadableContent).not.toHaveBeenCalled()
+  })
+
+  it("says a live YouTube stream has no transcript yet", async () => {
+    mocks.isYouTubeVideoPage.mockReturnValueOnce(true)
+    mocks.getYouTubeVideoId.mockReturnValueOnce("video-live")
+    mocks.getYouTubeTranscriptIssue.mockReturnValueOnce("live")
+    const sendResponse = vi.fn()
+
+    await handleGetPageContent(sendResponse)
+
+    const response = sendResponse.mock.calls[0]?.[0] as {
+      html: string
+      issue?: string
+    }
+    expect(response.html).toContain("live stream that is still on air")
+    expect(response.issue).toBe("transcript_live")
   })
 
   it("does not claim a video has no captions when the transcript merely failed to load", async () => {

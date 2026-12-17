@@ -1,10 +1,12 @@
 import {
+  ChevronDown,
   CircleAlert,
   CircleCheck,
   CircleOff,
   CircleX,
   Plus
 } from "lucide-react"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { ProviderIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -52,39 +54,34 @@ const getStatusGlyph = (
     cls: "text-status-warning-text"
   }
 
-/** The settings panel the selected provider tab controls. */
-export const PROVIDER_PANEL_ID = "provider-config-panel"
-
-export interface ProviderGridProps {
+export interface ProviderListProps {
   providers: Array<Omit<ProviderConfig, "apiKey">>
   selectedId: string
+  expanded: boolean
+  dirty: boolean
+  children: ReactNode
   providerHealth: ProviderHealthMap
   manualTestStatus: { success: boolean; message: string } | null
   onSelect: (id: string) => void
   onAdd: () => void
 }
 
-/**
- * Top-of-screen picker for the active provider. Each tile shows the
- * provider's enabled/health state via a colored dot and badges for
- * beta status / default-provider marker.
- *
- * Status precedence: a manual test (only relevant to the currently
- * selected provider) wins over the periodic auto-health result.
- */
-export const ProviderGrid = ({
+export const ProviderList = ({
   providers,
   selectedId,
+  expanded,
+  dirty,
+  children,
   providerHealth,
   manualTestStatus,
   onSelect,
   onAdd
-}: ProviderGridProps) => {
+}: ProviderListProps) => {
   const { t } = useTranslation()
   const providerIcons = useProviderIcons()
 
-  /** Arrow keys move between provider tabs, as in any tab strip. */
-  const moveTabFocus = (
+  /** Move focus without opening an editor or leaving an unsaved draft. */
+  const moveFocus = (
     event: React.KeyboardEvent<HTMLButtonElement>,
     currentId: string
   ) => {
@@ -97,32 +94,23 @@ export const ProviderGrid = ({
       ids[(ids.indexOf(currentId) + delta + ids.length) % ids.length]
     if (!nextId) return
     event.preventDefault()
-    document.getElementById(`provider-tab-${nextId}`)?.focus()
-    onSelect(nextId)
+    document.getElementById(`provider-row-${nextId}`)?.focus()
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <div
-        role="tablist"
-        aria-label={t("settings.tabs.providers")}
-        className="contents">
+    <section aria-label={t("settings.tabs.providers")}>
+      <div className="divide-y divide-border border-y">
         {providers.map((provider) => {
           const isSelected = selectedId === provider.id
+          const open = isSelected && expanded
+          const panelId = `provider-panel-${provider.id}`
           const autoHealth = providerHealth[provider.id]
           const manual = isSelected ? manualTestStatus : null
 
           const status =
             manual || (autoHealth ? { success: autoHealth.success } : null)
 
-          /*
-           * A provider with no catalog is never contacted by the background
-           * check — it answers from the remembered "nothing to discover", and
-           * its model count comes from the ids the user declared. That is not a
-           * live connection, so it gets the same amber "model IDs only" state
-           * the settings header shows, rather than a green dot for a round trip
-           * nobody made. An explicit test did reach the endpoint, so it wins.
-           */
+          // Only a manual test contacts a provider that has no model catalog.
           const manualModelsOnly =
             !manual && autoHealth?.modelListSupported === false
 
@@ -138,69 +126,89 @@ export const ProviderGrid = ({
                   ? "settings.providers.manual_models"
                   : "settings.providers.not_tested"
 
-          const statusGlyph = getStatusGlyph(
-            provider.enabled,
-            hasFailed,
-            isConnected
-          )
+          // A stored endpoint's health cannot vouch for its unsaved replacement.
+          const untestedDraft = isSelected && dirty && !manual
+          const statusGlyph = untestedDraft
+            ? { Icon: CircleAlert, cls: "text-status-warning-text" }
+            : getStatusGlyph(provider.enabled, hasFailed, isConnected)
           const StatusGlyph = statusGlyph.Icon
+          const statusLabel = untestedDraft
+            ? t("settings.providers.unsaved")
+            : t(statusLabelKey)
 
           return (
-            <div key={provider.id} role="presentation">
+            <div key={provider.id}>
               <Button
                 type="button"
-                role="tab"
-                id={`provider-tab-${provider.id}`}
-                aria-selected={isSelected}
-                aria-controls={PROVIDER_PANEL_ID}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => onSelect(provider.id)}
-                onKeyDown={(event) => moveTabFocus(event, provider.id)}
-                className={cn(
-                  "h-11 w-full justify-start px-3 transition-colors",
-                  isSelected
-                    ? "border-primary/40 bg-state-selected text-accent-foreground"
-                    : "border-stroke-control bg-card text-card-foreground hover:bg-state-hover"
-                )}>
-                <span className="flex items-center gap-2 min-w-0">
+                variant="ghost"
+                id={`provider-row-${provider.id}`}
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => {
+                  /** Folding hides Save and Discard, so a draft keeps its row open. */
+                  if (open && dirty) return
+                  onSelect(provider.id)
+                }}
+                onKeyDown={(event) => moveFocus(event, provider.id)}
+                className="h-auto min-h-11 w-full justify-start gap-2 px-2 py-2 text-sm">
+                <ProviderIcon
+                  providerId={String(provider.id)}
+                  brand={resolveProviderBrand({
+                    id: String(provider.id),
+                    baseUrl: provider.baseUrl,
+                    name: provider.name,
+                    serviceProfile: provider.serviceProfile
+                  })}
+                  fallbackName={provider.name}
+                  iconUrl={providerIcons[String(provider.id)]}
+                  className="icon-sm shrink-0 text-muted-foreground"
+                />
+
+                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span
+                    className="min-w-0 truncate font-medium"
+                    title={provider.name}>
+                    {provider.name}
+                  </span>
+
+                  {provider.id === DEFAULT_PROVIDER_ID && (
+                    <MiniBadge
+                      className="hidden sm:inline"
+                      text={t("settings.providers.default")}
+                    />
+                  )}
+
+                  {isCustomProviderId(String(provider.id)) && (
+                    <MiniBadge
+                      className="hidden sm:inline"
+                      text={t("settings.providers.add.custom_badge")}
+                    />
+                  )}
+                </span>
+                <span className="ml-auto flex min-w-0 max-w-[45%] items-center justify-end gap-1.5 text-xs font-normal text-muted-foreground">
                   <StatusGlyph
                     aria-hidden
                     className={cn("icon-xs shrink-0", statusGlyph.cls)}
                   />
-
-                  <ProviderIcon
-                    providerId={String(provider.id)}
-                    brand={resolveProviderBrand({
-                      id: String(provider.id),
-                      baseUrl: provider.baseUrl,
-                      name: provider.name,
-                      serviceProfile: provider.serviceProfile
-                    })}
-                    fallbackName={provider.name}
-                    iconUrl={providerIcons[String(provider.id)]}
-                    className="icon-sm shrink-0 text-muted-foreground"
-                  />
-
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      className="min-w-0 truncate font-medium"
-                      title={provider.name}>
-                      {provider.name}
-                    </span>
-                    <span className="sr-only">{t(statusLabelKey)}</span>
-
-                    {provider.id === DEFAULT_PROVIDER_ID && (
-                      <MiniBadge text={t("settings.providers.default")} />
-                    )}
-
-                    {isCustomProviderId(String(provider.id)) && (
-                      <MiniBadge
-                        text={t("settings.providers.add.custom_badge")}
-                      />
-                    )}
+                  <span className="truncate" title={statusLabel}>
+                    {statusLabel}
                   </span>
                 </span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "icon-sm text-muted-foreground",
+                    open && "rotate-180"
+                  )}
+                />
               </Button>
+              <section
+                id={panelId}
+                hidden={!open}
+                aria-labelledby={`provider-row-${provider.id}`}>
+                {/* Keep partially typed model IDs when folding this provider. */}
+                {isSelected && children}
+              </section>
             </div>
           )
         })}
@@ -208,10 +216,11 @@ export const ProviderGrid = ({
 
       <Button
         type="button"
+        variant="ghost"
         onClick={onAdd}
         data-settings-focus="true"
         data-settings-focus-id="provider-add"
-        className="h-11 justify-start border-dashed px-3 text-muted-foreground transition-colors hover:text-foreground border-stroke-control bg-card hover:bg-state-hover">
+        className="mt-1 h-9 justify-start gap-2 px-2 text-muted-foreground hover:text-foreground">
         <span className="flex items-center gap-2">
           <Plus className="icon-sm" />
           <span className="font-medium">
@@ -219,6 +228,6 @@ export const ProviderGrid = ({
           </span>
         </span>
       </Button>
-    </div>
+    </section>
   )
 }

@@ -433,6 +433,26 @@ describe("durable job rows decode as their writers wrote them", () => {
       // `autoEmbed` is stored as an integer; a schema calling it a boolean would
       // drop the row here rather than at the point some resume path needs it.
       await expect(repo.listIncompleteIngestionRuns()).resolves.toEqual([value])
+      await expect(repo.listFailedIndexingFileIds()).resolves.toEqual([])
+      const failed = {
+        ...value,
+        status: "completed" as const,
+        phase: "completed" as const,
+        failure: "Embedding failed"
+      }
+      await repo.saveIngestionRun({ ...failed, id: "ing-2", fileId: "file-2" })
+      await repo.saveIngestionRun({ ...failed, id: "ing-3", fileId: "file-3" })
+      /** A later successful retry clears the failure for that file. */
+      await repo.saveIngestionRun({
+        ...failed,
+        id: "ing-4",
+        fileId: "file-3",
+        failure: undefined,
+        createdAt: 20
+      })
+      await expect(repo.listFailedIndexingFileIds()).resolves.toEqual([
+        "file-2"
+      ])
       await expect(repo.hasIngestionRun("missing")).resolves.toBe(false)
       await expect(repo.hasIngestionRun("ing-1")).resolves.toBe(true)
       await owner!.submit({

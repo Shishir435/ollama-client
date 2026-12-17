@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
@@ -28,7 +36,11 @@ import { ChatInputBox } from "./chat-input-box"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
-import { SemanticChatSearchDialog } from "./semantic-chat-search-dialog"
+
+const SemanticChatSearchDialog = lazy(async () => ({
+  default: (await import("./semantic-chat-search-dialog"))
+    .SemanticChatSearchDialog
+}))
 
 export const Chat = () => (
   <ChatModelMenuProvider>
@@ -379,7 +391,7 @@ const ChatContent = () => {
 
       <div
         ref={composerRef}
-        className="sticky bottom-0 z-10 w-full border-t border-border-subtle bg-surface-chat/95 pb-2 pt-3 backdrop-blur">
+        className="sticky bottom-0 z-10 w-full shrink-0 bg-surface-chat pb-2 pt-1.5">
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
@@ -390,11 +402,15 @@ const ChatContent = () => {
           />
         </div>
       </div>
-      <SemanticChatSearchDialog
-        open={isSearchOpen}
-        onClose={closeSearchDialog}
-        currentSessionId={currentSessionId}
-      />
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <SemanticChatSearchDialog
+            open
+            onClose={closeSearchDialog}
+            currentSessionId={currentSessionId}
+          />
+        </Suspense>
+      )}
       <ConfirmActionDialog
         open={clearChatPending}
         onOpenChange={setClearChatPending}

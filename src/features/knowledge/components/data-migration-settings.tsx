@@ -24,19 +24,17 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useBackupExport } from "@/features/privacy/hooks/use-backup-export"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
-import { useToast } from "@/hooks/use-toast"
 import { scheduleReloadWithReopen } from "@/lib/app-reset"
 import type { ImportResult } from "@/lib/backup-service"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { isAppError } from "@/lib/error-utils"
-import { formatBackupFilenameTimestamp } from "@/lib/format-utils"
 import { logger } from "@/lib/logger"
 
 export const DataMigrationSettings = () => {
   const { t } = useTranslation()
-  const { toast } = useToast()
-  const [isExporting, setIsExporting] = useState(false)
+  const { exporting: isExporting, exportBackup } = useBackupExport()
   const [isImporting, setIsImporting] = useState(false)
 
   const importConfirmDialog = useConfirmAction()
@@ -46,35 +44,8 @@ export const DataMigrationSettings = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const handleExport = async () => {
-    if (isExporting || isImporting) return
-    try {
-      setIsExporting(true)
-      const { backupService } = await import("@/lib/backup-service")
-      const blob = await backupService.exportAll()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `ollama-client-backup-${formatBackupFilenameTimestamp()}.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      toast({ title: t("settings.migration.export.success_title") })
-    } catch (error: unknown) {
-      const errorMessage = getDisplayErrorMessage(
-        error,
-        t("settings.migration.unknown_error")
-      )
-      toast({
-        title: t("settings.migration.export.error_title"),
-        description: errorMessage,
-        variant: "destructive"
-      })
-      logger.error("Export failed", "DataMigrationSettings", { error })
-    } finally {
-      setIsExporting(false)
-    }
+  const handleExport = () => {
+    if (!isExporting && !isImporting) void exportBackup()
   }
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,14 +110,20 @@ export const DataMigrationSettings = () => {
     }
   }
 
+  const restoredAnything = importResult
+    ? [
+        importResult.syncStorage,
+        importResult.localStorage,
+        importResult.database,
+        importResult.dexie.vectorDb,
+        importResult.dexie.knowledgeDb
+      ].some((section) => section.ok)
+    : false
+
   const closeResultDialogAndReload = () => {
     resultDialog.closeDialog()
-    /**
-     * Auto-reload when the SQLite chat-history database was restored.
-     * Vector/knowledge DB failures are non-fatal for the reload decision.
-     */
-    const restoredChatHistory = importResult?.database.ok
-    if (restoredChatHistory) {
+    /** Auto-reload when any section was restored; other failures are non-fatal. */
+    if (restoredAnything) {
       /**
        * Restart the whole extension: service worker and every page. The
        * import bumped the SQLite import generation, so any context that
@@ -162,13 +139,12 @@ export const DataMigrationSettings = () => {
     }
   }
 
-  const reloadRequired = Boolean(importResult?.database.ok)
+  const reloadRequired = restoredAnything
 
   return (
     <SettingsCard
       icon={HardDriveDownload}
-      title={t("settings.migration.title")}
-      description={t("settings.migration.description")}>
+      title={t("settings.migration.title")}>
       <div className="space-y-4">
         <SettingsFormField
           focusId="data-migration-export"
@@ -237,6 +213,7 @@ export const DataMigrationSettings = () => {
         }
         destructive
         busy={isImporting}
+        confirmLabel={t("settings.migration.import_confirm.confirm")}
         confirmDisabled={isExporting}
         onConfirm={confirmImport}
       />
@@ -303,19 +280,28 @@ export const DataMigrationSettings = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm">{item.label}</span>
                     <Badge
-                      variant={item.result.ok ? "default" : "destructive"}
+                      variant={
+                        item.result.ok
+                          ? "default"
+                          : item.result.skipped
+                            ? "secondary"
+                            : "destructive"
+                      }
                       className="gap-1">
                       {item.result.ok ? (
                         <CheckCircle className="icon-xs" />
-                      ) : (
+                      ) : item.result.skipped ? null : (
                         <XCircle className="icon-xs" />
                       )}
                       {item.result.ok
                         ? t("settings.migration.import_result.status.success")
-                        : t("settings.migration.import_result.status.failed")}
+                        : item.result.skipped
+                          ? t("settings.migration.import_result.status.skipped")
+                          : t("settings.migration.import_result.status.failed")}
                     </Badge>
                   </div>
                   {!item.result.ok &&
+                    !item.result.skipped &&
                     (item.result.errorKey || item.result.error) && (
                       <p className="text-xs text-destructive mt-1">
                         {item.result.errorKey

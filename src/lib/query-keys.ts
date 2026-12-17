@@ -42,6 +42,15 @@ export const queryKeys = {
     librarySearch: (query: string) =>
       ["model", "library-search", query] as const,
 
+    /** Tool-definition tokens a turn adds for a model, chat and connector choice. */
+    toolTokens: (
+      modelId: string,
+      providerId: string,
+      sessionId: string,
+      scope: string
+    ) =>
+      ["model", "tool-tokens", modelId, providerId, sessionId, scope] as const,
+
     /** Available variants (tags) for a specific library model. */
     libraryVariants: (modelName: string) =>
       ["model", "library-variants", modelName] as const

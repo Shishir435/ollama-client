@@ -22,7 +22,9 @@ describe("settings-registry", () => {
   })
 
   it("gives web search, connectors and profiles pages of their own", () => {
-    expect(SETTINGS_TABS).toHaveLength(9)
+    expect(SETTINGS_TABS).toHaveLength(10)
+    expect(getSettingsForTab("appearance")).toHaveLength(8)
+    expect(getSettingsEntry("theme-mode")?.tab).toBe("appearance")
     expect(resolveSettingsTab("providers")).toBe("models")
     expect(resolveSettingsTab("saved-knowledge")).toBe("knowledge")
     expect(resolveSettingsTab("data-backup")).toBe("privacy")

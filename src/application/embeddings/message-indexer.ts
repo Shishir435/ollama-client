@@ -20,6 +20,7 @@ import {
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor } from "@/lib/workspaces/catalog"
 
 let running: Promise<void> | undefined
 let requested = false
@@ -87,7 +88,17 @@ export const resumeMessageIndexing = (signal?: AbortSignal): Promise<void> => {
 const drive = async (signal?: AbortSignal): Promise<void> => {
   let afterMessageId = 0
   let failed = false
-  await purgeAgentResultVectors()
+  try {
+    await purgeAgentResultVectors()
+  } catch (error) {
+    logger.warn(
+      "Agent result purge failed; retrying next start",
+      "MessageIndexer",
+      {
+        error
+      }
+    )
+  }
   for (;;) {
     signal?.throwIfAborted()
     if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return
@@ -110,7 +121,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
         const { message, revision, token } = prepared
         const content = message.content.trim()
         const quality = assessContentQuality(content, message.role)
-        if (!quality.shouldEmbed) {
+        if (!quality.shouldEmbed || (await workspaceFor(message.sessionId))) {
           await acknowledgeMessageIndexJob(job)
           continue
         }

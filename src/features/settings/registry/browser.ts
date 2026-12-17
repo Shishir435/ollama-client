@@ -77,6 +77,18 @@ export const BROWSER_SETTINGS = [
     ]
   },
   {
+    id: "excluded-urls",
+    sectionId: "site-overrides",
+    labelKey: "model.exclude_urls.title",
+    descriptionKey: "model.exclude_urls.description",
+    aliases: [
+      "excluded sites",
+      "block page reading",
+      "website privacy",
+      "url patterns"
+    ]
+  },
+  {
     id: "selection-actions-enabled",
     sectionId: "selection-actions",
     labelKey: "settings.content_extraction.selection_actions.label",

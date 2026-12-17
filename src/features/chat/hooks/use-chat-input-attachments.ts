@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import {
   type ImageRejectReason,
@@ -6,6 +6,7 @@ import {
 } from "@/features/chat/hooks/use-image-attachments"
 import { captureVisibleTabImage } from "@/features/chat/lib/capture-screenshot"
 import {
+  chatInputStore,
   useComposerAdoptsDraft,
   useComposerScope
 } from "@/features/chat/stores/chat-input-store"
@@ -129,6 +130,15 @@ export const useChatInputAttachments = () => {
         return null
       }
     }, [visionUnsupported, fileToAttachment])
+
+  const staged = Boolean(processingStates.length || images.length)
+  useEffect(() => {
+    if (!staged) return
+    chatInputStore.setState({ hasStagedAttachments: true })
+    return () => {
+      chatInputStore.setState({ hasStagedAttachments: false })
+    }
+  }, [staged])
 
   const readyStates = processingStates.filter(
     (state): state is typeof state & { result: ProcessedFile } =>

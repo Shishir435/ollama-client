@@ -25,6 +25,7 @@ interface TabFetchingState {
     number,
     {
       title: string
+      url?: string
       html: string
       extractionDebug?: ChromeResponse["extractionDebug"]
     }
@@ -89,7 +90,12 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
     // that is already being scrolled and read".
     if (state.loadingIds[tabId]) return
     // Deduplicate: if already fetched across ANY hook instance, abort.
-    if (!force && state.fetchedIds.includes(tabId)) return
+    if (
+      !force &&
+      state.fetchedIds.includes(tabId) &&
+      (!state.tabContents[tabId] || state.tabContents[tabId].url === tabUrl)
+    )
+      return
 
     if (tabUrl && !isContentScriptReadableUrl(tabUrl)) {
       setErrors((prev) => ({
@@ -156,6 +162,7 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         previous &&
         prevHash &&
         prevHash === nextHash &&
+        previous.url === tabUrl &&
         previous.title === title
       ) {
         set((s) => ({
@@ -172,6 +179,7 @@ const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
           [tabId]: {
             html,
             title,
+            url: tabUrl,
             extractionDebug: response?.extractionDebug
           }
         },
@@ -354,6 +362,9 @@ const subscribeAutoRefresh = (): (() => void) => {
     }
   }
 }
+
+export const capturedTabUrl = (id: string) =>
+  useTabFetchingStore.getState().tabContents[Number(id)]?.url
 
 export const useTabContents = () => {
   const { selectedTabIds, errors, setErrors } = useSelectedTabs()

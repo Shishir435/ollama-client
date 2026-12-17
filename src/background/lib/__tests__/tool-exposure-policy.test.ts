@@ -53,6 +53,19 @@ describe("filterToolsForTurn", () => {
     ])
   })
 
+  it("keeps permission-granted tools regardless of wording when counting", async () => {
+    vi.mocked(hasPermission).mockImplementation(
+      async (permission) => permission !== "sessions"
+    )
+    const counted = await filterToolsForTurn(tools, "", undefined, true)
+
+    expect(counted.map((tool) => tool.name)).toEqual([
+      "current_tab",
+      "get_recent_history",
+      "search_bookmarks"
+    ])
+  })
+
   it("does not mistake a general history question for browser-history intent", async () => {
     const filtered = await filterToolsForTurn(
       tools,

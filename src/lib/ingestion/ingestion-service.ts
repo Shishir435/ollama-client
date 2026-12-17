@@ -10,6 +10,7 @@ import { createAppError, getErrorMessage } from "@/lib/error-utils"
 import { processKnowledge } from "@/lib/knowledge/knowledge-processor"
 import {
   addFileToKnowledgeSet,
+  knowledgeDb,
   markKnowledgeFileEmbedded,
   removeKnowledgeFile
 } from "@/lib/knowledge/knowledge-sets"
@@ -193,6 +194,10 @@ const execute = async (
   let run = initialRun
   /** From here the file is usable; only indexing can still go wrong. */
   let registered = false
+  /** A retry targets a file that was registered before this run began. */
+  const existedBefore =
+    run.phase !== "compensating" &&
+    Boolean(await knowledgeDb.knowledgeFiles.get(run.fileId).catch(() => null))
   try {
     if (run.phase === "compensating") {
       await compensate(run, recoverySignal)
@@ -293,6 +298,15 @@ const execute = async (
           error
         })
         await deleteVectors({ fileId: run.fileId })
+        await checkpoint(run, "completed", "completed", failure)
+        return
+      }
+      if (existedBefore && !registered && !cancelled) {
+        /**
+         * A retry that failed before registering must not delete the file it
+         * retried. Record the failure on the run so the library lists it again.
+         */
+        await ingestionPayloadDb.payloads.delete(run.id)
         await checkpoint(run, "completed", "completed", failure)
         return
       }

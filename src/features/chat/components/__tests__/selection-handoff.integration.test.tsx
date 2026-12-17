@@ -73,6 +73,9 @@ const boundary = vi.hoisted(() => {
  * Without this, mounting the sheet reaches SQLite through the persistence
  * client and the test logs an unhandled rejection it never asked for.
  */
+vi.mock("@/features/chat/components/chat-input/context-capacity", () => ({
+  default: () => null
+}))
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   chatSessionStore: { getState: () => boundary.sessions },
   useChatSessions: () => ({
@@ -111,6 +114,7 @@ vi.mock("@/lib/repositories/chat-history", () => ({
 }))
 
 vi.mock("@/lib/plasmo-global-storage", () => ({
+  getPlasmoStoredValue: (key: string) => boundary.storage.get(key),
   getPlasmoStorageForKey: () => boundary.storage,
   setPlasmoStoredValue: (key: string, value: string) =>
     boundary.storage.set(key, value)

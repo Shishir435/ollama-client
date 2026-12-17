@@ -4,6 +4,7 @@ import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
 import { invalidateKeywordIndex } from "@/lib/embeddings/keyword-index-loader"
 import type { VectorDocument } from "@/lib/embeddings/vector-store"
 import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
+import { readCatalog } from "@/lib/workspaces/catalog"
 import { searchHybrid, searchSimilarVectors, vectorDb } from "../vector-store"
 
 vi.mock("@/lib/embeddings/keyword-index", () => ({
@@ -18,6 +19,10 @@ vi.mock("@/lib/embeddings/keyword-index", () => ({
 
 vi.mock("@/lib/plasmo-global-storage", () => ({
   getPlasmoStoredValue: vi.fn()
+}))
+
+vi.mock("@/lib/workspaces/catalog", () => ({
+  readCatalog: vi.fn().mockResolvedValue({ items: [], membership: {} })
 }))
 
 // Disable search cache so each test sees the current DB state
@@ -131,6 +136,39 @@ const keywordDoc = (doc: VectorDocument): KeywordIndexDocument => ({
   id: doc.id,
   embeddingDim: doc.metadata.embeddingDim ?? doc.embedding.length,
   metadata: doc.metadata
+})
+
+it("finds shared chats when workspace chats fill the semantic top results", async () => {
+  const chat = (id: number, sessionId: string, embedding: number[]) => ({
+    id,
+    content: `chat ${id}`,
+    embedding,
+    metadata: {
+      source: "chat",
+      type: "chat" as const,
+      sessionId,
+      timestamp: id
+    }
+  })
+  await vectorDb.vectors.bulkAdd([
+    ...Array.from({ length: 6 }, (_, index) =>
+      chat(index + 1, `moved-${index}`, [1, 0])
+    ),
+    chat(7, "shared", [0.8, 0.6])
+  ] as never)
+  vi.mocked(readCatalog).mockResolvedValueOnce({
+    items: [],
+    membership: Object.fromEntries(
+      Array.from({ length: 6 }, (_, index) => [`moved-${index}`, "work"])
+    )
+  } as never)
+  noKeywordResults()
+
+  const results = await searchHybrid("chat", [1, 0], { type: "chat", limit: 2 })
+
+  expect(results.map((result) => result.document.metadata.sessionId)).toEqual([
+    "shared"
+  ])
 })
 
 describe("searchHybrid — RRF fusion", () => {

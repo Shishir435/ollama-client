@@ -39,6 +39,7 @@ import type {
   FileUploadConfig,
   SelectedModelRef
 } from "@/types"
+import { appearanceSetting } from "./appearance"
 import { defineSetting } from "./setting-descriptor"
 import {
   ContentExtractionConfigSchema,
@@ -48,6 +49,7 @@ import {
 } from "./setting-schemas"
 
 export const SETTINGS = {
+  APPEARANCE: appearanceSetting,
   /**
    * Ollama's cloud catalog is public; inference needs a signed-in daemon and
    * account access. Off until asked for, because discovery contacts ollama.com.

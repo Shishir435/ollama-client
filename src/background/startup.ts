@@ -29,6 +29,7 @@ import {
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
+import { removeRetiredStorageKeys } from "@/lib/storage/retired-keys"
 import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
 import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
@@ -112,6 +113,11 @@ const registerInstallHandlers = () => {
         logger.warn("Selection loader reinjection failed", "BackgroundSW", {
           error
         })
+      )
+    }
+    if (details.reason === "update") {
+      void removeRetiredStorageKeys().catch((error) =>
+        logger.warn("Retired key cleanup failed", "BackgroundSW", { error })
       )
     }
     if (details.reason === "update" || details.reason === "install") {

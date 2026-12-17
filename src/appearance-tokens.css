@@ -1,0 +1,132 @@
+/* Both the extension and the isolated selection root use these overrides.
+   Swatches sample the same inks without changing the current selection. */
+[data-palette="zinc"] {
+  --palette-ink: initial;
+  --palette-light: initial;
+  --palette-color: initial;
+}
+[data-palette="slate"] {
+  --palette-ink: #455974;
+  --palette-light: #bacce5;
+}
+[data-palette="stone"] {
+  --palette-ink: #685341;
+  --palette-light: #dfc8b0;
+}
+[data-palette="ocean"] {
+  --palette-ink: #00658a;
+  --palette-light: #72d7fa;
+}
+[data-palette="forest"] {
+  --palette-ink: #126246;
+  --palette-light: #81dbac;
+}
+[data-palette="violet"] {
+  --palette-ink: #6742ab;
+  --palette-light: #c7afff;
+}
+
+:is(:root, #selection-actions-root)[data-palette]:not([data-palette="zinc"]) {
+  --palette-color: var(--palette-ink);
+  --canvas: white;
+  --ink: #161619;
+  --background: color-mix(in srgb, var(--palette-color) 3%, var(--canvas));
+  --card: color-mix(in srgb, var(--palette-color) 1%, var(--canvas));
+  --popover: var(--card);
+  --foreground: color-mix(in srgb, var(--palette-color) 22%, var(--ink));
+  --muted-foreground: color-mix(in srgb, var(--foreground) 73%, var(--canvas));
+  --muted: color-mix(in srgb, var(--palette-color) 10%, var(--canvas));
+  --secondary: var(--muted);
+  --accent: var(--muted);
+  --border: color-mix(in srgb, var(--palette-color) 20%, var(--canvas));
+  --input: var(--border);
+  --stroke-subtle: color-mix(in srgb, var(--border) 60%, transparent);
+  --surface-sidebar: color-mix(in srgb, var(--palette-color) 8%, var(--canvas));
+  --surface-chat: var(--background);
+  --surface-composer: var(--card);
+  --surface-message: color-mix(
+    in srgb,
+    var(--palette-color) 13%,
+    var(--canvas)
+  );
+  --sidebar-accent: var(--surface-message);
+  --sidebar-border: var(--border);
+  --sidebar-foreground: var(--foreground);
+}
+
+:is(:root, #selection-actions-root).dark[data-palette]:not(
+    [data-palette="zinc"]
+  ) {
+  --palette-color: var(--palette-light);
+  --canvas: color-mix(in srgb, var(--palette-ink) 18%, #0c0c0f);
+  --ink: white;
+  --card: color-mix(in srgb, var(--palette-color) 7%, var(--canvas));
+}
+
+[data-accent="blue"] {
+  --accent-ink: #195acb;
+  --accent-light: #94baff;
+}
+[data-accent="teal"] {
+  --accent-ink: #007066;
+  --accent-light: #5fdec9;
+}
+[data-accent="purple"] {
+  --accent-ink: #7035c7;
+  --accent-light: #ceabff;
+}
+[data-accent="rose"] {
+  --accent-ink: #b32253;
+  --accent-light: #ff9db9;
+}
+[data-accent="amber"] {
+  --accent-ink: #975000;
+  --accent-light: #ffc369;
+}
+
+:is(:root, #selection-actions-root)[data-accent]:is(
+    :not([data-accent="auto"]),
+    :not([data-palette="zinc"])
+  ) {
+  --primary: var(--accent-ink, var(--palette-color));
+  --primary-foreground: white;
+  --primary-hover: color-mix(in srgb, var(--primary) 87%, transparent);
+  --ring: var(--primary);
+  --sidebar-ring: var(--primary);
+  --focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+  --tint-accent: color-mix(in srgb, var(--primary) 10%, transparent);
+  --tint-accent-strong: color-mix(in srgb, var(--primary) 30%, transparent);
+  --state-selected: var(--tint-accent);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --selection-color: var(--primary);
+  --selection-tint: var(--tint-accent);
+  &.dark {
+    --primary: var(--accent-light, var(--palette-color));
+    --primary-foreground: #101017;
+  }
+}
+
+:is(:root, #selection-actions-root)[data-corners="sharp"] {
+  --radius: 0px;
+  --radius-control: 0px;
+  --radius-message: 0px;
+  --radius-panel: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+}
+:is(:root, #selection-actions-root)[data-corners="rounded"] {
+  --radius: 13px;
+  --radius-md: 11px;
+  --radius-lg: 13px;
+}
+:is(:root, #selection-actions-root)[data-density="compact"] {
+  --control-height-md: 24px;
+  --control-height-lg: 28px;
+}
+
+/* Keep a host page's custom properties out of automatic accents. */
+[data-accent="auto"] {
+  --accent-ink: initial;
+  --accent-light: initial;
+}

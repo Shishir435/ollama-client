@@ -2,8 +2,13 @@ import { extractContentWithLoading } from "@/lib/content-extractor"
 import { logger } from "@/lib/logger"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
+import type { TabReadIssue } from "@/lib/tab-read-issue"
 import { getTranscript } from "@/lib/transcript-extractor"
-import { getYouTubeTranscriptIssue } from "@/lib/transcripts/youtube"
+import {
+  getYouTubeTranscriptIssue,
+  type YouTubeTranscriptIssue
+} from "@/lib/transcripts/youtube"
+import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
 import { contentDebugLog } from "./content-debug"
@@ -13,8 +18,19 @@ import {
   sendTranscriptOnlyResponse
 } from "./extraction-debug"
 import { safeSendResponse } from "./message-response"
-import { isUdemyLecturePage, isYouTubeVideoPage } from "./page-platforms"
+import {
+  isVideoPage,
+  isUdemyLecturePage,
+  isYouTubeVideoPage
+} from "./page-platforms"
 import { isExcludedUrl } from "./url-filter"
+
+const youtubeIssue = (issue: YouTubeTranscriptIssue): TabReadIssue =>
+  issue === "no_captions"
+    ? "transcript_no_captions"
+    : issue === "live"
+      ? "transcript_live"
+      : "transcript_failed"
 
 const normalizeText = (value: string | null | undefined): string =>
   value?.replace(/\s+/g, " ").trim() || ""
@@ -127,7 +143,8 @@ export type PageContentFailureReason =
   | "pdf"
 
 export const handleGetPageContent = async (
-  sendResponse: (response: unknown) => void
+  sendResponse: (response: unknown) => void,
+  transcriptUrl?: string
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -155,6 +172,31 @@ export const handleGetPageContent = async (
       html: "This page is excluded by your settings.",
       title: document.title || "Untitled"
     })
+    return
+  }
+
+  if (transcriptUrl !== undefined) {
+    let chapters: VideoChapter[] = []
+    const transcript =
+      transcriptUrl === currentUrl &&
+      isVideoPage(currentUrl) &&
+      location.href === currentUrl
+        ? (
+            await getTranscript((items) => {
+              chapters = items
+            })
+          )?.trim()
+        : undefined
+    if (transcript && location.href === transcriptUrl) {
+      safeSendResponse(sendResponse, { success: true, transcript, chapters })
+    } else {
+      safeSendResponse(sendResponse, {
+        success: false,
+        issue: youtubeVideoPage
+          ? youtubeIssue(getYouTubeTranscriptIssue())
+          : "transcript_failed"
+      })
+    }
     return
   }
 
@@ -204,17 +246,20 @@ export const handleGetPageContent = async (
      * gets the same reason as a structured issue they can read in their own
      * language. "No transcript found" alone read as a broken read.
      */
-    const noCaptions = getYouTubeTranscriptIssue() === "no_captions"
+    const issue = youtubeIssue(getYouTubeTranscriptIssue())
     sendTranscriptOnlyResponse({
       sendResponse,
       currentUrl,
       pageTitle,
       transcript,
       platform: "youtube",
-      missingMessage: noCaptions
-        ? "No transcript is available for this YouTube video: it has no captions (the uploader may have turned them off)."
-        : "The transcript for this YouTube video could not be loaded.",
-      missingIssue: noCaptions ? "transcript_no_captions" : "transcript_failed",
+      missingMessage:
+        issue === "transcript_no_captions"
+          ? "No transcript is available for this YouTube video: it has no captions (the uploader may have turned them off)."
+          : issue === "transcript_live"
+            ? "No transcript is available yet: this YouTube video is a live stream that is still on air."
+            : "The transcript for this YouTube video could not be loaded.",
+      missingIssue: issue,
       metadata,
       allowMissing: true
     })

@@ -1,6 +1,12 @@
 import { getStorageKeyMetadata } from "@/lib/storage/storage-key-registry"
 import { BROWSER_SETTINGS, GROUNDING, TAB_ACCESS } from "./browser"
-import { APPEARANCE, CHAT_CONTROLS, DISCLOSURE, PRESETS } from "./general"
+import {
+  APPEARANCE,
+  GENERAL,
+  CHAT_CONTROLS,
+  DISCLOSURE,
+  PRESETS
+} from "./general"
 import { DIAGNOSTICS, GUIDES } from "./help"
 import {
   CONNECTORS,
@@ -37,7 +43,8 @@ const onPage = (
 export const SETTINGS_REGISTRY: SettingsEntry[] = [
   ...onPage("general", DISCLOSURE),
   ...onPage("help", DIAGNOSTICS),
-  ...onPage("general", APPEARANCE),
+  ...onPage("general", GENERAL),
+  ...onPage("appearance", APPEARANCE),
   ...onPage("all", PRESETS),
   ...onPage("models", MODEL_CONFIGURATION),
   ...onPage("models", PROVIDER_SETTINGS),

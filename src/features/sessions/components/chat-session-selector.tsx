@@ -1,5 +1,14 @@
 import { PanelLeftOpen, Search, X } from "lucide-react"
-import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  type KeyboardEvent,
+  useId,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
@@ -14,7 +23,15 @@ import {
   buildSessionListRows,
   type SessionListRow
 } from "@/features/sessions/lib/group-chat-sessions"
-import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import {
+  chatSessionStore,
+  useChatSessions
+} from "@/features/sessions/stores/chat-session-store"
+import {
+  useWorkspaceStore,
+  inWorkspace,
+  watchWorkspaces
+} from "@/features/workspaces/store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
@@ -27,7 +44,9 @@ import { ChatSessionList } from "./chat-session-list"
 import { ChatSessionSidebarHeader } from "./chat-session-sidebar-header"
 import { CurrentChatTitle } from "./current-chat-title"
 
-/** The chat composer's textarea, which the drawer focuses when it opens a chat. */
+const WorkspacePicker = lazy(
+  () => import("@/features/workspaces/workspace-picker")
+)
 const COMPOSER_ID = "chat-input-textarea"
 
 type HistoryResult =
@@ -64,9 +83,20 @@ export const ChatSessionSelector = () => {
   const { hiddenIds, schedule: scheduleDelete } =
     useDeferredSessionDelete(deleteSession)
   /** Chats waiting out their Undo window are already gone from every list. */
+  const scope = useWorkspaceStore()
+  const activeName = scope.catalog.items.find(
+    (w) => w.id === scope.active
+  )?.name
+  useEffect(
+    () => watchWorkspaces(() => chatSessionStore.getState().currentSessionId),
+    []
+  )
   const sessions = useMemo(
-    () => allSessions.filter((session) => !hiddenIds.has(session.id)),
-    [allSessions, hiddenIds]
+    () =>
+      allSessions.filter(
+        (session) => !hiddenIds.has(session.id) && inWorkspace(session, scope)
+      ),
+    [allSessions, hiddenIds, scope]
   )
   const sessionRows = useMemo(
     () => buildSessionListRows(sessions, sessionQuery),
@@ -205,6 +235,7 @@ export const ChatSessionSelector = () => {
               <Button
                 variant="ghost"
                 size="icon"
+                data-workspace-history=""
                 aria-label={t("sessions.selector.title")}
               />
             }>
@@ -213,6 +244,13 @@ export const ChatSessionSelector = () => {
         }
       />
 
+      {activeName && (
+        <span
+          title={activeName}
+          className="max-w-24 truncate rounded-control bg-app-primary-soft px-1.5 py-1 text-xs text-app-primary">
+          {activeName}
+        </span>
+      )}
       {currentTitle && currentSessionId && (
         <CurrentChatTitle sessionId={currentSessionId} title={currentTitle} />
       )}
@@ -230,6 +268,11 @@ export const ChatSessionSelector = () => {
         className="w-80 border-r border-sidebar-border bg-surface-sidebar p-0 text-sidebar-foreground">
         <div className="flex h-full flex-col">
           <ChatSessionSidebarHeader />
+          {isOpen && (
+            <Suspense fallback={null}>
+              <WorkspacePicker onChange={() => updateQuery("")} />
+            </Suspense>
+          )}
 
           <div className="space-y-2 p-2">
             <Button
@@ -282,7 +325,7 @@ export const ChatSessionSelector = () => {
                   total: results.length
                 })}
             </output>
-            {sessionQuery.trim() && (
+            {!scope.active && sessionQuery.trim() && (
               <Button
                 type="button"
                 variant="ghost"

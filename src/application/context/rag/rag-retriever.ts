@@ -346,6 +346,28 @@ const appendFallbackCandidates = (
   results.push(...allCandidates)
 }
 
+/** Give each selected page a turn before taking a second hit from a long
+ * document. Preserve rank within each pass and respect the retrieval cap. */
+function rankPages<T extends { score: number }>(
+  rows: T[],
+  limit: number,
+  source: (row: T) => unknown
+) {
+  const seen = new Set<unknown>()
+  const first: T[] = [],
+    rest: T[] = []
+  for (const row of rows.sort((a, b) => b.score - a.score)) {
+    const id = source(row)
+    if (seen.has(id)) rest.push(row)
+    else {
+      first.push(row)
+      seen.add(id)
+    }
+    if (first.length >= limit) break
+  }
+  return [...first, ...rest].slice(0, limit)
+}
+
 const compressResults = (
   results: EnhancedSearchResult[],
   query: string
@@ -446,7 +468,19 @@ export async function retrieveContextFromSources(
   }
 
   const topK = options.topK || (await knowledgeConfig.getRetrievalTopK())
-  const trimmed = results.sort((a, b) => b.score - a.score).slice(0, topK)
+  if (sources.length > 1 && options.minSimilarity === undefined) {
+    const covered = new Set(results.map((hit) => hit.document.metadata.fileId))
+    results.push(
+      ...allCandidates.filter(
+        (hit) => !covered.has(hit.document.metadata.fileId)
+      )
+    )
+  }
+  const trimmed = rankPages(
+    results,
+    topK,
+    (hit) => hit.document.metadata.fileId
+  )
   return formatEnhancedResults(
     compressResults(trimmed, query),
     options.maxTokens || (await knowledgeConfig.getMaxContextSize())
@@ -469,9 +503,12 @@ const buildKeywordFallbackContext = async (
     score: scoreKeywordMatch(chunk.pageContent, terms)
   }))
 
-  scored.sort((a, b) => b.score - a.score)
   const topK = options.topK || (await knowledgeConfig.getRetrievalTopK())
-  const fallback = scored.slice(0, topK)
+  const fallback = rankPages(
+    scored,
+    topK,
+    (item) => item.chunk.metadata?.fileId
+  )
 
   const maxScore = fallback.reduce(
     (max, item) => (item.score > max ? item.score : max),

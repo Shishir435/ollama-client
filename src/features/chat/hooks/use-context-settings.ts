@@ -11,6 +11,7 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
+import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
 import {
@@ -46,6 +47,7 @@ export interface ContextToggleAction {
 export const useContextSettings = () => {
   const { t } = useTranslation()
 
+  const workspace = useWorkspace()
   const [useRAG, setUseRAG] = useChatContextSwitch("knowledge")
   const [tabAccess, setTabAccess, tabAccessAllowed] =
     useChatContextSwitch("tabs")
@@ -100,35 +102,47 @@ export const useContextSettings = () => {
         },
     {
       key: "rag",
+      disabled:
+        workspace?.localOnly || workspace?.disabledTools.includes("knowledge"),
       checked: Boolean(useRAG),
       onClick: () => void setUseRAG(!useRAG),
       icon: BrainCircuit,
       label: t("chat.context.rows.knowledge")
     },
-    !webSearchConfigured
+    workspace?.localOnly || workspace?.disabledTools.includes("web")
       ? {
           key: "web",
-          onClick: () => void openSettingsFocus("web-search-enabled"),
+          disabled: true,
+          checked: false,
+          onClick: () => undefined,
           icon: Search,
-          label: t("chat.context.rows.web_setup")
+          label: t("chat.context.rows.web"),
+          description: t("workspaces.restricted")
         }
-      : !canCallTools
+      : !webSearchConfigured
         ? {
             key: "web",
-            checked: false,
-            disabled: true,
-            onClick: () => undefined,
+            onClick: () => void openSettingsFocus("web-search-enabled"),
             icon: Search,
-            label: t("chat.context.rows.web"),
-            description: t("chat.context.rows.web_unsupported")
+            label: t("chat.context.rows.web_setup")
           }
-        : {
-            key: "web",
-            checked: webSearchActive,
-            onClick: () => void setWebSearchActive(!webSearchActive),
-            icon: Search,
-            label: t("chat.context.rows.web")
-          },
+        : !canCallTools
+          ? {
+              key: "web",
+              checked: false,
+              disabled: true,
+              onClick: () => undefined,
+              icon: Search,
+              label: t("chat.context.rows.web"),
+              description: t("chat.context.rows.web_unsupported")
+            }
+          : {
+              key: "web",
+              checked: webSearchActive,
+              onClick: () => void setWebSearchActive(!webSearchActive),
+              icon: Search,
+              label: t("chat.context.rows.web")
+            },
     {
       key: "grounded",
       checked: Boolean(groundedOnlyMode),

@@ -33,7 +33,11 @@ export const ProviderSaveBar = ({
       <output
         aria-live="polite"
         className="flex items-center gap-2 text-sm text-muted-foreground">
-        {dirty ? (
+        {status === "failed" ? (
+          <span className="text-status-danger-text">
+            {t("settings.providers.save_status.failed")}
+          </span>
+        ) : dirty ? (
           <>
             <span
               aria-hidden="true"
@@ -41,10 +45,6 @@ export const ProviderSaveBar = ({
             />
             {t("settings.providers.unsaved")}
           </>
-        ) : status === "failed" ? (
-          <span className="text-status-danger-text">
-            {t("settings.providers.save_status.failed")}
-          </span>
         ) : (
           <>
             <Check className="icon-md text-status-success-text" />

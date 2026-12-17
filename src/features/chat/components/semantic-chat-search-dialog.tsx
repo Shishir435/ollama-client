@@ -14,6 +14,7 @@ import {
 } from "@/features/chat/hooks/use-semantic-chat-search"
 import { useOpenMessageHit } from "@/features/sessions/hooks/use-open-message-hit"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import { useWorkspaceStore, inWorkspace } from "@/features/workspaces/store"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
 import { logger } from "@/lib/logger"
@@ -39,6 +40,7 @@ export const SemanticChatSearchDialog = ({
   currentSessionId
 }: SemanticChatSearchDialogProps) => {
   const { t } = useTranslation()
+  const scope = useWorkspaceStore()
   const initialQuery = useSearchDialogStore((s) => s.initialQuery)
   const [searchQuery, setSearchQuery] = useSynchronizedDraft(
     JSON.stringify([open, initialQuery]),
@@ -89,7 +91,7 @@ export const SemanticChatSearchDialog = ({
       }[]
     >((acc, [sessionId, sessionResults]) => {
       const session = sessions.find((s) => s.id === sessionId)
-      if (session) {
+      if (session && inWorkspace(session, scope)) {
         acc.push({
           sessionId,
           sessionTitle: session.title,
@@ -100,7 +102,7 @@ export const SemanticChatSearchDialog = ({
       }
       return acc
     }, [])
-  }, [results, sessions])
+  }, [results, sessions, scope])
 
   // Title matches — instant, client-side, independent of message embeddings.
   // Ensures searching always surfaces sessions by title even when message
@@ -108,8 +110,10 @@ export const SemanticChatSearchDialog = ({
   const titleMatches = useMemo(() => {
     const q = normalizedQuery.toLocaleLowerCase()
     if (!q || searchScope === "current") return []
-    return sessions.filter((s) => s.title?.toLocaleLowerCase().includes(q))
-  }, [normalizedQuery, sessions, searchScope])
+    return sessions.filter(
+      (s) => inWorkspace(s, scope) && s.title?.toLocaleLowerCase().includes(q)
+    )
+  }, [normalizedQuery, sessions, searchScope, scope])
 
   const handleSelectSession = useCallback(
     (sessionId: string) => {

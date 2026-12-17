@@ -9,7 +9,6 @@ import {
 } from "@/components/layout/scroll-region"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
 import { useSetting } from "@/hooks/use-setting"
-import { cn } from "@/lib/class-names"
 import { DEFAULT_EMBEDDING_CONFIG } from "@/lib/constants"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -206,7 +205,7 @@ export const ChatMessageList = ({
   }, [])
 
   return (
-    <div className="relative h-full flex-1 px-3 py-2 @lg:px-4">
+    <div className="relative min-h-0 min-w-0 flex-1 px-2 py-2 @lg:px-4">
       <output aria-live="polite" className="sr-only">
         {announcement}
       </output>
@@ -257,7 +256,7 @@ export const ChatMessageList = ({
             relativeIndex > 0 &&
             displayMessages[relativeIndex - 1]?.role !== msg.role
           )
-            paddingTop = "pt-6"
+            paddingTop = "pt-4 @lg:pt-6"
 
           // Check for highlight
           const isHighlighted =
@@ -265,7 +264,7 @@ export const ChatMessageList = ({
             highlightedMessage.id === msg.id
 
           return (
-            <div className={cn(paddingTop, "pr-2")}>
+            <div data-message-spacing="" className={paddingTop}>
               <div
                 className={
                   isHighlighted ? "rounded-panel bg-app-primary-soft/70" : ""

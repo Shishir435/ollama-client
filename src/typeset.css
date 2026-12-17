@@ -24,9 +24,9 @@
   }
 
   .typeset-chat {
-    --typeset-size: 0.875rem;
-    --typeset-leading: 1.6;
-    --typeset-flow: 0.8em;
+    --typeset-size: 1em;
+    --typeset-leading: 1.65;
+    --typeset-flow: 0.85em;
   }
 
   .typeset :where(*) {

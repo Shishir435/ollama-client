@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ChatSearchResult } from "@/features/chat/hooks/use-semantic-chat-search"
+import { useWorkspaceStore } from "@/features/workspaces/store"
+import { emptyCatalog } from "@/lib/workspaces/catalog"
 import { SemanticChatSearchDialog } from "../semantic-chat-search-dialog"
 
 const state = vi.hoisted(() => ({
@@ -10,6 +12,7 @@ const state = vi.hoisted(() => ({
   search: vi.fn(async (): Promise<unknown[]> => state.results),
   ensureMessageLoaded: vi.fn(),
   setHighlightedMessage: vi.fn(),
+  sessions: [{ id: "a", title: "Chat", updatedAt: 1 }],
   store: {
     currentSessionId: "a",
     hasMoreMessages: true,
@@ -69,7 +72,7 @@ vi.mock("../search/search-result-group", () => ({
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   chatSessionStore: { getState: () => state.store },
   useChatSessions: () => ({
-    sessions: [{ id: "a", title: "Chat", updatedAt: 1 }],
+    sessions: state.sessions,
     currentSessionId: "a",
     setCurrentSessionId: vi.fn(),
     ensureMessageLoaded: state.ensureMessageLoaded,
@@ -135,5 +138,20 @@ describe("SemanticChatSearchDialog", () => {
     expect(second).toEqual(first)
     /** A new object each time: the message list scrolls once per highlight object. */
     expect(second).not.toBe(first)
+  })
+
+  it("matches titles only from the active workspace", async () => {
+    state.results = []
+    state.sessions = [
+      { id: "a", title: "Budget at home", updatedAt: 1 },
+      { id: "b", title: "Budget at work", updatedAt: 2 }
+    ]
+    useWorkspaceStore.setState({
+      active: "",
+      catalog: { ...emptyCatalog(), membership: { b: "dev" } }
+    })
+    render(<SemanticChatSearchDialog open onClose={vi.fn()} />)
+    expect(await screen.findByText("Budget at home")).toBeTruthy()
+    expect(screen.queryByText("Budget at work")).toBeNull()
   })
 })

@@ -31,6 +31,8 @@ import {
 import { getWebSearchConfig } from "@/lib/tools/web-search"
 import { webSearchDefinition } from "@/lib/tools/web-search/web-search-tool"
 import { withWebSearchExecutionPolicy } from "@/lib/tools/web-search/web-search-tool"
+import { workspaceFor } from "@/lib/workspaces/catalog"
+import { workspaceAllowsTool } from "@/lib/workspaces/policy"
 import { filterToolsForTurn } from "./tool-exposure-policy"
 
 /**
@@ -201,10 +203,14 @@ export const resolveModelTools = async (
   signal?: AbortSignal,
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy,
   disabledConnectorIds?: readonly string[],
-  sessionId?: string
+  sessionId?: string,
+  /** Capacity estimates only: see `filterToolsForTurn`. */
+  anyIntent = false
 ): Promise<ResolvedModelTools | undefined> => {
   throwIfAborted(signal)
   if (provider.config.type === "browser") return undefined
+  const workspace = await workspaceFor(sessionId ?? retrievalPolicy?.sessionId)
+  if (workspace?.localOnly) return undefined
   const resolvedProviderId = providerId || DEFAULT_PROVIDER_ID
   const { capabilities, probed } =
     resolvedCapabilities ??
@@ -255,6 +261,7 @@ export const resolveModelTools = async (
     readChatContextSwitch(sessionId, "tabs")
   ])
   const governed = definitions.filter((definition) => {
+    if (!workspaceAllowsTool(workspace, definition)) return false
     if (definition.name === webSearchDefinition.name && !webSearchOn)
       return false
     if (PAGE_ACCESS_TOOL_NAMES.has(definition.name) && !pageAccessOn)
@@ -274,7 +281,8 @@ export const resolveModelTools = async (
   const allowed = await filterToolsForTurn(
     governed,
     latestUserText,
-    retrievalPolicy
+    retrievalPolicy,
+    anyIntent
   )
   if (allowed.length === 0) return undefined
   const webSearchConfig = await getWebSearchConfig()

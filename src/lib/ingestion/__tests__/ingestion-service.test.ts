@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   addFile: vi.fn(),
   markEmbedded: vi.fn(),
   removeFile: vi.fn(),
+  existing: new Set<string>(),
   deleteVectors: vi.fn(),
   processKnowledge: vi.fn(),
   processFile: vi.fn(),
@@ -45,7 +46,12 @@ vi.mock("@/lib/ingestion/ingestion-payload-db", () => ({
 vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   addFileToKnowledgeSet: mocks.addFile,
   markKnowledgeFileEmbedded: mocks.markEmbedded,
-  removeKnowledgeFile: mocks.removeFile
+  removeKnowledgeFile: mocks.removeFile,
+  knowledgeDb: {
+    knowledgeFiles: {
+      get: async (id: string) => (mocks.existing.has(id) ? { id } : undefined)
+    }
+  }
 }))
 
 vi.mock("@/lib/embeddings/vector-store", () => ({
@@ -110,6 +116,7 @@ describe("IngestionService", () => {
     jobSequence = 0
     mocks.runs.clear()
     mocks.payloads.clear()
+    mocks.existing.clear()
     vi.clearAllMocks()
     mocks.readPayloads.mockImplementation(async () => [
       ...mocks.payloads.values()
@@ -513,6 +520,28 @@ describe("IngestionService", () => {
     expect(mocks.removeFile).toHaveBeenCalledWith("file-1")
     expect(mocks.deleteVectors).toHaveBeenCalledTimes(2)
     expect(mocks.payloads.has(submitted.jobId)).toBe(false)
+  })
+
+  it("keeps a retried file and records the failure when parsing fails", async () => {
+    mocks.existing.add("file-retry")
+    mocks.processStaged.mockRejectedValueOnce(new Error("Unreadable PDF"))
+    const jobId = "00000000-0000-4000-8000-0000000000aa"
+    mocks.payloads.set(jobId, {
+      kind: "raw",
+      jobId,
+      fileId: "file-retry",
+      knowledgeSetId: "default",
+      fileName: "notes.txt",
+      contentType: "text/plain",
+      autoEmbed: true,
+      createdAt: 100
+    })
+    await IngestionService.submit({ jobId })
+    await vi.waitFor(async () =>
+      expect((await IngestionService.get(jobId)).status).toBe("completed")
+    )
+    expect(mocks.removeFile).not.toHaveBeenCalled()
+    expect(mocks.runs.get(jobId)?.failure).toBe("Unreadable PDF")
   })
 
   it("replays an interrupted embedding phase from a clean partition", async () => {

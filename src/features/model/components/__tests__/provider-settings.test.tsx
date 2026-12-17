@@ -51,10 +51,10 @@ const remoteProvider = {
   customModels: ["remote-model"]
 }
 
-const renderProviderSettings = (activeFocusId: string | null = null) =>
+const renderProviderSettings = (focusId?: string) =>
   render(
     <TooltipProvider>
-      <ProviderSettings activeFocusId={activeFocusId} />
+      <ProviderSettings route={{ focusId }} />
     </TooltipProvider>
   )
 
@@ -111,6 +111,43 @@ const mockProviderState = (
 }
 
 describe("ProviderSettings", () => {
+  it("opens only the requested editor and reopens a collapsed search result", () => {
+    mockProviderState()
+    const { rerender } = renderProviderSettings()
+    const row = screen.getByRole("button", { name: /^Ollama/ })
+    expect(row).toHaveAttribute("aria-expanded", "false")
+    expect(screen.getByDisplayValue(baseProvider.baseUrl)).not.toBeVisible()
+    fireEvent.click(row)
+    expect(
+      within(screen.getByRole("region", { name: /^Ollama/ })).getByDisplayValue(
+        baseProvider.baseUrl
+      )
+    ).toBeVisible()
+    fireEvent.click(row)
+    expect(row).toHaveAttribute("aria-expanded", "false")
+    const search = () =>
+      rerender(
+        <TooltipProvider>
+          <ProviderSettings route={{ focusId: "provider-base-url" }} />
+        </TooltipProvider>
+      )
+    search()
+    expect(row).toHaveAttribute("aria-expanded", "true")
+    fireEvent.click(row)
+    search()
+    expect(screen.getByDisplayValue(baseProvider.baseUrl)).toBeVisible()
+  })
+
+  it("opens a provider named by a recovery link", () => {
+    mockProviderState({
+      selectedId: remoteProvider.id,
+      activeConfig: remoteProvider,
+      isLocalProvider: false
+    })
+    render(<ProviderSettings route={{ providerId: remoteProvider.id }} />)
+    expect(screen.getByDisplayValue(remoteProvider.baseUrl)).toBeVisible()
+  })
+
   it("shows loading state", () => {
     state.useProviderSettingsState.mockReturnValue({
       loading: true,
@@ -126,9 +163,9 @@ describe("ProviderSettings", () => {
   it("renders selected provider controls and delegates primary actions", () => {
     const actions = mockProviderState({ hasUnsavedChanges: true })
 
-    const { container } = renderProviderSettings()
+    const { container } = renderProviderSettings("provider-enabled")
 
-    expect(screen.getAllByText("Ollama")).toHaveLength(2)
+    expect(screen.getByText("Ollama")).toBeVisible()
     expect(
       screen.getAllByText("settings.providers.not_tested").length
     ).toBeGreaterThan(0)
@@ -148,7 +185,7 @@ describe("ProviderSettings", () => {
     ).toBeInTheDocument()
 
     // A dirty draft is never switched away silently: the user is asked.
-    fireEvent.click(screen.getByRole("tab", { name: /^OpenAI Compatible/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^OpenAI Compatible/ }))
     expect(actions.setSelectedId).not.toHaveBeenCalled()
     fireEvent.click(
       screen.getByRole("button", {
@@ -181,7 +218,7 @@ describe("ProviderSettings", () => {
     const actions = mockProviderState({ hasUnsavedChanges: false })
     renderProviderSettings()
 
-    fireEvent.click(screen.getByRole("tab", { name: /^OpenAI Compatible/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^OpenAI Compatible/ }))
     expect(actions.setSelectedId).toHaveBeenCalledWith(ProviderId.OPENAI)
   })
 
@@ -189,7 +226,7 @@ describe("ProviderSettings", () => {
     const actions = mockProviderState({ hasUnsavedChanges: true })
     renderProviderSettings()
 
-    fireEvent.click(screen.getByRole("tab", { name: /^OpenAI Compatible/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^OpenAI Compatible/ }))
     fireEvent.click(
       screen.getByRole("button", { name: "settings.providers.discard" })
     )
@@ -244,7 +281,7 @@ describe("ProviderSettings", () => {
       isRemoteEndpoint: true
     })
 
-    renderProviderSettings()
+    renderProviderSettings("provider-enabled")
 
     expect(
       screen.getByRole("button", { name: "settings.providers.add.remove" })
@@ -266,7 +303,7 @@ describe("ProviderSettings", () => {
       isRemoteEndpoint: true
     })
 
-    renderProviderSettings()
+    renderProviderSettings("provider-enabled")
 
     fireEvent.click(
       screen.getByRole("button", { name: "settings.providers.add.remove" })
@@ -300,7 +337,7 @@ describe("ProviderSettings", () => {
       headerStatus: { dot: "bg-status-success", label: "connected" }
     })
 
-    const { container } = renderProviderSettings()
+    const { container } = renderProviderSettings("provider-api-key")
 
     expect(screen.getByDisplayValue("secret")).toBeInTheDocument()
     expect(
@@ -320,6 +357,12 @@ describe("ProviderSettings", () => {
       "settings.providers.models.placeholder"
     )
     fireEvent.change(customModelInput, { target: { value: "new-model" } })
+    const row = screen.getByRole("button", { name: /^OpenAI Compatible/ })
+    fireEvent.click(row)
+    expect(customModelInput).not.toBeVisible()
+    fireEvent.click(row)
+    expect(customModelInput).toBeVisible()
+    expect(customModelInput).toHaveValue("new-model")
     fireEvent.keyDown(customModelInput, { key: "Enter" })
     expect(actions.setCustomModels).toHaveBeenCalledWith([
       "remote-model",

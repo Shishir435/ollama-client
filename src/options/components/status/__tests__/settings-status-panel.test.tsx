@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   recent: [] as unknown[],
   undo: vi.fn(),
   toast: vi.fn(),
-  status: { checks: [], health: {}, attention: [] } as unknown
+  status: { checks: [], checking: false, attention: [] } as unknown
 }))
 
 vi.mock("react-i18next", () => ({
@@ -71,7 +71,7 @@ const check = (
 
 const status = (checks: StatusCheck[]) => ({
   checks,
-  health: {} as never,
+  checking: false,
   attention: checks.filter((item) => item.tone === "warning")
 })
 
@@ -87,6 +87,7 @@ describe("SettingsStatusPanel", () => {
     mocks.providerModels = {
       models: [],
       selectedModel: "",
+      selectedProviderId: "ollama",
       providerCatalogs: {},
       isLoading: false,
       refresh: vi.fn()
@@ -170,6 +171,13 @@ describe("SettingsStatusPanel", () => {
     expect(mocks.testWebSearch).toHaveBeenCalledTimes(2)
   })
 
+  it("does not show a spinner or claim readiness for an unverified model", () => {
+    renderPanel([check("chat", "neutral", "models")])
+    expect(screen.getByText("settings.status.summary.unverified")).toBeVisible()
+    expect(screen.queryByText("settings.status.checking")).toBeNull()
+    expect(screen.queryByText("settings.status.summary.ok")).toBeNull()
+  })
+
   it("offers a download when Ollama lists only embedding models", () => {
     mocks.providerModels = {
       ...mocks.providerModels,
@@ -197,18 +205,67 @@ describe("SettingsStatusPanel", () => {
     ).toBeInTheDocument()
   })
 
+  it("shows the selected model and its server separately from feature settings", () => {
+    mocks.providerModels = {
+      ...mocks.providerModels,
+      selectedModel: "qwen3:8b",
+      models: [{ name: "qwen3:8b", providerId: "ollama" }],
+      providerCatalogs: {
+        ollama: { providerName: "Home Ollama", state: { status: "listed" } }
+      }
+    }
+    const navigateTo = renderPanel([
+      check("chat", "success", "models"),
+      check("files", "success", "knowledge")
+    ])
+    expect(screen.getByText("qwen3:8b")).toBeVisible()
+    expect(screen.getByText("Home Ollama")).toBeVisible()
+    expect(screen.getByText("detail-chat")).toBeVisible()
+    expect(screen.getByRole("list")).not.toHaveTextContent("qwen3:8b")
+    expect(
+      screen.getByRole("button", { name: "settings.home.change_model" })
+    ).toBeVisible()
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.status.actions.servers" })
+    )
+    expect(navigateTo).toHaveBeenCalledWith("models", "provider-picker")
+    const files = screen.getByRole("button", { name: /title-files/ })
+    expect(files).toHaveAccessibleDescription("detail-files")
+    fireEvent.click(files)
+    expect(navigateTo).toHaveBeenCalledWith("knowledge", undefined)
+  })
+
   it("names where data goes and how many settings were changed", async () => {
-    mocks.offDevice = [{ host: "searx.lan" }]
+    mocks.offDevice = [
+      "searx.lan",
+      "searx.lan",
+      "a.test",
+      "b.test",
+      "c.test"
+    ].map((host) => ({ host }))
     mocks.changed = [{}, {}]
     const navigateTo = renderPanel([check("chat", "success", "models")])
     expect(
-      screen.getByText(
-        'settings.status.data.some:{"count":1,"hosts":"searx.lan"}'
-      )
+      screen.getByText('settings.status.data.some:{"count":4}')
     ).toBeInTheDocument()
     expect(
-      screen.getByText('settings.status.changed.some:{"count":2}')
-    ).toBeInTheDocument()
+      screen.getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual(
+      expect.arrayContaining([
+        "searx.lan",
+        "a.test",
+        "b.test",
+        'settings.status.data.more:{"count":1}'
+      ])
+    )
+    expect(screen.queryByText("c.test")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.status.data.action" })
+    )
+    expect(navigateTo).toHaveBeenCalledWith("privacy")
+    expect(screen.getByText(/settings.status.changed.some/)).toHaveTextContent(
+      'settings.status.changed.some:{"count":2}'
+    )
     fireEvent.click(
       screen.getByRole("button", { name: "settings.status.changed.action" })
     )

@@ -90,7 +90,9 @@ describe("SiteSpecificOverrides", () => {
         name: /mail.example.com.*common.toggle.off/
       })
     )
-    const enabled = await screen.findByRole("switch")
+    const enabled = await screen.findByRole("switch", {
+      name: /siteProfiles.fields.enabled/
+    })
     expect(enabled).toHaveAttribute("aria-checked", "false")
     fireEvent.click(enabled)
     expect(handlers.onUpdateSiteProfile).toHaveBeenCalledWith(

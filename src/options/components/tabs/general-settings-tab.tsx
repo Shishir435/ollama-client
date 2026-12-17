@@ -1,9 +1,12 @@
 import { lazy, Suspense } from "react"
 import { useTranslation } from "react-i18next"
 import { LanguageSelector } from "@/components/language-selector"
-import { SectionStack, TwoColumnGrid } from "@/components/layout"
-import { PerformanceWarning } from "@/components/performance-warning"
-import { AdvancedSection, PresetPicker } from "@/components/settings"
+import { SectionStack } from "@/components/layout"
+import {
+  AdvancedSection,
+  PresetPicker,
+  SettingsRowSurface
+} from "@/components/settings"
 import { ChatDisplaySettings } from "@/features/chat/components/chat-display-settings"
 import { SpeechSettings } from "@/features/chat/components/speech-settings"
 import { getSettingsEntrySectionId } from "@/features/settings/settings-registry"
@@ -26,17 +29,20 @@ export default function GeneralSettingsTab({
 
   return (
     <SectionStack>
-      <PerformanceWarning />
-      <TwoColumnGrid>
-        <LanguageSelector />
-        <ChatDisplaySettings />
-      </TwoColumnGrid>
+      <section
+        aria-label={t("settings.chat_display.title")}
+        className="divide-y divide-border">
+        <SettingsRowSurface>
+          <LanguageSelector />
+          <ChatDisplaySettings />
+          <SettingsDisclosurePreference />
+        </SettingsRowSurface>
+      </section>
       <PresetPicker />
       {/* The prompt library is the user's own content, so it is never hidden. */}
       <Suspense fallback={null}>
         <PromptTemplateManager />
       </Suspense>
-      <SettingsDisclosurePreference />
       <AdvancedSection
         title={t("settings.more_section.title")}
         forceOpen={targetSection === "voices" || targetSection === "shortcuts"}>

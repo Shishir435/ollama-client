@@ -53,7 +53,7 @@ export const MessageActionsMenu = ({
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="min-w-40 rounded-panel border-muted/60 p-0.5 shadow-md">
+        className="w-max min-w-40 max-w-[calc(100vw-1rem)]">
         {visible.map((action) => (
           <DropdownMenuItem
             key={action.key}
@@ -69,7 +69,7 @@ export const MessageActionsMenu = ({
             {visible.length > 0 && <DropdownMenuSeparator />}
             <DropdownMenuItem
               onClick={destructiveAction.onClick}
-              className="gap-2 rounded-control text-destructive hover:bg-tint-danger-hover focus:bg-tint-danger-hover focus:text-destructive">
+              variant="destructive">
               {destructiveAction.icon}
               <span>{destructiveAction.label}</span>
             </DropdownMenuItem>

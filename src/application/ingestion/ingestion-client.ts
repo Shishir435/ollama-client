@@ -108,6 +108,8 @@ export const IngestionClient = {
     file: File,
     options: {
       autoEmbed: boolean
+      knowledgeSetId?: string
+      retryFileId?: string
       signal?: AbortSignal
       cancelSignal?: AbortSignal
       onStatus?: (job: IngestionJobResult) => void
@@ -116,8 +118,9 @@ export const IngestionClient = {
   ): Promise<ProcessedFile> {
     options.signal?.throwIfAborted()
     const jobId = createJobId()
-    const fileId = createFileId()
-    const knowledgeSetId = await getActiveKnowledgeSetId()
+    const fileId = options.retryFileId ?? createFileId()
+    const knowledgeSetId =
+      options.knowledgeSetId ?? (await getActiveKnowledgeSetId())
     const createdAt = Date.now()
     const bytes = await file.arrayBuffer()
     options.signal?.throwIfAborted()
@@ -168,7 +171,10 @@ export const IngestionClient = {
       stopCancelling()
       throw error
     }
-    if (ready.status !== "completed" && !ready.processedFile) {
+    if (
+      !ready.processedFile &&
+      (ready.status !== "completed" || ready.failure)
+    ) {
       stopCancelling()
       throw new IngestionFailureError(
         ready.failure ||

@@ -44,7 +44,7 @@ const retainedMessageHandlers = new Map<string, RetainedMessageHandler>([
   [
     MESSAGE_KEYS.BROWSER.ADD_SELECTION_TO_CHAT,
     (message, sender, response) =>
-      handleSelectionMessage(message, sender.tab, response)
+      handleSelectionMessage(message, sender.tab, response, sender.url)
   ],
   [
     MESSAGE_KEYS.BROWSER.LOAD_SELECTION_OVERLAY,

@@ -334,9 +334,11 @@ const appendPageRetrieval = async ({
     options.tabDocuments,
     {
       topK: Math.min(
-        classification.suggestedTopK,
-        retrievalOverrides?.topK ?? classification.suggestedTopK,
-        4
+        Math.max(
+          options.tabDocuments.length,
+          Math.min(classification.suggestedTopK, 4)
+        ),
+        retrievalOverrides?.topK ?? Infinity
       ),
       maxTokens: options.maxTabContextChars,
       minSimilarity: retrievalOverrides?.minSimilarity,

@@ -590,6 +590,7 @@ const runScenarios = async (): Promise<void> => {
       outcome?: string
       sourceSchemaVersion?: number
       sourceCounts?: Record<string, number>
+      importedCounts?: Record<string, number>
       importedIntegrity?: { integrityCheck?: string }
     }>(driver, "migrationReceipt")
     const blobAfter = await call<number>(driver, "readLegacyBlobLength")
@@ -601,13 +602,24 @@ const runScenarios = async (): Promise<void> => {
         migratedMarker.sourceCounts?.sessions === FIXTURE_SESSIONS,
       { seeded, migratedMarker, migratedCounts }
     )
+    /**
+     * The receipt counts each table as imported, before the app can write, so
+     * it must match the seed exactly. Startup work such as the sync
+     * model-preference import may add live rows since, but never remove them.
+     */
     record(
       "every-durable-table-migrated",
       Object.entries(seeded.tables).every(
         ([table, count]) =>
-          count === 0 || migratedCounts.tables[table] === count
+          count === 0 ||
+          (migratedReceipt?.importedCounts?.[table] === count &&
+            (migratedCounts.tables[table] ?? 0) >= count)
       ),
-      { seeded: seeded.tables, migrated: migratedCounts.tables }
+      {
+        seeded: seeded.tables,
+        imported: migratedReceipt?.importedCounts,
+        migrated: migratedCounts.tables
+      }
     )
     record(
       "migrated-database-is-sound",

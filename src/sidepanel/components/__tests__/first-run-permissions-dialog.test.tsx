@@ -116,8 +116,9 @@ const ollamaDown = () => {
   })
 }
 
+const toast = vi.hoisted(() => vi.fn())
 vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() })
+  useToast: () => ({ toast })
 }))
 
 beforeEach(() => {
@@ -704,6 +705,17 @@ describe("FirstRunPermissionsDialog", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.queryByText("onboarding.load_error.message")).toBeNull()
+  })
+
+  it("keeps setup dismissible and warns if the dismissal could not be saved", async () => {
+    onboarding.skip.mockRejectedValueOnce(new Error("storage unavailable"))
+    render(<FirstRunPermissionsDialog />)
+    fireEvent.click(await screen.findByText("onboarding.provider.skip"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(toast).toHaveBeenCalledWith({
+      variant: "destructive",
+      title: "onboarding.save_error"
+    })
   })
 
   it("records explicit skip without treating dialog close as completion", async () => {

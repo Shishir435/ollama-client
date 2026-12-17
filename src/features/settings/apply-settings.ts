@@ -82,7 +82,10 @@ export const applyStorageWrites = async (
           : await getPlasmoStoredValue<unknown>(key, true)
         for (const write of guarded) {
           const stored = readField(current, write.field)
-          if ((stored ?? write.expected?.fallback) !== write.expected?.value) {
+          if (
+            JSON.stringify(stored ?? write.expected?.fallback) !==
+            JSON.stringify(write.expected?.value)
+          ) {
             return false
           }
         }

@@ -36,7 +36,7 @@
     },
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "continue": "Continuer l'Importation",
+    "continue": "Continuer",
     "reload": "Recharger l'Extension",
     "close": "Fermer",
     "remove": "Supprimer",
@@ -404,13 +404,11 @@
       "unified_page": "Page et onglets ({{count}})",
       "unified_knowledge": "Connaissances ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "Références utilisées dans cette réponse",
       "filter_all": "Tout",
       "filter_web": "Web",
       "filter_knowledge": "Connaissances",
       "filter_local": "Local",
       "show_more": "Afficher {{count}} de plus",
-      "disclaimer": "Les sources sont récupérées automatiquement et peuvent ne pas toujours être exactes à 100 %.",
       "open_all_tabs": "Tout ouvrir dans des onglets",
       "partial": "Inclus partiellement en raison de la limite de contexte"
     },
@@ -1172,7 +1170,8 @@
       "pdf_too_large": "Ce PDF est trop volumineux pour être lu.",
       "pdf_unreachable": "Impossible de télécharger ce PDF pour le lire. Vérifiez la connexion, puis actualisez.",
       "transcript_no_captions": "Cette vidéo n'a pas de sous-titres disponibles, il n'y a donc pas de transcription à lire.",
-      "transcript_failed": "La transcription de cette vidéo n'a pas pu être chargée. Actualisez pour réessayer."
+      "transcript_failed": "La transcription de cette vidéo n'a pas pu être chargée. Actualisez pour réessayer.",
+      "transcript_live": "Ce direct est toujours en cours. Les sous-titres seront disponibles à la fin."
     }
   },
   "settings": {
@@ -2127,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Thème & Interface",
-          "description": "La préférence clair/sombre revient à sa valeur par défaut. Rien d'autre ne change."
+          "title": "Apparence",
+          "description": "Rétablit le mode système et les valeurs par défaut des couleurs, de l’espacement, du texte, de la disposition, des angles et du code."
         },
         "browser": {
           "title": "Accès aux pages et onglets",
@@ -2332,14 +2331,15 @@
       "description": "Exportez ou importez les réglages portables, l’historique des discussions et les bases de données d’intégration sans inclure les clés API ni l’état propre à l’appareil.",
       "export": {
         "label": "Exporter une sauvegarde respectueuse de la vie privée",
-        "description": "Téléchargez les réglages portables et les données utilisateur au format ZIP. Les clés API, autorisations et données internes de récupération sont exclues.",
+        "description": "Téléchargez les réglages portables et les données utilisateur au format ZIP. Les clés API, autorisations, transferts temporaires et données de récupération sont exclus. Les affectations d’espaces de travail et les pages enregistrées ne sont pas incluses.",
         "button": "Exporter la sauvegarde",
         "error_title": "Échec de l’exportation",
+        "incomplete": "Sauvegarde incomplète. Réessayez avant de remplacer ou de supprimer des données.",
         "success_title": "Sauvegarde exportée"
       },
       "import": {
         "label": "Importer une sauvegarde",
-        "description": "Restaurez une sauvegarde ZIP actuelle ou ancienne via la liste autorisée. Les identifiants et l’état interne ne sont jamais restaurés.",
+        "description": "Restaurez une sauvegarde ZIP actuelle ou ancienne via la liste autorisée. Les identifiants et l’état interne ne sont jamais restaurés. Les discussions restaurées arrivent dans l’espace de travail par défaut ; réaffectez ensuite celles qui doivent rester locales.",
         "button": "Importer la sauvegarde"
       },
       "import_confirm": {
@@ -2364,7 +2364,8 @@
         "status": {
           "success": "Succès",
           "failed": "Échoué",
-          "aborted": "Avorté"
+          "aborted": "Avorté",
+          "skipped": "Absent de la sauvegarde"
         },
         "missing_database": "La sauvegarde ne contient pas de base de données de discussions.",
         "missing_section": "Cette partie est absente de la sauvegarde.",
@@ -2650,7 +2651,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat et apparence",
+        "general": "Chat et général",
         "models": "Modèles",
         "knowledge": "Vos fichiers et mémoire",
         "web": "Recherche web",
@@ -2658,7 +2659,8 @@
         "browser": "Cette page et onglets",
         "privacy": "Confidentialité et données",
         "all": "Tous les réglages",
-        "help": "Aide"
+        "help": "Aide",
+        "appearance": "Apparence"
       }
     },
     "status": {
@@ -2668,10 +2670,7 @@
       "checking": "Vérification…",
       "checks": {
         "chat": "Modèle de chat",
-        "files": "Vos fichiers et mémoire",
-        "pages": "Lecture des pages",
-        "web": "Recherche web",
-        "tools": "Outils et connecteurs"
+        "pages": "Lecture des pages"
       },
       "pages": {
         "on": "Lit la page dont vous parlez.",
@@ -2680,7 +2679,7 @@
         "off": "Désactivé. Le modèle ne peut pas lire la page où vous êtes tant que ce n’est pas activé."
       },
       "web": {
-        "on": "Activée, avec {{provider}}. Le modèle ne cherche que dans les chats où la recherche web est activée.",
+        "on": "Utilise {{provider}} si vous activez la recherche dans une discussion.",
         "off": "Désactivée. Activez-la pour que le modèle consulte des informations récentes.",
         "tested_one": "Fonctionne : la recherche de test a renvoyé {{count}} résultat.",
         "tested_other": "Fonctionne : la recherche de test a renvoyé {{count}} résultats."
@@ -2695,21 +2694,21 @@
         "servers": "Serveurs de modèles",
         "test": "Tester",
         "test_again": "Tester à nouveau",
-        "open": "Ouvrir",
         "open_named": "Ouvrir les réglages de {{name}}",
-        "turn_on": "Configurer",
         "check_again": "Vérifier à nouveau"
       },
       "summary": {
         "attention_one": "{{count}} point demande votre attention.",
         "attention_other": "{{count}} points demandent votre attention.",
-        "ok": "Tout ce que vous avez activé fonctionne."
+        "ok": "Tout ce que vous avez activé fonctionne.",
+        "unverified": "Certaines fonctionnalités n’ont pas pu être vérifiées."
       },
       "data": {
         "title": "Où vont vos données",
-        "none": "Avec vos réglages actuels, rien ne quitte cet ordinateur.",
-        "some_one": "Tout reste sur cet ordinateur, sauf ce qui part vers {{hosts}}.",
-        "some_other": "Tout reste sur cet ordinateur, sauf ce qui part vers {{count}} adresses : {{hosts}}.",
+        "none": "Aucune destination distante configurée.",
+        "some_one": "{{count}} destination distante",
+        "some_other": "{{count}} destinations distantes",
+        "more": "+{{count}} de plus",
         "action": "Voir ce qui est envoyé et stocké"
       },
       "changed": {
@@ -2720,7 +2719,8 @@
         "action": "Vérifier et réinitialiser"
       },
       "chat": {
-        "detail": "{{model}} sur {{provider}}. {{status}}"
+        "missing": "Absent de la liste du fournisseur",
+        "unverified": "Disponibilité non vérifiée"
       }
     },
     "all": {
@@ -2743,13 +2743,52 @@
     },
     "history": {
       "title": "Modifié récemment",
-      "empty": "Aucune modification pour l’instant. Les réglages que vous modifiez ici ou dans le panneau latéral apparaissent ici.",
+      "empty": "Aucune modification récente.",
       "undo": "Annuler",
       "undo_named": "Annuler la modification de {{name}}",
       "undo_stale": "Ce réglage a été modifié de nouveau depuis, rien n’a donc été annulé.",
       "changed_ago": "modifié {{ago}}"
     },
-    "experimental_badge": "Expérimental"
+    "experimental_badge": "Expérimental",
+    "appearance": {
+      "mode": "Mode",
+      "palette": "Thème de couleurs",
+      "accent": "Couleur d’accentuation",
+      "density": "Densité de l’interface",
+      "fontSize": "Taille du texte du chat",
+      "layout": "Disposition des messages",
+      "corners": "Arrondi des angles",
+      "syntax": "Thème du code",
+      "zinc": "Zinc",
+      "slate": "Ardoise",
+      "stone": "Pierre",
+      "ocean": "Océan",
+      "forest": "Forêt",
+      "violet": "Violet",
+      "auto": "Automatique",
+      "blue": "Bleu",
+      "teal": "Sarcelle",
+      "purple": "Pourpre",
+      "rose": "Rose",
+      "amber": "Ambre",
+      "compact": "Compacte",
+      "comfortable": "Confortable",
+      "minimal": "Minimaliste",
+      "bubble": "Bulle",
+      "sharp": "Droits",
+      "subtle": "Discrets",
+      "rounded": "Arrondis",
+      "adaptive": "Adaptatif",
+      "paper": "Papier",
+      "midnight": "Minuit",
+      "smaller": "Réduire la taille du texte",
+      "larger": "Agrandir le texte du chat",
+      "preview": "Aperçu en direct",
+      "reset": "Réinitialiser l’apparence",
+      "question": "Comment formater une date ?",
+      "answer": "Utilisez le format de date local du navigateur.",
+      "reset_confirm": "Cela rétablit le mode du thème, la palette, l'accent, la densité, la mise en page, les coins, les couleurs de syntaxe et la taille de police du chat à leurs valeurs par défaut."
+    }
   },
   "guides": {
     "title": "Guides et documentation",
@@ -2816,7 +2855,7 @@
     "rename_placeholder": "Nouveau nom",
     "rename_button": "Renommer",
     "delete_label": "Supprimer l’ensemble",
-    "delete_description": "Supprime l’ensemble actif et son lien de fichiers (les embeddings restent).",
+    "delete_description": "Supprime l’ensemble de connaissances actif, ses fichiers et leur texte indexé.",
     "delete_button": "Supprimer",
     "delete_confirm": "Supprimer « {{name}} » ? Cette action est irréversible.",
     "prompt_label": "Instructions pour répondre à partir des fichiers",
@@ -2828,7 +2867,9 @@
     "min_similarity_label": "Similarité minimale",
     "min_similarity_description": "Seuil minimal de similarité pour les segments de cet ensemble.",
     "min_rerank_label": "Score de pertinence minimal",
-    "min_rerank_description": "Pertinence minimale requise pour qu'un passage de cet ensemble soit utilisé (nouvelle notation)."
+    "min_rerank_description": "Pertinence minimale requise pour qu'un passage de cet ensemble soit utilisé (nouvelle notation).",
+    "delete_busy": "Les fichiers de cet ensemble sont encore en cours d’indexation. Attendez la fin, puis supprimez l’ensemble.",
+    "delete_failed": "Impossible de supprimer l’ensemble de connaissances. Réessayez."
   },
   "knowledge": {
     "embedding_source": {
@@ -3007,14 +3048,15 @@
       "start": "Commencer avec {{model}}",
       "choose_other": "Choisir un autre modèle ou fournisseur"
     },
+    "save_error": "Impossible d’enregistrer votre progression. Cette étape pourrait réapparaître.",
     "load_error": {
       "message": "La configuration n'a pas pu se charger. Vérifiez que l'extension fonctionne, puis réessayez."
     },
     "outcome": {
       "failed_title": "Connexion impossible",
       "ready_title": "Prêt à discuter",
-      "ready_detail": "{{count}} modèle(s) trouvé(s).",
-      "ready_manual_detail": "Ce serveur ne liste aucun modèle ; les {{count}} identifiant(s) de modèle ajouté(s) sont utilisés.",
+      "ready_detail": "Modèles disponibles · {{count}}",
+      "ready_manual_detail": "Le serveur ne fournit pas de liste. Identifiants de modèles enregistrés utilisés · {{count}}",
       "no_models_title": "Connecté : aucun modèle de chat pour l'instant",
       "no_models_pull": "Téléchargez un modèle de chat pour commencer à discuter.",
       "no_models_add_ids": "Ajoutez les identifiants de modèle à utiliser, puis testez à nouveau."
@@ -3025,5 +3067,142 @@
       "started": "La configuration s'ouvrira dans le panneau latéral.",
       "failed": "Impossible de relancer la configuration. Réessayez."
     }
+  },
+  "media": {
+    "editPrompt": "Modifier la consigne de résumé",
+    "promptHint": "S’applique aux résumés et aux chapitres générés pour toutes les vidéos sur cet appareil. Les questions et les chapitres d’origine restent inchangés.",
+    "promptReadError": "Impossible de charger la consigne de résumé. Réessayez.",
+    "promptSaveError": "Impossible d’enregistrer la consigne. Réessayez.",
+    "youtubeChapters": "Chapitres YouTube",
+    "title": "Notes vidéo",
+    "transcript": "Transcription",
+    "from": "Début",
+    "to": "Fin",
+    "end": "Fin de la vidéo",
+    "search": "Rechercher dans la transcription",
+    "invalid": "Utilisez m:ss ou h:mm:ss. La fin doit suivre le début.",
+    "empty": "Aucun sous-titre ne commence dans cet intervalle.",
+    "more": "Afficher plus",
+    "export": "Exporter les notes (.md)",
+    "hint": "L’extrait est envoyé à {{model}} pour chaque question ou résumé. Exportez vos notes avant de quitter.",
+    "summary": "Résumé et chapitres",
+    "question": "Question sur cet extrait",
+    "seek": "Aller à {{time}}",
+    "seekError": "Ouvrez la vidéo et attendez que le lecteur soit chargé.",
+    "shorten": "Choisissez un extrait plus court ou un modèle avec plus de contexte.",
+    "tabChanged": "Cet onglet n’affiche plus cette vidéo. Rouvrez les notes vidéo depuis la vidéo souhaitée.",
+    "adPlaying": "Une publicité est en cours. Réessayez le saut une fois terminée.",
+    "partialTitle": "{{title}} (partiel)",
+    "readingCaptions": "Lecture des sous-titres…",
+    "notesTab": "Notes",
+    "chooseModel": "Choisissez un modèle pour résumer.",
+    "exportError": "Impossible d’exporter les notes. Réessayez.",
+    "rangeHelp": "Les sous-titres commençant à l’heure de fin ne sont pas inclus.",
+    "statusStarted": "Rédaction des notes…",
+    "statusDone": "Notes prêtes."
+  },
+  "workspaces": {
+    "inUse": "Choisissez une autre base dans {{names}} avant la suppression.",
+    "title": "Espace de travail",
+    "default": "Espace par défaut",
+    "create": "Nouvel espace",
+    "edit": "Modifier l’espace",
+    "name": "Nom de l’espace",
+    "model": "Modèle préféré",
+    "inherit": "Utiliser le modèle par défaut",
+    "instructions": "Instructions",
+    "set": "Base de connaissances",
+    "newSet": "Créer une base séparée",
+    "local": "Inférence locale uniquement",
+    "privacy": "Les espaces ignorent la mémoire partagée des discussions. Le mode local exige un modèle local fiable et désactive les outils, l’indexation et la recherche de connaissances.",
+    "delete": "Supprimer l’espace",
+    "keep": "Les discussions rejoignent l’espace par défaut et adoptent ses règles de confidentialité. Celles d’un espace réservé au local ne sont plus restreintes. Les bases et fichiers sont conservés. Les réglages et liens de l’espace sont supprimés.",
+    "duplicate": "Choisissez un autre nom.",
+    "move": "Déplacer la discussion",
+    "pages": "Pages enregistrées",
+    "bookmark": "Enregistrer la page active",
+    "files": "Documents",
+    "restricted": "Désactivé dans cet espace",
+    "choose": "Choisissez un modèle local pour cet espace.",
+    "gone": "Cet espace a été supprimé dans une autre fenêtre.",
+    "unrestricted": "Cette discussion ne sera plus limitée aux modèles locaux, et les outils, l’indexation et la recherche dans les connaissances pourront être utilisés.",
+    "removePage": "Retirer {{title}}",
+    "unavailable": "{{model}} (indisponible)"
+  },
+  "smart": {
+    "capacity": "Contexte",
+    "history": "Conversation",
+    "draft": "Brouillon et sélections",
+    "tabs": "Pages",
+    "files": "Fichiers et images",
+    "instructions": "Instructions et mise en forme",
+    "output": "Réserve pour la réponse",
+    "selection": "Sélection",
+    "over": "Limite dépassée",
+    "tokens": "Environ {{used}} sur {{capacity}} jetons",
+    "estimate": "Estimation pour les messages visibles et les pièces jointes complètes. La recherche, les outils et le modèle peuvent modifier le total.",
+    "reduce": "Raccourcissez le brouillon, retirez des pièces jointes ou condensez la conversation.",
+    "compact": "Condenser la conversation",
+    "compactError": "Impossible de créer le brouillon. Réessayez.",
+    "compactHint": "Modifiez ces extraits. Les images ne sont pas incluses. La conversation originale et ses pièces jointes restent dans l’historique.",
+    "continue": "Reprendre cette conversation",
+    "newChat": "Créer un brouillon",
+    "detach": "Détacher",
+    "compare": "Comparer les onglets",
+    "comparePrompt": "Compare les onglets sélectionnés côte à côte. Cite chaque page, souligne les différences et signale les informations manquantes.",
+    "jump": "Afficher le passage",
+    "jumpError": "Passage introuvable. Vérifiez que la page d’origine est ouverte et accessible.",
+    "readError": "Lecture impossible. Vérifiez les autorisations et les règles du site.",
+    "sendError": "Aucune réponse. Vérifiez le modèle et la connexion.",
+    "stop": "Arrêter",
+    "send": "Envoyer",
+    "localOnly": "En local uniquement",
+    "localHint": "Le chat n’envoie jamais les pages des sites en local uniquement.",
+    "failed": "Vérifiez le fichier, le modèle de vectorisation et l’espace disponible, puis réessayez.",
+    "indexing": "Indexation",
+    "reading": "Lecture",
+    "library": "Documents",
+    "libraryHint": "Les fichiers sont ajoutés à {{set}}. L’indexation envoie le texte au modèle de vectorisation configuré.",
+    "addFile": "Ajouter un fichier",
+    "search": "Rechercher dans les noms et les textes",
+    "noResults": "Aucun document correspondant",
+    "searchLimited": "La recherche s’est arrêtée tôt dans une grande bibliothèque. Ajoutez des mots pour l’affiner.",
+    "noFiles": "Ajoutez un fichier pour rechercher dans son contenu.",
+    "chunks": "{{total}} passages",
+    "unindexed": "Non indexé",
+    "hide": "Masquer",
+    "preview": "Aperçu",
+    "reindex": "Réindexer",
+    "remove": "Supprimer",
+    "removeFile": "Supprimer « {{name}} » ?",
+    "keepChat": "Le document et son index seront retirés des connaissances. Les messages et pièces jointes restent dans l’historique.",
+    "includeNext": "Inclure {{name}} dans le prochain message",
+    "localBlocked": "{{title}} est en local uniquement. Retirez-la pour envoyer.",
+    "workspaceChanged": "L’espace de travail a changé. Vérifiez le chat et renvoyez.",
+    "resolving": "Vérification du modèle…",
+    "reduceOutput": "L’espace réservé à la réponse occupe environ la moitié du contexte. Réduisez la longueur maximale de sortie ou utilisez un modèle à plus grand contexte.",
+    "compactEmpty": "Rien à condenser pour l’instant.",
+    "detachNamed": "Détacher {{name}}",
+    "compareNeedsTwo": "Sélectionnez au moins deux onglets lisibles à comparer.",
+    "jumpClosed": "Cette page est fermée. Rouvrez-la pour afficher le passage.",
+    "jumpDenied": "Accès impossible à cette page. Vérifiez l’accès aux onglets et les règles de site.",
+    "jumpNotFound": "Le passage n’est plus sur la page. La page a peut-être changé.",
+    "errBusy": "Ce fichier est encore en cours d’indexation. Attendez la fin.",
+    "errIndexed": "Ce fichier est déjà indexé.",
+    "errChanged": "Le document a changé pendant la réindexation. Réessayez.",
+    "errIndexChanging": "L’index de recherche est en cours de reconstruction. Réessayez à la fin.",
+    "errStorage": "Le stockage est plein. Libérez de l’espace ou augmentez la limite, puis réessayez.",
+    "errMissing": "Ce document n’a pas de texte enregistré à réindexer.",
+    "errEmbeddingChanged": "Le modèle d’embedding a changé pendant la réindexation. Réessayez.",
+    "failedRow": "Échec de l’indexation",
+    "outdated": "Index obsolète. Réindexez pour pouvoir le rechercher.",
+    "previewTruncated": "L’aperçu affiche les {{limit}} premiers caractères.",
+    "previewFile": "Aperçu de {{name}}",
+    "hideFile": "Masquer l’aperçu de {{name}}",
+    "reindexFile": "Réindexer {{name}}",
+    "retryFile": "Réessayer {{name}}",
+    "removeNamed": "Supprimer {{name}}",
+    "reindexOutdated_one": "Réindexer {{count}} obsolète",
+    "reindexOutdated_other": "Réindexer {{count}} obsolètes"
   }
 }
