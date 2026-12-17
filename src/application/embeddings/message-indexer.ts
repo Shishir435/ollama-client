@@ -134,6 +134,11 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
         for (let index = 0; index < chunks.length; index++) {
           signal?.throwIfAborted()
           if (!(await readSetting(SETTINGS.MEMORY_ENABLED))) return
+          /**
+           * A chat moved into a workspace mid-job sends no more text to the
+           * embedding provider. Search already skips its earlier chunks.
+           */
+          if (await workspaceFor(message.sessionId)) break
           const result = await EmbeddingService.generate(
             chunks[index].text,
             undefined,
