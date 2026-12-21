@@ -1,6 +1,7 @@
 name: Release
 
-# Two ways to cut a release (store submission stays manual either way):
+# Two ways to cut a release. A stable release is then submitted to the Chrome
+# Web Store, Edge Add-ons and Firefox Add-ons; a -rc.N prerelease is not:
 #
 # 1. Push a version tag (this repo's convention is bare, no v prefix):
 #      git tag 0.12.0 && git push origin 0.12.0
@@ -14,6 +15,10 @@ name: Release
 # Both paths require a successful CI run for the exact release commit, including
 # Critical browser gates. Release downloads CI's retained Chrome and Firefox
 # ZIPs; it never rebuilds packages after verification.
+#
+# Store submission runs in the Production environment, which holds the store
+# credentials. A store whose secrets are missing is skipped with a notice, so
+# the stores can be connected one at a time. Edge receives the Chrome ZIP.
 #
 # Tag the merge commit on main, after the release PR merges — never a branch
 # commit beforehand. Squash-merging rewrites the SHA, which leaves the tag
@@ -43,6 +48,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      ci-run-id: ${{ steps.ci.outputs.run-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -80,6 +88,21 @@ jobs:
             echo "Version ${{ steps.meta.outputs.tag }} does not match package.json version $PKG_VERSION"
             exit 1
           fi
+
+      - name: Require stable releases to be on main
+        if: steps.meta.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # "behind" or "identical" means main already contains this commit.
+          STATUS="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$STATUS" in
+            identical|behind) ;;
+            *)
+              echo "Stable release ${{ steps.meta.outputs.tag }} must point at a commit on main (compare status: $STATUS)."
+              exit 1
+              ;;
+          esac
 
       - name: Resolve verified CI run
         id: ci
@@ -226,3 +249,85 @@ jobs:
             $PRERELEASE_FLAG \
             $TARGET_FLAG \
             "${ASSETS[@]}"
+
+  submit-stores:
+    name: Submit to extension stores
+    needs: release
+    if: needs.release.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: Production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download verified release packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          run-id: ${{ needs.release.outputs.ci-run-id }}
+          github-token: ${{ github.token }}
+          pattern: release-package-*
+          merge-multiple: true
+          path: store-packages
+
+      - name: Submit for store review
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          shopt -s nullglob
+          CHROME=(store-packages/*-chrome.zip)
+          FIREFOX=(store-packages/*-firefox.zip)
+          SOURCES=(store-packages/*-sources.zip)
+          if [ ${#CHROME[@]} -ne 1 ] || [ ${#FIREFOX[@]} -ne 1 ] || [ ${#SOURCES[@]} -ne 1 ]; then
+            echo "Expected one Chrome, Firefox and sources package; found ${#CHROME[@]}, ${#FIREFOX[@]} and ${#SOURCES[@]}."
+            exit 1
+          fi
+
+          # publish-extension reads each store's credentials from the
+          # environment and submits only to the stores given a ZIP.
+          ARGS=()
+          if [ -n "$CHROME_EXTENSION_ID" ] && [ -n "$CHROME_CLIENT_ID" ] &&
+             [ -n "$CHROME_CLIENT_SECRET" ] && [ -n "$CHROME_REFRESH_TOKEN" ]; then
+            ARGS+=(--chrome-zip "${CHROME[0]}")
+          else
+            echo "::notice::Chrome Web Store secrets are not set; skipping Chrome."
+          fi
+          if [ -n "$FIREFOX_EXTENSION_ID" ] && [ -n "$FIREFOX_JWT_ISSUER" ] &&
+             [ -n "$FIREFOX_JWT_SECRET" ]; then
+            ARGS+=(--firefox-zip "${FIREFOX[0]}" --firefox-sources-zip "${SOURCES[0]}")
+          else
+            echo "::notice::Firefox Add-ons secrets are not set; skipping Firefox."
+          fi
+          if [ -n "$EDGE_PRODUCT_ID" ] && [ -n "$EDGE_CLIENT_ID" ] &&
+             [ -n "$EDGE_API_KEY" ]; then
+            ARGS+=(--edge-zip "${CHROME[0]}")
+          else
+            echo "::notice::Edge Add-ons secrets are not set; skipping Edge."
+          fi
+
+          if [ ${#ARGS[@]} -eq 0 ]; then
+            echo "::warning::No store credentials are configured; nothing was submitted."
+            exit 0
+          fi
+          pnpm exec wxt submit "${ARGS[@]}"
