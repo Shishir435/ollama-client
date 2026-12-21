@@ -201,7 +201,9 @@ describe("handleChatWithModel browser context", () => {
         createMockPort("chat"),
         createMockIsPortClosed(false)
       )
-      return sentRequest().messages
+      return mockStreamChatWithTools.mock.calls.length
+        ? sentRequest().messages
+        : []
     }
     const first = { id: 1, role: "user" as const, content: "What is this?" }
     const history = [
@@ -229,6 +231,24 @@ describe("handleChatWithModel browser context", () => {
       expect(after.at(-1)?.content).not.toContain('"First"')
     })
 
+    it("does not replay a tab line that was left out with the tools", async () => {
+      seedModelPreferences("config", {
+        llama3: { num_ctx: 4096, num_ctx_pinned: true }
+      })
+      vi.mocked(resolveModelTools).mockResolvedValueOnce({
+        tools: [{ ...tool("current_tab"), description: "word ".repeat(2000) }],
+        mode: "native"
+      } as never)
+      expect(await send([first], "First")).toEqual([])
+      expect(
+        mockProvider.streamChat.mock.calls[0][0].messages.at(-1).content
+      ).toBe("What is this?")
+
+      const after = await send(history, "Second")
+      expect(after[1].content).toBe("What is this?")
+      expect(after.at(-1)?.content).toContain('"Second"')
+    })
+
     it.each([
       ["a hosted model", "gpt-oss:120b-cloud"],
       ["another model on this computer", "qwen3"]
@@ -249,17 +269,21 @@ describe("handleChatWithModel browser context", () => {
       ...tool("current_tab"),
       description: "word ".repeat(2000)
     }
-    const sendWithWindow = async (num_ctx: number, content = "hello") => {
+    const sendWithWindow = async (
+      num_ctx: number,
+      content = "hello",
+      mode = "native"
+    ) => {
       vi.mocked(resolveModelTools).mockResolvedValue({
         tools: [bigTool],
-        mode: "native"
+        mode
       } as never)
       vi.mocked(resolveActiveTabContext).mockResolvedValue(undefined)
       const key = { num_ctx, num_ctx_pinned: true }
       seedModelPreferences("config", { "codex/gpt": key })
       const port = createMockPort("chat")
       const chat = message()
-      chat.payload.sessionId = `window-${num_ctx}`
+      chat.payload.sessionId = `window-${num_ctx}-${mode}`
       chat.payload.messages = [{ role: "user", content }]
       await handleChatWithModel(chat, port, createMockIsPortClosed(false))
       return vi
@@ -284,6 +308,20 @@ describe("handleChatWithModel browser context", () => {
 
       expect(warnings(await sendWithWindow(4096))).toHaveLength(0)
       expect(mockProvider.streamChat).toHaveBeenCalledTimes(2)
+    })
+
+    it("does the same when tools are described in the prompt", async () => {
+      const small = await sendWithWindow(4096, "hello", "non-native")
+      const [request] = mockProvider.streamChat.mock.calls[0]
+      expect(JSON.stringify(request.messages)).not.toContain("current_tab")
+      expect(small.some((event) => event.error)).toBe(false)
+      expect(warnings(small)).toHaveLength(1)
+
+      mockProvider.streamChat.mockClear()
+      const large = await sendWithWindow(8192, "hello", "non-native")
+      const [described] = mockProvider.streamChat.mock.calls[0]
+      expect(JSON.stringify(described.messages)).toContain("current_tab")
+      expect(warnings(large)).toHaveLength(0)
     })
 
     it("keeps them when they fit", async () => {

@@ -193,6 +193,16 @@ describe("ContextCapacity tool definitions", () => {
     ).toContain("8,000")
   })
 
+  it("compacts for a request made before the panel loaded", () => {
+    vi.mocked(compactBranch).mockResolvedValue("summary")
+    mocks.estimate.mockReturnValue({ toolTokens: 0 })
+    chatInputStore.setState({ compactRequested: true })
+    render(<ContextCapacity {...props} />)
+
+    expect(compactBranch).toHaveBeenCalledOnce()
+    expect(chatInputStore.getState().compactRequested).toBeUndefined()
+  })
+
   it("compacts when a failed message asks for it", () => {
     mocks.estimate.mockReturnValue({ toolTokens: 0 })
     vi.mocked(compactBranch).mockResolvedValue("summary")

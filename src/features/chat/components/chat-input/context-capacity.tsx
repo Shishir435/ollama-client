@@ -348,13 +348,15 @@ function CapacityPanel({
     setOpen(true)
     void compact()
   })
-  useEffect(
-    () =>
-      chatInputStore.subscribe((state) => {
-        if (state.compactRequested) compactNow()
-      }),
-    []
-  )
+  useEffect(() => {
+    const unsubscribe = chatInputStore.subscribe((state) => {
+      if (state.compactRequested) compactNow()
+    })
+    /** This panel loads late: announce a request made before it listened again. */
+    if (chatInputStore.getState().compactRequested)
+      chatInputStore.setState({ compactRequested: true })
+    return unsubscribe
+  }, [])
   const start = async () => {
     if (
       !sessionId ||

@@ -26,7 +26,10 @@ import {
 } from "@/background/lib/resolve-model-tools"
 import { hasRetrievalTool } from "@/background/lib/retrieval-tools"
 import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
-import { streamChatWithNonNativeTools } from "@/background/lib/stream-chat-with-non-native-tools"
+import {
+  streamChatWithNonNativeTools,
+  withNonNativeToolPrompt
+} from "@/background/lib/stream-chat-with-non-native-tools"
 import { streamChatWithTools } from "@/background/lib/stream-chat-with-tools"
 import { buildToolContext } from "@/background/lib/tool-turn-context"
 import {
@@ -268,8 +271,7 @@ const noticeToolsOmitted = (
  */
 const replayTabNotes = async (
   messages: ChatMessage[],
-  reader: TabNoteReader,
-  tabNote: string
+  reader: TabNoteReader
 ): Promise<void> => {
   const noteFor = await recallTabNotes(reader)
   let current = messages.length - 1
@@ -280,8 +282,6 @@ const replayTabNotes = async (
     const note = noteFor(message.id)
     if (note) messages[index] = withRuntimeContext(message, note)
   })
-  const currentId = messages[current]?.id
-  if (currentId !== undefined) await rememberTabNote(reader, currentId, tabNote)
 }
 
 const createChunkHandler = (
@@ -446,17 +446,11 @@ export const handleChatWithModel = withErrorContext(
           await resolveActiveTabContext(msg.payload.browserTabId)
         )
       : ""
-    if (
-      seesTabs &&
-      msg.payload.sessionId &&
-      isLocalModel(provider.config, model)
-    ) {
-      await replayTabNotes(
-        preparedMessages,
-        { sessionId: msg.payload.sessionId, providerId: provider.id, model },
-        tabNote
-      )
-    }
+    const tabNoteReader: TabNoteReader | undefined =
+      seesTabs && msg.payload.sessionId && isLocalModel(provider.config, model)
+        ? { sessionId: msg.payload.sessionId, providerId: provider.id, model }
+        : undefined
+    if (tabNoteReader) await replayTabNotes(preparedMessages, tabNoteReader)
     const withoutTools = [...preparedMessages]
     injectSystemMessage(withoutTools, systemPrompt, "", contextHeader)
     injectSystemMessage(
@@ -526,10 +520,22 @@ export const handleChatWithModel = withErrorContext(
      * without them.
      */
     const packRequest = (): ChatRequest => {
+      const promptTools =
+        resolvedTools?.mode === "non-native" ? resolvedTools.tools : []
       try {
+        /** Tools described in the prompt join it later; they must fit as well. */
+        if (promptTools.length)
+          packProviderRequest(
+            provider,
+            {
+              ...request,
+              messages: withNonNativeToolPrompt(request.messages, promptTools)
+            },
+            contextWindowTokens
+          )
         return packProviderRequest(provider, request, contextWindowTokens)
       } catch (error) {
-        if (!nativeTools?.length) throw error
+        if (!resolvedTools?.tools.length) throw error
         const packed = packProviderRequest(
           provider,
           { ...request, messages: withoutTools, tools: undefined },
@@ -633,6 +639,14 @@ export const handleChatWithModel = withErrorContext(
     try {
       if (await runImageGeneration()) return
       request = packRequest()
+      const askedId = latestUserMessage(conversationMessages)?.id
+      if (tabNoteReader && askedId !== undefined) {
+        await rememberTabNote(
+          tabNoteReader,
+          askedId,
+          toolsOmitted ? "" : tabNote
+        )
+      }
       if (await runToolGeneration()) return
       await provider.streamChat(request, onChunk, ac.signal)
     } finally {

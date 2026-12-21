@@ -51,10 +51,12 @@ interface StreamChatWithNonNativeToolsOptions {
 const DEFAULT_MAX_ITERATIONS = 5
 let streamSeq = 0
 
-const injectToolPrompt = (
+/** The conversation as the first request of the loop sends it. */
+export const withNonNativeToolPrompt = (
   messages: ChatMessage[],
-  toolPrompt: string
+  tools: ToolDefinition[]
 ): ChatMessage[] => {
+  const toolPrompt = buildNonNativeToolPrompt(tools)
   if (!toolPrompt) return [...messages]
   const copy = [...messages]
   const systemIndex = copy.findIndex((m) => m.role === "system")
@@ -177,10 +179,7 @@ export const streamChatWithNonNativeTools = async ({
       iteration: 0,
       phase: "model",
       taintGeneration: 0,
-      workingMessages: injectToolPrompt(
-        request.messages,
-        buildNonNativeToolPrompt(tools)
-      ),
+      workingMessages: withNonNativeToolPrompt(request.messages, tools),
       toolRuns: []
     })
   )
