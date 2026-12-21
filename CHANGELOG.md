@@ -9,6 +9,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.4]
+
+### Added
+
+- Available on Microsoft Edge Add-ons.
+
+### Fixed
+
+- Chat explains that Edge Add-ons pages cannot be read instead of failing
+  silently.
+
 ## [0.15.3]
 
 ### Added
