@@ -7,7 +7,7 @@ Run scripts from the repository root with pnpm. `package.json` lists the command
 - `pnpm verify` runs local static and unit checks. `pnpm verify:ci-parity` installs the frozen lockfile and repeats static checks and coverage in a disposable copy of committed HEAD. It may need network access.
 - `pnpm verify:release` builds the extension and docs and runs the local release gates. `pnpm e2e:release:run` consumes existing production and benchmark builds.
 - `pnpm build:firefox` followed by `pnpm e2e:firefox:ui` completes a mocked chat from both the native sidebar and the toolbar popup. The runner starts a disposable Firefox profile and defaults to headless mode. Set `FIREFOX_BIN` to select the Firefox executable or append `--headful` to watch it. Failures save screenshots and geckodriver logs under `artifacts/e2e/firefox-ui/`.
-- `pnpm build` followed by `pnpm e2e:edge` runs the Edge smoke specs on the production Chromium build. Edge runs in an amd64 Docker image, so it needs Docker but no local Edge. The first run downloads Edge.
+- `pnpm build` followed by `pnpm e2e:edge` runs the Edge smoke specs on the production Chromium build. Edge runs in an amd64 Docker image, so it needs Docker but no local Edge. The first run downloads Edge. CI runs the same specs with the Edge on its runner.
 - Browser verification needs Playwright Chromium and, for Firefox migration, Firefox and geckodriver. Headful Linux runs need a display or Xvfb. The recovery runners document environment switches in their module headers.
 - `pnpm verify:agent-endpoints [baseUrl]` tests deployed content negotiation, Markdown and JSON responses, and machine-readable files. Pass the preview deployment URL to validate a preview.
 

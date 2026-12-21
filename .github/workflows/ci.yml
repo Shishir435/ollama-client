@@ -750,6 +750,54 @@ jobs:
       - name: Confirm the browser gates
         run: echo "Critical browser shards passed."
 
+  edge-smoke:
+    name: Edge smoke
+    # Edge receives the Chrome package, so this boots that build in the Edge
+    # that ships with the runner image. `pnpm e2e:edge` runs it in Docker.
+    needs: [static-checks, build]
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft == false &&
+       !contains(github.event.pull_request.labels.*.name, 'skip-e2e'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the Chrome build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: chrome-build-prod
+          path: build/chrome-mv3-prod
+
+      # Playwright records video with its own ffmpeg, not the runner's.
+      - name: Prepare Edge
+        run: |
+          microsoft-edge --version
+          pnpm exec playwright install ffmpeg
+
+      - name: Run the Edge smoke specs
+        run: pnpm exec playwright test --config=e2e/edge/playwright.config.ts
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: edge-smoke-failure
+          path: artifacts/e2e/edge
+          retention-days: 7
+          if-no-files-found: ignore
+
   provider-e2e-full:
     name: Provider stream matrix (scheduled)
     # Gated on `static-checks` rather than `checks` for the reason spelled
