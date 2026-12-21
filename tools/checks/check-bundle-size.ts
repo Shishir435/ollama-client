@@ -336,7 +336,8 @@ const budgets: Budget[] = [
      * bulk reindex and its nine-locale copy) packages to 24,681,707 bytes on
      * Firefox; retain about 1 KB of headroom.
      */
-    max: isFirefox ? 24_682_700 : 23_923_000
+    /** Coalesced streaming, early model loading, tool-free answers and their nine-locale copy measure the Firefox zip at 24,687,419 bytes. */
+    max: isFirefox ? 24_688_500 : 23_923_000
   },
   {
     metric: "background",

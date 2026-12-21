@@ -51,13 +51,3 @@ allowBuilds:
   msw: false
   protobufjs: false
   spawn-sync: true
-
-minimumReleaseAgeExclude:
-  - undici@8.12.2
-  - brace-expansion@5.0.10 || 5.0.11
-  - devalue@5.9.3
-  - http-cache-semantics@4.3.0
-  - source-map-js@1.2.2
-  - markdown-it@14.3.3
-  # Critical advisory; 7.1.0 is the first fixed release and is younger than the age gate.
-  - cross-spawn@7.1.2
