@@ -262,19 +262,18 @@ describe("current_tab tool", () => {
     expect(browser.tabs.sendMessage).not.toHaveBeenCalled()
   })
 
-  it("errors clearly on Chrome Web Store pages without injecting", async () => {
+  it.each([
+    "https://chromewebstore.google.com/detail/example",
+    "https://microsoftedge.microsoft.com/addons/detail/example",
+    "https://microsoftedge.microsoft.com/"
+  ])("errors clearly on %s without injecting", async (url) => {
     vi.mocked(browser.tabs.query).mockResolvedValue([
-      {
-        id: 7,
-        title: "Ollama Client - Chrome Web Store",
-        url: "https://chromewebstore.google.com/detail/example",
-        active: true
-      }
+      { id: 7, title: "Ollama Client", url, active: true }
     ] as never)
 
     const result = await runCurrentTab({}, ctx)
     expect(result.isError).toBe(true)
-    expect(result.content).toContain("Chrome Web Store")
+    expect(result.content).toContain("extension stores")
     expect(result.content).toContain("Do not retry")
     expect(browser.tabs.sendMessage).not.toHaveBeenCalled()
     expect(browser.scripting.executeScript).not.toHaveBeenCalled()

@@ -15,10 +15,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Available on Microsoft Edge Add-ons.
 
+### Changed
+
+- The Chrome and Edge package no longer carries Firefox-only settings.
+
 ### Fixed
 
 - Chat explains that Edge Add-ons pages cannot be read instead of failing
   silently.
+- Keyboard shortcut settings show the `edge://` address on Edge.
 
 ## [0.15.3]
 

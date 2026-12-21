@@ -140,7 +140,7 @@ export const runCaptureScreenshot = async (
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return {
-      content: `Could not capture a screenshot (${message}). Browsers block capture on internal pages and extension galleries (chrome://, edge://, Chrome Web Store, Edge Add-ons, etc.).`,
+      content: `Could not capture a screenshot (${message}). Browsers block capture on browser internal pages and extension stores.`,
       isError: true
     }
   }

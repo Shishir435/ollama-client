@@ -118,7 +118,7 @@ export const runCurrentTab = async (
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return {
-      content: `Could not read the active tab (${message}). Browsers block extensions on internal pages and extension galleries (chrome://, edge://, Chrome Web Store, Edge Add-ons, etc.).`,
+      content: `Could not read the active tab (${message}). Browsers block extensions on browser internal pages and extension stores.`,
       isError: true
     }
   }
