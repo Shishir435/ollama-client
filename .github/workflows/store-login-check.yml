@@ -1,0 +1,121 @@
+name: Store login check
+
+# Signs in to each extension store with the Production environment's secrets
+# and uploads nothing (publish-extension --dry-run). Run it from the Actions
+# tab after adding or rotating store credentials, before the next release tag.
+# A store whose secrets are missing is skipped, as in release.yml.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check store credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: Production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the latest release packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The dry run never uploads, so any published package will do.
+          gh release download \
+            --pattern '*-chrome.zip' \
+            --pattern '*-firefox.zip' \
+            --pattern '*-sources.zip' \
+            --dir store-packages
+
+      - name: Confirm the Chrome token can read the listing
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          if [ -z "$CHROME_REFRESH_TOKEN" ]; then
+            echo "::notice::Chrome Web Store secrets are not set; skipping Chrome."
+            exit 0
+          fi
+          # The dry run below only exchanges the refresh token. Reading the
+          # item also proves the token belongs to the account that owns it.
+          ACCESS_TOKEN="$(curl -fsS https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CHROME_CLIENT_ID" \
+            --data-urlencode "client_secret=$CHROME_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CHROME_REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token" | jq -r .access_token)"
+          echo "::add-mask::$ACCESS_TOKEN"
+          STATUS="$(curl -sS -o item.json -w '%{http_code}' \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            "https://www.googleapis.com/chromewebstore/v1.1/items/$CHROME_EXTENSION_ID?projection=DRAFT")"
+          if [ "$STATUS" != "200" ]; then
+            echo "Chrome Web Store returned HTTP $STATUS for the listing:"
+            cat item.json
+            echo
+            echo "Authorize the refresh token with the Google account that owns the listing."
+            exit 1
+          fi
+          jq '{id, uploadState, crxVersion}' item.json
+
+      - name: Sign in to each store without submitting
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          shopt -s nullglob
+          CHROME=(store-packages/*-chrome.zip)
+          FIREFOX=(store-packages/*-firefox.zip)
+          SOURCES=(store-packages/*-sources.zip)
+          if [ ${#CHROME[@]} -ne 1 ] || [ ${#FIREFOX[@]} -ne 1 ] || [ ${#SOURCES[@]} -ne 1 ]; then
+            echo "Expected one Chrome, Firefox and sources package; found ${#CHROME[@]}, ${#FIREFOX[@]} and ${#SOURCES[@]}."
+            exit 1
+          fi
+
+          ARGS=()
+          if [ -n "$CHROME_EXTENSION_ID" ] && [ -n "$CHROME_CLIENT_ID" ] &&
+             [ -n "$CHROME_CLIENT_SECRET" ] && [ -n "$CHROME_REFRESH_TOKEN" ]; then
+            ARGS+=(--chrome-zip "${CHROME[0]}")
+          else
+            echo "::notice::Chrome Web Store secrets are not set; skipping Chrome."
+          fi
+          if [ -n "$FIREFOX_EXTENSION_ID" ] && [ -n "$FIREFOX_JWT_ISSUER" ] &&
+             [ -n "$FIREFOX_JWT_SECRET" ]; then
+            ARGS+=(--firefox-zip "${FIREFOX[0]}" --firefox-sources-zip "${SOURCES[0]}")
+          else
+            echo "::notice::Firefox Add-ons secrets are not set; skipping Firefox."
+          fi
+          if [ -n "$EDGE_PRODUCT_ID" ] && [ -n "$EDGE_CLIENT_ID" ] &&
+             [ -n "$EDGE_API_KEY" ]; then
+            ARGS+=(--edge-zip "${CHROME[0]}")
+          else
+            echo "::notice::Edge Add-ons secrets are not set; skipping Edge."
+          fi
+
+          if [ ${#ARGS[@]} -eq 0 ]; then
+            echo "No store credentials are configured."
+            exit 1
+          fi
+          pnpm exec wxt submit --dry-run "${ARGS[@]}"
