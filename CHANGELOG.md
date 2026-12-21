@@ -24,6 +24,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Chat explains that Edge Add-ons pages cannot be read instead of failing
   silently.
 - Keyboard shortcut settings show the `edge://` address on Edge.
+- A crafted Word file can no longer freeze file processing.
 
 ## [0.15.3]
 
