@@ -7,7 +7,7 @@ import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-m
 import { ChatSessionSelector } from "@/features/sessions/components/chat-session-selector"
 import { useStartNewChat } from "@/features/sessions/hooks/use-start-new-chat"
 import {
-  chatSessionStore,
+  useChatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
 import type { ChatMessage } from "@/types"
@@ -18,7 +18,7 @@ const EMPTY_MESSAGES: ChatMessage[] = []
 /** Only the metrics read streaming message state; the header keeps stable props. */
 const CurrentSessionMetrics = () => {
   const messages =
-    chatSessionStore(
+    useChatSessionStore(
       (state) =>
         state.sessions.find((session) => session.id === state.currentSessionId)
           ?.messages

@@ -15,7 +15,11 @@ import {
 import { useContextSettings } from "@/features/chat/hooks/use-context-settings"
 import { useContextTabOptions } from "@/features/chat/hooks/use-context-tab-options"
 import type { VideoSource } from "@/features/chat/lib/video-reader"
-import { chatInputStore } from "@/features/chat/stores/chat-input-store"
+import {
+  chatInputStore,
+  useChatInputStore
+} from "@/features/chat/stores/chat-input-store"
+import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
 import { cn } from "@/lib/class-names"
@@ -66,6 +70,8 @@ export const ContextSettingsMenu = ({
   showScreenshot?: boolean
 }) => {
   const { t } = useTranslation()
+  const stagedPageId = useChatInputStore((state) => state.stagedSummaryPage?.id)
+  const { items: selections } = useSelectionContext()
   const settings = useContextSettings()
   const { selectedProviderBaseUrl } = useProviderModels()
   const remoteProvider =
@@ -113,6 +119,11 @@ export const ContextSettingsMenu = ({
 
   const previewContent = tabs.previewTab?.html?.trim()
   const contextInput = {
+    /** A staged page that is also a selected tab is sent once. */
+    pageStaged:
+      stagedPageId !== undefined &&
+      !(settings.tabAccess && tabs.selectedTabIds.includes(stagedPageId)),
+    selectionCount: selections.length,
     tabAccess: settings.tabAccess,
     selectedTabCount: tabs.selectedTabIds.length,
     fileCount: Math.max(0, attachmentCount - images.length),
@@ -132,9 +143,11 @@ export const ContextSettingsMenu = ({
                 variant="ghost"
                 size="icon"
                 className="shrink-0 rounded-control text-muted-foreground hover:bg-state-hover hover:text-foreground"
-                aria-label={t("chat.context.button_label", {
-                  count: contextCount
-                })}
+                aria-label={
+                  contextCount > 0
+                    ? t("chat.context.button_label", { count: contextCount })
+                    : t("tabs.context")
+                }
               />
             }
           />
@@ -144,22 +157,17 @@ export const ContextSettingsMenu = ({
         icon={
           /*
            * How many sources the next message carries, readable without
-           * opening the sheet. Zero is shown rather than hidden: a control
-           * that only marks itself when something is attached leaves
-           * "nothing attached" and "I have not checked" looking identical.
+           * opening the sheet. Nothing attached shows no badge.
            */
           <span className="relative inline-flex">
             <Layers className="icon-sm" aria-hidden="true" />
-            <span
-              aria-hidden="true"
-              className={cn(
-                "-right-1.5 -top-1 absolute min-w-3 rounded-full px-0.5 text-center text-nano leading-3 tabular-nums",
-                contextCount > 0
-                  ? "bg-app-primary-soft text-app-primary"
-                  : "bg-muted text-muted-foreground"
-              )}>
-              {contextCount}
-            </span>
+            {contextCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="-right-1.5 -top-1 absolute min-w-3 rounded-full bg-app-primary-soft px-0.5 text-center text-nano leading-3 tabular-nums text-app-primary">
+                {contextCount}
+              </span>
+            )}
           </span>
         }
       />

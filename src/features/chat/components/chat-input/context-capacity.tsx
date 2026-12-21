@@ -1,12 +1,16 @@
-import { useId, useMemo, useState } from "react"
+import { useEffect, useEffectEvent, useId, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useShallow } from "zustand/react/shallow"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
-import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import {
+  chatSessionStore,
+  useChatSessionStore
+} from "@/features/sessions/stores/chat-session-store"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { useWorkspace } from "@/features/workspaces/store"
@@ -34,11 +38,12 @@ import {
   textTokens
 } from "@/lib/prompt-budget"
 import { SETTINGS } from "@/lib/storage/settings"
-import type { ImageAttachment } from "@/types"
+import type { ChatMessage, ImageAttachment } from "@/types"
 import { compactBranch } from "../../lib/compact-conversation"
 import { withSelectionContext } from "../../lib/selection-context"
 import {
   chatInputStore,
+  useChatInputStore,
   selectComposerDraft,
   useChatInput
 } from "../../stores/chat-input-store"
@@ -69,6 +74,8 @@ const intentToolTokens = (
     0
   )
 
+const NO_MESSAGES: ChatMessage[] = []
+
 const colors = [
   "bg-primary",
   "bg-feature-1",
@@ -78,7 +85,7 @@ const colors = [
   "bg-muted-foreground"
 ]
 export default function ContextCapacity(props: Props) {
-  const sessionId = chatSessionStore((s) => s.currentSessionId)
+  const sessionId = useChatSessionStore((s) => s.currentSessionId)
   return <CapacityPanel key={sessionId} {...props} />
 }
 
@@ -103,11 +110,26 @@ function CapacityPanel({
   const { input, stagedSummaryPage: page } = useChatInput()
   const { items, remove } = useSelectionContext()
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
-  const session = chatSessionStore((s) =>
-    s.sessions.find((row) => row.id === s.currentSessionId)
+  const sessionId = useChatSessionStore((s) => s.currentSessionId)
+  const systemPrompt = useChatSessionStore(
+    (s) => s.sessions.find((row) => row.id === s.currentSessionId)?.systemPrompt
   )
-  const sessionId = chatSessionStore((s) => s.currentSessionId)
-  const disabledConnectors = chatSessionStore(
+  /**
+   * The answer being written joins the count when it is finished; reading it
+   * here would redraw the panel, and recount the chat, with its every word.
+   */
+  const answering = isLoading || isStreaming
+  const messages = useChatSessionStore(
+    useShallow((s) => {
+      const loaded =
+        s.sessions.find((row) => row.id === s.currentSessionId)?.messages ??
+        NO_MESSAGES
+      return answering && loaded.at(-1)?.role === "assistant"
+        ? loaded.slice(0, -1)
+        : loaded
+    })
+  )
+  const disabledConnectors = useChatSessionStore(
     (s) =>
       s.sessions.find((row) => row.id === s.currentSessionId)
         ?.disabledConnectorIds
@@ -167,23 +189,30 @@ function CapacityPanel({
   const resolving =
     isResolving && !config.num_ctx && !capabilities?.contextLength
   const reserveDominates = reserve * 2 >= capacity
-  const omitted = chatInputStore((s) => s.omittedImages)
+  const omitted = useChatInputStore((s) => s.omittedImages)
   const history = useMemo(
     () =>
-      session?.messages?.reduce((sum, message) => {
+      messages.reduce((sum, message) => {
         if (message.metrics?.permissionNotice) return sum
         const skipped =
           message.images?.filter((image) => omitted?.includes(image.imageId))
             .length ?? 0
-        return sum + messageTokens(message) - skipped * IMAGE_TOKENS
-      }, 0) ?? 0,
-    [session?.messages, omitted]
+        return (
+          sum +
+          messageTokens(message, {
+            providerId: modelRef?.providerId,
+            model: modelRef?.modelId
+          }) -
+          skipped * IMAGE_TOKENS
+        )
+      }, 0),
+    [messages, omitted, modelRef?.providerId, modelRef?.modelId]
   )
   const savedFiles = open
-    ? session?.messages?.flatMap((message) => message.attachments ?? [])
+    ? messages.flatMap((message) => message.attachments ?? [])
     : undefined
   const savedImages = open
-    ? session?.messages?.flatMap((message) => message.images ?? [])
+    ? messages.flatMap((message) => message.images ?? [])
     : undefined
   const attachments = useMemo<
     Array<{
@@ -267,33 +296,44 @@ function CapacityPanel({
     () => files.reduce((sum, f) => sum + textTokens(f.result?.text ?? ""), 0),
     [files]
   )
-  const counts = {
+  const toolTokens =
+    (toolEstimate?.toolTokens ?? 0) +
+    intentToolTokens(toolEstimate?.intentToolTokens, input)
+  const allCounts = {
     history,
     draft: textTokens(withSelectionContext(input, items)),
     tabs: pages,
     files: fileTokens + (autoScreenshot ? 1 : images.length) * IMAGE_TOKENS,
     instructions:
       154 +
-      (toolEstimate?.toolTokens ?? 0) +
-      intentToolTokens(toolEstimate?.intentToolTokens, input) +
+      toolTokens +
       textTokens(workspace?.instructions ?? "") +
-      textTokens(session?.systemPrompt || config.system || ""),
+      textTokens(systemPrompt || config.system || ""),
     output: reserve
   }
-  const used =
-    paddedInput(Object.values(counts).reduce((a, b) => a + b, 0) - reserve) +
-    reserve
+  const inputTokens =
+    Object.values(allCounts).reduce((a, b) => a + b, 0) - reserve
+  /** The send rule: tools are left out when they alone do not fit. */
+  const toolsOmitted =
+    paddedInput(inputTokens) + reserve > capacity &&
+    paddedInput(inputTokens - toolTokens) + reserve <= capacity
+  const omittedTokens = toolsOmitted ? toolTokens : 0
+  const counts = {
+    ...allCounts,
+    instructions: allCounts.instructions - omittedTokens
+  }
+  const used = paddedInput(inputTokens - omittedTokens) + reserve
   const percent = Math.ceil((100 * used) / capacity)
   const compact = async () => {
-    if (!session) return
+    if (!sessionId) return
     setBusy(true)
     try {
       const result = await compactBranch(
-        session.id,
-        session.messages ?? [],
+        sessionId,
+        messages,
         Math.max(60, Math.min(1800, Math.floor((capacity - reserve) * 0.4)))
       )
-      if (session.id === chatSessionStore.getState().currentSessionId) {
+      if (sessionId === chatSessionStore.getState().currentSessionId) {
         if (result) setSummary(result)
         else toast({ title: t("smart.compactEmpty") })
       }
@@ -303,8 +343,23 @@ function CapacityPanel({
       setBusy(false)
     }
   }
+  const compactNow = useEffectEvent(() => {
+    chatInputStore.setState({ compactRequested: undefined })
+    setOpen(true)
+    void compact()
+  })
+  useEffect(
+    () =>
+      chatInputStore.subscribe((state) => {
+        if (state.compactRequested) compactNow()
+      }),
+    []
+  )
   const start = async () => {
-    if (!session || session.id !== chatSessionStore.getState().currentSessionId)
+    if (
+      !sessionId ||
+      sessionId !== chatSessionStore.getState().currentSessionId
+    )
       return
     setBusy(true)
     try {

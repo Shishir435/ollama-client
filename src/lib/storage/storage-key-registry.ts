@@ -38,6 +38,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? '"Allow for this chat" tool grants. Must stay in chrome.storage.session: they survive a worker restart and end with the browser session, never synced or kept on disk.'
       : ""
   },
+  [STORAGE_KEYS.CHAT.TURN_TAB_NOTES]: {
+    key: STORAGE_KEYS.CHAT.TURN_TAB_NOTES,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "The active-tab line each message was sent with. Must stay in chrome.storage.session: it names pages the user visited, and only matters while a local model is loaded."
+      : ""
+  },
   [STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS]: {
     key: STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS,
     scope: "device-local",

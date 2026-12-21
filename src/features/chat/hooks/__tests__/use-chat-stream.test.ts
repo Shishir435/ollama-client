@@ -197,6 +197,7 @@ describe("useChatStream", () => {
   })
 
   it("should handle streaming chunks", () => {
+    vi.useFakeTimers()
     const { result } = renderHook(() =>
       useChatStream({
         setMessages,
@@ -227,10 +228,17 @@ describe("useChatStream", () => {
       listener({ delta: " world" })
     })
 
-    expect(setMessages).toHaveBeenCalledTimes(3) // Initial + 2 chunks
+    /** Initial + first chunk now; the second is drawn with its interval. */
+    expect(setMessages).toHaveBeenCalledTimes(2)
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    expect(setMessages).toHaveBeenCalledTimes(3)
+    vi.useRealTimers()
   })
 
   it("drops duplicate and out-of-order sequenced chunks", () => {
+    vi.useFakeTimers()
     const { result } = renderHook(() =>
       useChatStream({
         setMessages,
@@ -256,8 +264,17 @@ describe("useChatStream", () => {
       listener({ seq: 0, delta: " STALE" }) // out-of-order — dropped
     })
 
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    vi.useRealTimers()
+
     // Only the two in-order chunks were applied.
     expect(setMessages).toHaveBeenCalledTimes(2)
+    expect(setMessages).toHaveBeenLastCalledWith([
+      expect.anything(),
+      expect.objectContaining({ content: "Hello world" })
+    ])
   })
 
   it("accepts raw provider thinking chunks if normalization is bypassed", () => {

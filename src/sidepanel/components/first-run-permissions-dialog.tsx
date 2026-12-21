@@ -9,7 +9,15 @@ import {
   ShieldCheck,
   TriangleAlert
 } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {
@@ -78,6 +86,11 @@ const STAGES: OnboardingStage[] = [
   "test-chat"
 ]
 
+const BrowserBuiltInCard = lazy(async () => ({
+  default: (await import("@/features/model/components/browser-built-in-card"))
+    .BrowserBuiltInCard
+}))
+
 /**
  * The stages one run actually shows. A working local Ollama with a model is
  * finished from the first screen in one click, so the run is that screen alone
@@ -128,6 +141,36 @@ const hasSelectedModel = (
   models.some(
     (model) => model.name === modelId && model.providerId === providerId
   )
+
+const ModelSelect = ({
+  models,
+  value,
+  onChange
+}: {
+  models: ProvidersListModelsResult["models"]
+  value: string
+  onChange: (name: string) => void
+}) => {
+  const { t } = useTranslation()
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next ?? "")}>
+      <SelectTrigger
+        className="w-full"
+        aria-label={t("onboarding.model.title")}>
+        <SelectValue placeholder={t("onboarding.model.placeholder")} />
+      </SelectTrigger>
+      <SelectContent>
+        {models.map((model) => (
+          <SelectItem
+            key={`${model.providerId}:${model.name}`}
+            value={model.name}>
+            {model.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 const ModelConnectionNotice = ({
   verified,
@@ -228,9 +271,10 @@ export const FirstRunPermissionsDialog = () => {
   )
   const providerName = selectedProvider?.name ?? providerId ?? ""
   const selectedScope = providerScope(selectedProvider)
-  const detectedProvider = providers.find(
-    (provider) => provider.id === detected?.providerId
-  )
+  /** The provider the one-screen path can start with right now. */
+  const ready = chooseManually
+    ? undefined
+    : providers.find((provider) => provider.id === detected?.providerId)
 
   const detectOllama = useCallback(
     async (list: PublicProviderConfig[], isActive: () => boolean) => {
@@ -261,8 +305,14 @@ export const FirstRunPermissionsDialog = () => {
           }
         )
         const available = chatModelsOnly(result.models)
-        const previous = await readSelectedModelRef().catch(() => null)
-        const start = pickStartingModel(available, previous)
+        const [previous, loaded] = await Promise.all([
+          readSelectedModelRef().catch(() => null),
+          extensionRpcClient
+            .call(RpcMethod.ModelsListLoaded, { providerId: ollama.id })
+            .then((reply) => reply.models.map((model) => model.name))
+            .catch(() => [])
+        ])
+        const start = pickStartingModel(available, previous, loaded)
         if (start && isActive()) {
           setDetected({ providerId: ollama.id, models: available, start })
         }
@@ -663,7 +713,31 @@ export const FirstRunPermissionsDialog = () => {
               </div>
             )}
 
-            {stage === "privacy" && (
+            {stage === "privacy" && ready && detected && (
+              <>
+                <DialogTitle ref={heading} tabIndex={-1}>
+                  {t("onboarding.auto.title", { provider: ready.name })}
+                </DialogTitle>
+                <DialogDescription>
+                  {t("onboarding.permissions.privacy")}
+                </DialogDescription>
+                {detected.models.length > 1 && (
+                  <ModelSelect
+                    models={detected.models}
+                    value={detected.start.name}
+                    onChange={(name) => {
+                      const start = detected.models.find(
+                        (model) => model.name === name
+                      )
+                      if (start) setDetected({ ...detected, start })
+                    }}
+                  />
+                )}
+                <ProviderDestination provider={ready} />
+              </>
+            )}
+
+            {stage === "privacy" && !(ready && detected) && (
               <>
                 <DialogTitle ref={heading} tabIndex={-1}>
                   {t("onboarding.privacy.title")}
@@ -677,16 +751,6 @@ export const FirstRunPermissionsDialog = () => {
                   <li>{t("onboarding.privacy.remote_policy")}</li>
                   <li>{t("onboarding.privacy.permissions_jit")}</li>
                 </ul>
-                {detectedProvider && !chooseManually && (
-                  <div
-                    aria-live="polite"
-                    className="rounded-control bg-tint-success p-2 text-xs">
-                    {t("onboarding.auto.detected", {
-                      provider: detectedProvider.name
-                    })}
-                    <ProviderDestination provider={detectedProvider} />
-                  </div>
-                )}
               </>
             )}
 
@@ -698,6 +762,10 @@ export const FirstRunPermissionsDialog = () => {
                 <DialogDescription>
                   {t("onboarding.provider.choose_description")}
                 </DialogDescription>
+                {/* Needs no server; it shows only where the browser has a model. */}
+                <Suspense fallback={null}>
+                  <BrowserBuiltInCard />
+                </Suspense>
                 <div className="@container">
                   <div className="grid max-h-72 gap-2 overflow-y-auto pt-2 @sm:grid-cols-2">
                     {providers.map((provider) => {
@@ -827,26 +895,11 @@ export const FirstRunPermissionsDialog = () => {
                       )}
                   </div>
                 ) : (
-                  <Select
+                  <ModelSelect
+                    models={models}
                     value={modelId}
-                    onValueChange={(value) => setModelId(value ?? "")}>
-                    <SelectTrigger
-                      className="w-full"
-                      aria-label={t("onboarding.model.title")}>
-                      <SelectValue
-                        placeholder={t("onboarding.model.placeholder")}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {models.map((model) => (
-                        <SelectItem
-                          key={`${model.providerId}:${model.name}`}
-                          value={model.name}>
-                          {model.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={setModelId}
+                  />
                 )}
                 <Button
                   type="button"
@@ -897,7 +950,7 @@ export const FirstRunPermissionsDialog = () => {
                 {t("common.actions.back")}
               </Button>
             )}
-            {stage === "privacy" && detected && !chooseManually && (
+            {stage === "privacy" && ready && detected && (
               <>
                 <Button
                   variant="ghost"
@@ -918,7 +971,7 @@ export const FirstRunPermissionsDialog = () => {
                 </Button>
               </>
             )}
-            {stage === "privacy" && !(detected && !chooseManually) && (
+            {stage === "privacy" && !(ready && detected) && (
               <Button onClick={() => void persistStage("provider-choice")}>
                 {t("onboarding.continue")}
               </Button>

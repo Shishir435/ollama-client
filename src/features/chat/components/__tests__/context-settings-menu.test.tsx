@@ -3,6 +3,7 @@ import { createRef } from "react"
 import type React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ContextSettingsMenu } from "@/features/chat/components/chat-input/context-settings-menu"
+import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 
 const mocks = vi.hoisted(() => ({
   setUseRag: vi.fn(),
@@ -182,10 +183,38 @@ describe("ContextSettingsMenu", () => {
     mocks.toolCalling = true
   })
 
+  it("shows a badge only when the next message carries something", () => {
+    mocks.selectedTabIds = []
+    const { unmount } = render(<ContextSettingsMenu />)
+    expect(screen.getByRole("button", { name: "More" })).toHaveTextContent("")
+    unmount()
+
+    mocks.selectedTabIds = ["7"]
+    render(<ContextSettingsMenu />)
+    expect(screen.getByRole("button", { name: "More: 1" })).toHaveTextContent(
+      "1"
+    )
+  })
+
+  it("counts a staged page once when its tab is selected too", () => {
+    const page = { id: "7", title: "Current page", content: "text" }
+    chatInputStore.setState({ stagedSummaryPage: page as never })
+    const { unmount } = render(<ContextSettingsMenu />)
+    expect(screen.getByRole("button", { name: "More: 1" })).toBeInTheDocument()
+    unmount()
+
+    chatInputStore.setState({
+      stagedSummaryPage: { ...page, id: "9" } as never
+    })
+    render(<ContextSettingsMenu />)
+    expect(screen.getByRole("button", { name: "More: 2" })).toBeInTheDocument()
+    act(() => chatInputStore.setState({ stagedSummaryPage: undefined }))
+  })
+
   it("keeps controls searchable and opens page preview in bounded dialog", () => {
     render(<ContextSettingsMenu />)
 
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     // One stable label per row; the checkmark carries the on/off state.
     expect(screen.getByText("Page & tab context")).toBeInTheDocument()
@@ -230,7 +259,7 @@ describe("ContextSettingsMenu", () => {
 
   it("switches web search for this chat from the context tray", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
     fireEvent.click(screen.getByRole("button", { name: "Web search" }))
 
     // Only the chat's own switch flips; the settings-level enable
@@ -242,9 +271,7 @@ describe("ContextSettingsMenu", () => {
   it("opens the tab permission instead of switching Page when settings turned it off", () => {
     mocks.tabAccessAllowed = false
     render(<ContextSettingsMenu />)
-    fireEvent.click(
-      screen.getByRole("button", { name: /^(More|Context): \d+$/ })
-    )
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
     const row = screen.getByRole("button", { name: /Page & tab context/ })
     expect(row).not.toHaveAttribute("aria-pressed")
     fireEvent.click(row)
@@ -265,7 +292,7 @@ describe("ContextSettingsMenu", () => {
   it("offers to set web search up, and opens its setting, when it is not enabled", () => {
     mocks.webSearchEnabled = false
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     const row = screen.getByRole("button", {
       name: "chat.context.rows.web_setup"
@@ -280,7 +307,7 @@ describe("ContextSettingsMenu", () => {
   it("keeps the web search row, disabled and explained, for a model without tool calling", () => {
     mocks.toolCalling = false
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     const row = screen.getByRole("button", { name: /Web search/ })
     expect(row).toBeDisabled()
@@ -291,7 +318,7 @@ describe("ContextSettingsMenu", () => {
 
   it("fades permission rows at the bounded sub-view edges", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
     fireEvent.click(
       screen.getByRole("button", { name: /Permissions & privacy/ })
     )
@@ -305,7 +332,7 @@ describe("ContextSettingsMenu", () => {
     render(<ContextSettingsMenu />)
     expect(mocks.refreshTabs).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     expect(mocks.refreshTabs).toHaveBeenCalledTimes(1)
   })
@@ -313,7 +340,7 @@ describe("ContextSettingsMenu", () => {
   it("re-reads the selected tabs against the list Refresh just read", async () => {
     const fresh = [{ id: 1, title: "Now", url: "https://example.com/now" }]
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
     expect(mocks.refreshSelectedTabContents).not.toHaveBeenCalled()
 
     mocks.refreshTabs.mockResolvedValueOnce(fresh)
@@ -327,7 +354,7 @@ describe("ContextSettingsMenu", () => {
 
   it("selects every listed tab from the list header", () => {
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     expect(screen.getByText("1/1 selected tabs ready")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Select all" }))
@@ -338,7 +365,7 @@ describe("ContextSettingsMenu", () => {
   it("offers to clear instead once every listed tab is selected", () => {
     mocks.selectedTabIds = ["7", "9"]
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     expect(screen.getByText("2/2 selected tabs ready")).toBeInTheDocument()
     expect(
@@ -352,7 +379,7 @@ describe("ContextSettingsMenu", () => {
   it("keeps select-all scoped to the tabs the search leaves visible", () => {
     mocks.selectedTabIds = []
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     fireEvent.change(screen.getByLabelText("Search tabs..."), {
       target: { value: "current" }
@@ -367,7 +394,7 @@ describe("ContextSettingsMenu", () => {
   it("includes selected tabs hidden by the filter in readiness", () => {
     mocks.selectedTabIds = ["7", "9"]
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     fireEvent.change(screen.getByLabelText("Search tabs..."), {
       target: { value: "current" }
@@ -392,7 +419,7 @@ describe("ContextSettingsMenu", () => {
     }
 
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     expect(screen.queryByText("Current page")).not.toBeInTheDocument()
     expect(mocks.setSelectedTabIds).toHaveBeenCalledWith([])
@@ -444,7 +471,7 @@ describe("ContextSettingsMenu", () => {
     }
 
     render(<ContextSettingsMenu />)
-    fireEvent.click(screen.getByRole("button", { name: /^More: \d+$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^More(: \d+)?$/ }))
 
     expect(screen.getByText("Current page")).toBeInTheDocument()
     expect(screen.queryByText("Private page")).not.toBeInTheDocument()

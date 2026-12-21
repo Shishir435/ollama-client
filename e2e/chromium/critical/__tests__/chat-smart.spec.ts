@@ -35,7 +35,7 @@ test("@critical context ring warns over capacity and compaction starts an editab
     await expect(arc).toHaveAttribute("stroke-dashoffset", /^[1-9]\d?$/)
     await chat.mouse.move(2, 2)
     await expect(preview).toHaveCount(0)
-    await chat.getByRole("button", { name: /^More: / }).press("Tab")
+    await chat.getByRole("button", { name: /^More(: |$)/ }).press("Tab")
     await expect(ring).toBeFocused()
     await expect(preview).toContainText(/About .* of .* tokens/)
     await expect(preview).toContainText("Draft and selections")
@@ -119,7 +119,7 @@ test("@critical compare selected tabs and open the source passage", async ({
     await panel.bringToFront()
     const input = panel.locator("#chat-input-textarea")
     await input.fill("Which is shorter?")
-    await panel.getByRole("button", { name: /^More: / }).click()
+    await panel.getByRole("button", { name: /^More(: |$)/ }).click()
     for (const name of ["Harbour notes", "Forest notes"])
       await panel.getByRole("button", { name, exact: true }).click()
     await panel.getByRole("button", { name: "Compare tabs" }).click()
@@ -201,7 +201,7 @@ test("@critical a local-only site is never offered as chat context", async ({
     const article = await extension.context.newPage()
     await article.goto(server.origin + "/restricted")
     await panel.bringToFront()
-    await panel.getByRole("button", { name: /^More: / }).click()
+    await panel.getByRole("button", { name: /^More(: |$)/ }).click()
     await expect(panel.getByRole("dialog")).toBeVisible()
     await expect(
       panel.getByRole("button", { name: "Restricted article", exact: true })
@@ -252,7 +252,7 @@ test("@critical hide metadata-only chat attachments until a document has saved t
         )
       }
     ])
-    await panel.getByRole("button", { name: /^More: / }).click()
+    await panel.getByRole("button", { name: /^More(: |$)/ }).click()
     await expect(
       panel.getByRole("button", { name: "2 attachments" })
     ).toBeVisible()

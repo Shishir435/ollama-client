@@ -14,14 +14,21 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { useModelPull } from "@/features/model/hooks/use-model-pull"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { pullProgressLabel } from "@/features/model/lib/pull-progress"
+import {
+  pullProgressLabel,
+  SUGGESTED_FIRST_MODEL
+} from "@/features/model/lib/pull-progress"
 import { useToast } from "@/hooks/use-toast"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { getProviderCapabilities } from "@/lib/providers/capabilities"
 import { ProviderId } from "@/lib/providers/types"
 
 /** Starting points only; any name from the Ollama library works. */
-const SUGGESTED_MODELS = ["llama3.2", "qwen3:8b", "gemma3"] as const
+const SUGGESTED_MODELS = [
+  SUGGESTED_FIRST_MODEL,
+  "qwen3.5:4b",
+  "qwen3.5:9b"
+] as const
 
 const formatBytes = (bytes: number): string => {
   if (!bytes) return ""

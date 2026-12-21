@@ -8,6 +8,7 @@ import {
 } from "@/background/lib/abort-controller-registry"
 import { resolveActiveTabContext } from "@/background/lib/active-tab-context"
 import {
+  buildActiveTabNote,
   buildBrowserContextGuidance,
   buildToolSystemGuidance,
   offersTabTools
@@ -28,6 +29,11 @@ import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
 import { streamChatWithNonNativeTools } from "@/background/lib/stream-chat-with-non-native-tools"
 import { streamChatWithTools } from "@/background/lib/stream-chat-with-tools"
 import { buildToolContext } from "@/background/lib/tool-turn-context"
+import {
+  recallTabNotes,
+  rememberTabNote,
+  type TabNoteReader
+} from "@/background/lib/turn-tab-notes"
 import { createAppError, isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
@@ -188,25 +194,42 @@ const buildMemoryContextHeader = async ({
   return `\n\nIMPORTANT: You have access to context from previous conversations:\n${cappedContext}\n\nUse this context to provide personalized responses.`
 }
 
+const withRuntimeContext = (
+  message: ChatMessage,
+  context: string
+): ChatMessage => ({
+  ...message,
+  content: `${message.content}\n\n${runtimeContextBlock(context)}`
+})
+
+const runtimeContextBlock = (context: string): string =>
+  `<runtime_context>${context}\n</runtime_context>`
+
+/**
+ * `guidance` is the same every turn and joins the system prompt.
+ * `turnContext` belongs to this turn and rides on its user message, so a local
+ * model can reuse everything before it.
+ */
 const injectSystemMessage = (
   messages: ChatMessage[],
   systemPrompt: string,
-  contextHeader: string,
-  guidance: string
+  guidance: string,
+  turnContext: string
 ): void => {
-  if (!messages.some((message) => message.role === "system")) {
-    messages.unshift({ role: "system", content: systemPrompt })
+  const systemIndex = messages.findIndex((message) => message.role === "system")
+  if (systemIndex === -1) {
+    messages.unshift({ role: "system", content: systemPrompt + guidance })
+  } else if (guidance) {
+    messages[systemIndex] = {
+      ...messages[systemIndex],
+      content: messages[systemIndex].content + guidance
+    }
   }
-  const dynamicContext = contextHeader + guidance
-  if (!dynamicContext) return
-  const block = `<runtime_context>${dynamicContext}\n</runtime_context>`
+  if (!turnContext) return
   let userIndex = messages.length - 1
   while (userIndex >= 0 && messages[userIndex].role !== "user") userIndex -= 1
   if (userIndex >= 0) {
-    messages[userIndex] = {
-      ...messages[userIndex],
-      content: `${messages[userIndex].content}\n\n${block}`
-    }
+    messages[userIndex] = withRuntimeContext(messages[userIndex], turnContext)
     return
   }
   /**
@@ -214,7 +237,51 @@ const injectSystemMessage = (
    * system message: the leading system prompt stays byte-stable for caching,
    * and no user turn is fabricated to change the roles.
    */
-  messages.push({ role: "system", content: block })
+  messages.push({ role: "system", content: runtimeContextBlock(turnContext) })
+}
+
+/** Chats already told that their model has no room for tools; once per worker is enough. */
+const toolsOmittedNotices = new Set<string>()
+
+const noticeToolsOmitted = (
+  port: ChatStreamSink,
+  requestId: string,
+  chat: string
+): void => {
+  if (toolsOmittedNotices.has(chat)) return
+  toolsOmittedNotices.add(chat)
+  safePostChatStreamEvent(port, {
+    version: 1,
+    type: CHAT_STREAM_EVENT_TYPES.CONTEXT_WARNING,
+    requestId,
+    payload: {
+      variant: "default",
+      titleKey: "chat.errors.tools_omitted_title",
+      descriptionKey: "chat.errors.tools_omitted_description"
+    }
+  })
+}
+
+/**
+ * Puts back the tab line earlier questions were sent with, for the local model
+ * that read them.
+ */
+const replayTabNotes = async (
+  messages: ChatMessage[],
+  reader: TabNoteReader,
+  tabNote: string
+): Promise<void> => {
+  const noteFor = await recallTabNotes(reader)
+  let current = messages.length - 1
+  while (current >= 0 && messages[current].role !== "user") current -= 1
+  messages.forEach((message, index) => {
+    if (message.role !== "user" || message.id === undefined) return
+    if (index === current) return
+    const note = noteFor(message.id)
+    if (note) messages[index] = withRuntimeContext(message, note)
+  })
+  const currentId = messages[current]?.id
+  if (currentId !== undefined) await rememberTabNote(reader, currentId, tabNote)
 }
 
 const createChunkHandler = (
@@ -373,17 +440,31 @@ export const handleChatWithModel = withErrorContext(
       signal: ac.signal,
       requestId: msg.payload.requestId || abortKey
     })
-    const browserContext = buildBrowserContextGuidance(
-      resolvedTools?.tools,
-      offersTabTools(resolvedTools?.tools)
-        ? await resolveActiveTabContext(msg.payload.browserTabId)
-        : undefined
-    )
+    const seesTabs = offersTabTools(resolvedTools?.tools)
+    const tabNote = seesTabs
+      ? buildActiveTabNote(
+          await resolveActiveTabContext(msg.payload.browserTabId)
+        )
+      : ""
+    if (
+      seesTabs &&
+      msg.payload.sessionId &&
+      isLocalModel(provider.config, model)
+    ) {
+      await replayTabNotes(
+        preparedMessages,
+        { sessionId: msg.payload.sessionId, providerId: provider.id, model },
+        tabNote
+      )
+    }
+    const withoutTools = [...preparedMessages]
+    injectSystemMessage(withoutTools, systemPrompt, "", contextHeader)
     injectSystemMessage(
       preparedMessages,
       systemPrompt,
-      contextHeader,
-      browserContext + buildToolSystemGuidance(nativeTools)
+      buildBrowserContextGuidance(resolvedTools?.tools) +
+        buildToolSystemGuidance(nativeTools),
+      contextHeader + tabNote
     )
 
     /**
@@ -438,7 +519,34 @@ export const handleChatWithModel = withErrorContext(
       return true
     }
 
+    let toolsOmitted = false
+    /**
+     * Tool definitions alone can fill a 4K window, which refused even a first
+     * "hello". When they are what does not fit, the question is answered
+     * without them.
+     */
+    const packRequest = (): ChatRequest => {
+      try {
+        return packProviderRequest(provider, request, contextWindowTokens)
+      } catch (error) {
+        if (!nativeTools?.length) throw error
+        const packed = packProviderRequest(
+          provider,
+          { ...request, messages: withoutTools, tools: undefined },
+          contextWindowTokens
+        )
+        toolsOmitted = true
+        noticeToolsOmitted(
+          port,
+          msg.payload.requestId || abortKey,
+          `${msg.payload.sessionId ?? ""}::${provider.id}::${model}`
+        )
+        return packed
+      }
+    }
+
     const runToolGeneration = async () => {
+      if (toolsOmitted) return false
       if (!resolvedTools || resolvedTools.tools.length === 0) return false
       const { getToolRegistry } = await import("@/lib/tools")
       const toolResultMaxChars = await readSetting(
@@ -524,7 +632,7 @@ export const handleChatWithModel = withErrorContext(
 
     try {
       if (await runImageGeneration()) return
-      request = packProviderRequest(provider, request, contextWindowTokens)
+      request = packRequest()
       if (await runToolGeneration()) return
       await provider.streamChat(request, onChunk, ac.signal)
     } finally {

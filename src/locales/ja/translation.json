@@ -534,6 +534,8 @@
       "chat_create_failed_description": "チャットの作成に失敗しました。もう一度お試しください。",
       "message_save_failed_title": "メッセージを送信できませんでした",
       "message_save_failed_description": "メッセージの保存に失敗しました。もう一度お試しください。",
+      "tools_omitted_title": "ツールなしで回答しています",
+      "tools_omitted_description": "チャットとツールを合わせると、このモデルのコンテキストサイズに収まりません。ここでツールを使うには、モデルの設定でコンテキストサイズを大きくするか、チャットを圧縮してください。",
       "context_retrieval_warning_title": "コンテキストの取得に失敗しました",
       "context_retrieval_warning_description": "保存済みのコンテキストの一部を検索できませんでした。回答に関連情報が含まれない可能性があります。",
       "interrupted": "応答が中断されました",
@@ -579,9 +581,10 @@
     },
     "context": {
       "none": "添付なし",
-      "tabs": "{{count}} 個のタブ",
-      "files": "{{count}} 個のファイル",
-      "images": "{{count}} 枚の画像",
+      "tabs": "タブ: {{count}}",
+      "selections": "選択したテキスト: {{count}}",
+      "files": "ファイル: {{count}}",
+      "images": "画像: {{count}}",
       "rows": {
         "tabs": "ページとタブのコンテキスト",
         "knowledge": "アップロードしたファイルを検索",
@@ -976,7 +979,7 @@
       "name_label": "取得するモデル",
       "action": "取得",
       "cancel": "キャンセル",
-      "suggestion": "最初におすすめの小型モデル: {{model}}（約 2 GB）。",
+      "suggestion": "最初におすすめの小型モデル: {{model}}（約 {{size}} GB）。",
       "command_hint": "または、ターミナルで次を実行します:"
     }
   },
@@ -2613,8 +2616,8 @@
       "title": "モデルのダウンロードと削除",
       "description": "Ollamaサーバーにチャットモデルをダウンロードするか、使わないモデルを削除してディスク容量を空けます。",
       "name_label": "ダウンロードするモデル",
-      "name_help": "Ollamaライブラリのモデル名を指定します。タグも指定できます（例：qwen3:8b）。",
-      "name_placeholder": "llama3.2",
+      "name_help": "Ollamaライブラリのモデル名を指定します。タグも指定できます（例：qwen3.5:4b）。",
+      "name_placeholder": "gemma4:e2b",
       "examples": "例：",
       "download": "ダウンロード",
       "cancel": "ダウンロードをキャンセル",
@@ -3044,7 +3047,7 @@
       }
     },
     "auto": {
-      "detected": "{{provider}} はすでにここで動作しており、モデルがインストールされています。",
+      "title": "{{provider}} の準備ができました",
       "start": "{{model}} で始める",
       "choose_other": "別のモデルまたはプロバイダーを選ぶ"
     },

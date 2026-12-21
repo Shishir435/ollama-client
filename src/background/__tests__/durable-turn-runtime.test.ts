@@ -400,6 +400,27 @@ describe("durable turn runtime", () => {
     )
   })
 
+  it("shows the panel a warning raised while answering", async () => {
+    const warning = {
+      version: 1,
+      type: "context_warning",
+      requestId: "turn-1",
+      payload: { variant: "default", titleKey: "a", descriptionKey: "b" }
+    }
+    mocks.handleChat.mockImplementationOnce(async (_message, sink) => {
+      sink.postMessage(warning)
+      sink.postMessage({ seq: 0, delta: "hi", done: true })
+    })
+    const port = { postMessage: vi.fn() } as any
+
+    await startDurableTurn(submission, 1, 2, {
+      port,
+      isPortClosed: () => false
+    })
+
+    expect(port.postMessage).toHaveBeenCalledWith(warning)
+  })
+
   it("buffers live chunks until a coherent snapshot is sent", async () => {
     const assistantRead = deferred<any>()
     const generationStarted = deferred<void>()

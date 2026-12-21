@@ -5,6 +5,8 @@ const t = (key: string, options?: Record<string, unknown>) =>
   options?.count === undefined ? key : `${key}:${options.count}`
 
 const none = {
+  pageStaged: false,
+  selectionCount: 0,
   tabAccess: false,
   selectedTabCount: 0,
   fileCount: 0,
@@ -31,16 +33,26 @@ describe("context summary", () => {
     expect(countContextSources({ ...none, selectedTabCount: 2 })).toBe(0)
   })
 
+  it("counts a staged page whatever tab access says", () => {
+    const staged = { ...none, pageStaged: true }
+    expect(buildContextSummary(staged, t)).toBe("chat.context.tabs:1")
+    expect(
+      countContextSources({ ...staged, tabAccess: true, selectedTabCount: 1 })
+    ).toBe(2)
+  })
+
   it("counts each file and image as an item and names them in prompt order", () => {
     const attached = {
+      pageStaged: false,
+      selectionCount: 3,
       tabAccess: true,
       selectedTabCount: 2,
       fileCount: 1,
       imageCount: 4
     }
-    expect(countContextSources(attached)).toBe(7)
+    expect(countContextSources(attached)).toBe(10)
     expect(buildContextSummary(attached, t)).toBe(
-      "chat.context.tabs:2 · chat.context.files:1 · chat.context.images:4"
+      "chat.context.tabs:2 · chat.context.selections:3 · chat.context.files:1 · chat.context.images:4"
     )
   })
 })

@@ -71,7 +71,8 @@ const sharedBudgets: Budget[] = [
   /** The settings redesign's English copy, which the side panel loads up front, measures 653,011 gzip bytes. */
   /** The expanded web search registry and locale copy measure 655,774 gzip bytes on Chrome. */
   /** Chat provider selection and recovery measure 656,946 gzip bytes on Chrome. */
-  { metric: "sidepanelInitial", field: "gzipBytes", max: 657_550 },
+  /** Context warnings, tool-free answers and early model loading measure 657,735 gzip bytes on Chrome. */
+  { metric: "sidepanelInitial", field: "gzipBytes", max: 658_300 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 225_000 },
   { metric: "duplicateAssets", field: "bytes", max: 0 }

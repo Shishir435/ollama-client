@@ -23,6 +23,17 @@ const reset = () => {
   pending.clear()
 }
 
+/**
+ * The loaded model holds over 100 MB, so it goes soon after the last text.
+ * Loading it again takes well under a second.
+ */
+const IDLE_RELEASE_MS = 30_000
+const releaseWhenIdle = () => {
+  if (pending.size) return
+  clearTimeout(idle)
+  idle = setTimeout(reset, IDLE_RELEASE_MS)
+}
+
 /** One lazy worker per owner, reclaimed after idle; no code runs in the UI thread. */
 export const generateInNativeWorker = async (
   text: string,
@@ -53,7 +64,7 @@ export const generateInNativeWorker = async (
         entry.reject(
           new Error("Bundled embedding generation failed. Please retry.")
         )
-      if (!pending.size) idle = setTimeout(reset, 120000)
+      releaseWhenIdle()
     }
   }
   const id = crypto.randomUUID()
@@ -63,7 +74,7 @@ export const generateInNativeWorker = async (
     pending.delete(id)
     worker?.postMessage({ id, cancel: true })
     entry?.reject(error)
-    if (!pending.size) idle = setTimeout(reset, 120000)
+    releaseWhenIdle()
   }
   const abort = () => stop(new DOMException("Cancelled", "AbortError"))
   try {

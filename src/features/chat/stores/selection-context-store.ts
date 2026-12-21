@@ -54,8 +54,11 @@ export const selectionContextStore = create<SelectionContextState>((set) => ({
     })
 }))
 
+/** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
+const useSelectionContextStore = selectionContextStore
+
 export const useSelectionContext = () =>
-  selectionContextStore(
+  useSelectionContextStore(
     useShallow((state) => ({
       items: state.items,
       remove: state.remove,

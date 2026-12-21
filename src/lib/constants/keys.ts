@@ -247,6 +247,8 @@ const BASE_STORAGE_KEYS = {
   },
   CHAT: {
     SHOW_SESSION_METRICS: "chat-show-session-metrics",
+    /** The tab line each message was sent with; chrome.storage.session only. */
+    TURN_TAB_NOTES: "chat-turn-tab-notes-v1",
     MAX_TAB_CONTEXT_CHARS: "chat-max-tab-context-chars",
     MAX_RAG_CONTEXT_CHARS: "chat-max-rag-context-chars",
     MAX_TOOL_RESULT_CHARS: "chat-max-tool-result-chars",

@@ -567,6 +567,8 @@
       "chat_create_failed_description": "Creating the chat failed. Please try again.",
       "message_save_failed_title": "Couldn't send message",
       "message_save_failed_description": "Saving the message failed. Please try again.",
+      "tools_omitted_title": "Answering without tools",
+      "tools_omitted_description": "The chat and the tools don't fit in this model's context size together. To use tools here, raise the context size in the model's settings or compact the chat.",
       "context_retrieval_warning_title": "Context retrieval failed",
       "context_retrieval_warning_description": "Some saved context could not be searched. The answer may be missing relevant information.",
       "interrupted": "Response interrupted",
@@ -612,9 +614,10 @@
     },
     "context": {
       "none": "Nothing attached",
-      "tabs": "{{count}} tabs",
-      "files": "{{count}} files",
-      "images": "{{count}} images",
+      "tabs": "Tabs: {{count}}",
+      "selections": "Selected text: {{count}}",
+      "files": "Files: {{count}}",
+      "images": "Images: {{count}}",
       "rows": {
         "tabs": "Page & tab context",
         "knowledge": "Search uploaded files",
@@ -976,7 +979,7 @@
       "name_label": "Model to pull",
       "action": "Pull",
       "cancel": "Cancel",
-      "suggestion": "Suggested small starter: {{model}} (about 2 GB).",
+      "suggestion": "Suggested small starter: {{model}} (about {{size}} GB).",
       "command_hint": "Or run this in a terminal:"
     }
   },
@@ -2613,8 +2616,8 @@
       "title": "Download and remove models",
       "description": "Pull a chat model onto your Ollama server, or free disk space by deleting one you no longer use.",
       "name_label": "Model to download",
-      "name_help": "Use a name from the Ollama library, optionally with a tag, for example qwen3:8b.",
-      "name_placeholder": "llama3.2",
+      "name_help": "Use a name from the Ollama library, optionally with a tag, for example qwen3.5:4b.",
+      "name_placeholder": "gemma4:e2b",
       "examples": "Examples:",
       "download": "Download",
       "cancel": "Cancel download",
@@ -3044,7 +3047,7 @@
       }
     },
     "auto": {
-      "detected": "{{provider}} is already running here with models installed.",
+      "title": "{{provider}} is ready",
       "start": "Start with {{model}}",
       "choose_other": "Choose another model or provider"
     },

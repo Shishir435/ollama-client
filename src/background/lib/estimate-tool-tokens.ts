@@ -11,6 +11,10 @@ import { ProviderFactory } from "@/lib/providers/factory"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import {
+  buildBrowserContextGuidance,
+  buildToolSystemGuidance
+} from "./build-tool-system-guidance"
 import { resolveModelTools } from "./resolve-model-tools"
 
 /**
@@ -69,7 +73,12 @@ export const estimateToolTokens = async (
       matchesToolPermissionIntent(tool.name, "")
     )
     const gated = offered?.filter((tool) => !tools?.includes(tool)) ?? []
-    const toolTokens = textTokens(JSON.stringify(tools ?? []))
+    /** The instructions that come with tools take room in the request too. */
+    const toolTokens =
+      textTokens(JSON.stringify(tools ?? [])) +
+      textTokens(
+        buildBrowserContextGuidance(tools) + buildToolSystemGuidance(tools)
+      )
     const params = await getResolvedModelConfig(modelId, providerId)
     const limit = provider.getOutputTokenLimit?.({
       model: modelId,

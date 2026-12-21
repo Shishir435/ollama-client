@@ -48,7 +48,7 @@ const pdfRow = (origin: string, file: string) =>
 
 /** Opens the composer's More sheet, where the tab list lives. */
 const openTabList = (panel: import("@playwright/test").Page) =>
-  panel.getByRole("button", { name: /^More: / }).click()
+  panel.getByRole("button", { name: /^More(: |$)/ }).click()
 
 /**
  * The selection toolbar is off for a new install. Turn it on the way a user

@@ -2,6 +2,7 @@ import type {
   SessionsDeleteRequest,
   SessionsDeleteResult
 } from "@ollama-client/contracts/session-rpc"
+import { forgetTabNotes } from "@/background/lib/turn-tab-notes"
 import { deleteVectors } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
@@ -24,6 +25,7 @@ export const deleteSessionData = async ({
   await repo.deleteSessionRow(sessionId)
   await repo.deleteMessagesBySession(sessionId)
   await repo.deleteFilesBySession(sessionId)
+  await forgetTabNotes(sessionId)
   try {
     await deleteVectors({ sessionId, type: "chat" })
   } catch (error) {

@@ -1,7 +1,8 @@
+import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-actions"
 import { textTokens } from "@/lib/prompt-budget"
 import type { ChatMessage } from "@/types"
 
-type Line = Pick<ChatMessage, "role" | "content">
+type Line = Pick<ChatMessage, "role" | "content" | "error">
 
 const OMITTED_MARKER = "[earlier messages omitted]"
 
@@ -9,7 +10,11 @@ const OMITTED_MARKER = "[earlier messages omitted]"
  * Never ask the model to summarize a prompt that is already too large. */
 export const compactConversation = (messages: Line[], budget: number) => {
   const lines = messages.filter(
-    (m) => (m.role === "user" || m.role === "assistant") && m.content.trim()
+    (m) =>
+      (m.role === "user" || m.role === "assistant") &&
+      m.content.trim() &&
+      /** That row holds the app's own "too long" notice, not an answer. */
+      !isLocalRequestBudgetFailure(m.error)
   )
   const picked: string[] = []
   let count = 0

@@ -141,14 +141,14 @@ test("@critical chat names the panel's tab and reads it through current_tab", as
     expect(first.tools?.map((tool) => tool.function?.name)).toContain(
       "current_tab"
     )
-    /** Browser guidance is per-turn context on the user message, keeping the system prefix cacheable. */
+    /** Fixed guidance sits in the system prompt; only the tab rides on the user message. */
     const system = first.messages?.find((message) => message.role === "system")
-    expect(system?.content).not.toContain("inside the user's web browser")
+    expect(system?.content).toContain("inside the user's web browser")
+    expect(system?.content).not.toContain(PAGE_TITLE)
     const user = [...(first.messages ?? [])]
       .reverse()
       .find((message) => message.role === "user")
     expect(user?.content).toContain("<runtime_context>")
-    expect(user?.content).toContain("inside the user's web browser")
     expect(user?.content).toContain(
       `"${PAGE_TITLE}" at ${origin}/o/r/pull/421.`
     )

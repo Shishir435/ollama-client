@@ -49,4 +49,21 @@ describe("native worker cancellation", () => {
     controller.abort()
     await rejected
   })
+  it("frees the model soon after the last text, but not between texts", async () => {
+    const { generateInNativeWorker } = await import("../worker-client")
+    const cancelled = async () => {
+      const controller = new AbortController()
+      const result = generateInNativeWorker("hello", controller.signal)
+      controller.abort()
+      await expect(result).rejects.toThrow()
+    }
+    await cancelled()
+    await vi.advanceTimersByTimeAsync(20_000)
+    await cancelled()
+    const worker = FakeWorker.latest
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(worker.terminate).toHaveBeenCalledOnce()
+  })
 })

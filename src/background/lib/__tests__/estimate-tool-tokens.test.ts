@@ -34,6 +34,10 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 import { textTokens } from "@/lib/prompt-budget"
+import {
+  buildBrowserContextGuidance,
+  buildToolSystemGuidance
+} from "../build-tool-system-guidance"
 import { estimateToolTokens } from "../estimate-tool-tokens"
 
 const tool = {
@@ -41,6 +45,13 @@ const tool = {
   description: "Search the web",
   parameters: { type: "object", properties: { q: { type: "string" } } }
 }
+
+const definitionsAndGuidance = (tools: (typeof tool)[]) =>
+  textTokens(JSON.stringify(tools)) +
+  textTokens(
+    buildBrowserContextGuidance(tools as never) +
+      buildToolSystemGuidance(tools as never)
+  )
 
 beforeEach(() => mocks.policy.mockResolvedValue(undefined))
 afterEach(() => vi.resetAllMocks())
@@ -95,7 +106,7 @@ describe("estimateToolTokens", () => {
     )
   })
 
-  it("counts the serialized tools with the packer's estimator", async () => {
+  it("counts the tools and their instructions with the packer's estimator", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue(["c1"])
     mocks.config.mockResolvedValue({ num_predict: 512 })
@@ -108,7 +119,7 @@ describe("estimateToolTokens", () => {
     })
 
     expect(result).toEqual({
-      toolTokens: textTokens(JSON.stringify([tool]))
+      toolTokens: definitionsAndGuidance([tool])
     })
     expect(mocks.resolveModelTools.mock.calls[0][7]).toEqual(["c1"])
     expect(mocks.resolveModelTools.mock.calls[0][8]).toBe("s")
@@ -131,7 +142,7 @@ describe("estimateToolTokens", () => {
 
     expect(mocks.resolveModelTools.mock.calls[0][9]).toBe(true)
     expect(result).toEqual({
-      toolTokens: textTokens(JSON.stringify([tool])),
+      toolTokens: definitionsAndGuidance([tool]),
       intentToolTokens: {
         search_bookmarks: textTokens(JSON.stringify(bookmarks)) + 1
       }

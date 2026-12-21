@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { resetModelPreferences } from "@/test/model-preferences-fake"
+import {
+  resetModelPreferences,
+  seedModelPreferences
+} from "@/test/model-preferences-fake"
 import type { ChatWithModelMessage } from "@/types"
 import { handleChatWithModel } from "../handle-chat-with-model"
 import {
@@ -64,6 +67,7 @@ vi.mock("@/lib/repositories/tool-loop-runs", () => ({
 
 import { resolveActiveTabContext } from "@/background/lib/active-tab-context"
 import { resolveModelTools } from "@/background/lib/resolve-model-tools"
+import { resetTabNotesForTests } from "@/background/lib/turn-tab-notes"
 
 const tool = (name: string) => ({
   name,
@@ -111,17 +115,14 @@ describe("handleChatWithModel browser context", () => {
     )
 
     expect(resolveActiveTabContext).toHaveBeenCalledWith(9)
-    const system = sentRequest().messages.find(
-      (message) => message.role === "user"
-    )
-    expect(sentRequest().messages[0].content).not.toContain(
-      "Start runs from chat #421"
-    )
-    expect(system?.content).toContain("inside the user's web browser")
-    expect(system?.content).toContain(
+    const [system, user] = sentRequest().messages
+    expect(system.content).toContain("inside the user's web browser")
+    expect(system.content).toContain("You have tools available: current_tab")
+    /** A page names its own title, so it never reaches the system prompt. */
+    expect(system.content).not.toContain("Start runs from chat #421")
+    expect(user.content).toContain(
       '"Start runs from chat #421" at https://github.com/o/r/pull/421'
     )
-    expect(system?.content).toContain("You have tools available: current_tab")
   })
 
   it("offers tools to a model whose results return as user messages", async () => {
@@ -140,9 +141,12 @@ describe("handleChatWithModel browser context", () => {
     expect(sentRequest().tools?.map((entry) => entry.name)).toEqual([
       "current_tab"
     ])
-    expect(
-      sentRequest().messages.find((message) => message.role === "user")?.content
-    ).toContain("inside the user's web browser")
+    expect(sentRequest().messages[0].content).toContain(
+      "inside the user's web browser"
+    )
+    expect(sentRequest().messages[1].content).toBe(
+      "what are we doing in this pr?"
+    )
   })
 
   it("adds the context as a trailing system message when no user turn exists", async () => {
@@ -150,7 +154,10 @@ describe("handleChatWithModel browser context", () => {
       tools: [tool("current_tab")],
       mode: "native"
     } as never)
-    vi.mocked(resolveActiveTabContext).mockResolvedValue(undefined)
+    vi.mocked(resolveActiveTabContext).mockResolvedValue({
+      title: "Page",
+      url: "https://a.test/"
+    })
     const request = message(9)
     request.payload.messages = [{ role: "assistant", content: "Hello" }]
 
@@ -168,7 +175,129 @@ describe("handleChatWithModel browser context", () => {
     ])
     expect(sent[0].content).not.toContain("<runtime_context>")
     expect(sent[2].content).toContain("<runtime_context>")
-    expect(sent[2].content).toContain("inside the user's web browser")
+    expect(sent[2].content).toContain('"Page" at https://a.test/')
+  })
+
+  describe("a follow-up question", () => {
+    const send = async (
+      messages: ChatWithModelMessage["payload"]["messages"],
+      title: string,
+      model = "llama3"
+    ) => {
+      vi.mocked(resolveActiveTabContext).mockResolvedValue({
+        title,
+        url: "https://a.test/"
+      })
+      mockStreamChatWithTools.mockClear()
+      const request = message(9)
+      request.payload = {
+        ...request.payload,
+        model,
+        messages,
+        sessionId: "chat-1"
+      }
+      await handleChatWithModel(
+        request,
+        createMockPort("chat"),
+        createMockIsPortClosed(false)
+      )
+      return sentRequest().messages
+    }
+    const first = { id: 1, role: "user" as const, content: "What is this?" }
+    const history = [
+      first,
+      { id: 2, role: "assistant" as const, content: "A page.", done: true },
+      { id: 3, role: "user" as const, content: "And this?" }
+    ]
+
+    beforeEach(() => {
+      resetTabNotesForTests()
+      vi.mocked(resolveModelTools).mockResolvedValue({
+        tools: [tool("current_tab")],
+        mode: "native"
+      } as never)
+    })
+
+    it("repeats what was already sent byte for byte, so a local model reuses it", async () => {
+      const before = await send([first], "First")
+      const after = await send(history, "Second")
+
+      expect(after.slice(0, 2).map((entry) => entry.content)).toEqual(
+        before.map((entry) => entry.content)
+      )
+      expect(after.at(-1)?.content).toContain('"Second"')
+      expect(after.at(-1)?.content).not.toContain('"First"')
+    })
+
+    it.each([
+      ["a hosted model", "gpt-oss:120b-cloud"],
+      ["another model on this computer", "qwen3"]
+    ])(
+      "does not tell %s about tabs from earlier turns",
+      async (_who, model) => {
+        await send([first], "First")
+        const after = await send(history, "Second", model)
+
+        expect(JSON.stringify(after)).not.toContain('\\"First\\"')
+        expect(after[1].content).toBe("What is this?")
+      }
+    )
+  })
+
+  describe("in a window the tools do not fit", () => {
+    const bigTool = {
+      ...tool("current_tab"),
+      description: "word ".repeat(2000)
+    }
+    const sendWithWindow = async (num_ctx: number, content = "hello") => {
+      vi.mocked(resolveModelTools).mockResolvedValue({
+        tools: [bigTool],
+        mode: "native"
+      } as never)
+      vi.mocked(resolveActiveTabContext).mockResolvedValue(undefined)
+      const key = { num_ctx, num_ctx_pinned: true }
+      seedModelPreferences("config", { "codex/gpt": key })
+      const port = createMockPort("chat")
+      const chat = message()
+      chat.payload.sessionId = `window-${num_ctx}`
+      chat.payload.messages = [{ role: "user", content }]
+      await handleChatWithModel(chat, port, createMockIsPortClosed(false))
+      return vi
+        .mocked(port.postMessage)
+        .mock.calls.map(
+          ([event]) => event as unknown as Record<string, unknown>
+        )
+    }
+    const warnings = (events: Record<string, unknown>[]) =>
+      events.filter((event) => event.type === "context_warning")
+
+    it("answers without them and says so once per chat", async () => {
+      const first = await sendWithWindow(4096)
+
+      expect(mockStreamChatWithTools).not.toHaveBeenCalled()
+      const request = mockProvider.streamChat.mock.calls[0][0]
+      expect(request.tools).toBeUndefined()
+      expect(request.messages.at(-1).content).toBe("hello")
+      expect(request.messages[0].content).not.toContain("You have tools")
+      expect(first.some((event) => event.error)).toBe(false)
+      expect(warnings(first)).toHaveLength(1)
+
+      expect(warnings(await sendWithWindow(4096))).toHaveLength(0)
+      expect(mockProvider.streamChat).toHaveBeenCalledTimes(2)
+    })
+
+    it("keeps them when they fit", async () => {
+      expect(warnings(await sendWithWindow(8192))).toHaveLength(0)
+      expect(sentRequest().tools).toHaveLength(1)
+    })
+
+    it("still refuses a message that is too long by itself", async () => {
+      const events = await sendWithWindow(2048, "word ".repeat(4000))
+
+      expect(mockProvider.streamChat).not.toHaveBeenCalled()
+      expect(JSON.stringify(events)).toContain("OLC-CONTEXT-TOO-LARGE")
+      expect(warnings(events)).toHaveLength(0)
+    })
   })
 
   it("adds no browser context when no tab tool is offered", async () => {
