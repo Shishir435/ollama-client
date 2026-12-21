@@ -20,6 +20,7 @@ export const isExtensionGalleryUrl = (url?: string): boolean => {
   }
   return (
     parsed.hostname === "chromewebstore.google.com" ||
+    parsed.hostname === "microsoftedge.microsoft.com" ||
     (parsed.hostname === "chrome.google.com" &&
       parsed.pathname.includes("/webstore")) ||
     (parsed.hostname === "addons.mozilla.org" && isFirefox())
@@ -30,7 +31,7 @@ export const isContentScriptReadableUrl = (url?: string): boolean =>
   isReadableTabScheme(url) && !isExtensionGalleryUrl(url)
 
 export const blockedTabAccessMessage = (label: string): string =>
-  `Can't read ${label} — the browser blocks extensions on internal pages and extension galleries (chrome://, Chrome Web Store, etc.). Do not retry this same tab; answer from visible tab metadata or ask the user to switch/share details.`
+  `Can't read ${label} — the browser blocks extensions on browser internal pages and extension stores. Do not retry this same tab; answer from visible tab metadata or ask the user to switch/share details.`
 
 export interface OpenTab {
   id: number

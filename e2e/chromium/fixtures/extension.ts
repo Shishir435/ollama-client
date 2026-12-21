@@ -185,7 +185,7 @@ export const createExtensionSession = async (
   const launch = async (): Promise<BrowserContext> => {
     launchNumber += 1
     const launched = await chromium.launchPersistentContext(userDataDir, {
-      channel: "chromium",
+      channel: testInfo.project.metadata.browserChannel ?? "chromium",
       headless: process.env.E2E_HEADFUL !== "1",
       viewport: { width: 1280, height: 720 },
       ...(captureDiagnostics

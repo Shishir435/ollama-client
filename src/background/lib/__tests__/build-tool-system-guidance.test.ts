@@ -27,7 +27,7 @@ describe("buildToolSystemGuidance", () => {
   it("adds tab-specific rules when tab tools are present", () => {
     const guidance = buildToolSystemGuidance([tool("current_tab")])
     expect(guidance).toContain("force=true")
-    expect(guidance).toContain("Chrome Web Store/internal page")
+    expect(guidance).toContain("extension store or browser internal page")
   })
 
   it("adds web-search rules when web_search is present", () => {

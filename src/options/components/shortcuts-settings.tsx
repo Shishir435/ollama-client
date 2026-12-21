@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { useToast } from "@/hooks/use-toast"
-import { isChromiumBased } from "@/lib/browser-api"
+import { isChromiumBased, isEdge } from "@/lib/browser-api"
 import { cn } from "@/lib/class-names"
 import {
   DEFAULT_SHORTCUTS,
@@ -80,7 +80,7 @@ export const ShortcutsSettings = () => {
   // Browsers don't allow extensions to open chrome://extensions/shortcuts (or
   // about:addons) programmatically, so we copy the URL and let the user paste it.
   const browserShortcutsUrl = isChromiumBased()
-    ? "chrome://extensions/shortcuts"
+    ? `${isEdge() ? "edge" : "chrome"}://extensions/shortcuts`
     : "about:addons"
   const copyBrowserShortcutsUrl = () => {
     navigator.clipboard

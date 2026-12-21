@@ -14,6 +14,8 @@ export interface FakeChatServer {
   origin: string
   /** Every `/api/chat` request body the extension sent, in order. */
   chats: ChatBody[]
+  /** The `Origin` header of each of those requests. */
+  chatOrigins: (string | undefined)[]
   close: () => Promise<void>
 }
 
@@ -45,6 +47,7 @@ export const startFakeChatServer = async ({
   pages?: Record<string, string>
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
+  const chatOrigins: (string | undefined)[] = []
   const server: Server = createServer(async (request, response) => {
     const body = await readBody(request)
     const path = (request.url ?? "/").split("?")[0]
@@ -61,6 +64,7 @@ export const startFakeChatServer = async ({
       } else if (path === "/api/chat") {
         const chat = JSON.parse(body) as ChatBody
         chats.push(chat)
+        chatOrigins.push(request.headers.origin)
         response.end(
           line({
             model,
@@ -96,6 +100,7 @@ export const startFakeChatServer = async ({
   return {
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     chats,
+    chatOrigins,
     close: async () => {
       /** The extension keeps provider connections alive, and `close` waits for them. */
       server.closeAllConnections()
