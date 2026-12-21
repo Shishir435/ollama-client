@@ -9,6 +9,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { setChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
+import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import type { ChatSession } from "@/types"
 import { ChatEmptyState } from "../chat-empty-state"
@@ -110,6 +111,7 @@ const retry = () =>
 describe("ChatEmptyState", () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    selectionContextStore.getState().clear()
     selectionConfig.tabsAllowed = true
     chatSessionStore.setState({ currentSessionId: null, sessions: [] })
     chatInputStore.setState({
@@ -137,8 +139,36 @@ describe("ChatEmptyState", () => {
   it("names the product and shows no status once a provider answers", () => {
     renderEmptyChat()
     expect(screen.getByRole("heading", { name: "welcome.title" })).toBeTruthy()
-    expect(screen.getByText("welcome.subtitle")).toBeTruthy()
+    expect(screen.getByText("welcome.prompts.hint")).toBeTruthy()
     expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  it("opens context and only offers to explain an attached selection", () => {
+    renderEmptyChat()
+    expect(screen.queryByText("welcome.prompts.explain.label")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.nav.pages.browser" })
+    )
+    expect(openContext).toHaveBeenCalledOnce()
+    act(() =>
+      selectionContextStore
+        .getState()
+        .add({ id: "quote", text: "Selected paragraph" })
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "welcome.prompts.explain.label" })
+    )
+    expect(chatInputStore.getState().input).toBe("welcome.prompts.explain.text")
+    expect(chatInputStore.getState().pendingChatSend).toBeUndefined()
+  })
+
+  it("keeps a draft when choosing a starter prompt", () => {
+    chatInputStore.getState().setInput("My draft")
+    renderEmptyChat()
+    fireEvent.click(
+      screen.getByRole("button", { name: "welcome.prompts.brainstorm.label" })
+    )
+    expect(chatInputStore.getState().input).toBe("My draft")
   })
 
   it("offers the selection toolbar as an opt-in switch", () => {

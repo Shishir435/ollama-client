@@ -192,6 +192,7 @@ export const useConnectionHealth = () => {
 
   return {
     tone,
+    chatIssue,
     providerTone,
     embeddingTone,
     providerLabel,

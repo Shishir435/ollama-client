@@ -119,18 +119,28 @@ const ReasoningEffortControl = ({
         /** A gesture that never committed — cancelled, or dismissed — is not a choice. */
         if (!open) setDraft(null)
       }}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="ghost"
-            aria-label={controlLabel}
-            title={`${controlLabel}: ${triggerLabel}`}
-            className="h-8 shrink-0 gap-1 rounded-panel px-2 font-medium"
+      <TooltipActionButton
+        trigger={
+          <PopoverTrigger
+            render={
+              <Button
+                variant="ghost"
+                aria-label={controlLabel}
+                className="h-8 shrink-0 gap-1 px-2 font-medium"
+              />
+            }
           />
-        }>
-        <Brain className="icon-sm shrink-0 text-muted-foreground" />
-        <span className="whitespace-nowrap">{triggerLabel}</span>
-      </PopoverTrigger>
+        }
+        tooltip={`${controlLabel} · ${triggerLabel}`}
+        icon={
+          <>
+            <Brain className="icon-sm shrink-0 text-muted-foreground" />
+            <span className="hidden max-w-24 truncate @md:inline">
+              {triggerLabel}
+            </span>
+          </>
+        }
+      />
       <PopoverContent
         side="top"
         align="center"

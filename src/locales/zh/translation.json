@@ -36,7 +36,7 @@
     },
     "cancel": "取消",
     "save": "保存",
-    "continue": "继续导入",
+    "continue": "继续",
     "reload": "重新加载扩展",
     "close": "关闭",
     "remove": "移除",
@@ -404,13 +404,11 @@
       "unified_page": "页面和标签页 ({{count}})",
       "unified_knowledge": "知识 ({{count}})",
       "unified_web": "网页 ({{count}})",
-      "subtitle": "此回答使用的来源",
       "filter_all": "全部",
       "filter_web": "网络",
       "filter_knowledge": "知识",
       "filter_local": "本地",
       "show_more": "再显示 {{count}} 个",
-      "disclaimer": "来源为自动检索，可能并非始终 100% 准确。",
       "open_all_tabs": "在标签页中全部打开",
       "partial": "由于上下文限制，仅包含部分内容"
     },
@@ -502,7 +500,11 @@
       "manage": "管理权限",
       "not_granted": "未授予权限。你可以重试，或在设置中进行管理。",
       "resume_failed": "无法继续该请求。请重试。",
-      "reminders": "提醒"
+      "reminders": "提醒",
+      "retired_agent": {
+        "title": "此请求在等待浏览器代理，但该代理已被移除。",
+        "continue": "不使用智能体直接回答"
+      }
     },
     "errors": {
       "unknown_error": "请求失败：{{message}}。请重试，或检查 {{provider}} 是否正在运行。",
@@ -1168,7 +1170,8 @@
       "pdf_too_large": "此 PDF 太大,无法读取。",
       "pdf_unreachable": "无法下载此 PDF 进行读取。请检查网络连接后再刷新。",
       "transcript_no_captions": "此视频没有可用字幕,因此没有可读取的文字记录。",
-      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。"
+      "transcript_failed": "无法加载此视频的文字记录。请刷新后重试。",
+      "transcript_live": "此直播仍在进行中。直播结束后才会提供字幕。"
     }
   },
   "settings": {
@@ -2123,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "主题与界面",
-          "description": "浅色/深色偏好恢复为默认值，其他内容不变。"
+          "title": "外观",
+          "description": "恢复系统模式和默认的颜色、间距、聊天字号、布局、圆角及代码主题。"
         },
         "browser": {
           "title": "页面与标签页访问",
@@ -2328,14 +2331,15 @@
       "description": "导出或导入可迁移设置、聊天记录和嵌入数据库，不包含 API 密钥或仅限设备的状态。",
       "export": {
         "label": "导出隐私安全备份",
-        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权和内部恢复数据不会包含在内。",
+        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权、临时交接和恢复数据不会包含在内。工作区分配和已保存的页面也不包含在内。",
         "button": "导出备份",
         "error_title": "导出失败",
+        "incomplete": "备份不完整。请先重试，再替换或删除数据。",
         "success_title": "备份已导出"
       },
       "import": {
         "label": "导入备份",
-        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。",
+        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。恢复的聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
         "button": "导入备份"
       },
       "import_confirm": {
@@ -2360,7 +2364,8 @@
         "status": {
           "success": "成功",
           "failed": "失败",
-          "aborted": "已中止"
+          "aborted": "已中止",
+          "skipped": "备份中没有"
         },
         "missing_database": "备份中没有聊天数据库。",
         "missing_section": "备份中缺少此部分。",
@@ -2646,7 +2651,7 @@
     },
     "nav": {
       "pages": {
-        "general": "聊天与外观",
+        "general": "聊天和常规设置",
         "models": "模型",
         "knowledge": "你的文件和记忆",
         "web": "网络搜索",
@@ -2654,7 +2659,8 @@
         "browser": "此页面和标签页",
         "privacy": "隐私与数据",
         "all": "所有设置",
-        "help": "帮助"
+        "help": "帮助",
+        "appearance": "外观"
       }
     },
     "status": {
@@ -2664,10 +2670,7 @@
       "checking": "正在检查…",
       "checks": {
         "chat": "聊天模型",
-        "files": "你的文件和记忆",
-        "pages": "读取页面",
-        "web": "网络搜索",
-        "tools": "工具与连接器"
+        "pages": "读取页面"
       },
       "pages": {
         "on": "读取你询问的页面。",
@@ -2676,7 +2679,7 @@
         "off": "已关闭。开启之前,模型无法读取你当前所在的页面。"
       },
       "web": {
-        "on": "已开启,使用 {{provider}}。模型只在开启了网络搜索的聊天中搜索。",
+        "on": "在聊天中开启搜索时使用 {{provider}}。",
         "off": "已关闭。开启后,模型可以查询最新信息。",
         "tested_one": "运行正常:测试搜索返回了 {{count}} 条结果。",
         "tested_other": "运行正常:测试搜索返回了 {{count}} 条结果。"
@@ -2691,21 +2694,21 @@
         "servers": "模型服务器",
         "test": "测试",
         "test_again": "再次测试",
-        "open": "打开",
         "open_named": "打开 {{name}} 设置",
-        "turn_on": "设置",
         "check_again": "重新检查"
       },
       "summary": {
         "attention_one": "有 {{count}} 项需要你处理。",
         "attention_other": "有 {{count}} 项需要你处理。",
-        "ok": "你开启的所有功能都运行正常。"
+        "ok": "你开启的所有功能都运行正常。",
+        "unverified": "部分功能无法验证。"
       },
       "data": {
         "title": "你的数据去向",
-        "none": "按当前设置,没有任何内容离开这台电脑。",
-        "some_one": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
-        "some_other": "除发送到 {{count}} 个地址({{hosts}})的内容外,其余全部保留在这台电脑上。",
+        "none": "未配置远程目标。",
+        "some_one": "{{count}} 个远程目标",
+        "some_other": "{{count}} 个远程目标",
+        "more": "另外 {{count}} 个",
         "action": "查看发送和存储的内容"
       },
       "changed": {
@@ -2716,7 +2719,8 @@
         "action": "查看并重置"
       },
       "chat": {
-        "detail": "{{provider}} 上的 {{model}}。{{status}}"
+        "missing": "此提供商未列出该模型",
+        "unverified": "可用性尚未验证"
       }
     },
     "all": {
@@ -2739,13 +2743,52 @@
     },
     "history": {
       "title": "最近更改",
-      "empty": "还没有更改。你在这里或侧边栏中更改的设置会显示在这里。",
+      "empty": "最近没有更改。",
       "undo": "撤销",
       "undo_named": "撤销对 {{name}} 的更改",
       "undo_stale": "该设置之后又被更改过，因此未撤销任何内容。",
       "changed_ago": "{{ago}}更改"
     },
-    "experimental_badge": "实验性"
+    "experimental_badge": "实验性",
+    "appearance": {
+      "mode": "模式",
+      "palette": "配色主题",
+      "accent": "强调色",
+      "density": "界面密度",
+      "fontSize": "聊天字号",
+      "layout": "消息布局",
+      "corners": "圆角大小",
+      "syntax": "代码主题",
+      "zinc": "锌灰",
+      "slate": "石板",
+      "stone": "岩石",
+      "ocean": "海洋",
+      "forest": "森林",
+      "violet": "紫罗兰",
+      "auto": "自动",
+      "blue": "蓝色",
+      "teal": "青绿",
+      "purple": "紫色",
+      "rose": "玫红",
+      "amber": "琥珀",
+      "compact": "紧凑",
+      "comfortable": "舒适",
+      "minimal": "极简",
+      "bubble": "气泡",
+      "sharp": "直角",
+      "subtle": "微圆",
+      "rounded": "圆润",
+      "adaptive": "自适应",
+      "paper": "纸张",
+      "midnight": "午夜",
+      "smaller": "减小聊天字号",
+      "larger": "增大聊天字号",
+      "preview": "实时预览",
+      "reset": "重置外观",
+      "question": "如何设置日期格式？",
+      "answer": "使用浏览器的本地日期格式。",
+      "reset_confirm": "这会将主题模式、调色板、强调色、密度、布局、圆角、语法颜色和聊天字号恢复为默认值。"
+    }
   },
   "guides": {
     "title": "指南和文档",
@@ -2812,7 +2855,7 @@
     "rename_placeholder": "新名称",
     "rename_button": "重命名",
     "delete_label": "删除知识集",
-    "delete_description": "删除当前知识集及其文件映射（嵌入仍保留）。",
+    "delete_description": "删除当前知识集、其文件及已索引的文本。",
     "delete_button": "删除",
     "delete_confirm": "确定删除“{{name}}”吗？此操作无法撤销。",
     "prompt_label": "根据文件回答的指令",
@@ -2824,7 +2867,9 @@
     "min_similarity_label": "最小相似度",
     "min_similarity_description": "该知识集分块的最小相似度阈值。",
     "min_rerank_label": "最低相关性分数",
-    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。"
+    "min_rerank_description": "该知识集中的段落被使用所需的最低相关性（重新评分）。",
+    "delete_busy": "此知识集中的文件仍在建立索引。请等待完成后再删除知识集。",
+    "delete_failed": "无法删除知识集，请重试。"
   },
   "knowledge": {
     "embedding_source": {
@@ -3003,14 +3048,15 @@
       "start": "使用 {{model}} 开始",
       "choose_other": "选择其他模型或提供方"
     },
+    "save_error": "无法保存设置进度。此步骤可能会再次显示。",
     "load_error": {
       "message": "无法加载设置。请确认扩展正在运行，然后重试。"
     },
     "outcome": {
       "failed_title": "无法连接",
       "ready_title": "可以聊天了",
-      "ready_detail": "找到 {{count}} 个模型。",
-      "ready_manual_detail": "此服务器不提供模型列表，因此使用你添加的 {{count}} 个模型 ID。",
+      "ready_detail": "可用模型 · {{count}}",
+      "ready_manual_detail": "服务器未提供模型列表。正在使用已保存的 {{count}} 个模型 ID。",
       "no_models_title": "已连接 — 还没有聊天模型",
       "no_models_pull": "下载一个聊天模型即可开始聊天。",
       "no_models_add_ids": "添加你想使用的模型 ID，然后重新测试。"
@@ -3021,5 +3067,142 @@
       "started": "设置将在侧边栏中打开。",
       "failed": "无法重新开始设置，请重试。"
     }
+  },
+  "media": {
+    "editPrompt": "编辑摘要提示词",
+    "promptHint": "适用于此设备上所有视频的摘要和自动生成的章节。提问和原始章节不受影响。",
+    "promptReadError": "无法加载摘要提示词。请重试。",
+    "promptSaveError": "无法保存提示词。请重试。",
+    "youtubeChapters": "YouTube 章节",
+    "title": "视频笔记",
+    "transcript": "字幕",
+    "from": "开始",
+    "to": "结束",
+    "end": "视频末尾",
+    "search": "搜索字幕",
+    "invalid": "请使用 m:ss 或 h:mm:ss 格式。结束时间必须晚于开始时间。",
+    "empty": "此范围内没有开始的字幕。",
+    "more": "显示更多",
+    "export": "导出笔记 (.md)",
+    "hint": "提问或生成摘要时，选定片段会发送给 {{model}}。离开前请导出笔记。",
+    "summary": "摘要与章节",
+    "question": "针对所选片段提问",
+    "seek": "跳转到 {{time}}",
+    "seekError": "请打开视频，等待播放器加载完毕。",
+    "shorten": "请选择较短的片段或上下文窗口更大的模型。",
+    "tabChanged": "此标签页已不再显示这个视频。请从目标视频重新打开视频笔记。",
+    "adPlaying": "正在播放广告。广告结束后请再次跳转。",
+    "partialTitle": "{{title}}（部分）",
+    "readingCaptions": "正在读取字幕…",
+    "notesTab": "笔记",
+    "chooseModel": "请选择用于总结的模型。",
+    "exportError": "无法导出笔记，请重试。",
+    "rangeHelp": "不包含在结束时间开始的字幕。",
+    "statusStarted": "正在撰写笔记…",
+    "statusDone": "笔记已就绪。"
+  },
+  "workspaces": {
+    "inUse": "删除之前，请在 {{names}} 中选择其他知识库。",
+    "title": "工作区",
+    "default": "默认工作区",
+    "create": "新建工作区",
+    "edit": "编辑工作区",
+    "name": "工作区名称",
+    "model": "首选模型",
+    "inherit": "使用默认模型",
+    "instructions": "指令",
+    "set": "知识库",
+    "newSet": "创建独立知识库",
+    "local": "仅本地推理",
+    "privacy": "工作区不使用共享聊天记忆。本地模式需要可信的本地模型，并关闭工具、索引和知识检索。",
+    "delete": "删除工作区",
+    "keep": "聊天将返回默认工作区并采用其隐私设置。仅限本地工作区中的聊天将不再受限。知识库和文件会保留。工作区设置和已保存的链接将被删除。",
+    "duplicate": "请选择其他名称。",
+    "move": "移动聊天",
+    "pages": "已保存的页面",
+    "bookmark": "保存当前页面",
+    "files": "文档",
+    "restricted": "此工作区已禁用",
+    "choose": "请为此工作区选择本地模型。",
+    "gone": "此工作区已在另一个窗口中删除。",
+    "unrestricted": "此聊天将不再限于本地模型，并可使用工具、索引和知识检索。",
+    "removePage": "移除 {{title}}",
+    "unavailable": "{{model}}（不可用）"
+  },
+  "smart": {
+    "capacity": "上下文",
+    "history": "对话",
+    "draft": "草稿和选中文本",
+    "tabs": "页面",
+    "files": "文件和图片",
+    "instructions": "指令和格式",
+    "output": "为回复预留",
+    "selection": "选中文本",
+    "over": "超出容量",
+    "tokens": "约 {{used}} / {{capacity}} 个令牌",
+    "estimate": "根据可见消息和完整附件估算。检索、工具和模型可能会改变最终用量。",
+    "reduce": "请缩短草稿、移除附件或精简对话。",
+    "compact": "精简对话",
+    "compactError": "无法创建草稿，请重试。",
+    "compactHint": "请编辑这些摘录后再继续。不包含图片。原对话及其附件将保留在历史记录中。",
+    "continue": "继续此对话",
+    "newChat": "新建草稿",
+    "detach": "移除附件",
+    "compare": "对比标签页",
+    "comparePrompt": "请并排对比所选标签页，引用各页面，指出差异和缺失的信息。",
+    "jump": "显示原文",
+    "jumpError": "找不到原文，请确认原页面已打开且可访问。",
+    "readError": "无法读取此页面，请检查访问权限和站点规则。",
+    "sendError": "无法获取回复，请检查模型和连接。",
+    "stop": "停止",
+    "send": "发送",
+    "localOnly": "仅限本地",
+    "localHint": "聊天从不发送仅限本地网站的页面。",
+    "failed": "请检查文件、嵌入模型和可用存储空间后重试。",
+    "indexing": "正在索引",
+    "reading": "正在读取",
+    "library": "文档",
+    "libraryHint": "新文件将添加至 {{set}}。索引时会向所配置的嵌入模型发送文本。",
+    "addFile": "添加文件",
+    "search": "搜索文件名和已保存的文本",
+    "noResults": "没有匹配的文档",
+    "searchLimited": "资料库较大，搜索已提前停止。请添加词语缩小范围。",
+    "noFiles": "添加文件后即可搜索其内容。",
+    "chunks": "{{total}} 个片段",
+    "unindexed": "未索引",
+    "hide": "隐藏",
+    "preview": "预览",
+    "reindex": "重建索引",
+    "remove": "移除",
+    "removeFile": "移除“{{name}}”？",
+    "keepChat": "此操作将从已保存的知识中移除文档及其索引。已有消息及附件将保留在聊天历史中。",
+    "includeNext": "在下一条消息中包含 {{name}}",
+    "localBlocked": "{{title}} 已设为仅限本地。请移除后再发送。",
+    "workspaceChanged": "工作区已更改。请检查聊天后重新发送。",
+    "resolving": "正在检查模型…",
+    "reduceOutput": "为回复预留的空间约占上下文的一半。请调低最大输出长度，或换用上下文更大的模型。",
+    "compactEmpty": "暂时没有可精简的内容。",
+    "detachNamed": "移除 {{name}}",
+    "compareNeedsTwo": "请至少选择两个可读取的标签页进行对比。",
+    "jumpClosed": "该页面已关闭。重新打开后即可显示该段落。",
+    "jumpDenied": "无法访问该页面。请检查标签页访问权限和站点规则。",
+    "jumpNotFound": "页面上已找不到该段落，页面可能已更改。",
+    "errBusy": "此文件仍在建立索引，请等待完成。",
+    "errIndexed": "此文件已建立索引。",
+    "errChanged": "重新索引期间文档发生了变化，请重试。",
+    "errIndexChanging": "搜索索引正在重建，请在完成后重试。",
+    "errStorage": "存储空间已满。请释放空间或提高上限后重试。",
+    "errMissing": "此文档没有可重新索引的已保存文本。",
+    "errEmbeddingChanged": "重新索引期间嵌入模型发生了变化，请重试。",
+    "failedRow": "索引失败",
+    "outdated": "索引已过时。重新索引后才能搜索。",
+    "previewTruncated": "预览显示前 {{limit}} 个字符。",
+    "previewFile": "预览 {{name}}",
+    "hideFile": "隐藏 {{name}} 的预览",
+    "reindexFile": "重新索引 {{name}}",
+    "retryFile": "重试 {{name}}",
+    "removeNamed": "移除 {{name}}",
+    "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
+    "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
   }
 }

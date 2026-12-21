@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { ensureKeywordIndexBuilt } from "@/lib/embeddings/auto-index"
 import type { SearchResult } from "@/lib/embeddings/vector-store"
@@ -27,6 +28,7 @@ export interface UseSemanticChatSearchOptions {
 
 export const useSemanticChatSearch = () => {
   const [isSearching, setIsSearching] = useState(false)
+  const workspace = useWorkspace()
   const [error, setError] = useState<string | null>(null)
   const { t } = useTranslation()
   const [embeddingConfig] = useSetting(SETTINGS.EMBEDDING_CONFIG)
@@ -36,7 +38,7 @@ export const useSemanticChatSearch = () => {
       query: string,
       options: UseSemanticChatSearchOptions = {}
     ): Promise<ChatSearchResult[]> => {
-      if (!query.trim()) {
+      if (workspace || !query.trim()) {
         return []
       }
 
@@ -111,7 +113,7 @@ export const useSemanticChatSearch = () => {
         setIsSearching(false)
       }
     },
-    [embeddingConfig, t]
+    [embeddingConfig, t, workspace]
   )
 
   return {

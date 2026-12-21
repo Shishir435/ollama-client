@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { type ProviderConfig, ProviderType } from "@/lib/providers/types"
-import { ProviderGrid } from "../provider-grid"
+import { ProviderList } from "../provider-list"
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
@@ -11,7 +11,8 @@ vi.mock("@/features/model/hooks/use-provider-icons", () => ({
   useProviderIcons: () => ({})
 }))
 
-describe("ProviderGrid", () => {
+describe("ProviderList", () => {
+  const defaults = { expanded: true, dirty: false, children: null }
   const providers: ProviderConfig[] = [
     {
       id: "ollama",
@@ -31,7 +32,8 @@ describe("ProviderGrid", () => {
     const onSelect = vi.fn()
 
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{}}
@@ -41,17 +43,18 @@ describe("ProviderGrid", () => {
       />
     )
 
-    fireEvent.click(screen.getByRole("tab", { name: /OpenAI/ }))
+    fireEvent.click(screen.getByRole("button", { name: /OpenAI/ }))
 
     expect(screen.getByText("Ollama")).toBeInTheDocument()
     expect(screen.getByText("OpenAI")).toBeInTheDocument()
     expect(onSelect).toHaveBeenCalledWith("openai")
   })
 
-  it("renders an add-provider tile and fires onAdd", () => {
+  it("renders an add-provider button and fires onAdd", () => {
     const onAdd = vi.fn()
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{}}
@@ -73,7 +76,8 @@ describe("ProviderGrid", () => {
 
   it("badges custom providers", () => {
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={[
           ...providers,
           {
@@ -95,15 +99,68 @@ describe("ProviderGrid", () => {
     expect(
       screen.getByText("settings.providers.add.custom_badge")
     ).toBeInTheDocument()
-    const customProvider = screen.getByRole("tab", { name: /Home box/ })
+    const customProvider = screen.getByRole("button", { name: /Home box/ })
     expect(
       within(customProvider).queryByText("settings.providers.beta_badge")
     ).toBeNull()
   })
 
+  it("does not show a saved endpoint's health on an untested draft", () => {
+    const { container } = render(
+      <ProviderList
+        {...defaults}
+        dirty
+        providers={providers}
+        selectedId="ollama"
+        providerHealth={{
+          ollama: { success: true, modelListSupported: true, lastChecked: 1 }
+        }}
+        manualTestStatus={null}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+      />
+    )
+    expect(screen.getByText("settings.providers.unsaved")).toBeVisible()
+    expect(container.querySelector(".text-status-success-text")).toBeNull()
+  })
+
+  it("keeps an open row with an unsaved draft from folding", () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <ProviderList
+        {...defaults}
+        dirty
+        providers={providers}
+        selectedId="ollama"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={onSelect}
+        onAdd={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Ollama/ }))
+    expect(onSelect).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: /OpenAI/ }))
+    expect(onSelect).toHaveBeenCalledWith("openai")
+    rerender(
+      <ProviderList
+        {...defaults}
+        providers={providers}
+        selectedId="ollama"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={onSelect}
+        onAdd={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Ollama/ }))
+    expect(onSelect).toHaveBeenCalledWith("ollama")
+  })
+
   it("lets manual status override selected provider health", () => {
     const { container } = render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{
@@ -129,7 +186,8 @@ describe("ProviderGrid", () => {
     // check never contacted it. A green dot would claim a round trip nobody
     // made — the settings header already says "model IDs only" here.
     const { container } = render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="openai"
         providerHealth={{
@@ -157,7 +215,8 @@ describe("ProviderGrid", () => {
     // The test reached the chat endpoint, which the background check never
     // does, so it knows something the remembered catalog answer does not.
     const { container } = render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{
@@ -178,9 +237,10 @@ describe("ProviderGrid", () => {
     ).toBeInTheDocument()
   })
 
-  it("announces the selected tile and its status without relying on color", () => {
+  it("shows health and announces the expanded provider", () => {
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{
@@ -192,22 +252,23 @@ describe("ProviderGrid", () => {
       />
     )
 
-    const ollama = screen.getByRole("tab", { name: /Ollama/ })
-    const openai = screen.getByRole("tab", { name: /OpenAI/ })
-    expect(ollama).toHaveAttribute("aria-selected", "true")
-    expect(ollama).toHaveAttribute("aria-controls", "provider-config-panel")
-    expect(openai).toHaveAttribute("aria-selected", "false")
+    const ollama = screen.getByRole("button", { name: /Ollama/ })
+    const openai = screen.getByRole("button", { name: /OpenAI/ })
+    expect(ollama).toHaveAttribute("aria-expanded", "true")
+    expect(ollama).toHaveAttribute("aria-controls", "provider-panel-ollama")
+    expect(openai).toHaveAttribute("aria-expanded", "false")
     expect(
       within(ollama).getByText("settings.providers.connection_failed")
-    ).toHaveClass("sr-only")
+    ).toBeVisible()
     expect(
       within(openai).getByText("settings.providers.status_off")
-    ).toHaveClass("sr-only")
+    ).toBeVisible()
   })
 
   it("shows no beta badge and keeps the custom badge beside a long name", () => {
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={[
           {
             id: "custom:openai:abc123",
@@ -224,7 +285,7 @@ describe("ProviderGrid", () => {
       />
     )
 
-    const tile = screen.getByRole("tab", { name: /Ein sehr langer/ })
+    const tile = screen.getByRole("button", { name: /Ein sehr langer/ })
     expect(within(tile).queryByText("settings.providers.beta_badge")).toBeNull()
     expect(
       within(tile).getByText("settings.providers.add.custom_badge")
@@ -237,10 +298,11 @@ describe("ProviderGrid", () => {
     )
   })
 
-  it("moves selection between provider tabs with the arrow keys", () => {
+  it("moves focus between providers without changing the editor", () => {
     const onSelect = vi.fn()
     render(
-      <ProviderGrid
+      <ProviderList
+        {...defaults}
         providers={providers}
         selectedId="ollama"
         providerHealth={{}}
@@ -250,9 +312,10 @@ describe("ProviderGrid", () => {
       />
     )
 
-    fireEvent.keyDown(screen.getByRole("tab", { name: /Ollama/ }), {
+    fireEvent.keyDown(screen.getByRole("button", { name: /Ollama/ }), {
       key: "ArrowRight"
     })
-    expect(onSelect).toHaveBeenCalledWith("openai")
+    expect(screen.getByRole("button", { name: /OpenAI/ })).toHaveFocus()
+    expect(onSelect).not.toHaveBeenCalled()
   })
 })

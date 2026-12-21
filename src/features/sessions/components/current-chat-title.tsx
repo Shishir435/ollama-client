@@ -37,7 +37,7 @@ export const CurrentChatTitle = ({
   return (
     <>
       <span
-        className="min-w-0 truncate text-xs font-medium text-muted-foreground"
+        className="min-w-0 truncate text-sm font-medium text-foreground"
         title={title}>
         {title}
       </span>

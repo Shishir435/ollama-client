@@ -36,6 +36,8 @@ import {
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequestSchema,
   EmbeddingsPrepareModelResultSchema,
+  ModelsEstimateToolTokensRequestSchema,
+  ModelsEstimateToolTokensResultSchema,
   ModelsGetDetailsRequestSchema,
   ModelsGetDetailsResultSchema,
   ModelsGetLibraryVariantsRequestSchema,
@@ -205,6 +207,13 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
   [RpcMethod.ModelsGetDetails]: {
     request: ModelsGetDetailsRequestSchema,
     response: ModelsGetDetailsResultSchema,
+    allowedSources: extensionPagesOnly,
+    timeoutMs: 15_000,
+    operation: "query"
+  },
+  [RpcMethod.ModelsEstimateToolTokens]: {
+    request: ModelsEstimateToolTokensRequestSchema,
+    response: ModelsEstimateToolTokensResultSchema,
     allowedSources: extensionPagesOnly,
     timeoutMs: 15_000,
     operation: "query"

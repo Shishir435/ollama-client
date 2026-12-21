@@ -307,7 +307,11 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         changes: { [key: string]: chrome.storage.StorageChange },
         area: "sync" | "local" | "managed" | "session"
       ) => {
-        if (area === "sync" && STORAGE_KEYS.THEME.PREFERENCE in changes) {
+        if (
+          area === "sync" &&
+          (STORAGE_KEYS.THEME.PREFERENCE in changes ||
+            STORAGE_KEYS.THEME.APPEARANCE in changes)
+        ) {
           void applyTheme()
         }
       }

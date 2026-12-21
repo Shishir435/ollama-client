@@ -194,8 +194,10 @@ for (const [origin, label, disclosure] of [
     const tile = dialog.getByRole("button", {
       name: new RegExp(`Fixture Ollama.*${label}`)
     })
+    await expect(dialog.getByRole("heading")).toBeFocused()
     await expect(tile).toContainText(origin)
     await tile.click()
+    await expect(dialog.getByRole("heading")).toBeFocused()
     await expect(dialog.getByText(disclosure, { exact: false })).toBeVisible()
     await expect(dialog).toContainText(origin)
     const requests = () =>

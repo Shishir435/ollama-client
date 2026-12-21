@@ -9,6 +9,7 @@ import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { vectorDb } from "@/lib/embeddings/db"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
+import { knowledgeDb } from "@/lib/knowledge/knowledge-sets"
 import {
   plasmoDeviceStorage,
   plasmoSyncStorage
@@ -20,6 +21,11 @@ import {
 import { clearModelPreferences } from "@/lib/repositories/model-preferences"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
 import { settingWriteLockName } from "@/lib/storage/setting-access"
+import {
+  DEFAULT_VIDEO_NOTES_PROMPT,
+  readVideoNotesPrompt,
+  saveVideoNotesPrompt
+} from "@/lib/storage/video-notes-prompt"
 
 vi.mock("@/lib/browser-api", () => ({
   browser: {
@@ -90,6 +96,28 @@ describe("app-reset", () => {
     expect(resetProviderStorageUnlocked).toHaveBeenCalled()
   })
 
+  it("erases knowledge set and file records on a full reset only", async () => {
+    await knowledgeDb.knowledgeSets.put({
+      id: "s1",
+      name: "Set",
+      createdAt: 1,
+      updatedAt: 1
+    })
+    await knowledgeDb.knowledgeFiles.put({
+      id: "f1",
+      knowledgeSetId: "s1",
+      fileName: "secret.pdf",
+      fileType: "application/pdf",
+      fileSize: 1,
+      createdAt: 1
+    })
+    await performAppReset("CHAT_SESSIONS")
+    expect(await knowledgeDb.knowledgeFiles.count()).toBe(1)
+    await performAppReset("all")
+    expect(await knowledgeDb.knowledgeSets.count()).toBe(0)
+    expect(await knowledgeDb.knowledgeFiles.count()).toBe(0)
+  })
+
   it("clears derived chat memory and fences when chat ids reset, retaining file vectors", async () => {
     await vectorDb.vectors.clear()
     await vectorDb.vectors.bulkAdd([
@@ -131,6 +159,17 @@ describe("app-reset", () => {
     await performAppReset("all")
     expect(resetSQLiteDatabase).toHaveBeenCalledWith(false)
   })
+
+  it.each(["APP_SETTINGS", "all"])(
+    "clears the video prompt on %s but preserves it when erasing chats",
+    async (key) => {
+      await saveVideoNotesPrompt("Use three bullets.")
+      await performAppReset("CHAT_SESSIONS")
+      expect(await readVideoNotesPrompt()).toBe("Use three bullets.")
+      await performAppReset(key)
+      expect(await readVideoNotesPrompt()).toBe(DEFAULT_VIDEO_NOTES_PROMPT)
+    }
+  )
 
   it("clears per-model presets and overrides with the provider module", async () => {
     await performAppReset("PROVIDER")

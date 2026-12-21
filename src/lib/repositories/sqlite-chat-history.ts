@@ -638,6 +638,7 @@ export const getMessageForIndexing = async (
     const message = messageFromRow(rows[0])
     if (
       !message.done ||
+      message.agentRunId ||
       message.metrics?.permissionNotice ||
       (message.role !== "user" && message.role !== "assistant")
     )

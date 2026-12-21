@@ -11,6 +11,11 @@ import {
 } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
+import {
+  useWorkspace,
+  useWorkspaceStore,
+  setWorkspaceModel
+} from "@/features/workspaces/store"
 import { useOnboardingState } from "@/hooks/use-onboarding-state"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
@@ -74,6 +79,11 @@ export type ProviderCatalogState =
       /** Only the ids the server itself returned. */
       discoveredNames: ReadonlySet<string>
     }
+
+const isMissingFromCatalog = (
+  state: ProviderCatalogState | undefined,
+  modelId: string
+) => state?.status === "listed" && !state.modelNames.has(modelId)
 
 export interface ProviderCatalog {
   providerId: string
@@ -390,9 +400,34 @@ export const useProviderModels = () => {
     [providerCatalogs]
   )
 
-  const selectedModelRef = isSelectedModelRef(storedModelRef)
-    ? storedModelRef
-    : null
+  const activeWorkspace = useWorkspace()
+  // Model preferences edited in Options always apply to the device.
+  const workspace = globalThis.location?.pathname.endsWith("/options.html")
+    ? undefined
+    : activeWorkspace
+  const deviceModel = isSelectedModelRef(storedModelRef) ? storedModelRef : null
+  /** A removed or disabled provider or model falls back to the device choice. */
+  const workspaceModel =
+    workspace?.model &&
+    !(
+      (providerList !== undefined &&
+        !enabledProviders.some((p) => p.id === workspace.model?.providerId)) ||
+      isMissingFromCatalog(
+        providerCatalogs[workspace.model.providerId]?.state,
+        workspace.model.modelId
+      )
+    )
+      ? workspace.model
+      : undefined
+  const staleModelFor =
+    workspace?.model && !workspaceModel && !isLoadingProviders
+      ? workspace.id
+      : ""
+  useEffect(() => {
+    if (useWorkspaceStore.getState().staleModelFor !== staleModelFor)
+      useWorkspaceStore.setState({ staleModelFor })
+  }, [staleModelFor])
+  const selectedModelRef = workspaceModel ?? deviceModel
   const selectedModel =
     selectedModelRef?.modelId ?? (isModelRefLoading ? "" : legacyModel)
   const selectedModelData = models.find((m) => m.name === selectedModel)
@@ -411,17 +446,28 @@ export const useProviderModels = () => {
         providerId ||
         models.find((m) => m.name === modelId)?.providerId ||
         DEFAULT_PROVIDER_ID
+      if (workspace)
+        return setWorkspaceModel(workspace.id, {
+          providerId: provider,
+          modelId
+        })
       await saveSelectedModelRef({ providerId: provider, modelId })
       await setSelectedModel(modelId)
       await setSelectedModelRef({ providerId: provider, modelId })
     },
-    [models, setSelectedModel, setSelectedModelRef]
+    [models, setSelectedModel, setSelectedModelRef, workspace]
   )
 
   useEffect(() => {
     // The empty chat mounts fresh observers. A cached catalog and the legacy
     // string can arrive before the ref, which is the authoritative selection.
-    if (isLegacyModelLoading || isModelRefLoading || models.length === 0) return
+    if (
+      workspace ||
+      isLegacyModelLoading ||
+      isModelRefLoading ||
+      models.length === 0
+    )
+      return
 
     const runMigration = async () => {
       if (selectedModelRef) {
@@ -467,6 +513,7 @@ export const useProviderModels = () => {
     legacyModel,
     models,
     persistSelectedModel,
+    workspace,
     selectedModelRef,
     selectionConflictModel,
     setSelectedModel,
@@ -593,7 +640,9 @@ export const useProviderModels = () => {
     isSelectedModelLoading:
       !selectedModel && (isModelRefLoading || isLegacyModelLoading),
     setSelectedModel: persistSelectedModel,
-    selectionConflictModel,
+    selectionConflictModel: workspaceModel ? null : selectionConflictModel,
+    /** The workspace's preferred model when it can still be used. */
+    workspaceModel,
     clearSelectionConflict: () => setSelectionConflictModel(null),
     isLoading,
     error,

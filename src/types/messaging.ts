@@ -20,6 +20,7 @@ export interface PendingOmniboxQuery {
 }
 
 export interface ChromeMessage {
+  transcriptUrl?: string
   type: string
   version?: number
   payload?: unknown

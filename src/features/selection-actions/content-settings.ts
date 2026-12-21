@@ -7,6 +7,7 @@ import { setSelectionLanguage } from "@/i18n/selection-config"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { sendRuntimeMessage } from "@/lib/retained-runtime-messages"
+import { appearanceSetting, applyAppearance } from "@/lib/storage/appearance"
 import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { SELECTION_ACTION_SETTINGS } from "@/lib/storage/selection-action-settings"
 import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
@@ -101,7 +102,11 @@ export async function loadAvailablePanelModels(): Promise<
 }
 
 export async function applyStoredTheme(container: HTMLElement) {
-  const result = await browser.storage.sync.get(STORAGE_KEYS.THEME.PREFERENCE)
+  const [result, appearance] = await Promise.all([
+    browser.storage.sync.get(STORAGE_KEYS.THEME.PREFERENCE),
+    readSetting(appearanceSetting)
+  ])
+  applyAppearance(container, appearance)
   const pref = parseStoredTheme(result[STORAGE_KEYS.THEME.PREFERENCE])
   const isDark =
     pref === "dark"

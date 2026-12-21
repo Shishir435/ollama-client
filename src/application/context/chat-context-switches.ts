@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger"
 import { getContextOverrides } from "@/lib/repositories/chat-history"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { workspaceFor, workspaceSwitch } from "@/lib/workspaces/catalog"
 import type { ChatContextSwitch } from "@/types/chat"
 
 const DEVICE_DEFAULT = {
@@ -29,7 +30,7 @@ export const readChatContextSwitch = async (
   if (sessionId) {
     try {
       const chosen = (await getContextOverrides(sessionId))[key]
-      if (chosen !== undefined) return chosen
+      return workspaceSwitch(await workspaceFor(sessionId), key, chosen, device)
     } catch (error) {
       logger.warn(
         "Failed to read the chat's context switches; the source is off for this turn",

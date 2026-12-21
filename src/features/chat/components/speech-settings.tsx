@@ -67,7 +67,7 @@ export const SpeechSettings = () => {
       <SettingsCard
         icon={Volume2}
         title={t("settings.speech.title")}
-        description={t("settings.speech.description")}
+
         contentClassName="space-y-5">
         {/* Voice Selection */}
         <div

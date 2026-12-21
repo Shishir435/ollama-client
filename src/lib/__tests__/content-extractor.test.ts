@@ -67,6 +67,28 @@ describe("Content Extractor", () => {
       const match = findMatchingSiteOverride("https://other.com", overrides)
       expect(match).toBeNull()
     })
+
+    it("matches a subdomain wildcard the way the site rule does", () => {
+      const wildcard = { "*.example.com": { scrollStrategy: "none" } } as any
+      expect(
+        findMatchingSiteOverride("https://docs.example.com/page", wildcard)
+      ).toEqual({ scrollStrategy: "none" })
+      expect(
+        findMatchingSiteOverride("https://example.org/page", wildcard)
+      ).toBeNull()
+    })
+
+    it("limits a path wildcard to that folder", () => {
+      const path = {
+        "docs.example.com/private/*": { scrollStrategy: "none" }
+      } as any
+      expect(
+        findMatchingSiteOverride("https://docs.example.com/private/a", path)
+      ).toEqual({ scrollStrategy: "none" })
+      expect(
+        findMatchingSiteOverride("https://docs.example.com/private-notes", path)
+      ).toBeNull()
+    })
   })
 
   describe("getEffectiveConfig", () => {

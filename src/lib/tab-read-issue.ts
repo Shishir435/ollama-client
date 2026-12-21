@@ -17,6 +17,7 @@ export type TabReadIssue =
   | "pdf_too_large"
   | "pdf_unreachable"
   | "transcript_no_captions"
+  | "transcript_live"
   | "transcript_failed"
 
 /**

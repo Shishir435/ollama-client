@@ -126,7 +126,7 @@ export const MenuListHeader = ({
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-semibold">{title}</p>
         <p className="text-micro text-muted-foreground tabular-nums">
-          {count} {t("model.menu.models_label")}
+          {t("model.menu.models_label")} · {count}
         </p>
       </div>
       {onSort && (

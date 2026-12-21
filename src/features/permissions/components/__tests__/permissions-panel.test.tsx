@@ -364,10 +364,12 @@ describe("PermissionsPanel", () => {
     await waitFor(() => expect(sw).toBeChecked())
   })
 
-  it("compact mode omits the host-access note card", () => {
-    const { queryByText } = render(<PermissionsPanel compact />)
-    // host title key is only rendered in non-compact mode
-    expect(queryByText("settings.permissions.host.title")).toBeNull()
+  it("keeps scheduled jobs out of the compact permission list", () => {
+    render(<PermissionsPanel compact />)
+    expect(document.getElementById("permission-bookmarks")).toBeTruthy()
+    expect(
+      document.getElementById("scheduled-job-vector-maintenance")
+    ).toBeNull()
   })
 
   it("loads scheduled-job settings", async () => {

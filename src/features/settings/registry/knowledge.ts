@@ -190,6 +190,13 @@ export const KNOWLEDGE_SETTINGS = [
     keywords: ["min rerank", "score", "threshold", "retrieval"]
   },
   {
+    id: "document-library",
+    sectionId: "documents",
+    labelKey: "smart.library",
+    searchKeys: ["smart.reindex", "smart.search", "smart.addFile"],
+    aliases: ["documents", "files", "indexing"]
+  },
+  {
     id: "active-knowledge-set",
     sectionId: "retrieval",
     labelKey: "knowledge_sets.active_label",

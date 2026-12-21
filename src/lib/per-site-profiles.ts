@@ -8,11 +8,12 @@ import {
 } from "@/lib/per-site-profile-settings"
 import { PER_SITE_PROFILE_SETTING } from "@/lib/storage/per-site-profile-setting"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
-import { compileSafePattern } from "@/lib/url-pattern"
+import { profilePatternMatchesUrl } from "@/lib/url-pattern"
 
 export type { PerSiteProfile, PerSiteProfileSettings, PerSiteRuleMode }
 export {
   DEFAULT_PER_SITE_PROFILE_SETTINGS,
+  profilePatternMatchesUrl,
   PerSiteProfileSettingsSchema,
   parsePerSiteProfileSettings
 }
@@ -41,7 +42,8 @@ export const createPerSiteProfile = (
   pattern: input.pattern.trim(),
   enabled: input.enabled ?? true,
   tabContext: input.tabContext ?? "inherit",
-  groundedOnly: input.groundedOnly ?? "inherit"
+  groundedOnly: input.groundedOnly ?? "inherit",
+  ...(input.localOnly && { localOnly: true })
 })
 
 export const normalizePerSiteProfiles = (
@@ -57,63 +59,37 @@ export const normalizePerSiteProfiles = (
       })
     )
 
-const wildcardToRegExp = (pattern: string): RegExp => {
-  const escaped = pattern
-    .split("*")
-    .map((part) => part.replace(/[|\\{}()[\]^$+?.]/g, "\\$&"))
-    .join(".*")
-  return new RegExp(`^${escaped}`, "i")
-}
-
-const looksLikeExplicitRegExp = (pattern: string): boolean =>
-  /[\\^$+?()[\]{}|]/.test(pattern)
-
-export const profilePatternMatchesUrl = (
-  pattern: string,
-  url: string
-): boolean => {
-  const trimmed = pattern.trim()
-  if (!trimmed || !url) return false
-
-  try {
-    const parsed = new URL(url)
-    const hostname = parsed.hostname.toLowerCase()
-    const target = `${hostname}${parsed.pathname}`.toLowerCase()
-    const lowerPattern = trimmed.toLowerCase()
-
-    if (!lowerPattern.includes("/") && !lowerPattern.includes("*")) {
-      if (hostname === lowerPattern || hostname.endsWith(`.${lowerPattern}`)) {
-        return true
-      }
-      return false
-    }
-
-    if (wildcardToRegExp(lowerPattern).test(target)) {
-      return true
-    }
-  } catch {
-    if (wildcardToRegExp(trimmed.toLowerCase()).test(url.toLowerCase())) {
-      return true
-    }
-  }
-
-  if (looksLikeExplicitRegExp(trimmed)) {
-    return compileSafePattern(trimmed, "i")?.test(url) ?? false
-  }
-
-  return false
-}
-
+/**
+ * The longest matching rule wins for ordinary options, but privacy flags are
+ * restrictive: any matching enabled rule that is local-only or never reads
+ * the tab applies, so a broader rule cannot be loosened by a narrower one.
+ */
 export const getMatchingPerSiteProfile = (
   url: string,
   settings: PerSiteProfileSettings
 ): PerSiteProfile | undefined => {
-  return settings.profiles
+  const matches = settings.profiles
     .filter(
       (profile) =>
         profile.enabled && profilePatternMatchesUrl(profile.pattern, url)
     )
-    .sort((a, b) => b.pattern.length - a.pattern.length)[0]
+    .sort((a, b) => b.pattern.length - a.pattern.length)
+  const winner = matches[0]
+  if (!winner) return undefined
+
+  const localOnly = matches.some((profile) => profile.localOnly)
+  const never = matches.some((profile) => profile.tabContext === "never")
+  if (
+    (!localOnly || winner.localOnly) &&
+    (!never || winner.tabContext === "never")
+  ) {
+    return winner
+  }
+  return {
+    ...winner,
+    ...(localOnly && { localOnly: true }),
+    ...(never && { tabContext: "never" as const })
+  }
 }
 
 export const getActivePerSiteProfile = async (
@@ -123,9 +99,13 @@ export const getActivePerSiteProfile = async (
   return getMatchingPerSiteProfile(url, settings)
 }
 
+/**
+ * Chat, search, tools and Video notes can all hand page text to a model or
+ * remote service, so none of them reads a local-only site.
+ */
 export const isNeverReadUrl = async (url: string): Promise<boolean> => {
   const profile = await getActivePerSiteProfile(url)
-  return profile?.tabContext === "never"
+  return profile?.tabContext === "never" || profile?.localOnly === true
 }
 
 export const resolveGroundedOnlyModeForUrls = (

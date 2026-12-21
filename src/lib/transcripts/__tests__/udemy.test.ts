@@ -34,6 +34,15 @@ describe("Udemy transcript extractor", () => {
     expect(await extractUdemyTranscript()).toBe("Line 1\nLine 2")
   })
 
+  it("retains timestamps from the parent lecture cue", async () => {
+    document.body.innerHTML = `
+      <div data-purpose="transcript-panel">
+        <button><time>02:40</time><span data-purpose="cue-text">Topic</span></button>
+        <button data-start-ms="171200"><span data-purpose="cue-text">Example</span></button>
+      </div>`
+    expect(await extractUdemyTranscript()).toBe("02:40 Topic\n2:51 Example")
+  })
+
   it("opens a transcript tab before extracting cues", async () => {
     const transcriptTab = document.createElement("button")
     transcriptTab.setAttribute("role", "tab")

@@ -40,7 +40,7 @@
     },
     "cancel": "Cancel",
     "save": "Save",
-    "continue": "Continue Import",
+    "continue": "Continue",
     "reload": "Reload Extension",
     "close": "Close",
     "remove": "Remove",
@@ -437,13 +437,11 @@
       "unified_page": "Page & tabs ({{count}})",
       "unified_knowledge": "Knowledge ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "References used in this response",
       "filter_all": "All",
       "filter_web": "Web",
       "filter_knowledge": "Knowledge",
       "filter_local": "Local",
       "show_more": "Show {{count}} more",
-      "disclaimer": "Sources are automatically retrieved and may not always be 100% accurate.",
       "open_all_tabs": "Open all in tabs",
       "partial": "Partially included due to the context limit"
     },
@@ -535,7 +533,11 @@
       "manage": "Manage permissions",
       "not_granted": "Permission was not granted. You can try again or manage it in Settings.",
       "resume_failed": "Couldn’t continue the request. Try again.",
-      "reminders": "Reminders"
+      "reminders": "Reminders",
+      "retired_agent": {
+        "title": "This request was waiting for the browser agent, which has been removed.",
+        "continue": "Answer without the agent"
+      }
     },
     "errors": {
       "unknown_error": "The request failed: {{message}}. Retry, or check that {{provider}} is running.",
@@ -1168,7 +1170,8 @@
       "pdf_too_large": "This PDF is too large to read.",
       "pdf_unreachable": "Couldn't download this PDF to read it. Check the connection, then refresh.",
       "transcript_no_captions": "This video has no captions available, so there is no transcript to read.",
-      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again."
+      "transcript_failed": "The transcript for this video couldn't be loaded. Refresh to try again.",
+      "transcript_live": "This live stream is still on air. Captions are available after it ends."
     }
   },
   "settings": {
@@ -2332,8 +2335,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Theme",
-          "description": "The light/dark preference returns to its default. Nothing else changes."
+          "title": "Appearance",
+          "description": "Restore the system mode and default colors, spacing, chat text, layout, corners and code theme."
         },
         "browser": {
           "title": "Page & tab access",
@@ -2537,14 +2540,15 @@
       "description": "Export or import portable settings, chat history, and embedding databases without including API keys or device-only state.",
       "export": {
         "label": "Export privacy-safe backup",
-        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded.",
+        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded. Workspace assignments and saved pages are not included.",
         "button": "Export backup",
         "error_title": "Export failed",
+        "incomplete": "Incomplete backup. Retry before replacing or deleting data.",
         "success_title": "Backup exported"
       },
       "import": {
         "label": "Import backup",
-        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored.",
+        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored. Restored chats land in the Default workspace, so reassign local-only chats afterward.",
         "button": "Import backup"
       },
       "import_confirm": {
@@ -2569,7 +2573,8 @@
         "status": {
           "success": "Success",
           "failed": "Failed",
-          "aborted": "Aborted"
+          "aborted": "Aborted",
+          "skipped": "Not in backup"
         },
         "missing_database": "The backup has no chat database.",
         "missing_section": "This part is missing from the backup.",
@@ -2646,7 +2651,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & appearance",
+        "general": "Chat & general",
         "models": "Models",
         "knowledge": "Files & memory",
         "web": "Web search",
@@ -2654,7 +2659,8 @@
         "browser": "Pages & tabs",
         "privacy": "Privacy & data",
         "all": "All settings",
-        "help": "Help"
+        "help": "Help",
+        "appearance": "Appearance"
       }
     },
     "status": {
@@ -2664,10 +2670,7 @@
       "checking": "Checking…",
       "checks": {
         "chat": "Chat model",
-        "files": "Your files & memory",
-        "pages": "Reading pages",
-        "web": "Web search",
-        "tools": "Tools & connectors"
+        "pages": "Reading pages"
       },
       "pages": {
         "on": "Reads the page you ask about.",
@@ -2676,7 +2679,7 @@
         "off": "Off. The model can’t read the page you’re on until this is turned on."
       },
       "web": {
-        "on": "On, using {{provider}}. The model searches only in chats where web search is turned on.",
+        "on": "Uses {{provider}} when you turn on search in a chat.",
         "off": "Off. Turn it on to let the model look up current facts.",
         "tested_one": "Working: the test search returned {{count}} result.",
         "tested_other": "Working: the test search returned {{count}} results."
@@ -2691,21 +2694,21 @@
         "servers": "Model servers",
         "test": "Test",
         "test_again": "Test again",
-        "open": "Open",
         "open_named": "Open {{name}} settings",
-        "turn_on": "Set up",
         "check_again": "Check again"
       },
       "summary": {
         "attention_one": "{{count}} thing needs your attention.",
         "attention_other": "{{count}} things need your attention.",
-        "ok": "Enabled features are ready."
+        "ok": "Enabled features are ready.",
+        "unverified": "Some features couldn’t be verified."
       },
       "data": {
         "title": "Where your data goes",
         "none": "No remote destinations configured.",
-        "some_one": "Everything stays on this computer except what goes to {{hosts}}.",
-        "some_other": "Everything stays on this computer except what goes to {{count}} addresses: {{hosts}}.",
+        "some_one": "{{count}} remote destination",
+        "some_other": "{{count}} remote destinations",
+        "more": "+{{count}} more",
         "action": "See what is sent and stored"
       },
       "changed": {
@@ -2716,7 +2719,8 @@
         "action": "Review and reset"
       },
       "chat": {
-        "detail": "{{model}} on {{provider}}. {{status}}"
+        "missing": "Not listed by this provider",
+        "unverified": "Availability unverified"
       }
     },
     "all": {
@@ -2739,13 +2743,52 @@
     },
     "history": {
       "title": "Recently changed",
-      "empty": "No changes yet. Settings you change, here or in the side panel, show up here.",
+      "empty": "No recent changes.",
       "undo": "Undo",
       "undo_named": "Undo the change to {{name}}",
       "undo_stale": "That setting was changed again since, so nothing was undone.",
       "changed_ago": "changed {{ago}}"
     },
-    "experimental_badge": "Experimental"
+    "experimental_badge": "Experimental",
+    "appearance": {
+      "mode": "Mode",
+      "palette": "Color theme",
+      "accent": "Accent color",
+      "density": "Interface density",
+      "fontSize": "Chat font size",
+      "layout": "Message layout",
+      "corners": "Corner radius",
+      "syntax": "Code theme",
+      "zinc": "Zinc",
+      "slate": "Slate",
+      "stone": "Stone",
+      "ocean": "Ocean",
+      "forest": "Forest",
+      "violet": "Violet",
+      "auto": "Automatic",
+      "blue": "Blue",
+      "teal": "Teal",
+      "purple": "Purple",
+      "rose": "Rose",
+      "amber": "Amber",
+      "compact": "Compact",
+      "comfortable": "Comfortable",
+      "minimal": "Minimal",
+      "bubble": "Bubble",
+      "sharp": "Sharp",
+      "subtle": "Subtle",
+      "rounded": "Rounded",
+      "adaptive": "Adaptive",
+      "paper": "Paper",
+      "midnight": "Midnight",
+      "smaller": "Decrease chat font size",
+      "larger": "Increase chat font size",
+      "preview": "Live preview",
+      "reset": "Reset appearance",
+      "question": "How do I format a date?",
+      "answer": "Use the browser’s local date format.",
+      "reset_confirm": "This resets the theme mode, palette, accent, density, layout, corners, syntax colors and chat font size to their defaults."
+    }
   },
   "guides": {
     "title": "Guides & documentation",
@@ -2812,7 +2855,7 @@
     "rename_placeholder": "New name",
     "rename_button": "Rename",
     "delete_label": "Delete knowledge set",
-    "delete_description": "Delete the active knowledge set and its file mapping (embeddings remain).",
+    "delete_description": "Delete the active knowledge set, its files and their indexed text.",
     "delete_button": "Delete",
     "delete_confirm": "Delete \"{{name}}\"? This cannot be undone.",
     "prompt_label": "Instructions for answering from files",
@@ -2824,7 +2867,9 @@
     "min_similarity_label": "Min similarity",
     "min_similarity_description": "Minimum similarity threshold for chunks in this knowledge set.",
     "min_rerank_label": "Minimum relevance score",
-    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring)."
+    "min_rerank_description": "Minimum relevance a passage needs to be used from this knowledge set (re-scoring).",
+    "delete_busy": "Files in this set are still indexing. Wait for them to finish, then delete the set.",
+    "delete_failed": "Couldn’t delete the knowledge set. Try again."
   },
   "knowledge": {
     "embedding_source": {
@@ -3003,14 +3048,15 @@
       "start": "Start with {{model}}",
       "choose_other": "Choose another model or provider"
     },
+    "save_error": "Couldn’t save setup progress. You may see this step again.",
     "load_error": {
       "message": "Setup couldn't load. Check that the extension is running, then retry."
     },
     "outcome": {
       "failed_title": "Can't connect",
       "ready_title": "Ready to chat",
-      "ready_detail": "Found {{count}} model(s).",
-      "ready_manual_detail": "This server lists no models, so the {{count}} model ID(s) you added are used.",
+      "ready_detail": "Available models · {{count}}",
+      "ready_manual_detail": "The server doesn’t list models. Using your saved model IDs · {{count}}",
       "no_models_title": "Connected — no chat models yet",
       "no_models_pull": "Download a chat model to start chatting.",
       "no_models_add_ids": "Add the model IDs you want to use, then test again."
@@ -3021,5 +3067,142 @@
       "started": "Setup will open in the side panel.",
       "failed": "Couldn't restart setup. Try again."
     }
+  },
+  "media": {
+    "editPrompt": "Edit summary prompt",
+    "promptHint": "Applies to summaries and generated chapters for all videos on this device. Questions and original chapters stay unchanged.",
+    "promptReadError": "Couldn’t load the summary prompt. Try again.",
+    "promptSaveError": "Couldn’t save the prompt. Try again.",
+    "youtubeChapters": "YouTube chapters",
+    "title": "Video notes",
+    "transcript": "Transcript",
+    "from": "From",
+    "to": "Until",
+    "end": "End of video",
+    "search": "Search transcript",
+    "invalid": "Use m:ss or h:mm:ss. The end must be after the start.",
+    "empty": "No captions start in this range.",
+    "more": "Show more",
+    "export": "Export notes (.md)",
+    "hint": "The selected range goes to {{model}} when you send or summarize. Export before leaving.",
+    "summary": "Summary and chapters",
+    "question": "Ask about this range",
+    "seek": "Seek to {{time}}",
+    "seekError": "Open the video and wait for the player to load.",
+    "shorten": "Choose a shorter range or a model with more context.",
+    "tabChanged": "This tab no longer shows this video. Reopen Video notes from the video you want.",
+    "adPlaying": "An ad is playing. Seek again after it ends.",
+    "partialTitle": "{{title}} (partial)",
+    "readingCaptions": "Reading captions…",
+    "notesTab": "Notes",
+    "chooseModel": "Choose a model to summarize.",
+    "exportError": "Couldn’t export the notes. Try again.",
+    "rangeHelp": "Captions starting at the end time are not included.",
+    "statusStarted": "Writing notes…",
+    "statusDone": "Notes ready."
+  },
+  "workspaces": {
+    "inUse": "Choose another knowledge set in {{names}} before deleting this one.",
+    "title": "Workspace",
+    "default": "Default workspace",
+    "create": "New workspace",
+    "edit": "Edit workspace",
+    "name": "Workspace name",
+    "model": "Preferred model",
+    "inherit": "Use default model",
+    "instructions": "Instructions",
+    "set": "Knowledge set",
+    "newSet": "Create a separate set",
+    "local": "Local inference only",
+    "privacy": "Workspaces skip shared chat memory. Local mode requires a trusted local model and turns off tools, indexing and knowledge retrieval.",
+    "delete": "Delete workspace",
+    "keep": "Chats return to Default and use its privacy settings. Chats from a local-only workspace become unrestricted. Knowledge sets and files stay saved. Workspace settings and saved links will be removed.",
+    "duplicate": "Choose another workspace name.",
+    "move": "Move chat",
+    "pages": "Saved pages",
+    "bookmark": "Save current page",
+    "files": "Documents",
+    "restricted": "Disabled in this workspace",
+    "choose": "Choose a local model for this workspace.",
+    "gone": "This workspace was deleted in another window.",
+    "unrestricted": "This chat will no longer be limited to local models, and tools, indexing and knowledge retrieval can be used with it.",
+    "removePage": "Remove {{title}}",
+    "unavailable": "{{model}} (unavailable)"
+  },
+  "smart": {
+    "capacity": "Context",
+    "history": "Conversation",
+    "draft": "Draft and selections",
+    "tabs": "Pages",
+    "files": "Files and images",
+    "instructions": "Instructions and formatting",
+    "output": "Reserved for reply",
+    "selection": "Selection",
+    "over": "Over capacity",
+    "tokens": "About {{used}} of {{capacity}} tokens",
+    "estimate": "Estimate for visible messages and full attachments. Retrieval, tools and the model can change the final count.",
+    "reduce": "Shorten the draft, remove attachments or compact the conversation.",
+    "compact": "Compact conversation",
+    "compactError": "Couldn’t prepare the draft. Try again.",
+    "compactHint": "Edit these excerpts before continuing. Images aren’t included. The original chat and its past attachments stay in history.",
+    "continue": "Continue from this conversation",
+    "newChat": "Start a new draft",
+    "detach": "Detach",
+    "compare": "Compare tabs",
+    "comparePrompt": "Compare the selected tabs side by side. Cite each page, highlight differences and flag missing information.",
+    "jump": "Show passage",
+    "jumpError": "Couldn’t find that passage. Check that the original page is open and accessible.",
+    "readError": "Can’t read this page. Check page access and site rules.",
+    "sendError": "Couldn’t get a reply. Check the selected model and connection.",
+    "stop": "Stop",
+    "send": "Send",
+    "localOnly": "Local only",
+    "localHint": "Chat never sends pages from local-only sites.",
+    "failed": "Couldn’t finish. Check the file, embedding model and available storage, then retry.",
+    "indexing": "Indexing",
+    "reading": "Reading",
+    "library": "Documents",
+    "libraryHint": "New files go to {{set}}. Indexing sends text to your configured embedding model.",
+    "addFile": "Add file",
+    "search": "Search file names and saved text",
+    "noResults": "No matching documents",
+    "searchLimited": "Search stopped early in a large library. Add words to narrow it.",
+    "noFiles": "Add a file to search its contents here.",
+    "chunks": "{{total}} passages",
+    "unindexed": "Not indexed",
+    "hide": "Hide",
+    "preview": "Preview",
+    "reindex": "Reindex",
+    "remove": "Remove",
+    "removeFile": "Remove “{{name}}”?",
+    "keepChat": "This removes the document and its index from saved knowledge. Existing messages and their attachments stay in chat history.",
+    "includeNext": "Include {{name}} in the next message",
+    "localBlocked": "{{title}} is set to local only. Remove it to send.",
+    "workspaceChanged": "The workspace changed. Check the chat and send again.",
+    "resolving": "Checking model…",
+    "reduceOutput": "Reserved reply space takes about half the context. Lower the max output length or use a model with a larger context.",
+    "compactEmpty": "Nothing to compact yet.",
+    "detachNamed": "Detach {{name}}",
+    "compareNeedsTwo": "Select at least two readable tabs to compare.",
+    "jumpClosed": "That page is closed. Reopen it to show the passage.",
+    "jumpDenied": "Can’t access that page. Check tab access and site rules.",
+    "jumpNotFound": "The passage isn’t on the page anymore. The page may have changed.",
+    "errBusy": "This file is still indexing. Wait for it to finish.",
+    "errIndexed": "This file is already indexed.",
+    "errChanged": "The document changed while reindexing. Try again.",
+    "errIndexChanging": "The search index is being rebuilt. Try again when it finishes.",
+    "errStorage": "Storage is full. Free space or raise the limit, then retry.",
+    "errMissing": "This document has no saved text to reindex.",
+    "errEmbeddingChanged": "The embedding model changed during reindexing. Try again.",
+    "failedRow": "Indexing failed",
+    "outdated": "Outdated index. Reindex to search it.",
+    "previewTruncated": "Preview shows the first {{limit}} characters.",
+    "previewFile": "Preview {{name}}",
+    "hideFile": "Hide preview of {{name}}",
+    "reindexFile": "Reindex {{name}}",
+    "retryFile": "Retry {{name}}",
+    "removeNamed": "Remove {{name}}",
+    "reindexOutdated_one": "Reindex {{count}} outdated",
+    "reindexOutdated_other": "Reindex {{count}} outdated"
   }
 }

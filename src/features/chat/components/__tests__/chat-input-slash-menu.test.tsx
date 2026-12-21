@@ -21,6 +21,9 @@ const store = vi.hoisted(() => ({
 vi.mock("@/features/chat/hooks/use-selection-handoff", () => ({
   useSelectionHandoff: vi.fn()
 }))
+vi.mock("@/features/chat/components/chat-input/context-capacity", () => ({
+  default: () => null
+}))
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   useChatSessions: () => ({
     currentSessionId: undefined,

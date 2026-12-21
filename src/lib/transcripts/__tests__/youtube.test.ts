@@ -376,6 +376,60 @@ describe("YouTube transcript extractor", () => {
         expect(result).toBe("Panel text.")
       })
 
+      it.each(["previous-video", undefined])(
+        "reads the current watch panel after in-page navigation with initial video %s",
+        async (initialId) => {
+          if (initialId) mountPlayerResponse(initialId)
+          document.body.innerHTML = `
+            <ytd-watch-flexy video-id="123">
+              <ytd-engagement-panel-section-list-renderer target-id="engagement-panel-timeline-view-consolidated">
+                <button aria-pressed="true">Transcript</button>
+                <transcript-segment-view-model>
+                  <div class="ytwTranscriptSegmentViewModelTimestamp">1:33</div>
+                  <span class="ytAttributedStringHost" role="text">Current video.</span>
+                </transcript-segment-view-model>
+              </ytd-engagement-panel-section-list-renderer>
+            </ytd-watch-flexy>
+          `
+          const click = vi.fn()
+          document.querySelector("button")!.addEventListener("click", click)
+          expect(await getTranscript()).toBe("1:33 Current video.")
+          expect(click).not.toHaveBeenCalled()
+        }
+      )
+
+      it("ignores hidden transcripts and panels belonging to another watch page", async () => {
+        mountPlayerResponse("123")
+        document.body.innerHTML = `
+          <ytd-watch-flexy video-id="previous">
+            <ytd-transcript-renderer><div class="cue-group">Earlier video</div></ytd-transcript-renderer>
+          </ytd-watch-flexy>
+          <ytd-watch-flexy video-id="123">
+            <ytd-engagement-panel-section-list-renderer visibility="ENGAGEMENT_PANEL_VISIBILITY_HIDDEN">
+              <ytd-transcript-renderer><div class="cue-group">Hidden transcript</div></ytd-transcript-renderer>
+            </ytd-engagement-panel-section-list-renderer>
+            <ytd-transcript-renderer><div class="cue-group">Current transcript</div></ytd-transcript-renderer>
+          </ytd-watch-flexy>
+        `
+        expect(await getTranscript()).toBe("Current transcript")
+      })
+
+      it("reads the timestamp and words once when a modern segment wraps a host", async () => {
+        document.body.innerHTML = `
+          <ytd-watch-grid video-id="123">
+            <transcript-search-panel-view-model>
+              <yt-transcript-segment-view-model>
+                <div class="ytwTranscriptSegmentViewModelHost">
+                  <span class="ytwTranscriptSegmentViewModelTimestamp" role="text">1:33</span>
+                  <span class="ytwTranscriptSegmentViewModelText">A comparison.</span>
+                </div>
+              </yt-transcript-segment-view-model>
+            </transcript-search-panel-view-model>
+          </ytd-watch-grid>
+        `
+        expect(await getTranscript()).toBe("1:33 A comparison.")
+      })
+
       it("returns nothing rather than a panel left behind by a navigation", async () => {
         // Caption retrieval failed and a transcript panel is mounted, but this
         // document was loaded for another video — so the panel was rendered for
@@ -1050,6 +1104,17 @@ describe("YouTube transcript extractor", () => {
 
         expect(await getTranscript()).toBeNull()
         expect(getYouTubeTranscriptIssue()).toBe("no_captions")
+      })
+
+      it("says a stream that is still on air has no transcript yet", async () => {
+        const script = document.createElement("script")
+        script.textContent = `var ytInitialPlayerResponse = ${JSON.stringify({
+          videoDetails: { videoId: "123", isLive: true }
+        })};`
+        document.head.appendChild(script)
+
+        expect(await getTranscript()).toBeNull()
+        expect(getYouTubeTranscriptIssue()).toBe("live")
       })
 
       it("does not say there are no captions when the track exists but could not be fetched", async () => {

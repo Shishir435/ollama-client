@@ -74,9 +74,6 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/components/language-selector", () => ({
   LanguageSelector: () => <div>language</div>
 }))
-vi.mock("@/components/performance-warning", () => ({
-  PerformanceWarning: () => <div>performance</div>
-}))
 vi.mock("@/components/social-handles", () => ({
   SocialHandles: () => <div>social handles</div>
 }))
@@ -176,6 +173,29 @@ describe("SettingsPage", () => {
     window.history.replaceState({}, "", "/")
   })
 
+  it("opens the only page access switch from the privacy summary", async () => {
+    window.history.replaceState({}, "", "/?tab=privacy&focus=permissions-host")
+    render(<SettingsPage />)
+    const access = await screen.findByRole("button", {
+      name: /settings.presets.fields.tab_access/
+    })
+    expect(document.getElementById("browser-tab-access")).toBeNull()
+    fireEvent.click(access)
+    const control = await screen.findByRole("switch", {
+      name: "settings.presets.fields.tab_access"
+    })
+    await waitFor(() => expect(control).toHaveFocus())
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.permissions.host.title" })
+    )
+    fireEvent.click(
+      await screen.findByRole("button", { name: /model.exclude_urls.title/ })
+    )
+    await waitFor(() =>
+      expect(document.getElementById("exclude-url")).toHaveFocus()
+    )
+  })
+
   it("expands and focuses toolbar actions from a search link", async () => {
     window.history.replaceState(
       {},
@@ -240,6 +260,39 @@ describe("SettingsPage", () => {
     } finally {
       statusChecks.attention = []
     }
+  })
+
+  it("keeps the Status warning in view under the narrow picker", async () => {
+    statusChecks.attention = [{ id: "web" }]
+    window.history.replaceState({}, "", "/?tab=models")
+    try {
+      render(<SettingsPage />)
+      const warning = await screen.findByRole("button", {
+        name: "settings.status.nav · settings.status.summary.attention"
+      })
+      fireEvent.click(warning)
+      expect(
+        screen.getByRole("combobox", { name: "settings.nav_label" })
+      ).toHaveValue("home")
+      expect(
+        screen.queryByRole("button", {
+          name: "settings.status.nav · settings.status.summary.attention"
+        })
+      ).toBeNull()
+    } finally {
+      statusChecks.attention = []
+    }
+  })
+
+  it("shows the Experimental badge in the narrow picker", () => {
+    render(<SettingsPage />)
+    expect(
+      screen.getByRole("option", {
+        name: "settings.nav.pages.tools · settings.experimental_badge"
+      })
+    ).toHaveTextContent(
+      "settings.nav.pages.tools · settings.experimental_badge"
+    )
   })
 
   it("gives web search, tools and all settings their own pages", async () => {

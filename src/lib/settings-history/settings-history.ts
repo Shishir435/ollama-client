@@ -66,6 +66,7 @@ const buildTrackedFields = (): ReadonlyMap<string, ReadonlySet<string>> => {
   ]) {
     if (isRecordable(descriptor.defaultValue)) add(descriptor.key)
   }
+  add(STORAGE_KEYS.THEME.APPEARANCE, "fontSize")
   /** Web search lives in one config object with no section default. */
   add(STORAGE_KEYS.WEB_SEARCH.CONFIG, "enabled")
   add(STORAGE_KEYS.WEB_SEARCH.CONFIG, "count")
@@ -104,7 +105,11 @@ export const diffStorageChange = (
 ): SettingChange[] => {
   const fields = getTrackedFields().get(storageKey)
   if (!fields || change.newValue === undefined) return []
-  const before = parseStored(change.oldValue)
+  const before =
+    parseStored(change.oldValue) ??
+    (storageKey === STORAGE_KEYS.THEME.APPEARANCE
+      ? SETTINGS.APPEARANCE.defaultValue
+      : undefined)
   const after = parseStored(change.newValue)
   const changes: SettingChange[] = []
   for (const field of fields) {

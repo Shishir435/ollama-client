@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from "@/lib/constants"
+import { appearanceChoices, type Appearance } from "@/lib/storage/appearance"
 import type { SettingsEntryDefinition } from "./types"
 
 export const DISCLOSURE = [
@@ -12,24 +13,13 @@ export const DISCLOSURE = [
   }
 ] satisfies SettingsEntryDefinition[]
 
-export const APPEARANCE = [
+export const GENERAL = [
   {
     id: "language-select",
     sectionId: "general",
     labelKey: "common.language.select_label",
     storageKey: STORAGE_KEYS.LANGUAGE,
     aliases: ["language", "locale", "translation"]
-  },
-  {
-    id: "theme-mode",
-    sectionId: "general",
-    labelKey: "settings.reset.modules.theme.title",
-    searchKeys: [
-      "common.theme.light",
-      "common.theme.dark",
-      "common.theme.system"
-    ],
-    aliases: ["theme", "appearance", "light", "dark"]
   },
   {
     id: "show-session-metrics",
@@ -39,6 +29,47 @@ export const APPEARANCE = [
     storageKey: STORAGE_KEYS.CHAT.SHOW_SESSION_METRICS,
     aliases: ["metrics", "tokens", "performance", "stats"]
   }
+] satisfies SettingsEntryDefinition[]
+
+export const appearanceIds = {
+  palette: "color-theme",
+  accent: "accent-color",
+  density: "interface-density",
+  fontSize: "chat-font-size",
+  layout: "message-layout",
+  corners: "corner-radius",
+  syntax: "code-appearance"
+} satisfies Record<keyof Appearance, string>
+
+export const APPEARANCE = [
+  {
+    id: "theme-mode",
+    sectionId: "appearance",
+    storageKey: STORAGE_KEYS.THEME.PREFERENCE,
+    labelKey: "settings.appearance.mode",
+    searchKeys: [
+      "common.theme.light",
+      "common.theme.dark",
+      "common.theme.system"
+    ],
+    aliases: ["theme", "appearance", "light", "dark"]
+  },
+  ...(Object.keys(appearanceIds) as (keyof Appearance)[]).map((key) => ({
+    id: appearanceIds[key],
+    sectionId: "appearance",
+    labelKey: `settings.appearance.${key}`,
+    storageKey: STORAGE_KEYS.THEME.APPEARANCE,
+    searchKeys:
+      key === "fontSize"
+        ? []
+        : appearanceChoices[key].map(
+            (choice) => `settings.appearance.${choice}`
+          ),
+    aliases:
+      key === "syntax"
+        ? ["syntax highlighting", "code theme"]
+        : [key, appearanceIds[key].replaceAll("-", " ")]
+  }))
 ] satisfies SettingsEntryDefinition[]
 
 export const PRESETS = [

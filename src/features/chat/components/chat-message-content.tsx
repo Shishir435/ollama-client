@@ -49,11 +49,12 @@ export const ChatMessageContent = ({
 
   return (
     <div
+      data-message-body={isUser ? "user" : "assistant"}
       className={cn(
-        "text-sm",
+        "min-w-0 text-[0.9375rem] leading-relaxed",
         isUser
-          ? "ml-auto w-fit max-w-[88%] rounded-message border border-border-subtle bg-surface-message/85 px-3 py-2.5 text-foreground shadow-xs @lg:max-w-[min(var(--container-chat),80%)] @lg:px-4"
-          : "w-full max-w-chat py-1 text-foreground"
+          ? "ml-auto w-fit max-w-[92%] rounded-message bg-surface-message px-3 py-2 text-foreground @lg:max-w-[min(var(--container-chat),80%)] @lg:px-4"
+          : "w-full max-w-chat px-1 py-1 text-foreground @lg:px-2"
       )}>
       {/* User vision inputs and provider-generated assistant images. */}
       {msg.images && msg.images.length > 0 && (

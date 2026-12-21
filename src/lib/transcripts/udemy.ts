@@ -1,5 +1,8 @@
+import { isUdemyLecturePage } from "@/contents/page-platforms"
 import { logger } from "@/lib/logger"
 import {
+  captionTrackText,
+  lectureLine,
   normalizeTranscriptLine,
   sleep,
   waitForElement
@@ -9,10 +12,6 @@ const TRANSCRIPT_PANEL_SELECTOR = '[data-purpose="transcript-panel"]'
 const TRANSCRIPT_CUE_SELECTOR = '[data-purpose="cue-text"]'
 const TRANSCRIPT_TOGGLE_SELECTOR =
   'button[data-purpose="transcript-toggle"], [data-purpose="transcript-toggle"], svg[aria-label*="transcript" i]'
-
-const isUdemyLecturePage = (): boolean =>
-  window.location.href.includes("udemy.com/course/") &&
-  window.location.href.includes("/learn/lecture/")
 
 const extractPanelTranscript = (): string | null => {
   const transcriptPanel = document.querySelector(TRANSCRIPT_PANEL_SELECTOR)
@@ -26,7 +25,7 @@ const extractPanelTranscript = (): string | null => {
   if (cues.length === 0) return null
 
   const transcript = Array.from(cues)
-    .map((cue) => normalizeTranscriptLine(cue.textContent || ""))
+    .map(lectureLine)
     .filter(Boolean)
     .join("\n")
 
@@ -160,7 +159,7 @@ const wakePlayerControls = async (): Promise<void> => {
 }
 
 const openTranscript = async (): Promise<boolean> => {
-  if (!isUdemyLecturePage()) return false
+  if (!isUdemyLecturePage(window.location.href)) return false
   if (document.querySelector(TRANSCRIPT_PANEL_SELECTOR)) return true
 
   let transcriptButton: HTMLElement | null = null
@@ -205,9 +204,9 @@ const openTranscript = async (): Promise<boolean> => {
 }
 
 export const extractUdemyTranscript = async (): Promise<string | null> => {
-  if (!isUdemyLecturePage()) return null
+  if (!isUdemyLecturePage(window.location.href)) return null
 
-  const existingTranscript = extractPanelTranscript()
+  const existingTranscript = captionTrackText() ?? extractPanelTranscript()
   if (existingTranscript) return existingTranscript
 
   const opened = await openTranscript()

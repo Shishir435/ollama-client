@@ -72,9 +72,15 @@ const ChangedList = ({
       <ul className="divide-y divide-border">
         {changed.map((setting) => {
           const label = t(setting.entry.labelKey)
-          const name = setting.field
-            ? `${label} · ${humanizeField(setting.field)}`
-            : label
+          const appearance = setting.entry.tab === "appearance"
+          const display = (value: unknown) =>
+            appearance && typeof value === "string"
+              ? t(`settings.appearance.${value}`, { defaultValue: value })
+              : value
+          const name =
+            setting.field && !appearance
+              ? `${label} · ${humanizeField(setting.field)}`
+              : label
           const history = latest.get(
             `${setting.storageKey}.${setting.field ?? ""}`
           )
@@ -94,9 +100,9 @@ const ChangedList = ({
                   {name}
                 </button>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <SettingValue value={setting.value} />
+                  <SettingValue value={display(setting.value)} />
                   {t("settings.all.default_was")}
-                  <SettingValue value={setting.defaultValue} />
+                  <SettingValue value={display(setting.defaultValue)} />
                   {history && (
                     <span>
                       ·{" "}

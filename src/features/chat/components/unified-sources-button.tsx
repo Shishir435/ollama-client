@@ -43,6 +43,7 @@ export function UnifiedSourcesButton({
     .map((chunk, index) => ({
       id: `page-${chunk.id}-${index}`,
       title: chunkTitle(chunk),
+      fileId: chunk.fileId,
       partial: chunk.partial,
       citationId: chunk.citationId,
       content: chunk.excerpt,
@@ -54,14 +55,28 @@ export function UnifiedSourcesButton({
       kind: "page"
     }))
 
+  // Some saved turns carry the selected pages only in the retrieval results.
+  // Page passages have no knowledge vector and must not offer vector feedback.
+  if (!pageItems.length && showRetrievedChunks) {
+    for (const source of ragSources ?? []) {
+      if (source.type === "webpage")
+        pageItems.push({
+          ...source,
+          id: "page-" + source.id + "-" + pageItems.length,
+          kind: "page"
+        })
+    }
+  }
   const ragItems: SourceItem[] =
     showRetrievedChunks && ragSources?.length
-      ? ragSources.map((source, index) => ({
-          ...source,
-          id: `knowledge-${source.id}-${index}`,
-          chunkId: source.id,
-          kind: "knowledge"
-        }))
+      ? ragSources
+          .filter((source) => source.type !== "webpage")
+          .map((source, index) => ({
+            ...source,
+            id: `knowledge-${source.id}-${index}`,
+            chunkId: source.id,
+            kind: "knowledge"
+          }))
       : usedContextChunks
           .filter((chunk) => chunk.source === "rag")
           .map((chunk) => ({
@@ -166,7 +181,6 @@ export function UnifiedSourcesButton({
       tooltip={t("chat.sources.unified_tooltip", { count: total })}
       ariaLabel={t("chat.sources.unified_aria", { count: total })}
       title={t("chat.sources.unified_title", { count: total })}
-      subtitle={t("chat.sources.subtitle")}
       note={
         unusedWebItems.length > 0
           ? t("chat.sources.web_unused_hint")

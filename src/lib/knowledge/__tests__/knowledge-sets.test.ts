@@ -15,6 +15,17 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   })()
 }))
 
+const mocks = vi.hoisted(() => ({
+  deleteVectors: vi.fn(async () => 0),
+  incomplete: vi.fn(async (): Promise<{ knowledgeSetId: string }[]> => [])
+}))
+vi.mock("@/lib/embeddings/storage", () => ({
+  deleteVectors: mocks.deleteVectors
+}))
+vi.mock("@/lib/repositories/ingestion-runs", () => ({
+  listIncompleteIngestionRuns: mocks.incomplete
+}))
+
 import {
   addFileToKnowledgeSet,
   createKnowledgeSet,
@@ -27,6 +38,7 @@ import {
   getKnowledgeSet,
   getKnowledgeSetFileIds,
   type KnowledgeFileRecord,
+  KnowledgeSetBusyError,
   knowledgeDb,
   listKnowledgeSets,
   markKnowledgeFileEmbedded,
@@ -172,6 +184,42 @@ describe("deleteKnowledgeSet", () => {
 
     const gone = await getKnowledgeSet(created.id)
     expect(gone).toBeUndefined()
+  })
+
+  const file = (id: string, knowledgeSetId: string): KnowledgeFileRecord => ({
+    id,
+    knowledgeSetId,
+    fileName: id + ".txt",
+    fileType: "text/plain",
+    fileSize: 1,
+    createdAt: 1
+  })
+
+  it("deletes the vectors of its files with the set", async () => {
+    const created = await createKnowledgeSet({ name: "Temporary" })
+    await addFileToKnowledgeSet(file("f1", created.id))
+    await addFileToKnowledgeSet(file("f2", created.id))
+    await deleteKnowledgeSet(created.id)
+    expect(mocks.deleteVectors).toHaveBeenCalledWith({
+      fileId: "f1",
+      type: "file"
+    })
+    expect(mocks.deleteVectors).toHaveBeenCalledWith({
+      fileId: "f2",
+      type: "file"
+    })
+    expect(await getKnowledgeSetFileIds(created.id)).toEqual([])
+  })
+
+  it("refuses while a file in the set is still indexing", async () => {
+    const created = await createKnowledgeSet({ name: "Busy" })
+    await addFileToKnowledgeSet(file("f1", created.id))
+    mocks.incomplete.mockResolvedValueOnce([{ knowledgeSetId: created.id }])
+    await expect(deleteKnowledgeSet(created.id)).rejects.toBeInstanceOf(
+      KnowledgeSetBusyError
+    )
+    expect(mocks.deleteVectors).not.toHaveBeenCalled()
+    expect(await getKnowledgeSet(created.id)).toBeDefined()
   })
 })
 

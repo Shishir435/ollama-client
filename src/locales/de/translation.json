@@ -36,7 +36,7 @@
     },
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "continue": "Import Fortsetzen",
+    "continue": "Weiter",
     "reload": "Erweiterung Neu Laden",
     "close": "Schließen",
     "remove": "Entfernen",
@@ -404,13 +404,11 @@
       "unified_page": "Seite & Tabs ({{count}})",
       "unified_knowledge": "Wissen ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "In dieser Antwort verwendete Quellen",
       "filter_all": "Alle",
       "filter_web": "Web",
       "filter_knowledge": "Wissen",
       "filter_local": "Lokal",
       "show_more": "{{count}} weitere anzeigen",
-      "disclaimer": "Quellen werden automatisch abgerufen und sind möglicherweise nicht immer zu 100 % korrekt.",
       "open_all_tabs": "Alle in Tabs öffnen",
       "partial": "Wegen des Kontextlimits nur teilweise enthalten"
     },
@@ -502,7 +500,11 @@
       "manage": "Berechtigungen verwalten",
       "not_granted": "Die Berechtigung wurde nicht erteilt. Versuche es erneut oder verwalte sie in den Einstellungen.",
       "resume_failed": "Die Anfrage konnte nicht fortgesetzt werden. Versuche es erneut.",
-      "reminders": "Erinnerungen"
+      "reminders": "Erinnerungen",
+      "retired_agent": {
+        "title": "Diese Anfrage wartete auf den Browser-Agenten, der entfernt wurde.",
+        "continue": "Ohne Agent antworten"
+      }
     },
     "errors": {
       "unknown_error": "Die Anfrage ist fehlgeschlagen: {{message}}. Versuchen Sie es erneut oder prüfen Sie, ob {{provider}} läuft.",
@@ -1168,7 +1170,8 @@
       "pdf_too_large": "Dieses PDF ist zu groß, um gelesen zu werden.",
       "pdf_unreachable": "Dieses PDF konnte nicht zum Lesen heruntergeladen werden. Prüfen Sie die Verbindung und aktualisieren Sie dann.",
       "transcript_no_captions": "Für dieses Video sind keine Untertitel verfügbar, daher gibt es kein Transkript zum Lesen.",
-      "transcript_failed": "Das Transkript für dieses Video konnte nicht geladen werden. Aktualisieren Sie, um es erneut zu versuchen."
+      "transcript_failed": "Das Transkript für dieses Video konnte nicht geladen werden. Aktualisieren Sie, um es erneut zu versuchen.",
+      "transcript_live": "Dieser Livestream läuft noch. Untertitel sind nach dem Ende verfügbar."
     }
   },
   "settings": {
@@ -2123,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Thema & Benutzeroberfläche",
-          "description": "Die Hell/Dunkel-Einstellung kehrt zum Standard zurück. Sonst ändert sich nichts."
+          "title": "Darstellung",
+          "description": "Systemmodus, Farben, Abstände, Chattext, Layout, Ecken und Code-Design zurücksetzen."
         },
         "browser": {
           "title": "Seiten- und Tab-Zugriff",
@@ -2328,14 +2331,15 @@
       "description": "Exportieren oder importieren Sie portable Einstellungen, Chat-Verlauf und Einbettungsdatenbanken, ohne API-Schlüssel oder gerätespezifische Daten einzuschließen.",
       "export": {
         "label": "Datenschutzfreundliches Backup exportieren",
-        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen und interne Wiederherstellungsdaten werden ausgeschlossen.",
+        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen, vorübergehende Übergaben und Wiederherstellungsdaten werden ausgeschlossen. Workspace-Zuordnungen und gespeicherte Seiten sind nicht enthalten.",
         "button": "Backup exportieren",
         "error_title": "Export fehlgeschlagen",
+        "incomplete": "Unvollständige Sicherung. Vor dem Ersetzen oder Löschen von Daten erneut versuchen.",
         "success_title": "Backup exportiert"
       },
       "import": {
         "label": "Backup importieren",
-        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt.",
+        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt. Wiederhergestellte Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
         "button": "Backup importieren"
       },
       "import_confirm": {
@@ -2360,7 +2364,8 @@
         "status": {
           "success": "Erfolg",
           "failed": "Fehlgeschlagen",
-          "aborted": "Abgebrochen"
+          "aborted": "Abgebrochen",
+          "skipped": "Nicht im Backup"
         },
         "missing_database": "Das Backup enthält keine Chat-Datenbank.",
         "missing_section": "Dieser Teil fehlt im Backup.",
@@ -2646,7 +2651,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat & Darstellung",
+        "general": "Chat & Allgemeines",
         "models": "Modelle",
         "knowledge": "Deine Dateien & Gedächtnis",
         "web": "Websuche",
@@ -2654,7 +2659,8 @@
         "browser": "Diese Seite & Tabs",
         "privacy": "Datenschutz & Daten",
         "all": "Alle Einstellungen",
-        "help": "Hilfe"
+        "help": "Hilfe",
+        "appearance": "Darstellung"
       }
     },
     "status": {
@@ -2664,10 +2670,7 @@
       "checking": "Wird geprüft…",
       "checks": {
         "chat": "Chat-Modell",
-        "files": "Deine Dateien & Gedächtnis",
-        "pages": "Seiten lesen",
-        "web": "Websuche",
-        "tools": "Tools & Konnektoren"
+        "pages": "Seiten lesen"
       },
       "pages": {
         "on": "Liest die Seite, nach der du fragst.",
@@ -2676,7 +2679,7 @@
         "off": "Aus. Das Modell kann die Seite, auf der du bist, nicht lesen, bis du dies einschaltest."
       },
       "web": {
-        "on": "An, mit {{provider}}. Das Modell sucht nur in Chats, in denen die Websuche eingeschaltet ist.",
+        "on": "Verwendet {{provider}}, wenn du die Suche im Chat aktivierst.",
         "off": "Aus. Schalte sie ein, damit das Modell aktuelle Fakten nachschlagen kann.",
         "tested_one": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnis.",
         "tested_other": "Funktioniert: Die Testsuche lieferte {{count}} Ergebnisse."
@@ -2691,21 +2694,21 @@
         "servers": "Modellserver",
         "test": "Testen",
         "test_again": "Erneut testen",
-        "open": "Öffnen",
         "open_named": "Einstellungen für {{name}} öffnen",
-        "turn_on": "Einrichten",
         "check_again": "Erneut prüfen"
       },
       "summary": {
         "attention_one": "{{count}} Sache braucht deine Aufmerksamkeit.",
         "attention_other": "{{count}} Dinge brauchen deine Aufmerksamkeit.",
-        "ok": "Alles, was du eingeschaltet hast, funktioniert."
+        "ok": "Alles, was du eingeschaltet hast, funktioniert.",
+        "unverified": "Einige Funktionen konnten nicht überprüft werden."
       },
       "data": {
         "title": "Wohin deine Daten gehen",
-        "none": "Mit deinen aktuellen Einstellungen verlässt nichts diesen Computer.",
-        "some_one": "Alles bleibt auf diesem Computer, außer dem, was an {{hosts}} geht.",
-        "some_other": "Alles bleibt auf diesem Computer, außer dem, was an {{count}} Adressen geht: {{hosts}}.",
+        "none": "Keine externen Ziele konfiguriert.",
+        "some_one": "{{count}} externes Ziel",
+        "some_other": "{{count}} externe Ziele",
+        "more": "+{{count}} weitere",
         "action": "Ansehen, was gesendet und gespeichert wird"
       },
       "changed": {
@@ -2716,7 +2719,8 @@
         "action": "Prüfen und zurücksetzen"
       },
       "chat": {
-        "detail": "{{model}} auf {{provider}}. {{status}}"
+        "missing": "Bei diesem Anbieter nicht gelistet",
+        "unverified": "Verfügbarkeit nicht bestätigt"
       }
     },
     "all": {
@@ -2739,13 +2743,52 @@
     },
     "history": {
       "title": "Zuletzt geändert",
-      "empty": "Noch keine Änderungen. Einstellungen, die du hier oder im Seitenbereich änderst, erscheinen hier.",
+      "empty": "Keine kürzlichen Änderungen.",
       "undo": "Rückgängig",
       "undo_named": "Änderung an {{name}} rückgängig machen",
       "undo_stale": "Diese Einstellung wurde seitdem erneut geändert, daher wurde nichts rückgängig gemacht.",
       "changed_ago": "geändert {{ago}}"
     },
-    "experimental_badge": "Experimentell"
+    "experimental_badge": "Experimentell",
+    "appearance": {
+      "mode": "Modus",
+      "palette": "Farbthema",
+      "accent": "Akzentfarbe",
+      "density": "Oberflächendichte",
+      "fontSize": "Schriftgröße im Chat",
+      "layout": "Nachrichtenlayout",
+      "corners": "Eckenradius",
+      "syntax": "Code-Design",
+      "zinc": "Zink",
+      "slate": "Schiefer",
+      "stone": "Stein",
+      "ocean": "Ozean",
+      "forest": "Wald",
+      "violet": "Violett",
+      "auto": "Automatisch",
+      "blue": "Blau",
+      "teal": "Petrol",
+      "purple": "Lila",
+      "rose": "Rosé",
+      "amber": "Bernstein",
+      "compact": "Kompakt",
+      "comfortable": "Komfortabel",
+      "minimal": "Minimal",
+      "bubble": "Sprechblase",
+      "sharp": "Eckig",
+      "subtle": "Dezent",
+      "rounded": "Rund",
+      "adaptive": "Adaptiv",
+      "paper": "Papier",
+      "midnight": "Mitternacht",
+      "smaller": "Schrift im Chat verkleinern",
+      "larger": "Schrift im Chat vergrößern",
+      "preview": "Live-Vorschau",
+      "reset": "Darstellung zurücksetzen",
+      "question": "Wie formatiere ich ein Datum?",
+      "answer": "Verwende das lokale Datumsformat des Browsers.",
+      "reset_confirm": "Dadurch werden Designmodus, Palette, Akzent, Dichte, Layout, Ecken, Syntaxfarben und Chat-Schriftgröße auf die Standardwerte zurückgesetzt."
+    }
   },
   "guides": {
     "title": "Anleitungen und Dokumentation",
@@ -2812,7 +2855,7 @@
     "rename_placeholder": "Neuer Name",
     "rename_button": "Umbenennen",
     "delete_label": "Wissenssammlung löschen",
-    "delete_description": "Löscht die aktive Wissenssammlung und ihre Dateizuordnung (Einbettungen bleiben).",
+    "delete_description": "Die aktive Wissenssammlung samt Dateien und indexiertem Text löschen.",
     "delete_button": "Löschen",
     "delete_confirm": "„{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
     "prompt_label": "Anweisungen zum Antworten aus Dateien",
@@ -2824,7 +2867,9 @@
     "min_similarity_label": "Min. Ähnlichkeit",
     "min_similarity_description": "Minimale Ähnlichkeitsschwelle für Chunks in dieser Wissenssammlung.",
     "min_rerank_label": "Minimale Relevanzbewertung",
-    "min_rerank_description": "Mindestrelevanz, die eine Textstelle aus dieser Wissenssammlung haben muss (Neubewertung)."
+    "min_rerank_description": "Mindestrelevanz, die eine Textstelle aus dieser Wissenssammlung haben muss (Neubewertung).",
+    "delete_busy": "Dateien in dieser Sammlung werden noch indexiert. Warte, bis sie fertig sind, und lösche dann die Sammlung.",
+    "delete_failed": "Die Wissenssammlung konnte nicht gelöscht werden. Versuche es erneut."
   },
   "knowledge": {
     "embedding_source": {
@@ -3003,14 +3048,15 @@
       "start": "Mit {{model}} starten",
       "choose_other": "Anderes Modell oder anderen Anbieter wählen"
     },
+    "save_error": "Der Fortschritt konnte nicht gespeichert werden. Dieser Schritt wird eventuell erneut angezeigt.",
     "load_error": {
       "message": "Die Einrichtung konnte nicht geladen werden. Prüfe, ob die Erweiterung läuft, und versuche es erneut."
     },
     "outcome": {
       "failed_title": "Keine Verbindung möglich",
       "ready_title": "Bereit zum Chatten",
-      "ready_detail": "{{count}} Modell(e) gefunden.",
-      "ready_manual_detail": "Dieser Server listet keine Modelle auf, daher werden die {{count}} von dir hinzugefügten Modell-ID(s) verwendet.",
+      "ready_detail": "Verfügbare Modelle · {{count}}",
+      "ready_manual_detail": "Der Server liefert keine Modellliste. Verwendete gespeicherte Modell-IDs · {{count}}",
       "no_models_title": "Verbunden – noch keine Chat-Modelle",
       "no_models_pull": "Lade ein Chat-Modell herunter, um mit dem Chatten zu beginnen.",
       "no_models_add_ids": "Füge die gewünschten Modell-IDs hinzu und teste dann erneut."
@@ -3021,5 +3067,142 @@
       "started": "Die Einrichtung öffnet sich in der Seitenleiste.",
       "failed": "Die Einrichtung konnte nicht neu gestartet werden. Versuche es erneut."
     }
+  },
+  "media": {
+    "editPrompt": "Prompt für Zusammenfassungen bearbeiten",
+    "promptHint": "Gilt für Zusammenfassungen und generierte Kapitel aller Videos auf diesem Gerät. Fragen und Originalkapitel bleiben unverändert.",
+    "promptReadError": "Der Prompt konnte nicht geladen werden. Bitte erneut versuchen.",
+    "promptSaveError": "Der Prompt konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "youtubeChapters": "YouTube-Kapitel",
+    "title": "Videonotizen",
+    "transcript": "Transkript",
+    "from": "Von",
+    "to": "Bis",
+    "end": "Videoende",
+    "search": "Transkript durchsuchen",
+    "invalid": "Verwende m:ss oder h:mm:ss. Das Ende muss nach dem Start liegen.",
+    "empty": "In diesem Bereich beginnen keine Untertitel.",
+    "more": "Mehr anzeigen",
+    "export": "Notizen exportieren (.md)",
+    "hint": "Beim Senden oder Zusammenfassen geht der Ausschnitt an {{model}}. Vor dem Verlassen exportieren.",
+    "summary": "Zusammenfassung und Kapitel",
+    "question": "Frage zum Ausschnitt",
+    "seek": "Zu {{time}} springen",
+    "seekError": "Öffne das Video und warte, bis der Player geladen ist.",
+    "shorten": "Wähle einen kürzeren Ausschnitt oder ein Modell mit größerem Kontextfenster.",
+    "tabChanged": "Dieser Tab zeigt dieses Video nicht mehr. Öffne die Videonotizen im gewünschten Video erneut.",
+    "adPlaying": "Es läuft gerade Werbung. Springe nach dem Ende erneut.",
+    "partialTitle": "{{title}} (teilweise)",
+    "readingCaptions": "Untertitel werden gelesen…",
+    "notesTab": "Notizen",
+    "chooseModel": "Wähle ein Modell für die Zusammenfassung.",
+    "exportError": "Die Notizen konnten nicht exportiert werden. Versuche es erneut.",
+    "rangeHelp": "Untertitel, die zur Endzeit beginnen, sind nicht enthalten.",
+    "statusStarted": "Notizen werden geschrieben…",
+    "statusDone": "Notizen fertig."
+  },
+  "workspaces": {
+    "inUse": "Wähle in {{names}} zuerst eine andere Sammlung.",
+    "title": "Arbeitsbereich",
+    "default": "Standardbereich",
+    "create": "Neuer Arbeitsbereich",
+    "edit": "Arbeitsbereich bearbeiten",
+    "name": "Name des Arbeitsbereichs",
+    "model": "Bevorzugtes Modell",
+    "inherit": "Standardmodell verwenden",
+    "instructions": "Anweisungen",
+    "set": "Wissenssammlung",
+    "newSet": "Separate Sammlung erstellen",
+    "local": "Nur lokale Inferenz",
+    "privacy": "Arbeitsbereiche nutzen keinen gemeinsamen Chat-Speicher. Der lokale Modus erfordert ein vertrauenswürdiges lokales Modell und deaktiviert Tools, Indexierung und Wissensabruf.",
+    "delete": "Arbeitsbereich löschen",
+    "keep": "Chats wechseln in den Standardbereich und übernehmen dessen Datenschutz. Chats aus einem rein lokalen Bereich sind danach nicht mehr eingeschränkt. Sammlungen und Dateien bleiben erhalten. Einstellungen und Links werden entfernt.",
+    "duplicate": "Anderen Namen wählen.",
+    "move": "Chat verschieben",
+    "pages": "Gespeicherte Seiten",
+    "bookmark": "Aktuelle Seite speichern",
+    "files": "Dokumente",
+    "restricted": "In diesem Bereich deaktiviert",
+    "choose": "Wähle ein lokales Modell für diesen Arbeitsbereich.",
+    "gone": "Dieser Bereich wurde in einem anderen Fenster gelöscht.",
+    "unrestricted": "Dieser Chat ist dann nicht mehr auf lokale Modelle beschränkt, und Werkzeuge, Indexierung und Wissensabruf können genutzt werden.",
+    "removePage": "{{title}} entfernen",
+    "unavailable": "{{model}} (nicht verfügbar)"
+  },
+  "smart": {
+    "capacity": "Kontext",
+    "history": "Unterhaltung",
+    "draft": "Entwurf und Auswahl",
+    "tabs": "Seiten",
+    "files": "Dateien und Bilder",
+    "instructions": "Anweisungen und Formatierung",
+    "output": "Für die Antwort reserviert",
+    "selection": "Auswahl",
+    "over": "Limit überschritten",
+    "tokens": "Ca. {{used}} von {{capacity}} Tokens",
+    "estimate": "Schätzung für sichtbare Nachrichten und vollständige Anhänge. Suche, Werkzeuge und Modell können den Wert ändern.",
+    "reduce": "Entwurf kürzen, Anhänge entfernen oder Unterhaltung kürzen.",
+    "compact": "Unterhaltung kürzen",
+    "compactError": "Entwurf konnte nicht erstellt werden. Erneut versuchen.",
+    "compactHint": "Bearbeite diese Auszüge. Bilder sind nicht enthalten. Der ursprüngliche Chat und seine Anhänge bleiben im Verlauf.",
+    "continue": "Diese Unterhaltung fortsetzen",
+    "newChat": "Neuer Entwurf",
+    "detach": "Lösen",
+    "compare": "Tabs vergleichen",
+    "comparePrompt": "Vergleiche die ausgewählten Tabs nebeneinander. Zitiere jede Seite und nenne Unterschiede und fehlende Informationen.",
+    "jump": "Textstelle zeigen",
+    "jumpError": "Textstelle nicht gefunden. Prüfe, ob die Originalseite geöffnet und zugänglich ist.",
+    "readError": "Seite nicht lesbar. Prüfe Seitenzugriff und Regeln.",
+    "sendError": "Keine Antwort. Prüfe Modell und Verbindung.",
+    "stop": "Stopp",
+    "send": "Senden",
+    "localOnly": "Nur lokal",
+    "localHint": "Der Chat sendet nie Seiten von Websites mit „Nur lokal“.",
+    "failed": "Datei, Einbettungsmodell und freien Speicher prüfen und erneut versuchen.",
+    "indexing": "Indizierung läuft",
+    "reading": "Wird gelesen",
+    "library": "Dokumente",
+    "libraryHint": "Neue Dateien kommen in {{set}}. Die Indizierung sendet Text an dein Einbettungsmodell.",
+    "addFile": "Datei hinzufügen",
+    "search": "Dateinamen und Texte durchsuchen",
+    "noResults": "Keine passenden Dokumente",
+    "searchLimited": "Die Suche wurde in einer großen Bibliothek vorzeitig beendet. Füge Wörter hinzu, um sie einzugrenzen.",
+    "noFiles": "Füge eine Datei hinzu, um ihren Inhalt zu durchsuchen.",
+    "chunks": "{{total}} Textstellen",
+    "unindexed": "Nicht indiziert",
+    "hide": "Ausblenden",
+    "preview": "Vorschau",
+    "reindex": "Neu indizieren",
+    "remove": "Entfernen",
+    "removeFile": "„{{name}}“ entfernen?",
+    "keepChat": "Dokument und Index werden aus dem gespeicherten Wissen entfernt. Nachrichten und Anhänge bleiben im Chatverlauf.",
+    "includeNext": "{{name}} in die nächste Nachricht aufnehmen",
+    "localBlocked": "{{title}} ist auf „Nur lokal“ gesetzt. Zum Senden entfernen.",
+    "workspaceChanged": "Der Arbeitsbereich hat sich geändert. Prüfe den Chat und sende erneut.",
+    "resolving": "Modell wird geprüft…",
+    "reduceOutput": "Der reservierte Antwortplatz belegt etwa die Hälfte des Kontexts. Verringere die maximale Ausgabelänge oder nutze ein Modell mit größerem Kontext.",
+    "compactEmpty": "Noch nichts zu kürzen.",
+    "detachNamed": "{{name}} lösen",
+    "compareNeedsTwo": "Wähle mindestens zwei lesbare Tabs zum Vergleichen aus.",
+    "jumpClosed": "Diese Seite ist geschlossen. Öffne sie erneut, um die Passage zu zeigen.",
+    "jumpDenied": "Kein Zugriff auf diese Seite. Prüfe Tab-Zugriff und Seitenregeln.",
+    "jumpNotFound": "Die Passage steht nicht mehr auf der Seite. Die Seite hat sich möglicherweise geändert.",
+    "errBusy": "Diese Datei wird noch indexiert. Warte, bis es fertig ist.",
+    "errIndexed": "Diese Datei ist bereits indexiert.",
+    "errChanged": "Das Dokument hat sich beim Neuindexieren geändert. Versuche es erneut.",
+    "errIndexChanging": "Der Suchindex wird gerade neu aufgebaut. Versuche es nach Abschluss erneut.",
+    "errStorage": "Der Speicher ist voll. Gib Platz frei oder erhöhe das Limit und versuche es erneut.",
+    "errMissing": "Dieses Dokument hat keinen gespeicherten Text zum Neuindexieren.",
+    "errEmbeddingChanged": "Das Embedding-Modell hat sich beim Neuindexieren geändert. Versuche es erneut.",
+    "failedRow": "Indexierung fehlgeschlagen",
+    "outdated": "Veralteter Index. Neu indexieren, um ihn zu durchsuchen.",
+    "previewTruncated": "Die Vorschau zeigt die ersten {{limit}} Zeichen.",
+    "previewFile": "{{name}} ansehen",
+    "hideFile": "Vorschau von {{name}} ausblenden",
+    "reindexFile": "{{name}} neu indexieren",
+    "retryFile": "{{name}} erneut versuchen",
+    "removeNamed": "{{name}} entfernen",
+    "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
+    "reindexOutdated_other": "{{count}} veraltete neu indexieren"
   }
 }

@@ -52,6 +52,8 @@ import type {
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequest,
   EmbeddingsPrepareModelResult,
+  ModelsEstimateToolTokensRequest,
+  ModelsEstimateToolTokensResult,
   ModelsGetDetailsRequest,
   ModelsGetDetailsResult,
   ModelsGetLibraryVariantsRequest,
@@ -160,6 +162,10 @@ export interface RpcMap {
   [RpcMethod.ModelsGetDetails]: RpcDefinition<
     ModelsGetDetailsRequest,
     ModelsGetDetailsResult
+  >
+  [RpcMethod.ModelsEstimateToolTokens]: RpcDefinition<
+    ModelsEstimateToolTokensRequest,
+    ModelsEstimateToolTokensResult
   >
   [RpcMethod.ModelsListLoaded]: RpcDefinition<
     ModelsListLoadedRequest,

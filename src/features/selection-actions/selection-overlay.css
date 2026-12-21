@@ -1,14 +1,18 @@
 @import "tailwindcss" source(none);
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "../../theme-tokens.css";
+@import "../../appearance-tokens.css";
 
-@source "./";
+/* Scan overlay components only. Tests and DOM helpers contain prose and
+   selectors that Tailwind would otherwise ship as unrelated utilities. */
+@source "./components/*.tsx";
+@source "../../components/markdown-image.tsx";
 @source "../../components/actions/action-group.tsx";
 @source "../../components/actions/tooltip-action-button.tsx";
 @source "../../components/ui/button.tsx";
 @source "../../components/ui/input.tsx";
-@source "../../components/ui/tooltip.tsx";
+/* The shadow stylesheet supplies the complete popup skin and hides the
+   arrow. Only the tooltip positioner and popup layout utilities are used. */
+@source inline("isolate z-[2147483647] inline-flex w-fit items-center gap-1.5 wrap-anywhere");
 
 @custom-variant dark (&:is(.dark *));
 

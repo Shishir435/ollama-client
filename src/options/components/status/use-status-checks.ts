@@ -5,12 +5,10 @@ import {
   type HealthTone,
   useConnectionHealth
 } from "@/features/model/hooks/use-connection-health"
-import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import type { SettingsTab } from "@/features/settings/settings-registry"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EXCLUDE_URLS } from "@/lib/constants"
-import { getProviderDisplayName } from "@/lib/providers/registry"
 import {
   EXCLUDE_URL_PATTERNS_SETTING,
   TAB_ACCESS_SETTING
@@ -54,11 +52,6 @@ const CONNECTOR_FAILURES = new Set<PublicConnector["status"]>([
 export const useStatusChecks = () => {
   const { t } = useTranslation()
   const health = useConnectionHealth()
-  const { selectedModel, selectedProviderId, providerCatalogs } =
-    useProviderModels()
-  const providerName =
-    providerCatalogs?.[selectedProviderId]?.providerName ??
-    getProviderDisplayName(selectedProviderId)
   const [tabAccess] = useSetting(TAB_ACCESS_SETTING)
   const [excluded] = useSetting(EXCLUDE_URL_PATTERNS_SETTING)
   const { config: webSearch } = useWebSearchConfig()
@@ -87,27 +80,26 @@ export const useStatusChecks = () => {
       id: "chat",
       tone: health.providerTone,
       title: t("settings.status.checks.chat"),
-      detail: selectedModel
-        ? t("settings.status.chat.detail", {
-            model: selectedModel,
-            provider: providerName,
-            status: health.providerLabel
-          })
-        : health.providerLabel,
+      detail:
+        health.chatIssue === "model_missing"
+          ? t("settings.status.chat.missing")
+          : health.chatIssue === "unverified"
+            ? t("settings.status.chat.unverified")
+            : health.providerLabel,
       tab: "models",
       focusId: "provider-picker"
     },
     {
       id: "files",
       tone: health.embeddingTone,
-      title: t("settings.status.checks.files"),
+      title: t("settings.nav.pages.knowledge"),
       detail: health.embeddingText,
       tab: "knowledge"
     },
     {
       id: "pages",
       tone: tabAccess ? "success" : "off",
-      title: t("settings.status.checks.pages"),
+      title: t("settings.nav.pages.browser"),
       detail: tabAccess
         ? userExcluded > 0
           ? t("settings.status.pages.on_excluded", { count: userExcluded })
@@ -119,7 +111,7 @@ export const useStatusChecks = () => {
     {
       id: "web",
       tone: webSearch.enabled ? "success" : "off",
-      title: t("settings.status.checks.web"),
+      title: t("settings.nav.pages.web"),
       detail: webSearch.enabled
         ? t("settings.status.web.on", {
             provider: searchBackend ? t(searchBackend.labelKey) : ""
@@ -138,7 +130,7 @@ export const useStatusChecks = () => {
             : enabledConnectors.length > 0
               ? "success"
               : "off",
-      title: t("settings.status.checks.tools"),
+      title: t("settings.nav.pages.tools"),
       detail: connectorReadFailed
         ? t("settings.connectors.list_read_failed")
         : connectors === null
@@ -160,7 +152,10 @@ export const useStatusChecks = () => {
 
   return {
     checks,
-    health,
+    checking:
+      health.chatIssue === "checking" ||
+      health.embeddings.loading ||
+      (connectors === null && !connectorReadFailed),
     retryConnectors,
     attention: checks.filter((check) => needsAttention(check.tone))
   }

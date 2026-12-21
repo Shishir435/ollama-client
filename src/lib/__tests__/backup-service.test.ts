@@ -2,6 +2,7 @@ import { importInto } from "dexie-export-import"
 import JSZip from "jszip"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { browser } from "@/lib/browser-api"
+import { clearChatVectorState } from "../app-reset"
 import { backupService } from "../backup-service"
 import { STORAGE_KEYS } from "../constants/keys"
 import { knowledgeDb } from "../knowledge/knowledge-sets"
@@ -17,6 +18,11 @@ import {
   importDatabaseBytes
 } from "../sqlite/db"
 import { withModelPreferenceImportLock } from "../storage/model-preference-import-lock"
+import {
+  readVideoNotesOverride,
+  resetVideoNotesPrompt,
+  saveVideoNotesPrompt
+} from "../storage/video-notes-prompt"
 
 vi.mock("jszip", () => {
   const MockZip = vi.fn().mockImplementation(
@@ -54,6 +60,17 @@ vi.mock("../sqlite/db", () => ({
 
 vi.mock("../migration/vector-format-migration", () => ({
   resetVectorFormatMigration: vi.fn().mockResolvedValue(undefined)
+}))
+
+vi.mock("../storage/video-notes-prompt", () => ({
+  readVideoNotesOverride: vi.fn().mockResolvedValue(null),
+  resetVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
+  saveVideoNotesPrompt: vi.fn().mockResolvedValue(undefined),
+  VIDEO_NOTES_PROMPT_MAX: 20_000
+}))
+
+vi.mock("../app-reset", () => ({
+  clearChatVectorState: vi.fn().mockResolvedValue(undefined)
 }))
 
 vi.mock("../embeddings/db", () => ({
@@ -135,7 +152,7 @@ describe("backupService", () => {
     it("should export all components into a zip with correct manifest", async () => {
       const result = await backupService.exportAll()
 
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
       const zipInstance = vi.mocked(JSZip).mock.instances[0]
       const fileMock = zipInstance.file as any
 
@@ -287,12 +304,13 @@ describe("backupService", () => {
       expect(exportPersistedDatabaseBytes).toHaveBeenCalled()
     })
 
-    it("should still succeed if Dexie export fails (with empty blobs)", async () => {
+    it("reports the missing database and keeps a usable partial archive", async () => {
       const { exportDB } = await import("dexie-export-import")
       vi.mocked(exportDB).mockRejectedValueOnce(new Error("Dexie error"))
 
       const result = await backupService.exportAll()
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
+      expect(result.missing).toEqual(["vectorDb"])
     })
 
     it("should export even when no other SQLite context responds", async () => {
@@ -302,12 +320,165 @@ describe("backupService", () => {
 
       const result = await backupService.exportAll()
 
-      expect(result).toBeInstanceOf(Blob)
+      expect(result.blob).toBeInstanceOf(Blob)
       expect(exportPersistedDatabaseBytes).toHaveBeenCalled()
     })
   })
 
+  describe("video notes prompt", () => {
+    const restore = (prompt: string) => {
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: vi.fn((name: string) => {
+          const text =
+            name === "manifest.json"
+              ? JSON.stringify(mockManifest)
+              : name === "local-storage.json"
+                ? JSON.stringify({ [STORAGE_KEYS.LANGUAGE]: "fr" })
+                : name === "video-notes-prompt.json"
+                  ? prompt
+                  : undefined
+          return text === undefined
+            ? null
+            : { async: vi.fn().mockResolvedValue(text) }
+        })
+      } as any)
+      return backupService.importAll(new File([], "test.zip"))
+    }
+
+    it("exports the saved override, or null for the default", async () => {
+      vi.mocked(readVideoNotesOverride).mockResolvedValueOnce("Three bullets")
+      await backupService.exportAll()
+      const files = (vi.mocked(JSZip).mock.instances[0].file as any).mock.calls
+      const saved = files.find((c: any) => c[0] === "video-notes-prompt.json")
+      expect(JSON.parse(saved[1])).toEqual({ summary: "Three bullets" })
+    })
+
+    it("restores, resets or rejects the prompt with the device settings", async () => {
+      await restore(JSON.stringify({ summary: "Three bullets" }))
+      expect(saveVideoNotesPrompt).toHaveBeenCalledWith("Three bullets")
+      await restore(JSON.stringify({ summary: null }))
+      expect(resetVideoNotesPrompt).toHaveBeenCalledOnce()
+      const result = await restore(JSON.stringify({ summary: 42 }))
+      expect(result.localStorage.ok).toBe(false)
+      expect(saveVideoNotesPrompt).toHaveBeenCalledOnce()
+    })
+  })
+
   describe("importAll", () => {
+    it("verifies archive integrity before modifying any store", async () => {
+      vi.mocked(JSZip.loadAsync).mockRejectedValueOnce(
+        new Error("CRC32 mismatch")
+      )
+      const file = new File([], "damaged.zip")
+      await expect(backupService.importAll(file)).rejects.toThrow()
+      expect(JSZip.loadAsync).toHaveBeenCalledWith(file, { checkCRC32: true })
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(importInto).not.toHaveBeenCalled()
+      expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it.each([null, "{invalid"])(
+      "does not replace preferences with half a current backup (%s)",
+      async (local) => {
+        const sections: Record<string, string | null> = {
+          "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+          "sync-storage.json": "{}",
+          "local-storage.json": local
+        }
+        vi.mocked(JSZip.loadAsync).mockResolvedValue({
+          file: (name: string) =>
+            sections[name] ? { async: async () => sections[name] } : null
+        } as any)
+        const result = await backupService.importAll(
+          new File([], "partial.zip")
+        )
+        expect(result.syncStorage).toEqual({
+          ok: false,
+          errorKey: "settings.migration.import_result.status.aborted"
+        })
+        expect(result.localStorage.ok).toBe(false)
+        expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+        expect(chrome.storage.sync.remove).not.toHaveBeenCalled()
+      }
+    )
+
+    const zipWith = (files: Record<string, string>) =>
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: (name: string) =>
+          name in files ? { async: async () => files[name] } : null
+      } as any)
+
+    it("validates settings before replacing the chat database", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": JSON.stringify({
+          [STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE]: JSON.stringify(-1)
+        }),
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: "x" })
+      })
+      const result = await backupService.importAll(new File([], "bad.zip"))
+      expect(result.syncStorage.ok).toBe(false)
+      expect(result.database).toEqual({
+        ok: false,
+        errorKey: "settings.migration.import_result.status.aborted"
+      })
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(saveVideoNotesPrompt).not.toHaveBeenCalled()
+      expect(importInto).not.toHaveBeenCalled()
+    })
+
+    it("aborts before the chat database when the video prompt is invalid", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": "{}",
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: 42 })
+      })
+      const result = await backupService.importAll(new File([], "bad.zip"))
+      expect(result.localStorage.ok).toBe(false)
+      expect(importDatabaseBytes).not.toHaveBeenCalled()
+      expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it("skips the video prompt when the settings write fails", async () => {
+      vi.spyOn(
+        await import("../storage/backup-import-transaction"),
+        "importPortableStorageTransaction"
+      ).mockRejectedValueOnce(new Error("quota"))
+      zipWith({
+        "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
+        "sync-storage.json": "{}",
+        "local-storage.json": "{}",
+        "database.sqlite": "bytes",
+        "video-notes-prompt.json": JSON.stringify({ summary: "x" })
+      })
+      const result = await backupService.importAll(new File([], "w.zip"))
+      expect(result.syncStorage.error).toBe("quota")
+      expect(saveVideoNotesPrompt).not.toHaveBeenCalled()
+    })
+
+    it("clears chat vectors when the chat database came back without a vector file", async () => {
+      zipWith({
+        "manifest.json": JSON.stringify(mockManifest),
+        "database.sqlite": "bytes"
+      })
+      const result = await backupService.importAll(new File([], "old.zip"))
+      expect(result.database.ok).toBe(true)
+      expect(clearChatVectorState).toHaveBeenCalledOnce()
+      expect(result.dexie.vectorDb.skipped).toBe(true)
+    })
+
+    it("leaves vectors alone when the chat database was not restored", async () => {
+      zipWith({ "manifest.json": JSON.stringify(mockManifest) })
+      const result = await backupService.importAll(new File([], "old.zip"))
+      expect(clearChatVectorState).not.toHaveBeenCalled()
+      expect(result.localStorage.skipped).toBe(true)
+      expect(result.syncStorage.skipped).toBe(true)
+    })
+
     it("should fail if manifest is missing", async () => {
       vi.mocked(JSZip.loadAsync).mockResolvedValue({
         file: vi.fn().mockReturnValue(null)
@@ -715,6 +886,28 @@ describe("backupService", () => {
         STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE
       )
       expect(chrome.storage.sync.set).not.toHaveBeenCalled()
+    })
+
+    it("keeps the knowledge database when a declared table is incomplete", async () => {
+      const blob = dexieBackupBlob("KnowledgeDatabase", [
+        "knowledgeSets",
+        "knowledgeFiles"
+      ])
+      const value = JSON.parse(await blob.text())
+      value.data.tables[1].rowCount = 1
+      const incomplete = new Blob([JSON.stringify(value)])
+      vi.mocked(JSZip.loadAsync).mockResolvedValue({
+        file: (name: string) => {
+          if (name === "manifest.json")
+            return { async: async () => JSON.stringify(mockManifest) }
+          if (name === "knowledge-db.json")
+            return { async: async () => incomplete }
+          return null
+        }
+      } as any)
+      const result = await backupService.importAll(new File([], "invalid.zip"))
+      expect(result.dexie.knowledgeDb.ok).toBe(false)
+      expect(importInto).not.toHaveBeenCalled()
     })
 
     it("rejects malformed knowledge rows before touching the current database", async () => {

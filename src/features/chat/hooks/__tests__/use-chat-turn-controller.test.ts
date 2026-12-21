@@ -4,6 +4,8 @@ import { buildRagContext } from "@/application/context/build-context"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import * as browserApi from "@/lib/browser-api"
+import * as profiles from "@/lib/per-site-profiles"
 import type { ChatMessage } from "@/types"
 import { useChatTurnController } from "../use-chat-turn-controller"
 
@@ -51,6 +53,7 @@ describe("useChatTurnController", () => {
     const send = async (
       input: string,
       overrides: {
+        messages?: ChatMessage[]
         addMessage?: any
         selectedTabIds?: string[]
         contextText?: string
@@ -62,6 +65,7 @@ describe("useChatTurnController", () => {
       const generateResponse = vi.fn().mockResolvedValue(true)
       const autoRenameSession = vi.fn().mockResolvedValue(undefined)
       const clearSentDraft = vi.fn()
+      const toast = vi.fn()
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
@@ -70,7 +74,7 @@ describe("useChatTurnController", () => {
           selectedTabIds: overrides.selectedTabIds ?? [],
           contextText: overrides.contextText ?? "",
           tabDocuments: overrides.tabDocuments ?? [],
-          messages: [] as ChatMessage[],
+          messages: overrides.messages ?? [],
           setIsLoading: vi.fn(),
           setIsStreaming: vi.fn(),
           ensureSessionId: vi.fn().mockResolvedValue("session-1"),
@@ -79,7 +83,7 @@ describe("useChatTurnController", () => {
           generateResponse,
           claimResponseStream,
           releaseResponseStreamClaim,
-          toast: vi.fn()
+          toast
         })
       )
       let accepted = false
@@ -91,7 +95,8 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         autoRenameSession,
-        clearSentDraft
+        clearSentDraft,
+        toast
       }
     }
 
@@ -207,6 +212,132 @@ describe("useChatTurnController", () => {
         title: "Report",
         url: "https://example.com/r"
       })
+
+    it("blocks a quote when its site became local only after staging", async () => {
+      stage()
+      const rules = vi
+        .spyOn(profiles, "getPerSiteProfileSettings")
+        .mockResolvedValue({
+          profiles: [
+            profiles.createPerSiteProfile({
+              pattern: "example.com",
+              localOnly: true
+            })
+          ]
+        })
+      try {
+        const { accepted, addMessage, generateResponse } =
+          await send("question")
+        expect(accepted).toBe(false)
+        expect(addMessage).not.toHaveBeenCalled()
+        expect(generateResponse).not.toHaveBeenCalled()
+        expect(selectionContextStore.getState().items).toHaveLength(1)
+      } finally {
+        rules.mockRestore()
+      }
+    })
+
+    describe("local-only tab recheck", () => {
+      const localRule = () =>
+        vi.spyOn(profiles, "getPerSiteProfileSettings").mockResolvedValue({
+          profiles: [
+            profiles.createPerSiteProfile({
+              pattern: "bank.com",
+              localOnly: true
+            })
+          ]
+        })
+      const tabsGet = (impl: (id: number) => Promise<{ url?: string }>) => {
+        const host = browserApi.browser as any
+        const previous = host.tabs
+        host.tabs = { get: vi.fn(impl) }
+        return {
+          mockRestore: () => {
+            host.tabs = previous
+          }
+        }
+      }
+      const tabsOf = (id: string, title: string) => ({
+        selectedTabIds: [id],
+        tabDocuments: [{ id, title, content: "text" }],
+        contextText: "text"
+      })
+
+      it("skips a closed tab that was not restricted", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => {
+          throw new Error("No tab")
+        })
+        try {
+          const { accepted } = await send("hi", {
+            selectedTabIds: ["7"]
+          })
+          expect(accepted).toBe(true)
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
+
+      it("does not block an uncaptured tab on an unrelated site", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => ({ url: "https://example.com/" }))
+        try {
+          const { accepted } = await send("hi", { selectedTabIds: ["7"] })
+          expect(accepted).toBe(true)
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
+
+      it("names the restricted tab in the toast", async () => {
+        const rules = localRule()
+        const get = tabsGet(async () => ({ url: "https://bank.com/acct" }))
+        try {
+          const { accepted, toast, generateResponse } = await send(
+            "hi",
+            tabsOf("7", "My Bank")
+          )
+          expect(accepted).toBe(false)
+          expect(generateResponse).not.toHaveBeenCalled()
+          expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+              title: expect.stringContaining("smart.localBlocked")
+            })
+          )
+        } finally {
+          rules.mockRestore()
+          get.mockRestore()
+        }
+      })
+    })
+
+    it("omits a prior image for one send without editing the stored message", async () => {
+      const messages: ChatMessage[] = [
+        {
+          role: "user",
+          content: "earlier turn",
+          images: [
+            {
+              imageId: "omit",
+              fileName: "old.png",
+              mimeType: "image/png",
+              size: 3,
+              base64: "YWJj"
+            }
+          ]
+        }
+      ]
+      chatInputStore.setState({ omittedImages: ["omit"] })
+      const { accepted, generateResponse } = await send("continue", {
+        messages
+      })
+      expect(accepted).toBe(true)
+      expect(generateResponse.mock.calls[0][2][0].images).toEqual([])
+      expect(messages[0].images).toHaveLength(1)
+      expect(chatInputStore.getState().omittedImages).toBeUndefined()
+    })
 
     it("quotes them, with their source, ahead of what the user typed", async () => {
       stage()

@@ -24,6 +24,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       }
     ])
   ),
+  [STORAGE_KEYS.WORKSPACES.CATALOG]: {
+    key: STORAGE_KEYS.WORKSPACES.CATALOG,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Workspace instructions, saved links and references to local chats, knowledge and providers."
+      : ""
+  },
   [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: {
     key: STORAGE_KEYS.TOOLS.SESSION_GRANTS,
     scope: "device-local",
@@ -208,6 +215,11 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     key: STORAGE_KEYS.IMAGES.MAX_SIZE_MB,
     scope: "sync-safe",
     reason: DEVELOPMENT ? "Per-image size cap is a user preference." : ""
+  },
+  [STORAGE_KEYS.THEME.APPEARANCE]: {
+    key: STORAGE_KEYS.THEME.APPEARANCE,
+    scope: "sync-safe",
+    reason: DEVELOPMENT ? "Portable appearance preferences." : ""
   },
   [STORAGE_KEYS.THEME.PREFERENCE]: {
     key: STORAGE_KEYS.THEME.PREFERENCE,
@@ -509,6 +521,23 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     reason: DEVELOPMENT ? "Keyboard shortcut preferences." : ""
   }
 }
+
+/**
+ * Keys written by the retired browser agent in 0.15.2 and earlier. An explicit
+ * list, never a prefix match: nothing else may be removed under this name.
+ */
+export const RETIRED_STORAGE_KEYS = [
+  "agent-enabled-v1",
+  "agent-announcement-dismissed-v1",
+  "agent-remote-observation-acknowledged-v1",
+  "agent-remote-screenshot-acknowledged-v1",
+  "agent-context-window-v1",
+  "agent-vision-v1",
+  "agent-permission-mode-v1",
+  "agent-completion-reviewer-v1",
+  "agent-unattended-browser-session",
+  "tools-chat-agent-consent-v1"
+] as const
 
 export const getStorageKeyMetadata = (
   key: string

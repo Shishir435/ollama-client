@@ -36,7 +36,7 @@
     },
     "cancel": "Annulla",
     "save": "Salva",
-    "continue": "Continua Importazione",
+    "continue": "Continua",
     "reload": "Ricarica Estensione",
     "close": "Chiudi",
     "remove": "Rimuovi",
@@ -404,13 +404,11 @@
       "unified_page": "Pagina e schede ({{count}})",
       "unified_knowledge": "Conoscenza ({{count}})",
       "unified_web": "Web ({{count}})",
-      "subtitle": "Riferimenti usati in questa risposta",
       "filter_all": "Tutti",
       "filter_web": "Web",
       "filter_knowledge": "Conoscenza",
       "filter_local": "Locale",
       "show_more": "Mostra altri {{count}}",
-      "disclaimer": "Le fonti vengono recuperate automaticamente e potrebbero non essere sempre accurate al 100%.",
       "open_all_tabs": "Apri tutto nelle schede",
       "partial": "Incluso parzialmente a causa del limite di contesto"
     },
@@ -502,7 +500,11 @@
       "manage": "Gestisci autorizzazioni",
       "not_granted": "L’autorizzazione non è stata concessa. Riprova o gestiscila nelle Impostazioni.",
       "resume_failed": "Impossibile continuare la richiesta. Riprova.",
-      "reminders": "Promemoria"
+      "reminders": "Promemoria",
+      "retired_agent": {
+        "title": "Questa richiesta attendeva l’agente del browser, che è stato rimosso.",
+        "continue": "Rispondi senza l'agente"
+      }
     },
     "errors": {
       "unknown_error": "La richiesta non è riuscita: {{message}}. Riprova o verifica che {{provider}} sia in esecuzione.",
@@ -1168,7 +1170,8 @@
       "pdf_too_large": "Questo PDF è troppo grande per essere letto.",
       "pdf_unreachable": "Impossibile scaricare questo PDF per leggerlo. Controlla la connessione, poi aggiorna.",
       "transcript_no_captions": "Questo video non ha sottotitoli disponibili, quindi non c'è nessuna trascrizione da leggere.",
-      "transcript_failed": "Impossibile caricare la trascrizione di questo video. Aggiorna per riprovare."
+      "transcript_failed": "Impossibile caricare la trascrizione di questo video. Aggiorna per riprovare.",
+      "transcript_live": "Questa diretta è ancora in onda. I sottotitoli saranno disponibili al termine."
     }
   },
   "settings": {
@@ -2123,8 +2126,8 @@
       },
       "modules": {
         "theme": {
-          "title": "Tema e Interfaccia",
-          "description": "La preferenza chiaro/scuro torna al valore predefinito. Nient'altro cambia."
+          "title": "Aspetto",
+          "description": "Ripristina la modalità di sistema e i valori predefiniti di colori, spaziatura, testo, layout, angoli e tema del codice."
         },
         "browser": {
           "title": "Accesso a pagine e schede",
@@ -2328,14 +2331,15 @@
       "description": "Esporta o importa impostazioni portabili, cronologia chat e database di incorporamenti senza includere chiavi API o stato specifico del dispositivo.",
       "export": {
         "label": "Esporta backup rispettoso della privacy",
-        "description": "Scarica impostazioni portabili e dati utente come ZIP. Chiavi API, autorizzazioni e dati interni di recupero sono esclusi.",
+        "description": "Scarica impostazioni portabili e dati utente come ZIP. Chiavi API, autorizzazioni, passaggi temporanei e dati di recupero sono esclusi. Le assegnazioni degli spazi di lavoro e le pagine salvate non sono incluse.",
         "button": "Esporta backup",
         "error_title": "Esportazione non riuscita",
+        "incomplete": "Backup incompleto. Riprova prima di sostituire o eliminare i dati.",
         "success_title": "Backup esportato"
       },
       "import": {
         "label": "Importa backup",
-        "description": "Ripristina un backup ZIP attuale o precedente tramite l’elenco sicuro. Credenziali e stato interno non vengono mai ripristinati.",
+        "description": "Ripristina un backup ZIP attuale o precedente tramite l’elenco sicuro. Credenziali e stato interno non vengono mai ripristinati. Le chat ripristinate finiscono nello spazio di lavoro predefinito: riassegna poi quelle solo locali.",
         "button": "Importa backup"
       },
       "import_confirm": {
@@ -2360,7 +2364,8 @@
         "status": {
           "success": "Successo",
           "failed": "Fallito",
-          "aborted": "Annullato"
+          "aborted": "Annullato",
+          "skipped": "Non presente nel backup"
         },
         "missing_database": "Il backup non contiene il database delle chat.",
         "missing_section": "Questa parte manca dal backup.",
@@ -2646,7 +2651,7 @@
     },
     "nav": {
       "pages": {
-        "general": "Chat e aspetto",
+        "general": "Chat e generale",
         "models": "Modelli",
         "knowledge": "I tuoi file e memoria",
         "web": "Ricerca web",
@@ -2654,7 +2659,8 @@
         "browser": "Questa pagina e schede",
         "privacy": "Privacy e dati",
         "all": "Tutte le impostazioni",
-        "help": "Aiuto"
+        "help": "Aiuto",
+        "appearance": "Aspetto"
       }
     },
     "status": {
@@ -2664,10 +2670,7 @@
       "checking": "Controllo in corso…",
       "checks": {
         "chat": "Modello di chat",
-        "files": "I tuoi file e memoria",
-        "pages": "Lettura delle pagine",
-        "web": "Ricerca web",
-        "tools": "Strumenti e connettori"
+        "pages": "Lettura delle pagine"
       },
       "pages": {
         "on": "Legge la pagina di cui chiedi.",
@@ -2676,7 +2679,7 @@
         "off": "Disattivato. Il modello non può leggere la pagina in cui ti trovi finché non lo attivi."
       },
       "web": {
-        "on": "Attiva, con {{provider}}. Il modello cerca solo nelle chat in cui la ricerca web è attiva.",
+        "on": "Usa {{provider}} quando attivi la ricerca in una chat.",
         "off": "Disattivata. Attivala per far consultare al modello informazioni aggiornate.",
         "tested_one": "Funziona: la ricerca di prova ha restituito {{count}} risultato.",
         "tested_other": "Funziona: la ricerca di prova ha restituito {{count}} risultati."
@@ -2691,21 +2694,21 @@
         "servers": "Server di modelli",
         "test": "Prova",
         "test_again": "Prova di nuovo",
-        "open": "Apri",
         "open_named": "Apri le impostazioni di {{name}}",
-        "turn_on": "Configura",
         "check_again": "Controlla di nuovo"
       },
       "summary": {
         "attention_one": "{{count}} cosa richiede la tua attenzione.",
         "attention_other": "{{count}} cose richiedono la tua attenzione.",
-        "ok": "Tutto ciò che hai attivato funziona."
+        "ok": "Tutto ciò che hai attivato funziona.",
+        "unverified": "Impossibile verificare alcune funzionalità."
       },
       "data": {
         "title": "Dove vanno i tuoi dati",
-        "none": "Con le impostazioni attuali, nulla lascia questo computer.",
-        "some_one": "Tutto resta su questo computer, tranne ciò che va a {{hosts}}.",
-        "some_other": "Tutto resta su questo computer, tranne ciò che va a {{count}} indirizzi: {{hosts}}.",
+        "none": "Nessuna destinazione remota configurata.",
+        "some_one": "{{count}} destinazione remota",
+        "some_other": "{{count}} destinazioni remote",
+        "more": "+{{count}} altri",
         "action": "Vedi cosa viene inviato e salvato"
       },
       "changed": {
@@ -2716,7 +2719,8 @@
         "action": "Rivedi e ripristina"
       },
       "chat": {
-        "detail": "{{model}} su {{provider}}. {{status}}"
+        "missing": "Non presente nell’elenco del fornitore",
+        "unverified": "Disponibilità non verificata"
       }
     },
     "all": {
@@ -2739,13 +2743,52 @@
     },
     "history": {
       "title": "Modificati di recente",
-      "empty": "Ancora nessuna modifica. Le impostazioni che cambi qui o nel pannello laterale compaiono qui.",
+      "empty": "Nessuna modifica recente.",
       "undo": "Annulla",
       "undo_named": "Annulla la modifica a {{name}}",
       "undo_stale": "Quell’impostazione è stata cambiata di nuovo nel frattempo, quindi non è stato annullato nulla.",
       "changed_ago": "modificato {{ago}}"
     },
-    "experimental_badge": "Sperimentale"
+    "experimental_badge": "Sperimentale",
+    "appearance": {
+      "mode": "Modalità",
+      "palette": "Tema colore",
+      "accent": "Colore di risalto",
+      "density": "Densità dell’interfaccia",
+      "fontSize": "Dimensione testo chat",
+      "layout": "Layout messaggi",
+      "corners": "Raggio degli angoli",
+      "syntax": "Tema del codice",
+      "zinc": "Zinco",
+      "slate": "Ardesia",
+      "stone": "Pietra",
+      "ocean": "Oceano",
+      "forest": "Foresta",
+      "violet": "Viola",
+      "auto": "Automatico",
+      "blue": "Blu",
+      "teal": "Ottanio",
+      "purple": "Porpora",
+      "rose": "Rosa",
+      "amber": "Ambra",
+      "compact": "Compatta",
+      "comfortable": "Comoda",
+      "minimal": "Minimale",
+      "bubble": "Fumetto",
+      "sharp": "Netti",
+      "subtle": "Leggeri",
+      "rounded": "Arrotondati",
+      "adaptive": "Adattivo",
+      "paper": "Carta",
+      "midnight": "Mezzanotte",
+      "smaller": "Riduci testo chat",
+      "larger": "Ingrandisci testo chat",
+      "preview": "Anteprima dal vivo",
+      "reset": "Ripristina aspetto",
+      "question": "Come formatto una data?",
+      "answer": "Usa il formato della data locale del browser.",
+      "reset_confirm": "Questo ripristina modalità del tema, palette, accento, densità, layout, angoli, colori della sintassi e dimensione del carattere della chat ai valori predefiniti."
+    }
   },
   "guides": {
     "title": "Guide e documentazione",
@@ -2812,7 +2855,7 @@
     "rename_placeholder": "Nuovo nome",
     "rename_button": "Rinomina",
     "delete_label": "Elimina set",
-    "delete_description": "Elimina il set attivo e la mappatura dei file (le embedding restano).",
+    "delete_description": "Elimina il set di conoscenza attivo, i suoi file e il testo indicizzato.",
     "delete_button": "Elimina",
     "delete_confirm": "Eliminare \"{{name}}\"? Questa azione non può essere annullata.",
     "prompt_label": "Istruzioni per rispondere dai file",
@@ -2824,7 +2867,9 @@
     "min_similarity_label": "Somiglianza minima",
     "min_similarity_description": "Soglia minima di somiglianza per i chunk di questo set.",
     "min_rerank_label": "Punteggio minimo di pertinenza",
-    "min_rerank_description": "Pertinenza minima richiesta perché un passaggio di questo set venga usato (nuova valutazione)."
+    "min_rerank_description": "Pertinenza minima richiesta perché un passaggio di questo set venga usato (nuova valutazione).",
+    "delete_busy": "I file di questo set sono ancora in indicizzazione. Attendi che finiscano, poi elimina il set.",
+    "delete_failed": "Impossibile eliminare il set di conoscenza. Riprova."
   },
   "knowledge": {
     "embedding_source": {
@@ -3003,14 +3048,15 @@
       "start": "Inizia con {{model}}",
       "choose_other": "Scegli un altro modello o provider"
     },
+    "save_error": "Impossibile salvare i progressi. Questo passaggio potrebbe ripresentarsi.",
     "load_error": {
       "message": "Impossibile caricare la configurazione. Verifica che l'estensione sia in esecuzione e riprova."
     },
     "outcome": {
       "failed_title": "Impossibile connettersi",
       "ready_title": "Pronto a chattare",
-      "ready_detail": "Trovati {{count}} modello/i.",
-      "ready_manual_detail": "Questo server non elenca modelli, quindi vengono usati i {{count}} ID modello che hai aggiunto.",
+      "ready_detail": "Modelli disponibili · {{count}}",
+      "ready_manual_detail": "Il server non elenca i modelli. ID dei modelli salvati in uso · {{count}}",
       "no_models_title": "Connesso: ancora nessun modello di chat",
       "no_models_pull": "Scarica un modello di chat per iniziare a chattare.",
       "no_models_add_ids": "Aggiungi gli ID modello che vuoi usare, poi riprova il test."
@@ -3021,5 +3067,142 @@
       "started": "La configurazione si aprirà nel pannello laterale.",
       "failed": "Impossibile riavviare la configurazione. Riprova."
     }
+  },
+  "media": {
+    "editPrompt": "Modifica il prompt del riepilogo",
+    "promptHint": "Si applica ai riepiloghi e ai capitoli generati per tutti i video su questo dispositivo. Le domande e i capitoli originali restano invariati.",
+    "promptReadError": "Impossibile caricare il prompt del riepilogo. Riprova.",
+    "promptSaveError": "Impossibile salvare il prompt. Riprova.",
+    "youtubeChapters": "Capitoli di YouTube",
+    "title": "Note video",
+    "transcript": "Trascrizione",
+    "from": "Da",
+    "to": "A",
+    "end": "Fine del video",
+    "search": "Cerca nella trascrizione",
+    "invalid": "Usa m:ss o h:mm:ss. La fine deve essere successiva all’inizio.",
+    "empty": "Nessun sottotitolo inizia in questo intervallo.",
+    "more": "Mostra altro",
+    "export": "Esporta note (.md)",
+    "hint": "Il segmento viene inviato a {{model}} quando fai una domanda o chiedi un riassunto. Esporta le note prima di uscire.",
+    "summary": "Riassunto e capitoli",
+    "question": "Domanda sul segmento",
+    "seek": "Vai a {{time}}",
+    "seekError": "Apri il video e attendi il caricamento del lettore.",
+    "shorten": "Scegli un segmento più breve o un modello con più contesto.",
+    "tabChanged": "Questa scheda non mostra più questo video. Riapri le note video dal video che ti interessa.",
+    "adPlaying": "È in corso un annuncio. Riprova a spostarti quando finisce.",
+    "partialTitle": "{{title}} (parziale)",
+    "readingCaptions": "Lettura dei sottotitoli…",
+    "notesTab": "Note",
+    "chooseModel": "Scegli un modello per riassumere.",
+    "exportError": "Impossibile esportare le note. Riprova.",
+    "rangeHelp": "I sottotitoli che iniziano all’ora di fine non sono inclusi.",
+    "statusStarted": "Scrittura delle note…",
+    "statusDone": "Note pronte."
+  },
+  "workspaces": {
+    "inUse": "Scegli un’altra raccolta in {{names}} prima di eliminare questa.",
+    "title": "Area di lavoro",
+    "default": "Area predefinita",
+    "create": "Nuova area",
+    "edit": "Modifica area",
+    "name": "Nome area",
+    "model": "Modello preferito",
+    "inherit": "Usa modello predefinito",
+    "instructions": "Istruzioni",
+    "set": "Raccolta di conoscenze",
+    "newSet": "Crea una raccolta separata",
+    "local": "Solo inferenza locale",
+    "privacy": "Le aree ignorano la memoria condivisa delle chat. La modalità locale richiede un modello locale affidabile e disattiva strumenti, indicizzazione e recupero delle conoscenze.",
+    "delete": "Elimina area",
+    "keep": "Le chat tornano all’area predefinita e ne adottano la privacy. Le chat di un’area solo locale non avranno più restrizioni. Raccolte e file restano salvati. Impostazioni e link dell’area saranno rimossi.",
+    "duplicate": "Scegli un altro nome.",
+    "move": "Sposta chat",
+    "pages": "Pagine salvate",
+    "bookmark": "Salva pagina corrente",
+    "files": "Documenti",
+    "restricted": "Disattivato in questa area",
+    "choose": "Scegli un modello locale per questa area.",
+    "gone": "Quest’area è stata eliminata in un’altra finestra.",
+    "unrestricted": "Questa chat non sarà più limitata ai modelli locali e potrà usare strumenti, indicizzazione e recupero della conoscenza.",
+    "removePage": "Rimuovi {{title}}",
+    "unavailable": "{{model}} (non disponibile)"
+  },
+  "smart": {
+    "capacity": "Contesto",
+    "history": "Conversazione",
+    "draft": "Bozza e selezioni",
+    "tabs": "Pagine",
+    "files": "File e immagini",
+    "instructions": "Istruzioni e formato",
+    "output": "Riserva per la risposta",
+    "selection": "Selezione",
+    "over": "Limite superato",
+    "tokens": "Circa {{used}} di {{capacity}} token",
+    "estimate": "Stima per messaggi visibili e allegati interi. Recupero, strumenti e modello possono cambiare il totale.",
+    "reduce": "Accorcia la bozza, rimuovi allegati o compatta la conversazione.",
+    "compact": "Compatta conversazione",
+    "compactError": "Impossibile creare la bozza. Riprova.",
+    "compactHint": "Modifica questi estratti. Le immagini non sono incluse. La chat originale e i suoi allegati restano nella cronologia.",
+    "continue": "Continua questa conversazione",
+    "newChat": "Crea bozza",
+    "detach": "Scollega",
+    "compare": "Confronta schede",
+    "comparePrompt": "Confronta le schede selezionate fianco a fianco. Cita ogni pagina e segnala differenze e informazioni mancanti.",
+    "jump": "Mostra passaggio",
+    "jumpError": "Passaggio non trovato. Verifica che la pagina originale sia aperta e accessibile.",
+    "readError": "Impossibile leggere la pagina. Controlla l’accesso e le regole del sito.",
+    "sendError": "Nessuna risposta. Controlla modello e connessione.",
+    "stop": "Ferma",
+    "send": "Invia",
+    "localOnly": "Solo locale",
+    "localHint": "La chat non invia mai pagine dei siti solo locali.",
+    "failed": "Controlla file, modello di embedding e spazio disponibile e riprova.",
+    "indexing": "Indicizzazione",
+    "reading": "Lettura",
+    "library": "Documenti",
+    "libraryHint": "I file vengono aggiunti a {{set}}. L’indicizzazione invia il testo al modello di embedding configurato.",
+    "addFile": "Aggiungi file",
+    "search": "Cerca nei nomi e nel testo salvato",
+    "noResults": "Nessun documento trovato",
+    "searchLimited": "La ricerca si è fermata prima in una libreria grande. Aggiungi parole per restringerla.",
+    "noFiles": "Aggiungi un file per cercare nel contenuto.",
+    "chunks": "{{total}} passaggi",
+    "unindexed": "Non indicizzato",
+    "hide": "Nascondi",
+    "preview": "Anteprima",
+    "reindex": "Reindicizza",
+    "remove": "Rimuovi",
+    "removeFile": "Rimuovere “{{name}}”?",
+    "keepChat": "Il documento e il suo indice verranno rimossi dalle conoscenze salvate. I messaggi e gli allegati resteranno nella cronologia.",
+    "includeNext": "Includi {{name}} nel prossimo messaggio",
+    "localBlocked": "{{title}} è impostata come solo locale. Rimuovila per inviare.",
+    "workspaceChanged": "L’area di lavoro è cambiata. Controlla la chat e invia di nuovo.",
+    "resolving": "Controllo del modello…",
+    "reduceOutput": "Lo spazio riservato alla risposta occupa circa metà del contesto. Riduci la lunghezza massima dell’output o usa un modello con contesto più ampio.",
+    "compactEmpty": "Ancora niente da compattare.",
+    "detachNamed": "Scollega {{name}}",
+    "compareNeedsTwo": "Seleziona almeno due schede leggibili da confrontare.",
+    "jumpClosed": "Quella pagina è chiusa. Riaprila per mostrare il passaggio.",
+    "jumpDenied": "Impossibile accedere a quella pagina. Controlla l’accesso alle schede e le regole dei siti.",
+    "jumpNotFound": "Il passaggio non è più nella pagina. La pagina potrebbe essere cambiata.",
+    "errBusy": "Questo file è ancora in indicizzazione. Attendi che finisca.",
+    "errIndexed": "Questo file è già indicizzato.",
+    "errChanged": "Il documento è cambiato durante la reindicizzazione. Riprova.",
+    "errIndexChanging": "L’indice di ricerca è in ricostruzione. Riprova al termine.",
+    "errStorage": "Lo spazio è esaurito. Libera spazio o aumenta il limite, poi riprova.",
+    "errMissing": "Questo documento non ha testo salvato da reindicizzare.",
+    "errEmbeddingChanged": "Il modello di embedding è cambiato durante la reindicizzazione. Riprova.",
+    "failedRow": "Indicizzazione non riuscita",
+    "outdated": "Indice obsoleto. Reindicizza per poterlo cercare.",
+    "previewTruncated": "L’anteprima mostra i primi {{limit}} caratteri.",
+    "previewFile": "Anteprima di {{name}}",
+    "hideFile": "Nascondi l’anteprima di {{name}}",
+    "reindexFile": "Reindicizza {{name}}",
+    "retryFile": "Riprova {{name}}",
+    "removeNamed": "Rimuovi {{name}}",
+    "reindexOutdated_one": "Reindicizza {{count}} obsoleto",
+    "reindexOutdated_other": "Reindicizza {{count}} obsoleti"
   }
 }

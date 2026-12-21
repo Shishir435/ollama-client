@@ -60,3 +60,23 @@ export const replayableHistory = (
   })
   return kept
 }
+
+/**
+ * A retired browser agent's saved result can quote untrusted page text, so it
+ * never reaches a new prompt. Its row becomes the neutral placeholder rather
+ * than disappearing: dropping it would put the question that started the run
+ * next to the user's next turn, which strict chat templates reject.
+ */
+export const withoutAgentResults = (
+  messages: readonly ChatMessage[]
+): ChatMessage[] =>
+  messages.map((message) =>
+    message.agentRunId
+      ? {
+          ...(message.id ? { id: message.id } : {}),
+          role: "assistant",
+          content: EMPTY_REPLY_PLACEHOLDER,
+          done: true
+        }
+      : message
+  )

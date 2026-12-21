@@ -1,3 +1,4 @@
+import { ChatMessageMetricsSchema } from "@ollama-client/contracts/chat"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { OptionalPermissionNoticeCard } from "../optional-permission-notice-card"
@@ -78,5 +79,34 @@ describe("OptionalPermissionNoticeCard", () => {
     expect(
       await screen.findByText("chat.permissions.resume_failed")
     ).toBeInTheDocument()
+  })
+
+  it("still reads a request saved for the retired browser agent and answers it as chat", async () => {
+    const legacy = {
+      capabilityId: "browserAgent" as const,
+      focusId: "agent-enabled",
+      labelKey: "settings.agent.title",
+      missingPermissions: []
+    }
+    expect(
+      ChatMessageMetricsSchema.parse({ permissionNotice: legacy })
+        .permissionNotice
+    ).toEqual(legacy)
+
+    const onEnable = vi.fn().mockResolvedValue("started")
+    render(<OptionalPermissionNoticeCard notice={legacy} onEnable={onEnable} />)
+
+    expect(
+      screen.getByText("chat.permissions.retired_agent.title")
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "chat.permissions.manage" })
+    ).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "chat.permissions.retired_agent.continue"
+      })
+    )
+    await waitFor(() => expect(onEnable).toHaveBeenCalledOnce())
   })
 })

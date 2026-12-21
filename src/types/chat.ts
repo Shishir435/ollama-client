@@ -105,6 +105,8 @@ export interface PermissionNotice {
     | "tabGroups"
     | "sessions"
     | "reminders"
+    /** Legacy: saved for the retired browser agent; answered as plain chat. */
+    | "browserAgent"
   focusId: string
   labelKey: string
   missingPermissions: OptionalApiPermission[]

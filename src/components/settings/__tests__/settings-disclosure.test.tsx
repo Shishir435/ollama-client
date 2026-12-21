@@ -70,7 +70,7 @@ describe("settings disclosure", () => {
 
     const header = screen.getByRole("button", { name: "Chunking" })
     expect(header).toHaveAttribute("aria-expanded", "false")
-    expect(screen.getByText("How files are split")).toBeInTheDocument()
+    expect(screen.queryByText("How files are split")).toBeNull()
     expect(screen.queryByText("chunk size row")).toBeNull()
     expect(screen.getByText("memory row")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Memory" })).toBeNull()
@@ -78,6 +78,7 @@ describe("settings disclosure", () => {
     fireEvent.click(header)
 
     expect(header).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText("How files are split")).toBeInTheDocument()
     expect(screen.getByText("chunk size row")).toBeInTheDocument()
     /** The user already asked for this card: it does not fold again inside. */
     expect(screen.getByText("nested advanced row")).toBeInTheDocument()

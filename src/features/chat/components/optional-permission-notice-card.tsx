@@ -19,6 +19,8 @@ export const OptionalPermissionNoticeCard = ({
     "permission-denied" | "resume-failed" | null
   >(null)
   const feature = t(notice.labelKey)
+  /** Saved before the browser agent was retired; it can only answer as chat. */
+  const retired = notice.capabilityId === "browserAgent"
 
   const enable = async () => {
     setEnabling(true)
@@ -49,11 +51,15 @@ export const OptionalPermissionNoticeCard = ({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">
-            {t("chat.permissions.disabled_notice", { feature })}
+            {retired
+              ? t("chat.permissions.retired_agent.title")
+              : t("chat.permissions.disabled_notice", { feature })}
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("chat.permissions.enable_description")}
-          </p>
+          {!retired && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {t("chat.permissions.enable_description")}
+            </p>
+          )}
           {failure && (
             <p role="alert" className="mt-1 text-xs text-status-danger-text">
               {t(
@@ -67,12 +73,16 @@ export const OptionalPermissionNoticeCard = ({
             <Button size="sm" onClick={() => void enable()} disabled={enabling}>
               {enabling
                 ? t("chat.permissions.enabling")
-                : t("chat.permissions.enable", { feature })}
+                : retired
+                  ? t("chat.permissions.retired_agent.continue")
+                  : t("chat.permissions.enable", { feature })}
             </Button>
-            <Button size="sm" variant="ghost" onClick={manage}>
-              <Settings className="icon-xs" />
-              {t("chat.permissions.manage")}
-            </Button>
+            {!retired && (
+              <Button size="sm" variant="ghost" onClick={manage}>
+                <Settings className="icon-xs" />
+                {t("chat.permissions.manage")}
+              </Button>
+            )}
           </div>
         </div>
       </div>

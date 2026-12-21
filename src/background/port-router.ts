@@ -146,7 +146,10 @@ export const registerPortRouter = () => {
           return
         }
         case MESSAGE_KEYS.PROVIDER.START_SELECTION_ACTION:
-          await handleSelectionAction(msg, port, getPortStatus)
+          await handleSelectionAction(msg, port, getPortStatus, [
+            sender.url,
+            sender.tab?.url
+          ])
           return
         case MESSAGE_KEYS.PROVIDER.CANCEL_SELECTION_ACTION:
           logger.info("Selection action cancel requested", "BackgroundSW")

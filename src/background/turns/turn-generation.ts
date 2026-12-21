@@ -14,6 +14,7 @@ import type {
   TurnGenerationOwner
 } from "@/application/turns/turn-service"
 import { handleChatWithModel } from "@/background/handlers/handle-chat-with-model"
+import { withoutAgentResults } from "@/background/lib/conversation-history"
 import { makeAssistantWriter } from "@/background/turns/assistant-writer"
 import {
   forwardTurn,
@@ -207,10 +208,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
     }
 
     const messages = [
-      // Saved run results can contain untrusted page text. Keep them out of new prompts.
-      ...submission.request.context.messages.filter(
-        (message) => !message.agentRunId
-      ),
+      ...withoutAgentResults(submission.request.context.messages),
       {
         ...submission.request.userMessage,
         content: context.result.contentWithRAG

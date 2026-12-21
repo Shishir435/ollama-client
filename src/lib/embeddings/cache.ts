@@ -41,6 +41,7 @@ export const hashSearchQuery = (
     embeddingModel?: string
     embeddingProviderId?: string
     embeddingDimension?: number
+    excludeSessionIds?: string[]
   }
 ): string => {
   // Create a simple hash from query embedding and options
