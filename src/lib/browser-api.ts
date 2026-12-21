@@ -32,6 +32,10 @@ export const isFirefox = (): boolean => {
   return !isChromiumBased()
 }
 
+/** Desktop Edge. It behaves like Chromium, so use this for wording only. */
+export const isEdge = (): boolean =>
+  /\bEdg\//.test(globalThis.navigator?.userAgent ?? "")
+
 /**
  * Browser capability gates.
  *

@@ -136,16 +136,22 @@ export default defineConfig({
         "object-src 'self'"
       ].join("; ")
     },
-    browser_specific_settings: {
-      gecko: {
-        id: "shishirchaurasiya435@gmail.com",
-        // Packaged inference uses ES module workers (Firefox 114+).
-        strict_min_version: "114.0",
-        data_collection_permissions: {
-          required: ["none"]
+    // Firefox only: Chrome and Edge do not know this key, and the add-on ID is
+    // an email address their packages have no reason to carry.
+    ...(browser === "firefox"
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: "shishirchaurasiya435@gmail.com",
+              // Packaged inference uses ES module workers (Firefox 114+).
+              strict_min_version: "114.0",
+              data_collection_permissions: {
+                required: ["none"]
+              }
+            }
+          }
         }
-      }
-    }
+      : {})
   }),
 
   vite

@@ -1,7 +1,7 @@
 {
   "name": "ollama-client",
   "displayName": "Ollama Client - Local AI Chat for Ollama, LM Studio, llama.cpp",
-  "version": "0.15.3",
+  "version": "0.15.4",
   "description": "Local-first browser extension for private LLM chat with Ollama, LM Studio, llama.cpp, and other local or remote providers, with local RAG, web search, and page context.",
   "author": "Shishir Chaurasiya",
   "keywords": [
@@ -40,6 +40,7 @@
     "package": "pnpm generate:resources && WXT_OUTPUT_DIR=build/chrome-mv3-prod wxt zip",
     "dev:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-dev wxt -b firefox --mv2",
     "build:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-prod wxt build -b firefox --mv2 --mode production",
+    "package:edge": "pnpm generate:resources && WXT_OUTPUT_DIR=build/edge-mv3-prod wxt zip -b edge",
     "package:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-prod wxt zip -b firefox --mv2 --mode production",
     "verify:browser-smoke": "pnpm build:browsers && pnpm check:browser-smoke",
     "check:browser-smoke": "pnpm exec tsx tools/verify/verify-browser-smoke.ts",
@@ -75,6 +76,7 @@
     "e2e:release": "pnpm e2e:build:release && pnpm e2e:release:run",
     "e2e:release:run": "pnpm e2e:chromium:critical && pnpm e2e:firefox:ui && pnpm verify:sw-turn-recovery && pnpm verify:extraction-inert && pnpm verify:opfs-migration && pnpm verify:firefox-opfs-migration",
     "e2e:firefox:ui": "tsx tools/verify/verify-firefox-chat-ui.ts",
+    "e2e:edge": "tsx tools/verify/verify-edge-smoke.ts",
     "e2e:chromium": "playwright test",
     "e2e:chromium:critical": "playwright test --grep @critical",
     "e2e:chromium:provider-critical": "playwright test provider-streaming.spec.ts --grep @critical",
@@ -147,7 +149,7 @@
     "i18next-browser-languagedetector": "^8.2.1",
     "jszip": "^3.10.1",
     "lucide-react": "0.474.0",
-    "mammoth": "^1.12.0",
+    "mammoth": "^1.12.3",
     "markdown-it": "14.3.3",
     "markdown-it-container": "^4.0.0",
     "markdown-it-copy-code": "^0.1.3",

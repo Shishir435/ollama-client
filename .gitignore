@@ -88,3 +88,6 @@ artifacts/
 
 # Machine-local Claude permissions must not dirty Docker qualification runs.
 **/.claude/settings.local.json
+
+# Store credentials written by `wxt submit init`
+.env.submit

@@ -109,7 +109,7 @@ export const buildToolSystemGuidance = (
   if (hasTabTools) {
     guidance.push(
       "For tab content, set force=true when the user asks to refresh, refetch, rescrape, reload, or get latest tab content.",
-      "If a tab tool says a page is blocked or unreadable, do not retry the same tab or another Chrome Web Store/internal page; answer from visible tab metadata/tool output, or ask the user to switch/share details."
+      "If a tab tool says a page is blocked or unreadable, do not retry the same tab or another extension store or browser internal page; answer from visible tab metadata/tool output, or ask the user to switch/share details."
     )
   }
 

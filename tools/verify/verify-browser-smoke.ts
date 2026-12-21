@@ -387,6 +387,11 @@ const main = (): void => {
     'Firefox manifest must declare data_collection_permissions.required: ["none"]'
   )
 
+  assert(
+    chromeManifest.browser_specific_settings === undefined,
+    "Chrome manifest must not carry Firefox-only browser_specific_settings"
+  )
+
   expectPermission(chromeManifest, "tabGroups", "Chrome")
   expectOptionalPermission(firefoxManifest, "tabGroups", "Firefox")
 

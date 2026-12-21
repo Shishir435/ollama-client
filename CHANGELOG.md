@@ -9,6 +9,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.4]
+
+### Added
+
+- Available on Microsoft Edge Add-ons.
+
+### Changed
+
+- The Chrome and Edge package no longer carries Firefox-only settings.
+
+### Fixed
+
+- Chat explains that Edge Add-ons pages cannot be read instead of failing
+  silently.
+- Keyboard shortcut settings show the `edge://` address on Edge.
+- A crafted Word file can no longer freeze file processing.
+
 ## [0.15.3]
 
 ### Added
