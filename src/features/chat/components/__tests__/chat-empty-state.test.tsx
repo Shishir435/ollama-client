@@ -254,6 +254,7 @@ describe("ChatEmptyState", () => {
   it.each([
     ["chrome://settings", false],
     ["https://chromewebstore.google.com", false],
+    ["https://microsoftedge.microsoft.com/addons/detail/x", false],
     ["about:addons", true],
     ["https://addons.mozilla.org", true]
   ])(

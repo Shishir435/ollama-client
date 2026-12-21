@@ -40,6 +40,7 @@
     "package": "pnpm generate:resources && WXT_OUTPUT_DIR=build/chrome-mv3-prod wxt zip",
     "dev:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-dev wxt -b firefox --mv2",
     "build:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-prod wxt build -b firefox --mv2 --mode production",
+    "package:edge": "pnpm generate:resources && WXT_OUTPUT_DIR=build/edge-mv3-prod wxt zip -b edge",
     "package:firefox": "pnpm generate:resources && WXT_OUTPUT_DIR=build/firefox-mv2-prod wxt zip -b firefox --mv2 --mode production",
     "verify:browser-smoke": "pnpm build:browsers && pnpm check:browser-smoke",
     "check:browser-smoke": "pnpm exec tsx tools/verify/verify-browser-smoke.ts",
