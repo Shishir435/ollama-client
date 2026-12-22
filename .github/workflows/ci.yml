@@ -110,7 +110,7 @@ jobs:
           set +e
           pnpm check:static &
           static_pid=$!
-          node tools/verify/create-critical-browser-shards.mjs 3
+          node tools/verify/create-critical-browser-shards.mjs 5
           planning_status=$?
           wait "$static_pid"
           static_status=$?
@@ -636,7 +636,7 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Critical browser gates (shard ${{ matrix.shard }}/3)
+    name: Critical browser gates (shard ${{ matrix.shard }}/5)
     # Test the packaged builds. The planner reserves time on shard 1 for recovery and retrieval.
     needs: [static-checks, build, build-benchmark]
     if: >-
@@ -651,7 +651,7 @@ jobs:
       # nothing at all.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -685,7 +685,7 @@ jobs:
 
       - name: Verify balanced critical browser shard
         env:
-          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-3.grep
+          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep
         run: |
           if [ ! -s "$SHARD_FILE" ]; then
             echo "::error::Critical browser shard is missing or empty: $SHARD_FILE"
@@ -728,7 +728,7 @@ jobs:
       - name: Run critical browser gates
         run: >-
           pnpm exec playwright test
-          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-3.grep)"
+          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep)"
           --max-failures=5
 
       - name: Verify isolated service-worker turn recovery

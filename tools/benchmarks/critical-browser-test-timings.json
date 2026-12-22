@@ -4,7 +4,7 @@
     "workflowRuns": 9,
     "metric": "median passing Playwright test duration, one worker",
     "recordedAt": "2026-12-22",
-    "reserved": "shard 1 also runs the service-worker recovery checks and the retrieval benchmark, about 13s in series; two Playwright workers make that 26s of test weight"
+    "reserved": "shard 1 also runs the service-worker recovery checks and the retrieval benchmark, about 13s in series"
   },
   "projectFallbackMs": {
     "chromium-chat": 4400,
@@ -247,6 +247,6 @@
     }
   },
   "reservedMs": {
-    "1": 26000
+    "1": 13000
   }
 }
