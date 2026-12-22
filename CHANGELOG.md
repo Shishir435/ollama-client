@@ -9,6 +9,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.5]
+
 ### Added
 
 - A chat that no longer fits the model offers Compact conversation right on the
@@ -38,6 +40,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Warnings raised while an answer is being prepared now reach the chat.
 - Saved reasoning no longer counts against the context limit, so long chats with
   thinking models are not refused early.
+- The context meter counts tools for models without built-in tool calling.
 - Session metrics update during a chat instead of keeping their first value.
 - The context panel no longer keeps one chat's compacted draft after you switch
   to another.
