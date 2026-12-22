@@ -39,8 +39,8 @@ describe("ModelPullInline", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "model.pull.action" }))
 
-    expect(pull.state.pullModel).toHaveBeenCalledWith("llama3.2", "ollama")
-    expect(screen.getByText("copy:ollama pull llama3.2")).toBeTruthy()
+    expect(pull.state.pullModel).toHaveBeenCalledWith("gemma4:e2b", "ollama")
+    expect(screen.getByText("copy:ollama pull gemma4:e2b")).toBeTruthy()
   })
 
   it("keeps the terminal command in step with the name being typed", () => {
@@ -54,7 +54,7 @@ describe("ModelPullInline", () => {
   })
 
   it("shows progress with a cancel while downloading", () => {
-    pull.state.pullingModel = "llama3.2"
+    pull.state.pullingModel = "gemma4:e2b"
     pull.state.progress = { phase: "pulling", percent: 42, text: "pulling" }
     render(<ModelPullInline />)
 
@@ -85,7 +85,7 @@ describe("ModelPullInline", () => {
     rerender(<ModelPullInline onPulled={onPulled} />)
 
     expect(onPulled).toHaveBeenCalledTimes(1)
-    expect(onPulled).toHaveBeenCalledWith("llama3.2", "ollama")
+    expect(onPulled).toHaveBeenCalledWith("gemma4:e2b", "ollama")
   })
 
   it("downloads to the provider it was given and reports that provider", () => {
@@ -96,14 +96,17 @@ describe("ModelPullInline", () => {
     fireEvent.click(screen.getByRole("button", { name: "model.pull.action" }))
 
     expect(pull.state.pullModel).toHaveBeenCalledWith(
-      "llama3.2",
+      "gemma4:e2b",
       "custom-ollama"
     )
-    expect(pull.state.pullModel).not.toHaveBeenCalledWith("llama3.2", "ollama")
+    expect(pull.state.pullModel).not.toHaveBeenCalledWith(
+      "gemma4:e2b",
+      "ollama"
+    )
     pull.state.progress = { phase: "success" }
     rerender(<ModelPullInline providerId="custom-ollama" onPulled={onPulled} />)
 
-    expect(onPulled).toHaveBeenCalledWith("llama3.2", "custom-ollama")
+    expect(onPulled).toHaveBeenCalledWith("gemma4:e2b", "custom-ollama")
   })
 
   it("reports the model and server of a download it reattached to", () => {

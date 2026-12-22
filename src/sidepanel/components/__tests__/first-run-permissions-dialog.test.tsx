@@ -720,8 +720,7 @@ describe("FirstRunPermissionsDialog", () => {
 
   it("records explicit skip without treating dialog close as completion", async () => {
     render(<FirstRunPermissionsDialog />)
-    await screen.findByText("onboarding.privacy.title")
-    fireEvent.click(screen.getByText("onboarding.provider.skip"))
+    fireEvent.click(await screen.findByText("onboarding.provider.skip"))
     expect(onboarding.skip).toHaveBeenCalledOnce()
   })
 
@@ -1087,7 +1086,7 @@ it("starts the one-click path with the previously chosen model", async () => {
   )
 })
 
-it("starts the one-click path with the smallest model when none was chosen", async () => {
+it("starts the one-click path with the smallest useful model when none was chosen", async () => {
   const original = rpc.call.getMockImplementation()!
   const listed = (name: string, size: string) => ({
     name,
@@ -1100,7 +1099,14 @@ it("starts the one-click path with the smallest model when none was chosen", asy
   })
   rpc.call.mockImplementation(async (method, ...args) =>
     method === RpcMethod.ProvidersListModels
-      ? { models: [listed("big", "70B"), listed("tiny", "1B")], failures: [] }
+      ? {
+          models: [
+            listed("big", "70B"),
+            listed("small", "4B"),
+            listed("tiny", "1B")
+          ],
+          failures: []
+        }
       : original(method, ...args)
   )
   render(<FirstRunPermissionsDialog />)
@@ -1111,7 +1117,34 @@ it("starts the one-click path with the smallest model when none was chosen", asy
   await waitFor(() =>
     expect(onboarding.selectModel).toHaveBeenCalledWith({
       providerId: "ollama",
-      modelId: "tiny"
+      modelId: "small"
+    })
+  )
+})
+
+it("starts with the model already in memory", async () => {
+  const original = rpc.call.getMockImplementation()!
+  rpc.call.mockImplementation(async (method, ...args) => {
+    if (method === RpcMethod.ModelsListLoaded)
+      return { models: [{ name: "loaded" }] }
+    if (method !== RpcMethod.ProvidersListModels)
+      return original(method, ...args)
+    const { models } = await original(method, ...args)
+    return {
+      models: [models[0], { ...models[0], name: "loaded" }],
+      failures: []
+    }
+  })
+  render(<FirstRunPermissionsDialog />)
+  await screen.findByText("onboarding.auto.title")
+  /** Two models, so the same screen lets the user pick the other one. */
+  expect(screen.getByLabelText("model")).toHaveValue("loaded")
+  fireEvent.click(screen.getByRole("button", { name: "onboarding.auto.start" }))
+
+  await waitFor(() =>
+    expect(onboarding.selectModel).toHaveBeenCalledWith({
+      providerId: "ollama",
+      modelId: "loaded"
     })
   )
 })

@@ -1,5 +1,6 @@
 import {
   lazy,
+  memo,
   Suspense,
   type Ref,
   useCallback,
@@ -60,7 +61,8 @@ import { SendOrStopButton } from "./send-or-stop-button"
 
 const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
 
-export const ChatInputBox = ({
+/** Memoized: the chat above it redraws while an answer streams in. */
+export const ChatInputBox = memo(function ChatInputBox({
   filePickerRef,
   contextTriggerRef,
   onSend,
@@ -76,7 +78,7 @@ export const ChatInputBox = ({
     onUserMessagePersisted?: () => void
   ) => void
   stopGeneration: () => void
-}) => {
+}) {
   const { t } = useTranslation()
   const { toast } = useToast()
   const { input, setInput, stagedSummaryPage, readingPage } = useChatInput()
@@ -655,4 +657,4 @@ export const ChatInputBox = ({
       </ComposerShell>
     </div>
   )
-}
+})

@@ -9,8 +9,11 @@ export const loadStreamStore = create<LoadStreamState>((set) => ({
   setIsStreaming: (streaming) => set({ isStreaming: streaming })
 }))
 
+/** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
+const useLoadStreamStore = loadStreamStore
+
 export const useLoadStream = () => {
-  return loadStreamStore(
+  return useLoadStreamStore(
     useShallow((s) => ({
       isLoading: s.isLoading,
       isStreaming: s.isStreaming,

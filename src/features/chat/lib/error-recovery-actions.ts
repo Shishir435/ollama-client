@@ -2,6 +2,7 @@ import { RpcMethod } from "@ollama-client/contracts/rpc"
 import {
   Layers3,
   type LucideIcon,
+  Minimize2,
   Play,
   Power,
   RefreshCcw,
@@ -38,6 +39,8 @@ export interface ErrorRecoveryContext {
    */
   continueTurn?: () => void
   openModelMenu?: () => void
+  /** Prepare a shortened copy of this chat to carry into a new one. */
+  compact?: () => void
   /**
    * Open the options page focused on a settings control, on the provider that
    * failed when the error names one.
@@ -122,6 +125,14 @@ const openFailedProviderSettings = ({
 }
 
 export const ERROR_RECOVERY_ACTIONS: readonly ErrorRecoveryAction[] = [
+  {
+    id: "compact-conversation",
+    labelKey: "smart.compact",
+    icon: Minimize2,
+    isAvailable: ({ error, compact }) =>
+      Boolean(compact) && isLocalRequestBudgetFailure(error),
+    run: ({ compact }) => compact?.()
+  },
   {
     id: "open-model-menu",
     labelKey: "settings.home.choose_model",
@@ -212,10 +223,12 @@ export const resolveErrorRecoveryActions = (
       (action.maxAgeMs === undefined || context.ageMs < action.maxAgeMs) &&
       action.isAvailable(context)
   )
-  // The model picker can precede both Retry and Continue for a partial answer.
+  /** A chat that no longer fits has its own two fixes ahead of the usual ones. */
   return actions.slice(
     0,
-    actions[0]?.id === "open-model-menu" ? 3 : MAX_RECOVERY_CHIPS
+    isLocalRequestBudgetFailure(context.error)
+      ? MAX_RECOVERY_CHIPS + 2
+      : MAX_RECOVERY_CHIPS
   )
 }
 

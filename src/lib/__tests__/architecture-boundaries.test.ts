@@ -549,4 +549,20 @@ describe("architecture import boundaries", () => {
 
     expect(offenders).toEqual([])
   })
+
+  /**
+   * React Compiler only recognizes a hook by its `use` name. Called as
+   * `chatSessionStore(select)`, a subscription is cached after the first
+   * render: the component then shows that first value for good, or crashes.
+   * Tests run uncompiled, so nothing else catches it.
+   */
+  it("subscribes to stores only through use-prefixed hooks", () => {
+    const offenders = productionSources.filter((file) =>
+      /(?<![\w.])(?!use)[a-z]\w*Store\(\s*(?:\(|\w+\s*=>|useShallow)/.test(
+        readFileSync(join(sourceRoot, file), "utf8")
+      )
+    )
+
+    expect(offenders).toEqual([])
+  })
 })

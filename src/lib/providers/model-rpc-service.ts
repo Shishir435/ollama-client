@@ -23,6 +23,7 @@ import { ModelWarmupCache } from "@/lib/providers/model-warmup-cache"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { ProviderId } from "@/lib/providers/types"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
+import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ProviderModelDetails } from "@/types"
 
 /**
@@ -183,8 +184,9 @@ export const ModelRpcService = {
     const warmupKey = buildWarmupKey(request.model, request.providerId)
 
     let warmed = false
+    const drafting = request.reason === "draft"
     if (
-      config.warm_on_select &&
+      (drafting || config.warm_on_select) &&
       warmupCache.shouldWarmup(warmupKey, keepAliveMs)
     ) {
       const provider = await ProviderFactory.getProviderForModel(
@@ -192,7 +194,10 @@ export const ModelRpcService = {
         request.providerId
       )
       assertProviderEnabled(provider, request.model)
-      const warmModel = provider.modelLifecycle?.warmModel
+      const warmModel =
+        drafting && !isLocalModel(provider.config, request.model)
+          ? undefined
+          : provider.modelLifecycle?.warmModel
       if (warmModel) {
         await warmModel(
           request.model,

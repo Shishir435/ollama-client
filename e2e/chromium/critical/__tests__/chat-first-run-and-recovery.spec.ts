@@ -116,7 +116,7 @@ test("@critical a working Ollama finishes first-run setup in one click", async (
 
     const dialog = panel.getByRole("dialog")
     await expect(dialog).toBeVisible({ timeout: 15_000 })
-    await expect(dialog).toContainText("already running")
+    await expect(dialog).toContainText("Ollama is ready")
     // One screen: no step counter, because nothing else is going to be shown.
     await expect(dialog).not.toContainText(/Step \d+ of/)
     await dialog.getByRole("button", { name: `Start with ${MODEL}` }).click()

@@ -1,4 +1,8 @@
 interface ContextSummaryInput {
+  /** The page staged by "Summarize this page"; sent whatever tab access says. */
+  pageStaged: boolean
+  /** Passages the user selected on a page. */
+  selectionCount: number
   tabAccess: boolean
   selectedTabCount: number
   /** Ready documents attached to the next message. */
@@ -9,7 +13,7 @@ interface ContextSummaryInput {
 
 /**
  * What is attached to the next message, in the order it reaches the prompt:
- * tabs, then files, then images.
+ * tabs, then selected text, then files, then images.
  *
  * Switches are not attachments. Page and tab context, searching uploaded
  * files and web search show their state on their own rows in the sheet; they
@@ -18,18 +22,29 @@ interface ContextSummaryInput {
  * access is on, because that is when they are sent.
  */
 const contextParts = <T>(
-  { tabAccess, selectedTabCount, fileCount, imageCount }: ContextSummaryInput,
+  {
+    pageStaged,
+    selectionCount,
+    tabAccess,
+    selectedTabCount,
+    fileCount,
+    imageCount
+  }: ContextSummaryInput,
   label: {
     tabs: (count: number) => T
+    selections: (count: number) => T
     files: (count: number) => T
     images: (count: number) => T
   }
-): T[] =>
-  [
-    tabAccess && selectedTabCount > 0 ? label.tabs(selectedTabCount) : null,
+): T[] => {
+  const tabCount = (tabAccess ? selectedTabCount : 0) + (pageStaged ? 1 : 0)
+  return [
+    tabCount > 0 ? label.tabs(tabCount) : null,
+    selectionCount > 0 ? label.selections(selectionCount) : null,
     fileCount > 0 ? label.files(fileCount) : null,
     imageCount > 0 ? label.images(imageCount) : null
   ].filter((part): part is T => part !== null)
+}
 
 export const buildContextSummary = (
   input: ContextSummaryInput,
@@ -37,6 +52,7 @@ export const buildContextSummary = (
 ): string => {
   const parts = contextParts<string>(input, {
     tabs: (count) => t("chat.context.tabs", { count }),
+    selections: (count) => t("chat.context.selections", { count }),
     files: (count) => t("chat.context.files", { count }),
     images: (count) => t("chat.context.images", { count })
   })
@@ -46,13 +62,14 @@ export const buildContextSummary = (
 
 /**
  * How many items the next message will carry, for the badge on the context
- * control: each selected tab, ready file and image is one. The parts are the
+ * control: each page, passage, ready file and image is one. The parts are the
  * ones the summary names, so the badge and the sentence inside the sheet never
- * disagree. Zero is a real answer and is shown as one.
+ * disagree.
  */
 export const countContextSources = (input: ContextSummaryInput): number =>
   contextParts<number>(input, {
     tabs: (count) => count,
+    selections: (count) => count,
     files: (count) => count,
     images: (count) => count
   }).reduce((total, items) => total + items, 0)

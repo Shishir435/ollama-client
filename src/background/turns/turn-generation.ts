@@ -211,6 +211,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
       ...withoutAgentResults(submission.request.context.messages),
       {
         ...submission.request.userMessage,
+        id: userMessageId,
         content: context.result.contentWithRAG
       }
     ]
@@ -230,6 +231,13 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
 
     const receive = (raw: unknown) => {
       const parsed = parseChatStreamServerEvent(raw)
+      if (
+        parsed.success &&
+        parsed.data.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_WARNING
+      ) {
+        forwardTurn(submission.id, parsed.data)
+        return
+      }
       if (
         !parsed.success ||
         (parsed.data.type !== CHAT_STREAM_EVENT_TYPES.CHUNK &&

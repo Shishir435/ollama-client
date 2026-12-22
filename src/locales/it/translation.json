@@ -534,6 +534,8 @@
       "chat_create_failed_description": "Creazione della chat non riuscita. Riprova.",
       "message_save_failed_title": "Impossibile inviare il messaggio",
       "message_save_failed_description": "Salvataggio del messaggio non riuscito. Riprova.",
+      "tools_omitted_title": "Risposta senza strumenti",
+      "tools_omitted_description": "La chat e gli strumenti non rientrano insieme nella dimensione del contesto di questo modello. Per usare gli strumenti qui, aumenta la dimensione del contesto nelle impostazioni del modello o compatta la chat.",
       "context_retrieval_warning_title": "Recupero del contesto non riuscito",
       "context_retrieval_warning_description": "Non è stato possibile cercare in parte del contesto salvato. Nella risposta potrebbero mancare informazioni rilevanti.",
       "interrupted": "Risposta interrotta",
@@ -579,9 +581,10 @@
     },
     "context": {
       "none": "Nessun allegato",
-      "tabs": "{{count}} schede",
-      "files": "{{count}} file",
-      "images": "{{count}} immagini",
+      "tabs": "Schede: {{count}}",
+      "selections": "Testo selezionato: {{count}}",
+      "files": "File: {{count}}",
+      "images": "Immagini: {{count}}",
       "rows": {
         "tabs": "Contesto di pagina e schede",
         "knowledge": "Cerca nei file caricati",
@@ -976,7 +979,7 @@
       "name_label": "Modello da scaricare",
       "action": "Scarica",
       "cancel": "Annulla",
-      "suggestion": "Modello piccolo consigliato per iniziare: {{model}} (circa 2 GB).",
+      "suggestion": "Modello piccolo consigliato per iniziare: {{model}} (circa {{size}} GB).",
       "command_hint": "Oppure esegui questo in un terminale:"
     }
   },
@@ -2613,8 +2616,8 @@
       "title": "Scarica e rimuovi modelli",
       "description": "Scarica un modello di chat sul tuo server Ollama oppure libera spazio eliminandone uno che non usi più.",
       "name_label": "Modello da scaricare",
-      "name_help": "Usa un nome della libreria Ollama, facoltativamente con tag, ad esempio qwen3:8b.",
-      "name_placeholder": "llama3.2",
+      "name_help": "Usa un nome della libreria Ollama, facoltativamente con tag, ad esempio qwen3.5:4b.",
+      "name_placeholder": "gemma4:e2b",
       "examples": "Esempi:",
       "download": "Scarica",
       "cancel": "Annulla download",
@@ -3044,7 +3047,7 @@
       }
     },
     "auto": {
-      "detected": "{{provider}} è già in esecuzione qui con dei modelli installati.",
+      "title": "{{provider}} è pronto",
       "start": "Inizia con {{model}}",
       "choose_other": "Scegli un altro modello o provider"
     },

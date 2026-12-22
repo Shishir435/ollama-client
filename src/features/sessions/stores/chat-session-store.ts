@@ -18,6 +18,9 @@ export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   ...createChatSessionMessageActions(set, get)
 }))
 
+/** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
+export const useChatSessionStore = chatSessionStore
+
 /** Switch synchronously so a selection handoff can fill the new chat before React renders it. */
 chatSessionStore.subscribe((state, previous) => {
   if (state.currentSessionId !== previous.currentSessionId) {

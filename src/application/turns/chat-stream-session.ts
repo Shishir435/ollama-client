@@ -82,9 +82,19 @@ interface ActiveStream {
   state: StreamReducerState<ChatMessage>
   settled: boolean
   resumeAttempts: number
+  /** A draw happened within the last interval, so the next one waits for it. */
+  renderCooling: boolean
+  /** Text arrived that has not been drawn yet. */
+  renderDue: boolean
   messageListener?: (message: unknown) => void
   disconnectListener?: () => void
 }
+
+/**
+ * A local model can send hundreds of tokens a second, and each one redraws the
+ * whole panel. Text that arrives inside this window is drawn together.
+ */
+const RENDER_INTERVAL_MS = 50
 
 const isSettledSnapshot = (
   event: Extract<
@@ -186,7 +196,9 @@ export class ChatStreamSession {
       port: this.dependencies.connectPort(),
       state: makeStreamReducerState(assistant),
       settled: false,
-      resumeAttempts: 0
+      resumeAttempts: 0,
+      renderCooling: false,
+      renderDue: false
     }
     this.active = active
     this.callbacks.onActivityChange?.({ loading: true, streaming: false })
@@ -210,7 +222,7 @@ export class ChatStreamSession {
           ...active.state,
           assistant: { ...active.state.assistant, done: true }
         }
-        this.callbacks.onAssistant?.(active.state.assistant, active.options)
+        this.render(active)
       }
       active.port.postMessage({
         version: STREAM_PROTOCOL_VERSION,
@@ -264,9 +276,10 @@ export class ChatStreamSession {
           lastSeq: event.seq,
           started: Boolean(event.assistant.content || event.assistant.thinking)
         }
-        this.callbacks.onAssistant?.(event.assistant, active.options)
+        this.render(active)
       } else {
         active.state = { ...active.state, lastSeq: event.seq }
+        if (active.renderDue) this.render(active)
       }
       if (isSettledSnapshot(event)) this.finish(active)
       return
@@ -287,9 +300,27 @@ export class ChatStreamSession {
       this.finish(active)
       return
     }
-    if (result.changed) {
-      this.callbacks.onAssistant?.(active.state.assistant, active.options)
+    if (result.changed) this.scheduleRender(active)
+  }
+
+  private render(active: ActiveStream) {
+    active.renderDue = false
+    this.callbacks.onAssistant?.(active.state.assistant, active.options)
+  }
+
+  /** Draws the first change at once and everything within the next interval together. */
+  private scheduleRender(active: ActiveStream) {
+    if (active.renderCooling) {
+      active.renderDue = true
+      return
     }
+    active.renderCooling = true
+    this.render(active)
+    this.dependencies.schedule(() => {
+      active.renderCooling = false
+      if (active.renderDue && this.isCurrent(active))
+        this.scheduleRender(active)
+    }, RENDER_INTERVAL_MS)
   }
 
   private readonly handleDisconnect = (
@@ -324,7 +355,7 @@ export class ChatStreamSession {
           metrics: { ...active.state.assistant.metrics, interrupted: true }
         }
       }
-      this.callbacks.onAssistant?.(active.state.assistant, active.options)
+      this.render(active)
     }
     this.finish(active, false)
   }

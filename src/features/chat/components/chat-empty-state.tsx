@@ -9,11 +9,12 @@ import {
 } from "@/features/chat/lib/summary-page"
 import {
   chatInputStore,
+  useChatInputStore,
   useReadingSummaryPage
 } from "@/features/chat/stores/chat-input-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
-import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { useChatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -27,15 +28,12 @@ export const ChatEmptyState = ({
   onAskAboutFile: () => void
   onOpenContext: () => void
 }) => {
-  // Zustand selectors are hooks, even when called through the store name.
-  "use no memo"
-
   const { t } = useTranslation()
   const feedbackId = useId()
   const { items } = useSelectionContext()
-  const feedback = chatInputStore((state) => state.summaryPageFeedback)
+  const feedback = useChatInputStore((state) => state.summaryPageFeedback)
   const [devicePageAccess] = useSetting(SETTINGS.TABS_ACCESS)
-  const chatPageDisabled = chatSessionStore(
+  const chatPageDisabled = useChatSessionStore(
     (state) =>
       state.sessions.find((session) => session.id === state.currentSessionId)
         ?.contextOverrides?.tabs === false

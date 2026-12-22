@@ -258,6 +258,35 @@ describe("ModelRpcService.warmup", () => {
     )
   })
 
+  it("loads a local model for a draft whatever its on-select setting says", async () => {
+    seedModelPreferences("config", { "draft-model": { warm_on_select: false } })
+    const request = { model: "draft-model", reason: "draft" as const }
+
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(true)
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(false)
+    expect(ollama.modelLifecycle.warmModel).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ["a cloud model", ollama.config.baseUrl, "gpt-oss:120b-cloud"],
+    ["another computer", "http://192.168.1.20:11434", "remote-model"]
+  ])("does not load %s for a draft", async (_name, baseUrl, model) => {
+    mocks.getProviderForModel.mockResolvedValue({
+      ...ollama,
+      config: { ...ollama.config, baseUrl }
+    })
+
+    const result = await ModelRpcService.warmup({ model, reason: "draft" })
+    expect(result.warmed).toBe(false)
+    expect(ollama.modelLifecycle.warmModel).not.toHaveBeenCalled()
+  })
+
+  it("does not load a model the user unloads after every answer", async () => {
+    seedModelPreferences("config", { "zero-model": { keep_alive: "0" } })
+    await ModelRpcService.warmup({ model: "zero-model", reason: "draft" })
+    expect(ollama.modelLifecycle.warmModel).not.toHaveBeenCalled()
+  })
+
   it("releases the previous model when it is configured to unload on switch", async () => {
     seedModelPreferences("config", {
       "new-model": { warm_on_select: false },

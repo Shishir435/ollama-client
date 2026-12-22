@@ -20,26 +20,46 @@ vi.mock("@/lib/repositories/chat-history", () => ({
 }))
 
 describe("context tools", () => {
-  it("budgets UTF-8, images, hidden reasoning and the output reserve", () => {
+  it("budgets UTF-8, images and the output reserve, but not hidden reasoning", () => {
     expect(textTokens("abcこんにちは🌳")).toBe(20)
     expect(outputReserve(2048)).toBe(512)
     expect(outputReserve(8192, 250)).toBe(250)
     const msg = { role: "user" as const, content: "hello" }
     expect(
-      messageTokens({
-        ...msg,
-        thinking: "abc",
-        images: [
-          {
-            fileName: "image",
-            mimeType: "image/png",
-            size: 2,
-            base64: "YQ==",
-            imageId: "1"
+      messageTokens(
+        {
+          ...msg,
+          thinking: "abc",
+          images: [
+            {
+              fileName: "image",
+              mimeType: "image/png",
+              size: 2,
+              base64: "YQ==",
+              imageId: "1"
+            }
+          ]
+        },
+        {}
+      )
+    ).toBe(messageTokens(msg, {}) + IMAGE_TOKENS)
+  })
+  it("leaves the too-long notice out of the compacted draft", () => {
+    const summary = compactConversation(
+      [
+        { role: "user", content: "Plan a trip" },
+        {
+          role: "assistant",
+          content: "This request exceeds the model context window.",
+          error: {
+            code: "OLC-CONTEXT-TOO-LARGE",
+            messageKey: "chat.errors.request_context_limit"
           }
-        ]
-      })
-    ).toBeGreaterThan(messageTokens(msg) + IMAGE_TOKENS)
+        }
+      ],
+      400
+    )
+    expect(summary).toBe("user: Plan a trip")
   })
   it("keeps the goal and recent turns within a budget without tool output", () => {
     const summary = compactConversation(

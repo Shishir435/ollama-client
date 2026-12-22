@@ -17,15 +17,19 @@ const parameterCount = (raw: string | null | undefined): number | undefined => {
   return Number.isFinite(count) && count > 0 ? count : undefined
 }
 
+/** Below this, answers are poor enough to spoil a first impression. */
+const USEFUL_PARAMETERS = 3e9
+
 /**
- * The model the one-click path starts with. The user's previous choice wins
- * when it is still listed; otherwise the smallest model whose size the
- * provider reports, since a small model answers on any machine; otherwise the
- * first listed. A size the provider does not report is never guessed.
+ * The model the one-click path starts with, in order: the user's previous
+ * choice; one already in memory, which answers at once; the smallest of a
+ * useful size, since that answers on most machines; the largest of the tiny
+ * ones; the first listed. A size the provider does not report is never guessed.
  */
 export const pickStartingModel = <T extends StartingModelCandidate>(
   models: readonly T[],
-  previous?: SelectedModelRef | null
+  previous?: SelectedModelRef | null,
+  loadedNames: readonly string[] = []
 ): T | undefined => {
   if (models.length === 0) return undefined
   const preferred = previous
@@ -36,12 +40,15 @@ export const pickStartingModel = <T extends StartingModelCandidate>(
       )
     : undefined
   if (preferred) return preferred
-  let smallest: { model: T; count: number } | undefined
-  for (const model of models) {
-    const count = parameterCount(model.details?.parameter_size)
-    if (count !== undefined && (!smallest || count < smallest.count)) {
-      smallest = { model, count }
-    }
-  }
-  return smallest?.model ?? models[0]
+  const loaded = models.find((model) => loadedNames.includes(model.name))
+  if (loaded) return loaded
+  const sized = models
+    .flatMap((model) => {
+      const count = parameterCount(model.details?.parameter_size)
+      return count === undefined ? [] : [{ model, count }]
+    })
+    .sort((a, b) => a.count - b.count)
+  const start =
+    sized.find(({ count }) => count >= USEFUL_PARAMETERS) ?? sized.at(-1)
+  return start?.model ?? models[0]
 }

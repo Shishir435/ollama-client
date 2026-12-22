@@ -182,7 +182,9 @@ export const ModelsWarmupRequestSchema = z
     model: z.string().min(1).max(500),
     providerId: z.string().min(1).max(200).optional(),
     previousModel: z.string().min(1).max(500).optional(),
-    previousProviderId: z.string().min(1).max(200).optional()
+    previousProviderId: z.string().min(1).max(200).optional(),
+    /** `draft`: the user started typing, so a local model is loaded whatever its on-select setting says. */
+    reason: z.enum(["select", "draft"]).optional()
   })
   .strict()
 export const ModelsWarmupResultSchema = z

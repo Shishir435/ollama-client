@@ -21,6 +21,8 @@ interface ComposerState extends ChatInput {
    */
   draftAdoptedBy: string | null
   promptLibraryOpen: boolean
+  /** Set by a failed message to open the context panel with a compacted draft. */
+  compactRequested?: boolean
   focused: boolean
   pendingChatSend?: string
   /**
@@ -73,6 +75,9 @@ export const chatInputStore = create<ComposerState>((set, get) => ({
     }))
 }))
 
+/** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
+export const useChatInputStore = chatInputStore
+
 /** Park only inactive text drafts. They expire with this panel. */
 const inactiveDrafts = new Map<
   string,
@@ -96,6 +101,7 @@ export const selectComposerDraft = (
   chatInputStore.setState({
     draftSessionId: sessionId,
     omittedImages: undefined,
+    compactRequested: undefined,
     stagedSummaryPage:
       next?.stagedSummaryPage ??
       (draftSessionId === null && created ? stagedSummaryPage : undefined),
@@ -138,10 +144,10 @@ export const clearSentDraft = (
 }
 
 export const useReadingSummaryPage = () =>
-  chatInputStore((state) => Boolean(state.pageReadRequest))
+  useChatInputStore((state) => Boolean(state.pageReadRequest))
 
 export const useChatInput = () => {
-  return chatInputStore(
+  return useChatInputStore(
     useShallow((s) => ({
       input: s.input,
       setInput: s.setInput,
@@ -153,7 +159,7 @@ export const useChatInput = () => {
 }
 
 export const useComposerUi = () =>
-  chatInputStore(
+  useChatInputStore(
     useShallow((state) => ({
       promptLibraryOpen: state.promptLibraryOpen,
       focused: state.focused,
@@ -164,7 +170,7 @@ export const useComposerUi = () =>
   )
 
 export const usePendingChatSend = () =>
-  chatInputStore(
+  useChatInputStore(
     useShallow((state) => ({
       pendingChatSend: state.pendingChatSend,
       queueChatSend: state.queueChatSend,
@@ -174,11 +180,11 @@ export const usePendingChatSend = () =>
 
 /** The chat staged attachments belong to: the one whose draft the composer holds. */
 export const useComposerScope = () =>
-  chatInputStore((state) => state.draftSessionId ?? DRAFT_SCOPE)
+  useChatInputStore((state) => state.draftSessionId ?? DRAFT_SCOPE)
 
 /** Whether the chat on screen was just created from the no-chat composer and inherits its attachments. */
 export const useComposerAdoptsDraft = () =>
-  chatInputStore(
+  useChatInputStore(
     (state) =>
       state.draftSessionId !== null &&
       state.draftAdoptedBy === state.draftSessionId

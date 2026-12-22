@@ -9,7 +9,8 @@ import { useModelPull } from "@/features/model/hooks/use-model-pull"
 import {
   ollamaPullCommand,
   pullProgressLabel,
-  SUGGESTED_FIRST_MODEL
+  SUGGESTED_FIRST_MODEL,
+  SUGGESTED_FIRST_MODEL_GB
 } from "@/features/model/lib/pull-progress"
 import { ProviderId } from "@/lib/providers/types"
 
@@ -126,7 +127,10 @@ export const ModelPullInline = ({
         )}
       </form>
       <p className="text-micro text-muted-foreground">
-        {t("model.pull.suggestion", { model: SUGGESTED_FIRST_MODEL })}
+        {t("model.pull.suggestion", {
+          model: SUGGESTED_FIRST_MODEL,
+          size: SUGGESTED_FIRST_MODEL_GB
+        })}
       </p>
       {label && (
         <output className="block space-y-1.5" aria-live="polite">

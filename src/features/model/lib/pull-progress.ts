@@ -1,8 +1,9 @@
 import type { TFunction } from "i18next"
 import type { ModelPullStatus } from "@/features/model/hooks/use-model-pull"
 
-/** A small chat model for a first pull; any name from the library also works. */
-export const SUGGESTED_FIRST_MODEL = "llama3.2"
+/** A small chat model for a first pull that reads images and calls tools; any library name also works. */
+export const SUGGESTED_FIRST_MODEL = "gemma4:e2b"
+export const SUGGESTED_FIRST_MODEL_GB = 4.6
 
 /** The user-facing line for one pull phase, through the existing copy. */
 export const pullProgressLabel = (

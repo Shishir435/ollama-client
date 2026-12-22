@@ -18,6 +18,9 @@ const keyRemovalStore = create<{ provider: string | null }>(() => ({
   provider: null
 }))
 
+/** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
+const useKeyRemovalStore = keyRemovalStore
+
 let timer: ReturnType<typeof setTimeout> | undefined
 let listening = false
 /** Tells the user a removal did not happen; supplied by whoever queued it. */
@@ -82,4 +85,4 @@ export const undoWebSearchKeyRemoval = (): void => {
 
 /** The provider whose key is waiting to be removed, if any. */
 export const usePendingWebSearchKeyRemoval = () =>
-  keyRemovalStore((state) => state.provider)
+  useKeyRemovalStore((state) => state.provider)

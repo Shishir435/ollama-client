@@ -21,6 +21,27 @@ const ids = (value: ErrorRecoveryContext) =>
   resolveErrorRecoveryActions(value).map((action) => action.id)
 
 describe("failed-turn recovery actions", () => {
+  it("offers to compact a chat that no longer fits, ahead of another model", () => {
+    const compact = vi.fn()
+    const failed = context({
+      error: {
+        code: "OLC-CONTEXT-TOO-LARGE",
+        messageKey: "chat.errors.request_context_limit"
+      },
+      openModelMenu: vi.fn(),
+      compact,
+      retry: vi.fn()
+    })
+    expect(ids(failed)).toEqual([
+      "compact-conversation",
+      "open-model-menu",
+      "retry-turn"
+    ])
+    void resolveErrorRecoveryActions(failed)[0].run(failed)
+    expect(compact).toHaveBeenCalledOnce()
+    expect(ids(context({ compact }))).toEqual([])
+  })
+
   it("keeps provider context errors on their existing recovery path", () => {
     expect(
       ids(

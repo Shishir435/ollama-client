@@ -35,7 +35,7 @@ test("@critical video notes search, range, citations, export and navigation", as
     )
     await video.goto(url)
     await panel.bringToFront()
-    await panel.getByRole("button", { name: /^More: / }).click()
+    await panel.getByRole("button", { name: /^More(: \d| options:)/ }).click()
     const sheet = panel.getByRole("dialog")
     await sheet.getByRole("button", { name: "Video notes" }).click()
     await expect(sheet.getByText("Preamble", { exact: false })).toBeVisible()
@@ -148,7 +148,7 @@ test("@critical Video notes reads an open YouTube transcript after in-page navig
       )
     })
     await panel.bringToFront()
-    await panel.getByRole("button", { name: /^More: / }).click()
+    await panel.getByRole("button", { name: /^More(: \d| options:)/ }).click()
     const sheet = panel.getByRole("dialog")
     await sheet.getByRole("button", { name: "Video notes" }).click()
     await expect(sheet.getByText(/दोनों लैपटॉप/)).toBeVisible()
@@ -222,7 +222,7 @@ test("@critical Video notes saves the summary prompt in IndexedDB and restores t
     await video.goto(url)
     const openNotes = async () => {
       await panel.bringToFront()
-      await panel.getByRole("button", { name: /^More: / }).click()
+      await panel.getByRole("button", { name: /^More(: \d| options:)/ }).click()
       await panel
         .getByRole("button", { name: "Video notes", exact: true })
         .click()
