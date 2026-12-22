@@ -113,6 +113,22 @@ export class ContextAssembly {
     )
   }
 
+  /** Whether these sources would go into the prompt complete, none cut or left out. */
+  fits(sources: RagSource[], maxChars = Infinity): boolean {
+    const separatorSize = this.contentWithRAG ? SEPARATOR.length : 0
+    const packed = packSources(
+      sources,
+      Math.min(maxChars, this.remainingRagBudget) -
+        this.pendingRagInstruction.length -
+        separatorSize,
+      this.citationCount
+    )
+    return (
+      packed.sources.length === sources.length &&
+      packed.sources.every((source) => !source.partial)
+    )
+  }
+
   setRagInstruction(instruction: string): void {
     this.ragInstruction = instruction
   }

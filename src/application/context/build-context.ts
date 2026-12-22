@@ -346,6 +346,7 @@ const appendPageRetrieval = async ({
         ? {}
         : { passageTokens: classification.suggestedMaxTokens }),
       minSimilarity: retrievalOverrides?.minSimilarity,
+      fits: (sources) => assembly.fits(sources, maxPageChars),
       ...(options.signal ? { signal: options.signal } : {})
     }
   )
@@ -369,6 +370,20 @@ const appendPageRetrieval = async ({
           }
   })
 }
+
+/** Attached files share the prompt equally, so each must fit its own share. */
+const filesFit = (
+  sources: RagSource[],
+  files: ContextFileInput[] | undefined,
+  assembly: ContextAssembly
+): boolean =>
+  assembly.fits(sources) &&
+  (files ?? []).every((file, _, { length }) =>
+    assembly.fits(
+      sources.filter((source) => source.fileId === file.metadata.fileId),
+      Math.floor(assembly.remainingRagBudget / length)
+    )
+  )
 
 const retrieveFiles = async ({
   options,
@@ -426,6 +441,7 @@ const retrieveFiles = async ({
     minSimilarity: retrievalOverrides?.minSimilarity,
     minRerankScore: retrievalOverrides?.minRerankScore,
     includeMemory: false,
+    fits: (sources) => filesFit(sources, options.files, assembly),
     ...(options.signal ? { signal: options.signal } : {})
   })
 

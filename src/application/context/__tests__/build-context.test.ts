@@ -610,6 +610,36 @@ describe("knowledge set overrides", () => {
     expect(mockedRetrieve.mock.calls[0]?.[1]).toEqual(["ks-file"])
   })
 
+  it("sends attached files whole only when each fits its share", async () => {
+    ragsetOn()
+    const file = (fileId: string) =>
+      ({
+        metadata: {
+          fileId,
+          fileName: `${fileId}.txt`,
+          fileType: "text",
+          fileSize: 1,
+          processedAt: 0
+        },
+        text: "abc"
+      }) as never
+    await buildRagContext(
+      defaults({ files: [file("f1"), file("f2")], maxRagContextChars: 4000 })
+    )
+
+    const fits = mockedRetrieve.mock.calls[0]?.[2]?.fits
+    const source = (fileId: string, length: number) => ({
+      id: fileId,
+      fileId,
+      title: fileId,
+      content: "x".repeat(length),
+      score: 0
+    })
+    expect(fits?.([source("f1", 1000), source("f2", 1000)])).toBe(true)
+    expect(fits?.([source("f1", 100), source("f2", 2500)])).toBe(false)
+    expect(fits?.([source("f1", 100), source("other", 3900)])).toBe(false)
+  })
+
   it("explicit files in the request scope the search to those file ids", async () => {
     ragsetOn()
     await buildRagContext(

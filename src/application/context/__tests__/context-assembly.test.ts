@@ -46,6 +46,25 @@ describe("ContextAssembly", () => {
     )
   })
 
+  it("counts everything around the text when asked if sources fit", () => {
+    const sources = ["first", "last"].map((content, id) => ({
+      id,
+      title: "Page",
+      content,
+      score: 0
+    }))
+    const assemble = (max = 1000) =>
+      new ContextAssembly(plan(max), false, undefined, "Use this.")
+    const sent = assemble()
+    sent.appendPageContext(sources, "query", 1000)
+    const size = 1000 - sent.remainingRagBudget
+
+    expect(assemble().fits(sources, size)).toBe(true)
+    expect(assemble().fits(sources, size - 1)).toBe(false)
+    expect(assemble(size).fits(sources)).toBe(true)
+    expect(assemble(size - 1).fits(sources)).toBe(false)
+  })
+
   it("lists no source once the remaining budget is zero", () => {
     const assembly = new ContextAssembly(plan(90), false)
     assembly.appendStoredContext(

@@ -85,7 +85,7 @@ vi.mock("../rag-pipeline", () => ({
   formatEnhancedResults: vi.fn().mockImplementation((results) => ({
     documents: results.map((r: any) => r.document),
     formattedContext: "Chunk 1 content\n\nChunk 2 content",
-    sources: [{ title: "Doc 1" }]
+    sources: results.map(() => ({ title: "Doc 1" }))
   }))
 }))
 
@@ -196,9 +196,47 @@ describe("retrieveContext", () => {
     expect(vectorStore.getAllDocuments).toHaveBeenCalledExactlyOnceWith({
       fileId: "file1",
       type: "file",
-      limit: 4
+      limit: 2
     })
     expect(result.documents.map((doc) => doc.id)).toEqual([0, 1])
+  })
+
+  it("counts file openings towards the chosen number of passages", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    const documents = [0, 1, 2, 3].map((id) => ({ ...mockDocuments[0], id }))
+    const near = documents
+      .slice(1)
+      .map((document) => ({ document, score: 1, lowConfidence: true }))
+    vi.mocked(retrieveContextEnhanced)
+      .mockResolvedValueOnce(near)
+      .mockResolvedValueOnce(near.slice(0, 1))
+    vi.mocked(vectorStore.getAllDocuments).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValueOnce({
+      documents: [documents[0]],
+      tokenCount: 4
+    })
+
+    const three = await retrieveContext("about?", "file1", { topK: 3 })
+    expect(three.documents.map((doc) => doc.id)).toEqual([0, 1, 2])
+
+    const one = await retrieveContext("about?", "file1", { topK: 1 })
+    expect(one.documents.map((doc) => doc.id)).toEqual([1])
+    expect(vectorStore.getAllDocuments).toHaveBeenCalledTimes(1)
+  })
+
+  it("searches a short file when the prompt would cut its end off", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    vi.mocked(retrieveContextEnhanced).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValue({
+      documents: mockDocuments,
+      tokenCount: 8
+    })
+    const fits = vi.fn(() => false)
+
+    await retrieveContext("query", "file1", { passageTokens: 100, fits })
+
+    expect(fits).toHaveBeenCalledOnce()
+    expect(retrieveContextEnhanced).toHaveBeenCalledTimes(1)
   })
 
   it("sends short files whole without searching them", async () => {
@@ -335,6 +373,29 @@ describe("retrieveContextFromSources", () => {
     ])
     expect(generateEmbedding).not.toHaveBeenCalled()
     expect(generateEmbeddingsBatch).not.toHaveBeenCalled()
+  })
+
+  it("ranks a short page when the prompt would cut its end off", async () => {
+    const { generateEmbeddingsBatch } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      ["Shipping takes a week.", "Order code XK-42 ships today."].map(
+        (pageContent) => ({ pageContent, metadata: { fileId: "1" } })
+      )
+    )
+    vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
+      { embedding: [1, 0], model: "m", providerId: "p" },
+      { embedding: [0, 1], model: "m", providerId: "p" }
+    ])
+
+    const result = await retrieveContextFromSources(
+      "what about XK-42",
+      [{ id: "1", title: "A", content: "page" }],
+      { topK: 2, fits: () => false }
+    )
+
+    expect(result.documents[0].content).toContain("XK-42")
   })
 
   it("ranks the passage that uses the question's words above a closer vector", async () => {

@@ -154,36 +154,45 @@ const readFiles = async (
   return results
 }
 
+type FitsPrompt = (sources: RetrievedContext["sources"]) => boolean
+
+/** Text in reading order must arrive complete, or its end is lost unranked. */
+const isComplete = (
+  context: RetrievedContext,
+  passages: number,
+  fits: FitsPrompt = () => true
+): boolean => context.sources.length === passages && fits(context.sources)
+
 const tokensIn = (texts: string[]): number =>
   texts.reduce((total, text) => total + estimateTokens(text), 0)
 
 /**
  * "What is this about?" resembles no passage in particular. The opening of a
- * file answers it better than passages that merely scored least badly, so both
- * go in. Sending the files whole filled the prompt on every unmatched question.
+ * file answers it better than passages that merely scored least badly, so
+ * openings take up to half of the places. Sending the files whole filled the
+ * prompt on every unmatched question.
  */
 const withOpenings = async (
   best: EnhancedSearchResult[],
   fileIds: string[],
   count: number
 ): Promise<EnhancedSearchResult[]> => {
-  const openings = await Promise.all(
-    fileIds.slice(0, count).map((fileId) =>
+  const places = Math.floor(count / 2)
+  const read = await Promise.all(
+    fileIds.slice(0, places).map((fileId) =>
       getAllDocuments({
         fileId,
         type: "file",
-        limit: Math.max(1, Math.floor(count / fileIds.length))
+        limit: Math.max(1, Math.floor(places / fileIds.length))
       })
     )
   )
-  const seen = new Set(best.map(({ document }) => document.id))
+  const openings = read.flatMap(({ documents }) => documents)
+  const opened = new Set(openings.map((document) => document.id))
   return [
-    ...openings
-      .flatMap(({ documents }) => documents)
-      .filter((document) => !seen.has(document.id))
-      .map((document) => ({ document, score: 0 })),
-    ...best
-  ]
+    ...openings.map((document) => ({ document, score: 0 })),
+    ...best.filter(({ document }) => !opened.has(document.id))
+  ].slice(0, count)
 }
 
 /**
@@ -204,6 +213,8 @@ export async function retrieveContext(
     minRerankScore?: number
     includeMemory?: boolean
     memoryTopK?: number
+    /** Whether the prompt has room for these passages in full. */
+    fits?: FitsPrompt
     signal?: AbortSignal
   } = {}
 ): Promise<RetrievedContext> {
@@ -216,6 +227,7 @@ export async function retrieveContext(
     minRerankScore,
     includeMemory,
     memoryTopK,
+    fits,
     signal
   } = options
 
@@ -239,11 +251,13 @@ export async function retrieveContext(
     if (
       whole.length &&
       tokensIn(whole.map(({ document }) => document.content)) <= passageTokens
-    )
-      return formatEnhancedResults(
+    ) {
+      const context = formatEnhancedResults(
         whole.map((result) => ({ ...result, score: 0 })),
         budget
       )
+      if (isComplete(context, whole.length, fits)) return context
+    }
   }
 
   const limit = topK || (await knowledgeConfig.getRetrievalTopK())
@@ -435,6 +449,8 @@ export async function retrieveContextFromSources(
     /** Prompt space ranked passages may take; a page that fits is not ranked. */
     passageTokens?: number
     minSimilarity?: number
+    /** Whether the prompt has room for these passages in full. */
+    fits?: FitsPrompt
     signal?: AbortSignal
   } = {}
 ): Promise<RetrievedContext> {
@@ -460,14 +476,16 @@ export async function retrieveContextFromSources(
   if (
     options.minSimilarity === undefined &&
     (chunks.length <= topK || tokensIn(texts) <= (options.passageTokens ?? 0))
-  )
-    return formatEnhancedResults(
+  ) {
+    const context = formatEnhancedResults(
       chunks.map((chunk) => ({
         document: buildSourceVectorDocument(chunk, [], timestamp),
         score: 0
       })),
       budget
     )
+    if (isComplete(context, chunks.length, options.fits)) return context
+  }
 
   const queryEmbedding = await generateEmbedding(
     query,
