@@ -534,7 +534,11 @@ export const resolveEmbeddingPlan = async (
     ...(primaryAttempt
       ? { cacheFingerprint: attemptFingerprint(primaryAttempt) }
       : {}),
-    maxChars: Math.max(256, Math.floor(config.chunkSize * 4))
+    /**
+     * Rows indexed at an earlier, larger chunk size are embedded again when the
+     * model changes, so the limit never drops below the size they were cut to.
+     */
+    maxChars: Math.max(2000, Math.floor(config.chunkSize * 4))
   }
 }
 

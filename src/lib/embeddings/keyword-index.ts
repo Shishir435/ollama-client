@@ -57,11 +57,77 @@ const RESIDENT_BYTES_PER_INDEXED_CHAR = 5
  */
 const MIN_PREFIX_TERM_LENGTH = 3
 
+/** Shorter words turn into other words with one edit: "cat" also matches "car". */
+const MIN_FUZZY_TERM_LENGTH = 5
+
+/** MiniSearch's own separators: line breaks, spaces and punctuation. */
+const SEPARATORS = /[\n\r\p{Z}\p{P}]+/u
+const CJK =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]+/gu
+
+/**
+ * Split text into search terms. Chinese and Japanese put no spaces between
+ * words, so a whole clause used to become one term that no question could
+ * match. Overlapping pairs of characters find words without a dictionary.
+ */
+export const tokenizeForSearch = (text: string): string[] =>
+  text
+    .replace(CJK, (run) => {
+      const characters = Array.from(run)
+      if (characters.length < 3) return ` ${run} `
+      const pairs = characters
+        .slice(1)
+        .map((character, index) => characters[index] + character)
+      return ` ${pairs.join(" ")} `
+    })
+    .split(SEPARATORS)
+    .filter(Boolean)
+
+/** English words that shape a question but say nothing about its subject. */
+const STOP_WORDS = new Set(
+  "a an and are as at be by did do does for from had has have how in is it its many much of on or that the their there these this to was were what when where which who whom whose why will with".split(
+    " "
+  )
+)
+
+/**
+ * Drop filler words, so a passage is not ranked for sharing "what is the".
+ * Capitals are kept: "IT" and "WHO" are names. A question made only of filler
+ * is searched as written.
+ */
+const searchTerms = (query: string): string => {
+  const terms = tokenizeForSearch(query)
+  const subject = terms.filter(
+    (term) =>
+      !STOP_WORDS.has(term.toLowerCase()) ||
+      (term.length > 1 && term === term.toUpperCase())
+  )
+  return (subject.length ? subject : terms).join(" ").toLowerCase()
+}
+
 const toIndexDocument = (document: VectorDocument): KeywordIndexDocument => ({
   id: document.id,
   embeddingDim: document.metadata.embeddingDim ?? document.embedding.length,
   metadata: document.metadata
 })
+
+const isPrefixTerm = (term: string): boolean =>
+  term.length >= MIN_PREFIX_TERM_LENGTH
+
+const fuzzyBy = (tolerance: number) => (term: string) =>
+  term.length >= MIN_FUZZY_TERM_LENGTH && tolerance
+
+/** Positions of the texts that share words with the query, best match first. */
+export const rankByKeyword = (query: string, texts: string[]): number[] => {
+  const index = new MiniSearch<{ id: number; text: string }>({
+    fields: ["text"],
+    tokenize: tokenizeForSearch
+  })
+  index.addAll(texts.map((text, id) => ({ id, text })))
+  return index
+    .search(searchTerms(query), { fuzzy: fuzzyBy(0.2), prefix: isPrefixTerm })
+    .map((result) => result.id)
+}
 
 /**
  * Keyword Index for full-text search using BM25 algorithm
@@ -87,6 +153,7 @@ class KeywordIndexManager {
       // callers.
       fields: ["searchText"],
       idField: "id",
+      tokenize: tokenizeForSearch,
       searchOptions: {
         fuzzy: 0.2, // Allow minor typos
         prefix: true, // Match word prefixes
@@ -146,12 +213,9 @@ class KeywordIndexManager {
     }
 
     try {
-      const results = this.index.search(query.toLowerCase(), {
-        fuzzy: options.fuzzy ?? 0.2,
-        prefix:
-          (options.prefix ?? true)
-            ? (term: string) => term.length >= MIN_PREFIX_TERM_LENGTH
-            : false,
+      const results = this.index.search(searchTerms(query), {
+        fuzzy: fuzzyBy(options.fuzzy ?? 0.2),
+        prefix: (options.prefix ?? true) ? isPrefixTerm : false,
         combineWith: options.combineWith ?? "OR", // OR for better recall
         filter: (result) => {
           const document = this.documents.get(result.id)

@@ -4,7 +4,10 @@ import { formatEnhancedResults, retrieveContextEnhanced } from "../rag-pipeline"
 
 // ─── Mocks for retrieveContextEnhanced tests ─────────────────────────────────
 vi.mock("@/application/embeddings/embedding-service", () => ({
-  generateEmbedding: vi.fn()
+  generateEmbedding: vi.fn(),
+  cosineSimilarity: (a: number[], b: number[]) =>
+    a.reduce((sum, value, i) => sum + value * b[i], 0) /
+    (Math.hypot(...a) * Math.hypot(...b))
 }))
 
 vi.mock("@/lib/embeddings/search", () => ({
@@ -18,10 +21,6 @@ vi.mock("@/lib/embeddings/config", () => ({
   })
 }))
 
-vi.mock("@/lib/embeddings/reranker", () => ({
-  rerankerService: { setBackend: vi.fn(), setEnabled: vi.fn(), rerank: vi.fn() }
-}))
-
 vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), verbose: vi.fn(), warn: vi.fn() }
 }))
@@ -33,7 +32,6 @@ vi.mock("@/lib/embeddings/feedback-service", () => ({
 import { generateEmbedding } from "@/application/embeddings/embedding-service"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
-import { rerankerService } from "@/lib/embeddings/reranker"
 import { searchHybrid } from "@/lib/embeddings/search"
 
 const makeDoc = (id: number, content: string): VectorDocument => ({
@@ -137,7 +135,7 @@ describe("retrieveContextEnhanced — similarity mode", () => {
     } as any)
   })
 
-  it("returns up to topK results without calling reranker when embedding succeeds", async () => {
+  it("returns up to topK results in search order", async () => {
     const fakeEmbedding = [0.1, 0.2]
     vi.mocked(generateEmbedding).mockResolvedValue({
       embedding: fakeEmbedding,
@@ -351,88 +349,110 @@ describe("formatEnhancedResults — token budget", () => {
   })
 })
 
-// ─── Stage 2 — reranking enabled ─────────────────────────────────────────────
-describe("retrieveContextEnhanced — reranking enabled", () => {
+// ─── Stage 2 — relevance filter ──────────────────────────────────────────────
+describe("retrieveContextEnhanced — relevance filter", () => {
+  /** A passage whose embedding points `degrees` away from the question's. */
+  const passage = (id: number, degrees: number, similarity: number) => {
+    const angle = (degrees * Math.PI) / 180
+    return {
+      document: {
+        ...makeDoc(id, `Passage ${id}`),
+        embedding: [Math.cos(angle), Math.sin(angle)]
+      },
+      similarity
+    }
+  }
+  const search = (options = {}) =>
+    retrieveContextEnhanced("test query", { topK: 5, ...options })
+
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(getEmbeddingConfig).mockResolvedValue({
       useReranking: true,
-      rerankerBackend: "ollama",
-      minRerankScore: 0.5,
+      minRerankScore: 0.6,
       feedbackEnabled: false
     } as any)
-
     vi.mocked(generateEmbedding).mockResolvedValue({
-      embedding: [0.5, 0.5],
+      embedding: [1, 0],
       model: "test-model",
       providerId: "ollama"
     })
   })
 
-  it("returns results that pass the rerank score threshold", async () => {
-    const doc1 = makeDoc(1, "Relevant content A")
-    const doc2 = makeDoc(2, "Relevant content B")
-
+  it("drops distant passages without reordering the rest", async () => {
     vi.mocked(searchHybrid).mockResolvedValue([
-      { document: doc1, similarity: 0.8 },
-      { document: doc2, similarity: 0.75 }
-    ] as any)
+      passage(1, 60, 1),
+      passage(2, 90, 0.9),
+      passage(3, 5, 0.8)
+    ])
 
-    vi.mocked(rerankerService.rerank).mockResolvedValue([
-      { content: "Relevant content A", score: 0.85, metadata: doc1.metadata },
-      { content: "Relevant content B", score: 0.72, metadata: doc2.metadata }
-    ] as any)
+    const results = await search()
 
-    const results = await retrieveContextEnhanced("test query", {
-      mode: "similarity",
-      topK: 5,
-      diversityEnabled: false
-    })
-
-    // Both have score >= 0.5, so both should be returned
-    expect(results.length).toBeGreaterThan(0)
-    expect(results.every((r) => r.score >= 0.5)).toBe(true)
+    expect(results.map((r) => r.document.id)).toEqual([1, 3])
+    expect(results[0]).toMatchObject({ score: 1, relevance: 0.75 })
   })
 
-  it("returns empty array when all reranked results score below threshold", async () => {
-    const doc1 = makeDoc(1, "Low relevance content")
+  it("shows how close a passage is, not where it ranked", async () => {
+    vi.mocked(searchHybrid).mockResolvedValue([passage(1, 60, 1)])
 
-    vi.mocked(searchHybrid).mockResolvedValue([
-      { document: doc1, similarity: 0.4 }
-    ] as any)
+    const { sources, formattedContext } = formatEnhancedResults(await search())
 
-    vi.mocked(rerankerService.rerank).mockResolvedValue([
-      { content: "Low relevance content", score: 0.2, metadata: doc1.metadata }
-    ] as any)
-
-    const results = await retrieveContextEnhanced("test query", {
-      mode: "similarity",
-      topK: 5,
-      diversityEnabled: false
-    })
-
-    expect(results).toEqual([])
+    expect(sources[0].score).toBeCloseTo(0.75)
+    expect(formattedContext).toContain('score="0.750"')
   })
 
-  it("calls rerankerService.setBackend and setEnabled with correct arguments", async () => {
-    const doc1 = makeDoc(1, "Some content")
-
+  it("keeps a passage that has no comparable embedding", async () => {
+    const { document } = passage(1, 90, 1)
     vi.mocked(searchHybrid).mockResolvedValue([
-      { document: doc1, similarity: 0.8 }
-    ] as any)
+      { document: { ...document, embedding: [] }, similarity: 1 }
+    ])
 
-    vi.mocked(rerankerService.rerank).mockResolvedValue([
-      { content: "Some content", score: 0.9, metadata: doc1.metadata }
-    ] as any)
+    await expect(search()).resolves.toHaveLength(1)
+  })
 
-    await retrieveContextEnhanced("test query", {
-      mode: "similarity",
-      topK: 5,
-      diversityEnabled: false
-    })
+  it("returns nothing when every passage is distant", async () => {
+    vi.mocked(searchHybrid).mockResolvedValue([passage(1, 90, 1)])
 
-    expect(rerankerService.setBackend).toHaveBeenCalledWith("ollama")
-    expect(rerankerService.setEnabled).toHaveBeenCalledWith(true)
+    await expect(search()).resolves.toEqual([])
+  })
+
+  it("returns the best passages, marked, when asked to keep them", async () => {
+    vi.mocked(searchHybrid).mockResolvedValue([
+      passage(1, 90, 1),
+      passage(2, 120, 0.9)
+    ])
+
+    const results = await search({ keepBest: true })
+
+    expect(results.map((r) => r.document.id)).toEqual([1, 2])
+    expect(results.every((r) => r.lowConfidence)).toBe(true)
+  })
+
+  it("filters memory by itself, so a file miss does not hide it", async () => {
+    const memory = passage(2, 0, 1)
+    memory.document.metadata.type = "chat"
+    vi.mocked(searchHybrid)
+      .mockResolvedValueOnce([passage(1, 90, 1)])
+      .mockResolvedValueOnce([memory])
+
+    const results = await search({ includeMemory: true })
+
+    expect(results.map((r) => r.document.id)).toEqual([2])
+  })
+
+  it("searches without a similarity floor and leaves out the given chat", async () => {
+    vi.mocked(searchHybrid).mockResolvedValue([])
+
+    await search({ type: "chat", excludeSessionId: "this-chat" })
+
+    expect(searchHybrid).toHaveBeenCalledWith(
+      "test query",
+      [1, 0],
+      expect.objectContaining({
+        minSimilarity: 0,
+        excludeSessionId: "this-chat"
+      })
+    )
   })
 })
 

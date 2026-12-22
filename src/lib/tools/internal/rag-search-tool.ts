@@ -59,6 +59,7 @@ export const runRagSearch = async (
   ctx.signal?.throwIfAborted()
   const results = await retrieveContextEnhanced(query, {
     type: "chat",
+    excludeSessionId: policy?.sessionId ?? ctx.sessionId,
     signal: ctx.signal
   })
   ctx.signal?.throwIfAborted()

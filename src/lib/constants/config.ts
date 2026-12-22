@@ -11,14 +11,13 @@ export type ChunkingStrategy = "fixed" | "semantic" | "hybrid" | "markdown"
 
 export interface EmbeddingConfig {
   // Chunking settings
-  chunkSize: number // Tokens per chunk (default: 500)
-  chunkOverlap: number // Overlap between chunks in tokens (default: 100)
+  chunkSize: number // Tokens per chunk (default: 200)
+  chunkOverlap: number // Overlap between chunks in tokens (default: 40)
   chunkingStrategy: ChunkingStrategy // "fixed" | "semantic" | "hybrid"
-  useEnhancedChunking: boolean // Use new text splitters (RecursiveCharacterTextSplitter) (default: false - backward compat)
 
   // Embedding generation settings
   batchSize: number // Number of texts to embed in parallel (default: 5)
-  maxEmbeddingsPerFile: number // Limit embeddings per file (default: 1000, 0 = unlimited)
+  maxEmbeddingsPerFile: number // Limit embeddings per file (default: 2500, 0 = unlimited)
   embeddingStrategy:
     | "auto"
     | "provider-native"
@@ -47,24 +46,12 @@ export interface EmbeddingConfig {
   cleanupDaysOld: number // Days old for cleanup (default: 30)
 
   // RAG Advanced Settings (Phase 3)
-  useReranking: boolean // Enable cosine re-ranking (default: false)
-  useHybridSearch: boolean // Enable hybrid search (keyword + semantic) (default: true)
-  keywordWeight: number // Hybrid search keyword weight 0-1 (default: 0.6)
-  semanticWeight: number // Hybrid search semantic weight 0-1 (default: 0.4)
-
-  // Quality Filtering
-  minQualityScore: number // Content quality threshold 0-1 (default: 0.4)
-  excludeGreetings: boolean // Filter out greetings/short messages (default: true)
-
-  // Diversity Settings
-  diversityEnabled: boolean // Enable MMR diversity (default: true)
-  diversityLambda: number // MMR lambda 0-1 (default: 0.7)
-
-  // Re-ranking Quality
-  minRerankScore: number // Minimum re-ranking confidence threshold 0-1 (default: 0.6)
-
-  // Re-ranking Backend
-  rerankerBackend: "none" | "cosine" // Reranker backend (default: cosine)
+  /**
+   * Leave out passages below `minRerankScore`. Named for the re-ranking it once
+   * did as well; the stored key stays so a saved choice survives.
+   */
+  useReranking: boolean
+  minRerankScore: number // Lowest relevance a passage may have, 0-1 (default: 0.6)
 
   // User Feedback Learning
   feedbackEnabled: boolean // Enable user feedback collection (default: true)
@@ -73,12 +60,15 @@ export interface EmbeddingConfig {
 }
 
 export const DEFAULT_EMBEDDING_CONFIG: EmbeddingConfig = {
-  chunkSize: 500, // Reduced from 1000 for better granularity
-  chunkOverlap: 50,
+  /**
+   * Five 200-token passages held the answer more often than three of 500, in a
+   * third fewer prompt tokens. Files keep the size they were indexed with.
+   */
+  chunkSize: 200,
+  chunkOverlap: 40,
   chunkingStrategy: "markdown", // Updated to new enhanced strategy
-  useEnhancedChunking: true, // Enable enhanced chunking by default for better RAG quality
   batchSize: 5, // Process 5 at a time
-  maxEmbeddingsPerFile: 1000, // Limit to prevent memory issues
+  maxEmbeddingsPerFile: 2500, // About 2 MB of text at the default chunk size
   embeddingStrategy: "auto",
   sharedEmbeddingModel: DEFAULT_EMBEDDING_MODEL,
   sharedEmbeddingProviderId: DEFAULT_SHARED_EMBEDDING_PROVIDER_ID,
@@ -94,16 +84,8 @@ export const DEFAULT_EMBEDDING_CONFIG: EmbeddingConfig = {
   cleanupDaysOld: 30,
 
   // RAG Advanced Settings Defaults
-  useReranking: true, // Enabled by default
-  useHybridSearch: true,
-  keywordWeight: 0.6,
-  semanticWeight: 0.4,
-  minQualityScore: 0.4,
-  excludeGreetings: true,
-  diversityEnabled: true,
-  diversityLambda: 0.7,
+  useReranking: true,
   minRerankScore: 0.6, // Prevent low-confidence results
-  rerankerBackend: "cosine",
 
   // User Feedback Learning
   feedbackEnabled: true,

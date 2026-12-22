@@ -59,6 +59,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import {
   getActiveKnowledgeSet,
   getKnowledgeSet,
@@ -112,6 +113,7 @@ const ragsetOn = () =>
     confidence: 0.9,
     shouldUseRAG: true,
     suggestedTopK: 5,
+    suggestedMaxTokens: 1600,
     suggestedMode: "hybrid"
   } as never)
 
@@ -456,6 +458,32 @@ describe("page (tab) context", () => {
     )
     expect(pageEvent?.labelKey).toBe("chat.reasoning.trace.page_context")
     expect(pageEvent?.label).toBe("Reading selected page context")
+  })
+})
+
+describe("how many passages an answer may use", () => {
+  const topKFor = async (chosen?: number) => {
+    ragsetOn()
+    mockedGetKnowledgeSetFileIds.mockResolvedValue(["f1"])
+    mockedGetActiveKnowledgeSet.mockResolvedValue({ id: "ks-1" } as never)
+    vi.spyOn(knowledgeConfig, "getChosenTopK").mockResolvedValue(chosen)
+    mockedRetrieve.mockResolvedValueOnce({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+    await buildRagContext(defaults({ rawInput: "Q" }))
+    return mockedRetrieve.mock.calls[0]?.[2]
+  }
+
+  it("follows the kind of question while the setting is untouched", async () => {
+    expect(await topKFor()).toMatchObject({ topK: 5, passageTokens: 1600 })
+  })
+
+  it("uses the number the person chose, without a second limit", async () => {
+    const options = await topKFor(15)
+    expect(options).toMatchObject({ topK: 15 })
+    expect(options).not.toHaveProperty("passageTokens")
   })
 })
 

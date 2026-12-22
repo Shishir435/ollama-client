@@ -68,23 +68,14 @@ describe("structured setting schemas", () => {
     })
   })
 
-  it("retains legacy embedding backend migrations", () => {
+  it("reads a config saved with removed retrieval settings", () => {
     const parsed = EmbeddingConfigSchema.parse({
       annBackend: "wasm-hnsw",
       rerankerBackend: "transformers-js",
-      useReranking: true
+      diversityLambda: 0.7,
+      chunkSize: 500
     })
-    expect(parsed).not.toHaveProperty("annBackend")
-    expect(parsed.rerankerBackend).toBe("cosine")
-  })
-
-  it("forces cosine when reranking remains enabled", () => {
-    expect(
-      EmbeddingConfigSchema.parse({
-        useReranking: true,
-        rerankerBackend: "none"
-      }).rerankerBackend
-    ).toBe("cosine")
+    expect(parsed).toEqual({ ...DEFAULT_EMBEDDING_CONFIG, chunkSize: 500 })
   })
 
   it("rejects invalid embedding bounds", () => {

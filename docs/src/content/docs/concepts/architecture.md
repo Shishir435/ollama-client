@@ -27,7 +27,7 @@ The database owner may select a legacy storage backend during migration recovery
 
 ## Retrieval and tools
 
-Local retrieval combines keyword and vector matches, with optional cosine re-scoring. The context builder can include browser and file context the user selects. Provider capabilities, per-chat configuration and approval policy determine which tools are available. Keyless web search adapters parse HTML in the service worker without DOM APIs. See [context and tools](/guides/context-and-tools/) and [privacy](/concepts/privacy/) for data boundaries.
+Local retrieval combines keyword and vector matches, then leaves out passages with little relation to the question. The context builder can include browser and file context the user selects. Provider capabilities, per-chat configuration and approval policy determine which tools are available. Keyless web search adapters parse HTML in the service worker without DOM APIs. See [context and tools](/guides/context-and-tools/) and [privacy](/concepts/privacy/) for data boundaries.
 
 ## Tradeoffs
 

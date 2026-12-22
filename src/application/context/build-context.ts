@@ -14,6 +14,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { isAbortError } from "@/lib/error-utils"
 import {
   DEFAULT_KNOWLEDGE_SET_ID,
@@ -336,11 +337,14 @@ const appendPageRetrieval = async ({
       topK: Math.min(
         Math.max(
           options.tabDocuments.length,
-          Math.min(classification.suggestedTopK, 4)
+          Math.min(classification.suggestedTopK, 8)
         ),
         retrievalOverrides?.topK ?? Infinity
       ),
       maxTokens: options.maxTabContextChars,
+      ...(retrievalOverrides?.topK
+        ? {}
+        : { passageTokens: classification.suggestedMaxTokens }),
       minSimilarity: retrievalOverrides?.minSimilarity,
       ...(options.signal ? { signal: options.signal } : {})
     }
@@ -409,9 +413,16 @@ const retrieveFiles = async ({
     suggestedMode: classification.suggestedMode
   })
 
+  const chosenTopK =
+    retrievalOverrides?.topK ?? (await knowledgeConfig.getChosenTopK())
   const context = await retrieveContext(queryForRag, fileIds, {
     mode: classification.suggestedMode,
-    topK: retrievalOverrides?.topK ?? classification.suggestedTopK,
+    ...(chosenTopK
+      ? { topK: chosenTopK }
+      : {
+          topK: classification.suggestedTopK,
+          passageTokens: classification.suggestedMaxTokens
+        }),
     minSimilarity: retrievalOverrides?.minSimilarity,
     minRerankScore: retrievalOverrides?.minRerankScore,
     includeMemory: false,
@@ -491,6 +502,8 @@ const appendMemoryRetrieval = async ({
   const memoryResults = await retrieveContextEnhanced(queryForRag, {
     type: "chat",
     topK: 4,
+    // This chat is already in the prompt; memory is for the other ones.
+    excludeSessionId: policy?.sessionId,
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()
