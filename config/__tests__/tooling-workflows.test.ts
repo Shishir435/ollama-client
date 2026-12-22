@@ -250,6 +250,7 @@ describe("docs-only CI", () => {
       "static-checks",
       "test-shards",
       "build",
+      "build-firefox",
       "build-benchmark",
       "olc-package"
     ]) {

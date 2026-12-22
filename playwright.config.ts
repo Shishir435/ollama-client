@@ -13,8 +13,14 @@ const chromiumProject = (
 export default defineConfig({
   testDir: "./e2e/chromium",
   outputDir: "artifacts/e2e/test-results",
-  fullyParallel: false,
-  workers: 1,
+  /**
+   * Every test launches its own browser with its own profile and its own
+   * servers on free ports, so tests in one file can share a machine. Two
+   * workers on four cores took the suite from 295s to 192s; a third saved six
+   * seconds more and left nothing spare for a slow runner.
+   */
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 1,
   retries: process.env.CI ? 1 : 0,
   forbidOnly: Boolean(process.env.CI),
   timeout: 60_000,
