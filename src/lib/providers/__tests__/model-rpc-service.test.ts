@@ -258,6 +258,62 @@ describe("ModelRpcService.warmup", () => {
     )
   })
 
+  it("loads a local model for a draft whatever its on-select setting says", async () => {
+    seedModelPreferences("config", { "draft-model": { warm_on_select: false } })
+    const request = { model: "draft-model", reason: "draft" as const }
+
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(true)
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(false)
+    expect(ollama.modelLifecycle.warmModel).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not load a model again while it is still loading", async () => {
+    let finish = () => {}
+    ollama.modelLifecycle.warmModel.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    )
+    const request = { model: "slow-model", reason: "draft" as const }
+    const first = ModelRpcService.warmup(request)
+    await vi.waitFor(() =>
+      expect(ollama.modelLifecycle.warmModel).toHaveBeenCalledTimes(1)
+    )
+
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(false)
+    finish()
+    expect((await first).warmed).toBe(true)
+    expect(ollama.modelLifecycle.warmModel).toHaveBeenCalledTimes(1)
+  })
+
+  it("tries again after a load fails", async () => {
+    ollama.modelLifecycle.warmModel.mockRejectedValueOnce(new Error("offline"))
+    const request = { model: "failing-model", reason: "draft" as const }
+
+    await expect(ModelRpcService.warmup(request)).rejects.toThrow("offline")
+    expect((await ModelRpcService.warmup(request)).warmed).toBe(true)
+  })
+
+  it.each([
+    ["a cloud model", ollama.config.baseUrl, "gpt-oss:120b-cloud"],
+    ["another computer", "http://192.168.1.20:11434", "remote-model"]
+  ])("does not load %s for a draft", async (_name, baseUrl, model) => {
+    mocks.getProviderForModel.mockResolvedValue({
+      ...ollama,
+      config: { ...ollama.config, baseUrl }
+    })
+
+    const result = await ModelRpcService.warmup({ model, reason: "draft" })
+    expect(result.warmed).toBe(false)
+    expect(ollama.modelLifecycle.warmModel).not.toHaveBeenCalled()
+  })
+
+  it("does not load a model the user unloads after every answer", async () => {
+    seedModelPreferences("config", { "zero-model": { keep_alive: "0" } })
+    await ModelRpcService.warmup({ model: "zero-model", reason: "draft" })
+    expect(ollama.modelLifecycle.warmModel).not.toHaveBeenCalled()
+  })
+
   it("releases the previous model when it is configured to unload on switch", async () => {
     seedModelPreferences("config", {
       "new-model": { warm_on_select: false },

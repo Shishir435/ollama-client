@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { ChatMessage } from "@/types"
 import { packChatRequest, packProviderRequest } from "../request-budget"
 
 describe("complete provider request budget", () => {
@@ -46,7 +47,7 @@ describe("complete provider request budget", () => {
     ).toThrow(/context window/)
   })
   it("uses the provider's resolved allowance for tool-loop synthesis too", () => {
-    const provider = { getOutputTokenLimit: () => 4096 }
+    const provider = { id: "anthropic", getOutputTokenLimit: () => 4096 }
     const request = {
       model: "test",
       num_predict: -1,
@@ -70,6 +71,55 @@ describe("complete provider request budget", () => {
         2048
       )
     ).toThrow(/This request was not sent/)
+  })
+  describe("saved reasoning (#562)", () => {
+    const blocks = [{ type: "thinking", thinking: "step ".repeat(4000) }]
+    const answer = {
+      role: "assistant" as const,
+      content: "Short answer.",
+      thinking: "step ".repeat(4000)
+    }
+    const request = (message: ChatMessage) => ({
+      model: "m",
+      messages: [message, { role: "user" as const, content: "next" }]
+    })
+    const replay = (wire: "anthropic" | "openai", providerId: string) => ({
+      ...answer,
+      replayArtifact: {
+        version: 1 as const,
+        wire,
+        providerId,
+        model: "m",
+        blocks
+      }
+    })
+
+    it("does not count thinking, which no provider sends back", () => {
+      expect(() =>
+        packProviderRequest({ id: "ollama" }, request(answer), 4096)
+      ).not.toThrow()
+    })
+    it("ignores continuation blocks saved by another provider or model", () => {
+      const message = replay("anthropic", "anthropic")
+      expect(() =>
+        packProviderRequest({ id: "ollama" }, request(message), 4096)
+      ).not.toThrow()
+      expect(() =>
+        packProviderRequest(
+          { id: "anthropic" },
+          { ...request(message), model: "other" },
+          4096
+        )
+      ).not.toThrow()
+    })
+    it.each([
+      ["anthropic" as const, "anthropic"],
+      ["openai" as const, "openrouter"]
+    ])("counts %s blocks the same provider replays", (wire, id) => {
+      expect(() =>
+        packProviderRequest({ id }, request(replay(wire, id)), 4096)
+      ).toThrow(/context window/)
+    })
   })
   it("counts image input and the output reserve", () => {
     expect(() =>

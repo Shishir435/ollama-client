@@ -10,6 +10,7 @@ import {
   type ErrorRecoveryContext,
   resolveErrorRecoveryActions
 } from "@/features/chat/lib/error-recovery-actions"
+import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useNow } from "@/hooks/use-now"
 import { useToast } from "@/hooks/use-toast"
@@ -77,6 +78,8 @@ const writeDiagnosticsToClipboard = async (
   }
   await navigator.clipboard.writeText(await text)
 }
+
+const requestCompact = () => chatInputStore.setState({ compactRequested: true })
 
 export const ChatErrorReportAction = ({
   msg,
@@ -259,6 +262,7 @@ export const ChatErrorReportAction = ({
     retry: onRetry,
     continueTurn: onContinue,
     openModelMenu: modelMenu?.openModelMenu,
+    compact: showSupportTools ? requestCompact : undefined,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
     openSettings: (focusId, providerId) =>
       void openSettingsFocus(focusId, { providerId })

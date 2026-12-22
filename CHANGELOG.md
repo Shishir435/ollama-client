@@ -9,6 +9,42 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.15.5]
+
+### Added
+
+- A chat that no longer fits the model offers Compact conversation right on the
+  failed message.
+- Setup offers Chrome's built-in model where the browser has one.
+
+### Changed
+
+- Answers use far less CPU while they stream in, most of all on slower
+  computers.
+- A local model starts loading when you begin typing instead of when you send.
+- Follow-up questions to a local model no longer reread the previous question
+  and answer.
+- Memory used for indexing past chats is released after 30 seconds instead of
+  two minutes.
+- When Ollama is already running, setup is one screen with a model picker. It
+  prefers a model that is already loaded and passes over very small ones.
+- The suggested first download is `gemma4:e2b`, which reads images and calls
+  tools.
+- The context button shows a number only when something is attached, and counts
+  selected text and a page you asked to summarize.
+
+### Fixed
+
+- A model with a small context size answers without tools, and says so, instead
+  of refusing even a first short message.
+- Warnings raised while an answer is being prepared now reach the chat.
+- Saved reasoning no longer counts against the context limit, so long chats with
+  thinking models are not refused early.
+- The context meter counts tools for models without built-in tool calling.
+- Session metrics update during a chat instead of keeping their first value.
+- The context panel no longer keeps one chat's compacted draft after you switch
+  to another.
+
 ## [0.15.4]
 
 ### Added

@@ -34,6 +34,11 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 import { textTokens } from "@/lib/prompt-budget"
+import { buildNonNativeToolPrompt } from "@/lib/tools/non-native/non-native-tool-protocol"
+import {
+  buildBrowserContextGuidance,
+  buildToolSystemGuidance
+} from "../build-tool-system-guidance"
 import { estimateToolTokens } from "../estimate-tool-tokens"
 
 const tool = {
@@ -41,6 +46,13 @@ const tool = {
   description: "Search the web",
   parameters: { type: "object", properties: { q: { type: "string" } } }
 }
+
+const definitionsAndGuidance = (tools: (typeof tool)[]) =>
+  textTokens(JSON.stringify(tools)) +
+  textTokens(
+    buildBrowserContextGuidance(tools as never) +
+      buildToolSystemGuidance(tools as never)
+  )
 
 beforeEach(() => mocks.policy.mockResolvedValue(undefined))
 afterEach(() => vi.resetAllMocks())
@@ -95,7 +107,7 @@ describe("estimateToolTokens", () => {
     )
   })
 
-  it("counts the serialized tools with the packer's estimator", async () => {
+  it("counts the tools and their instructions with the packer's estimator", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue(["c1"])
     mocks.config.mockResolvedValue({ num_predict: 512 })
@@ -108,7 +120,7 @@ describe("estimateToolTokens", () => {
     })
 
     expect(result).toEqual({
-      toolTokens: textTokens(JSON.stringify([tool]))
+      toolTokens: definitionsAndGuidance([tool])
     })
     expect(mocks.resolveModelTools.mock.calls[0][7]).toEqual(["c1"])
     expect(mocks.resolveModelTools.mock.calls[0][8]).toBe("s")
@@ -131,7 +143,7 @@ describe("estimateToolTokens", () => {
 
     expect(mocks.resolveModelTools.mock.calls[0][9]).toBe(true)
     expect(result).toEqual({
-      toolTokens: textTokens(JSON.stringify([tool])),
+      toolTokens: definitionsAndGuidance([tool]),
       intentToolTokens: {
         search_bookmarks: textTokens(JSON.stringify(bookmarks)) + 1
       }
@@ -157,7 +169,7 @@ describe("estimateToolTokens", () => {
     expect(getOutputTokenLimit.mock.calls[0][0].num_predict).toBe(512)
   })
 
-  it("sends no tools for the prompt-based fallback", async () => {
+  it("counts tools described in the prompt for a model without tool calling", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue([])
     mocks.config.mockResolvedValue({})
@@ -167,7 +179,8 @@ describe("estimateToolTokens", () => {
     })
 
     expect((await estimateToolTokens({ modelId: "m" })).toolTokens).toBe(
-      textTokens("[]")
+      textTokens(buildNonNativeToolPrompt([tool] as never)) +
+        textTokens(buildBrowserContextGuidance([tool] as never))
     )
   })
 

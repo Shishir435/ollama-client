@@ -195,7 +195,8 @@ describe("ChatStreamSession", () => {
           ports.push(port)
           return port
         },
-        schedule: (callback) => scheduled.push(callback),
+        schedule: (callback, delayMs) =>
+          delayMs === 250 ? scheduled.push(callback) : callback(),
         createRequestId: () => "request-1"
       },
       callbacks
@@ -243,6 +244,64 @@ describe("ChatStreamSession", () => {
       done: true
     })
     expect(rendered.at(-1)?.metrics?.interrupted).toBeUndefined()
+  })
+
+  describe("drawing streamed text", () => {
+    const timers: Array<() => void> = []
+    const start = () => {
+      timers.length = 0
+      const session = new ChatStreamSession(
+        {
+          connectPort: () => {
+            const port = new FakePort()
+            ports.push(port)
+            return port
+          },
+          schedule: (callback) => timers.push(callback),
+          createRequestId: () => "request-1"
+        },
+        callbacks
+      )
+      session.start(startOptions)
+      rendered.length = 0
+      return session
+    }
+    const contents = () => rendered.map((message) => message.content)
+
+    it("draws the first token at once and groups the ones behind it", () => {
+      start()
+      for (const delta of ["a", "b", "c"]) ports[0].emit({ delta })
+      expect(contents()).toEqual(["a"])
+      timers.shift()?.()
+      expect(contents()).toEqual(["a", "abc"])
+      timers.shift()?.()
+      expect(timers).toHaveLength(0)
+      ports[0].emit({ delta: "d" })
+      expect(contents()).toEqual(["a", "abc", "abcd"])
+    })
+
+    it("never draws a waiting partial over the finished answer", () => {
+      start()
+      for (const delta of ["a", "b"]) ports[0].emit({ delta })
+      ports[0].emit({ delta: "c", done: true })
+      expect(callbacks.onTerminal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.objectContaining({ content: "abc" })
+        }),
+        startOptions
+      )
+      timers.shift()?.()
+      expect(contents()).toEqual(["a"])
+    })
+
+    it("draws waiting text when the user stops", () => {
+      const session = start()
+      for (const delta of ["a", "b"]) ports[0].emit({ delta })
+      session.stop()
+      timers.shift()?.()
+      expect(rendered).toHaveLength(2)
+      expect(rendered.at(-1)).toMatchObject({ content: "ab", done: true })
+    })
   })
 
   it("admits a replacement only after the previous stream settles", () => {

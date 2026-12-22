@@ -534,6 +534,8 @@
       "chat_create_failed_description": "La création de la discussion a échoué. Réessaie, s'il te plaît.",
       "message_save_failed_title": "Impossible d'envoyer le message",
       "message_save_failed_description": "L'enregistrement du message a échoué. Réessaie, s'il te plaît.",
+      "tools_omitted_title": "Réponse sans les outils",
+      "tools_omitted_description": "La discussion et les outils ne tiennent pas ensemble dans la taille de contexte de ce modèle. Pour utiliser les outils ici, augmentez la taille de contexte dans les réglages du modèle ou compactez la discussion.",
       "context_retrieval_warning_title": "Échec de la récupération du contexte",
       "context_retrieval_warning_description": "Une partie du contexte enregistré n’a pas pu être recherchée. Des informations pertinentes peuvent manquer dans la réponse.",
       "interrupted": "Réponse interrompue",
@@ -579,9 +581,10 @@
     },
     "context": {
       "none": "Rien de joint",
-      "tabs": "{{count}} onglets",
-      "files": "{{count}} fichiers",
-      "images": "{{count}} images",
+      "tabs": "Onglets : {{count}}",
+      "selections": "Texte sélectionné : {{count}}",
+      "files": "Fichiers : {{count}}",
+      "images": "Images : {{count}}",
       "rows": {
         "tabs": "Contexte de la page et des onglets",
         "knowledge": "Rechercher dans les fichiers importés",
@@ -976,7 +979,7 @@
       "name_label": "Modèle à télécharger",
       "action": "Télécharger",
       "cancel": "Annuler",
-      "suggestion": "Petit modèle conseillé pour démarrer : {{model}} (environ 2 Go).",
+      "suggestion": "Petit modèle conseillé pour démarrer : {{model}} (environ {{size}} Go).",
       "command_hint": "Ou exécutez ceci dans un terminal :"
     }
   },
@@ -2613,8 +2616,8 @@
       "title": "Télécharger et supprimer des modèles",
       "description": "Téléchargez un modèle de chat sur votre serveur Ollama ou libérez de l'espace en supprimant un modèle inutilisé.",
       "name_label": "Modèle à télécharger",
-      "name_help": "Utilisez un nom de la bibliothèque Ollama, éventuellement avec une étiquette, par exemple qwen3:8b.",
-      "name_placeholder": "llama3.2",
+      "name_help": "Utilisez un nom de la bibliothèque Ollama, éventuellement avec une étiquette, par exemple qwen3.5:4b.",
+      "name_placeholder": "gemma4:e2b",
       "examples": "Exemples :",
       "download": "Télécharger",
       "cancel": "Annuler le téléchargement",
@@ -3044,7 +3047,7 @@
       }
     },
     "auto": {
-      "detected": "{{provider}} est déjà en cours d'exécution ici, avec des modèles installés.",
+      "title": "{{provider}} est prêt",
       "start": "Commencer avec {{model}}",
       "choose_other": "Choisir un autre modèle ou fournisseur"
     },

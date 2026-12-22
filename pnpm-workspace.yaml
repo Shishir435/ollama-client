@@ -29,6 +29,8 @@ overrides:
   "mammoth>argparse": "2.0.1"
   "mermaid@>=11.0.0-alpha.1 <11.16.1": "11.16.1"
   "katex@>=0.11.0 <0.18.2": "0.18.2"
+  # Denial of service through low-surrogate pairing (parse5 <8.1.1), reached via docs deps.
+  "parse5@>=7.0.0 <8.1.1": "8.1.1"
   "postcss@<8.5.23": "8.5.23"
   "postcss-selector-parser@<7.1.6": "7.1.6"
   "nanoid@": "3.3.18"
@@ -49,13 +51,3 @@ allowBuilds:
   msw: false
   protobufjs: false
   spawn-sync: true
-
-minimumReleaseAgeExclude:
-  - undici@8.12.2
-  - brace-expansion@5.0.10 || 5.0.11
-  - devalue@5.9.3
-  - http-cache-semantics@4.3.0
-  - source-map-js@1.2.2
-  - markdown-it@14.3.3
-  # Critical advisory; 7.1.0 is the first fixed release and is younger than the age gate.
-  - cross-spawn@7.1.2

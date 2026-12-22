@@ -33,6 +33,7 @@ import type { ChatMessage } from "@/types"
 import { ChatEmptyState } from "./chat-empty-state"
 import { ChatHeader } from "./chat-header"
 import { ChatInputBox } from "./chat-input-box"
+import { DraftModelWarmup } from "./chat-input/draft-model-warmup"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
@@ -223,7 +224,8 @@ const ChatContent = () => {
     sendMessage,
     regenerateNow,
     resolvePermissionNow,
-    forkNow
+    forkNow,
+    stopGeneration
   })
   useEffect(() => {
     turns.current = {
@@ -231,9 +233,14 @@ const ChatContent = () => {
       sendMessage,
       regenerateNow,
       resolvePermissionNow,
-      forkNow
+      forkNow,
+      stopGeneration
     }
   })
+  /** One identity for the composer, so streamed text does not redraw it. */
+  const stopCurrent = useCallback(() => {
+    turns.current.stopGeneration()
+  }, [])
   /** True when the chat the turn was asked for is still the chat on screen. */
   const afterDeletesInSameChat = useCallback(async () => {
     const startedIn = turns.current.sessionId
@@ -392,13 +399,14 @@ const ChatContent = () => {
       <div
         ref={composerRef}
         className="sticky bottom-0 z-10 w-full shrink-0 bg-surface-chat pb-2 pt-1.5">
+        <DraftModelWarmup />
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
             contextTriggerRef={contextTriggerRef}
             onSend={sendAfterDeletes}
-            stopGeneration={stopGeneration}
+            stopGeneration={stopCurrent}
           />
         </div>
       </div>

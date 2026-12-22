@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { useShallow } from "zustand/react/shallow"
 import type { ChatSession } from "@/types"
-import { chatSessionStore } from "./chat-session-store"
+import { useChatSessionStore } from "./chat-session-store"
 
 const metadataBySessions = new WeakMap<ChatSession[], ChatSession[]>()
 let previousMetadata: ChatSession[] = []
@@ -35,7 +35,7 @@ export const useChatSessions = (includeMessages = true) => {
   // Keep Zustand shallow selection as the existing memoization boundary.
   "use no memo"
 
-  const store = chatSessionStore(
+  const store = useChatSessionStore(
     useShallow((s) => ({
       sessions: includeMessages
         ? s.sessions

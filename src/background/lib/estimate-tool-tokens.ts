@@ -11,6 +11,11 @@ import { ProviderFactory } from "@/lib/providers/factory"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { buildNonNativeToolPrompt } from "@/lib/tools/non-native/non-native-tool-protocol"
+import {
+  buildBrowserContextGuidance,
+  buildToolSystemGuidance
+} from "./build-tool-system-guidance"
 import { resolveModelTools } from "./resolve-model-tools"
 
 /**
@@ -63,20 +68,34 @@ export const estimateToolTokens = async (
       sessionId,
       true
     )
-    const offered =
-      resolved && resolved.mode !== "non-native" ? resolved.tools : undefined
+    const describedInPrompt = resolved?.mode === "non-native"
+    const offered = resolved?.tools
     const tools = offered?.filter((tool) =>
       matchesToolPermissionIntent(tool.name, "")
     )
     const gated = offered?.filter((tool) => !tools?.includes(tool)) ?? []
-    const toolTokens = textTokens(JSON.stringify(tools ?? []))
+    const nativeTools = describedInPrompt ? undefined : tools
+    /**
+     * The instructions that come with tools take room in the request too. A
+     * model without tool calling gets the definitions as prompt text instead.
+     */
+    const toolTokens =
+      textTokens(
+        describedInPrompt
+          ? buildNonNativeToolPrompt(tools ?? [])
+          : JSON.stringify(tools ?? [])
+      ) +
+      textTokens(
+        buildBrowserContextGuidance(tools) +
+          buildToolSystemGuidance(nativeTools)
+      )
     const params = await getResolvedModelConfig(modelId, providerId)
     const limit = provider.getOutputTokenLimit?.({
       model: modelId,
       messages: [],
       num_predict: params.num_predict,
       reasoningEffort: params.reasoning_effort,
-      tools
+      tools: nativeTools
     })
     return {
       toolTokens,

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({ estimate: vi.fn() }))
@@ -34,7 +34,8 @@ vi.mock("@/features/model/hooks/use-selected-model-capabilities", () => ({
   })
 }))
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
-  chatSessionStore: (select: (state: Record<string, unknown>) => unknown) =>
+  chatSessionStore: { getState: () => ({ currentSessionId: "s1" }) },
+  useChatSessionStore: (select: (state: Record<string, unknown>) => unknown) =>
     select({
       currentSessionId: "s1",
       sessions: [{ id: "s1", messages: [], disabledConnectorIds: ["c"] }]
@@ -71,6 +72,7 @@ vi.mock("../../message-image-display", () => ({
   MessageImageDisplay: () => null
 }))
 
+import { compactBranch } from "../../../lib/compact-conversation"
 import { chatInputStore } from "../../../stores/chat-input-store"
 import ContextCapacity from "../context-capacity"
 
@@ -145,11 +147,25 @@ describe("ContextCapacity tool definitions", () => {
     )
   })
 
-  it("flags over capacity once the tools no longer fit", () => {
+  it("leaves out tools that do not fit, as the send does", () => {
+    mocks.estimate.mockReturnValue({ toolTokens: 0 })
+    const { unmount } = render(<ContextCapacity {...props} />)
+    const bare = instructions()
+    unmount()
+
     mocks.estimate.mockReturnValue({ toolTokens: 12_000 })
+    render(<ContextCapacity {...props} />)
+    expect(instructions()).toBe(bare)
+    expect(screen.getByTestId("label").textContent).not.toContain("smart.over")
+  })
+
+  it("flags over capacity once the message does not fit without tools", () => {
+    mocks.estimate.mockReturnValue({ toolTokens: 12_000 })
+    chatInputStore.setState({ input: "word ".repeat(8000) })
     render(<ContextCapacity {...props} />)
 
     expect(screen.getByTestId("label").textContent).toContain("smart.over")
+    act(() => chatInputStore.setState({ input: "" }))
   })
 
   it("counts a browser-data tool only once the draft asks for it", () => {
@@ -175,5 +191,25 @@ describe("ContextCapacity tool definitions", () => {
     expect(
       screen.getByText("smart.output").closest("div")?.textContent
     ).toContain("8,000")
+  })
+
+  it("compacts for a request made before the panel loaded", () => {
+    vi.mocked(compactBranch).mockResolvedValue("summary")
+    mocks.estimate.mockReturnValue({ toolTokens: 0 })
+    chatInputStore.setState({ compactRequested: true })
+    render(<ContextCapacity {...props} />)
+
+    expect(compactBranch).toHaveBeenCalledOnce()
+    expect(chatInputStore.getState().compactRequested).toBeUndefined()
+  })
+
+  it("compacts when a failed message asks for it", () => {
+    mocks.estimate.mockReturnValue({ toolTokens: 0 })
+    vi.mocked(compactBranch).mockResolvedValue("summary")
+    render(<ContextCapacity {...props} />)
+    act(() => chatInputStore.setState({ compactRequested: true }))
+
+    expect(compactBranch).toHaveBeenCalledOnce()
+    expect(chatInputStore.getState().compactRequested).toBeUndefined()
   })
 })

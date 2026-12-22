@@ -113,13 +113,13 @@ describe("ModelManagementCard", () => {
     })
     expect(submit).toBeDisabled()
 
-    fireEvent.click(screen.getByRole("button", { name: "qwen3:8b" }))
+    fireEvent.click(screen.getByRole("button", { name: "qwen3.5:4b" }))
     fireEvent.click(submit)
-    expect(mocks.pull).toHaveBeenCalledWith("qwen3:8b", "ollama")
+    expect(mocks.pull).toHaveBeenCalledWith("qwen3.5:4b", "ollama")
   })
 
   it("shows percent progress and a Cancel while downloading", () => {
-    mocks.pulling.current = "qwen3:8b"
+    mocks.pulling.current = "qwen3.5:4b"
     mocks.progress.current = {
       phase: "pulling",
       text: "pulling manifest",
