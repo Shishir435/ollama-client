@@ -246,6 +246,50 @@ describe("durable job rows decode as their writers wrote them", () => {
   )
 
   it(
+    "finds files attached anywhere on a branch, and none from its siblings",
+    async () => {
+      const repo = await boot()
+      const say = (content: string, parentId?: number) =>
+        repo.addMessage({
+          sessionId: "s-rows",
+          role: "user",
+          content,
+          ...(parentId !== undefined && { parentId }),
+          done: true
+        })
+      const attach = (messageId: number, fileId: string, fileType: string) =>
+        repo.bulkAddFiles([
+          {
+            fileId,
+            sessionId: "s-rows",
+            messageId,
+            fileType,
+            fileName: fileId,
+            fileSize: 1,
+            processedAt: 1,
+            data: new Uint8Array([1])
+          }
+        ])
+      const root = await say("root")
+      await attach(root, "report", "application/pdf")
+      await attach(root, "photo", "image/png")
+      const other = await say("another reply", root)
+      await attach(other, "sibling", "application/pdf")
+      let leaf = root
+      for (let index = 0; index < 60; index++)
+        leaf = await say(String(index), leaf)
+      await attach(leaf, "notes", "text/plain")
+
+      expect(await repo.getAttachedFileIds("s-rows", leaf)).toEqual([
+        "report",
+        "notes"
+      ])
+      expect(await repo.getAttachedFileIds("other-chat", leaf)).toEqual([])
+    },
+    TIMEOUT
+  )
+
+  it(
     "rebuilds cleared live messages while refusing pre-clear and deleted-message writers",
     async () => {
       const facade = await boot()

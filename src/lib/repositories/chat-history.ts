@@ -54,6 +54,7 @@ export const deleteMessageSubtree = sqliteRepo.deleteMessageSubtree
 export const getFilesByMessageIds = sqliteRepo.getFilesByMessageIds
 export const getFileMetadataByMessageIds =
   sqliteRepo.getFileMetadataByMessageIds
+export const getAttachedFileIds = sqliteRepo.getAttachedFileIds
 export const getFileDataByRowIds = sqliteRepo.getFileDataByRowIds
 export const bulkAddFiles = sqliteRepo.bulkAddFiles
 export const deleteFilesBySession = sqliteRepo.deleteFilesBySession

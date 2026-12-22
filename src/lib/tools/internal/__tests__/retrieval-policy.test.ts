@@ -12,7 +12,10 @@ import {
   getActiveKnowledgeSet,
   getKnowledgeSetFileIds
 } from "@/lib/knowledge/knowledge-sets"
-import { getContextOverrides } from "@/lib/repositories/chat-history"
+import {
+  getAttachedFileIds,
+  getContextOverrides
+} from "@/lib/repositories/chat-history"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import { runFileSearch } from "../file-search-tool"
@@ -37,7 +40,8 @@ vi.mock("@/lib/repositories/ingestion-runs", () => ({
 }))
 vi.mock("@/lib/storage/setting-access", () => ({ readSetting: vi.fn() }))
 vi.mock("@/lib/repositories/chat-history", () => ({
-  getContextOverrides: vi.fn(async () => ({}))
+  getContextOverrides: vi.fn(async () => ({})),
+  getAttachedFileIds: vi.fn(async () => [])
 }))
 vi.mock("@/lib/knowledge/knowledge-sets", () => ({
   DEFAULT_KNOWLEDGE_SET_ID: "default",
@@ -101,6 +105,21 @@ describe("turn-scoped retrieval tools", () => {
       const resolved = await resolveRetrievalPolicy(followUp)
       expect(resolved.fileIds).toEqual(["report", "new"])
       expect(resolved.knowledgeSetId).toBeUndefined()
+    })
+
+    it("finds a file older than the messages the panel has loaded", async () => {
+      passages.set("old", 3)
+      vi.mocked(getAttachedFileIds).mockResolvedValueOnce(["old", "report"])
+      const resolved = await resolveRetrievalPolicy({
+        ...followUp,
+        sessionId: "chat-1",
+        messages: [
+          { id: 60, attachments: [{ fileId: "report" }] },
+          { id: 61 }
+        ] as never
+      })
+      expect(getAttachedFileIds).toHaveBeenCalledWith("chat-1", 61)
+      expect(resolved.fileIds).toEqual(["old", "report"])
     })
 
     it("uses only the new file once one is attached", async () => {

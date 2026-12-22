@@ -326,7 +326,12 @@ export const runRetrievalQuality = async () => {
     rejectedReplay = true
   }
   check("deleted-replay-evidence-refused", rejectedReplay)
-  // A small real migration exercises staging, inference, atomic activation and maintained totals.
+  /**
+   * A small real migration exercises staging, inference, atomic activation and
+   * maintained totals. Memory is off meanwhile, so the background cannot index
+   * a queued message between the two counts.
+   */
+  await writeSetting(SETTINGS.MEMORY_ENABLED, false)
   await clearAllVectors()
   await fromDocuments(
     [
@@ -350,6 +355,7 @@ export const runRetrievalQuality = async () => {
     status = await nativeEmbeddingCommand("step")
   const migrationMs = performance.now() - migrationStart
   const after = await getStorageStats()
+  await writeSetting(SETTINGS.MEMORY_ENABLED, true)
   check(
     "migration-atomic-counts",
     status.mode === "bundled" &&
@@ -373,7 +379,7 @@ export const runRetrievalQuality = async () => {
       `Retrieval quality failures: ${checks
         .filter((entry) => !entry.pass)
         .map((entry) => entry.id)
-        .join(", ")}`
+        .join(", ")} ${JSON.stringify({ status, before, after })}`
     )
   return report
 }

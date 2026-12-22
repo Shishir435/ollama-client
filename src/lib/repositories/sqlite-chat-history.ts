@@ -1379,6 +1379,32 @@ export const getFileMetadataByMessageIds = async (
 }
 
 /**
+ * Files attached anywhere on the branch that ends at `leafId`, oldest first.
+ *
+ * Read from the saved chat because a reopened one loads only its latest page.
+ * `UNION` drops repeats, so a damaged parent loop still ends.
+ */
+export const getAttachedFileIds = async (
+  sessionId: string,
+  leafId: number
+): Promise<string[]> => {
+  const rows = await query(
+    `WITH RECURSIVE branch(id, parentId) AS (
+      SELECT id, parentId FROM messages WHERE id = ? AND sessionId = ?
+      UNION
+      SELECT m.id, m.parentId FROM messages m
+      JOIN branch b ON m.id = b.parentId WHERE m.sessionId = ?
+    ) SELECT f.fileId AS fileId FROM branch b JOIN files f ON f.messageId = b.id
+      WHERE f.fileType NOT LIKE 'image/%'
+      GROUP BY f.fileId ORDER BY MIN(f.id)`,
+    [leafId, sessionId, sessionId]
+  )
+  return rows.flatMap((row) =>
+    typeof row.fileId === "string" ? [row.fileId] : []
+  )
+}
+
+/**
  * The bytes of specific file rows, keyed by row id; a missing row is absent.
  *
  * Each carries the `fileId` it belongs to. A row id alone names a slot, not a
