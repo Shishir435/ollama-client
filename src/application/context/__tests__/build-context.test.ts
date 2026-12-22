@@ -59,6 +59,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import {
   getActiveKnowledgeSet,
   getKnowledgeSet,
@@ -112,6 +113,7 @@ const ragsetOn = () =>
     confidence: 0.9,
     shouldUseRAG: true,
     suggestedTopK: 5,
+    suggestedMaxTokens: 1600,
     suggestedMode: "hybrid"
   } as never)
 
@@ -459,6 +461,32 @@ describe("page (tab) context", () => {
   })
 })
 
+describe("how many passages an answer may use", () => {
+  const topKFor = async (chosen?: number) => {
+    ragsetOn()
+    mockedGetKnowledgeSetFileIds.mockResolvedValue(["f1"])
+    mockedGetActiveKnowledgeSet.mockResolvedValue({ id: "ks-1" } as never)
+    vi.spyOn(knowledgeConfig, "getChosenTopK").mockResolvedValue(chosen)
+    mockedRetrieve.mockResolvedValueOnce({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+    await buildRagContext(defaults({ rawInput: "Q" }))
+    return mockedRetrieve.mock.calls[0]?.[2]
+  }
+
+  it("follows the kind of question while the setting is untouched", async () => {
+    expect(await topKFor()).toMatchObject({ topK: 5, passageTokens: 1600 })
+  })
+
+  it("uses the number the person chose, without a second limit", async () => {
+    const options = await topKFor(15)
+    expect(options).toMatchObject({ topK: 15 })
+    expect(options).not.toHaveProperty("passageTokens")
+  })
+})
+
 describe("knowledge set overrides", () => {
   it("uses the knowledge set's custom ragPrompt + retrieval overrides", async () => {
     ragsetOn()
@@ -580,6 +608,36 @@ describe("knowledge set overrides", () => {
     await buildRagContext(defaults())
 
     expect(mockedRetrieve.mock.calls[0]?.[1]).toEqual(["ks-file"])
+  })
+
+  it("sends attached files whole only when each fits its share", async () => {
+    ragsetOn()
+    const file = (fileId: string) =>
+      ({
+        metadata: {
+          fileId,
+          fileName: `${fileId}.txt`,
+          fileType: "text",
+          fileSize: 1,
+          processedAt: 0
+        },
+        text: "abc"
+      }) as never
+    await buildRagContext(
+      defaults({ files: [file("f1"), file("f2")], maxRagContextChars: 4000 })
+    )
+
+    const fits = mockedRetrieve.mock.calls[0]?.[2]?.fits
+    const source = (fileId: string, length: number) => ({
+      id: fileId,
+      fileId,
+      title: fileId,
+      content: "x".repeat(length),
+      score: 0
+    })
+    expect(fits?.([source("f1", 1000), source("f2", 1000)])).toBe(true)
+    expect(fits?.([source("f1", 100), source("f2", 2500)])).toBe(false)
+    expect(fits?.([source("f1", 100), source("other", 3900)])).toBe(false)
   })
 
   it("explicit files in the request scope the search to those file ids", async () => {

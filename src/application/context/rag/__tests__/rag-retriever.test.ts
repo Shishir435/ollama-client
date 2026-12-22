@@ -20,7 +20,9 @@ vi.mock("@/lib/config/knowledge-config", () => ({
 }))
 
 vi.mock("@/application/embeddings/embedding-service", () => ({
-  generateEmbedding: vi.fn().mockResolvedValue({ embedding: [0.1, 0.2, 0.3] }),
+  generateEmbedding: vi
+    .fn()
+    .mockResolvedValue({ embedding: [0.1, 0.2, 0.3], model: "test-model" }),
   generateEmbeddingsBatch: vi
     .fn()
     .mockResolvedValue([{ embedding: [0.1, 0.2] }]),
@@ -36,6 +38,7 @@ vi.mock("@/lib/embeddings/config", () => ({
 }))
 
 vi.mock("@/lib/embeddings/chunker", () => ({
+  estimateTokens: (text: string) => Math.ceil(text.length / 4),
   chunkDocuments: vi.fn().mockResolvedValue([
     {
       pageContent: "chunk content",
@@ -82,7 +85,7 @@ vi.mock("../rag-pipeline", () => ({
   formatEnhancedResults: vi.fn().mockImplementation((results) => ({
     documents: results.map((r: any) => r.document),
     formattedContext: "Chunk 1 content\n\nChunk 2 content",
-    sources: [{ title: "Doc 1" }]
+    sources: results.map(() => ({ title: "Doc 1" }))
   }))
 }))
 
@@ -124,8 +127,8 @@ describe("retrieveContext", () => {
       expect.objectContaining({
         topK: 4,
         fileId: "file1",
-        minSimilarity: 0.5,
-        diversityEnabled: true
+        minSimilarity: undefined,
+        keepBest: true
       })
     )
     expect(result.formattedContext).toContain("Chunk 1 content")
@@ -175,6 +178,106 @@ describe("retrieveContext", () => {
     )
     expect(result.documents).toHaveLength(2)
   })
+
+  it("adds file openings to passages that only came close", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    const [opening, near] = mockDocuments.map((doc, id) => ({ ...doc, id }))
+    vi.mocked(retrieveContextEnhanced).mockResolvedValueOnce([
+      { document: near, score: 1, lowConfidence: true }
+    ])
+    vi.mocked(vectorStore.getAllDocuments).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValueOnce({
+      documents: [opening, near],
+      tokenCount: 100
+    })
+
+    const result = await retrieveContext("what is this about?", "file1")
+
+    expect(vectorStore.getAllDocuments).toHaveBeenCalledExactlyOnceWith({
+      fileId: "file1",
+      type: "file",
+      limit: 2
+    })
+    expect(result.documents.map((doc) => doc.id)).toEqual([0, 1])
+  })
+
+  it("counts file openings towards the chosen number of passages", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    const documents = [0, 1, 2, 3].map((id) => ({ ...mockDocuments[0], id }))
+    const near = documents
+      .slice(1)
+      .map((document) => ({ document, score: 1, lowConfidence: true }))
+    vi.mocked(retrieveContextEnhanced)
+      .mockResolvedValueOnce(near)
+      .mockResolvedValueOnce(near.slice(0, 1))
+    vi.mocked(vectorStore.getAllDocuments).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValueOnce({
+      documents: [documents[0]],
+      tokenCount: 4
+    })
+
+    const three = await retrieveContext("about?", "file1", { topK: 3 })
+    expect(three.documents.map((doc) => doc.id)).toEqual([0, 1, 2])
+
+    const one = await retrieveContext("about?", "file1", { topK: 1 })
+    expect(one.documents.map((doc) => doc.id)).toEqual([1])
+    expect(vectorStore.getAllDocuments).toHaveBeenCalledTimes(1)
+  })
+
+  it("searches a short file when the prompt would cut its end off", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    vi.mocked(retrieveContextEnhanced).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValue({
+      documents: mockDocuments,
+      tokenCount: 8
+    })
+    const fits = vi.fn(() => false)
+
+    await retrieveContext("query", "file1", { passageTokens: 100, fits })
+
+    expect(fits).toHaveBeenCalledOnce()
+    expect(retrieveContextEnhanced).toHaveBeenCalledTimes(1)
+  })
+
+  it("sends short files whole without searching them", async () => {
+    const { retrieveContextEnhanced } = await import("../rag-pipeline")
+    vi.mocked(retrieveContextEnhanced).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValue({
+      documents: mockDocuments,
+      tokenCount: 8
+    })
+
+    const fits = await retrieveContext("query", "file1", { passageTokens: 100 })
+    expect(retrieveContextEnhanced).not.toHaveBeenCalled()
+    expect(fits.documents).toEqual(mockDocuments)
+
+    await retrieveContext("query", "file1", { passageTokens: 5 })
+    expect(retrieveContextEnhanced).toHaveBeenCalledTimes(1)
+  })
+
+  it("never treats an empty file selection as every file", async () => {
+    vi.mocked(vectorStore.getAllDocuments).mockClear()
+
+    const result = await retrieveContext("summarize", [], { mode: "full" })
+
+    expect(vectorStore.getAllDocuments).not.toHaveBeenCalled()
+    expect(result.documents).toEqual([])
+  })
+
+  it("stops reading files once the budget is spent", async () => {
+    vi.mocked(vectorStore.getAllDocuments).mockClear()
+    vi.mocked(vectorStore.getAllDocuments).mockResolvedValue({
+      documents: [mockDocuments[0]],
+      tokenCount: 100
+    })
+
+    await retrieveContext("summarize", ["file1", "file2"], {
+      mode: "full",
+      maxTokens: 100
+    })
+
+    expect(vectorStore.getAllDocuments).toHaveBeenCalledTimes(1)
+  })
 })
 
 it("uses bounded saved-file fallback when the real query-embedding pipeline fails", async () => {
@@ -215,6 +318,11 @@ it("uses bounded saved-file fallback when the real query-embedding pipeline fail
 })
 
 describe("retrieveContextFromSources", () => {
+  const twoChunks = ["unrelated", "keyword content"].map((pageContent) => ({
+    pageContent,
+    metadata: { fileId: "src-1" }
+  }))
+
   it("returns empty context when sources array is empty", async () => {
     const result = await retrieveContextFromSources("query", [])
 
@@ -222,18 +330,7 @@ describe("retrieveContextFromSources", () => {
   })
 
   it("returns formatted results when embedding succeeds", async () => {
-    const { generateEmbedding, generateEmbeddingsBatch } =
-      await import("@/application/embeddings/embedding-service")
     const { formatEnhancedResults } = await import("../rag-pipeline")
-
-    vi.mocked(generateEmbedding).mockResolvedValueOnce({
-      embedding: [0.1, 0.2],
-      model: "test-model",
-      providerId: "ollama"
-    } as any)
-    vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
-      { embedding: [0.1, 0.2], model: "test-model", providerId: "ollama" }
-    ] as any)
 
     const sources = [
       {
@@ -249,6 +346,84 @@ describe("retrieveContextFromSources", () => {
     expect(result).toHaveProperty("documents")
     expect(result).toHaveProperty("sources")
     expect(result.formattedContext).not.toBe("")
+  })
+
+  it("sends a short page whole, in reading order, without embedding it", async () => {
+    const { generateEmbedding, generateEmbeddingsBatch } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(generateEmbedding).mockClear()
+    vi.mocked(generateEmbeddingsBatch).mockClear()
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      ["opening", "the answer"].map((pageContent) => ({
+        pageContent,
+        metadata: { fileId: "1" }
+      }))
+    )
+
+    const result = await retrieveContextFromSources(
+      "answer",
+      [{ id: "1", title: "A", content: "opening the answer" }],
+      { topK: 2 }
+    )
+
+    expect(result.documents.map((doc) => doc.content)).toEqual([
+      "opening",
+      "the answer"
+    ])
+    expect(generateEmbedding).not.toHaveBeenCalled()
+    expect(generateEmbeddingsBatch).not.toHaveBeenCalled()
+  })
+
+  it("ranks a short page when the prompt would cut its end off", async () => {
+    const { generateEmbeddingsBatch } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      ["Shipping takes a week.", "Order code XK-42 ships today."].map(
+        (pageContent) => ({ pageContent, metadata: { fileId: "1" } })
+      )
+    )
+    vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
+      { embedding: [1, 0], model: "m", providerId: "p" },
+      { embedding: [0, 1], model: "m", providerId: "p" }
+    ])
+
+    const result = await retrieveContextFromSources(
+      "what about XK-42",
+      [{ id: "1", title: "A", content: "page" }],
+      { topK: 2, fits: () => false }
+    )
+
+    expect(result.documents[0].content).toContain("XK-42")
+  })
+
+  it("ranks the passage that uses the question's words above a closer vector", async () => {
+    const { cosineSimilarity, generateEmbeddingsBatch } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      ["Shipping takes a week.", "Order code XK-42 ships today."].map(
+        (pageContent) => ({ pageContent, metadata: { fileId: "1" } })
+      )
+    )
+    vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
+      { embedding: [1, 0], model: "m", providerId: "p" },
+      { embedding: [0, 1], model: "m", providerId: "p" }
+    ])
+    vi.mocked(cosineSimilarity)
+      .mockReturnValueOnce(0.6)
+      .mockReturnValueOnce(0.5)
+
+    const result = await retrieveContextFromSources(
+      "what about XK-42",
+      [{ id: "1", title: "A", content: "page" }],
+      { topK: 1 }
+    )
+
+    expect(result.documents.map((doc) => doc.content)).toEqual([
+      "Order code XK-42 ships today."
+    ])
   })
 
   it("keeps both selected pages when the first has all the keyword matches", async () => {
@@ -280,6 +455,7 @@ describe("retrieveContextFromSources", () => {
     const { generateEmbedding } =
       await import("@/application/embeddings/embedding-service")
 
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
     vi.mocked(generateEmbedding).mockResolvedValueOnce({ error: "failed" })
 
     const sources = [
@@ -289,7 +465,10 @@ describe("retrieveContextFromSources", () => {
         content: "keyword content for fallback"
       }
     ]
-    const result = await retrieveContextFromSources("keyword", sources)
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(twoChunks)
+    const result = await retrieveContextFromSources("keyword", sources, {
+      topK: 1
+    })
 
     expect(result).toHaveProperty("documents")
     expect(result).toHaveProperty("formattedContext")
@@ -337,7 +516,10 @@ describe("retrieveContextFromSources", () => {
     const { generateEmbeddingsBatch } =
       await import("@/application/embeddings/embedding-service")
 
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(twoChunks)
     vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
+      { error: "rate limited", failure: { status: 429 } },
       { error: "rate limited", failure: { status: 429 } }
     ] as any)
     const sources = [
@@ -347,73 +529,63 @@ describe("retrieveContextFromSources", () => {
         content: "keyword content for rate limit fallback"
       }
     ]
-    const result = await retrieveContextFromSources("keyword", sources)
+    const result = await retrieveContextFromSources("keyword", sources, {
+      topK: 1
+    })
 
-    expect(result.documents).toHaveLength(1)
-    expect(result.documents[0]?.embedding).toEqual([])
+    expect(result.documents).toMatchObject([
+      { content: "keyword content", embedding: [] }
+    ])
   })
 
-  it("keeps successful semantic candidates when another source embedding fails", async () => {
+  it("ranks a passage by its words when only its embedding failed", async () => {
     const { generateEmbeddingsBatch } =
       await import("@/application/embeddings/embedding-service")
-    const { formatEnhancedResults } = await import("../rag-pipeline")
     const { chunkDocuments } = await import("@/lib/embeddings/chunker")
-    vi.mocked(formatEnhancedResults).mockClear()
     vi.mocked(chunkDocuments).mockResolvedValueOnce([
-      { pageContent: "keyword content for mixed batch", metadata: {} },
-      { pageContent: "another keyword chunk", metadata: {} }
-    ] as any)
-
+      ...twoChunks,
+      { pageContent: "also unrelated", metadata: { fileId: "src-1" } }
+    ])
     vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
       { embedding: [0.1, 0.2], model: "test-model", providerId: "ollama" },
+      { error: "rate limited", failure: { status: 429 } },
       { error: "rate limited", failure: { status: 429 } }
     ] as any)
 
-    const result = await retrieveContextFromSources("keyword", [
-      {
-        id: "src-1",
-        title: "Test Title",
-        content: "keyword content for mixed batch"
-      }
-    ])
+    const result = await retrieveContextFromSources(
+      "keyword",
+      [{ id: "src-1", title: "Test Title", content: "page" }],
+      { topK: 2 }
+    )
 
-    expect(formatEnhancedResults).toHaveBeenCalled()
-    expect(result.documents[0]?.embedding).toEqual([0.1, 0.2])
+    expect(result.documents).toMatchObject([
+      { content: "keyword content", embedding: [] },
+      { content: "unrelated", embedding: [0.1, 0.2] }
+    ])
   })
 
-  it("recovers keyword-relevant failed chunks when semantic scores are below threshold", async () => {
+  it("applies a similarity floor only when a knowledge set sets one", async () => {
     const { cosineSimilarity, generateEmbeddingsBatch } =
       await import("@/application/embeddings/embedding-service")
-    const { formatEnhancedResults } = await import("../rag-pipeline")
     const { chunkDocuments } = await import("@/lib/embeddings/chunker")
-    vi.mocked(cosineSimilarity).mockReturnValueOnce(0.1)
-    vi.mocked(formatEnhancedResults).mockClear()
-    vi.mocked(chunkDocuments).mockResolvedValueOnce([
-      { pageContent: "unrelated chunk", metadata: {} },
-      { pageContent: "keyword match in failed chunk", metadata: {} }
-    ] as any)
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(twoChunks)
     vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce([
-      { embedding: [0.1, 0.2], model: "test-model", providerId: "ollama" },
-      { error: "rate limited", failure: { status: 429 } }
-    ] as any)
-
-    const result = await retrieveContextFromSources("keyword", [
-      { id: "src-1", title: "Test Title", content: "source content" }
+      { embedding: [1, 0], model: "m", providerId: "p" },
+      { embedding: [0, 1], model: "m", providerId: "p" }
     ])
+    vi.mocked(cosineSimilarity)
+      .mockReturnValueOnce(0.2)
+      .mockReturnValueOnce(0.7)
 
-    expect(formatEnhancedResults).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          document: expect.objectContaining({
-            content: "keyword match in failed chunk",
-            embedding: []
-          }),
-          score: 0.1
-        })
-      ]),
-      expect.any(Number)
+    const result = await retrieveContextFromSources(
+      "question",
+      [{ id: "src-1", title: "Test Title", content: "page" }],
+      { minSimilarity: 0.6 }
     )
-    expect(result.documents).toHaveLength(2)
+
+    expect(result.documents.map((doc) => doc.content)).toEqual([
+      "keyword content"
+    ])
   })
 })
 

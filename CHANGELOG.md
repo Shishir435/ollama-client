@@ -9,6 +9,28 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Answers from saved files and the open page find the right passage more often
+  and send less text to the model. In our English tests the right passage was
+  found for 90% of questions about saved files, up from 77%, and for 95% about
+  a long page, up from 80%.
+- Saved files work in Hindi, Chinese, Japanese and other languages the built-in
+  model does not know. Remove a file and add it again to get the full benefit.
+- A short page or file is sent whole instead of in pieces, without waiting for
+  the embedding model.
+- New files are split into shorter passages. Existing files keep working.
+- "Relevance re-scoring" is now "Skip weak matches". It no longer reorders
+  passages, which often pushed the right one out.
+
+### Fixed
+
+- "Results to use" and the presets that set it now change how many passages an
+  answer uses.
+- An unrelated question no longer fills the prompt with whole files.
+- Memory no longer repeats messages from the chat you are already in.
+- Reading a saved file no longer scans every stored passage.
+
 ## [0.15.5]
 
 ### Added

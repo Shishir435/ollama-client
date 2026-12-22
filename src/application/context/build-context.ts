@@ -14,6 +14,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { isAbortError } from "@/lib/error-utils"
 import {
   DEFAULT_KNOWLEDGE_SET_ID,
@@ -336,12 +337,16 @@ const appendPageRetrieval = async ({
       topK: Math.min(
         Math.max(
           options.tabDocuments.length,
-          Math.min(classification.suggestedTopK, 4)
+          Math.min(classification.suggestedTopK, 8)
         ),
         retrievalOverrides?.topK ?? Infinity
       ),
       maxTokens: options.maxTabContextChars,
+      ...(retrievalOverrides?.topK
+        ? {}
+        : { passageTokens: classification.suggestedMaxTokens }),
       minSimilarity: retrievalOverrides?.minSimilarity,
+      fits: (sources) => assembly.fits(sources, maxPageChars),
       ...(options.signal ? { signal: options.signal } : {})
     }
   )
@@ -365,6 +370,20 @@ const appendPageRetrieval = async ({
           }
   })
 }
+
+/** Attached files share the prompt equally, so each must fit its own share. */
+const filesFit = (
+  sources: RagSource[],
+  files: ContextFileInput[] | undefined,
+  assembly: ContextAssembly
+): boolean =>
+  assembly.fits(sources) &&
+  (files ?? []).every((file, _, { length }) =>
+    assembly.fits(
+      sources.filter((source) => source.fileId === file.metadata.fileId),
+      Math.floor(assembly.remainingRagBudget / length)
+    )
+  )
 
 const retrieveFiles = async ({
   options,
@@ -409,12 +428,20 @@ const retrieveFiles = async ({
     suggestedMode: classification.suggestedMode
   })
 
+  const chosenTopK =
+    retrievalOverrides?.topK ?? (await knowledgeConfig.getChosenTopK())
   const context = await retrieveContext(queryForRag, fileIds, {
     mode: classification.suggestedMode,
-    topK: retrievalOverrides?.topK ?? classification.suggestedTopK,
+    ...(chosenTopK
+      ? { topK: chosenTopK }
+      : {
+          topK: classification.suggestedTopK,
+          passageTokens: classification.suggestedMaxTokens
+        }),
     minSimilarity: retrievalOverrides?.minSimilarity,
     minRerankScore: retrievalOverrides?.minRerankScore,
     includeMemory: false,
+    fits: (sources) => filesFit(sources, options.files, assembly),
     ...(options.signal ? { signal: options.signal } : {})
   })
 
@@ -491,6 +518,8 @@ const appendMemoryRetrieval = async ({
   const memoryResults = await retrieveContextEnhanced(queryForRag, {
     type: "chat",
     topK: 4,
+    // This chat is already in the prompt; memory is for the other ones.
+    excludeSessionId: policy?.sessionId,
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()

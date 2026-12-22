@@ -110,7 +110,7 @@ jobs:
           set +e
           pnpm check:static &
           static_pid=$!
-          node tools/verify/create-critical-browser-shards.mjs 3
+          node tools/verify/create-critical-browser-shards.mjs 5
           planning_status=$?
           wait "$static_pid"
           static_status=$?
@@ -164,7 +164,7 @@ jobs:
 
       - name: Typecheck docs and routing middleware
         if: needs.changes.outputs.docs_only == 'true'
-        run: pnpm exec tsc6 -p docs/tsconfig.json --noEmit
+        run: pnpm exec tsc -p docs/tsconfig.json --noEmit
 
       - name: Test docs, redirects and Markdown output
         if: needs.changes.outputs.docs_only == 'true'
@@ -175,7 +175,7 @@ jobs:
           src/lib/__tests__/generate-llms-docs.test.ts
 
   test-shards:
-    name: Unit tests and coverage (shard ${{ matrix.shard }}/3)
+    name: Unit tests and coverage (shard ${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
@@ -183,7 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -198,7 +198,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run test shard
-        run: pnpm test:coverage --shard=${{ matrix.shard }}/3 --reporter=blob
+        run: pnpm test:coverage --shard=${{ matrix.shard }}/4 --reporter=blob
         env:
           VITEST_COVERAGE_SHARD: "true"
 
@@ -269,14 +269,11 @@ jobs:
         run: pnpm exec vitest --merge-reports=.vitest-reports --coverage --reporter=default
 
   build:
-    name: Build (${{ matrix.target }})
+    name: Build (chrome)
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      matrix:
-        target: [chrome, firefox]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -291,18 +288,62 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Package
-        run: pnpm ${{ matrix.target == 'firefox' && 'package:firefox' || 'package' }}
+        run: pnpm package
 
       - name: Check bundle budgets
-        run: pnpm ${{ matrix.target == 'firefox' && 'bundle:check:firefox' || 'bundle:check' }}
+        run: pnpm bundle:check
+
+      # Release workflow downloads these exact ZIPs from a successful run for
+      # its commit. It never rebuilds a second, unverified artifact.
+      - name: Upload release package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: release-package-chrome
+          path: build/chrome-mv3-prod/*.zip
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload the Chrome build for the browser gates
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: chrome-build-prod
+          path: build/chrome-mv3-prod
+          retention-days: 1
+          if-no-files-found: error
+
+  build-firefox:
+    name: Build (firefox)
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
+    # Its own job, not a matrix leg of `build`: `needs` waits for a whole
+    # matrix, so the Chromium gates sat idle through the Firefox UI test.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package
+        run: pnpm package:firefox
+
+      - name: Check bundle budgets
+        run: pnpm bundle:check:firefox
 
       - name: Test the Firefox sidebar and toolbar popup
         id: firefox-ui
         if: >-
-          matrix.target == 'firefox' &&
-          (github.event_name != 'pull_request' ||
-           (github.event.pull_request.draft == false &&
-            !contains(github.event.pull_request.labels.*.name, 'skip-e2e')))
+          github.event_name != 'pull_request' ||
+          (github.event.pull_request.draft == false &&
+           !contains(github.event.pull_request.labels.*.name, 'skip-e2e'))
         run: |
           curl -fsSL -o "$RUNNER_TEMP/firefox.tar.xz" \
             "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
@@ -323,18 +364,9 @@ jobs:
       - name: Upload release package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: release-package-${{ matrix.target }}
-          path: build/${{ matrix.target == 'firefox' && 'firefox-mv2-prod' || 'chrome-mv3-prod' }}/*.zip
+          name: release-package-firefox
+          path: build/firefox-mv2-prod/*.zip
           retention-days: 14
-          if-no-files-found: error
-
-      - name: Upload the Chrome build for the browser gates
-        if: matrix.target == 'chrome'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: chrome-build-prod
-          path: build/chrome-mv3-prod
-          retention-days: 1
           if-no-files-found: error
 
   build-benchmark:
@@ -604,7 +636,7 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Critical browser gates (shard ${{ matrix.shard }}/3)
+    name: Critical browser gates (shard ${{ matrix.shard }}/5)
     # Test the packaged builds. The planner reserves time on shard 1 for recovery and retrieval.
     needs: [static-checks, build, build-benchmark]
     if: >-
@@ -619,7 +651,7 @@ jobs:
       # nothing at all.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -653,7 +685,7 @@ jobs:
 
       - name: Verify balanced critical browser shard
         env:
-          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-3.grep
+          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep
         run: |
           if [ ! -s "$SHARD_FILE" ]; then
             echo "::error::Critical browser shard is missing or empty: $SHARD_FILE"
@@ -696,7 +728,7 @@ jobs:
       - name: Run critical browser gates
         run: >-
           pnpm exec playwright test
-          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-3.grep)"
+          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep)"
           --max-failures=5
 
       - name: Verify isolated service-worker turn recovery

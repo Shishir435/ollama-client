@@ -50,19 +50,12 @@ export const ContentExtractionConfigSchema = z
       stored.siteOverrides ?? DEFAULT_CONTENT_EXTRACTION_CONFIG.siteOverrides
   }))
 
-const storedRerankerBackend = z
-  .enum(["none", "cosine", "transformers-js", "onnxruntime-web"])
-  .transform<EmbeddingConfig["rerankerBackend"]>((value) =>
-    value === "none" ? "none" : "cosine"
-  )
-
 /** Runtime contract for synced embedding configuration. */
 export const EmbeddingConfigSchema = z
   .object({
     chunkSize: positiveInteger,
     chunkOverlap: nonNegativeInteger,
     chunkingStrategy: z.enum(["fixed", "semantic", "hybrid", "markdown"]),
-    useEnhancedChunking: z.boolean(),
     batchSize: positiveInteger,
     maxEmbeddingsPerFile: nonNegativeInteger,
     embeddingStrategy: z.enum([
@@ -85,30 +78,16 @@ export const EmbeddingConfigSchema = z
     autoCleanup: z.boolean(),
     cleanupDaysOld: nonNegative,
     useReranking: z.boolean(),
-    useHybridSearch: z.boolean(),
-    keywordWeight: unitInterval,
-    semanticWeight: unitInterval,
-    minQualityScore: unitInterval,
-    excludeGreetings: z.boolean(),
-    diversityEnabled: z.boolean(),
-    diversityLambda: unitInterval,
     minRerankScore: unitInterval,
-    rerankerBackend: storedRerankerBackend,
     feedbackEnabled: z.boolean(),
     showRetrievedChunks: z.boolean(),
     feedbackBlendWeight: unitInterval
   })
   .partial()
-  .transform((stored): EmbeddingConfig => {
-    const merged = { ...DEFAULT_EMBEDDING_CONFIG, ...stored }
-    return {
-      ...merged,
-      rerankerBackend:
-        merged.useReranking && merged.rerankerBackend === "none"
-          ? "cosine"
-          : merged.rerankerBackend
-    }
-  })
+  .transform((stored): EmbeddingConfig => ({
+    ...DEFAULT_EMBEDDING_CONFIG,
+    ...stored
+  }))
 
 /** Runtime contract for upload limits and embedding behavior. */
 export const FileUploadConfigSchema = z

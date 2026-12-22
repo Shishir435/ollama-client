@@ -421,3 +421,52 @@ describe("chunkDocuments", () => {
     expect(chunks.some((chunk) => chunk.metadata.page === 2)).toBe(true)
   })
 })
+
+describe("text that is not plain English prose", () => {
+  const chunk = (text: string, chunkSize: number, chunkOverlap = 0) =>
+    chunkText(text, { chunkSize, chunkOverlap, strategy: "hybrid" }).map(
+      ({ text }) => text
+    )
+
+  it("counts more tokens for scripts that need more", () => {
+    expect(estimateTokens("a".repeat(100))).toBe(25)
+    expect(estimateTokens("क".repeat(100))).toBe(50)
+    expect(estimateTokens("漢".repeat(100))).toBe(100)
+  })
+
+  it("splits Hindi and Chinese at their own sentence marks", () => {
+    expect(chunk("पहला वाक्य यहाँ है। दूसरा वाक्य यहाँ है।", 12)).toEqual([
+      "पहला वाक्य यहाँ है।",
+      "दूसरा वाक्य यहाँ है।"
+    ])
+    expect(chunk("今天天气很好。明天会下雨。", 7)).toEqual([
+      "今天天气很好。",
+      "明天会下雨。"
+    ])
+  })
+
+  it("keeps the original punctuation when sentences are joined", () => {
+    const text = "Is it open? Yes, it is! Come at nine. Bring a coat."
+    expect(chunk(text, 9).join(" ")).toBe(text)
+  })
+
+  it("cuts a passage with no sentence breaks at spaces, losing nothing", () => {
+    const words = Array.from({ length: 400 }, (_, i) => `field${i}`)
+    const pieces = chunk(words.join(" "), 50)
+    expect(pieces.length).toBeGreaterThan(10)
+    for (const piece of pieces) expect(estimateTokens(piece)).toBeLessThan(60)
+    expect(pieces.join(" ").split(/\s+/)).toEqual(words)
+  })
+
+  it("handles a long run of dots and the smallest chunk size", () => {
+    const started = performance.now()
+    expect(chunk(`${".".repeat(200_000)} end`, 200).length).toBeGreaterThan(200)
+    expect(chunk("😀😀", 1).join("")).toBe("😀😀")
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
+  it("never cuts an emoji in half", () => {
+    for (const piece of chunk("😀".repeat(300), 20))
+      expect(piece.replaceAll("😀", "")).toBe("")
+  })
+})

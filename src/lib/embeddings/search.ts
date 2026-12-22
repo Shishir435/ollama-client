@@ -28,6 +28,7 @@ import {
   normalizeVector
 } from "./math"
 import { readNativeIndexState } from "./native/state"
+import { fuseRankings } from "./rank-fusion"
 import type { SearchResult, VectorDocument } from "./types"
 import { matchesVectorType } from "./types"
 import { onVectorChangeElsewhere } from "./vector-change-signal"
@@ -311,10 +312,12 @@ export const searchHybrid = async (
     embeddingModel?: string
     embeddingProviderId?: string
     embeddingDimension?: number
+    /** A chat to leave out, for recall that must come from other chats. */
+    excludeSessionId?: string
   } = {}
 ): Promise<SearchResult[]> => {
   await refreshIndexGeneration()
-  const { limit = 10, ...searchOptions } = options
+  const { limit = 10, excludeSessionId, ...searchOptions } = options
 
   const startTime = performance.now()
 
@@ -324,9 +327,13 @@ export const searchHybrid = async (
   // Older chat vectors may have been indexed before a chat moved into a workspace.
   const membership =
     options.type === "chat" ? (await readCatalog()).membership : undefined
-  const shared = (sessionId?: string) => !sessionId || !membership?.[sessionId]
+  const excludeSessionIds = [
+    ...Object.keys(membership ?? {}),
+    ...(excludeSessionId ? [excludeSessionId] : [])
+  ].sort()
+  const excludedSessions = new Set(excludeSessionIds)
   const keywordCandidateMatches = (document: KeywordIndexDocument): boolean => {
-    if (!shared(document.metadata.sessionId)) return false
+    if (excludedSessions.has(document.metadata.sessionId ?? "")) return false
     const queryDimension =
       searchOptions.embeddingDimension ?? queryEmbedding.length
     const documentDimension =
@@ -384,64 +391,38 @@ export const searchHybrid = async (
   )
 
   // 2. Semantic search (conceptual)
-  const excludeSessionIds = membership ? Object.keys(membership).sort() : []
   const semanticResults = await searchSimilarVectors(queryEmbedding, {
     ...searchOptions,
     ...(excludeSessionIds.length ? { excludeSessionIds } : {}),
     limit: limit * 3
   })
 
-  // 3. Weighted Reciprocal Rank Fusion (RRF)
-  // Rank-based fusion is immune to score-scale mismatches between BM25 and cosine.
-  // keywordWeight / semanticWeight control relative list importance; k=60 is standard.
-  const RRF_K = 60
-  const scoreMap = new Map<number, number>()
-  const docMap = new Map<number, VectorDocument>()
-
-  // The keyword index retains a projection with no vectors, so the surviving
-  // candidates are read back before fusion — reranking scores on
-  // `document.embedding`, and a document without one is silently given a
-  // neutral score rather than failing. Bounded by `limit * 3`, so this is a
-  // keyed lookup, not a table scan.
-  const hydratedKeywordDocs = await hydrateKeywordCandidates(
+  /**
+   * The keyword index keeps no vectors, so its candidates are read back by id
+   * before fusion: the relevance filter compares embeddings. A row deleted
+   * between indexing and this read is no longer a candidate.
+   */
+  const documents = await hydrateKeywordCandidates(
     filteredKeywordResults.map((result) => result.id)
   )
-
-  for (let rank = 0; rank < filteredKeywordResults.length; rank++) {
-    const result = filteredKeywordResults[rank]
-    const hydrated = hydratedKeywordDocs.get(result.id)
-    // A row deleted between indexing and this read has nothing to score.
-    if (!hydrated) continue
-    scoreMap.set(
-      result.id,
-      (scoreMap.get(result.id) ?? 0) + keywordWeight / (RRF_K + rank + 1)
-    )
-    docMap.set(result.id, hydrated)
+  const keywordIds = filteredKeywordResults
+    .map((result) => result.id)
+    .filter((id) => documents.has(id))
+  const semanticIds: number[] = []
+  for (const { document } of semanticResults) {
+    if (document.id === undefined) continue
+    semanticIds.push(document.id)
+    if (!documents.has(document.id)) documents.set(document.id, document)
   }
 
-  for (let rank = 0; rank < semanticResults.length; rank++) {
-    const result = semanticResults[rank]
-    const id = result.document.id
-    if (id === undefined) continue
-    scoreMap.set(
-      id,
-      (scoreMap.get(id) ?? 0) + semanticWeight / (RRF_K + rank + 1)
-    )
-    if (!docMap.has(id)) docMap.set(id, result.document)
-  }
-
-  // Normalize to [0, 1] relative to batch best so downstream thresholds still apply
-  const maxRrfScore = Math.max(...scoreMap.values(), Number.EPSILON)
-
-  const fusedResults = Array.from(scoreMap.entries())
-    .sort((a, b) => b[1] - a[1])
+  const fusedResults: SearchResult[] = [
+    ...fuseRankings([
+      { ranked: keywordIds, weight: keywordWeight },
+      { ranked: semanticIds, weight: semanticWeight }
+    ])
+  ]
     .slice(0, limit)
-    .map(([id, rrfScore]) => {
-      const document = docMap.get(id)
-      if (!document) return null
-      return { document, similarity: rrfScore / maxRrfScore }
-    })
-    .filter((r): r is SearchResult => r !== null)
+    .map(([id, similarity]) => ({ document: documents.get(id)!, similarity }))
 
   // 4. Title boost: documents whose title contains query terms rank up to 15% higher
   const queryTerms = queryText

@@ -6,8 +6,14 @@ import {
   generateEmbeddingsBatch
 } from "@/application/embeddings/embedding-service"
 import { knowledgeConfig } from "@/lib/config/knowledge-config"
-import { type ChunkDocument, chunkDocuments } from "@/lib/embeddings/chunker"
+import {
+  type ChunkDocument,
+  chunkDocuments,
+  estimateTokens
+} from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
+import { rankByKeyword } from "@/lib/embeddings/keyword-index"
+import { fuseRankings, fusionWeights } from "@/lib/embeddings/rank-fusion"
 import {
   getAllDocuments,
   type VectorDocument
@@ -128,25 +134,87 @@ const compressToRelevant = (content: string, queryTerms: string[]): string => {
     .join("\n\n")
 }
 
+/** Read files from the start until the token budget is spent. */
+const readFiles = async (
+  fileIds: (string | undefined)[],
+  maxTokens: number
+): Promise<EnhancedSearchResult[]> => {
+  const results: EnhancedSearchResult[] = []
+  let remaining = maxTokens
+  for (const fileId of fileIds) {
+    if (remaining <= 0) break
+    const { documents, tokenCount } = await getAllDocuments({
+      fileId,
+      type: "file",
+      maxTokens: remaining
+    })
+    remaining -= tokenCount
+    results.push(...documents.map((document) => ({ document, score: 1 })))
+  }
+  return results
+}
+
+type FitsPrompt = (sources: RetrievedContext["sources"]) => boolean
+
+/** Text in reading order must arrive complete, or its end is lost unranked. */
+const isComplete = (
+  context: RetrievedContext,
+  passages: number,
+  fits: FitsPrompt = () => true
+): boolean => context.sources.length === passages && fits(context.sources)
+
+const tokensIn = (texts: string[]): number =>
+  texts.reduce((total, text) => total + estimateTokens(text), 0)
+
 /**
- * Retrieves relevant context for a query from a knowledge base
- * Supports three modes:
- * - similarity: Hybrid search (keyword + semantic)
- * - similarity-rerank: Enhanced pipeline with re-ranking (RECOMMENDED)
- * - full: All documents
+ * "What is this about?" resembles no passage in particular. The opening of a
+ * file answers it better than passages that merely scored least badly, so
+ * openings take up to half of the places. Sending the files whole filled the
+ * prompt on every unmatched question.
+ */
+const withOpenings = async (
+  best: EnhancedSearchResult[],
+  fileIds: string[],
+  count: number
+): Promise<EnhancedSearchResult[]> => {
+  const places = Math.floor(count / 2)
+  const read = await Promise.all(
+    fileIds.slice(0, places).map((fileId) =>
+      getAllDocuments({
+        fileId,
+        type: "file",
+        limit: Math.max(1, Math.floor(places / fileIds.length))
+      })
+    )
+  )
+  const openings = read.flatMap(({ documents }) => documents)
+  const opened = new Set(openings.map((document) => document.id))
+  return [
+    ...openings.map((document) => ({ document, score: 0 })),
+    ...best.filter(({ document }) => !opened.has(document.id))
+  ].slice(0, count)
+}
+
+/**
+ * Retrieves relevant context for a query from saved files.
+ * - similarity: keyword and semantic search, for a question
+ * - full: the files from the start, for a summary
  */
 export async function retrieveContext(
   query: string,
   fileId?: string | string[],
   options: {
-    mode?: "similarity" | "similarity-rerank" | "full"
+    mode?: "similarity" | "full"
     topK?: number
     maxTokens?: number
-    useReranking?: boolean
+    /** Prompt space for ranked passages; reading a file has only `maxTokens`. */
+    passageTokens?: number
     minSimilarity?: number
     minRerankScore?: number
     includeMemory?: boolean
     memoryTopK?: number
+    /** Whether the prompt has room for these passages in full. */
+    fits?: FitsPrompt
     signal?: AbortSignal
   } = {}
 ): Promise<RetrievedContext> {
@@ -154,93 +222,68 @@ export async function retrieveContext(
     mode = "similarity",
     topK,
     maxTokens,
+    passageTokens,
     minSimilarity,
     minRerankScore,
     includeMemory,
     memoryTopK,
+    fits,
     signal
   } = options
 
-  let results: EnhancedSearchResult[] = []
+  const budget = maxTokens || (await knowledgeConfig.getMaxContextSize())
+  const fileIds = Array.isArray(fileId) ? fileId : fileId ? [fileId] : []
 
-  // ===== MODE: Full Context =====
   if (mode === "full") {
-    // Retrieve all documents for this knowledge base
-    const fileIds: (string | undefined)[] = Array.isArray(fileId)
-      ? fileId
-      : [fileId]
-
-    for (const id of fileIds) {
-      const result = await getAllDocuments({
-        fileId: id,
-        type: "file",
-        maxTokens: maxTokens || (await knowledgeConfig.getMaxContextSize())
-      })
-
-      // Convert to EnhancedSearchResult format
-      results.push(
-        ...result.documents.map((doc) => ({
-          document: doc,
-          score: 1.0
-        }))
-      )
-
-      // Simple token check (approximate, since formatEnhancedResults will also check)
-      if (maxTokens && results.length * 100 > maxTokens) {
-        // Rough safety break
-        // Let formatEnhancedResults handle precise truncation
-      }
-    }
-  }
-  // ===== MODE: Enhanced Pipeline (Standard & Rerank) =====
-  else {
-    logger.info(`Using enhanced RAG pipeline`, "retrieveContext")
-
-    results = await retrieveContextEnhanced(query, {
-      topK: topK || (await knowledgeConfig.getRetrievalTopK()),
-      fileId,
-      diversityEnabled: true,
-      minSimilarity:
-        minSimilarity ?? (await knowledgeConfig.getMinSimilarity()),
-      minRerankScore,
-      includeMemory,
-      memoryTopK,
-      ...(signal ? { signal } : {})
-    })
-  }
-
-  // Fallback: if no results found and a specific file scope was provided, return full context
-  if (results.length === 0 && fileId) {
-    const fallbackIds = Array.isArray(fileId) ? fileId : [fileId]
-    const maxContext = maxTokens || (await knowledgeConfig.getMaxContextSize())
-
-    logger.info(
-      "No RAG results found, falling back to full context",
-      "retrieveContext",
-      {
-        fileIds: fallbackIds
-      }
+    return formatEnhancedResults(
+      // No scope reads everything; an empty one must read nothing.
+      await readFiles(fileId === undefined ? [undefined] : fileIds, budget),
+      budget
     )
+  }
 
-    for (const id of fallbackIds) {
-      const result = await getAllDocuments({
-        fileId: id,
-        type: "file",
-        maxTokens: maxContext
-      })
-
-      results.push(
-        ...result.documents.map((doc) => ({
-          document: doc,
-          score: 1.0
-        }))
+  /**
+   * Short files go in whole when they take no more room than the passages
+   * would: nothing can be missed, and no question has to be embedded.
+   */
+  if (passageTokens && fileIds.length) {
+    const whole = await readFiles(fileIds, passageTokens + 1)
+    if (
+      whole.length &&
+      tokensIn(whole.map(({ document }) => document.content)) <= passageTokens
+    ) {
+      const context = formatEnhancedResults(
+        whole.map((result) => ({ ...result, score: 0 })),
+        budget
       )
+      if (isComplete(context, whole.length, fits)) return context
     }
   }
 
+  const limit = topK || (await knowledgeConfig.getRetrievalTopK())
+  const results = await retrieveContextEnhanced(query, {
+    topK: limit,
+    fileId,
+    minSimilarity,
+    minRerankScore,
+    includeMemory,
+    memoryTopK,
+    keepBest: fileIds.length > 0,
+    ...(signal ? { signal } : {})
+  })
+  if (!results.length && fileIds.length) {
+    logger.info(
+      "No candidates found, reading the files instead",
+      "retrieveContext",
+      { fileIds }
+    )
+    return formatEnhancedResults(await readFiles(fileIds, budget), budget)
+  }
   return formatEnhancedResults(
-    results,
-    maxTokens || (await knowledgeConfig.getMaxContextSize())
+    fileIds.length && results.every((result) => result.lowConfidence)
+      ? await withOpenings(results, fileIds, limit)
+      : results,
+    Math.min(passageTokens ?? budget, budget)
   )
 }
 
@@ -288,62 +331,72 @@ const buildSourceVectorDocument = (
   }
 }
 
-const collectEmbeddingCandidates = ({
+/**
+ * Rank a page's passages by wording and meaning together, the way saved files
+ * are searched. Meaning alone missed names, numbers and exact terms. A passage
+ * whose embedding failed can still rank by its words.
+ */
+const rankSourceChunks = ({
+  query,
   chunks,
-  embeddings,
   queryEmbedding,
+  embeddings,
   minSimilarity,
   timestamp
 }: {
+  query: string
   chunks: ChunkDocument[]
+  queryEmbedding: EmbeddingResult
   embeddings: Array<EmbeddingResult | EmbeddingError>
-  queryEmbedding: number[]
-  minSimilarity: number
+  minSimilarity?: number
   timestamp: number
-}): {
-  results: EnhancedSearchResult[]
-  allCandidates: EnhancedSearchResult[]
-  failedIndexes: number[]
-} => {
-  const results: EnhancedSearchResult[] = []
-  const allCandidates: EnhancedSearchResult[] = []
-  const failedIndexes: number[] = []
-
-  for (let index = 0; index < embeddings.length; index += 1) {
-    const e = embeddings[index]
-    if ("error" in e) {
-      failedIndexes.push(index)
-      continue
+}): EnhancedSearchResult[] => {
+  const similarities = new Map<number, number>()
+  embeddings.forEach((result, index) => {
+    if ("error" in result) return
+    similarities.set(
+      index,
+      cosineSimilarity(queryEmbedding.embedding, result.embedding)
+    )
+  })
+  if (!similarities.size) return []
+  const { keywordWeight, semanticWeight } = fusionWeights(
+    query,
+    queryEmbedding.model
+  )
+  const fused = fuseRankings([
+    {
+      ranked: rankByKeyword(
+        query,
+        chunks.map((chunk) => chunk.pageContent)
+      ),
+      weight: keywordWeight
+    },
+    {
+      ranked: [...similarities.keys()].sort(
+        (a, b) => similarities.get(b)! - similarities.get(a)!
+      ),
+      weight: semanticWeight
     }
-
-    const similarity = cosineSimilarity(queryEmbedding, e.embedding)
-    const candidate: EnhancedSearchResult = {
+  ])
+  const ranked = [...fused].map(([index, score]): EnhancedSearchResult => {
+    const result = embeddings[index]
+    return {
       document: buildSourceVectorDocument(
         chunks[index],
-        e.embedding,
+        "error" in result ? [] : result.embedding,
         timestamp
       ),
-      score: similarity
+      score,
+      relevance: similarities.get(index) ?? 0
     }
-    allCandidates.push(candidate)
-    if (similarity >= minSimilarity) results.push(candidate)
-  }
-
-  return { results, allCandidates, failedIndexes }
-}
-
-const appendFallbackCandidates = (
-  results: EnhancedSearchResult[],
-  allCandidates: EnhancedSearchResult[],
-  minSimilarity: number
-): void => {
-  if (results.length > 0 || allCandidates.length === 0) return
-  logger.info(
-    "No in-memory sources exceeded similarity threshold, using top candidates",
-    "retrieveContextFromSources",
-    { minSimilarity }
+  })
+  if (minSimilarity === undefined) return ranked
+  const close = ranked.filter(
+    ({ relevance = 0, document }) =>
+      !document.embedding.length || relevance >= minSimilarity
   )
-  results.push(...allCandidates)
+  return close.length ? close : ranked
 }
 
 /** Give each selected page a turn before taking a second hit from a long
@@ -393,7 +446,11 @@ export async function retrieveContextFromSources(
   options: {
     topK?: number
     maxTokens?: number
+    /** Prompt space ranked passages may take; a page that fits is not ranked. */
+    passageTokens?: number
     minSimilarity?: number
+    /** Whether the prompt has room for these passages in full. */
+    fits?: FitsPrompt
     signal?: AbortSignal
   } = {}
 ): Promise<RetrievedContext> {
@@ -411,7 +468,24 @@ export async function retrieveContextFromSources(
       strategy: embeddingConfig.chunkingStrategy
     }
   )
+  const topK = options.topK || (await knowledgeConfig.getRetrievalTopK())
+  const budget =
+    options.maxTokens || (await knowledgeConfig.getMaxContextSize())
+  // A short page goes in whole, in reading order, for the same reason.
   const texts = chunks.map((chunk) => chunk.pageContent)
+  if (
+    options.minSimilarity === undefined &&
+    (chunks.length <= topK || tokensIn(texts) <= (options.passageTokens ?? 0))
+  ) {
+    const context = formatEnhancedResults(
+      chunks.map((chunk) => ({
+        document: buildSourceVectorDocument(chunk, [], timestamp),
+        score: 0
+      })),
+      budget
+    )
+    if (isComplete(context, chunks.length, options.fits)) return context
+  }
 
   const queryEmbedding = await generateEmbedding(
     query,
@@ -428,37 +502,19 @@ export async function retrieveContextFromSources(
     return buildKeywordFallbackContext(query, chunks, options, timestamp)
   }
 
-  const embeddings = await generateEmbeddingsBatch(
-    texts,
-    undefined,
-    undefined,
-    options.signal
-  )
-  const minSimilarity =
-    options.minSimilarity ?? (await knowledgeConfig.getMinSimilarity())
-  const { results, allCandidates, failedIndexes } = collectEmbeddingCandidates({
+  const results = rankSourceChunks({
+    query,
     chunks,
-    embeddings,
-    queryEmbedding: queryEmbedding.embedding,
-    minSimilarity,
+    queryEmbedding,
+    embeddings: await generateEmbeddingsBatch(
+      texts,
+      undefined,
+      undefined,
+      options.signal
+    ),
+    minSimilarity: options.minSimilarity,
     timestamp
   })
-  appendFallbackCandidates(results, allCandidates, minSimilarity)
-  if (failedIndexes.length > 0 && results.length > 0) {
-    const terms = tokenizeQuery(query)
-    const fallbackScore = Math.min(
-      minSimilarity,
-      Math.max(...allCandidates.map(({ score }) => score), 0)
-    )
-    for (const index of failedIndexes) {
-      if (scoreKeywordMatch(chunks[index].pageContent, terms) === 0) continue
-      results.push({
-        document: buildSourceVectorDocument(chunks[index], [], timestamp),
-        score: fallbackScore
-      })
-    }
-  }
-
   if (results.length === 0) {
     logger.warn(
       "No valid embeddings for in-memory sources, using keyword fallback",
@@ -467,23 +523,12 @@ export async function retrieveContextFromSources(
     return buildKeywordFallbackContext(query, chunks, options, timestamp)
   }
 
-  const topK = options.topK || (await knowledgeConfig.getRetrievalTopK())
-  if (sources.length > 1 && options.minSimilarity === undefined) {
-    const covered = new Set(results.map((hit) => hit.document.metadata.fileId))
-    results.push(
-      ...allCandidates.filter(
-        (hit) => !covered.has(hit.document.metadata.fileId)
-      )
-    )
-  }
-  const trimmed = rankPages(
-    results,
-    topK,
-    (hit) => hit.document.metadata.fileId
-  )
   return formatEnhancedResults(
-    compressResults(trimmed, query),
-    options.maxTokens || (await knowledgeConfig.getMaxContextSize())
+    compressResults(
+      rankPages(results, topK, (hit) => hit.document.metadata.fileId),
+      query
+    ),
+    budget
   )
 }
 

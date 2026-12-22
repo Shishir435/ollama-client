@@ -6,6 +6,7 @@ import {
 import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
 import { createAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { estimateTokens } from "./chunker"
 import { getEmbeddingConfig } from "./config"
 import { vectorDb } from "./db"
 import { normalizeVector } from "./math"
@@ -541,35 +542,32 @@ export const removeDuplicateVectors = async (): Promise<{
 }
 
 /**
- * Retrieves all vector documents from the database
+ * Read stored passages in document order, stopping at `maxTokens` or `limit`.
+ *
+ * One file is read through its index. This used to walk every stored vector,
+ * embeddings included, once per file, and to ignore the token limit.
  */
 export const getAllDocuments = async (params: {
   fileId?: string
   type: string
   maxTokens?: number
+  /** Most passages to read. */
+  limit?: number
 }): Promise<{ documents: VectorDocument[]; tokenCount: number }> => {
-  const { fileId, type } = params
-  const collection = vectorDb.vectors.orderBy("metadata.timestamp")
-
-  // Apply filtering manually since we need compound query support
-  // or use Dexie's collection filtering
-  const documents = await collection
-    .filter((doc) => {
-      if (!matchesVectorType(doc.metadata.type, type)) return false
-      if (fileId && doc.metadata.fileId !== fileId) return false
-      return true
+  const { fileId, type, maxTokens = Infinity, limit = Infinity } = params
+  const rows = fileId
+    ? vectorDb.vectors.where("metadata.fileId").equals(fileId)
+    : vectorDb.vectors.orderBy("metadata.timestamp")
+  const documents: VectorDocument[] = []
+  let tokenCount = 0
+  await rows
+    .until(() => tokenCount >= maxTokens || documents.length >= limit)
+    .each((doc) => {
+      if (!matchesVectorType(doc.metadata.type, type)) return
+      documents.push(doc)
+      tokenCount += estimateTokens(doc.content)
     })
-    .toArray()
-
-  // Calculate token count (approx)
-  const tokenCount = documents.reduce((acc, doc) => {
-    return acc + Math.ceil(doc.content.length / 4)
-  }, 0)
-
-  return {
-    documents,
-    tokenCount
-  }
+  return { documents, tokenCount }
 }
 
 /**
