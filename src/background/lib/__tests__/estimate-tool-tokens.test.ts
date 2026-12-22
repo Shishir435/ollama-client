@@ -34,6 +34,7 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 import { textTokens } from "@/lib/prompt-budget"
+import { buildNonNativeToolPrompt } from "@/lib/tools/non-native/non-native-tool-protocol"
 import {
   buildBrowserContextGuidance,
   buildToolSystemGuidance
@@ -168,7 +169,7 @@ describe("estimateToolTokens", () => {
     expect(getOutputTokenLimit.mock.calls[0][0].num_predict).toBe(512)
   })
 
-  it("sends no tools for the prompt-based fallback", async () => {
+  it("counts tools described in the prompt for a model without tool calling", async () => {
     mocks.getProviderForModel.mockResolvedValue({})
     mocks.disabled.mockResolvedValue([])
     mocks.config.mockResolvedValue({})
@@ -178,7 +179,8 @@ describe("estimateToolTokens", () => {
     })
 
     expect((await estimateToolTokens({ modelId: "m" })).toolTokens).toBe(
-      textTokens("[]")
+      textTokens(buildNonNativeToolPrompt([tool] as never)) +
+        textTokens(buildBrowserContextGuidance([tool] as never))
     )
   })
 

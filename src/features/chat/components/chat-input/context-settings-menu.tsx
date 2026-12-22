@@ -146,7 +146,7 @@ export const ContextSettingsMenu = ({
                 aria-label={
                   contextCount > 0
                     ? t("chat.context.button_label", { count: contextCount })
-                    : t("tabs.context")
+                    : t("chat.context.button_tooltip")
                 }
               />
             }
