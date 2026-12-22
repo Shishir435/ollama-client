@@ -14,6 +14,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { abortableDelay } from "@/lib/abortable-delay"
 import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { isAbortError } from "@/lib/error-utils"
 import {
@@ -28,6 +29,7 @@ import { resolveEffectiveContext } from "@/lib/model-context"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import type {
   ActivityEvent,
@@ -385,6 +387,53 @@ const filesFit = (
     )
   )
 
+const INDEXING_WAIT_MS = 120_000
+const INDEXING_POLL_MS = 250
+
+/**
+ * A file can be sent once its text is read, while its passages are still being
+ * indexed. Searching then finds only the first few and takes them for the whole
+ * file, so the search waits, up to a limit, for indexing to end.
+ */
+const waitForIndexing = async (
+  fileIds: string[],
+  assembly: ContextAssembly,
+  signal?: AbortSignal
+): Promise<void> => {
+  const nextIndexing = async () =>
+    (await listIncompleteIngestionRuns()).find((run) =>
+      fileIds.includes(run.fileId)
+    )
+  let run = await nextIndexing()
+  if (!run) return
+  const event = assembly.startActivity(
+    "file-indexing",
+    "searching_files",
+    ACTIVITY_LABELS.indexingFiles,
+    run.fileName
+  )
+  const deadline = Date.now() + INDEXING_WAIT_MS
+  while (run && Date.now() < deadline) {
+    await abortableDelay(INDEXING_POLL_MS, signal)
+    run = await nextIndexing()
+  }
+  if (run) logger.warn("Searching files before indexing finished", "useChat")
+  assembly.finishActivity(event)
+}
+
+/**
+ * Files from earlier in the chat are offered, not imposed: a follow-up may be
+ * about the last answer instead, which the strict default would refuse.
+ */
+const CHAT_FILES_PROMPT =
+  "The <doc> blocks are passages from files attached earlier in this chat. If the message is about those files, answer from the passages and say so when they lack the answer. Otherwise ignore them."
+
+/** Whether the file scope comes from earlier messages, not this one or a set. */
+const usesChatFiles = (options: BuildRagContextOptions): boolean =>
+  !options.files?.length &&
+  !options.retrievalPolicy?.knowledgeSetId &&
+  Boolean(options.retrievalPolicy?.fileIds.length)
+
 const retrieveFiles = async ({
   options,
   queryForRag,
@@ -415,6 +464,8 @@ const retrieveFiles = async ({
     return []
   }
 
+  await waitForIndexing(fileIds, assembly, options.signal)
+
   const retrievalOverrides = activeKnowledgeSet?.retrieval
   const searchEvent = assembly.startActivity(
     "file-search",
@@ -431,7 +482,8 @@ const retrieveFiles = async ({
   const chosenTopK =
     retrievalOverrides?.topK ?? (await knowledgeConfig.getChosenTopK())
   const context = await retrieveContext(queryForRag, fileIds, {
-    mode: classification.suggestedMode,
+    /** "Summarize that" after an answer must not send every file whole. */
+    mode: usesChatFiles(options) ? "similarity" : classification.suggestedMode,
     ...(chosenTopK
       ? { topK: chosenTopK }
       : {
@@ -571,6 +623,8 @@ const runRagPipeline = async (
     : undefined
   const ragPrompt = activeKnowledgeSet?.ragPrompt?.trim()
   if (ragPrompt) assembly.setRagInstruction(ragPrompt)
+  else if (usesChatFiles(options) && !options.hasTabContext)
+    assembly.setRagInstruction(CHAT_FILES_PROMPT)
 
   const queryForRag = await maybeRewriteQuery({
     rawInput: options.rawInput,
@@ -590,15 +644,23 @@ const runRagPipeline = async (
   })
   return {
     query: queryForRag,
-    files: plan.injectStoredContext
-      ? await retrieveFiles({
-          options,
-          queryForRag,
-          classification,
-          activeKnowledgeSet,
-          assembly
-        })
-      : []
+    /**
+     * The chat's own files are searched even when the model can search for
+     * itself. Attached ones go into the prompt anyway, and unsearched they sent
+     * their first pages; for earlier ones, small models never ask.
+     */
+    files:
+      plan.injectStoredContext ||
+      options.files?.length ||
+      usesChatFiles(options)
+        ? await retrieveFiles({
+            options,
+            queryForRag,
+            classification,
+            activeKnowledgeSet,
+            assembly
+          })
+        : []
   }
 }
 

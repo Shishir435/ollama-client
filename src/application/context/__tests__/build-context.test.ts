@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Every external dep is mocked at the module boundary so we can drive
 // the orchestration logic deterministically without booting the real
@@ -43,6 +43,10 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   }
 }))
 
+vi.mock("@/lib/repositories/ingestion-runs", () => ({
+  listIncompleteIngestionRuns: vi.fn(async () => [])
+}))
+
 vi.mock("@/lib/providers/factory", () => ({
   ProviderFactory: {
     getProviderForModel: vi.fn()
@@ -67,6 +71,7 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { ProviderFactory } from "@/lib/providers/factory"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import {
   resetModelPreferences,
   seedModelPreferences
@@ -1178,18 +1183,167 @@ describe("conversation-memory recall (file-independent)", () => {
   })
 })
 
+describe("a file that is still being indexed", () => {
+  const indexing = vi.mocked(listIncompleteIngestionRuns)
+  const attached = () =>
+    defaults({
+      rawInput: "what is on page 40?",
+      files: [
+        {
+          text: "THE FIRST PAGE",
+          metadata: { fileName: "a.pdf", fileId: "f1" }
+        } as never
+      ]
+    })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    ragsetOn()
+    mockedRetrieve.mockResolvedValue({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    indexing.mockReset().mockResolvedValue([])
+  })
+
+  it("is searched once its indexing ends", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const onActivityEvent = vi.fn()
+    const built = buildRagContext({ ...attached(), onActivityEvent })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(onActivityEvent.mock.lastCall?.[0]).toMatchObject([
+      { labelKey: "chat.reasoning.trace.indexing_files", status: "running" }
+    ])
+
+    indexing.mockResolvedValue([{ fileId: "another" }] as never)
+    await vi.advanceTimersByTimeAsync(250)
+    await built
+    expect(mockedRetrieve).toHaveBeenCalledOnce()
+  })
+
+  it("is searched as it stands when indexing never ends", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const built = buildRagContext(attached())
+    await vi.advanceTimersByTimeAsync(121_000)
+    await built
+    expect(mockedRetrieve).toHaveBeenCalledOnce()
+  })
+
+  it("stops waiting when the turn is stopped", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const controller = new AbortController()
+    const built = buildRagContext({ ...attached(), signal: controller.signal })
+    const stopped = expect(built).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(1000)
+    controller.abort()
+    await stopped
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+  })
+})
+
+describe("a follow-up about a file attached earlier", () => {
+  const followUp = (rawInput: string) =>
+    defaults({
+      rawInput,
+      retrievalToolsActive: true,
+      retrievalPolicy: {
+        memoryEnabled: false,
+        ragEnabled: true,
+        groundedOnlyMode: false,
+        fileIds: ["f1"]
+      }
+    })
+  beforeEach(() => {
+    ragsetOn()
+    mockedStorageGet.mockResolvedValue(true as never)
+    mockedRetrieve.mockResolvedValue({
+      documents: [{ id: "c9" }],
+      formattedContext: "THE ANSWER",
+      sources: [
+        {
+          id: "c9",
+          fileId: "f1",
+          title: "a.pdf",
+          content: "THE ANSWER",
+          score: 0.9
+        }
+      ]
+    } as never)
+  })
+
+  it("gets its passages without forbidding other answers", async () => {
+    const { contentWithRAG } = await buildRagContext(
+      followUp("and on page 41?")
+    )
+    expect(mockedRetrieve.mock.lastCall?.[1]).toEqual(["f1"])
+    expect(contentWithRAG).toContain("THE ANSWER")
+    expect(contentWithRAG).toContain("Otherwise ignore them.")
+    expect(contentWithRAG).not.toContain("Use context.")
+  })
+
+  it("never sends the whole file to summarize an answer", async () => {
+    mockedClassify.mockReturnValue({
+      intent: "summarization",
+      shouldUseRAG: true,
+      suggestedTopK: 8,
+      suggestedMaxTokens: 2600,
+      suggestedMode: "full"
+    } as never)
+    await buildRagContext(followUp("summarize that in one line"))
+    expect(mockedRetrieve.mock.lastCall?.[2]).toMatchObject({
+      mode: "similarity"
+    })
+  })
+})
+
 describe("retrieval-tool gating", () => {
-  it("skips file and memory auto-injection when the model has retrieval tools", async () => {
+  it("leaves saved files and memory to the model when it has retrieval tools", async () => {
     ragsetOn()
     mockedGetKnowledgeSetFileIds.mockResolvedValue(["f1"])
+    mockedGetActiveKnowledgeSet.mockResolvedValue({
+      id: "ks-1",
+      name: "K"
+    } as never)
 
     await buildRagContext(
       defaults({
         rawInput: "who is shishir?",
+        memoryEnabled: true,
+        retrievalToolsActive: true
+      })
+    )
+
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
+  })
+
+  it("searches an attached file even when the model has retrieval tools", async () => {
+    ragsetOn()
+    mockedRetrieve.mockResolvedValue({
+      documents: [{ id: "c9" }],
+      formattedContext: "THE ANSWER",
+      sources: [
+        {
+          id: "c9",
+          fileId: "f1",
+          title: "a.pdf",
+          content: "THE ANSWER",
+          score: 0.9
+        }
+      ]
+    } as never)
+
+    const result = await buildRagContext(
+      defaults({
+        rawInput: "what is on page 40?",
         files: [
           {
-            text: "doc",
-            metadata: { fileName: "a.txt", fileId: "f1" }
+            text: "THE FIRST PAGE",
+            metadata: { fileName: "a.pdf", fileId: "f1" }
           } as never
         ],
         memoryEnabled: true,
@@ -1197,8 +1351,8 @@ describe("retrieval-tool gating", () => {
       })
     )
 
-    // The model pulls these itself via rag_search / file_search — no pre-inject.
-    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(result.contentWithRAG).toContain("THE ANSWER")
+    expect(result.contentWithRAG).not.toContain("THE FIRST PAGE")
     expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
   })
 

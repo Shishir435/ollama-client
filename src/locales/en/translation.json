@@ -392,6 +392,7 @@
         "searching_memory": "Searching memory",
         "searching_context": "Searching context",
         "no_matching_page_chunks": "No matching page passages",
+        "indexing_files": "Indexing file",
         "no_matching_file_chunks": "No matching file passages",
         "recalled_past_conversation": "Recalled past conversation context",
         "no_matching_memory": "No matching memory",

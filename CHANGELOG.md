@@ -16,7 +16,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   found for 90% of questions about saved files, up from 77%, and for 95% about
   a long page, up from 80%.
 - Saved files work in Hindi, Chinese, Japanese and other languages the built-in
-  model does not know. Remove a file and add it again to get the full benefit.
+  model does not know.
+- Follow-up questions keep using the files attached earlier in the chat. Before,
+  a file counted only for the message it was attached to.
 - A short page or file is sent whole instead of in pieces, without waiting for
   the embedding model.
 - New files are split into shorter passages. Existing files keep working.
@@ -27,6 +29,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - "Results to use" and the presets that set it now change how many passages an
   answer uses.
+- A question about a long attached file is answered from the passages that match
+  it. Models that can call tools got only the first pages.
+- A question sent right after attaching a file waits until the file is indexed.
+  It used to search only the part that was ready.
+- While pages, files and memory are searched, the chat shows that step instead of
+  "Loading model into memory".
 - An unrelated question no longer fills the prompt with whole files.
 - Memory no longer repeats messages from the chat you are already in.
 - Reading a saved file no longer scans every stored passage.

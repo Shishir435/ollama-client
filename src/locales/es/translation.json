@@ -355,6 +355,7 @@
         "searching_memory": "Buscando en la memoria",
         "searching_context": "Buscando contexto",
         "no_matching_page_chunks": "No hay pasajes de página coincidentes",
+        "indexing_files": "Indexando archivo",
         "no_matching_file_chunks": "No hay pasajes de archivo coincidentes",
         "recalled_past_conversation": "Se recuperó contexto de conversaciones anteriores",
         "no_matching_memory": "No hay recuerdos coincidentes",

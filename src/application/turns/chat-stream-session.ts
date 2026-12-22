@@ -255,8 +255,21 @@ export class ChatStreamSession {
       this.callbacks.onWarning?.(event.payload)
       return
     }
+    if (event.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_PROGRESS) {
+      /** Steps before the model is asked; from then on the reply reports its own. */
+      if (active.state.started) return
+      const { assistant } = active.state
+      active.state = {
+        ...active.state,
+        assistant: {
+          ...assistant,
+          metrics: { ...assistant.metrics, activityEvents: event.events }
+        }
+      }
+      this.render(active)
+      return
+    }
     if (
-      event.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_PROGRESS ||
       event.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_RESULT ||
       event.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_ERROR ||
       event.type === MESSAGE_KEYS.BROWSER.SELECTION_ACTION_CHUNK ||

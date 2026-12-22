@@ -2,15 +2,49 @@ import type {
   ContextFileInput,
   RetrievalPolicy
 } from "@ollama-client/contracts/context"
+import { vectorDb } from "@/lib/embeddings/db"
 import {
   DEFAULT_KNOWLEDGE_SET_ID,
   getActiveKnowledgeSet,
   getKnowledgeSetFileIds
 } from "@/lib/knowledge/knowledge-sets"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import { workspaceFor } from "@/lib/workspaces/catalog"
+import type { ChatMessage } from "@/types"
 import { readChatContextSwitch } from "./chat-context-switches"
+
+/**
+ * Files attached to earlier messages of this chat that can still be searched.
+ * A deleted file, or one never indexed, has no passages and is left out.
+ */
+const searchableChatFiles = async (
+  messages: Pick<ChatMessage, "attachments">[]
+): Promise<string[]> => {
+  const attached = [
+    ...new Set(
+      messages.flatMap((message) =>
+        (message.attachments ?? []).map((file) => file.fileId)
+      )
+    )
+  ]
+  if (!attached.length) return []
+  const indexing = new Set(
+    (await listIncompleteIngestionRuns()).map((run) => run.fileId)
+  )
+  const searchable = await Promise.all(
+    attached.map(
+      async (fileId) =>
+        indexing.has(fileId) ||
+        (await vectorDb.vectors
+          .where("metadata.fileId")
+          .equals(fileId)
+          .count()) > 0
+    )
+  )
+  return attached.filter((_, index) => searchable[index])
+}
 
 /** Resolve scope once in the background; an empty selection never means all files. */
 export const resolveRetrievalPolicy = async (input: {
@@ -19,6 +53,8 @@ export const resolveRetrievalPolicy = async (input: {
   memoryEnabled: boolean
   groundedOnlyMode: boolean
   files?: ContextFileInput[]
+  /** The chat so far. Its files stay in scope when this turn brings none. */
+  messages?: Pick<ChatMessage, "attachments">[]
   signal?: AbortSignal
 }): Promise<RetrievalPolicy> => {
   input.signal?.throwIfAborted()
@@ -44,7 +80,9 @@ export const resolveRetrievalPolicy = async (input: {
       )
     : knowledgeSetId
       ? await getKnowledgeSetFileIds(knowledgeSetId)
-      : []
+      : ragEnabled
+        ? await searchableChatFiles(input.messages ?? [])
+        : []
   input.signal?.throwIfAborted()
   return {
     memoryEnabled,

@@ -108,6 +108,33 @@ describe("ChatStreamSession", () => {
     expect(callbacks.onStartRejected).toHaveBeenCalledWith("request-1")
   })
 
+  it("shows the steps before the model is asked, and none after it answers", () => {
+    const session = createSession()
+    session.start(startOptions)
+    const progress = (label: string) => ({
+      version: 1,
+      type: "context_progress",
+      requestId: "request-1",
+      events: [
+        {
+          id: "file-indexing",
+          kind: "searching_files",
+          label,
+          status: "running",
+          startedAt: 1
+        }
+      ]
+    })
+    ports[0].emit(progress("Indexing file"))
+    expect(rendered.at(-1)?.metrics?.activityEvents).toMatchObject([
+      { label: "Indexing file", status: "running" }
+    ])
+    ports[0].emit({ seq: 0, delta: "Hello" })
+    ports[0].emit(progress("Too late"))
+    expect(rendered.at(-1)?.content).toBe("Hello")
+    expect(JSON.stringify(rendered.at(-1))).not.toContain("Too late")
+  })
+
   it("parses and reduces stream events without React", () => {
     const session = createSession()
     expect(session.start(startOptions)).toBe(true)

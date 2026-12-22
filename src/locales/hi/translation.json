@@ -355,6 +355,7 @@
         "searching_memory": "मेमोरी खोज रहा है",
         "searching_context": "संदर्भ खोज रहा है",
         "no_matching_page_chunks": "कोई मिलता-जुलता पेज अंश नहीं",
+        "indexing_files": "फ़ाइल का इंडेक्स बन रहा है",
         "no_matching_file_chunks": "कोई मिलता-जुलता फ़ाइल अंश नहीं",
         "recalled_past_conversation": "पिछली बातचीत का संदर्भ याद किया गया",
         "no_matching_memory": "कोई मिलती-जुलती स्मृति नहीं",

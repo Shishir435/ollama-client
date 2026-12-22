@@ -176,6 +176,12 @@ export const restoreReplayContext = async (
     }
   }
   const files = []
+  /** Files from earlier messages stay a search scope, as in the original turn. */
+  const attached = new Set(
+    (await getFileMetadataByMessageIds([options.replayOfUserMessageId])).map(
+      (file) => file.fileId
+    )
+  )
   for (const fileId of policy.fileIds) {
     options.signal?.throwIfAborted()
     const query = vectorDb.vectors.where("metadata.fileId").equals(fileId)
@@ -193,7 +199,7 @@ export const restoreReplayContext = async (
         return unavailable()
     }
     // Knowledge sets never implied a full-file fallback in the original turn.
-    if (!policy.knowledgeSetId) {
+    if (!policy.knowledgeSetId && attached.has(fileId)) {
       const chunks = await query.sortBy("metadata.chunkIndex")
       const byPage = new Map<number, string[]>()
       for (const chunk of chunks) {

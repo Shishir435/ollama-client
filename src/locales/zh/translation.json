@@ -355,6 +355,7 @@
         "searching_memory": "搜索记忆",
         "searching_context": "搜索上下文",
         "no_matching_page_chunks": "没有匹配的页面段落",
+        "indexing_files": "正在索引文件",
         "no_matching_file_chunks": "没有匹配的文件段落",
         "recalled_past_conversation": "已找回过去的对话上下文",
         "no_matching_memory": "没有匹配的记忆",

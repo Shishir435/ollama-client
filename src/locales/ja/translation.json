@@ -355,6 +355,7 @@
         "searching_memory": "メモリを検索中",
         "searching_context": "コンテキストを検索中",
         "no_matching_page_chunks": "一致するページの箇所はありません",
+        "indexing_files": "ファイルの索引を作成中",
         "no_matching_file_chunks": "一致するファイルの箇所はありません",
         "recalled_past_conversation": "過去の会話コンテキストを呼び出しました",
         "no_matching_memory": "一致するメモリはありません",

@@ -355,6 +355,7 @@
         "searching_memory": "Gedächtnis durchsuchen",
         "searching_context": "Kontext durchsuchen",
         "no_matching_page_chunks": "Keine passenden Seitenabschnitte",
+        "indexing_files": "Datei wird indiziert",
         "no_matching_file_chunks": "Keine passenden Dateiabschnitte",
         "recalled_past_conversation": "Kontext aus früheren Unterhaltungen abgerufen",
         "no_matching_memory": "Keine passende Erinnerung",
