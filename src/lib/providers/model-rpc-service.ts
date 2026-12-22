@@ -70,6 +70,8 @@ const compactModelDetails = (
 /** Warmup */
 
 const warmupCache = new ModelWarmupCache()
+/** Loads still running; the cooldown starts only once one finishes. */
+const pendingWarmups = new Set<string>()
 
 const parseKeepAliveMs = (value?: string | number): number | undefined => {
   if (value === undefined || value === null) return undefined
@@ -198,23 +200,28 @@ export const ModelRpcService = {
         drafting && !isLocalModel(provider.config, request.model)
           ? undefined
           : provider.modelLifecycle?.warmModel
-      if (warmModel) {
-        await warmModel(
-          request.model,
-          {
-            num_ctx: await resolveProviderNumCtx(
-              provider,
-              request.model,
-              config.num_ctx,
-              { signal, hint: await contextLengthHint?.() }
-            ),
-            num_gpu: config.num_gpu,
-            num_batch: config.num_batch,
-            num_thread: config.num_thread,
-            keep_alive: config.keep_alive
-          },
-          signal
-        )
+      if (warmModel && !pendingWarmups.has(warmupKey)) {
+        pendingWarmups.add(warmupKey)
+        try {
+          await warmModel(
+            request.model,
+            {
+              num_ctx: await resolveProviderNumCtx(
+                provider,
+                request.model,
+                config.num_ctx,
+                { signal, hint: await contextLengthHint?.() }
+              ),
+              num_gpu: config.num_gpu,
+              num_batch: config.num_batch,
+              num_thread: config.num_thread,
+              keep_alive: config.keep_alive
+            },
+            signal
+          )
+        } finally {
+          pendingWarmups.delete(warmupKey)
+        }
         warmupCache.record(warmupKey, keepAliveMs)
         warmed = true
         logger.info("Model warmup triggered", "ModelRpcService", {
