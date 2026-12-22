@@ -33,6 +33,8 @@ export default defineConfig({
   base: "/",
   trailingSlash: "ignore",
   outDir: "dist",
+  // The site's own styles were written against these low-priority selectors.
+  scopedStyleStrategy: "where",
   build: {
     format: "directory"
   },
