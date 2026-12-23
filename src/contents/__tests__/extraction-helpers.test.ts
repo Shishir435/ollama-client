@@ -1,52 +1,63 @@
 import { describe, expect, it } from "vitest"
 import {
   detectSiteProfile,
-  htmlToPlainText,
+  htmlToText,
   measureReliability,
-  quickHash,
-  stripHtmlIfNeeded
+  quickHash
 } from "../extraction-helpers"
 
-describe("htmlToPlainText", () => {
+describe("htmlToText", () => {
   it("strips HTML tags", () => {
-    expect(htmlToPlainText("<p>hello <b>world</b></p>")).toBe("hello world")
+    expect(htmlToText("<p>hello <b>world</b></p>")).toBe("hello world")
   })
 
-  it("normalizes whitespace (collapses runs of newlines/spaces but preserves paragraph breaks)", () => {
-    // normalizeWhitespaceForLLM keeps paragraph breaks as \n\n,
-    // and collapses internal runs of spaces/tabs/3+ newlines.
-    expect(htmlToPlainText("<div>  a\n\n\nb   </div>")).toBe("a\n\nb")
-    expect(htmlToPlainText("<div>a   b</div>")).toBe("a b")
+  it("collapses whitespace the way the page shows it", () => {
+    expect(htmlToText("<div>  a\n\n\nb   </div>")).toBe("a b")
   })
 
-  it("handles empty input", () => {
-    expect(htmlToPlainText("")).toBe("")
+  it("handles empty and unclosed input", () => {
+    expect(htmlToText("")).toBe("")
+    expect(htmlToText("<div><b>still here")).toBe("still here")
   })
 
-  it("handles malformed HTML gracefully (parser closes tags itself)", () => {
-    // happy-dom auto-closes unbalanced tags; we just care textContent is sane
-    const result = htmlToPlainText("<div><b>still here")
-    expect(result).toBe("still here")
-  })
-})
-
-describe("stripHtmlIfNeeded", () => {
-  it("leaves plain text alone", () => {
-    expect(stripHtmlIfNeeded("just a sentence.")).toBe("just a sentence.")
+  it("keeps headings, paragraphs and line breaks", () => {
+    expect(
+      htmlToText(
+        "<h2>Results</h2><p>First<br>line.</p><p>Second.</p><div>Run</div><div>Stop</div>"
+      )
+    ).toBe("## Results\n\nFirst\nline.\n\nSecond.\n\nRun\nStop")
   })
 
-  it("strips HTML when present", () => {
-    expect(stripHtmlIfNeeded("<p>hello</p>")).toBe("hello")
+  it("keeps nested and numbered lists", () => {
+    expect(
+      htmlToText(
+        '<ul><li>Fruit<ul><li>Pear</li></ul></li><li><p>Nuts</p></li><li><img src="x"></li></ul><ol start="3"><li>Third</li><li>Fourth</li></ol>'
+      )
+    ).toBe("- Fruit\n  - Pear\n- Nuts\n\n3. Third\n4. Fourth")
   })
 
-  it("does not get fooled by < or > used as math", () => {
-    // No tag-like sequence, so this is plain text
-    expect(stripHtmlIfNeeded("5 < 10 and 10 > 5")).toBe("5 < 10 and 10 > 5")
+  it("keeps a table's values beside their columns, empty cells included", () => {
+    expect(
+      htmlToText(
+        "<table><thead><tr><th>Step</th><th>Base</th><th>Ours</th></tr></thead><tbody><tr><td>ask</td><td></td><td><p>80%</p></td></tr></tbody></table>"
+      )
+    ).toBe("| Step | Base | Ours |\n| --- | --- | --- |\n| ask |  | 80% |")
   })
 
-  it("strips when there is even a single tag-like fragment", () => {
-    const input = "<br/>hello there"
-    expect(stripHtmlIfNeeded(input)).toBe("hello there")
+  it("reads a table used for layout as ordinary text", () => {
+    expect(
+      htmlToText(
+        "<table><tr><td><p>Intro</p><table><tr><td>a</td><td>b</td></tr></table></td></tr></table>"
+      )
+    ).toBe("Intro\n\n| a | b |")
+  })
+
+  it("keeps the indentation of code and leaves scripts out", () => {
+    expect(
+      htmlToText(
+        "<p>Run:</p><pre><code>if x:\n    go()\n</code></pre><script>track()</script><style>p{}</style>"
+      )
+    ).toBe("Run:\n\n```\nif x:\n    go()\n```")
   })
 })
 

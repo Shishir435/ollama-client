@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { browser } from "@/lib/browser-api"
+import { bundledPoolSize } from "./pool-size"
 
 const replySchema = z
   .object({
@@ -8,94 +9,214 @@ const replySchema = z
     error: z.string().optional()
   })
   .strict()
-let worker: Worker | undefined
-let idle: ReturnType<typeof setTimeout> | undefined
-const pending = new Map<
-  string,
-  { resolve: (value: number[]) => void; reject: (error: Error) => void }
->()
-const reset = () => {
-  clearTimeout(idle)
-  worker?.terminate()
-  worker = undefined
-  for (const entry of pending.values())
-    entry.reject(new Error("Bundled embedding worker stopped. Please retry."))
-  pending.clear()
+
+export interface NativeEmbeddingOptions {
+  signal?: AbortSignal
+  /** Indexing work. It waits while a question needs the model. */
+  background?: boolean
+}
+
+interface Job {
+  id: string
+  text: string
+  background: boolean
+  queuedAt: number
+  retried: boolean
+  resolve: (vector: number[]) => void
+  reject: (error: Error) => void
+}
+
+interface PoolWorker {
+  worker: Worker
+  /** Kept after a cancel until the worker answers: it is still busy. */
+  job?: Job
+  /** Has returned a vector, so the model is known to have loaded. */
+  proven: boolean
+  timer?: ReturnType<typeof setTimeout>
 }
 
 /**
- * The loaded model holds over 100 MB, so it goes soon after the last text.
- * Loading it again takes well under a second.
+ * The loaded model holds over 100 MB, so each copy goes soon after its last
+ * text. Loading it again takes well under a second.
  */
 const IDLE_RELEASE_MS = 30_000
-const releaseWhenIdle = () => {
-  if (pending.size) return
-  clearTimeout(idle)
-  idle = setTimeout(reset, IDLE_RELEASE_MS)
+const INFERENCE_TIMEOUT_MS = 60_000
+/** Most unfinished texts of each kind, so indexing never uses up a question's room. */
+const MAX_PENDING = 32
+/** Past this, indexing takes the next turn, or steady questions would time it out. */
+const STARVED_AFTER_MS = 20_000
+
+/** Idle workers are taken from the front, so extra copies fall idle and go. */
+const pool: PoolWorker[] = []
+const waiting: Job[] = []
+const unfinished = new Set<Job>()
+/** Lowered when a copy fails while others run: the machine may be out of memory. */
+let poolLimit: number | undefined
+
+const remove = (member: PoolWorker): void => {
+  clearTimeout(member.timer)
+  member.worker.terminate()
+  pool.splice(pool.indexOf(member), 1)
+  if (!pool.length) poolLimit = undefined
 }
 
-/** One lazy worker per owner, reclaimed after idle; no code runs in the UI thread. */
-export const generateInNativeWorker = async (
-  text: string,
-  signal?: AbortSignal
-): Promise<number[]> => {
-  signal?.throwIfAborted()
-  if (pending.size >= 32)
-    throw new Error("Bundled embeddings are busy. Please retry.")
-  clearTimeout(idle)
-  if (!worker) {
-    worker = new Worker(
-      browser.runtime.getURL("assets/embeddings/worker.mjs"),
-      { type: "module" }
-    )
-    worker.onerror = reset
-    worker.onmessageerror = reset
-    worker.onmessage = ({ data }) => {
-      const parsed = replySchema.safeParse(data)
-      if (!parsed.success) {
-        reset()
-        return
-      }
-      const entry = pending.get(parsed.data.id)
-      if (!entry) return
-      pending.delete(parsed.data.id)
-      if (parsed.data.vector) entry.resolve(parsed.data.vector)
-      else
-        entry.reject(
-          new Error("Bundled embedding generation failed. Please retry.")
-        )
-      releaseWhenIdle()
+const settle = (member: PoolWorker): void => {
+  clearTimeout(member.timer)
+  member.job = undefined
+  member.timer = setTimeout(() => remove(member), IDLE_RELEASE_MS)
+  dispatch()
+}
+
+/** Drops one worker. Its text gets a second try; the others keep working. */
+const lose = (member: PoolWorker, reason: string): void => {
+  if (!pool.includes(member)) return
+  const { job } = member
+  remove(member)
+  if (pool.length) poolLimit = pool.length
+  if (job && unfinished.has(job)) {
+    if (job.retried) job.reject(new Error(reason))
+    else {
+      job.retried = true
+      waiting.unshift(job)
     }
   }
-  const id = crypto.randomUUID()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const stop = (error: Error) => {
-    const entry = pending.get(id)
-    pending.delete(id)
-    worker?.postMessage({ id, cancel: true })
-    entry?.reject(error)
-    releaseWhenIdle()
+  dispatch()
+}
+
+const receive = (member: PoolWorker, data: unknown): void => {
+  const reply = replySchema.safeParse(data)
+  if (!reply.success) {
+    lose(member, "Bundled embedding worker stopped. Please retry.")
+    return
   }
-  const abort = () => stop(new DOMException("Cancelled", "AbortError"))
-  try {
-    return await new Promise<number[]>((resolve, reject) => {
-      pending.set(id, { resolve, reject })
-      signal?.addEventListener("abort", abort, { once: true })
-      timer = setTimeout(
-        () =>
-          stop(
-            new DOMException(
-              "Bundled embedding inference timed out. Please retry.",
-              "TimeoutError"
-            )
-          ),
-        60000
+  const { job } = member
+  if (!job || job.id !== reply.data.id) return
+  const failure = "Bundled embedding generation failed. Please retry."
+  if (reply.data.vector) {
+    member.proven = true
+    job.resolve(reply.data.vector)
+  } else if (unfinished.has(job) && !member.proven) {
+    /** Probably the model did not load. Kept, it would fail every text it took. */
+    lose(member, failure)
+    return
+  } else job.reject(new Error(failure))
+  settle(member)
+}
+
+const startWorker = (): PoolWorker => {
+  const worker = new Worker(
+    browser.runtime.getURL("assets/embeddings/worker.mjs"),
+    { type: "module" }
+  )
+  const member: PoolWorker = { worker, proven: false }
+  const stopped = () =>
+    lose(member, "Bundled embedding worker stopped. Please retry.")
+  worker.onerror = stopped
+  worker.onmessageerror = stopped
+  worker.onmessage = ({ data }) => receive(member, data)
+  pool.push(member)
+  return member
+}
+
+/** Questions first, in order; indexing when none waits or it has waited too long. */
+const takeNext = (): Job => {
+  const indexing = waiting.find((job) => job.background)
+  const starved = indexing && Date.now() - indexing.queuedAt >= STARVED_AFTER_MS
+  const next =
+    (starved ? indexing : waiting.find((job) => !job.background)) ?? waiting[0]
+  waiting.splice(waiting.indexOf(next), 1)
+  return next
+}
+
+const run = (member: PoolWorker, job: Job): void => {
+  clearTimeout(member.timer)
+  member.job = job
+  member.timer = setTimeout(() => {
+    job.reject(
+      new DOMException(
+        "Bundled embedding inference timed out. Please retry.",
+        "TimeoutError"
       )
-      worker?.postMessage({ id, text })
-      if (signal?.aborted) abort()
-    })
+    )
+    remove(member)
+    dispatch()
+  }, INFERENCE_TIMEOUT_MS)
+  member.worker.postMessage({ id: job.id, text: job.text })
+}
+
+const dispatch = (): void => {
+  while (waiting.length) {
+    let member = pool.find((candidate) => !candidate.job)
+    if (!member) {
+      poolLimit ??= bundledPoolSize()
+      /** One text waiting per worker is not worth loading another copy for. */
+      if (pool.length && waiting.length <= pool.length) return
+      if (pool.length >= poolLimit) return
+      try {
+        member = startWorker()
+      } catch (error) {
+        if (pool.length) {
+          poolLimit = pool.length
+          return
+        }
+        takeNext().reject(error as Error)
+        continue
+      }
+    }
+    run(member, takeNext())
+  }
+}
+
+const cancel = (job: Job): void => {
+  unfinished.delete(job)
+  const place = waiting.indexOf(job)
+  if (place !== -1) waiting.splice(place, 1)
+  else
+    pool
+      .find((member) => member.job === job)
+      ?.worker.postMessage({ id: job.id, cancel: true })
+  job.reject(new DOMException("Cancelled", "AbortError"))
+}
+
+/**
+ * Embeds one text in a small pool of workers, one text at a time in each. One
+ * worker serves single texts; more start only when texts queue up. No model
+ * code runs in the UI thread.
+ */
+export const generateInNativeWorker = async (
+  text: string,
+  { signal, background = false }: NativeEmbeddingOptions = {}
+): Promise<number[]> => {
+  signal?.throwIfAborted()
+  const sameKind = [...unfinished].filter(
+    (job) => job.background === background
+  )
+  if (sameKind.length >= MAX_PENDING)
+    throw new Error("Bundled embeddings are busy. Please retry.")
+  let resolve!: Job["resolve"]
+  let reject!: Job["reject"]
+  const vector = new Promise<number[]>((onVector, onError) => {
+    resolve = onVector
+    reject = onError
+  })
+  const job: Job = {
+    id: crypto.randomUUID(),
+    text,
+    background,
+    queuedAt: Date.now(),
+    retried: false,
+    resolve,
+    reject
+  }
+  const abort = () => cancel(job)
+  unfinished.add(job)
+  waiting.push(job)
+  signal?.addEventListener("abort", abort, { once: true })
+  try {
+    dispatch()
+    return await vector
   } finally {
-    clearTimeout(timer)
+    unfinished.delete(job)
     signal?.removeEventListener("abort", abort)
     signal?.throwIfAborted()
   }

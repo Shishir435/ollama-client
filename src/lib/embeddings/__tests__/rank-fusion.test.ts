@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { BUNDLED_MODEL } from "../native/constants"
-import { fuseRankings, fusionWeights } from "../rank-fusion"
+import { fuseRankings, fusionWeights, understandsQuery } from "../rank-fusion"
 
 describe("fuseRankings", () => {
   it("prefers an entry both lists agree on and scores the best one 1", () => {
@@ -44,5 +44,16 @@ describe("fusionWeights", () => {
     expect(
       fusionWeights("What does 東京 mean?", BUNDLED_MODEL).keywordWeight
     ).toBe(0.6)
+  })
+})
+
+describe("understandsQuery", () => {
+  it.each([
+    ["How many points did the defense give up?", true],
+    ["Wie viele Punkte gab die Verteidigung ab?", false],
+    ["Сколько очков?", false]
+  ])("knows whether the English-only model reads %s", (query, expected) => {
+    expect(understandsQuery(query, BUNDLED_MODEL)).toBe(expected)
+    expect(understandsQuery(query, "bge-m3")).toBe(true)
   })
 })

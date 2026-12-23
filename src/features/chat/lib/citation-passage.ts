@@ -1,17 +1,46 @@
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { stableTitle } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 
-export function passageText(excerpt: string) {
-  const line = excerpt
-    .replace(/\s+/g, " ")
-    .trim()
+const MIN_LINE_CHARS = 30
+const MAX_PASSAGE_CHARS = 100
+
+/** A line as the page shows it, without the list, heading and table marks we add. */
+const shownText = (line: string): string => {
+  const text = line.replace(/\s+/g, " ").trim()
+  if (/^\|.*\|$/.test(text))
+    return text
+      .split("|")
+      .map((cell) => cell.trim())
+      .filter((cell) => !/^-*$/.test(cell))
+      .reduce(
+        (longest, cell) => (cell.length > longest.length ? cell : longest),
+        ""
+      )
+  return text
+    .replace(/^```.*$/, "")
+    .replace(/^(?:#{1,6}|[-*]|\d+\.)\s+/, "")
     .replace(/^(?:…|\.\.\.)\s*/, "")
-  return line.length <= 100
+}
+
+/**
+ * Words from an excerpt that can be found on its page. The browser searches
+ * within one block of the page, so they come from a single line: the first
+ * long enough to be distinctive, or else the longest.
+ */
+export function passageText(excerpt: string) {
+  const lines = excerpt.split("\n").map(shownText)
+  const line =
+    lines.find((text) => text.length >= MIN_LINE_CHARS) ??
+    lines.reduce((longest, text) =>
+      text.length > longest.length ? text : longest
+    )
+  return line.length <= MAX_PASSAGE_CHARS
     ? line.replace(/(?:…|\.\.\.)$/, "").trim()
     : line
-        .slice(0, 100)
+        .slice(0, MAX_PASSAGE_CHARS)
         .replace(/\s+\S*$/, "")
         .replace(/[\uD800-\uDBFF]$/, "")
 }
@@ -42,10 +71,6 @@ export function pagePassage(title: string, excerpt: string, fileId?: string) {
 }
 
 export type PassageResult = "ok" | "closed" | "denied" | "notFound"
-
-/** Tab titles gain unread-count prefixes like "(3) Inbox" while the page stays the same. */
-const stableTitle = (title: string | undefined) =>
-  (title ?? "").replace(/^(?:\(\d+\)|\[\d+\]|•)\s*/, "").trim()
 
 /** Only search the original open page. No saved browsing URL or navigation. */
 export async function highlightPassage(passage: {

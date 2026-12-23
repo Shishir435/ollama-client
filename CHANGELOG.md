@@ -9,8 +9,34 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Open the chat in a full browser tab, from the panel header or the toolbar
+  icon's right-click menu. On wide screens the chat list stays open beside it.
+  In a chat tab, "this page" is the last web page you used in that window, and
+  its name is shown above the message box.
+- The same chat can be open in the side panel and a tab. Both show the answer as
+  it is written, and either can stop it. Only one of them answers at a time: a
+  message sent from the other keeps its text in the box.
+- Temporary chats, from the button next to New chat. They are not saved in this
+  extension and end when you close the panel or open another chat. Your model
+  server still receives your messages. "Keep this chat" saves one as a normal
+  chat. Attachments, PDF export, reminders and saved artifacts are off in them,
+  because they need stored data.
+- Import chats from an Open WebUI export (JSON) or a ChatGPT data export (ZIP or
+  JSON), under Settings → Privacy & data. Titles, dates, branches and model
+  names are kept; images, files and tool calls leave a short note. Importing
+  only adds chats, and the same file can be imported again without duplicates.
+
 ### Changed
 
+- The built-in embedding model indexes attached files with several workers: up to
+  about four times faster with 16 GB of memory or more, and about twice as fast
+  with 8 GB. Your questions go ahead of file indexing.
+- When the browser cannot open a side panel, the chat opens in a tab instead of a
+  small popup window.
+- Text sent to the chat from a page or the address bar waits in memory instead of
+  on disk (Firefox 115 or later).
 - Answers from saved files and the open page find the right passage more often
   and send less text to the model. In our English tests the right passage was
   found for 90% of questions about saved files, up from 77%, and for 95% about
@@ -19,14 +45,33 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   model does not know.
 - Follow-up questions keep using the files attached earlier in the chat. Before,
   a file counted only for the message it was attached to.
+- Follow-up questions about a page read it again while its tab still shows it,
+  and add only the passages that match. Before, the page counted only for the
+  message it was sent with. Unticking the tab stops this for the chat, until you
+  tick it or use the page again.
 - A short page or file is sent whole instead of in pieces, without waiting for
   the embedding model.
+- Pages reach the model with their headings, lists, code and tables. Before,
+  they arrived as one run of text, so a table's values lost their columns. Pages
+  are also split at their headings when they are searched.
 - New files are split into shorter passages. Existing files keep working.
 - "Relevance re-scoring" is now "Skip weak matches". It no longer reorders
   passages, which often pushed the right one out.
 
 ### Fixed
 
+- Editing a message and pressing Send failed with "The original sources are
+  unavailable or have changed". The edited message now gets an answer and keeps
+  its files and images.
+- The chat follows a new question and its answer again. In a chat longer than the
+  panel, both could land below what you see.
+- A page source shows the tab's full title instead of part of it, such as only
+  the site's name, and its passages start on a whole word. "Show passage"
+  refused to open pages whose title had been cut.
+- Firefox no longer writes model answers, web searches and connector results to
+  its disk cache.
+- Firefox: the toolbar button opens and closes the sidebar, and the keyboard
+  shortcut works. On a Mac it is Ctrl+Shift+O.
 - "Results to use" and the presets that set it now change how many passages an
   answer uses.
 - A question about a long attached file is answered from the passages that match

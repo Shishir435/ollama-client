@@ -465,6 +465,7 @@ export class AnthropicProvider implements LLMProvider {
     signal?: AbortSignal
   ): Promise<void> {
     const response = await fetch(`${this.baseUrl}/messages`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify(this.buildStreamBody(request)),

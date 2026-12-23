@@ -23,6 +23,10 @@
     "message": "将所选内容作为上下文添加到 Ollama Client 聊天",
     "description": "Context menu item that adds selected text to the open chat as context"
   },
+  "openInTabMenu": {
+    "message": "在标签页中打开聊天",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
   "toolLimitReached": {
     "message": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

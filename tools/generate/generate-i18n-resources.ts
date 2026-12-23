@@ -30,6 +30,7 @@ type ExtensionMessages = {
   action_default_title: string
   ask_selection_menu: string
   add_selection_context_menu: string
+  open_in_tab_menu: string
   tool_limit_reached: string
   knowledge_maintenance_title: string
   knowledge_maintenance_body: string
@@ -54,6 +55,7 @@ function assertExtensionMessages(
     "action_default_title",
     "ask_selection_menu",
     "add_selection_context_menu",
+    "open_in_tab_menu",
     "tool_limit_reached",
     "knowledge_maintenance_title",
     "knowledge_maintenance_body",
@@ -120,6 +122,10 @@ function toChromeMessages(extension: ExtensionMessages) {
       message: extension.add_selection_context_menu,
       description:
         "Context menu item that adds selected text to the open chat as context"
+    },
+    openInTabMenu: {
+      message: extension.open_in_tab_menu,
+      description: "Toolbar button menu item that opens the chat in a full tab"
     },
     toolLimitReached: {
       message: extension.tool_limit_reached,

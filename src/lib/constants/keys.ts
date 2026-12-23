@@ -60,6 +60,7 @@ export const MESSAGE_KEYS = {
     // Counterpart: reopen the handles once the import attempt is over, so a
     // sidepanel that never reloads (partial import failure) keeps working.
     REOPEN_DEXIE: "app-reopen-dexie",
+    CHATS_IMPORTED: "app-chats-imported",
     NOTIFY_JOB_COMPLETE: "app-notify-job-complete",
     KEEP_TOOL_LOOP_ALIVE: "app-keep-tool-loop-alive"
   }

@@ -17,6 +17,11 @@ interface ResumePermissionTurnOptions {
   sessionId: string | null
   requestPermissions: (permissions: OptionalApiPermission[]) => Promise<boolean>
   claimStream: () => ChatStreamClaim | null
+  claimChat: (
+    claim: ChatStreamClaim,
+    sessionId: string,
+    shown: ChatMessage[]
+  ) => Promise<boolean>
   releaseStreamClaim: (claim: ChatStreamClaim) => void
   updateMessage: (
     messageId: number,
@@ -46,6 +51,7 @@ export const resumePermissionTurn = async ({
   sessionId,
   requestPermissions,
   claimStream,
+  claimChat,
   releaseStreamClaim,
   updateMessage,
   navigateToNode,
@@ -92,6 +98,8 @@ export const resumePermissionTurn = async ({
   }
 
   try {
+    if (!(await claimChat(streamClaim, sessionId, messages)))
+      return "resume-failed"
     const userMessage = messages[prevUserIndex]
     if (userMessage.id) await navigateToNode(sessionId, userMessage.id, true)
     const contextMessages = await hydrateMessageImages(

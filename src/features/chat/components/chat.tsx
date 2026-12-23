@@ -25,9 +25,14 @@ import {
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { keepTemporaryChat } from "@/features/sessions/lib/keep-temporary-chat"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import { useMediaQuery } from "@/hooks/use-media-query"
+import { isChatTab } from "@/lib/chat-tab"
+import { logger } from "@/lib/logger"
 import { requestPermissions } from "@/lib/permissions"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import type { ChatMessage } from "@/types"
 import { ChatEmptyState } from "./chat-empty-state"
@@ -36,7 +41,12 @@ import { ChatInputBox } from "./chat-input-box"
 import { DraftModelWarmup } from "./chat-input/draft-model-warmup"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
+import { CurrentPageNote } from "./current-page-note"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
+import {
+  LeaveTemporaryChatDialog,
+  TemporaryChatBanner
+} from "./temporary-chat-banner"
 
 const SemanticChatSearchDialog = lazy(async () => ({
   default: (await import("./semantic-chat-search-dialog"))
@@ -57,6 +67,7 @@ const ChatContent = () => {
     sendMessage,
     generateResponse,
     claimResponseStream,
+    claimChat,
     releaseResponseStreamClaim,
     stopGeneration,
     isModelReady,
@@ -76,7 +87,7 @@ const ChatContent = () => {
     navigateToNode
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
-  const { embedMessage } = useAutoEmbedMessages()
+  const { embedMessage, embedMessages } = useAutoEmbedMessages()
   /**
    * `later` is the count of messages the delete takes with it: undefined while
    * it is being read, null when it could not be.
@@ -101,6 +112,9 @@ const ChatContent = () => {
   )
   /** Every new turn starts through this; see `useAfterDeletes`. */
   const afterDeletes = useAfterDeletes(messages, flushDeletes)
+  /** A chat tab with room for it keeps the chat list open beside the chat. */
+  const isWide = useMediaQuery("(min-width: 64rem)")
+  const [dock, setDock] = useState<HTMLElement | null>(null)
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -138,6 +152,7 @@ const ChatContent = () => {
       sessionId: currentSessionId,
       model,
       claimStream: claimResponseStream,
+      claimChat,
       releaseStreamClaim: releaseResponseStreamClaim,
       navigateToNode,
       generateResponse
@@ -170,6 +185,7 @@ const ChatContent = () => {
           ? async () => true
           : requestPermissions,
       claimStream: claimResponseStream,
+      claimChat,
       releaseStreamClaim: releaseResponseStreamClaim,
       updateMessage,
       navigateToNode,
@@ -191,21 +207,23 @@ const ChatContent = () => {
     if (!streamClaim) return
     let submitted = false
     try {
+      if (!(await claimChat(streamClaim, currentSessionId, messages))) return
       const messageIndex = messages.findIndex((item) => item.id === message.id)
       // Read the pictures first, so a failure leaves no half-made fork behind.
-      const prior =
+      const branch =
         messageIndex === -1
           ? []
-          : await hydrateMessageImages(messages.slice(0, messageIndex))
+          : await hydrateMessageImages(messages.slice(0, messageIndex + 1))
       const newLeafId = await forkMessage(currentSessionId, message.id, content)
       if (messageIndex !== -1 && newLeafId) {
-        const newMessage = { ...message, id: newLeafId, content }
+        const prior = branch.slice(0, -1)
+        const newMessage = { ...branch[messageIndex], id: newLeafId, content }
         await embedMessage(newMessage, currentSessionId)
         submitted = await generateResponse(
           undefined,
           currentSessionId,
           [...prior, newMessage],
-          { mode: "fork", streamClaim }
+          { mode: "fork", editedFromMessageId: message.id, streamClaim }
         )
       }
     } finally {
@@ -358,16 +376,39 @@ const ChatContent = () => {
     }
   }
 
+  /** Saving holds the turn claim, so no turn can start in the copy being left. */
+  const handleKeepChat = async (): Promise<boolean> => {
+    if (!currentSessionId || !(await afterDeletesInSameChat())) return false
+    const streamClaim = claimResponseStream()
+    if (!streamClaim) return false
+    try {
+      const saved = await keepTemporaryChat(currentSessionId)
+      void embedMessages(saved.messages, saved.id).catch((error: unknown) =>
+        logger.error("Failed to index a kept chat", "TemporaryChat", { error })
+      )
+      return true
+    } finally {
+      releaseResponseStreamClaim(streamClaim)
+    }
+  }
+
   /** A new chat, or none yet, shows the empty state until its first turn starts. */
   const showMessages =
     !!currentSessionId &&
     (visibleMessages.length > 0 || isLoading || isStreaming)
 
-  return (
+  const chat = (
     <div
       ref={rootRef}
-      className="@container flex h-screen min-h-0 flex-col bg-surface-chat">
-      <ChatHeader />
+      className="@container flex h-screen min-h-0 min-w-0 flex-1 flex-col bg-surface-chat">
+      <ChatHeader dock={dock} />
+      {isTemporaryChatId(currentSessionId) && (
+        <TemporaryChatBanner
+          hasMessages={showMessages}
+          busy={isLoading || isStreaming}
+          onKeep={handleKeepChat}
+        />
+      )}
 
       {showMessages ? (
         <ChatMessageList
@@ -402,6 +443,7 @@ const ChatContent = () => {
         <DraftModelWarmup />
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
+          <CurrentPageNote />
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
             contextTriggerRef={contextTriggerRef}
@@ -419,6 +461,7 @@ const ChatContent = () => {
           />
         </Suspense>
       )}
+      <LeaveTemporaryChatDialog />
       <ConfirmActionDialog
         open={clearChatPending}
         onOpenChange={setClearChatPending}
@@ -438,6 +481,14 @@ const ChatContent = () => {
         destructive
         onConfirm={confirmDeleteMessage}
       />
+    </div>
+  )
+
+  if (!isChatTab()) return chat
+  return (
+    <div className="flex">
+      {isWide && <div ref={setDock} className="contents" />}
+      {chat}
     </div>
   )
 }

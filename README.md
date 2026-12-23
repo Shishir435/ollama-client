@@ -22,7 +22,7 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 
 ## Features
 
-- **Streaming chat** in the side panel, with stop, edit-in-place, branching, tags, export, print and backup.
+- **Streaming chat** in the side panel, the Firefox sidebar or a full tab, with stop, edit-in-place, branching, tags, export, print and backup.
 - **Providers:** Ollama, LM Studio and llama.cpp built in; vLLM, LocalAI, KoboldCPP or any OpenAI-compatible server, and Anthropic, as custom providers.
 - **Local RAG** over your files: hybrid keyword + vector search, with offline embeddings bundled in the extension.
 - **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves.

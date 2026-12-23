@@ -214,7 +214,10 @@ const embedMigrationRow = async (
           signal: controller.signal
         })
       : {
-          embedding: await generateBundledEmbedding(text, controller.signal),
+          embedding: await generateBundledEmbedding(text, {
+            signal: controller.signal,
+            background: true
+          }),
           model: BUNDLED_MODEL,
           providerId: BUNDLED_PROVIDER
         }

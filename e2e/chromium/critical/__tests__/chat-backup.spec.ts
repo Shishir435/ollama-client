@@ -19,7 +19,7 @@ test("@critical backup exported by this build restores all five sections", async
   expect(download.suggestedFilename()).not.toContain("partial")
   const picker = options.waitForEvent("filechooser")
   await options
-    .getByRole("button", { name: "Import backup", exact: true })
+    .getByRole("button", { name: "Import file", exact: true })
     .click()
   await (
     await picker

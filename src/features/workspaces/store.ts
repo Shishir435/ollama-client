@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { browser } from "@/lib/browser-api"
 import {
   WORKSPACE_KEY,
+  chatWorkspaceKey,
   emptyCatalog,
   findWorkspace,
   readCatalog,
@@ -56,7 +57,7 @@ export function watchWorkspaces(current: () => string | null) {
         const session = current()
         const state = useWorkspaceStore.getState()
         const owner = session
-          ? (catalog.membership[session] ?? "")
+          ? chatWorkspaceKey(catalog, session)
           : state.active
         const active = findWorkspace(catalog, owner) ? owner : ""
         useWorkspaceStore.setState({ catalog, active })
@@ -75,7 +76,7 @@ export function watchWorkspaces(current: () => string | null) {
 export const inWorkspace = (
   session: { id: string },
   state = useWorkspaceStore.getState()
-) => (state.catalog.membership[session.id] ?? "") === state.active
+) => chatWorkspaceKey(state.catalog, session.id) === state.active
 
 export const assignChat = async (id: string, key: string) => {
   const catalog = await updateCatalog((data) => {

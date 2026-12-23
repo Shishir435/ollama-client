@@ -725,15 +725,16 @@ describe("messages", () => {
 
     expect(mockedRun.mock.calls[0]?.[0]).toBe("BEGIN IMMEDIATE")
     expect(mockedRun.mock.calls[1]?.[0]).toContain("UPDATE messages SET")
-    expect(mockedRun.mock.calls[2]).toEqual([
+    expect(mockedRun.mock.calls[2]?.[0]).toContain("UPDATE files SET data")
+    expect(mockedRun.mock.calls[3]).toEqual([
       "DELETE FROM files WHERE messageId = ? AND fileType LIKE 'image/%'",
       [5]
     ])
-    expect(mockedRun.mock.calls[3]?.[0]).toContain("INSERT INTO files")
-    expect(mockedRun.mock.calls[3]?.[1]).toEqual(
+    expect(mockedRun.mock.calls[4]?.[0]).toContain("INSERT INTO files")
+    expect(mockedRun.mock.calls[4]?.[1]).toEqual(
       expect.arrayContaining(["generated-1", "s1", 5, "image/png"])
     )
-    expect(mockedRun.mock.calls[4]?.[0]).toBe("COMMIT")
+    expect(mockedRun.mock.calls[5]?.[0]).toBe("COMMIT")
   })
 
   it("leaves image rows alone when the image list has not changed", async () => {
@@ -919,6 +920,7 @@ describe("messages", () => {
       [expect.stringContaining("INSERT OR IGNORE"), [10, expect.any(Number)]],
       [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
       [expect.stringContaining("INSERT OR IGNORE"), [12, expect.any(Number)]],
+      [expect.stringContaining("UPDATE files SET data"), ["s1", "[10,11,12]"]],
       ["DELETE FROM files WHERE messageId IN (?, ?, ?)", [10, 11, 12]],
       [expect.stringContaining("DELETE FROM agent_runs"), [10, 11, 12]],
       ["DELETE FROM messages WHERE id IN (?, ?, ?)", [10, 11, 12]],
@@ -943,6 +945,7 @@ describe("messages", () => {
       ["BEGIN IMMEDIATE"],
       [expect.stringContaining("INSERT OR IGNORE"), [10, expect.any(Number)]],
       [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
+      [expect.stringContaining("UPDATE files SET data"), ["s1", "[10,11]"]],
       ["DELETE FROM files WHERE messageId IN (?, ?)", [10, 11]],
       [expect.stringContaining("DELETE FROM agent_runs"), [10, 11]],
       ["DELETE FROM messages WHERE id IN (?, ?)", [10, 11]],
@@ -1085,7 +1088,7 @@ describe("files", () => {
     mockedQuery.mockResolvedValueOnce([])
     await repo.getFilesByMessageIds([1, 2])
     const [sql, params] = mockedQuery.mock.calls[0]
-    expect(sql).toBe("SELECT * FROM files WHERE messageId IN (?, ?)")
+    expect(sql).toContain("FROM files f WHERE f.messageId IN (?, ?)")
     expect(params).toEqual([1, 2])
   })
 

@@ -112,13 +112,17 @@ const touchCacheEntry = (tabId: number, entry: TabContentCacheEntry): void => {
 const requestPageContent = (
   tabId: number,
   frameId = 0,
-  transcriptUrl?: string
+  {
+    transcriptUrl,
+    alreadyScrolled
+  }: { transcriptUrl?: string; alreadyScrolled?: boolean } = {}
 ): Promise<PageContentResponse> =>
   browser.tabs.sendMessage(
     tabId,
     {
       type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT,
-      ...(transcriptUrl ? { transcriptUrl } : {})
+      ...(transcriptUrl ? { transcriptUrl } : {}),
+      ...(alreadyScrolled ? { alreadyScrolled } : {})
     },
     { frameId }
   ) as Promise<PageContentResponse>
@@ -207,7 +211,8 @@ const nameChildFrames = async (tabId: number): Promise<string> => {
  * one that has nothing to say (ad slots, blank frames) is left out.
  */
 const readChildFrames = async (
-  tabId: number
+  tabId: number,
+  alreadyScrolled?: boolean
 ): Promise<{ text: string; hasContent: boolean }> => {
   let injected: Array<{ frameId?: number }> = []
   try {
@@ -231,7 +236,9 @@ const readChildFrames = async (
   const sections = await Promise.all(
     frameIds.slice(0, MAX_CHILD_FRAMES).map(async (frameId) => {
       try {
-        const frame = await requestPageContent(tabId, frameId)
+        const frame = await requestPageContent(tabId, frameId, {
+          alreadyScrolled
+        })
         const text = frame.html?.trim()
         if (!text) return ""
         const origin = frameOrigin(
@@ -328,6 +335,8 @@ export const requestPageContentWithRecovery = async (
     force?: boolean
     expectedUrl?: string
     transcriptOnly?: boolean
+    /** Leave the page where the user has it; an earlier read loaded it all. */
+    alreadyScrolled?: boolean
   } = {}
 ): Promise<PageContentResponse> => {
   /**
@@ -348,9 +357,10 @@ export const requestPageContentWithRecovery = async (
   if (!transcriptUrl && isPdfTabUrl(pdfTab.url)) {
     return readPdfTabResponse({ ...pdfTab, url: pdfTab.url as string }, options)
   }
+  const page = { transcriptUrl, alreadyScrolled: options.alreadyScrolled }
   let top: PageContentResponse
   try {
-    top = await requestPageContent(tabId, 0, transcriptUrl)
+    top = await requestPageContent(tabId, 0, page)
   } catch (firstError) {
     logger.debug("requestPageContent: no receiver, injecting", "tabUtils", {
       error: firstError
@@ -366,7 +376,7 @@ export const requestPageContentWithRecovery = async (
       if (pdf) return pdf
       throw injectError
     }
-    top = await requestPageContent(tabId, 0, transcriptUrl)
+    top = await requestPageContent(tabId, 0, page)
   }
   if (transcriptUrl) return top
   /** A PDF served without a `.pdf` path: the page says what it is. */
@@ -386,7 +396,7 @@ export const requestPageContentWithRecovery = async (
   const children =
     embeddedFrames === "name"
       ? { text: await nameChildFrames(tabId), hasContent: false }
-      : await readChildFrames(tabId)
+      : await readChildFrames(tabId, options.alreadyScrolled)
   if (!children.text) return top
   const html = `${top.html ?? ""}\n\n${children.text}`
   // A failed top document turns into a read only when a frame gave real text;

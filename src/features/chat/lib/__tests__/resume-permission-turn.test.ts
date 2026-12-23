@@ -64,6 +64,7 @@ const setup = () => ({
   sessionId: "session-1",
   requestPermissions: vi.fn().mockResolvedValue(true),
   claimStream: vi.fn(() => Symbol("claim")),
+  claimChat: vi.fn(async () => true),
   releaseStreamClaim: vi.fn(),
   updateMessage: vi.fn().mockResolvedValue(undefined),
   navigateToNode: vi.fn().mockResolvedValue(undefined),
@@ -131,6 +132,16 @@ describe("resumePermissionTurn", () => {
     expect(options.claimStream).not.toHaveBeenCalled()
     expect(options.updateMessage).not.toHaveBeenCalled()
     expect(options.generateResponse).not.toHaveBeenCalled()
+  })
+
+  it("leaves the branch alone while another surface answers in the chat", async () => {
+    const options = setup()
+    options.claimChat.mockResolvedValue(false)
+
+    await expect(resumePermissionTurn(options)).resolves.toBe("resume-failed")
+    expect(options.navigateToNode).not.toHaveBeenCalled()
+    expect(options.generateResponse).not.toHaveBeenCalled()
+    expect(options.releaseStreamClaim).toHaveBeenCalledWith(expect.any(Symbol))
   })
 
   it("restores the notice when resume is rejected", async () => {

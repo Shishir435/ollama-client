@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "open_in_tab_menu": "Open chat in tab",
     "knowledge_maintenance_title": "Knowledge maintenance done",
     "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
     "embedding_model_ready_title": "Embedding model ready",
@@ -566,6 +567,8 @@
       "no_model_selected_description": "Select a model in the model menu before sending a message.",
       "chat_create_failed_title": "Couldn't start chat",
       "chat_create_failed_description": "Creating the chat failed. Please try again.",
+      "chat_in_use_title": "This chat is in use in another window",
+      "chat_in_use_description": "It may have a new message. Check it, then try again.",
       "message_save_failed_title": "Couldn't send message",
       "message_save_failed_description": "Saving the message failed. Please try again.",
       "tools_omitted_title": "Answering without tools",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Error loading content. Please try again.",
       "processed_at": "Processed {{date}}"
-    }
+    },
+    "open_in_tab": "Open in tab",
+    "current_page": "“This page”: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -2551,9 +2556,9 @@
         "success_title": "Backup exported"
       },
       "import": {
-        "label": "Import backup",
-        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored. Restored chats land in the Default workspace, so reassign local-only chats afterward.",
-        "button": "Import backup"
+        "label": "Import a backup or chats",
+        "description": "Choose a backup from this extension (ZIP), a chat export from Open WebUI (JSON), or a ChatGPT export (ZIP or conversations.json). A backup replaces your data; chats from other apps are only added. Credentials are never restored. Chats land in the Default workspace, so reassign local-only chats afterward.",
+        "button": "Import file"
       },
       "import_confirm": {
         "title": "Replace your data with this backup?",
@@ -2587,6 +2592,68 @@
       },
       "unknown_error": "Unknown error",
       "read_failed": "Couldn't read the backup file. Check that it is a backup exported from this extension."
+    },
+    "chat_import": {
+      "untitled": "Imported chat",
+      "confirm": "Import chats",
+      "stop": "Stop",
+      "title": {
+        "reading": "Reading the file",
+        "review": "Import chats from {{source}}?",
+        "nothing": "Nothing new to import",
+        "importing": "Importing chats",
+        "finished": "Import finished",
+        "cancelled": "Import stopped",
+        "failed": "Import did not finish",
+        "error": "Can't import this file"
+      },
+      "description": {
+        "reading": "Nothing is saved yet.",
+        "review": "These chats are added to your history. Nothing you already have is changed or deleted, and your model and settings stay as they are.",
+        "nothing": "This file has no chats that can be added.",
+        "importing": "You can stop at any time. Chats already added stay.",
+        "finished": "The chats are in your history under their original dates. Keyword search finds them.",
+        "cancelled": "The chats added so far stay in your history. Import the same file again to add the rest.",
+        "failed": "Some chats could not be saved. The ones added stay in your history. Check your free disk space, then import the same file again."
+      },
+      "error": {
+        "unrecognized": "It is not a backup from this extension, an Open WebUI chat export or a ChatGPT export.",
+        "unreadable": "The file could not be read. It may be damaged, or have changed since you picked it.",
+        "too_large": "It is over the limit of {{zipMb}} MB for a ZIP or {{jsonMb}} MB for a JSON file. For a large ChatGPT export, unzip it and import its conversations files one at a time."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Messages",
+        "duplicates": "Already in your history",
+        "skipped": "Can't be imported",
+        "left_out": "Left out, with a note in the chat"
+      },
+      "skipped": {
+        "broken": "Damaged or cut off",
+        "empty": "No readable messages",
+        "too_large": "Too large (over {{chatMb}} MB or {{messages}} messages)",
+        "not_chat": "Not a chat",
+        "not_saved": "Could not be saved"
+      },
+      "left_out": {
+        "image": "Images",
+        "file": "Files and audio",
+        "tool": "Tool calls",
+        "gpt": "Custom GPT setups",
+        "other": "Other content"
+      },
+      "memory": {
+        "label": "Also add to memory",
+        "description": "Indexes every imported message in the background, so answers can draw on it. Many chats can take hours."
+      },
+      "placeholder": {
+        "image": "[Image not imported]",
+        "file": "[File not imported]",
+        "file_named": "[File not imported: {{name}}]",
+        "tool": "[Tool call not imported]",
+        "gpt": "[Custom GPT setup not imported]",
+        "other": "[Content not imported]"
+      }
     },
     "saved": "Saved",
     "export_privacy": {
@@ -3208,5 +3275,19 @@
     "removeNamed": "Remove {{name}}",
     "reindexOutdated_one": "Reindex {{count}} outdated",
     "reindexOutdated_other": "Reindex {{count}} outdated"
+  },
+  "temporary_chat": {
+    "start": "New temporary chat",
+    "label": "Temporary chat",
+    "notice": "This chat is not saved in this extension. It ends when you close this panel or open another chat. Your model server still receives your messages.",
+    "not_saved": "Not saved in this extension",
+    "keep": "Keep this chat",
+    "kept": "Chat saved",
+    "keep_failed": "Could not save this chat. It is still open here.",
+    "leave_title": "Leave this temporary chat?",
+    "leave_description": "Its messages are not saved and cannot be brought back. To save them, choose “Keep this chat” first.",
+    "leave_confirm": "Leave chat",
+    "files_off": "Attaching a file stores it in this extension, so it is off in temporary chats. Paste the text instead.",
+    "pdf_off": "Saving as PDF stores the chat for a moment, so it is off in temporary chats. Export as JSON instead."
   }
 }

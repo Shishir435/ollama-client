@@ -394,7 +394,7 @@ it.each(["cancel", "keep"] as const)(
     await vectorDb.vectors.add(source(1))
     await nativeEmbeddingCommand("start")
     embed.mockImplementationOnce(
-      (_text, signal) =>
+      (_text, { signal }) =>
         new Promise((_resolve, reject) => {
           signal.addEventListener("abort", () => reject(signal.reason), {
             once: true
@@ -449,7 +449,7 @@ describe("background rebuild driver", () => {
   it("stops batching once cancelled", async () => {
     await vectorDb.vectors.add(source(1))
     embed.mockImplementationOnce(
-      (_text, signal) =>
+      (_text, { signal }) =>
         new Promise((_resolve, reject) => {
           signal.addEventListener("abort", () => reject(signal.reason), {
             once: true
@@ -496,7 +496,7 @@ describe("background rebuild driver", () => {
   it("starts a fresh driver right after a cancel", async () => {
     await vectorDb.vectors.add(source(1))
     embed.mockImplementationOnce(
-      (_text, signal) =>
+      (_text, { signal }) =>
         new Promise((_resolve, reject) => {
           signal.addEventListener("abort", () => reject(signal.reason), {
             once: true

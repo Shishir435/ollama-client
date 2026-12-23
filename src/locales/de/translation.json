@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
+    "open_in_tab_menu": "Chat in einem Tab öffnen",
     "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
     "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
     "embedding_model_ready_title": "Embedding-Modell bereit",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Wähle im Modellmenü ein Modell, bevor du eine Nachricht sendest.",
       "chat_create_failed_title": "Chat konnte nicht gestartet werden",
       "chat_create_failed_description": "Das Erstellen des Chats ist fehlgeschlagen. Bitte versuche es erneut.",
+      "chat_in_use_title": "Dieser Chat wird in einem anderen Fenster verwendet",
+      "chat_in_use_description": "Vielleicht gibt es eine neue Nachricht. Sieh nach und versuche es dann erneut.",
       "message_save_failed_title": "Nachricht konnte nicht gesendet werden",
       "message_save_failed_description": "Das Speichern der Nachricht ist fehlgeschlagen. Bitte versuche es erneut.",
       "tools_omitted_title": "Antwort ohne Werkzeuge",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Inhalt konnte nicht geladen werden. Bitte erneut versuchen.",
       "processed_at": "Verarbeitet {{date}}"
-    }
+    },
+    "open_in_tab": "In Tab öffnen",
+    "current_page": "„Diese Seite“: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -2342,9 +2347,9 @@
         "success_title": "Backup exportiert"
       },
       "import": {
-        "label": "Backup importieren",
-        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt. Wiederhergestellte Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
-        "button": "Backup importieren"
+        "label": "Backup oder Chats importieren",
+        "description": "Wählen Sie ein Backup dieser Erweiterung (ZIP), einen Chat-Export aus Open WebUI (JSON) oder einen ChatGPT-Export (ZIP oder conversations.json). Ein Backup ersetzt Ihre Daten; Chats aus anderen Apps werden nur hinzugefügt. Zugangsdaten werden nie wiederhergestellt. Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
+        "button": "Datei importieren"
       },
       "import_confirm": {
         "title": "Ihre Daten durch dieses Backup ersetzen?",
@@ -2378,6 +2383,68 @@
       },
       "unknown_error": "Unbekannter Fehler",
       "read_failed": "Die Backup-Datei konnte nicht gelesen werden. Prüfe, ob sie aus dieser Erweiterung exportiert wurde."
+    },
+    "chat_import": {
+      "untitled": "Importierter Chat",
+      "confirm": "Chats importieren",
+      "stop": "Stoppen",
+      "title": {
+        "reading": "Datei wird gelesen",
+        "review": "Chats aus {{source}} importieren?",
+        "nothing": "Nichts Neues zu importieren",
+        "importing": "Chats werden importiert",
+        "finished": "Import abgeschlossen",
+        "cancelled": "Import gestoppt",
+        "failed": "Import nicht abgeschlossen",
+        "error": "Diese Datei lässt sich nicht importieren"
+      },
+      "description": {
+        "reading": "Es wird noch nichts gespeichert.",
+        "review": "Diese Chats werden Ihrem Verlauf hinzugefügt. Vorhandenes wird weder geändert noch gelöscht, und Modell und Einstellungen bleiben unverändert.",
+        "nothing": "Diese Datei enthält keine Chats, die hinzugefügt werden können.",
+        "importing": "Sie können jederzeit stoppen. Bereits hinzugefügte Chats bleiben erhalten.",
+        "finished": "Die Chats stehen mit ihrem ursprünglichen Datum im Verlauf. Die Stichwortsuche findet sie.",
+        "cancelled": "Die bisher hinzugefügten Chats bleiben im Verlauf. Importieren Sie dieselbe Datei erneut, um den Rest hinzuzufügen.",
+        "failed": "Einige Chats konnten nicht gespeichert werden. Die hinzugefügten bleiben im Verlauf. Prüfen Sie den freien Speicherplatz und importieren Sie dieselbe Datei erneut."
+      },
+      "error": {
+        "unrecognized": "Sie ist weder ein Backup dieser Erweiterung noch ein Chat-Export aus Open WebUI oder ChatGPT.",
+        "unreadable": "Die Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt oder wurde seit der Auswahl geändert.",
+        "too_large": "Sie überschreitet die Grenze von {{zipMb}} MB für ZIP- oder {{jsonMb}} MB für JSON-Dateien. Entpacken Sie einen großen ChatGPT-Export und importieren Sie die conversations-Dateien einzeln."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Nachrichten",
+        "duplicates": "Bereits im Verlauf",
+        "skipped": "Nicht importierbar",
+        "left_out": "Ausgelassen, mit Hinweis im Chat"
+      },
+      "skipped": {
+        "broken": "Beschädigt oder abgeschnitten",
+        "empty": "Keine lesbaren Nachrichten",
+        "too_large": "Zu groß (über {{chatMb}} MB oder {{messages}} Nachrichten)",
+        "not_chat": "Kein Chat",
+        "not_saved": "Konnte nicht gespeichert werden"
+      },
+      "left_out": {
+        "image": "Bilder",
+        "file": "Dateien und Audio",
+        "tool": "Tool-Aufrufe",
+        "gpt": "Eigene GPT-Konfigurationen",
+        "other": "Andere Inhalte"
+      },
+      "memory": {
+        "label": "Auch zum Gedächtnis hinzufügen",
+        "description": "Indexiert jede importierte Nachricht im Hintergrund, damit Antworten darauf zurückgreifen können. Bei vielen Chats kann das Stunden dauern."
+      },
+      "placeholder": {
+        "image": "[Bild nicht importiert]",
+        "file": "[Datei nicht importiert]",
+        "file_named": "[Datei nicht importiert: {{name}}]",
+        "tool": "[Tool-Aufruf nicht importiert]",
+        "gpt": "[GPT-Konfiguration nicht importiert]",
+        "other": "[Inhalt nicht importiert]"
+      }
     },
     "saved": "Gespeichert",
     "presets": {
@@ -3208,5 +3275,19 @@
     "removeNamed": "{{name}} entfernen",
     "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
     "reindexOutdated_other": "{{count}} veraltete neu indexieren"
+  },
+  "temporary_chat": {
+    "start": "Neuer temporärer Chat",
+    "label": "Temporärer Chat",
+    "notice": "Dieser Chat wird nicht in dieser Erweiterung gespeichert. Er endet, wenn du dieses Panel schließt oder einen anderen Chat öffnest. Dein Modellserver erhält deine Nachrichten trotzdem.",
+    "not_saved": "Nicht in dieser Erweiterung gespeichert",
+    "keep": "Chat behalten",
+    "kept": "Chat gespeichert",
+    "keep_failed": "Dieser Chat konnte nicht gespeichert werden. Er ist hier noch geöffnet.",
+    "leave_title": "Diesen temporären Chat verlassen?",
+    "leave_description": "Seine Nachrichten sind nicht gespeichert und lassen sich nicht wiederherstellen. Wähle zuerst „Chat behalten“, um sie zu speichern.",
+    "leave_confirm": "Chat verlassen",
+    "files_off": "Angehängte Dateien werden in dieser Erweiterung gespeichert, deshalb geht das in temporären Chats nicht. Füge stattdessen den Text ein.",
+    "pdf_off": "Beim Speichern als PDF wird der Chat kurz zwischengespeichert, deshalb geht das in temporären Chats nicht. Exportiere ihn stattdessen als JSON."
   }
 }

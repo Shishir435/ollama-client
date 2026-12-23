@@ -58,6 +58,7 @@
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
+    "open_in_tab_menu": "在标签页中打开聊天",
     "knowledge_maintenance_title": "知识库维护已完成",
     "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
     "embedding_model_ready_title": "嵌入模型已就绪",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "发送消息前，请在模型菜单中选择一个模型。",
       "chat_create_failed_title": "无法开始对话",
       "chat_create_failed_description": "创建对话失败。请重试。",
+      "chat_in_use_title": "此对话正在另一个窗口中使用",
+      "chat_in_use_description": "可能有新消息。请查看后重试。",
       "message_save_failed_title": "无法发送消息",
       "message_save_failed_description": "保存消息失败。请重试。",
       "tools_omitted_title": "正在不使用工具作答",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "加载内容出错。请重试。",
       "processed_at": "处理于 {{date}}"
-    }
+    },
+    "open_in_tab": "在标签页中打开",
+    "current_page": "“此页面”：{{title}}"
   },
   "file_upload": {
     "button": {
@@ -2342,9 +2347,9 @@
         "success_title": "备份已导出"
       },
       "import": {
-        "label": "导入备份",
-        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。恢复的聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
-        "button": "导入备份"
+        "label": "导入备份或聊天",
+        "description": "选择本扩展的备份（ZIP）、Open WebUI 的聊天导出（JSON）或 ChatGPT 的导出（ZIP 或 conversations.json）。备份会替换您的数据；其他应用的聊天只会被添加。凭据不会被恢复。聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
+        "button": "导入文件"
       },
       "import_confirm": {
         "title": "用此备份替换您的数据？",
@@ -2378,6 +2383,68 @@
       },
       "unknown_error": "未知错误",
       "read_failed": "无法读取备份文件。请确认它是从此扩展导出的。"
+    },
+    "chat_import": {
+      "untitled": "导入的聊天",
+      "confirm": "导入聊天",
+      "stop": "停止",
+      "title": {
+        "reading": "正在读取文件",
+        "review": "从 {{source}} 导入聊天？",
+        "nothing": "没有新内容可导入",
+        "importing": "正在导入聊天",
+        "finished": "导入完成",
+        "cancelled": "导入已停止",
+        "failed": "导入未完成",
+        "error": "无法导入此文件"
+      },
+      "description": {
+        "reading": "尚未保存任何内容。",
+        "review": "这些聊天会添加到您的历史记录中。现有内容不会被更改或删除，模型和设置保持不变。",
+        "nothing": "此文件中没有可添加的聊天。",
+        "importing": "您可以随时停止。已添加的聊天会保留。",
+        "finished": "聊天已按原始日期加入历史记录，可通过关键词搜索找到。",
+        "cancelled": "到目前为止添加的聊天会保留在历史记录中。再次导入同一文件即可添加其余聊天。",
+        "failed": "部分聊天无法保存。已添加的聊天会保留在历史记录中。请检查可用磁盘空间，然后再次导入同一文件。"
+      },
+      "error": {
+        "unrecognized": "它不是本扩展的备份，也不是 Open WebUI 或 ChatGPT 的聊天导出。",
+        "unreadable": "无法读取该文件。它可能已损坏，或在您选择后发生了更改。",
+        "too_large": "文件超出限制：ZIP 为 {{zipMb}} MB，JSON 为 {{jsonMb}} MB。对于较大的 ChatGPT 导出，请解压后逐个导入其中的 conversations 文件。"
+      },
+      "count": {
+        "chats": "聊天",
+        "messages": "消息",
+        "duplicates": "已在历史记录中",
+        "skipped": "无法导入",
+        "left_out": "未导入，已在聊天中注明"
+      },
+      "skipped": {
+        "broken": "已损坏或不完整",
+        "empty": "没有可读消息",
+        "too_large": "过大（超过 {{chatMb}} MB 或 {{messages}} 条消息）",
+        "not_chat": "不是聊天",
+        "not_saved": "无法保存"
+      },
+      "left_out": {
+        "image": "图片",
+        "file": "文件和音频",
+        "tool": "工具调用",
+        "gpt": "自定义 GPT 配置",
+        "other": "其他内容"
+      },
+      "memory": {
+        "label": "同时添加到记忆",
+        "description": "在后台为每条导入的消息建立索引，以便回答时使用。聊天较多时可能需要数小时。"
+      },
+      "placeholder": {
+        "image": "[图片未导入]",
+        "file": "[文件未导入]",
+        "file_named": "[文件未导入：{{name}}]",
+        "tool": "[工具调用未导入]",
+        "gpt": "[自定义 GPT 配置未导入]",
+        "other": "[内容未导入]"
+      }
     },
     "saved": "已保存",
     "presets": {
@@ -3208,5 +3275,19 @@
     "removeNamed": "移除 {{name}}",
     "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
     "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
+  },
+  "temporary_chat": {
+    "start": "新建临时聊天",
+    "label": "临时聊天",
+    "notice": "此聊天不会保存在本扩展中。关闭此面板或打开其他聊天时，它就会结束。你的模型服务器仍会收到你的消息。",
+    "not_saved": "不会保存在本扩展中",
+    "keep": "保留此聊天",
+    "kept": "聊天已保存",
+    "keep_failed": "无法保存此聊天。它仍在这里打开。",
+    "leave_title": "离开此临时聊天？",
+    "leave_description": "其中的消息没有保存，也无法恢复。如需保存，请先选择“保留此聊天”。",
+    "leave_confirm": "离开聊天",
+    "files_off": "附加文件会将其保存在本扩展中，因此临时聊天中不可用。请改为粘贴文本。",
+    "pdf_off": "另存为 PDF 会短暂存储聊天内容，因此临时聊天中不可用。请改为导出为 JSON。"
   }
 }

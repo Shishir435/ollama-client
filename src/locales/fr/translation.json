@@ -58,6 +58,7 @@
     "ask_selection_menu": "Demander à Ollama Client",
     "tool_limit_reached": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",
     "add_selection_context_menu": "Ajouter la sélection comme contexte au chat Ollama Client",
+    "open_in_tab_menu": "Ouvrir le chat dans un onglet",
     "knowledge_maintenance_title": "Maintenance des connaissances terminée",
     "knowledge_maintenance_body": "Entrées en double supprimées de vos connaissances locales : {{count}}",
     "embedding_model_ready_title": "Modèle d'embedding prêt",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Sélectionne un modèle dans le menu des modèles avant d'envoyer un message.",
       "chat_create_failed_title": "Impossible de démarrer la discussion",
       "chat_create_failed_description": "La création de la discussion a échoué. Réessaie, s'il te plaît.",
+      "chat_in_use_title": "Cette discussion est utilisée dans une autre fenêtre",
+      "chat_in_use_description": "Il y a peut-être un nouveau message. Vérifiez, puis réessayez.",
       "message_save_failed_title": "Impossible d'envoyer le message",
       "message_save_failed_description": "L'enregistrement du message a échoué. Réessaie, s'il te plaît.",
       "tools_omitted_title": "Réponse sans les outils",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Erreur de chargement du contenu. Veuillez réessayer.",
       "processed_at": "Traité le {{date}}"
-    }
+    },
+    "open_in_tab": "Ouvrir dans un onglet",
+    "current_page": "« Cette page » : {{title}}"
   },
   "file_upload": {
     "button": {
@@ -2342,9 +2347,9 @@
         "success_title": "Sauvegarde exportée"
       },
       "import": {
-        "label": "Importer une sauvegarde",
-        "description": "Restaurez une sauvegarde ZIP actuelle ou ancienne via la liste autorisée. Les identifiants et l’état interne ne sont jamais restaurés. Les discussions restaurées arrivent dans l’espace de travail par défaut ; réaffectez ensuite celles qui doivent rester locales.",
-        "button": "Importer la sauvegarde"
+        "label": "Importer une sauvegarde ou des discussions",
+        "description": "Choisissez une sauvegarde de cette extension (ZIP), un export de discussions d’Open WebUI (JSON) ou un export ChatGPT (ZIP ou conversations.json). Une sauvegarde remplace vos données ; les discussions d’autres applications sont seulement ajoutées. Les identifiants ne sont jamais restaurés. Les discussions arrivent dans l’espace de travail par défaut ; réaffectez ensuite celles qui doivent rester locales.",
+        "button": "Importer un fichier"
       },
       "import_confirm": {
         "title": "Remplacer vos données par cette sauvegarde ?",
@@ -2378,6 +2383,68 @@
       },
       "unknown_error": "Erreur inconnue",
       "read_failed": "Impossible de lire le fichier de sauvegarde. Vérifiez qu'il a été exporté depuis cette extension."
+    },
+    "chat_import": {
+      "untitled": "Discussion importée",
+      "confirm": "Importer les discussions",
+      "stop": "Arrêter",
+      "title": {
+        "reading": "Lecture du fichier",
+        "review": "Importer les discussions de {{source}} ?",
+        "nothing": "Rien de nouveau à importer",
+        "importing": "Importation des discussions",
+        "finished": "Importation terminée",
+        "cancelled": "Importation arrêtée",
+        "failed": "Importation inachevée",
+        "error": "Impossible d’importer ce fichier"
+      },
+      "description": {
+        "reading": "Rien n’est encore enregistré.",
+        "review": "Ces discussions sont ajoutées à votre historique. Rien de ce que vous avez déjà n’est modifié ni supprimé, et votre modèle et vos réglages ne changent pas.",
+        "nothing": "Ce fichier ne contient aucune discussion à ajouter.",
+        "importing": "Vous pouvez arrêter à tout moment. Les discussions déjà ajoutées sont conservées.",
+        "finished": "Les discussions sont dans votre historique à leurs dates d’origine. La recherche par mots-clés les trouve.",
+        "cancelled": "Les discussions déjà ajoutées restent dans votre historique. Importez de nouveau le même fichier pour ajouter le reste.",
+        "failed": "Certaines discussions n’ont pas pu être enregistrées. Celles ajoutées restent dans votre historique. Vérifiez l’espace disque libre, puis importez de nouveau le même fichier."
+      },
+      "error": {
+        "unrecognized": "Ce n’est ni une sauvegarde de cette extension, ni un export de discussions d’Open WebUI ou de ChatGPT.",
+        "unreadable": "Le fichier n’a pas pu être lu. Il est peut-être endommagé ou a changé depuis que vous l’avez choisi.",
+        "too_large": "Il dépasse la limite de {{zipMb}} Mo pour un ZIP ou de {{jsonMb}} Mo pour un JSON. Pour un gros export ChatGPT, décompressez-le et importez ses fichiers conversations un par un."
+      },
+      "count": {
+        "chats": "Discussions",
+        "messages": "Messages",
+        "duplicates": "Déjà dans votre historique",
+        "skipped": "Impossibles à importer",
+        "left_out": "Omis, avec une note dans la discussion"
+      },
+      "skipped": {
+        "broken": "Endommagées ou tronquées",
+        "empty": "Aucun message lisible",
+        "too_large": "Trop volumineuses (plus de {{chatMb}} Mo ou {{messages}} messages)",
+        "not_chat": "Pas une discussion",
+        "not_saved": "Non enregistrées"
+      },
+      "left_out": {
+        "image": "Images",
+        "file": "Fichiers et audio",
+        "tool": "Appels d’outils",
+        "gpt": "Configurations de GPT personnalisés",
+        "other": "Autres contenus"
+      },
+      "memory": {
+        "label": "Ajouter aussi à la mémoire",
+        "description": "Indexe chaque message importé en arrière-plan pour que les réponses puissent s’en servir. Avec beaucoup de discussions, cela peut prendre des heures."
+      },
+      "placeholder": {
+        "image": "[Image non importée]",
+        "file": "[Fichier non importé]",
+        "file_named": "[Fichier non importé : {{name}}]",
+        "tool": "[Appel d’outil non importé]",
+        "gpt": "[Configuration de GPT personnalisé non importée]",
+        "other": "[Contenu non importé]"
+      }
     },
     "saved": "Enregistré",
     "presets": {
@@ -3208,5 +3275,19 @@
     "removeNamed": "Supprimer {{name}}",
     "reindexOutdated_one": "Réindexer {{count}} obsolète",
     "reindexOutdated_other": "Réindexer {{count}} obsolètes"
+  },
+  "temporary_chat": {
+    "start": "Nouveau chat temporaire",
+    "label": "Chat temporaire",
+    "notice": "Ce chat n'est pas enregistré dans cette extension. Il se termine quand tu fermes ce panneau ou ouvres un autre chat. Ton serveur de modèles reçoit quand même tes messages.",
+    "not_saved": "Non enregistré dans cette extension",
+    "keep": "Garder ce chat",
+    "kept": "Chat enregistré",
+    "keep_failed": "Impossible d'enregistrer ce chat. Il est toujours ouvert ici.",
+    "leave_title": "Quitter ce chat temporaire ?",
+    "leave_description": "Ses messages ne sont pas enregistrés et ne pourront pas être récupérés. Pour les enregistrer, choisis d'abord « Garder ce chat ».",
+    "leave_confirm": "Quitter le chat",
+    "files_off": "Joindre un fichier l'enregistre dans cette extension, c'est donc désactivé dans les chats temporaires. Colle plutôt le texte.",
+    "pdf_off": "Enregistrer en PDF stocke le chat un instant, c'est donc désactivé dans les chats temporaires. Exporte-le plutôt en JSON."
   }
 }

@@ -22,9 +22,10 @@ export const BACKUP = [
   {
     id: "data-migration-import",
     sectionId: "data-migration",
-    labelKey: "settings.migration.import.button",
+    labelKey: "settings.migration.import.label",
     descriptionKey: "settings.migration.import.description",
-    keywords: ["import", "restore", "migration", "data backup"]
+    keywords: ["import", "restore", "migration", "data backup"],
+    aliases: ["import chats", "open webui", "chatgpt", "conversations.json"]
   }
 ] satisfies SettingsEntryDefinition[]
 

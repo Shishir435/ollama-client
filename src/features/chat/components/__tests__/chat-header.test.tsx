@@ -1,15 +1,27 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 const mocks = vi.hoisted(() => ({
   selector: vi.fn(),
   metrics: vi.fn(),
-  startNewChat: vi.fn()
+  startNewChat: vi.fn(),
+  startTemporaryChat: vi.fn(),
+  openChatTab: vi.fn(async () => undefined),
+  isChatTab: vi.fn(() => false)
+}))
+vi.mock("@/lib/chat-tab", async (original) => ({
+  ...(await original<typeof import("@/lib/chat-tab")>()),
+  openChatTab: mocks.openChatTab,
+  isChatTab: mocks.isChatTab
 }))
 vi.mock("@/features/sessions/hooks/use-start-new-chat", () => ({
   useStartNewChat: () => mocks.startNewChat
+}))
+vi.mock("@/features/sessions/hooks/use-start-temporary-chat", () => ({
+  useStartTemporaryChat: () => mocks.startTemporaryChat
 }))
 vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
   useSessionMetricsPreference: () => [true]
@@ -71,4 +83,39 @@ it("starts a new chat from a button in the header, without opening the history d
     screen.getByRole("button", { name: "sessions.selector.create_new" })
   )
   expect(mocks.startNewChat).toHaveBeenCalledOnce()
+})
+
+it("offers a temporary chat right beside New chat", () => {
+  render(<ChatHeader />)
+  const buttons = screen.getAllByRole("button")
+  const start = screen.getByRole("button", { name: "temporary_chat.start" })
+  expect(buttons.indexOf(start)).toBe(
+    buttons.indexOf(
+      screen.getByRole("button", { name: "sessions.selector.create_new" })
+    ) + 1
+  )
+  fireEvent.click(start)
+  expect(mocks.startTemporaryChat).toHaveBeenCalledOnce()
+})
+
+it("opens the current chat in a tab, but not from that tab or a temporary chat", () => {
+  chatSessionStore.setState({ currentSessionId: "chat" })
+  const { unmount } = render(<ChatHeader />)
+  fireEvent.click(screen.getByRole("button", { name: "chat.open_in_tab" }))
+  expect(mocks.openChatTab).toHaveBeenCalledWith("chat")
+  unmount()
+
+  mocks.isChatTab.mockReturnValue(true)
+  render(<ChatHeader />)
+  expect(
+    screen.queryByRole("button", { name: "chat.open_in_tab" })
+  ).not.toBeInTheDocument()
+  mocks.isChatTab.mockReturnValue(false)
+  cleanup()
+
+  chatSessionStore.setState({ currentSessionId: createTemporaryChatId() })
+  render(<ChatHeader />)
+  expect(
+    screen.queryByRole("button", { name: "chat.open_in_tab" })
+  ).not.toBeInTheDocument()
 })

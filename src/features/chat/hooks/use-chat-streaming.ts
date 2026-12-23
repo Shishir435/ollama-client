@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChatStream } from "@/features/chat/hooks/use-chat-stream"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { completeOnboardingAfterFirstResponse } from "@/lib/onboarding/state"
 import { touchMessageActivity } from "@/lib/repositories/chat-history"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 /**
@@ -198,8 +200,11 @@ export const useChatStreaming = ({
   })
   const {
     startStream: baseStartStream,
+    followStream: baseFollowStream,
+    unfollowStream,
     stopStream: baseStopStream,
     claimStream,
+    claimChat,
     releaseStreamClaim
   } = chatStream
 
@@ -211,11 +216,28 @@ export const useChatStreaming = ({
    * after the background's final one and the bubble came back empty.
    */
   const startStream: typeof baseStartStream = (options, claim) => {
+    /** Left while the turn was being prepared: nothing more is sent for it. */
+    if (
+      isTemporaryChatId(options.sessionId) &&
+      options.sessionId !== chatSessionStore.getState().currentSessionId
+    )
+      return false
     const previousOwner = backgroundOwnsPersistenceRef.current
     backgroundOwnsPersistenceRef.current = Boolean(options.durableTurn)
     const started = baseStartStream(options, claim)
     if (!started) backgroundOwnsPersistenceRef.current = previousOwner
     return started
+  }
+
+  /** The background writes a followed turn; this surface only shows it. */
+  const followStream: typeof baseFollowStream = (turnId, options) => {
+    const messageId = options.generatedMessage.id
+    if (typeof messageId !== "number") return false
+    if (!baseFollowStream(turnId, options)) return false
+    backgroundOwnsPersistenceRef.current = true
+    currentStreamingMessageIdRef.current = messageId
+    currentStreamingSessionIdRef.current = options.sessionId ?? null
+    return true
   }
 
   const stopStream = () => {
@@ -226,8 +248,11 @@ export const useChatStreaming = ({
 
   return {
     startStream,
+    followStream,
+    unfollowStream,
     stopStream,
     claimStream,
+    claimChat,
     releaseStreamClaim,
     currentStreamingMessageIdRef,
     currentStreamingSessionIdRef

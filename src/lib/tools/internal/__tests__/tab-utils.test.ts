@@ -140,6 +140,15 @@ describe("embedded frames", () => {
     getTab.mockResolvedValue({ url: "https://claude.ai/a", title: "A" } as any)
   })
 
+  it("asks neither the page nor its frames to scroll again", async () => {
+    executeScript.mockResolvedValue([{ frameId: 0 }, { frameId: 13 }] as any)
+    await requestPageContentWithRecovery(1, "read", { alreadyScrolled: true })
+    expect(sendMessage.mock.calls.map(([, message]) => message)).toEqual([
+      expect.objectContaining({ alreadyScrolled: true }),
+      expect.objectContaining({ alreadyScrolled: true })
+    ])
+  })
+
   it("pins the top read to frame 0 and appends each child frame", async () => {
     executeScript.mockResolvedValue([{ frameId: 0 }, { frameId: 13 }] as any)
     sendMessage.mockImplementation(

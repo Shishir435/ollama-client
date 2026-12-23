@@ -48,7 +48,7 @@ const hasChromeNamespace = (name: string): boolean =>
   typeof chrome !== "undefined" &&
   typeof (chrome as unknown as Record<string, unknown>)[name] !== "undefined"
 
-/** Native side panel (Chromium). Firefox falls back to a popup window. */
+/** Native side panel (Chromium). Firefox has its own `sidebarAction`. */
 export const supportsSidePanel = (): boolean => hasChromeNamespace("sidePanel")
 
 export {

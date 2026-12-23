@@ -1,5 +1,6 @@
 import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 
 /**
  * The active-tab line each user message was sent with, for this browser session.
@@ -39,7 +40,10 @@ const loaded = (): Promise<Map<string, string>> => {
 
 const persist = async (map: Map<string, string>): Promise<void> => {
   try {
-    await sessionArea()?.set({ [KEY]: [...map] })
+    /** A temporary chat's notes stay in this worker; losing them is harmless. */
+    await sessionArea()?.set({
+      [KEY]: [...map].filter(([key]) => !isTemporaryChatId(key.split("##")[0]))
+    })
   } catch {
     /** Memory still holds it; losing it only costs the model a re-read. */
   }

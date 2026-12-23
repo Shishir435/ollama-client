@@ -27,7 +27,7 @@ vi.mock("@/lib/storage/content-policy-settings", () => ({
   TAB_ACCESS_SETTING: "tab-access"
 }))
 
-import { highlightPassage } from "../citation-passage"
+import { highlightPassage, passageText } from "../citation-passage"
 
 const tab = {
   id: 5,
@@ -64,5 +64,22 @@ describe("highlightPassage", () => {
     await expect(
       highlightPassage({ tabId: 5, title: "Inbox", text: "x" })
     ).resolves.toBe("notFound")
+  })
+})
+
+describe("passageText", () => {
+  it("takes one line, without the marks added for headings and lists", () => {
+    expect(
+      passageText(
+        "## Tides\n\n- The harbour gate closes an hour before high water.\n- Next"
+      )
+    ).toBe("The harbour gate closes an hour before high water.")
+    expect(passageText("## Tides\n\nShort")).toBe("Tides")
+  })
+
+  it("takes a single value from a table row", () => {
+    expect(
+      passageText("| Gate | Rule |\n| --- | --- |\n| North | Closed at night |")
+    ).toBe("Closed at night")
   })
 })

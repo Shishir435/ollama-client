@@ -79,7 +79,10 @@ const handlers = {
       false
   }),
   [RpcMethod.EmbeddingsNativeGenerate]: async (request, signal) => ({
-    embedding: await generateInNativeWorker(request.text, signal)
+    embedding: await generateInNativeWorker(request.text, {
+      signal,
+      background: request.background
+    })
   }),
   [RpcMethod.EmbeddingsNativeStatus]: async () => nativeEmbeddingStatus(),
   [RpcMethod.EmbeddingsIndexMessages]: async (request, signal) => {
@@ -144,7 +147,7 @@ const handlers = {
       request.model === BUNDLED_MODEL ||
       (!request.model && (await readNativeIndexState()).mode === "bundled")
     ) {
-      await generateBundledEmbedding("", signal)
+      await generateBundledEmbedding("", { signal })
       return { ready: true, prepared: true }
     }
     return prepareEmbeddingModel(request, signal)

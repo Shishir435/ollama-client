@@ -1,9 +1,11 @@
 import { Readability } from "@mozilla/readability"
 import Defuddle from "defuddle"
 import { logger } from "@/lib/logger"
+import { stableTitle } from "@/lib/page-identity"
 import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
 import type { ContentExtractionConfig } from "@/types"
-import { stripHtmlIfNeeded } from "./extraction-helpers"
+import { htmlToText } from "./extraction-helpers"
+import { structuredText } from "./structured-text"
 
 export type SelectedExtractor = "defuddle" | "readability" | "basic"
 
@@ -41,8 +43,8 @@ const renderedCopy = (doc: Document): Document => {
 }
 
 /**
- * Words only, lowercased: Defuddle writes Markdown, so `**Status:** Active`
- * has to compare equal to the "Status: Active" the page held.
+ * Words only, lowercased: the text read from a page carries list and table
+ * marks, so `| Status | Active |` has to compare equal to "Status Active".
  */
 const comparableText = (text: string | null | undefined): string =>
   ` ${(text ?? "")
@@ -102,25 +104,20 @@ const showsUnrenderedText = (
   return false
 }
 
+/** The `defuddle` entry returns HTML only; its Markdown build is 400 KB larger. */
 const tryDefuddle = (doc: Document): ReadableContent | null => {
   try {
     const defuddle = new Defuddle(doc, {
-      markdown: true,
-      separateMarkdown: false,
       removeExactSelectors: true
     })
     const result = defuddle.parse()
-    const raw = result?.contentMarkdown || result?.content || ""
-    if (!raw) return null
+    if (!result?.content) return null
 
-    const readableText = stripHtmlIfNeeded(normalizeWhitespaceForLLM(raw))
     return {
-      readableText,
-      pageTitle: result?.title || "",
+      readableText: htmlToText(result.content),
+      pageTitle: result.title || "",
       selectedExtractor: "defuddle",
-      selectedReason: result?.contentMarkdown
-        ? "defuddle-markdown"
-        : "defuddle-html"
+      selectedReason: "defuddle-html"
     }
   } catch (error) {
     logger.warn("Defuddle failed", "ContentExtraction", { error })
@@ -136,12 +133,13 @@ const tryReadability = (
     const article = new Readability(
       rendered.cloneNode(true) as Document
     ).parse()
-    const text = article?.textContent || ""
-    const normalized = normalizeWhitespaceForLLM(text)
-    if (!normalized) return null
+    const text = article?.content
+      ? htmlToText(article.content)
+      : normalizeWhitespaceForLLM(article?.textContent || "")
+    if (!text) return null
 
     return {
-      readableText: stripHtmlIfNeeded(normalized),
+      readableText: text,
       pageTitle: article?.title || "",
       selectedExtractor: "readability",
       selectedReason: forced ? "forced-readability" : "auto-readability-better"
@@ -153,11 +151,10 @@ const tryReadability = (
 }
 
 const tryBasic = (rendered: Document): ReadableContent | null => {
-  const bodyText = rendered.body?.textContent || ""
-  const normalized = normalizeWhitespaceForLLM(bodyText)
-  if (normalized.length <= MIN_BASIC_FALLBACK_THRESHOLD) return null
+  const text = rendered.body ? structuredText(rendered.body) : ""
+  if (text.length <= MIN_BASIC_FALLBACK_THRESHOLD) return null
   return {
-    readableText: stripHtmlIfNeeded(normalized),
+    readableText: text,
     pageTitle: "",
     selectedExtractor: "basic",
     selectedReason: "basic-body-fallback"
@@ -244,36 +241,29 @@ export const extractReadableContent = (
   )
 }
 
+const named = (title: string | null | undefined): string => {
+  const name = stableTitle(title ?? undefined)
+  return name.toLowerCase().includes("untitled") ? "" : name
+}
+
+/**
+ * The title the user sees on the tab. Extractors guess at which part is the
+ * site's name and can keep only that, and "Show passage" finds the tab by this
+ * title.
+ */
 export const resolvePageTitle = (
   doc: Document,
   extractorTitle: string
 ): string => {
-  let title = extractorTitle
-
-  if (!title) {
-    const ogTitle = doc
-      .querySelector('meta[property="og:title"]')
-      ?.getAttribute("content")
-    const twitterTitle = doc
-      .querySelector('meta[name="twitter:title"]')
-      ?.getAttribute("content")
-    const metaTitle = doc
-      .querySelector('meta[name="title"]')
-      ?.getAttribute("content")
-
-    title = ogTitle || twitterTitle || metaTitle || doc.title || ""
-  }
-
-  if (
-    title &&
-    !title.toLowerCase().includes("untitled") &&
-    title.trim().length > 0
-  ) {
-    return title
-      .replace(/\s*[-|]\s*.*$/, "")
-      .replace(/\s*:\s*.*$/, "")
-      .trim()
-  }
-
-  return doc.title || "Untitled"
+  const meta = (selector: string) =>
+    doc.querySelector(selector)?.getAttribute("content")
+  return (
+    named(doc.title) ||
+    named(extractorTitle) ||
+    named(meta('meta[property="og:title"]')) ||
+    named(meta('meta[name="twitter:title"]')) ||
+    named(meta('meta[name="title"]')) ||
+    doc.title ||
+    "Untitled"
+  )
 }

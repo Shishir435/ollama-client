@@ -284,6 +284,17 @@ describe("handleGetPageContent", () => {
     )
   })
 
+  it("reads a page as it stands when an earlier read scrolled it", async () => {
+    const sendResponse = vi.fn()
+
+    await handleGetPageContent(sendResponse, undefined, true)
+
+    expect(mocks.extractContentWithLoading).not.toHaveBeenCalled()
+    expect(sendResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ success: true })
+    )
+  })
+
   it("skips enhanced extraction when it is disabled by configuration", async () => {
     mocks.resolveActiveConfig.mockResolvedValueOnce({
       effectiveConfig: { ...extractionConfig, enabled: false },

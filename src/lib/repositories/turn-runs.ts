@@ -3,6 +3,12 @@ import {
   AppFailureSchema
 } from "@ollama-client/contracts/app-failure"
 import {
+  type ContextSelection,
+  ContextSelectionSchema,
+  type PageIdentity,
+  PageIdentitySchema
+} from "@ollama-client/contracts/context"
+import {
   type ContextReceipt,
   ContextReceiptSchema,
   compactedTurnRequest,
@@ -10,6 +16,7 @@ import {
   isTerminalTurnStatus,
   RESUMABLE_TURN_STATUSES,
   TERMINAL_TURN_STATUSES,
+  TURN_OWNED_ASSISTANT_STATUSES,
   TURN_STATUS_PREDECESSORS,
   TurnModeSchema,
   type TurnStatus,
@@ -23,6 +30,7 @@ import {
 } from "@/application/turns/turn-contract"
 import { logger } from "@/lib/logger"
 import { flushSave, query, run, runWithMeta } from "@/lib/sqlite/db"
+import { withoutTemporaryIds } from "@/lib/temporary-chat"
 import { decodeRow, decodeRows, type RowDecodeContext } from "./row-decoder"
 
 /**
@@ -191,6 +199,113 @@ export const getContextReceiptForMessage = async (
   }
 }
 
+/**
+ * Give a kept chat the settled receipts of the temporary one, so its answers
+ * can be replayed with the sources they were given. `messageIds` maps each
+ * temporary message to its saved copy.
+ */
+export const copyTurnReceipts = async (
+  fromSessionId: string,
+  toSessionId: string,
+  messageIds: ReadonlyMap<number, number>
+): Promise<void> => {
+  const rows = decodeRows(
+    TurnRunRowSchema,
+    await query(
+      `SELECT * FROM turn_runs
+        WHERE sessionId = ? AND contextReceipt IS NOT NULL
+          AND status IN (${TERMINAL_STATUS_LIST})`,
+      [fromSessionId]
+    ),
+    { table: "turn_runs", operation: "copy-receipts" }
+  )
+  /** A receipt names its chat, whose switches a replay reads, and its turn. */
+  const renamed = <T>(value: T): T =>
+    withoutTemporaryIds(value, fromSessionId, toSessionId)
+  const copyOf = (id: number | null) =>
+    id === null ? null : (messageIds.get(id) ?? null)
+  for (const row of rows)
+    await run(
+      `INSERT INTO turn_runs
+        (id, sessionId, mode, model, providerId, status, request, contextReceipt,
+         userMessageId, assistantMessageId, failure, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        renamed(row.id),
+        toSessionId,
+        row.mode,
+        row.model,
+        row.providerId,
+        row.status,
+        row.request,
+        renamed(row.contextReceipt),
+        copyOf(row.userMessageId),
+        copyOf(row.assistantMessageId),
+        row.failure,
+        row.createdAt,
+        row.updatedAt
+      ]
+    )
+  await flushSave()
+}
+
+/**
+ * Pages whose text went into the prompt anywhere on the branch that ends at
+ * `leafId`, latest first. Read from the saved chat because a reopened one loads
+ * only its latest messages.
+ */
+export const getUsedPages = async (
+  sessionId: string,
+  leafId: number
+): Promise<ContextSelection["tabs"]> => {
+  const rows = decodeRows(
+    z.object({ tabs: z.string() }),
+    await query(
+      `WITH RECURSIVE branch(id, parentId) AS (
+        SELECT id, parentId FROM messages WHERE id = ? AND sessionId = ?
+        UNION
+        SELECT m.id, m.parentId FROM messages m
+        JOIN branch b ON m.id = b.parentId WHERE m.sessionId = ?
+      ) SELECT json_extract(t.contextReceipt, '$.selection.tabs') AS tabs
+          FROM branch b JOIN turn_runs t ON t.userMessageId = b.id
+         WHERE json_valid(t.contextReceipt)
+           AND json_extract(t.contextReceipt, '$.selection.tabs[0]') IS NOT NULL
+         ORDER BY b.id DESC, t.createdAt DESC`,
+      [leafId, sessionId, sessionId]
+    ),
+    { table: "turn_runs", operation: "used-pages" }
+  )
+  return rows.flatMap(
+    (row) =>
+      ContextSelectionSchema.shape.tabs.safeParse(safeJson(row.tabs)).data ?? []
+  )
+}
+
+/** Every page this chat used from these tabs, on any branch. */
+export const getPagesUsedFromTabs = async (
+  sessionId: string,
+  tabIds: string[]
+): Promise<PageIdentity[]> => {
+  const rows = decodeRows(
+    z.object({ page: z.string() }),
+    await query(
+      `SELECT DISTINCT json_extract(tab.value, '$.page') AS page
+         FROM turn_runs t, json_each(
+           CASE WHEN json_valid(t.contextReceipt) THEN t.contextReceipt END,
+           '$.selection.tabs') tab
+        WHERE t.sessionId = ?
+          AND json_extract(tab.value, '$.page') IS NOT NULL
+          AND json_extract(tab.value, '$.id') IN
+            (SELECT value FROM json_each(?))`,
+      [sessionId, JSON.stringify(tabIds)]
+    ),
+    { table: "turn_runs", operation: "pages-from-tabs" }
+  )
+  return rows.flatMap(
+    (row) => PageIdentitySchema.safeParse(safeJson(row.page)).data ?? []
+  )
+}
+
 export const getTurnRun = async (
   id: string
 ): Promise<TurnLifecycleRecord | null> => {
@@ -235,6 +350,10 @@ export const getTurnRun = async (
 }
 
 const RESUMABLE_STATUS_LIST = RESUMABLE_TURN_STATUSES.map(
+  (status) => `'${status}'`
+).join(", ")
+
+const OWNED_STATUS_LIST = TURN_OWNED_ASSISTANT_STATUSES.map(
   (status) => `'${status}'`
 ).join(", ")
 
@@ -292,6 +411,27 @@ const quarantineTurnRun = async (id: string, reason: string): Promise<void> => {
     ]
   )
   await flushSave()
+}
+
+/**
+ * The turn still writing `assistantMessageId`, for a second chat surface that
+ * wants to follow it. The run learns its assistant row only once generation
+ * starts, so before that the chat's own unfinished run is the match.
+ */
+export const getActiveTurnId = async (
+  sessionId: string,
+  assistantMessageId: number
+): Promise<string | null> => {
+  const rows = await query(
+    `SELECT id FROM turn_runs
+      WHERE sessionId = ? AND status IN (${OWNED_STATUS_LIST})
+        AND (assistantMessageId IS NULL OR assistantMessageId = ?)
+      ORDER BY createdAt DESC LIMIT 1`,
+    [sessionId, assistantMessageId]
+  )
+  return rows[0]
+    ? (decodeRow(TurnRunIdRowSchema, rows[0], TABLE)?.id ?? null)
+    : null
 }
 
 export const getIncompleteTurnRuns = async (): Promise<DurableTurnRun[]> => {

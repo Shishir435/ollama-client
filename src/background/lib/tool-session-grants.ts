@@ -1,5 +1,6 @@
 import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { approvalGrantKey } from "@/lib/tools/approval/approval-policy"
 
 /**
@@ -39,7 +40,12 @@ const loaded = (): Promise<Set<string>> => {
 
 const persist = async (set: Set<string>): Promise<void> => {
   try {
-    await sessionArea()?.set({ [KEY]: [...set].slice(-MAX_GRANTS) })
+    /** A temporary chat's grants stay in this worker; a restart asks again. */
+    await sessionArea()?.set({
+      [KEY]: [...set]
+        .filter((key) => !isTemporaryChatId(key.split("##")[0]))
+        .slice(-MAX_GRANTS)
+    })
   } catch {
     /** Memory still holds it; a restart re-prompts, which fails closed. */
   }

@@ -2,6 +2,10 @@ import {
   ChatMessageErrorSchema,
   ChatMessageMetricsSchema
 } from "@ollama-client/contracts/chat"
+import {
+  type PageIdentity,
+  PageIdentitySchema
+} from "@ollama-client/contracts/context"
 import { TURN_OWNED_ASSISTANT_STATUSES } from "@ollama-client/contracts/turns"
 import { z } from "zod"
 import { vectorDb } from "@/lib/embeddings/db"
@@ -13,6 +17,7 @@ import {
   messageRevision
 } from "@/lib/embeddings/message-revisions"
 import { imageToStoredFile } from "@/lib/image-utils"
+import { isSamePage } from "@/lib/page-identity"
 import { PERSISTENCE_LIMITS } from "@/lib/persistence/protocol"
 import {
   parseStoredReplayArtifact,
@@ -129,6 +134,9 @@ const parseContextOverrides = (raw: RowValue): ChatContextOverrides => {
     const value = (parsed as Record<string, unknown>)[key]
     if (typeof value === "boolean") overrides[key] = value
   }
+  const { stoppedPages } = parsed as Record<string, unknown>
+  if (stoppedPages !== undefined)
+    overrides.stoppedPages = PageIdentitySchema.array().parse(stoppedPages)
   return overrides
 }
 
@@ -215,6 +223,37 @@ const fileFromRow = (row: Row): StoredFile => ({
   processedAt: (row.processedAt as number | null) ?? 0,
   data: (row.data as Uint8Array | null) ?? undefined
 })
+
+/**
+ * An edited message shares its images with the message it came from: its row
+ * names the image and only one row per chat holds the bytes.
+ */
+const SHARED_FILE_DATA = `COALESCE(f.data, (
+  SELECT o.data FROM files o
+   WHERE o.sessionId = f.sessionId AND o.fileId = f.fileId
+     AND o.data IS NOT NULL LIMIT 1
+)) AS data`
+
+/** Before rows go, give bytes only they hold to a row that still needs them. */
+const handOverFileData = async (
+  sessionId: string,
+  messageIds: number[],
+  transaction: Pick<SqlExecutor, "run">
+): Promise<void> => {
+  await transaction.run(
+    `UPDATE files SET data = (
+       SELECT o.data FROM files o
+        WHERE o.sessionId = files.sessionId AND o.fileId = files.fileId
+          AND o.data IS NOT NULL LIMIT 1
+     ) WHERE id IN (
+       SELECT MIN(kept.id) FROM files kept
+        WHERE kept.sessionId = ? AND kept.fileType LIKE 'image/%'
+          AND kept.messageId NOT IN (SELECT value FROM json_each(?))
+        GROUP BY kept.fileId HAVING COUNT(kept.data) = 0
+     )`,
+    [sessionId, JSON.stringify(messageIds)]
+  )
+}
 
 /** Build a `?, ?, ?` placeholder list for an IN clause. */
 const placeholders = (n: number) => Array(n).fill("?").join(", ")
@@ -360,6 +399,48 @@ export const setContextSwitch = async (
     [key, value ? "true" : "false", id]
   )
   return getContextOverrides(id)
+}
+
+/**
+ * Add pages to those the user stopped this chat from reading, or take them out.
+ * A damaged stored value throws: every source is off for that chat already, and
+ * replacing it would turn them back on. Resolves the choices stored afterwards.
+ */
+export const setPagesStopped = async (
+  id: string,
+  pages: PageIdentity[],
+  stopped: boolean
+): Promise<ChatContextOverrides> => {
+  let overrides: ChatContextOverrides = {}
+  await withTransaction(async (transaction) => {
+    const rows = await transaction.query(
+      "SELECT contextOverrides FROM sessions WHERE id = ?",
+      [id]
+    )
+    const { stoppedPages = [], ...switches } = parseContextOverrides(
+      rows[0]?.contextOverrides
+    )
+    const key = (page: PageIdentity) => `${page.address} ${page.view}`
+    const next = stopped
+      ? [
+          ...new Map(
+            [...stoppedPages, ...pages].map((page) => [key(page), page])
+          ).values()
+        ]
+      : stoppedPages.filter(
+          (stop) => !pages.some((page) => isSamePage(stop, page))
+        )
+    overrides = {
+      ...switches,
+      ...(next.length > 0 ? { stoppedPages: next } : {})
+    }
+    if (next.length !== stoppedPages.length)
+      await transaction.run(
+        "UPDATE sessions SET contextOverrides = ? WHERE id = ?",
+        [serializeContextOverrides(overrides), id]
+      )
+  })
+  return overrides
 }
 
 /**
@@ -1137,6 +1218,7 @@ export const updateMessageWithImages = async (
       [id]
     )
     if (storedImagesMatch(stored, images)) return
+    await handOverFileData(sessionId, [id], transaction)
     await transaction.run(
       "DELETE FROM files WHERE messageId = ? AND fileType LIKE 'image/%'",
       [id]
@@ -1316,6 +1398,7 @@ export const deleteMessageSubtree = async (
         [id, createdAt]
       )
     }
+    await handOverFileData(sessionId, messageIds, transaction)
     for (const batch of batches) {
       await transaction.run(
         `DELETE FROM files WHERE messageId IN (${placeholders(batch.length)})`,
@@ -1353,7 +1436,9 @@ export const getFilesByMessageIds = async (
 ): Promise<StoredFile[]> => {
   if (messageIds.length === 0) return []
   const rows = await query(
-    `SELECT * FROM files WHERE messageId IN (${placeholders(messageIds.length)})`,
+    `SELECT f.id, f.fileId, f.sessionId, f.messageId, f.fileType, f.fileName,
+            f.fileSize, f.processedAt, ${SHARED_FILE_DATA}
+       FROM files f WHERE f.messageId IN (${placeholders(messageIds.length)})`,
     messageIds
   )
   return rows.map(fileFromRow)
@@ -1417,7 +1502,8 @@ export const getFileDataByRowIds = async (
   const bytes = new Map<number, { fileId: string; data: Uint8Array }>()
   for (const batch of idBatches([...new Set(rowIds)])) {
     const rows = await query(
-      `SELECT id, fileId, data FROM files WHERE id IN (${placeholders(batch.length)})`,
+      `SELECT f.id, f.fileId, ${SHARED_FILE_DATA}
+         FROM files f WHERE f.id IN (${placeholders(batch.length)})`,
       batch
     )
     for (const row of rows) {

@@ -23,6 +23,10 @@
     "message": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
     "description": "Context menu item that adds selected text to the open chat as context"
   },
+  "openInTabMenu": {
+    "message": "चैट को टैब में खोलें",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
   "toolLimitReached": {
     "message": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

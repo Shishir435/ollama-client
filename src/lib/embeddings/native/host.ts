@@ -59,7 +59,10 @@ export const registerNativeEmbeddingHost = () => {
     }
     const controller = new AbortController()
     active.set(requestId, controller)
-    void generateInNativeWorker(parsed.data.text, controller.signal)
+    void generateInNativeWorker(parsed.data.text, {
+      signal: controller.signal,
+      background: parsed.data.background
+    })
       .then((embedding) => {
         respond({
           ...base,

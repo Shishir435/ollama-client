@@ -1,0 +1,244 @@
+import type { BrowserContext, Page } from "@playwright/test"
+import { expect, test } from "../../fixtures/extension"
+import {
+  answered,
+  ask,
+  type FakeChatServer,
+  lastPromptText,
+  lastUserContent,
+  openConfiguredPanel,
+  startFakeChatServer,
+  toggleTab
+} from "../../fixtures/fake-chat-server"
+
+/**
+ * A question after "Summarize this page" is answered from the same page, as long
+ * as its tab still shows it. The scripted model only answers "Noted."; the test
+ * asserts on what the extension actually sent it.
+ */
+
+const MODEL = "fixture-chat"
+
+const html = (title: string, paragraphs: string[]) =>
+  `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head>
+<body><main><article><h1>${title}</h1>
+${paragraphs.map((text, index) => `<p id="p${index}">${text}</p>`).join("\n")}
+</article></main></body></html>`
+
+const PELICANS = html("Pelican field notes", [
+  "The pelicans crossed the estuary at dawn in long low lines. From the hide we could see the birds turn above the sandbar, settle on the water and drift with the tide. Most of the flock stayed close to the reeds, where the wind was weaker and the shallows were calm. By the time the sun had cleared the hills the whole colony was awake and calling.",
+  "Their diet is mostly small fish. A pelican scoops up mullet and anchovies in the pouch under its beak, tips its head to let the water out, and swallows the catch whole. Adults eat close to two kilograms of fish a day, and they hunt together, driving a school of fish towards the shore before they all dive at once.",
+  "Nesting begins in late winter. Each pair builds a rough platform of sticks and lays two chalky eggs, which both parents keep warm under their webbed feet for thirty days. The chicks hatch blind and without feathers, and they stay in the nest for about eleven weeks before their first flight.",
+  "The ringing station was founded in 1987 by the retired lighthouse keeper Marta Oyelaran. Volunteers catch young birds in soft nets, weigh them, and close a numbered steel ring around one leg. A ring found later on another coast shows how far that bird has travelled since it left the estuary.",
+  "Oil from passing ships is still the greatest danger. A spill in the northern channel coated ninety birds, and only half of them could be washed and released. Since then tankers have had to keep five miles from the sandbar, and a warden checks the beach for tar every morning."
+])
+
+const BANK = html("Account overview", [
+  "The current balance of the pelican savings account is 48,215 euros. The ringing station receives a standing order from this account on the first day of each month, and its founder is named as the second account holder. Statements are sent by post twice a year."
+])
+
+/** The page as one the user summarized, which is how a chat first uses it. */
+const summarizePage = async (
+  context: BrowserContext,
+  panel: Page,
+  server: FakeChatServer
+): Promise<Page> => {
+  const starter = panel.getByRole("button", { name: "Summarize this page" })
+  await expect(starter).toBeVisible()
+  const tab = await context.newPage()
+  await tab.goto(`${server.origin}/pelicans`)
+  await tab.bringToFront()
+  /** The fixture mounts the panel in a tab, so the page stays the active one. */
+  await starter.dispatchEvent("click")
+  await expect(
+    panel.getByTitle("Pelican field notes", { exact: true })
+  ).toBeVisible()
+  await panel.bringToFront()
+  await ask(panel, server, "Summarize this page")
+  expect(lastPromptText(server.chats)).toContain("Marta Oyelaran")
+  return tab
+}
+
+for (const capabilities of [["completion"], ["completion", "tools"]]) {
+  test(`@critical a follow-up reads the page again, with ${capabilities.join(" and ")}`, async ({
+    extension
+  }) => {
+    const server = await startFakeChatServer({
+      model: MODEL,
+      capabilities,
+      pages: { "/pelicans": PELICANS, "/bank": BANK }
+    })
+    try {
+      const panel = await extension.context.newPage()
+      await openConfiguredPanel(panel, extension.extensionId, {
+        origin: server.origin,
+        model: MODEL
+      })
+      const tab = await summarizePage(extension.context, panel, server)
+
+      await ask(panel, server, "Who founded the ringing station, and when?")
+      const prompt = lastUserContent(server.chats)
+      expect(prompt).toContain("pages used earlier in this chat")
+      expect(prompt).toContain("founded in 1987 by the retired lighthouse")
+      expect(prompt).not.toContain("coated ninety birds")
+      expect(Boolean(server.chats.at(-1)?.tools?.length)).toBe(
+        capabilities.includes("tools")
+      )
+      /** Earlier questions stay as they were typed, so the page is there once. */
+      expect(lastPromptText(server.chats).split("Marta Oyelaran")).toHaveLength(
+        2
+      )
+
+      await ask(panel, server, "Translate your last answer into Spanish.")
+      expect(lastPromptText(server.chats)).not.toContain("<doc")
+
+      /** A jump to a heading is still the page; another address is not. */
+      await tab.evaluate(() => {
+        location.hash = "p2"
+      })
+      await ask(panel, server, "How long do the parents keep the eggs warm?")
+      expect(lastUserContent(server.chats)).toContain("thirty days")
+
+      await tab.goto(`${server.origin}/bank`)
+      await ask(panel, server, "Who founded the pelican ringing station?")
+      expect(lastPromptText(server.chats)).not.toContain("<doc")
+      expect(JSON.stringify(server.chats)).not.toContain("48,215")
+
+      await tab.close()
+      await ask(panel, server, "What do pelicans eat?")
+      expect(lastPromptText(server.chats)).not.toContain("<doc")
+    } finally {
+      await server.close()
+    }
+  })
+}
+
+const FOUNDER = "Who founded the ringing station, and when?"
+
+test("@critical an unticked page is left alone until it is used again", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/pelicans": PELICANS }
+  })
+  /** Asked before the chat has loaded, a question would have no earlier pages. */
+  const reopen = async (panel: Page) => {
+    await panel.reload()
+    await expect(panel.getByText("Noted.").last()).toBeVisible()
+  }
+  try {
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/pelicans`)
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, "What do pelicans eat?")
+    expect(lastUserContent(server.chats)).toContain("mullet and anchovies")
+
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, FOUNDER)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+    await reopen(panel)
+    await ask(panel, server, FOUNDER)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+    expect(lastPromptText(server.chats)).not.toContain("Oyelaran")
+
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, "How long do the parents keep the eggs warm?")
+    expect(lastUserContent(server.chats)).toContain("thirty days")
+    /** A reopened panel has nothing ticked, which is not the user's untick. */
+    await reopen(panel)
+    await ask(panel, server, FOUNDER)
+    expect(lastUserContent(server.chats)).toContain("Marta Oyelaran")
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a follow-up can be answered again after its page changed or closed", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/pelicans": PELICANS }
+  })
+  const regenerate = async (panel: Page) => {
+    await answered(panel, server, () =>
+      panel
+        .getByRole("button", { name: "Regenerate", exact: true })
+        .last()
+        .click()
+    )
+    expect(lastUserContent(server.chats)).toContain(FOUNDER)
+  }
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const tab = await summarizePage(extension.context, panel, server)
+    await ask(panel, server, FOUNDER)
+    expect(lastUserContent(server.chats)).toContain("founded in 1987")
+
+    await tab.evaluate(() => {
+      const note = document.querySelector("#p3")
+      if (note) note.textContent = note.textContent.replace("1987", "1991")
+    })
+    await regenerate(panel)
+    expect(lastUserContent(server.chats)).toContain("founded in 1991")
+
+    await tab.close()
+    await regenerate(panel)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a temporary chat reads its page again, also after it is kept", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/pelicans": PELICANS }
+  })
+  try {
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/pelicans`)
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const press = (name: string) =>
+      panel.getByRole("button", { name, exact: true }).click()
+    await press("New temporary chat")
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, "What do pelicans eat?")
+    expect(lastUserContent(server.chats)).toContain("mullet and anchovies")
+
+    /** A reopened chat has nothing ticked, and neither does a kept one. */
+    await press("Keep this chat")
+    await expect(
+      panel.getByRole("button", { name: "Keep this chat" })
+    ).toHaveCount(0)
+    await panel.reload()
+    await expect(panel.getByText("Noted.").last()).toBeVisible()
+    await ask(panel, server, FOUNDER)
+    const prompt = lastUserContent(server.chats)
+    expect(prompt).toContain("pages used earlier in this chat")
+    expect(prompt).toContain("Marta Oyelaran")
+
+    await toggleTab(panel, "Pelican field notes")
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, FOUNDER)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+  } finally {
+    await server.close()
+  }
+})

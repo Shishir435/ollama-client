@@ -1,11 +1,14 @@
 import { EmbeddingService } from "@/application/embeddings/embedding-service"
+import { anySignal } from "@/lib/any-signal"
 import {
   DEFAULT_EMBEDDING_MODEL,
   normalizeEmbeddingModelName
 } from "@/lib/constants"
 import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
 import { createAppError } from "@/lib/error-utils"
+import { createLimiter } from "@/lib/limiter"
 import { logger } from "@/lib/logger"
+import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
 import { estimateTokens } from "./chunker"
 import { getEmbeddingConfig } from "./config"
 import { vectorDb } from "./db"
@@ -16,6 +19,7 @@ import {
   messageChunkIdentity
 } from "./message-revisions"
 import { BUNDLED_MODEL } from "./native/constants"
+import { bundledConcurrency } from "./native/pool-size"
 import { readNativeIndexState } from "./native/state"
 import type { VectorDocument } from "./types"
 import { matchesVectorType } from "./types"
@@ -246,6 +250,11 @@ export const storeVector = async (
   embedding: number[],
   metadata: VectorDocument["metadata"]
 ): Promise<number> => {
+  if (
+    isTemporaryChatId(metadata.sessionId) ||
+    isTemporaryRowId(metadata.messageId)
+  )
+    return 0
   let added = false
   try {
     const id = await insertVector(content, embedding, metadata, () => {
@@ -570,6 +579,63 @@ export const getAllDocuments = async (params: {
   return { documents, tokenCount }
 }
 
+/** Shared by every file being indexed, so many at once stay under the busy limit. */
+const bundledIndexingSlots = createLimiter(bundledConcurrency)
+
+/**
+ * Pairs each document with its embedding, in order. With the bundled model the
+ * next few are embedded while the caller stores one; a server the user runs
+ * still gets one request at a time, after the previous vector was stored.
+ * Leaving the loop early cancels what is still running.
+ */
+function* embedInOrder<T extends { pageContent: string }>(
+  documents: T[],
+  bundled: boolean,
+  signal?: AbortSignal
+) {
+  const stop = new AbortController()
+  const running = signal ? anySignal([signal, stop.signal]) : stop.signal
+  /**
+   * The bundled model is named, so texts already in line never reach a server
+   * when the user switches models midway. Storing them then fails, as before.
+   */
+  const embed = ({ pageContent }: T) =>
+    bundled
+      ? bundledIndexingSlots(
+          () =>
+            EmbeddingService.generate(pageContent, BUNDLED_MODEL, undefined, {
+              signal: running,
+              background: true
+            }),
+          running
+        )
+      : EmbeddingService.generate(
+          pageContent,
+          undefined,
+          undefined,
+          signal ? { signal } : {}
+        )
+  const window = bundled ? bundledConcurrency() : 1
+  const ahead: { doc: T; embedding: ReturnType<typeof embed> }[] = []
+  let started = 0
+  try {
+    while (started < documents.length || ahead.length) {
+      signal?.throwIfAborted()
+      while (started < documents.length && ahead.length < window) {
+        const doc = documents[started++]
+        const embedding = embed(doc)
+        /** Reported on its turn, which never comes after an earlier failure. */
+        embedding.catch(() => undefined)
+        ahead.push({ doc, embedding })
+      }
+      const next = ahead.shift()
+      if (next) yield next
+    }
+  } finally {
+    stop.abort()
+  }
+}
+
 /**
  * Stores multiple documents in the vector database
  */
@@ -590,17 +656,17 @@ export const fromDocuments = async (
 ): Promise<number[]> => {
   const ids: number[] = []
 
-  // Process sequentially to ensure storage limits are respected incrementally
+  const bundled = (await readNativeIndexState()).mode === "bundled"
+
+  // Store sequentially to ensure storage limits are respected incrementally
   // and to avoid overwhelming the DB/Index
-  for (const doc of documents) {
+  for (const { doc, embedding } of embedInOrder(
+    documents,
+    bundled,
+    options.signal
+  )) {
     try {
-      options.signal?.throwIfAborted()
-      const embeddingResult = await EmbeddingService.generate(
-        doc.pageContent,
-        undefined,
-        undefined,
-        options.signal ? { signal: options.signal } : {}
-      )
+      const embeddingResult = await embedding
       options.signal?.throwIfAborted()
 
       if ("error" in embeddingResult) {
@@ -669,7 +735,7 @@ export const storeChatMessage = async (
       content,
       undefined,
       undefined,
-      signal ? { signal } : {}
+      { background: true, ...(signal ? { signal } : {}) }
     )
 
     if ("error" in embeddingResult) {

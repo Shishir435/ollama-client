@@ -23,6 +23,14 @@ vi.mock("@/lib/browser-api", () => ({
   browser: browserMock
 }))
 
+const chatTab = vi.hoisted(() => ({
+  isChatTab: vi.fn(() => false),
+  takesHandoff: vi.fn(async () => true),
+  focusOwnTab: vi.fn(async () => undefined)
+}))
+
+vi.mock("@/lib/chat-tab", () => chatTab)
+
 import { STORAGE_KEYS } from "@/lib/constants"
 import { useOmniboxQuery } from "../use-omnibox-query"
 
@@ -98,5 +106,29 @@ describe("useOmniboxQuery", () => {
 
     await waitFor(() => expect(storageMock.remove).toHaveBeenCalledWith(KEY))
     expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it("leaves the query to a side panel that opened beside the chat tab", async () => {
+    const sendMessage = vi.fn()
+    chatTab.takesHandoff.mockResolvedValueOnce(false)
+    storageMock.get.mockResolvedValue(pending("for the panel"))
+
+    renderHook(() => useOmniboxQuery({ sendMessage, isModelReady: true }))
+
+    await waitFor(() => expect(chatTab.takesHandoff).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(storageMock.remove).not.toHaveBeenCalled()
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it("brings the chat tab forward when it answers", async () => {
+    const sendMessage = vi.fn()
+    chatTab.isChatTab.mockReturnValueOnce(true)
+    storageMock.get.mockResolvedValue(pending("for the tab"))
+
+    renderHook(() => useOmniboxQuery({ sendMessage, isModelReady: true }))
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledWith("for the tab"))
+    expect(chatTab.focusOwnTab).toHaveBeenCalledOnce()
   })
 })

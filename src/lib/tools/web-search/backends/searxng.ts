@@ -109,6 +109,7 @@ export const searxngBackend: WebSearchBackend = {
           q.timeRange
         )
         const response = await fetch(url, {
+          cache: "no-store",
           signal,
           headers: { Accept: "application/json" }
         })

@@ -34,6 +34,14 @@ const isMostlyNonLatin = (text: string): boolean => {
   return latin.length * 2 < letters.length
 }
 
+/** Whether closeness in meaning says anything about a question in this language. */
+export const understandsQuery = (
+  query: string,
+  embeddingModel: string
+): boolean =>
+  !ENGLISH_ONLY_MODEL.test(embeddingModel) ||
+  (!isMostlyNonLatin(query) && ENGLISH_WORD.test(query))
+
 /**
  * How much wording counts against meaning when a question meets a passage.
  *

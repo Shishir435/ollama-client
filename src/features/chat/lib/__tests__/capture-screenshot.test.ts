@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   getCurrent: vi.fn(),
-  captureVisibleTab: vi.fn()
+  captureVisibleTab: vi.fn(),
+  query: vi.fn()
 }))
 
 vi.mock("@/lib/browser-api", () => ({
   browser: {
     windows: { getCurrent: mocks.getCurrent },
-    tabs: { captureVisibleTab: mocks.captureVisibleTab }
+    runtime: { getURL: (path: string) => `chrome-extension://x/${path}` },
+    tabs: { captureVisibleTab: mocks.captureVisibleTab, query: mocks.query }
   }
 }))
 
@@ -21,9 +23,20 @@ const JPEG_URL = "data:image/jpeg;base64,/9j/AAAA"
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getCurrent.mockResolvedValue({ id: 7 })
+  mocks.query.mockResolvedValue([{ url: "https://example.com/" }])
 })
 
 describe("captureVisibleTabImage", () => {
+  it("never captures the chat tab as the page", async () => {
+    mocks.query.mockResolvedValue([
+      { url: "chrome-extension://x/sidepanel.html?view=tab#chat=a" }
+    ])
+
+    await expect(captureVisibleTabImage()).rejects.toThrow()
+    expect(mocks.query).toHaveBeenCalledWith({ active: true, windowId: 7 })
+    expect(mocks.captureVisibleTab).not.toHaveBeenCalled()
+  })
+
   it("keeps a small capture as lossless PNG (single capture)", async () => {
     mocks.captureVisibleTab.mockResolvedValue(PNG_URL)
 

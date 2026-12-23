@@ -10,6 +10,11 @@ interface RegenerateTurnOptions {
   sessionId: string | null
   model?: string
   claimStream: () => ChatStreamClaim | null
+  claimChat: (
+    claim: ChatStreamClaim,
+    sessionId: string,
+    shown: ChatMessage[]
+  ) => Promise<boolean>
   releaseStreamClaim: (claim: ChatStreamClaim) => void
   navigateToNode: (
     sessionId: string,
@@ -39,6 +44,7 @@ export const regenerateTurn = async ({
   sessionId,
   model,
   claimStream,
+  claimChat,
   releaseStreamClaim,
   navigateToNode,
   generateResponse
@@ -61,6 +67,7 @@ export const regenerateTurn = async ({
   let rewound = false
   const originalLeafId = messages.at(-1)?.id
   try {
+    if (!(await claimChat(streamClaim, sessionId, messages))) return
     const prevUserMessage = messages[prevUserIndex]
 
     // The pictures the model is to be shown are read before the branch moves:

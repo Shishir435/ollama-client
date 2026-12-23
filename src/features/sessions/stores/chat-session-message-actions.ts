@@ -57,11 +57,16 @@ export const createChatSessionMessageActions = (
   | "navigateToNode"
   | "deleteMessage"
 > => ({
-  loadSessionMessages: async (sessionId: string) => {
+  loadSessionMessages: async (sessionId, { refresh = false } = {}) => {
     const requestId = ++loadSessionMessagesRequestId
+    const shown = () =>
+      get().sessions.find((session) => session.id === sessionId)?.messages
+    const shownAtStart = shown()
+    /** A message sent during a refresh is newer than what the refresh read. */
     const isStaleLoad = () =>
       requestId !== loadSessionMessagesRequestId ||
-      get().currentSessionId !== sessionId
+      get().currentSessionId !== sessionId ||
+      (refresh && shown() !== shownAtStart)
 
     const session = await repo.getSession(sessionId)
     if (isStaleLoad()) return
@@ -333,7 +338,13 @@ export const createChatSessionMessageActions = (
               currentLeafId: id,
               messages:
                 state.currentSessionId === sessionId
-                  ? [...(candidate.messages ?? []), savedMessage]
+                  ? [
+                      /** A refresh can have read the new row already. */
+                      ...(candidate.messages ?? []).filter(
+                        (shown) => shown.id !== id
+                      ),
+                      savedMessage
+                    ]
                   : []
             }
           : candidate
@@ -444,6 +455,8 @@ export const createChatSessionMessageActions = (
     const session = get().sessions.find(
       (candidate) => candidate.id === sessionId
     )
+    /** Rows without bytes: an edited image is read from the original's row. */
+    const files = await repo.getFileMetadataByMessageIds([originalMessageId])
     const newId = await repo.appendMessage(
       {
         role: originalMsg.role,
@@ -453,7 +466,7 @@ export const createChatSessionMessageActions = (
         parentId: originalMsg.parentId,
         model: originalMsg.model
       },
-      [],
+      files,
       session
     )
     await get().loadSessionMessages(sessionId)

@@ -58,6 +58,7 @@
     "ask_selection_menu": "Preguntar a Ollama Client sobre esto",
     "tool_limit_reached": "Se alcanzó el límite de llamadas a herramientas antes de tener una respuesta. Vuelve a preguntar con una petición más concreta.",
     "add_selection_context_menu": "Añadir la selección como contexto al chat de Ollama Client",
+    "open_in_tab_menu": "Abrir el chat en una pestaña",
     "knowledge_maintenance_title": "Mantenimiento del conocimiento completado",
     "knowledge_maintenance_body": "Entradas duplicadas eliminadas de tu conocimiento local: {{count}}",
     "embedding_model_ready_title": "Modelo de embeddings listo",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Selecciona un modelo en el menú de modelos antes de enviar un mensaje.",
       "chat_create_failed_title": "No se pudo iniciar el chat",
       "chat_create_failed_description": "No se pudo crear el chat. Inténtalo de nuevo.",
+      "chat_in_use_title": "Este chat se está usando en otra ventana",
+      "chat_in_use_description": "Puede que haya un mensaje nuevo. Compruébalo y vuelve a intentarlo.",
       "message_save_failed_title": "No se pudo enviar el mensaje",
       "message_save_failed_description": "No se pudo guardar el mensaje. Inténtalo de nuevo.",
       "tools_omitted_title": "Respuesta sin herramientas",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Error al cargar el contenido. Inténtalo de nuevo.",
       "processed_at": "Procesado {{date}}"
-    }
+    },
+    "open_in_tab": "Abrir en una pestaña",
+    "current_page": "«Esta página»: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -2342,9 +2347,9 @@
         "success_title": "Copia de seguridad exportada"
       },
       "import": {
-        "label": "Importar copia de seguridad",
-        "description": "Restaure una copia ZIP actual o antigua mediante la lista segura. Las credenciales y el estado interno nunca se restauran. Los chats restaurados van al espacio de trabajo predeterminado; reasigne después los chats solo locales.",
-        "button": "Importar copia"
+        "label": "Importar una copia o chats",
+        "description": "Elija una copia de esta extensión (ZIP), una exportación de chats de Open WebUI (JSON) o una de ChatGPT (ZIP o conversations.json). Una copia reemplaza sus datos; los chats de otras aplicaciones solo se añaden. Las credenciales nunca se restauran. Los chats van al espacio de trabajo predeterminado; reasigne después los chats solo locales.",
+        "button": "Importar archivo"
       },
       "import_confirm": {
         "title": "¿Reemplazar tus datos con esta copia de seguridad?",
@@ -2378,6 +2383,68 @@
       },
       "unknown_error": "Error desconocido",
       "read_failed": "No se pudo leer el archivo de copia de seguridad. Comprueba que se exportó desde esta extensión."
+    },
+    "chat_import": {
+      "untitled": "Chat importado",
+      "confirm": "Importar chats",
+      "stop": "Detener",
+      "title": {
+        "reading": "Leyendo el archivo",
+        "review": "¿Importar chats de {{source}}?",
+        "nothing": "Nada nuevo que importar",
+        "importing": "Importando chats",
+        "finished": "Importación terminada",
+        "cancelled": "Importación detenida",
+        "failed": "La importación no terminó",
+        "error": "No se puede importar este archivo"
+      },
+      "description": {
+        "reading": "Todavía no se guarda nada.",
+        "review": "Estos chats se añaden a su historial. No se cambia ni se borra nada de lo que ya tiene, y su modelo y sus ajustes siguen igual.",
+        "nothing": "Este archivo no tiene chats que se puedan añadir.",
+        "importing": "Puede detenerla cuando quiera. Los chats ya añadidos se conservan.",
+        "finished": "Los chats están en su historial con sus fechas originales. La búsqueda por palabras los encuentra.",
+        "cancelled": "Los chats añadidos hasta ahora siguen en su historial. Importe el mismo archivo otra vez para añadir el resto.",
+        "failed": "Algunos chats no se pudieron guardar. Los añadidos siguen en su historial. Compruebe el espacio libre en disco e importe el mismo archivo otra vez."
+      },
+      "error": {
+        "unrecognized": "No es una copia de esta extensión ni una exportación de chats de Open WebUI o ChatGPT.",
+        "unreadable": "No se pudo leer el archivo. Puede estar dañado o haber cambiado desde que lo eligió.",
+        "too_large": "Supera el límite de {{zipMb}} MB para un ZIP o {{jsonMb}} MB para un JSON. Si es una exportación grande de ChatGPT, descomprímala e importe sus archivos conversations uno por uno."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Mensajes",
+        "duplicates": "Ya están en su historial",
+        "skipped": "No se pueden importar",
+        "left_out": "Omitidos, con una nota en el chat"
+      },
+      "skipped": {
+        "broken": "Dañados o incompletos",
+        "empty": "Sin mensajes legibles",
+        "too_large": "Demasiado grandes (más de {{chatMb}} MB o {{messages}} mensajes)",
+        "not_chat": "No son chats",
+        "not_saved": "No se pudieron guardar"
+      },
+      "left_out": {
+        "image": "Imágenes",
+        "file": "Archivos y audio",
+        "tool": "Llamadas a herramientas",
+        "gpt": "Configuraciones de GPT personalizados",
+        "other": "Otro contenido"
+      },
+      "memory": {
+        "label": "Añadir también a la memoria",
+        "description": "Indexa en segundo plano cada mensaje importado para que las respuestas puedan usarlo. Con muchos chats puede tardar horas."
+      },
+      "placeholder": {
+        "image": "[Imagen no importada]",
+        "file": "[Archivo no importado]",
+        "file_named": "[Archivo no importado: {{name}}]",
+        "tool": "[Llamada a herramienta no importada]",
+        "gpt": "[Configuración de GPT personalizado no importada]",
+        "other": "[Contenido no importado]"
+      }
     },
     "saved": "Guardado",
     "presets": {
@@ -3208,5 +3275,19 @@
     "removeNamed": "Quitar {{name}}",
     "reindexOutdated_one": "Reindexar {{count}} desactualizado",
     "reindexOutdated_other": "Reindexar {{count}} desactualizados"
+  },
+  "temporary_chat": {
+    "start": "Nuevo chat temporal",
+    "label": "Chat temporal",
+    "notice": "Este chat no se guarda en esta extensión. Termina cuando cierras este panel o abres otro chat. Tu servidor de modelos sigue recibiendo tus mensajes.",
+    "not_saved": "No se guarda en esta extensión",
+    "keep": "Conservar este chat",
+    "kept": "Chat guardado",
+    "keep_failed": "No se pudo guardar este chat. Sigue abierto aquí.",
+    "leave_title": "¿Salir de este chat temporal?",
+    "leave_description": "Sus mensajes no están guardados y no se pueden recuperar. Para guardarlos, elige antes «Conservar este chat».",
+    "leave_confirm": "Salir del chat",
+    "files_off": "Adjuntar un archivo lo guarda en esta extensión, por eso está desactivado en los chats temporales. Pega el texto en su lugar.",
+    "pdf_off": "Guardar como PDF almacena el chat por un momento, por eso está desactivado en los chats temporales. Expórtalo como JSON."
   }
 }

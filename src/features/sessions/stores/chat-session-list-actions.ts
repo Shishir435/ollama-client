@@ -5,13 +5,25 @@ import {
   reloadWorkspaces,
   useWorkspaceStore
 } from "@/features/workspaces/store"
+import { addressedChat } from "@/lib/chat-tab"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
-import { isWorkspaceUnavailable } from "@/lib/workspaces/catalog"
+import { getPagesUsedFromTabs } from "@/lib/repositories/turn-runs"
+import { createTemporaryChatId, isTemporaryChatId } from "@/lib/temporary-chat"
+import {
+  chatWorkspaceKey,
+  isWorkspaceUnavailable
+} from "@/lib/workspaces/catalog"
 import { requestSessionDelete } from "@/protocol/session-client"
 import type { ChatSession, ChatSessionState } from "@/types"
 import type { ChatSessionGet, ChatSessionSet } from "./chat-session-store-types"
+import {
+  confirmLeavingTemporaryChat,
+  holdTemporaryChat,
+  releaseTemporaryChat,
+  wouldLoseTemporaryChat
+} from "./temporary-chat"
 
 /**
  * Whether a chat whose delete request failed is gone, or about to be.
@@ -78,6 +90,12 @@ function createSessionLoader(set: ChatSessionSet, get: ChatSessionGet) {
       })
       return
     }
+    const asked = addressedChat()
+    if (all.some((session) => session.id === asked)) {
+      set({ sessions: all, hydrated: true })
+      get().setCurrentSessionId(asked)
+      return
+    }
     const first = all.find((s) => inWorkspace(s))
     set({
       sessions: all,
@@ -97,6 +115,32 @@ function createSessionLoader(set: ChatSessionSet, get: ChatSessionGet) {
   }
 }
 
+const emptySession = (id: string): ChatSession => {
+  const now = Date.now()
+  return {
+    id,
+    title: "New Chat",
+    createdAt: now,
+    updatedAt: now,
+    messages: [],
+    currentLeafId: undefined
+  }
+}
+
+const openNewSession = (set: ChatSessionSet, session: ChatSession): void =>
+  set((state) => ({
+    sessions: [
+      session,
+      ...state.sessions.map((other) =>
+        other.messages?.length ? { ...other, messages: [] } : other
+      )
+    ],
+    highlightedMessage: null,
+    hasMoreMessages: false,
+    currentSessionId: session.id,
+    hasSession: true
+  }))
+
 export const createChatSessionListActions = (
   set: ChatSessionSet,
   get: ChatSessionGet
@@ -107,19 +151,25 @@ export const createChatSessionListActions = (
   | "loadSessions"
   | "refreshSessions"
   | "createSession"
+  | "createTemporarySession"
   | "deleteSession"
   | "renameSessionTitle"
   | "setSessionTitle"
   | "setSessionDisabledConnectors"
   | "setSessionContextSwitch"
+  | "setSessionPagesStopped"
   | "togglePinSession"
   | "setSessionSystemPrompt"
   | "setSessionTags"
 > => ({
   setCurrentSessionId: (id) => {
+    if (id !== get().currentSessionId && wouldLoseTemporaryChat(get()))
+      return confirmLeavingTemporaryChat(get()).then((leave) =>
+        leave ? get().setCurrentSessionId(id) : undefined
+      )
     if (id) {
       const { catalog, active } = useWorkspaceStore.getState()
-      const assigned = catalog.membership[id] ?? ""
+      const assigned = chatWorkspaceKey(catalog, id)
       const owner = catalog.items.some((w) => w.id === assigned) ? assigned : ""
       if (owner !== active) useWorkspaceStore.setState({ active: owner })
     }
@@ -142,8 +192,13 @@ export const createChatSessionListActions = (
   loadSessions: createSessionLoader(set, get),
 
   refreshSessions: async () => {
-    const all = await repo.getAllSessionsOrderedByRecency()
+    const saved = await repo.getAllSessionsOrderedByRecency()
     const previousCurrent = get().currentSessionId
+    /** An open temporary chat is in no saved list. */
+    const all = [
+      ...get().sessions.filter((session) => isTemporaryChatId(session.id)),
+      ...saved
+    ]
     const visible = all.filter((s) => inWorkspace(s))
     const stillExists = visible.some((s) => s.id === previousCurrent)
     const nextCurrent = stillExists ? previousCurrent : (visible[0]?.id ?? null)
@@ -157,16 +212,10 @@ export const createChatSessionListActions = (
   },
 
   createSession: async () => {
+    const left = get().currentSessionId
+    if (left && !(await confirmLeavingTemporaryChat(get()))) return left
     const id = crypto.randomUUID()
-    const now = Date.now()
-    const newSession: ChatSession = {
-      id,
-      title: "New Chat",
-      createdAt: now,
-      updatedAt: now,
-      messages: [],
-      currentLeafId: undefined
-    }
+    const newSession = emptySession(id)
     // Bind before publishing the session so a first turn cannot escape its policy.
     let { active } = useWorkspaceStore.getState()
     if (active)
@@ -185,18 +234,25 @@ export const createChatSessionListActions = (
       if (active) await assignChat(id, "")
       throw error
     }
-    set((state) => ({
-      sessions: [
-        newSession,
-        ...state.sessions.map((session) =>
-          session.messages?.length ? { ...session, messages: [] } : session
-        )
-      ],
-      highlightedMessage: null,
-      hasMoreMessages: false,
-      currentSessionId: id,
-      hasSession: true
-    }))
+    openNewSession(set, newSession)
+    return id
+  },
+
+  createTemporarySession: async () => {
+    const left = get().currentSessionId
+    if (left && !(await confirmLeavingTemporaryChat(get()))) return left
+    /** The id names the workspace for good, so one deleted elsewhere must not get in. */
+    if (useWorkspaceStore.getState().active) await reloadWorkspaces()
+    const id = createTemporaryChatId(useWorkspaceStore.getState().active)
+    const newSession = emptySession(id)
+    await holdTemporaryChat(id)
+    try {
+      await repo.addSession(newSession)
+    } catch (error) {
+      releaseTemporaryChat(id)
+      throw error
+    }
+    openNewSession(set, newSession)
     return id
   },
 
@@ -209,7 +265,8 @@ export const createChatSessionListActions = (
      * `pagehide`.
      */
     try {
-      await requestSessionDelete(id)
+      /** A temporary chat has nothing stored: leaving it is the whole delete. */
+      if (!isTemporaryChatId(id)) await requestSessionDelete(id)
     } catch (error) {
       const outcome = await deleteOutcomeAfterFailure(id, error)
       logger.warn("Chat delete request failed", "sessionDelete", {
@@ -306,6 +363,21 @@ export const createChatSessionListActions = (
       apply(previous)
       throw error
     }
+  },
+
+  setSessionPagesStopped: async (id, { pages, tabIds = [], stopped }) => {
+    const used =
+      stopped && tabIds.length ? await getPagesUsedFromTabs(id, tabIds) : []
+    const contextOverrides = await repo.setPagesStopped(
+      id,
+      [...pages, ...used],
+      stopped
+    )
+    set((state) => ({
+      sessions: state.sessions.map((s) =>
+        s.id === id ? { ...s, contextOverrides } : s
+      )
+    }))
   },
 
   togglePinSession: async (id: string) => {
