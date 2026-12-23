@@ -6,64 +6,241 @@ vi.mock("@/lib/browser-api", () => ({
   }
 }))
 
+type Request = { id: string; text?: string; cancel?: true }
+
+/** Answers a cancel like the real worker does; vectors are sent by the test. */
 class FakeWorker {
-  static latest: FakeWorker
-  postMessage = vi.fn()
+  static all: FakeWorker[] = []
+  onmessage?: (event: { data: unknown }) => void
+  onerror?: () => void
+  current?: Request
+  texts: string[] = []
+  postMessage = vi.fn((message: Request) => {
+    if (message.cancel) queueMicrotask(() => this.fail())
+    else {
+      this.current = message
+      this.texts.push(message.text ?? "")
+    }
+  })
   terminate = vi.fn()
   constructor() {
-    FakeWorker.latest = this
+    FakeWorker.all.push(this)
+  }
+  answer() {
+    const id = this.current?.id
+    this.onmessage?.({ data: { id, vector: Array(384).fill(0.5) } })
+  }
+  fail() {
+    this.onmessage?.({ data: { id: this.current?.id, error: "failed" } })
   }
 }
+const running = () =>
+  FakeWorker.all.filter((worker) => !worker.terminate.mock.calls.length)
+const flush = () => vi.advanceTimersByTimeAsync(0)
+
+const machine = (hardwareConcurrency: number, deviceMemory?: number) =>
+  vi.stubGlobal("navigator", { hardwareConcurrency, deviceMemory })
+
+/** Loads the module fresh, and records the order in which texts finish. */
+const load = async () => {
+  const { generateInNativeWorker } = await import("../worker-client")
+  const finished: string[] = []
+  const failed: Record<string, Error> = {}
+  const send = (
+    text: string,
+    options?: Parameters<typeof generateInNativeWorker>[1]
+  ) =>
+    void generateInNativeWorker(text, options).then(
+      () => finished.push(text),
+      (error: Error) => {
+        failed[text] = error
+      }
+    )
+  return { generateInNativeWorker, send, finished, failed }
+}
+
+beforeEach(() => {
+  vi.resetModules()
+  vi.useFakeTimers()
+  FakeWorker.all = []
+  vi.stubGlobal("Worker", FakeWorker)
+  machine(8, 8)
+})
+afterEach(() => {
+  vi.clearAllTimers()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe("native worker cancellation", () => {
-  beforeEach(() => {
-    vi.resetModules()
-    vi.useFakeTimers()
-    vi.stubGlobal("Worker", FakeWorker)
+  it("reports an inference timeout as such, and replaces only the stuck worker", async () => {
+    const { send, failed, finished } = await load()
+    send("stuck")
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(failed.stuck).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(failed.stuck).toMatchObject({ name: "TimeoutError" })
+    expect(FakeWorker.all[0].terminate).toHaveBeenCalledOnce()
+    send("next")
+    running()[0].answer()
+    await flush()
+    expect(finished).toEqual(["next"])
   })
-  afterEach(() => {
-    vi.clearAllTimers()
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
-  })
-  it("reports an inference timeout without classifying it as user cancellation", async () => {
-    const { generateInNativeWorker } = await import("../worker-client")
-    const result = generateInNativeWorker("hello")
-    const rejected = expect(result).rejects.toMatchObject({
-      name: "TimeoutError"
-    })
-    await vi.advanceTimersByTimeAsync(60000)
-    await rejected
-    expect(FakeWorker.latest.postMessage).toHaveBeenLastCalledWith({
+  it("preserves explicit user cancellation", async () => {
+    const { send, failed } = await load()
+    const controller = new AbortController()
+    send("running", { signal: controller.signal })
+    send("waiting", { signal: controller.signal })
+    controller.abort()
+    await flush()
+    expect(failed.running).toMatchObject({ name: "AbortError" })
+    expect(failed.waiting).toMatchObject({ name: "AbortError" })
+    const [worker] = FakeWorker.all
+    expect(worker.postMessage).toHaveBeenLastCalledWith({
       id: expect.any(String),
       cancel: true
     })
+    expect(worker.texts).toEqual(["running"])
   })
-  it("preserves explicit user cancellation", async () => {
-    const { generateInNativeWorker } = await import("../worker-client")
+  it("replaces a worker that never answers a cancel", async () => {
+    const { send, finished } = await load()
     const controller = new AbortController()
-    const result = generateInNativeWorker("hello", controller.signal)
-    const rejected = expect(result).rejects.toMatchObject({
-      name: "AbortError"
-    })
+    send("hung", { signal: controller.signal })
+    const [hung] = FakeWorker.all
+    hung.fail = () => undefined
     controller.abort()
-    await rejected
+    send("next")
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(hung.terminate).toHaveBeenCalledOnce()
+    running()[0].answer()
+    await flush()
+    expect(finished).toEqual(["next"])
   })
   it("frees the model soon after the last text, but not between texts", async () => {
-    const { generateInNativeWorker } = await import("../worker-client")
+    const { generateInNativeWorker } = await load()
     const cancelled = async () => {
       const controller = new AbortController()
-      const result = generateInNativeWorker("hello", controller.signal)
+      const result = generateInNativeWorker("hello", {
+        signal: controller.signal
+      })
       controller.abort()
       await expect(result).rejects.toThrow()
     }
     await cancelled()
     await vi.advanceTimersByTimeAsync(20_000)
     await cancelled()
-    const worker = FakeWorker.latest
+    const [worker] = FakeWorker.all
     await vi.advanceTimersByTimeAsync(20_000)
     expect(worker.terminate).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(10_000)
     expect(worker.terminate).toHaveBeenCalledOnce()
+  })
+})
+
+describe("native worker pool", () => {
+  it.each([
+    ["two cores", 2, 8, 1],
+    ["little memory", 12, 4, 1],
+    ["four cores", 4, 8, 2],
+    ["many cores", 32, 8, 4],
+    ["unknown memory", 8, undefined, 4]
+  ])("sizes itself for %s", async (_name, cores, memory, size) => {
+    machine(cores, memory)
+    const { bundledPoolSize } = await import("../pool-size")
+    expect(bundledPoolSize()).toBe(size)
+    const { send } = await load()
+    for (let i = 0; i < 20; i++) send(`${i}`, { background: true })
+    expect(FakeWorker.all).toHaveLength(size)
+  })
+  it("loads one copy for a question that meets one passage", async () => {
+    const { send } = await load()
+    send("passage", { background: true })
+    send("question")
+    expect(FakeWorker.all).toHaveLength(1)
+  })
+  it("reaches its full size on what one file sends at a time", async () => {
+    const { bundledConcurrency } = await import("../pool-size")
+    const { send } = await load()
+    for (let i = 0; i < bundledConcurrency(); i++)
+      send(`${i}`, { background: true })
+    expect(FakeWorker.all).toHaveLength(4)
+  })
+  it("answers a question before the passages already waiting", async () => {
+    machine(2)
+    const { send, finished } = await load()
+    for (const text of ["p1", "p2", "p3"]) send(text, { background: true })
+    send("question")
+    for (let i = 0; i < 4; i++) {
+      FakeWorker.all[0].answer()
+      await flush()
+    }
+    expect(finished).toEqual(["p1", "question", "p2", "p3"])
+  })
+  it("does not leave a passage waiting forever behind steady questions", async () => {
+    machine(2)
+    const { send } = await load()
+    send("q0")
+    send("passage", { background: true })
+    for (let i = 1; i < 10; i++) {
+      send(`q${i}`)
+      await vi.advanceTimersByTimeAsync(4_000)
+      FakeWorker.all[0].answer()
+    }
+    expect(FakeWorker.all[0].texts).toContain("passage")
+  })
+  it("keeps room for a question when indexing has filled its own", async () => {
+    const { send, failed } = await load()
+    for (let i = 0; i < 33; i++) send(`${i}`, { background: true })
+    send("question")
+    await flush()
+    expect(Object.keys(failed)).toEqual(["32"])
+    expect(failed[32].message).toContain("busy")
+  })
+  it("retries the text of a crashed worker and keeps the others' work", async () => {
+    const { send, finished, failed } = await load()
+    const texts = Array.from({ length: 8 }, (_, i) => `${i}`)
+    for (const text of texts) send(text, { background: true })
+    FakeWorker.all[1].onerror?.()
+    for (let i = 0; i < 8; i++) {
+      for (const worker of running()) worker.answer()
+      await flush()
+    }
+    expect([...finished].sort()).toEqual(texts)
+    expect(failed).toEqual({})
+    expect(running()).toHaveLength(3)
+  })
+  it("carries on with fewer copies when an extra one cannot load", async () => {
+    const { send, finished, failed } = await load()
+    const texts = Array.from({ length: 8 }, (_, i) => `${i}`)
+    for (const text of texts) send(text, { background: true })
+    const [first, ...extra] = FakeWorker.all
+    for (const worker of extra) worker.fail()
+    expect(running()).toEqual([first])
+    for (let i = 0; i < 8; i++) {
+      first.answer()
+      await flush()
+    }
+    expect([...finished].sort()).toEqual(texts)
+    expect(failed).toEqual({})
+  })
+  it("gives up on a text after its second failure", async () => {
+    const { send, failed } = await load()
+    send("bad")
+    FakeWorker.all[0].fail()
+    FakeWorker.all[1].fail()
+    await flush()
+    expect(failed.bad.message).toContain("generation failed")
+    expect(FakeWorker.all).toHaveLength(2)
+  })
+  it("frees extra copies while questions keep the first one loaded", async () => {
+    const { send } = await load()
+    for (let i = 0; i < 8; i++) send(`${i}`, { background: true })
+    for (let i = 0; i < 2; i++) for (const worker of running()) worker.answer()
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(10_000)
+      send(`q${i}`)
+      FakeWorker.all[0].answer()
+    }
+    expect(running()).toEqual([FakeWorker.all[0]])
   })
 })

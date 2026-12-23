@@ -2,6 +2,7 @@ import type { AppFailure } from "@ollama-client/contracts/app-failure"
 import { abortableDelay } from "@/lib/abortable-delay"
 import type { EmbeddingConfig } from "@/lib/constants"
 import { isAbortError } from "@/lib/error-utils"
+import { createLimiter } from "@/lib/limiter"
 import { toAppFailure } from "@/protocol/app-failure"
 import { getEmbeddingConfig } from "./config"
 import {
@@ -9,6 +10,8 @@ import {
   generateEmbeddingWithStrategy,
   resolveEmbeddingPlan
 } from "./embedding-strategy"
+import { bundledConcurrency } from "./native/pool-size"
+import type { NativeEmbeddingOptions } from "./native/worker-client"
 
 export interface EmbeddingResult {
   embedding: number[]
@@ -171,7 +174,7 @@ export const generateEmbedding = async (
   text: string,
   modelName?: string,
   config?: EmbeddingConfig,
-  options: { plan?: EmbeddingPlan; signal?: AbortSignal } = {}
+  options: { plan?: EmbeddingPlan } & NativeEmbeddingOptions = {}
 ): Promise<EmbeddingResult | EmbeddingError> => {
   options.signal?.throwIfAborted()
   const resolvedConfig = config ?? (await getEmbeddingConfig())
@@ -188,7 +191,8 @@ export const generateEmbedding = async (
   try {
     const resolved = await generateEmbeddingWithStrategy(text, modelName, {
       plan,
-      ...(options.signal ? { signal: options.signal } : {})
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.background ? { background: true } : {})
     })
     writeCachedEmbedding({
       enabled: resolvedConfig.enableCaching,
@@ -207,6 +211,9 @@ export const generateEmbedding = async (
   }
 }
 
+/** Shared by every batch in this context, so several at once stay under the busy limit. */
+const bundledBatchSlots = createLimiter(bundledConcurrency)
+
 export const generateEmbeddingsBatch = async (
   texts: string[],
   modelName?: string,
@@ -215,6 +222,20 @@ export const generateEmbeddingsBatch = async (
 ): Promise<(EmbeddingResult | EmbeddingError)[]> => {
   const config = await getEmbeddingConfig()
   const plan = await resolveEmbeddingPlan(modelName)
+  if (plan.attempts[0]?.route === "bundled") {
+    let done = 0
+    return Promise.all(
+      texts.map((text) =>
+        bundledBatchSlots(async () => {
+          const opts = { plan, signal }
+          const result = await generateEmbedding(text, modelName, config, opts)
+          onProgress?.(++done, texts.length)
+          return result
+        }, signal)
+      )
+    )
+  }
+
   const batchSize = config.batchSize || 5
   const results: (EmbeddingResult | EmbeddingError)[] = []
 
