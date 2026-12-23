@@ -1,4 +1,4 @@
-import { SquarePen } from "lucide-react"
+import { MessageCircleDashed, SquarePen } from "lucide-react"
 import { memo, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
@@ -6,6 +6,7 @@ import { SettingsButton } from "@/components/settings-button"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
 import { ChatSessionSelector } from "@/features/sessions/components/chat-session-selector"
 import { useStartNewChat } from "@/features/sessions/hooks/use-start-new-chat"
+import { useStartTemporaryChat } from "@/features/sessions/hooks/use-start-temporary-chat"
 import {
   useChatSessionStore,
   useChatSessions
@@ -32,6 +33,7 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
   const [showSessionMetrics] = useSessionMetricsPreference()
   const { t } = useTranslation()
   const startNewChat = useStartNewChat()
+  const startTemporaryChat = useStartTemporaryChat()
 
   return (
     <div className="sticky top-0 z-30 shrink-0 border-b border-border-subtle bg-surface-chat px-1.5 py-1 @lg:px-3">
@@ -52,6 +54,15 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
             onClick={() => void startNewChat()}
             label={t("sessions.selector.create_new")}
             icon={<SquarePen className="icon-xs" />}
+          />
+          <TooltipActionButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={() => void startTemporaryChat()}
+            label={t("temporary_chat.start")}
+            icon={<MessageCircleDashed className="icon-xs" />}
           />
           <SettingsButton
             showText={false}

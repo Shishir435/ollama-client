@@ -25,9 +25,12 @@ import {
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { keepTemporaryChat } from "@/features/sessions/lib/keep-temporary-chat"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import { logger } from "@/lib/logger"
 import { requestPermissions } from "@/lib/permissions"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import type { ChatMessage } from "@/types"
 import { ChatEmptyState } from "./chat-empty-state"
@@ -37,6 +40,10 @@ import { DraftModelWarmup } from "./chat-input/draft-model-warmup"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
+import {
+  LeaveTemporaryChatDialog,
+  TemporaryChatBanner
+} from "./temporary-chat-banner"
 
 const SemanticChatSearchDialog = lazy(async () => ({
   default: (await import("./semantic-chat-search-dialog"))
@@ -76,7 +83,7 @@ const ChatContent = () => {
     navigateToNode
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
-  const { embedMessage } = useAutoEmbedMessages()
+  const { embedMessage, embedMessages } = useAutoEmbedMessages()
   /**
    * `later` is the count of messages the delete takes with it: undefined while
    * it is being read, null when it could not be.
@@ -358,6 +365,22 @@ const ChatContent = () => {
     }
   }
 
+  /** Saving holds the turn claim, so no turn can start in the copy being left. */
+  const handleKeepChat = async (): Promise<boolean> => {
+    if (!currentSessionId || !(await afterDeletesInSameChat())) return false
+    const streamClaim = claimResponseStream()
+    if (!streamClaim) return false
+    try {
+      const saved = await keepTemporaryChat(currentSessionId)
+      void embedMessages(saved.messages, saved.id).catch((error: unknown) =>
+        logger.error("Failed to index a kept chat", "TemporaryChat", { error })
+      )
+      return true
+    } finally {
+      releaseResponseStreamClaim(streamClaim)
+    }
+  }
+
   /** A new chat, or none yet, shows the empty state until its first turn starts. */
   const showMessages =
     !!currentSessionId &&
@@ -368,6 +391,13 @@ const ChatContent = () => {
       ref={rootRef}
       className="@container flex h-screen min-h-0 flex-col bg-surface-chat">
       <ChatHeader />
+      {isTemporaryChatId(currentSessionId) && (
+        <TemporaryChatBanner
+          hasMessages={showMessages}
+          busy={isLoading || isStreaming}
+          onKeep={handleKeepChat}
+        />
+      )}
 
       {showMessages ? (
         <ChatMessageList
@@ -419,6 +449,7 @@ const ChatContent = () => {
           />
         </Suspense>
       )}
+      <LeaveTemporaryChatDialog />
       <ConfirmActionDialog
         open={clearChatPending}
         onOpenChange={setClearChatPending}

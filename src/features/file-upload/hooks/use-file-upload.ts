@@ -18,6 +18,7 @@ import type {
 } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import {
   FileUploadValidationError,
   validateFileForUpload
@@ -236,6 +237,11 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
 
   const processFiles = useCallback(
     async (files: FileList | File[]) => {
+      /** Reading a file goes through stored bytes, text and passages. */
+      if (isTemporaryChatId(scope)) {
+        onError?.(new Error(t("temporary_chat.files_off")))
+        return
+      }
       const fileArray = Array.from(files)
       for (const file of fileArray) removed.current.delete(file)
       const submittedStates = buildSubmittedStates(
@@ -280,6 +286,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
       onError,
       processFile,
       displayError,
+      t,
       scope,
       setStatesByScope,
       resolveScope

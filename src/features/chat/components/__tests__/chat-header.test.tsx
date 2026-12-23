@@ -6,10 +6,14 @@ import type { ChatMessage } from "@/types"
 const mocks = vi.hoisted(() => ({
   selector: vi.fn(),
   metrics: vi.fn(),
-  startNewChat: vi.fn()
+  startNewChat: vi.fn(),
+  startTemporaryChat: vi.fn()
 }))
 vi.mock("@/features/sessions/hooks/use-start-new-chat", () => ({
   useStartNewChat: () => mocks.startNewChat
+}))
+vi.mock("@/features/sessions/hooks/use-start-temporary-chat", () => ({
+  useStartTemporaryChat: () => mocks.startTemporaryChat
 }))
 vi.mock("@/features/chat/hooks/use-session-metrics-preference", () => ({
   useSessionMetricsPreference: () => [true]
@@ -71,4 +75,17 @@ it("starts a new chat from a button in the header, without opening the history d
     screen.getByRole("button", { name: "sessions.selector.create_new" })
   )
   expect(mocks.startNewChat).toHaveBeenCalledOnce()
+})
+
+it("offers a temporary chat right beside New chat", () => {
+  render(<ChatHeader />)
+  const buttons = screen.getAllByRole("button")
+  const start = screen.getByRole("button", { name: "temporary_chat.start" })
+  expect(buttons.indexOf(start)).toBe(
+    buttons.indexOf(
+      screen.getByRole("button", { name: "sessions.selector.create_new" })
+    ) + 1
+  )
+  fireEvent.click(start)
+  expect(mocks.startTemporaryChat).toHaveBeenCalledOnce()
 })

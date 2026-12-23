@@ -3,9 +3,11 @@ import {
   discardComposerDraft,
   selectComposerDraft
 } from "@/features/chat/stores/chat-input-store"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSessionState } from "@/types"
 import { createChatSessionListActions } from "./chat-session-list-actions"
 import { createChatSessionMessageActions } from "./chat-session-message-actions"
+import { releaseTemporaryChat } from "./temporary-chat"
 
 export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   sessions: [],
@@ -27,7 +29,9 @@ chatSessionStore.subscribe((state, previous) => {
     const id = state.currentSessionId
     selectComposerDraft(
       id,
-      id !== null && !previous.sessions.some((session) => session.id === id)
+      id !== null &&
+        !isTemporaryChatId(id) &&
+        !previous.sessions.some((session) => session.id === id)
     )
   }
   if (state.sessions.length < previous.sessions.length) {
@@ -35,6 +39,14 @@ chatSessionStore.subscribe((state, previous) => {
     for (const session of previous.sessions) {
       if (!remaining.has(session.id)) discardComposerDraft(session.id)
     }
+  }
+  /** A temporary chat ends the moment it is no longer the open one, however that came about. */
+  const left = previous.currentSessionId
+  if (left !== state.currentSessionId && isTemporaryChatId(left)) {
+    releaseTemporaryChat(left)
+    chatSessionStore.setState((current) => ({
+      sessions: current.sessions.filter((session) => session.id !== left)
+    }))
   }
 })
 

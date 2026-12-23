@@ -23,6 +23,7 @@ import {
 } from "@/application/turns/turn-contract"
 import { logger } from "@/lib/logger"
 import { flushSave, query, run, runWithMeta } from "@/lib/sqlite/db"
+import { withoutTemporaryIds } from "@/lib/temporary-chat"
 import { decodeRow, decodeRows, type RowDecodeContext } from "./row-decoder"
 
 /**
@@ -189,6 +190,56 @@ export const getContextReceiptForMessage = async (
   } catch {
     return undefined
   }
+}
+
+/**
+ * Give a kept chat the settled receipts of the temporary one, so its answers
+ * can be replayed with the sources they were given. `messageIds` maps each
+ * temporary message to its saved copy.
+ */
+export const copyTurnReceipts = async (
+  fromSessionId: string,
+  toSessionId: string,
+  messageIds: ReadonlyMap<number, number>
+): Promise<void> => {
+  const rows = decodeRows(
+    TurnRunRowSchema,
+    await query(
+      `SELECT * FROM turn_runs
+        WHERE sessionId = ? AND contextReceipt IS NOT NULL
+          AND status IN (${TERMINAL_STATUS_LIST})`,
+      [fromSessionId]
+    ),
+    { table: "turn_runs", operation: "copy-receipts" }
+  )
+  /** A receipt names its chat, whose switches a replay reads, and its turn. */
+  const renamed = <T>(value: T): T =>
+    withoutTemporaryIds(value, fromSessionId, toSessionId)
+  const copyOf = (id: number | null) =>
+    id === null ? null : (messageIds.get(id) ?? null)
+  for (const row of rows)
+    await run(
+      `INSERT INTO turn_runs
+        (id, sessionId, mode, model, providerId, status, request, contextReceipt,
+         userMessageId, assistantMessageId, failure, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        renamed(row.id),
+        toSessionId,
+        row.mode,
+        row.model,
+        row.providerId,
+        row.status,
+        row.request,
+        renamed(row.contextReceipt),
+        copyOf(row.userMessageId),
+        copyOf(row.assistantMessageId),
+        row.failure,
+        row.createdAt,
+        row.updatedAt
+      ]
+    )
+  await flushSave()
 }
 
 export const getTurnRun = async (

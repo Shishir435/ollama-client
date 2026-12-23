@@ -3208,5 +3208,19 @@
     "removeNamed": "Rimuovi {{name}}",
     "reindexOutdated_one": "Reindicizza {{count}} obsoleto",
     "reindexOutdated_other": "Reindicizza {{count}} obsoleti"
+  },
+  "temporary_chat": {
+    "start": "Nuova chat temporanea",
+    "label": "Chat temporanea",
+    "notice": "Questa chat non viene salvata in questa estensione. Termina quando chiudi questo pannello o apri un'altra chat. Il tuo server dei modelli riceve comunque i tuoi messaggi.",
+    "not_saved": "Non salvata in questa estensione",
+    "keep": "Conserva questa chat",
+    "kept": "Chat salvata",
+    "keep_failed": "Impossibile salvare questa chat. È ancora aperta qui.",
+    "leave_title": "Uscire da questa chat temporanea?",
+    "leave_description": "I suoi messaggi non sono salvati e non si possono recuperare. Per salvarli, scegli prima «Conserva questa chat».",
+    "leave_confirm": "Esci dalla chat",
+    "files_off": "Allegare un file lo salva in questa estensione, quindi è disattivato nelle chat temporanee. Incolla invece il testo.",
+    "pdf_off": "Il salvataggio in PDF memorizza la chat per un momento, quindi è disattivato nelle chat temporanee. Esportala invece in JSON."
   }
 }

@@ -3208,5 +3208,19 @@
     "removeNamed": "Supprimer {{name}}",
     "reindexOutdated_one": "Réindexer {{count}} obsolète",
     "reindexOutdated_other": "Réindexer {{count}} obsolètes"
+  },
+  "temporary_chat": {
+    "start": "Nouveau chat temporaire",
+    "label": "Chat temporaire",
+    "notice": "Ce chat n'est pas enregistré dans cette extension. Il se termine quand tu fermes ce panneau ou ouvres un autre chat. Ton serveur de modèles reçoit quand même tes messages.",
+    "not_saved": "Non enregistré dans cette extension",
+    "keep": "Garder ce chat",
+    "kept": "Chat enregistré",
+    "keep_failed": "Impossible d'enregistrer ce chat. Il est toujours ouvert ici.",
+    "leave_title": "Quitter ce chat temporaire ?",
+    "leave_description": "Ses messages ne sont pas enregistrés et ne pourront pas être récupérés. Pour les enregistrer, choisis d'abord « Garder ce chat ».",
+    "leave_confirm": "Quitter le chat",
+    "files_off": "Joindre un fichier l'enregistre dans cette extension, c'est donc désactivé dans les chats temporaires. Colle plutôt le texte.",
+    "pdf_off": "Enregistrer en PDF stocke le chat un instant, c'est donc désactivé dans les chats temporaires. Exporte-le plutôt en JSON."
   }
 }

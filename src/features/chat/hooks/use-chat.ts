@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
@@ -23,6 +23,7 @@ import {
 } from "@/lib/per-site-profiles"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 const NO_TAB_IDS: string[] = []
@@ -74,6 +75,20 @@ export const useChat = () => {
     setIsLoading,
     setIsStreaming
   })
+
+  /** An answer for a temporary chat that was left has nowhere to go. */
+  const stopAbandonedAnswer = useEffectEvent(() => {
+    const answering = currentStreamingSessionIdRef.current
+    if (
+      (isLoading || isStreaming) &&
+      isTemporaryChatId(answering) &&
+      answering !== currentSessionId
+    )
+      stopStream()
+  })
+  useEffect(() => {
+    if (currentSessionId !== undefined) stopAbandonedAnswer()
+  }, [currentSessionId])
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: motionSafeScrollBehavior() })

@@ -35,6 +35,7 @@ import {
   getMatchingPerSiteProfile
 } from "@/lib/per-site-profiles"
 import { ProviderFactory } from "@/lib/providers/factory"
+import { createTurnId } from "@/lib/temporary-chat"
 import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ActivityEvent, ChatMessage, ImageAttachment } from "@/types"
 
@@ -535,9 +536,7 @@ ${stagedPage.content}`,
       typedInput || rawInput || files?.[0]?.metadata.fileName || ""
     )
 
-    const turnId =
-      globalThis.crypto?.randomUUID?.() ??
-      `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const turnId = createTurnId(sessionId)
     const browserTabId = await panelTabId()
     const durableTurn = prepareTurnSubmission({
       id: turnId,

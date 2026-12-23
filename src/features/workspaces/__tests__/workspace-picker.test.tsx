@@ -6,6 +6,8 @@ import {
   within
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { useLeaveQuestion } from "@/features/sessions/stores/temporary-chat"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { Catalog, Workspace } from "@/lib/workspaces/catalog"
 import { useWorkspaceStore } from "../store"
 import WorkspacePicker from "../workspace-picker"
@@ -17,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   deleteKnowledgeSet: vi.fn(),
   setCurrentSessionId: vi.fn(),
   createSession: vi.fn(),
-  session: { current: "chat-1" as string | null }
+  session: { current: "chat-1" as string | null, sessions: [] as unknown[] }
 }))
 
 vi.mock("react-i18next", () => ({
@@ -43,7 +45,7 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   chatSessionStore: {
     getState: () => ({
       currentSessionId: mocks.session.current,
-      sessions: [],
+      sessions: mocks.session.sessions,
       createSession: mocks.createSession,
       setCurrentSessionId: mocks.setCurrentSessionId
     })
@@ -52,6 +54,9 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
 }))
 
 vi.mock("@/features/chat/stores/load-stream-store", () => ({
+  loadStreamStore: {
+    getState: () => ({ isLoading: false, isStreaming: false })
+  },
   useLoadStream: () => ({ isLoading: false, isStreaming: false })
 }))
 
@@ -124,6 +129,48 @@ describe("WorkspacePicker", () => {
     mocks.session.current = "chat-1"
     mocks.reloadWorkspaces.mockResolvedValue(undefined)
     mocks.deleteKnowledgeSet.mockResolvedValue(undefined)
+  })
+
+  it("asks before a workspace switch ends a temporary chat, and never offers to move it", async () => {
+    seed("local-a")
+    const id = createTemporaryChatId("local-a")
+    mocks.session.current = id
+    mocks.session.sessions = [{ id, messages: [{ id: 1 }] }]
+    const answer = (leave: boolean) =>
+      waitFor(() => {
+        const { answer } = useLeaveQuestion.getState()
+        expect(answer).toBeDefined()
+        answer?.(leave)
+      })
+    try {
+      render(<WorkspacePicker onChange={vi.fn()} />)
+      expect(
+        screen.queryByRole("button", { name: "workspaces.move" })
+      ).not.toBeInTheDocument()
+      const switchTo = (value: string) =>
+        fireEvent.change(screen.getByLabelText("workspaces.title"), {
+          target: { value }
+        })
+      switchTo("remote")
+      await answer(false)
+      await waitFor(() =>
+        expect(useLeaveQuestion.getState().answer).toBeUndefined()
+      )
+      expect(useWorkspaceStore.getState().active).toBe("local-a")
+      expect(mocks.setCurrentSessionId).not.toHaveBeenCalled()
+      expect(mocks.createSession).not.toHaveBeenCalled()
+
+      await waitFor(() =>
+        expect(screen.getByLabelText("workspaces.title")).toBeEnabled()
+      )
+      switchTo("remote")
+      await answer(true)
+      await waitFor(() =>
+        expect(useWorkspaceStore.getState().active).toBe("remote")
+      )
+    } finally {
+      mocks.session.sessions = []
+    }
   })
 
   it("asks before moving a chat out of a local-only workspace", async () => {

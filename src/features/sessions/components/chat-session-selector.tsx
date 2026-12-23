@@ -27,6 +27,7 @@ import {
   chatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
+import { wouldLoseTemporaryChat } from "@/features/sessions/stores/temporary-chat"
 import {
   useWorkspaceStore,
   inWorkspace,
@@ -34,6 +35,7 @@ import {
 } from "@/features/workspaces/store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import type { MessageSearchHit } from "@/lib/repositories/chat-history"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import {
   ChatMessageSearchResults,
@@ -94,7 +96,10 @@ export const ChatSessionSelector = () => {
   const sessions = useMemo(
     () =>
       allSessions.filter(
-        (session) => !hiddenIds.has(session.id) && inWorkspace(session, scope)
+        (session) =>
+          !hiddenIds.has(session.id) &&
+          !isTemporaryChatId(session.id) &&
+          inWorkspace(session, scope)
       ),
     [allSessions, hiddenIds, scope]
   )
@@ -152,6 +157,9 @@ export const ChatSessionSelector = () => {
   const createChat = useStartNewChat({ focusComposer: false })
   const startNewChat = () => {
     void createChat().then(closeToComposer)
+    /** The question about the open temporary chat needs the screen to itself. */
+    if (wouldLoseTemporaryChat(chatSessionStore.getState()))
+      handleOpenChange(false)
   }
   const openChat = (sessionId: string) => {
     setCurrentSessionId(sessionId)
@@ -253,6 +261,12 @@ export const ChatSessionSelector = () => {
       )}
       {currentTitle && currentSessionId && (
         <CurrentChatTitle sessionId={currentSessionId} title={currentTitle} />
+      )}
+
+      {isTemporaryChatId(currentSessionId) && (
+        <span className="min-w-0 truncate text-sm font-medium text-foreground">
+          {t("temporary_chat.label")}
+        </span>
       )}
 
       <SheetContent

@@ -3208,5 +3208,19 @@
     "removeNamed": "移除 {{name}}",
     "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
     "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
+  },
+  "temporary_chat": {
+    "start": "新建临时聊天",
+    "label": "临时聊天",
+    "notice": "此聊天不会保存在本扩展中。关闭此面板或打开其他聊天时，它就会结束。你的模型服务器仍会收到你的消息。",
+    "not_saved": "不会保存在本扩展中",
+    "keep": "保留此聊天",
+    "kept": "聊天已保存",
+    "keep_failed": "无法保存此聊天。它仍在这里打开。",
+    "leave_title": "离开此临时聊天？",
+    "leave_description": "其中的消息没有保存，也无法恢复。如需保存，请先选择“保留此聊天”。",
+    "leave_confirm": "离开聊天",
+    "files_off": "附加文件会将其保存在本扩展中，因此临时聊天中不可用。请改为粘贴文本。",
+    "pdf_off": "另存为 PDF 会短暂存储聊天内容，因此临时聊天中不可用。请改为导出为 JSON。"
   }
 }

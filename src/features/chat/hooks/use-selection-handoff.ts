@@ -110,10 +110,18 @@ export function useSelectionHandoff({
           const { active, catalog } = useWorkspaceStore.getState()
           if (active && !catalog.membership[handoff.sessionId])
             await assignChat(handoff.sessionId, active)
-          sessions.setCurrentSessionId(handoff.sessionId)
-          onNewChat()
-          input.clearPendingChatSend()
-          input.setInput(selectionDraft(handoff.text))
+          await sessions.setCurrentSessionId(handoff.sessionId)
+          if (
+            chatSessionStore.getState().currentSessionId === handoff.sessionId
+          ) {
+            onNewChat()
+            input.clearPendingChatSend()
+            input.setInput(selectionDraft(handoff.text))
+          } else {
+            /** The user stayed in a temporary chat, so the text comes to it. */
+            input.appendInput(selectionDraft(handoff.text))
+            void sessions.deleteSession(handoff.sessionId)
+          }
         }
         applied = true
         textareaRef.current?.focus()

@@ -3208,5 +3208,19 @@
     "removeNamed": "{{name}} entfernen",
     "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
     "reindexOutdated_other": "{{count}} veraltete neu indexieren"
+  },
+  "temporary_chat": {
+    "start": "Neuer temporärer Chat",
+    "label": "Temporärer Chat",
+    "notice": "Dieser Chat wird nicht in dieser Erweiterung gespeichert. Er endet, wenn du dieses Panel schließt oder einen anderen Chat öffnest. Dein Modellserver erhält deine Nachrichten trotzdem.",
+    "not_saved": "Nicht in dieser Erweiterung gespeichert",
+    "keep": "Chat behalten",
+    "kept": "Chat gespeichert",
+    "keep_failed": "Dieser Chat konnte nicht gespeichert werden. Er ist hier noch geöffnet.",
+    "leave_title": "Diesen temporären Chat verlassen?",
+    "leave_description": "Seine Nachrichten sind nicht gespeichert und lassen sich nicht wiederherstellen. Wähle zuerst „Chat behalten“, um sie zu speichern.",
+    "leave_confirm": "Chat verlassen",
+    "files_off": "Angehängte Dateien werden in dieser Erweiterung gespeichert, deshalb geht das in temporären Chats nicht. Füge stattdessen den Text ein.",
+    "pdf_off": "Beim Speichern als PDF wird der Chat kurz zwischengespeichert, deshalb geht das in temporären Chats nicht. Exportiere ihn stattdessen als JSON."
   }
 }

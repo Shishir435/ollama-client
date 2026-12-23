@@ -20,6 +20,7 @@ import {
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryRowId } from "@/lib/temporary-chat"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 
 let running: Promise<void> | undefined
@@ -196,6 +197,9 @@ export const enqueueMessageIndexing = async (
   messageIds: number[],
   options: { rebuild?: boolean; removeLegacyVectors?: boolean } = {}
 ): Promise<void> => {
+  /** A temporary chat adds nothing to memory. */
+  messageIds = messageIds.filter((id) => !isTemporaryRowId(id))
+  if (messageIds.length === 0) return
   await queueMessageIndexJobs(messageIds, options.rebuild ?? false)
   try {
     if (options.removeLegacyVectors) {

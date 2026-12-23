@@ -38,6 +38,7 @@ import {
   textTokens
 } from "@/lib/prompt-budget"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage, ImageAttachment } from "@/types"
 import { compactBranch } from "../../lib/compact-conversation"
 import { withSelectionContext } from "../../lib/selection-context"
@@ -366,7 +367,13 @@ function CapacityPanel({
       return
     setBusy(true)
     try {
-      const id = await chatSessionStore.getState().createSession()
+      /** A summary is as private as the chat it was made from. */
+      const { createSession, createTemporarySession } =
+        chatSessionStore.getState()
+      const id = await (isTemporaryChatId(sessionId)
+        ? createTemporarySession()
+        : createSession())
+      if (id === sessionId) return
       if (id !== chatSessionStore.getState().currentSessionId) return
       selectComposerDraft(id, true)
       chatInputStore

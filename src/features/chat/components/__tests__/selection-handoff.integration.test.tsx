@@ -63,7 +63,8 @@ const boundary = vi.hoisted(() => {
       sessions: [] as any[],
       currentSessionId: "existing",
       refreshSessions: vi.fn(async () => {}),
-      setCurrentSessionId: vi.fn()
+      setCurrentSessionId: vi.fn(),
+      deleteSession: vi.fn(async () => {})
     }
   }
 })
@@ -399,6 +400,25 @@ describe("context-menu selection handoff", () => {
     })
     expect(await openComposer()).toHaveValue("> Selected text\n")
     expect(boundary.sessions.setCurrentSessionId).toHaveBeenCalledOnce()
+    expect(boundary.values.has(pendingKey)).toBe(false)
+  })
+
+  it("brings the text to a temporary chat the user stays in, and drops the unused chat", async () => {
+    const sessionId = "11111111-1111-4111-8111-111111111111"
+    boundary.sessions.sessions.push({ id: sessionId })
+    boundary.values.set(pendingKey, {
+      text: "Selected text",
+      sessionId,
+      windowId: 7
+    })
+    /** Leaving was declined, so the open chat does not change. */
+    boundary.sessions.setCurrentSessionId.mockImplementation(async () => {})
+    chatInputStore.setState({ input: "My draft" })
+    const composer = await openComposer()
+    expect((composer as HTMLTextAreaElement).value).toContain("My draft")
+    expect((composer as HTMLTextAreaElement).value).toContain("> Selected text")
+    expect(boundary.clearImages).not.toHaveBeenCalled()
+    expect(boundary.sessions.deleteSession).toHaveBeenCalledWith(sessionId)
     expect(boundary.values.has(pendingKey)).toBe(false)
   })
 

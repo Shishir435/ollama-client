@@ -9,6 +9,7 @@ import type { DurableTurnStart } from "@/application/turns/turn-contract"
 import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { createTurnId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 interface ChatResponseOptions {
@@ -77,9 +78,7 @@ const buildDurableTurn = ({
   config: ReturnType<typeof useChatConfig>
 }): DurableTurnStart | undefined => {
   if (existing || !contextMessages) return existing
-  const turnId =
-    globalThis.crypto?.randomUUID?.() ??
-    `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const turnId = createTurnId(sessionId)
   return prepareTurnSubmission({
     id: turnId,
     sessionId,

@@ -3208,5 +3208,19 @@
     "removeNamed": "Remove {{name}}",
     "reindexOutdated_one": "Reindex {{count}} outdated",
     "reindexOutdated_other": "Reindex {{count}} outdated"
+  },
+  "temporary_chat": {
+    "start": "New temporary chat",
+    "label": "Temporary chat",
+    "notice": "This chat is not saved in this extension. It ends when you close this panel or open another chat. Your model server still receives your messages.",
+    "not_saved": "Not saved in this extension",
+    "keep": "Keep this chat",
+    "kept": "Chat saved",
+    "keep_failed": "Could not save this chat. It is still open here.",
+    "leave_title": "Leave this temporary chat?",
+    "leave_description": "Its messages are not saved and cannot be brought back. To save them, choose “Keep this chat” first.",
+    "leave_confirm": "Leave chat",
+    "files_off": "Attaching a file stores it in this extension, so it is off in temporary chats. Paste the text instead.",
+    "pdf_off": "Saving as PDF stores the chat for a moment, so it is off in temporary chats. Export as JSON instead."
   }
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChatStream } from "@/features/chat/hooks/use-chat-stream"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { completeOnboardingAfterFirstResponse } from "@/lib/onboarding/state"
 import { touchMessageActivity } from "@/lib/repositories/chat-history"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 /**
@@ -211,6 +213,12 @@ export const useChatStreaming = ({
    * after the background's final one and the bubble came back empty.
    */
   const startStream: typeof baseStartStream = (options, claim) => {
+    /** Left while the turn was being prepared: nothing more is sent for it. */
+    if (
+      isTemporaryChatId(options.sessionId) &&
+      options.sessionId !== chatSessionStore.getState().currentSessionId
+    )
+      return false
     const previousOwner = backgroundOwnsPersistenceRef.current
     backgroundOwnsPersistenceRef.current = Boolean(options.durableTurn)
     const started = baseStartStream(options, claim)

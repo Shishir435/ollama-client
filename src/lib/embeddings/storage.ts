@@ -6,6 +6,7 @@ import {
 import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
 import { createAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
 import { estimateTokens } from "./chunker"
 import { getEmbeddingConfig } from "./config"
 import { vectorDb } from "./db"
@@ -246,6 +247,11 @@ export const storeVector = async (
   embedding: number[],
   metadata: VectorDocument["metadata"]
 ): Promise<number> => {
+  if (
+    isTemporaryChatId(metadata.sessionId) ||
+    isTemporaryRowId(metadata.messageId)
+  )
+    return 0
   let added = false
   try {
     const id = await insertVector(content, embedding, metadata, () => {

@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs"
-import { createServer, type IncomingMessage, type Server } from "node:http"
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse
+} from "node:http"
 import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
 import type { Page } from "@playwright/test"
@@ -39,12 +44,15 @@ export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
   capabilities = ["completion"],
-  pages = {}
+  pages = {},
+  onChat
 }: {
   model: string
   capabilities?: string[]
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
+  /** Answers a chat request itself when it returns true, to fail or to stay open. */
+  onChat?: (chat: ChatBody, response: ServerResponse) => boolean
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
@@ -65,6 +73,7 @@ export const startFakeChatServer = async ({
         const chat = JSON.parse(body) as ChatBody
         chats.push(chat)
         chatOrigins.push(request.headers.origin)
+        if (onChat?.(chat, response)) return
         response.end(
           line({
             model,

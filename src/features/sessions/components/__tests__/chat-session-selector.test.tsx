@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSessionListProps } from "../chat-session-list"
 import { ChatSessionSelector } from "../chat-session-selector"
 
@@ -11,6 +12,7 @@ vi.mock("react-i18next", () => ({
 
 const sessionState = vi.hoisted(() => ({
   sessions: [{ id: "a", title: "First", updatedAt: 1 }] as unknown[],
+  currentSessionId: null as string | null,
   deleteSession: vi.fn(),
   createSession: vi.fn(),
   setCurrentSessionId: vi.fn(),
@@ -37,7 +39,7 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
     ensureMessageLoaded: sessionState.ensureMessageLoaded,
     setHighlightedMessage: sessionState.setHighlightedMessage,
     sessions: sessionState.sessions,
-    currentSessionId: null,
+    currentSessionId: sessionState.currentSessionId,
     setCurrentSessionId: sessionState.setCurrentSessionId,
     createSession: sessionState.createSession,
     deleteSession: sessionState.deleteSession
@@ -76,6 +78,10 @@ vi.mock("../chat-session-list", () => ({
     )
 }))
 vi.mock("../chat-session-footer", () => ({ ChatSessionFooter: () => null }))
+
+const openInStore = (id: string) => {
+  sessionState.store.currentSessionId = id
+}
 
 const open = () =>
   fireEvent.click(
@@ -239,7 +245,9 @@ describe("ChatSessionSelector actions", () => {
     expect(search).toHaveFocus()
     fireEvent.keyDown(search, { key: "Enter" })
 
-    expect(sessionState.ensureMessageLoaded).toHaveBeenCalledWith("a", 1, 7)
+    await waitFor(() =>
+      expect(sessionState.ensureMessageLoaded).toHaveBeenCalledWith("a", 1, 7)
+    )
 
     await waitFor(() =>
       expect(sessionState.setHighlightedMessage).toHaveBeenCalledWith(
@@ -332,6 +340,12 @@ describe("ChatSessionSelector actions", () => {
       hasMoreMessages: true,
       loadMoreMessages
     }
+    sessionState.setCurrentSessionId.mockImplementationOnce(openInStore)
+    /** The user moves on while the hit's message is being found. */
+    sessionState.ensureMessageLoaded.mockImplementationOnce(async () => {
+      openInStore("b")
+      return undefined
+    })
     render(<ChatSessionSelector />)
     open()
     fireEvent.click(
@@ -434,6 +448,53 @@ describe("ChatSessionSelector actions", () => {
       )
     )
     expect(loadMoreMessages).toHaveBeenCalledTimes(99)
+    sessionState.keyword = { hits: [], searching: false }
+  })
+})
+
+describe("ChatSessionSelector and temporary chats", () => {
+  it("labels an open temporary chat and lists it nowhere", async () => {
+    const id = createTemporaryChatId()
+    sessionState.sessions = [
+      { id, title: "Secret title", updatedAt: 2 },
+      { id: "a", title: "First", updatedAt: 1 }
+    ]
+    sessionState.currentSessionId = id
+    try {
+      render(<ChatSessionSelector />)
+      expect(screen.getByText("temporary_chat.label")).toBeInTheDocument()
+      open()
+      expect(await screen.findByText("open-a")).toBeInTheDocument()
+      expect(screen.queryByText(`open-${id}`)).not.toBeInTheDocument()
+      expect(screen.queryByText("Secret title")).not.toBeInTheDocument()
+    } finally {
+      sessionState.currentSessionId = null
+    }
+  })
+
+  it("does not follow a hit when the user stays in a temporary chat", async () => {
+    sessionState.ensureMessageLoaded.mockClear()
+    sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+    sessionState.store = { currentSessionId: createTemporaryChatId() }
+    sessionState.keyword = {
+      hits: [
+        {
+          sessionId: "a",
+          messageId: 7,
+          role: "user",
+          timestamp: 1,
+          snippet: [{ text: "old words", match: true }]
+        }
+      ],
+      searching: false
+    }
+    render(<ChatSessionSelector />)
+    open()
+    fireEvent.click(
+      await screen.findByRole("button", { name: "sessions.search.open_result" })
+    )
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(sessionState.ensureMessageLoaded).not.toHaveBeenCalled()
     sessionState.keyword = { hits: [], searching: false }
   })
 })

@@ -1,5 +1,7 @@
 import { renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 type UpdateMessageFn = (
@@ -95,6 +97,20 @@ describe("useChatStreaming", () => {
     expect(typeof result.current.claimStream).toBe("function")
     expect(typeof result.current.releaseStreamClaim).toBe("function")
     expect(result.current.currentStreamingMessageIdRef.current).toBeNull()
+  })
+
+  it("sends nothing for a temporary chat left while its turn was prepared", () => {
+    const { options } = mkOptions()
+    const { result } = renderHook(() => useChatStreaming(options))
+    const id = createTemporaryChatId()
+    const start = () =>
+      result.current.startStream({
+        sessionId: id
+      } as Parameters<typeof result.current.startStream>[0])
+    chatSessionStore.setState({ currentSessionId: "s1" })
+    expect(start()).toBe(false)
+    chatSessionStore.setState({ currentSessionId: id })
+    expect(start()).toBe(true)
   })
 
   it("no-op when no streaming id is set", async () => {

@@ -3208,5 +3208,19 @@
     "removeNamed": "Quitar {{name}}",
     "reindexOutdated_one": "Reindexar {{count}} desactualizado",
     "reindexOutdated_other": "Reindexar {{count}} desactualizados"
+  },
+  "temporary_chat": {
+    "start": "Nuevo chat temporal",
+    "label": "Chat temporal",
+    "notice": "Este chat no se guarda en esta extensión. Termina cuando cierras este panel o abres otro chat. Tu servidor de modelos sigue recibiendo tus mensajes.",
+    "not_saved": "No se guarda en esta extensión",
+    "keep": "Conservar este chat",
+    "kept": "Chat guardado",
+    "keep_failed": "No se pudo guardar este chat. Sigue abierto aquí.",
+    "leave_title": "¿Salir de este chat temporal?",
+    "leave_description": "Sus mensajes no están guardados y no se pueden recuperar. Para guardarlos, elige antes «Conservar este chat».",
+    "leave_confirm": "Salir del chat",
+    "files_off": "Adjuntar un archivo lo guarda en esta extensión, por eso está desactivado en los chats temporales. Pega el texto en su lugar.",
+    "pdf_off": "Guardar como PDF almacena el chat por un momento, por eso está desactivado en los chats temporales. Expórtalo como JSON."
   }
 }
