@@ -58,6 +58,7 @@
     "ask_selection_menu": "इसके बारे में Ollama Client से पूछें",
     "tool_limit_reached": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
     "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
+    "open_in_tab_menu": "चैट को टैब में खोलें",
     "knowledge_maintenance_title": "ज्ञान का रखरखाव पूरा हुआ",
     "knowledge_maintenance_body": "आपके स्थानीय ज्ञान से हटाई गई डुप्लिकेट प्रविष्टियाँ: {{count}}",
     "embedding_model_ready_title": "एम्बेडिंग मॉडल तैयार है",
@@ -689,7 +690,9 @@
     "attachment": {
       "load_failed": "सामग्री लोड करने में त्रुटि। कृपया फिर से प्रयास करें।",
       "processed_at": "प्रोसेस किया गया {{date}}"
-    }
+    },
+    "open_in_tab": "टैब में खोलें",
+    "current_page": "“यह पेज”: {{title}}"
   },
   "file_upload": {
     "button": {

@@ -6,6 +6,7 @@ import {
 import type { ChatSessionState } from "@/types"
 import { createChatSessionListActions } from "./chat-session-list-actions"
 import { createChatSessionMessageActions } from "./chat-session-message-actions"
+import { announceWrites } from "./session-sync"
 
 export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   sessions: [],
@@ -14,8 +15,8 @@ export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   hydrated: false,
   highlightedMessage: null,
   hasMoreMessages: false,
-  ...createChatSessionListActions(set, get),
-  ...createChatSessionMessageActions(set, get)
+  ...announceWrites(createChatSessionListActions(set, get)),
+  ...announceWrites(createChatSessionMessageActions(set, get))
 }))
 
 /** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */

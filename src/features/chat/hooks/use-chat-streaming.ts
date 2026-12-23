@@ -198,6 +198,8 @@ export const useChatStreaming = ({
   })
   const {
     startStream: baseStartStream,
+    followStream: baseFollowStream,
+    unfollowStream,
     stopStream: baseStopStream,
     claimStream,
     releaseStreamClaim
@@ -218,6 +220,17 @@ export const useChatStreaming = ({
     return started
   }
 
+  /** The background writes a followed turn; this surface only shows it. */
+  const followStream: typeof baseFollowStream = (turnId, options) => {
+    const messageId = options.generatedMessage.id
+    if (typeof messageId !== "number") return false
+    if (!baseFollowStream(turnId, options)) return false
+    backgroundOwnsPersistenceRef.current = true
+    currentStreamingMessageIdRef.current = messageId
+    currentStreamingSessionIdRef.current = options.sessionId ?? null
+    return true
+  }
+
   const stopStream = () => {
     stopLivenessBeat()
     baseStopStream()
@@ -226,6 +239,8 @@ export const useChatStreaming = ({
 
   return {
     startStream,
+    followStream,
+    unfollowStream,
     stopStream,
     claimStream,
     releaseStreamClaim,

@@ -1,6 +1,6 @@
 import type { Runtime } from "webextension-polyfill"
 import { selectionActionsEnabledForUrl } from "@/application/selection-actions/site-policy"
-import { openSidePanelDuringGesture } from "@/background/handlers/handle-context-menu"
+import { openChatSurface } from "@/background/lib/open-chat-surface"
 import { safeSendResponse } from "@/background/lib/runtime-delivery"
 import { postSelectionToSidePanels } from "@/background/lib/selection-bridge"
 import { stageSelectionContext } from "@/background/lib/selection-context-handoff"
@@ -240,7 +240,7 @@ export const handleSelectionMessage = (
    * so there is nothing to roll back, and the panel decides what to do with it.
    */
   if (typeof request !== "string" && request.destination === "context") {
-    openSidePanelDuringGesture(tab)
+    openChatSurface(tab)
     checkSite()
       .then(() => stageSelectionContext(request.text, tab))
       .then((handoff) => {
@@ -299,7 +299,7 @@ export const handleSelectionMessage = (
     return handoff
   }
 
-  openSidePanelDuringGesture(tab)
+  openChatSurface(tab)
 
   stageSelection()
     .then((selectionText) => {

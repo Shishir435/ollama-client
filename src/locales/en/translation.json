@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "open_in_tab_menu": "Open chat in tab",
     "knowledge_maintenance_title": "Knowledge maintenance done",
     "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
     "embedding_model_ready_title": "Embedding model ready",
@@ -689,7 +690,9 @@
     "attachment": {
       "load_failed": "Error loading content. Please try again.",
       "processed_at": "Processed {{date}}"
-    }
+    },
+    "open_in_tab": "Open in tab",
+    "current_page": "“This page”: {{title}}"
   },
   "file_upload": {
     "button": {

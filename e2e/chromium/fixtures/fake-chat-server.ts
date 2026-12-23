@@ -39,12 +39,15 @@ export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
   capabilities = ["completion"],
-  pages = {}
+  pages = {},
+  wordDelayMs = 0
 }: {
   model: string
   capabilities?: string[]
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
+  /** Write the reply one word at a time, for tests that act while it streams. */
+  wordDelayMs?: number
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
@@ -65,21 +68,16 @@ export const startFakeChatServer = async ({
         const chat = JSON.parse(body) as ChatBody
         chats.push(chat)
         chatOrigins.push(request.headers.origin)
-        response.end(
-          line({
-            model,
-            message: {
-              role: "assistant",
-              content: typeof reply === "string" ? reply : reply(chat)
-            },
-            done: false
-          }) +
-            line({
-              model,
-              message: { role: "assistant", content: "" },
-              done: true
-            })
-        )
+        const content = typeof reply === "string" ? reply : reply(chat)
+        const chunk = (content: string, done: boolean) =>
+          line({ model, message: { role: "assistant", content }, done })
+        for (const part of wordDelayMs ? content.split(/(?<= )/) : [content]) {
+          if (response.destroyed) return
+          response.write(chunk(part, false))
+          if (wordDelayMs)
+            await new Promise((next) => setTimeout(next, wordDelayMs))
+        }
+        response.end(chunk("", true))
       } else {
         response.end("{}")
       }

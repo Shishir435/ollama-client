@@ -33,6 +33,7 @@ export const DEFAULT_MODEL_LIBRARY_BASE_URL = "https://ollama.com"
 export const RECOMMENDED_EMBEDDING_MODELS = [DEFAULT_EMBEDDING_MODEL] as const
 
 export const LEGACY_CONTEXT_MENU_ID = "add-to-ollama-client"
+export const OPEN_IN_TAB_MENU_ID = "open-chat-in-tab"
 export const DEFAULT_CONTEXT_MENU_ID = "add-to-local-llm-client"
 /** The selection menu entry that quotes the text into the open chat as context. */
 export const ADD_SELECTION_CONTEXT_MENU_ID = "add-selection-as-chat-context"

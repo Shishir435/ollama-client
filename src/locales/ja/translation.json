@@ -58,6 +58,7 @@
     "ask_selection_menu": "これについて Ollama Client に質問",
     "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
     "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加",
+    "open_in_tab_menu": "チャットをタブで開く",
     "knowledge_maintenance_title": "ナレッジのメンテナンスが完了しました",
     "knowledge_maintenance_body": "ローカルのナレッジから削除した重複項目: {{count}}",
     "embedding_model_ready_title": "埋め込みモデルの準備ができました",
@@ -689,7 +690,9 @@
     "attachment": {
       "load_failed": "内容の読み込みに失敗しました。もう一度お試しください。",
       "processed_at": "処理日時 {{date}}"
-    }
+    },
+    "open_in_tab": "タブで開く",
+    "current_page": "「このページ」：{{title}}"
   },
   "file_upload": {
     "button": {

@@ -94,16 +94,18 @@ export default defineConfig({
       "alarms",
       "sessions"
     ],
-    // Browser-level keyboard command. Uses the reserved
-    // `_execute_action` so the hotkey mirrors a toolbar-icon click: with
-    // `openPanelOnActionClick`, that TOGGLES the side panel (open and close),
-    // which a custom command calling `sidePanel.open()` cannot do. Rebindable at
-    // chrome://extensions/shortcuts; the browser may drop the default on conflict.
+    // Browser-level keyboard command. Uses the reserved name that toggles the
+    // panel natively: on Chromium `_execute_action` mirrors a toolbar-icon click
+    // (with `openPanelOnActionClick`, open and close), which a custom command
+    // calling `sidePanel.open()` cannot do. Firefox runs Manifest V2, which does
+    // not know that name, and has its own for the sidebar. Rebindable in the
+    // browser's shortcut settings; it may drop the default on conflict.
     commands: {
-      _execute_action: {
+      [browser === "firefox" ? "_execute_sidebar_action" : "_execute_action"]: {
         suggested_key: {
           default: "Alt+Shift+O",
-          mac: "Command+Shift+O"
+          // Firefox keeps Command+Shift+O on a Mac for its own Library window.
+          mac: browser === "firefox" ? "MacCtrl+Shift+O" : "Command+Shift+O"
         }
       }
     },

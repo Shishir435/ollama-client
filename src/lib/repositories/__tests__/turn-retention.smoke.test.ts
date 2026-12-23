@@ -375,4 +375,31 @@ describe("durable turn retention", () => {
     },
     TIMEOUT
   )
+
+  it(
+    "names the turn still writing a message, and none once it settled",
+    async () => {
+      const { turns, db } = await bootFreshContext()
+      await submitTurn(turns, "t-live")
+      const active = (sessionId: string, messageId: number) =>
+        turns.getActiveTurnId(sessionId, messageId)
+
+      // The run learns its assistant row only when generation starts.
+      await expect(active("s-turns", 5)).resolves.toBe("t-live")
+      await expect(active("s-other", 5)).resolves.toBeNull()
+
+      await turns.updateTurnRun("t-live", { status: "building_context" })
+      await turns.updateTurnRun("t-live", {
+        status: "generating",
+        assistantMessageId: 5
+      })
+      await expect(active("s-turns", 5)).resolves.toBe("t-live")
+      await expect(active("s-turns", 6)).resolves.toBeNull()
+
+      await turns.updateTurnRun("t-live", { status: "completed" })
+      await expect(active("s-turns", 5)).resolves.toBeNull()
+      expect((await readRequests(db)).map((row) => row.id)).toEqual(["t-live"])
+    },
+    TIMEOUT
+  )
 })

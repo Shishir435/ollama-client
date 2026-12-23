@@ -148,7 +148,9 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
     startStream: vi.fn(() => true),
     stopStream: vi.fn(),
     claimStream: vi.fn(() => Symbol("stream-claim")),
-    releaseStreamClaim: vi.fn()
+    releaseStreamClaim: vi.fn(),
+    followStream: vi.fn(() => false),
+    unfollowStream: vi.fn()
   }))
 }))
 
@@ -250,7 +252,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     const { result } = renderHook(() => useChat())
@@ -272,7 +276,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -358,7 +364,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -441,7 +449,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -657,7 +667,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     vi.mocked(useSelectedTabs).mockReturnValue({
@@ -716,7 +728,9 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     vi.mocked(useSelectedTabs).mockReturnValue({
@@ -779,7 +793,9 @@ describe("useChat", () => {
         startStream: vi.fn(() => true),
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       }
     })
 
@@ -858,7 +874,9 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       const { result } = renderHook(() => useChat())
@@ -891,7 +909,9 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true) // RAG enabled
@@ -975,7 +995,9 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true)
@@ -1041,7 +1063,9 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true)

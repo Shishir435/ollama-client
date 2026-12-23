@@ -4,7 +4,9 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
 import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-lifecycle"
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
+import { useChatTabAddress } from "@/features/chat/hooks/use-chat-tab-address"
 import { useChatTurnController } from "@/features/chat/hooks/use-chat-turn-controller"
+import { useSharedChat } from "@/features/chat/hooks/use-shared-chat"
 import {
   clearSentDraft,
   useChatInput
@@ -63,6 +65,8 @@ export const useChat = () => {
 
   const {
     startStream,
+    followStream,
+    unfollowStream,
     stopStream,
     claimStream,
     releaseStreamClaim,
@@ -74,6 +78,14 @@ export const useChat = () => {
     setIsLoading,
     setIsStreaming
   })
+
+  useSharedChat({
+    sessionId: currentSessionId,
+    messages,
+    followStream,
+    unfollowStream
+  })
+  useChatTabAddress()
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: motionSafeScrollBehavior() })

@@ -78,6 +78,10 @@ interface ActiveStream {
   requestId: string
   options: ChatStreamStartOptions
   requestMessage: ChatStreamClientEvent
+  /** The background owns the turn, so a lost port is reattached, not restarted. */
+  durable: boolean
+  /** Another surface started this turn; this one only shows it. */
+  followed: boolean
   port: ChatStreamPort
   state: StreamReducerState<ChatMessage>
   settled: boolean
@@ -193,6 +197,8 @@ export class ChatStreamSession {
       requestId,
       options,
       requestMessage,
+      durable: options.durableTurn !== undefined,
+      followed: false,
       port: this.dependencies.connectPort(),
       state: makeStreamReducerState(assistant),
       settled: false,
@@ -206,6 +212,48 @@ export class ChatStreamSession {
     this.attach(active, active.port)
     active.port.postMessage(requestMessage)
     return true
+  }
+
+  /**
+   * Show a turn another chat surface started. The background answers with
+   * everything written so far and then the live stream, so both surfaces end on
+   * the same text. `generatedMessage` is the row as this surface last read it.
+   */
+  follow(
+    turnId: string,
+    options: ChatStreamStartOptions & { generatedMessage: ChatMessage }
+  ): boolean {
+    const claim = this.claimStream()
+    if (!claim) return false
+    this.claim = null
+    const requestMessage: ChatStreamClientEvent = {
+      version: STREAM_PROTOCOL_VERSION,
+      type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM,
+      payload: { requestId: turnId, afterSeq: -1 }
+    }
+    const active: ActiveStream = {
+      requestId: turnId,
+      options,
+      requestMessage,
+      durable: true,
+      followed: true,
+      port: this.dependencies.connectPort(),
+      state: makeStreamReducerState(options.generatedMessage),
+      settled: false,
+      resumeAttempts: 0,
+      renderCooling: false,
+      renderDue: false
+    }
+    this.active = active
+    this.callbacks.onActivityChange?.({ loading: true, streaming: false })
+    this.attach(active, active.port)
+    active.port.postMessage(requestMessage)
+    return true
+  }
+
+  /** Stop showing a followed turn. The turn itself goes on. */
+  unfollow() {
+    if (this.active?.followed) this.finish(this.active)
   }
 
   stop(): boolean {
@@ -290,6 +338,8 @@ export class ChatStreamSession {
           started: Boolean(event.assistant.content || event.assistant.thinking)
         }
         this.render(active)
+        if (active.state.started)
+          this.callbacks.onActivityChange?.({ loading: true, streaming: true })
       } else {
         active.state = { ...active.state, lastSeq: event.seq }
         if (active.renderDue) this.render(active)
@@ -350,7 +400,7 @@ export class ChatStreamSession {
       ) ?? false
     if (
       !active.state.assistant.done &&
-      (active.options.durableTurn !== undefined || awaitingConfirmation) &&
+      (active.durable || awaitingConfirmation) &&
       active.resumeAttempts < 3
     ) {
       active.resumeAttempts += 1
@@ -375,14 +425,14 @@ export class ChatStreamSession {
 
   private reconnect(active: ActiveStream) {
     if (!this.isCurrent(active) || active.state.assistant.done) return
-    if (!active.options.durableTurn) {
+    if (!active.durable) {
       active.state = { ...active.state, lastSeq: -1 }
     }
     const port = this.dependencies.connectPort()
     active.port = port
     this.attach(active, port)
     port.postMessage(
-      active.options.durableTurn
+      active.durable
         ? {
             version: STREAM_PROTOCOL_VERSION,
             type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM,

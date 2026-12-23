@@ -247,6 +247,9 @@ export const useChatStream = ({
       options: ChatStreamStartOptions,
       claim?: import("@/application/turns/chat-stream-session").ChatStreamClaim
     ) => session.start(options, claim),
+    followStream: (...args: Parameters<ChatStreamSession["follow"]>) =>
+      session.follow(...args),
+    unfollowStream: () => session.unfollow(),
     stopStream: () => session.stop(),
     claimStream: () => session.claimStream(),
     releaseStreamClaim: (

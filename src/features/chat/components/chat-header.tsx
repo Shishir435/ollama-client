@@ -1,5 +1,5 @@
-import { SquarePen } from "lucide-react"
-import { memo, type ReactNode } from "react"
+import { SquareArrowOutUpRight, SquarePen } from "lucide-react"
+import { memo } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { SettingsButton } from "@/components/settings-button"
@@ -10,6 +10,8 @@ import {
   useChatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
+import { isChatTab, openChatTab } from "@/lib/chat-tab"
+import { logger } from "@/lib/logger"
 import type { ChatMessage } from "@/types"
 import { SessionMetricsBar } from "./session-metrics-bar"
 
@@ -26,8 +28,11 @@ const CurrentSessionMetrics = () => {
   return <SessionMetricsBar messages={messages} />
 }
 
-/** Give the title all space left after the fixed header actions. */
-export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
+/**
+ * Give the title all space left after the fixed header actions. `dock` is the
+ * wide chat tab's column for the chat list, which is a drawer without it.
+ */
+export const ChatHeader = memo(({ dock }: { dock?: HTMLElement | null }) => {
   const { currentSessionId } = useChatSessions(false)
   const [showSessionMetrics] = useSessionMetricsPreference()
   const { t } = useTranslation()
@@ -37,8 +42,7 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
     <div className="sticky top-0 z-30 shrink-0 border-b border-border-subtle bg-surface-chat px-1.5 py-1 @lg:px-3">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-0.5">
         <div className="flex min-w-0 items-center gap-1">
-          {leading}
-          <ChatSessionSelector />
+          <ChatSessionSelector dock={dock} />
         </div>
         <div className="flex min-w-0 justify-center">
           {currentSessionId && showSessionMetrics && <CurrentSessionMetrics />}
@@ -53,6 +57,23 @@ export const ChatHeader = memo(({ leading }: { leading?: ReactNode } = {}) => {
             label={t("sessions.selector.create_new")}
             icon={<SquarePen className="icon-xs" />}
           />
+          {!isChatTab() && (
+            <TooltipActionButton
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              onClick={() => {
+                openChatTab(currentSessionId).catch((error) =>
+                  logger.warn("Failed to open the chat tab", "ChatHeader", {
+                    error
+                  })
+                )
+              }}
+              label={t("chat.open_in_tab")}
+              icon={<SquareArrowOutUpRight className="icon-xs" />}
+            />
+          )}
           <SettingsButton
             showText={false}
             variant="ghost"

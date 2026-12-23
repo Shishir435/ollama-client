@@ -5,6 +5,7 @@ import { selectionContextStore } from "@/features/chat/stores/selection-context-
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { assignChat, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
+import { focusOwnTab, isChatTab, takesHandoff } from "@/lib/chat-tab"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
 import {
@@ -64,13 +65,17 @@ export function useSelectionHandoff({
           : "kind" in handoff
             ? handoff.id
             : handoff.sessionId
+      const inTab = isChatTab()
+      const isWaiting = async () =>
+        !!(await storage.get(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT))
+      if (!(await takesHandoff(isWaiting))) return
       const input = chatInputStore.getState()
       if (id && !input.claimSelectionHandoff(id)) return
       let applied = false
       try {
         if (typeof handoff !== "string" && "kind" in handoff) {
           /** Delivered to every window's panel; only the source window's takes it. */
-          if (handoff.windowId !== undefined) {
+          if (!inTab && handoff.windowId !== undefined) {
             const window = await browser.windows.getCurrent()
             if (window.id !== handoff.windowId) {
               input.releaseSelectionHandoff(handoff.id)
@@ -90,7 +95,7 @@ export function useSelectionHandoff({
             input.appendInput(selectionDraft(handoff))
           }
         } else {
-          if (handoff.windowId !== undefined) {
+          if (!inTab && handoff.windowId !== undefined) {
             const window = await browser.windows.getCurrent()
             if (window.id !== handoff.windowId) {
               input.releaseSelectionHandoff(handoff.sessionId)
@@ -116,6 +121,7 @@ export function useSelectionHandoff({
           input.setInput(selectionDraft(handoff.text))
         }
         applied = true
+        if (inTab) await focusOwnTab().catch(() => undefined)
         textareaRef.current?.focus()
         await clearPendingHandoff(handoff)
       } catch {

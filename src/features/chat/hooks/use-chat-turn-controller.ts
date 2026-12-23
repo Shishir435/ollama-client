@@ -28,6 +28,7 @@ import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { capturedTabUrl } from "@/features/tabs/hooks/use-tab-contents"
 import { useWorkspace, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
 import {
@@ -90,13 +91,10 @@ const preparingActivity = (
   inputPreview: rawInput || files?.[0]?.metadata.fileName
 })
 
-/** Resolve the active tab in this panel’s window before handing the turn to the worker. */
+/** Resolve the page this chat is about before handing the turn to the worker. */
 const panelTabId = async (): Promise<number | undefined> => {
   try {
-    const [tab] = await browser.tabs.query({
-      active: true,
-      currentWindow: true
-    })
+    const tab = await queryCurrentPageTab()
     return typeof tab?.id === "number" ? tab.id : undefined
   } catch {
     return undefined

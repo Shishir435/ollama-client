@@ -10,6 +10,7 @@ import {
   isTerminalTurnStatus,
   RESUMABLE_TURN_STATUSES,
   TERMINAL_TURN_STATUSES,
+  TURN_OWNED_ASSISTANT_STATUSES,
   TURN_STATUS_PREDECESSORS,
   TurnModeSchema,
   type TurnStatus,
@@ -238,6 +239,10 @@ const RESUMABLE_STATUS_LIST = RESUMABLE_TURN_STATUSES.map(
   (status) => `'${status}'`
 ).join(", ")
 
+const OWNED_STATUS_LIST = TURN_OWNED_ASSISTANT_STATUSES.map(
+  (status) => `'${status}'`
+).join(", ")
+
 const TERMINAL_STATUS_LIST = TERMINAL_TURN_STATUSES.map(
   (status) => `'${status}'`
 ).join(", ")
@@ -292,6 +297,27 @@ const quarantineTurnRun = async (id: string, reason: string): Promise<void> => {
     ]
   )
   await flushSave()
+}
+
+/**
+ * The turn still writing `assistantMessageId`, for a second chat surface that
+ * wants to follow it. The run learns its assistant row only once generation
+ * starts, so before that the chat's own unfinished run is the match.
+ */
+export const getActiveTurnId = async (
+  sessionId: string,
+  assistantMessageId: number
+): Promise<string | null> => {
+  const rows = await query(
+    `SELECT id FROM turn_runs
+      WHERE sessionId = ? AND status IN (${OWNED_STATUS_LIST})
+        AND (assistantMessageId IS NULL OR assistantMessageId = ?)
+      ORDER BY createdAt DESC LIMIT 1`,
+    [sessionId, assistantMessageId]
+  )
+  return rows[0]
+    ? (decodeRow(TurnRunIdRowSchema, rows[0], TABLE)?.id ?? null)
+    : null
 }
 
 export const getIncompleteTurnRuns = async (): Promise<DurableTurnRun[]> => {

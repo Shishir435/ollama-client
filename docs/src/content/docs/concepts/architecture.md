@@ -9,6 +9,8 @@ Ollama Client runs a browser extension that sends model requests directly to the
 
 WXT builds the side panel, settings page, background worker and content scripts from `src/entrypoints/`. Ordinary pages load a small selection detector. The extension injects the selection UI or page extractor on demand to keep their dependencies off page startup.
 
+The chat in a full tab is the side panel page at `sidepanel.html?view=tab`, with the open chat in the address. Every open chat page tells the others when it writes to the history, and follows an answer another one started through the same reconnect path a restarted worker uses.
+
 ## Data flow
 
 The side panel opens a stream through the background worker. The worker resolves the model's configured provider, builds the requested context and streams the response back. The worker owns turn durability, including cancellation and reconnect. When a model calls tools, the worker applies approval policy and checkpoints the loop before waiting for the user.

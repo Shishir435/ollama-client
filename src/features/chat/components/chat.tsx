@@ -27,6 +27,8 @@ import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import { useMediaQuery } from "@/hooks/use-media-query"
+import { isChatTab } from "@/lib/chat-tab"
 import { requestPermissions } from "@/lib/permissions"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import type { ChatMessage } from "@/types"
@@ -36,6 +38,7 @@ import { ChatInputBox } from "./chat-input-box"
 import { DraftModelWarmup } from "./chat-input/draft-model-warmup"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
+import { CurrentPageNote } from "./current-page-note"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
 
 const SemanticChatSearchDialog = lazy(async () => ({
@@ -101,6 +104,9 @@ const ChatContent = () => {
   )
   /** Every new turn starts through this; see `useAfterDeletes`. */
   const afterDeletes = useAfterDeletes(messages, flushDeletes)
+  /** A chat tab with room for it keeps the chat list open beside the chat. */
+  const isWide = useMediaQuery("(min-width: 64rem)")
+  const [dock, setDock] = useState<HTMLElement | null>(null)
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
@@ -363,11 +369,11 @@ const ChatContent = () => {
     !!currentSessionId &&
     (visibleMessages.length > 0 || isLoading || isStreaming)
 
-  return (
+  const chat = (
     <div
       ref={rootRef}
-      className="@container flex h-screen min-h-0 flex-col bg-surface-chat">
-      <ChatHeader />
+      className="@container flex h-screen min-h-0 min-w-0 flex-1 flex-col bg-surface-chat">
+      <ChatHeader dock={dock} />
 
       {showMessages ? (
         <ChatMessageList
@@ -402,6 +408,7 @@ const ChatContent = () => {
         <DraftModelWarmup />
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
+          <CurrentPageNote />
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
             contextTriggerRef={contextTriggerRef}
@@ -438,6 +445,14 @@ const ChatContent = () => {
         destructive
         onConfirm={confirmDeleteMessage}
       />
+    </div>
+  )
+
+  if (!isChatTab()) return chat
+  return (
+    <div className="flex">
+      {isWide && <div ref={setDock} className="contents" />}
+      {chat}
     </div>
   )
 }

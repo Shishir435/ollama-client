@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
+    "open_in_tab_menu": "Chat in einem Tab öffnen",
     "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
     "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
     "embedding_model_ready_title": "Embedding-Modell bereit",
@@ -689,7 +690,9 @@
     "attachment": {
       "load_failed": "Inhalt konnte nicht geladen werden. Bitte erneut versuchen.",
       "processed_at": "Verarbeitet {{date}}"
-    }
+    },
+    "open_in_tab": "In Tab öffnen",
+    "current_page": "„Diese Seite“: {{title}}"
   },
   "file_upload": {
     "button": {

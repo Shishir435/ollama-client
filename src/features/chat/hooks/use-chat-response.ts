@@ -9,6 +9,8 @@ import type { DurableTurnStart } from "@/application/turns/turn-contract"
 import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
+import { isChatTab } from "@/lib/chat-tab"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import type { ChatMessage } from "@/types"
 
 interface ChatResponseOptions {
@@ -66,7 +68,8 @@ const buildDurableTurn = ({
   model,
   customModel,
   mode,
-  config
+  config,
+  browserTabId
 }: {
   existing?: DurableTurnStart
   contextMessages?: ChatMessage[]
@@ -75,6 +78,7 @@ const buildDurableTurn = ({
   customModel?: string
   mode?: Exclude<TurnMode, "new">
   config: ReturnType<typeof useChatConfig>
+  browserTabId?: number
 }): DurableTurnStart | undefined => {
   if (existing || !contextMessages) return existing
   const turnId =
@@ -92,7 +96,8 @@ const buildDurableTurn = ({
     maxTabContextChars: config.maxTabContextChars,
     maxRagContextChars: config.maxRagContextChars,
     createdAt: Date.now(),
-    contextMessages
+    contextMessages,
+    ...(browserTabId !== undefined ? { browserTabId } : {})
   })
 }
 
@@ -155,6 +160,11 @@ export const useChatResponse = ({
       )
       clearNextResponseMetrics()
 
+      /** A panel's replay finds the page by asking what is active; a chat tab is. */
+      const pageTab =
+        contextMessages && !options?.durableTurn && isChatTab()
+          ? await queryCurrentPageTab().catch(() => undefined)
+          : undefined
       const assistantId = await addMessage(sessionId, assistantMessage)
       currentStreamingMessageIdRef.current = assistantId
       currentStreamingSessionIdRef.current = sessionId
@@ -165,7 +175,8 @@ export const useChatResponse = ({
         model: modelForRequest,
         customModel,
         mode: options?.mode,
-        config
+        config,
+        browserTabId: pageTab?.id
       })
 
       const started = startStream(

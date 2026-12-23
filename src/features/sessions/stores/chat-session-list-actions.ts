@@ -5,6 +5,7 @@ import {
   reloadWorkspaces,
   useWorkspaceStore
 } from "@/features/workspaces/store"
+import { addressedChat } from "@/lib/chat-tab"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
@@ -76,6 +77,12 @@ function createSessionLoader(set: ChatSessionSet, get: ChatSessionGet) {
         ],
         hydrated: true
       })
+      return
+    }
+    const asked = addressedChat()
+    if (all.some((session) => session.id === asked)) {
+      set({ sessions: all, hydrated: true })
+      get().setCurrentSessionId(asked)
       return
     }
     const first = all.find((s) => inWorkspace(s))

@@ -2,6 +2,10 @@ import { resumeIncompleteTurnRuns } from "@/background/durable-turn-runtime"
 import { initializeContextMenu } from "@/background/handlers/handle-context-menu"
 import { updateDNRRules } from "@/background/lib/dnr"
 import { registerOmniboxQuickAsk } from "@/background/lib/omnibox"
+import {
+  openChatSurface,
+  toggleChatSurface
+} from "@/background/lib/open-chat-surface"
 import { reinjectSelectionLoader } from "@/background/lib/reinject-content-scripts"
 import { registerReminderAlarms } from "@/background/lib/reminders"
 import { clearModelToolCapabilityCache } from "@/background/lib/resolve-model-tools"
@@ -35,45 +39,6 @@ import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
 import type { ChromeSidePanel } from "@/types"
 
-const openClientWindow = () => {
-  browser.windows.create({
-    url: browser.runtime.getURL("sidepanel.html"),
-    type: "popup",
-    width: 420,
-    height: 640
-  })
-}
-
-/**
- * Open the chat surface for a tab: the native side panel on Chromium, a popup
- * window on Firefox (or when no window context is available). Used by the
- * toolbar action's `onClicked` (the keyboard hotkey uses the reserved
- * `_execute_action` command, which toggles the panel natively).
- */
-const openPanelForTab = (tab?: { id?: number; windowId?: number }) => {
-  if (isChromiumBased() && "sidePanel" in browser) {
-    const windowId = tab?.windowId
-    if (!windowId) {
-      openClientWindow()
-      return
-    }
-
-    const sidePanel = (browser as unknown as { sidePanel: ChromeSidePanel })
-      .sidePanel
-    sidePanel.open({ windowId, tabId: tab?.id }).catch((error) => {
-      logger.warn(
-        "Failed to open side panel, falling back to popup",
-        "BackgroundSW",
-        { error }
-      )
-      openClientWindow()
-    })
-    return
-  }
-
-  openClientWindow()
-}
-
 const registerActionHandler = () => {
   const actionAPI =
     browser.action ||
@@ -94,15 +59,13 @@ const registerActionHandler = () => {
       )
 
     if (actionAPI) {
-      actionAPI.onClicked.addListener((tab) => openPanelForTab(tab))
+      actionAPI.onClicked.addListener((tab) => openChatSurface(tab))
     }
     return
   }
 
   if (actionAPI) {
-    actionAPI.onClicked.addListener(() => {
-      openClientWindow()
-    })
+    actionAPI.onClicked.addListener((tab) => toggleChatSurface(tab))
   }
 }
 
@@ -582,7 +545,7 @@ export const initializeBackgroundStartup = (
   registerToolRegistryInvalidation()
   initializePortableSettingsHistory()
   registerSettingsHistory()
-  registerOmniboxQuickAsk(openPanelForTab)
+  registerOmniboxQuickAsk(openChatSurface)
   registerScheduledJobs()
   registerReminderAlarms()
   registerAlarmPermissionReactivation()

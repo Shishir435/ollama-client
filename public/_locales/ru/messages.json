@@ -23,6 +23,10 @@
     "message": "Добавить выделенное в чат Ollama Client как контекст",
     "description": "Context menu item that adds selected text to the open chat as context"
   },
+  "openInTabMenu": {
+    "message": "Открыть чат во вкладке",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
   "toolLimitReached": {
     "message": "Достигнут лимит вызовов инструментов до того, как ответ был готов. Задайте вопрос снова, сузив запрос.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

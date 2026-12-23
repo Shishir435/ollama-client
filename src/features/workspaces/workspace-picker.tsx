@@ -21,7 +21,7 @@ import {
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
-import { browser } from "@/lib/browser-api"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import {
   createKnowledgeSet,
   deleteKnowledgeSet
@@ -305,9 +305,7 @@ export default function WorkspacePicker({
               <Button
                 disabled={busy}
                 onClick={async () => {
-                  const [tab] = await browser.tabs
-                    .query({ active: true, currentWindow: true })
-                    .catch(() => [])
+                  const tab = await queryCurrentPageTab().catch(() => undefined)
                   if (!tab?.url || tab.incognito || !isPageLink(tab.url)) {
                     setError(t("smart.readError"))
                     return

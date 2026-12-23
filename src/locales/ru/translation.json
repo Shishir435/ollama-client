@@ -58,6 +58,7 @@
     "ask_selection_menu": "Спросить Ollama Client об этом",
     "tool_limit_reached": "Достигнут лимит вызовов инструментов до того, как ответ был готов. Задайте вопрос снова, сузив запрос.",
     "add_selection_context_menu": "Добавить выделенное в чат Ollama Client как контекст",
+    "open_in_tab_menu": "Открыть чат во вкладке",
     "knowledge_maintenance_title": "Обслуживание знаний завершено",
     "knowledge_maintenance_body": "Удалено повторяющихся записей из ваших локальных знаний: {{count}}",
     "embedding_model_ready_title": "Модель эмбеддингов готова",
@@ -703,7 +704,9 @@
     "attachment": {
       "load_failed": "Ошибка загрузки содержимого. Попробуйте ещё раз.",
       "processed_at": "Обработано {{date}}"
-    }
+    },
+    "open_in_tab": "Открыть во вкладке",
+    "current_page": "«Эта страница»: {{title}}"
   },
   "file_upload": {
     "button": {

@@ -58,6 +58,7 @@ const boundary = vi.hoisted(() => {
     clearFiles: vi.fn(),
     addSession: vi.fn(),
     deleteSessionRow: vi.fn(),
+    updateTab: vi.fn(async () => undefined),
     toast: vi.fn(),
     sessions: {
       sessions: [] as any[],
@@ -88,13 +89,17 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
 vi.mock("@/lib/browser-api", () => ({
   isChromiumBased: () => true,
   browser: {
-    windows: { getCurrent: vi.fn(async () => ({ id: 7 })) },
+    windows: {
+      getCurrent: vi.fn(async () => ({ id: 7 })),
+      update: vi.fn(async () => undefined)
+    },
     contextMenus: {
       create: vi.fn(),
       remove: vi.fn(async () => {}),
       onClicked: { addListener: boundary.addClickListener }
     },
     runtime: {
+      getURL: (path: string) => `chrome-extension://x/${path}`,
       sendMessage: boundary.sendMessage,
       connect: boundary.connect,
       onMessage: {
@@ -104,7 +109,11 @@ vi.mock("@/lib/browser-api", () => ({
           boundary.messages.delete(listener)
       }
     },
-    sidePanel: { open: boundary.open }
+    sidePanel: { open: boundary.open },
+    tabs: {
+      getCurrent: vi.fn(async () => ({ id: 50, windowId: 7 })),
+      update: boundary.updateTab
+    }
   }
 }))
 
@@ -331,6 +340,35 @@ describe("context-menu selection handoff", () => {
     expect(composer).toHaveValue("Explain this:\n> Highlighted text\n")
     expect(boundary.values.has(pendingKey)).toBe(false)
     expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it("reaches an open chat tab only when no panel took it", async () => {
+    window.history.replaceState(null, "", "/sidepanel.html?view=tab")
+    const send = async () => {
+      await click(
+        { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+        tab
+      )
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(4000))
+    try {
+      const composer = await openComposer()
+      await send()
+      /** What a side panel does once it has the text. */
+      boundary.values.delete(pendingKey)
+      await settle()
+      expect(composer).toHaveValue("")
+      expect(boundary.updateTab).not.toHaveBeenCalled()
+
+      await send()
+      await settle()
+      expect(composer).toHaveValue("> Quoted\n")
+      expect(boundary.values.has(pendingKey)).toBe(false)
+      expect(boundary.updateTab).toHaveBeenCalledWith(50, { active: true })
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
   })
 
   it("does not stage text for an unrelated menu action or an empty selection", async () => {

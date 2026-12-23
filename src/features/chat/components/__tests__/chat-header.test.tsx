@@ -6,7 +6,14 @@ import type { ChatMessage } from "@/types"
 const mocks = vi.hoisted(() => ({
   selector: vi.fn(),
   metrics: vi.fn(),
-  startNewChat: vi.fn()
+  startNewChat: vi.fn(),
+  openChatTab: vi.fn(async () => undefined),
+  isChatTab: vi.fn(() => false)
+}))
+vi.mock("@/lib/chat-tab", async (original) => ({
+  ...(await original<typeof import("@/lib/chat-tab")>()),
+  openChatTab: mocks.openChatTab,
+  isChatTab: mocks.isChatTab
 }))
 vi.mock("@/features/sessions/hooks/use-start-new-chat", () => ({
   useStartNewChat: () => mocks.startNewChat
@@ -71,4 +78,19 @@ it("starts a new chat from a button in the header, without opening the history d
     screen.getByRole("button", { name: "sessions.selector.create_new" })
   )
   expect(mocks.startNewChat).toHaveBeenCalledOnce()
+})
+
+it("opens the current chat in a tab, and offers that only outside the tab", () => {
+  chatSessionStore.setState({ currentSessionId: "chat" })
+  const { unmount } = render(<ChatHeader />)
+  fireEvent.click(screen.getByRole("button", { name: "chat.open_in_tab" }))
+  expect(mocks.openChatTab).toHaveBeenCalledWith("chat")
+  unmount()
+
+  mocks.isChatTab.mockReturnValue(true)
+  render(<ChatHeader />)
+  expect(
+    screen.queryByRole("button", { name: "chat.open_in_tab" })
+  ).not.toBeInTheDocument()
+  mocks.isChatTab.mockReturnValue(false)
 })

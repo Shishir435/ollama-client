@@ -437,3 +437,38 @@ describe("ChatSessionSelector actions", () => {
     sessionState.keyword = { hits: [], searching: false }
   })
 })
+
+describe("ChatSessionSelector as a column", () => {
+  const renderDocked = () => {
+    sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+    const dock = document.body.appendChild(document.createElement("div"))
+    const view = render(<ChatSessionSelector dock={dock} />)
+    return { dock, view }
+  }
+
+  it("shows the list without a click and stays after a chat is picked", async () => {
+    const { dock } = renderDocked()
+    expect(dock.querySelector("aside")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "open-a" }))
+
+    expect(sessionState.setCurrentSessionId).toHaveBeenCalledWith("a")
+    expect(dock.querySelector("aside")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    dock.remove()
+  })
+
+  it("folds away from the button that opens the drawer elsewhere", () => {
+    const { dock } = renderDocked()
+    const button = screen.getByRole("button", {
+      name: "sessions.selector.title"
+    })
+    expect(button).toHaveAttribute("aria-expanded", "true")
+
+    fireEvent.click(button)
+    expect(dock.querySelector("aside")).not.toBeInTheDocument()
+    fireEvent.click(button)
+    expect(dock.querySelector("aside")).toBeInTheDocument()
+    dock.remove()
+  })
+})
