@@ -6,7 +6,7 @@ import {
   SquarePen,
   Trash2
 } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { ProviderIcon } from "@/components/icons"
@@ -22,14 +22,12 @@ import { MessageActionsMenu } from "./message-actions-menu"
 import { RegenerateButton } from "./regenerate-button"
 import { RunDetails } from "./run-details"
 import { SpeechButton } from "./speech-button"
-import { UnifiedSourcesButton } from "./unified-sources-button"
 
 export const ChatMessageFooter = ({
   msg,
   isUser,
   isLoading,
-  showRetrievedChunks = true,
-  feedbackEnabled = true,
+  sources,
   onRegenerate,
   canRetry,
   onEdit,
@@ -40,8 +38,7 @@ export const ChatMessageFooter = ({
   msg: ChatMessage
   isUser: boolean
   isLoading?: boolean
-  showRetrievedChunks?: boolean
-  feedbackEnabled?: boolean
+  sources?: ReactNode
   onRegenerate?: (model?: string) => void
   canRetry?: boolean
   onEdit?: () => void
@@ -141,16 +138,6 @@ export const ChatMessageFooter = ({
 
         <SpeechButton text={msg.content} />
 
-        <UnifiedSourcesButton
-          ragSources={msg.metrics?.ragSources}
-          ragQuery={msg.metrics?.ragQuery}
-          usedContextChunks={msg.metrics?.usedContextChunks}
-          toolRuns={msg.metrics?.toolRuns}
-          webCitations={msg.metrics?.webCitations}
-          showRetrievedChunks={showRetrievedChunks}
-          feedbackEnabled={feedbackEnabled}
-        />
-
         {!isUser && onRegenerate && !isLoading && (
           <>
             <TooltipActionButton
@@ -189,6 +176,7 @@ export const ChatMessageFooter = ({
             triggerClassName={footerButtonClass}
           />
         )}
+        {sources}
       </div>
 
       {isUser ? (

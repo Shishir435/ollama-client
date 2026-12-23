@@ -35,12 +35,19 @@ export function PreviewSheet({
           className
         )}>
         <SheetHeader className="min-w-0 shrink-0 border-b border-border px-4 py-3">
-          <SheetTitle className="truncate pr-8">{title}</SheetTitle>
-          {(meta || actions) && (
-            <div className="flex items-center justify-between gap-2">
-              {meta && (
+          {meta ? (
+            <>
+              <SheetTitle className="truncate pr-8">{title}</SheetTitle>
+              <div className="flex items-center justify-between gap-2">
                 <div className="text-xs text-muted-foreground">{meta}</div>
-              )}
+                {actions}
+              </div>
+            </>
+          ) : (
+            <div className="flex min-w-0 items-center justify-between gap-2 pr-8">
+              <SheetTitle className="min-w-0 flex-1 truncate">
+                {title}
+              </SheetTitle>
               {actions}
             </div>
           )}

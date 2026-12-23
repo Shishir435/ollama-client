@@ -3,19 +3,21 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { ArtifactPreview } from "@/features/chat/components/artifact-preview"
-import { CopyButton } from "@/features/chat/components/copy-button"
 import {
-  PreviewSheet,
-  PreviewTextBlock
-} from "@/features/chat/components/preview-sheet"
-import { ShowPassageButton } from "@/features/chat/components/show-passage-button"
+  type AnswerCitations,
+  citationRenderers
+} from "@/features/chat/components/citation-chip"
+import { CopyButton } from "@/features/chat/components/copy-button"
+import { PreviewSheet } from "@/features/chat/components/preview-sheet"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
 import { downloadArtifact } from "@/lib/artifact-download"
 import type { ChatArtifact } from "@/lib/artifacts"
 import { createChatArtifactFromCodeBlock } from "@/lib/artifacts"
 import { logger } from "@/lib/logger"
-import { sanitizedHtmlToReactNodes } from "@/lib/sanitized-html-to-react"
-import type { RagSource } from "@/types"
+import {
+  type SanitizedHtmlRenderers,
+  sanitizedHtmlToReactNodes
+} from "@/lib/sanitized-html-to-react"
 import { MarkdownImage } from "./markdown-image"
 
 const codeActionButtonClass =
@@ -122,12 +124,12 @@ const buildMarkdownNodes = (
   html: string,
   labels: MarkdownCodeBlockLabels,
   onPreview: (artifact: ChatArtifact) => void,
-  renderText?: (text: string, key: string) => ReactNode
+  prose: Pick<SanitizedHtmlRenderers, "text" | "link" | "prepare">
 ): ReactNode[] => {
   let artifactIndex = 0
-  return sanitizedHtmlToReactNodes(
-    html,
-    ({ key, code, language, pre }) => {
+  return sanitizedHtmlToReactNodes(html, {
+    ...prose,
+    codeBlock: ({ key, code, language, pre }) => {
       const artifact = createChatArtifactFromCodeBlock({
         code,
         language,
@@ -147,25 +149,25 @@ const buildMarkdownNodes = (
         </MarkdownCodeBlock>
       )
     },
-    (key, attributes) => <MarkdownImage key={key} attributes={attributes} />,
-    renderText
-  )
+    image: (key, attributes) => (
+      <MarkdownImage key={key} attributes={attributes} />
+    )
+  })
 }
 
 export const MarkdownCodeBlockActions = ({
   html,
-  sources,
+  citations,
   renderText
 }: {
   html: string
-  sources?: RagSource[]
+  citations?: AnswerCitations
   renderText?: (text: string, key: string) => ReactNode
 }) => {
   const { t } = useTranslation()
   const [activeArtifact, setActiveArtifact] = useState<ChatArtifact | null>(
     null
   )
-  const [activeSource, setActiveSource] = useState<RagSource | null>(null)
   const labels = useMemo(
     () => ({
       copy: t("chat.actions.copy"),
@@ -176,74 +178,22 @@ export const MarkdownCodeBlockActions = ({
     [t]
   )
 
-  const markdownNodes = useMemo(() => {
-    const citations = new Map(
-      sources
-        ?.filter((source) => source.citationId !== undefined)
-        .map((source) => [source.citationId, source])
-    )
-    return buildMarkdownNodes(
-      html,
-      labels,
-      setActiveArtifact,
-      citations.size
-        ? (text, key) => {
-            const parts: ReactNode[] = []
-            let offset = 0
-            for (const match of text.matchAll(/\[doc-([1-9]\d*)\]/g)) {
-              const source = citations.get(Number(match[1]))
-              if (!source) continue
-              const title = source.page
-                ? `${source.title} · ${t("chat.sources.page_number", { page: source.page })}`
-                : source.title
-              parts.push(
-                text.slice(offset, match.index),
-                <button
-                  key={`${key}.${match.index}`}
-                  type="button"
-                  className="text-primary underline"
-                  aria-label={`${match[0]} ${title}`}
-                  title={title}
-                  onClick={() => setActiveSource(source)}>
-                  {match[0]}
-                </button>
-              )
-              offset = match.index + match[0].length
-            }
-            return offset ? [...parts, text.slice(offset)] : text
-          }
-        : renderText
-    )
-  }, [html, labels, sources, t, renderText])
+  const markdownNodes = useMemo(
+    () =>
+      buildMarkdownNodes(
+        html,
+        labels,
+        setActiveArtifact,
+        citations
+          ? citationRenderers(citations, renderText)
+          : { text: renderText }
+      ),
+    [html, labels, citations, renderText]
+  )
 
   return (
     <>
       {markdownNodes}
-      {activeSource && (
-        <PreviewSheet
-          open
-          onOpenChange={(next) => {
-            if (!next) setActiveSource(null)
-          }}
-          title={activeSource.title}
-          actions={
-            activeSource.type === "webpage" ? (
-              <ShowPassageButton source={activeSource} />
-            ) : undefined
-          }
-          meta={
-            activeSource.page
-              ? t("chat.sources.page_number", { page: activeSource.page })
-              : undefined
-          }>
-          {activeSource.partial && (
-            <p className="px-4 pt-3 text-xs text-muted-foreground">
-              {t("chat.sources.partial")}
-            </p>
-          )}
-          <PreviewTextBlock text={activeSource.content} emptyText="" />
-        </PreviewSheet>
-      )}
       <PreviewSheet
         open={Boolean(activeArtifact)}
         onOpenChange={(next) => {

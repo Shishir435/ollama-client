@@ -41,8 +41,7 @@ describe("minimum text size", () => {
   const NANO_FLOOR_PX = 10
   const NANO_ALLOWLIST = new Set([
     "src/components/icon-badge.tsx",
-    "src/features/chat/components/chat-input/context-settings-menu.tsx",
-    "src/features/chat/components/unified-sources-sheet.tsx"
+    "src/features/chat/components/chat-input/context-settings-menu.tsx"
   ])
 
   it("defines no readable size below the floor", () => {
