@@ -7,6 +7,7 @@ import {
   SCROLL_REGION_FOCUS_CLASS,
   scrollRegionProps
 } from "@/components/layout/scroll-region"
+import { useFollowAnswer } from "@/features/chat/hooks/use-follow-answer"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
 import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EMBEDDING_CONFIG } from "@/lib/constants"
@@ -137,12 +138,22 @@ export const ChatMessageList = ({
     internalMessagesRef.current = newMessages
   }, [filteredMessages])
 
+  const busy = isLoading || isStreaming
+  const { isFollowing, onAtBottomChange, pause, resume, listProps } =
+    useFollowAnswer({
+      busy,
+      questionId: filteredMessages.filter((msg) => msg.role === "user").at(-1)
+        ?.id,
+      detached: userDetachedFromBottom
+    })
+
   /**
    * Bring a message opened from search into view. Virtuoso renders only the
    * rows near the viewport, so the highlight alone would sit off screen in a
    * long chat. Each opening sets a new highlight object, which scrolls once,
    * as soon as its message is in the list; later list changes must not pull
-   * the view back.
+   * the view back. Its effect runs after the one in `useFollowAnswer`, so the
+   * search result wins when both want to move the view.
    */
   const scrolledFor = useRef<ChatMessage | null>(null)
   useEffect(() => {
@@ -152,15 +163,15 @@ export const ChatMessageList = ({
     const index = displayMessages.findIndex((msg) => msg.id === id)
     if (index < 0) return
     scrolledFor.current = highlightedMessage
+    pause()
     /** Virtuoso reads this as a position in `data`; `firstItemIndex` offsets only rendered indices. */
     virtuosoRef.current?.scrollToIndex({ index, align: "center" })
-  }, [highlightedMessage, displayMessages])
+  }, [highlightedMessage, displayMessages, pause])
 
   /**
    * One polite status region for the whole list. Tokens are never read out;
    * only the start, a change of phase, and the way the reply ended are.
    */
-  const busy = isLoading || isStreaming
   const lastAssistant = [...filteredMessages]
     .reverse()
     .find((msg) => msg.role === "assistant")
@@ -193,16 +204,15 @@ export const ChatMessageList = ({
     }
   }, [busy, phaseLabel, outcomeKey, t])
 
-  const handleAtBottomStateChange = useCallback((bottom: boolean) => {
-    if (!bottom) {
-      setIsAtBottom((prev) => (prev ? false : prev))
-      setUserDetachedFromBottom((prev) => (prev ? prev : true))
-      return
-    }
-
-    setIsAtBottom((prev) => (prev ? prev : true))
-    setUserDetachedFromBottom((prev) => (prev ? false : prev))
-  }, [])
+  const handleAtBottomStateChange = useCallback(
+    (bottom: boolean) => {
+      onAtBottomChange(bottom)
+      setIsAtBottom(bottom)
+      if (bottom) setUserDetachedFromBottom(false)
+      else if (!isFollowing()) setUserDetachedFromBottom(true)
+    },
+    [onAtBottomChange, isFollowing]
+  )
 
   return (
     <div className="relative min-h-0 min-w-0 flex-1 px-2 py-2 @lg:px-4">
@@ -227,9 +237,9 @@ export const ChatMessageList = ({
             onLoadMore()
           }
         }}
-        followOutput={isStreaming && !userDetachedFromBottom ? "auto" : false}
         alignToBottom={false}
         {...scrollRegionProps(t("chat.message.list_label"))}
+        {...listProps}
         className={`scrollbar-none ${SCROLL_REGION_FOCUS_CLASS}`}
         /**
          * Treat "within ~a few lines of the end" as at-bottom so the
@@ -320,6 +330,10 @@ export const ChatMessageList = ({
             onClick={() => {
               setUserDetachedFromBottom(false)
               setIsAtBottom(true)
+              if (busy) {
+                resume()
+                return
+              }
               virtuosoRef.current?.scrollToIndex({
                 index: lastVirtualIndex,
                 align: "end",

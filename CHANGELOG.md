@@ -63,6 +63,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Editing a message and pressing Send failed with "The original sources are
   unavailable or have changed". The edited message now gets an answer and keeps
   its files and images.
+- The chat follows a new question and its answer again. In a chat longer than the
+  panel, both could land below what you see.
 - A page source shows the tab's full title instead of part of it, such as only
   the site's name, and its passages start on a whole word. "Show passage"
   refused to open pages whose title had been cut.
