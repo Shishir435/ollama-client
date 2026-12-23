@@ -3,6 +3,12 @@ import {
   AppFailureSchema
 } from "@ollama-client/contracts/app-failure"
 import {
+  type ContextSelection,
+  ContextSelectionSchema,
+  type PageIdentity,
+  PageIdentitySchema
+} from "@ollama-client/contracts/context"
+import {
   type ContextReceipt,
   ContextReceiptSchema,
   compactedTurnRequest,
@@ -241,6 +247,63 @@ export const copyTurnReceipts = async (
       ]
     )
   await flushSave()
+}
+
+/**
+ * Pages whose text went into the prompt anywhere on the branch that ends at
+ * `leafId`, latest first. Read from the saved chat because a reopened one loads
+ * only its latest messages.
+ */
+export const getUsedPages = async (
+  sessionId: string,
+  leafId: number
+): Promise<ContextSelection["tabs"]> => {
+  const rows = decodeRows(
+    z.object({ tabs: z.string() }),
+    await query(
+      `WITH RECURSIVE branch(id, parentId) AS (
+        SELECT id, parentId FROM messages WHERE id = ? AND sessionId = ?
+        UNION
+        SELECT m.id, m.parentId FROM messages m
+        JOIN branch b ON m.id = b.parentId WHERE m.sessionId = ?
+      ) SELECT json_extract(t.contextReceipt, '$.selection.tabs') AS tabs
+          FROM branch b JOIN turn_runs t ON t.userMessageId = b.id
+         WHERE json_valid(t.contextReceipt)
+           AND json_extract(t.contextReceipt, '$.selection.tabs[0]') IS NOT NULL
+         ORDER BY b.id DESC, t.createdAt DESC`,
+      [leafId, sessionId, sessionId]
+    ),
+    { table: "turn_runs", operation: "used-pages" }
+  )
+  return rows.flatMap(
+    (row) =>
+      ContextSelectionSchema.shape.tabs.safeParse(safeJson(row.tabs)).data ?? []
+  )
+}
+
+/** Every page this chat used from these tabs, on any branch. */
+export const getPagesUsedFromTabs = async (
+  sessionId: string,
+  tabIds: string[]
+): Promise<PageIdentity[]> => {
+  const rows = decodeRows(
+    z.object({ page: z.string() }),
+    await query(
+      `SELECT DISTINCT json_extract(tab.value, '$.page') AS page
+         FROM turn_runs t, json_each(
+           CASE WHEN json_valid(t.contextReceipt) THEN t.contextReceipt END,
+           '$.selection.tabs') tab
+        WHERE t.sessionId = ?
+          AND json_extract(tab.value, '$.page') IS NOT NULL
+          AND json_extract(tab.value, '$.id') IN
+            (SELECT value FROM json_each(?))`,
+      [sessionId, JSON.stringify(tabIds)]
+    ),
+    { table: "turn_runs", operation: "pages-from-tabs" }
+  )
+  return rows.flatMap(
+    (row) => PageIdentitySchema.safeParse(safeJson(row.page)).data ?? []
+  )
 }
 
 export const getTurnRun = async (

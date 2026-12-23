@@ -645,3 +645,88 @@ describe("reformulateQuestion", () => {
     expect(result).toBe("Reformulated question")
   })
 })
+
+describe("retrieveContextFromSources with matchesOnly", () => {
+  const PAGE = [
+    "Krill live in the Southern Ocean.",
+    "The population weighs 379 million tonnes.",
+    "Whales feed on them in the summer."
+  ]
+  /** Closeness per passage, in cosine, as the model named reports it. */
+  const search = async (
+    query: string,
+    closeness: number[] | "offline",
+    {
+      page = PAGE,
+      model = "bge-m3",
+      passageTokens
+    }: { page?: string[]; model?: string; passageTokens?: number } = {}
+  ) => {
+    const { cosineSimilarity, generateEmbedding, generateEmbeddingsBatch } =
+      await import("@/application/embeddings/embedding-service")
+    const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+    const { getEmbeddingConfig } = await import("@/lib/embeddings/config")
+    vi.mocked(getEmbeddingConfig).mockResolvedValueOnce({
+      chunkSize: 500,
+      minRerankScore: 0.6
+    } as never)
+    vi.mocked(chunkDocuments).mockResolvedValueOnce(
+      page.map((pageContent) => ({ pageContent, metadata: { fileId: "7" } }))
+    )
+    vi.mocked(generateEmbedding).mockResolvedValueOnce(
+      closeness === "offline"
+        ? { error: "offline" }
+        : { embedding: [1, 0], model, providerId: "p" }
+    )
+    if (closeness !== "offline") {
+      vi.mocked(generateEmbeddingsBatch).mockResolvedValueOnce(
+        page.map(() => ({ embedding: [0, 1], model: "m", providerId: "p" }))
+      )
+      for (const value of closeness)
+        vi.mocked(cosineSimilarity).mockReturnValueOnce(value)
+    }
+    const result = await retrieveContextFromSources(
+      query,
+      [{ id: "7", title: "Krill", content: page.join("\n") }],
+      { topK: 8, matchesOnly: true, passageTokens }
+    )
+    return result.documents.map((doc) => doc.content)
+  }
+
+  it("keeps the passages close to the question, not the whole short page", async () => {
+    expect(await search("how much do they weigh?", [0.1, 0.5, 0.15])).toEqual([
+      PAGE[1]
+    ])
+  })
+
+  it("returns nothing when nothing is close", async () => {
+    expect(await search("write a poem", [0.1, 0.12, 0.05])).toEqual([])
+  })
+
+  it("asks the wording too when the model cannot read the question", async () => {
+    const german = {
+      model: "all-minilm-l6-v2",
+      page: [
+        "Krill lebt im Südpolarmeer.",
+        "Die Population wiegt 379 Millionen Tonnen.",
+        "Wale fressen ihn im Sommer."
+      ]
+    }
+    const close = [0.6, 0.6, 0.6]
+    expect(await search("Übersetze deine Antwort", close, german)).toEqual([])
+    expect(
+      await search("Wie viele Tonnen wiegt die Population?", close, german)
+    ).toEqual([german.page[1]])
+  })
+
+  it("matches by wording alone when nothing can be embedded", async () => {
+    expect(await search("population", "offline")).toEqual([PAGE[1]])
+    expect(await search("write a poem", "offline")).toEqual([])
+  })
+
+  it("stays within the space for passages", async () => {
+    const { formatEnhancedResults } = await import("../rag-pipeline")
+    await search("krill", [0.5, 0.5, 0.5], { passageTokens: 120 })
+    expect(vi.mocked(formatEnhancedResults).mock.lastCall?.[1]).toBe(120)
+  })
+})

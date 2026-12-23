@@ -144,7 +144,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
             chunks[index].text,
             undefined,
             undefined,
-            signal ? { signal } : {}
+            { background: true, ...(signal ? { signal } : {}) }
           )
           signal?.throwIfAborted()
           if ("error" in result) {

@@ -13,7 +13,7 @@ const CHAT_PREFIX = "temporary-chat:"
 const TURN_PREFIX = "temporary-turn:"
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 /** The workspace a chat was started in travels in its id, not in the stored membership list. */
-const CHAT_ID = new RegExp(`^${CHAT_PREFIX}${UUID}(?::([\\s\\S]+))?$`)
+const CHAT_ID = new RegExp(`^${CHAT_PREFIX}(${UUID})(?::([\\s\\S]+))?$`)
 const TURN_ID = new RegExp(`^${TURN_PREFIX}${UUID}$`)
 
 /**
@@ -31,7 +31,13 @@ export const isTemporaryChatId = (id: unknown): id is string =>
 
 /** The workspace a temporary chat was started in; undefined for any other chat. */
 export const temporaryChatWorkspace = (id: string): string | undefined =>
-  CHAT_ID.exec(id)?.[1]
+  CHAT_ID.exec(id)?.[2]
+
+/**
+ * The id a chat has once it is saved: its own, or for a temporary chat the one
+ * it gets when it is kept. Marks made with it survive the change.
+ */
+export const savedChatId = (id: string): string => CHAT_ID.exec(id)?.[1] ?? id
 
 export const isTemporaryTurnId = (id: unknown): id is string =>
   typeof id === "string" && TURN_ID.test(id)

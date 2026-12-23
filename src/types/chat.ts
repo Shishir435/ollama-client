@@ -319,7 +319,12 @@ export const CHAT_CONTEXT_SWITCHES: readonly ChatContextSwitch[] = [
 ]
 
 /** Per-chat choices for each switch; a missing key follows the device default. */
-export type ChatContextOverrides = Partial<Record<ChatContextSwitch, boolean>>
+export type ChatContextOverrides = Partial<
+  Record<ChatContextSwitch, boolean>
+> & {
+  /** Pages the user unticked: not read again until they are used again. */
+  stoppedPages?: import("@ollama-client/contracts/context").PageIdentity[]
+}
 
 export interface ChatSession {
   id: string
@@ -538,6 +543,18 @@ export interface ChatSessionState {
     id: string,
     key: ChatContextSwitch,
     value: boolean
+  ) => Promise<void>
+  /**
+   * Persist that the user stopped, or again allows, this chat's use of `pages`.
+   * Stopping covers every page the chat used from `tabIds` as well.
+   */
+  setSessionPagesStopped: (
+    id: string,
+    change: {
+      pages: import("@ollama-client/contracts/context").PageIdentity[]
+      tabIds?: string[]
+      stopped: boolean
+    }
   ) => Promise<void>
   /** Toggle a session's pinned state and persist it. */
   togglePinSession: (id: string) => Promise<void>

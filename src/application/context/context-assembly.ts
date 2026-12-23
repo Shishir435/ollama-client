@@ -182,7 +182,7 @@ export class ContextAssembly {
     sources: RagSource[],
     query: string,
     maxChars: number
-  ): void {
+  ): RagSource[] {
     const packed = this.appendSources(
       sources,
       Math.min(maxChars, this.remainingRagBudget),
@@ -195,6 +195,7 @@ export class ContextAssembly {
       this.addUsedChunks(packed, () => "tab")
       this.pageContextAdded = true
     }
+    return packed
   }
 
   appendStoredContext(

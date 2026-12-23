@@ -210,19 +210,20 @@ const ChatContent = () => {
       if (!(await claimChat(streamClaim, currentSessionId, messages))) return
       const messageIndex = messages.findIndex((item) => item.id === message.id)
       // Read the pictures first, so a failure leaves no half-made fork behind.
-      const prior =
+      const branch =
         messageIndex === -1
           ? []
-          : await hydrateMessageImages(messages.slice(0, messageIndex))
+          : await hydrateMessageImages(messages.slice(0, messageIndex + 1))
       const newLeafId = await forkMessage(currentSessionId, message.id, content)
       if (messageIndex !== -1 && newLeafId) {
-        const newMessage = { ...message, id: newLeafId, content }
+        const prior = branch.slice(0, -1)
+        const newMessage = { ...branch[messageIndex], id: newLeafId, content }
         await embedMessage(newMessage, currentSessionId)
         submitted = await generateResponse(
           undefined,
           currentSessionId,
           [...prior, newMessage],
-          { mode: "fork", streamClaim }
+          { mode: "fork", editedFromMessageId: message.id, streamClaim }
         )
       }
     } finally {

@@ -442,6 +442,137 @@ describe("session fields", () => {
   )
 
   it(
+    "keeps the pages a chat may no longer read beside its switches",
+    async () => {
+      const repo = await boot()
+      await seedSession(repo, "s1")
+      await seedSession(repo, "s2")
+      const krill = { address: "hash-krill", view: "hash-view" }
+      const cod = { address: "hash-cod" }
+      await repo.setContextSwitch("s1", "web", true)
+      await repo.setPagesStopped("s1", [krill, cod], true)
+      expect(await repo.setPagesStopped("s1", [krill], true)).toEqual({
+        web: true,
+        stoppedPages: [krill, cod]
+      })
+      expect(
+        await repo.setContextSwitch("s1", "tabs", false),
+        "a switch leaves them alone"
+      ).toEqual({ web: true, tabs: false, stoppedPages: [krill, cod] })
+      expect((await repo.getSession("s1"))?.contextOverrides).toEqual({
+        web: true,
+        tabs: false,
+        stoppedPages: [krill, cod]
+      })
+      expect(await repo.getContextOverrides("s2")).toEqual({})
+
+      await repo.setPagesStopped("s1", [krill], false)
+      expect(await repo.setPagesStopped("s1", [cod], false)).toEqual({
+        web: true,
+        tabs: false
+      })
+
+      const { run } = await import("@/lib/sqlite/db")
+      await run("UPDATE sessions SET contextOverrides = ? WHERE id = ?", [
+        '{"stoppedPages":[{"address":1}]}',
+        "s1"
+      ])
+      await expect(repo.getContextOverrides("s1")).rejects.toThrow()
+      await expect(repo.setPagesStopped("s1", [krill], false)).rejects.toThrow()
+    },
+    TIMEOUT
+  )
+
+  it(
+    "keeps one copy of an image an edited message shares, whichever goes first",
+    async () => {
+      const repo = await boot()
+      await seedSession(repo, "s1")
+      const say = (
+        content: string,
+        files: Parameters<typeof repo.appendMessage>[1] = [],
+        parentId?: number
+      ) =>
+        repo.appendMessage(
+          {
+            sessionId: "s1",
+            role: "user",
+            content,
+            timestamp: 1,
+            ...(parentId !== undefined && { parentId })
+          },
+          files
+        )
+      const root = await say("root")
+      const original = await say(
+        "what is this?",
+        [
+          {
+            sessionId: "s1",
+            fileId: "img",
+            fileName: "a.png",
+            fileType: "image/png",
+            fileSize: 3,
+            processedAt: 1,
+            data: new Uint8Array([1, 2, 3])
+          },
+          {
+            sessionId: "s1",
+            fileId: "doc",
+            fileName: "a.pdf",
+            fileType: "application/pdf",
+            fileSize: 9,
+            processedAt: 1
+          }
+        ],
+        root
+      )
+      const edit = async () =>
+        say(
+          "edited",
+          (await repo.getFileMetadataByMessageIds([original])).map((file) => ({
+            ...file,
+            sessionId: "s1"
+          })),
+          root
+        )
+      const first = await edit()
+      const second = await edit()
+      const { query } = await import("@/lib/sqlite/db")
+      const copies = async () =>
+        (
+          await query(
+            "SELECT messageId FROM files WHERE data IS NOT NULL ORDER BY id"
+          )
+        ).map((row) => row.messageId)
+      const imageOf = async (id: number) => {
+        const files = await repo.getFilesByMessageIds([id])
+        const image = files.find((file) => file.fileId === "img")
+        const row = (await repo.getFileDataByRowIds([image?.id ?? 0])).get(
+          image?.id ?? 0
+        )
+        expect([...(image?.data ?? [])]).toEqual([...(row?.data ?? [])])
+        return [...(row?.data ?? [])]
+      }
+      expect(await copies()).toEqual([original])
+      expect(await imageOf(second)).toEqual([1, 2, 3])
+      expect(await repo.getAttachedFileIds("s1", second)).toEqual(["doc"])
+
+      await repo.deleteMessageSubtree(original)
+      expect(await copies()).toEqual([first])
+      expect(await imageOf(first)).toEqual([1, 2, 3])
+      expect(await imageOf(second)).toEqual([1, 2, 3])
+      expect(await repo.getAttachedFileIds("s1", second)).toEqual(["doc"])
+
+      await repo.deleteMessageSubtree(second)
+      expect(await imageOf(first)).toEqual([1, 2, 3])
+      await repo.deleteMessageSubtree(root)
+      expect(await copies()).toEqual([])
+    },
+    TIMEOUT
+  )
+
+  it(
     "reads the selection for the tool filter, and refuses a damaged one",
     async () => {
       const repo = await boot()

@@ -35,6 +35,8 @@ export interface PrepareReplayTurnSubmissionInput extends TurnSubmissionPolicy {
   mode: Exclude<TurnMode, "new">
   contextMessages: ChatMessage[]
   browserTabId?: number
+  /** The message the last user message was edited from. */
+  editedFromMessageId?: number
 }
 
 export type PrepareTurnSubmissionInput =
@@ -150,6 +152,9 @@ export function prepareTurnSubmission(
             userMessageId: replay.userMessage.id,
             context: {
               replayOfUserMessageId: replay.userMessage.id,
+              ...(input.editedFromMessageId !== undefined
+                ? { editedFromMessageId: input.editedFromMessageId }
+                : {}),
               rawInput: replay.userMessage.content,
               files: undefined,
               messages: replay.priorMessages,

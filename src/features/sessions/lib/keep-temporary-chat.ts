@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
 import { copyTurnReceipts } from "@/lib/repositories/turn-runs"
 import {
+  savedChatId,
   temporaryChatWorkspace,
   withoutTemporaryIds
 } from "@/lib/temporary-chat"
@@ -64,7 +65,7 @@ const asSavedChat = async (
 export const keepTemporaryChat = async (
   chatId: string
 ): Promise<{ id: string; messages: ChatMessage[] }> => {
-  const id = crypto.randomUUID()
+  const id = savedChatId(chatId)
   const { chat, order } = await asSavedChat(chatId, id)
   const workspace = temporaryChatWorkspace(chatId)
   /** Bound before it is saved, so its workspace's limits apply from the start. */

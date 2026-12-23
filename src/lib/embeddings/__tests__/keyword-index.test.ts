@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   keywordIndexManager,
+  matchByWording,
   rankByKeyword,
   tokenizeForSearch
 } from "../keyword-index"
@@ -626,5 +627,38 @@ describe("Keyword Index Manager", () => {
       expect(afterLong).toBeGreaterThan(afterShort)
       expect(backToShort).toBeCloseTo(afterShort, 10)
     })
+  })
+})
+
+describe("matchByWording", () => {
+  const page = [
+    "Krill live in the Southern Ocean and swarm near the ice.",
+    "The population was estimated at 379 million tonnes in 2009.",
+    "Whales and penguins feed on krill in the summer.",
+    "Fishing boats take the catch for oil and feed."
+  ]
+
+  it.each([
+    ["population estimated in 2009", [1]],
+    ["which animals feed on krill in summer?", [2]],
+    ["penguin", [2]]
+  ])("finds the passage that %s is about", (query, expected) => {
+    const matched = matchByWording(query, page)
+    for (const index of expected) expect(matched[index]).toBe(true)
+  })
+
+  it.each([
+    "translate your last answer to Spanish",
+    "write a poem about a rainy city",
+    "schreib mir bitte eine kurze E-Mail",
+    ""
+  ])("matches nothing for %j", (query) => {
+    expect(matchByWording(query, page)).toEqual([false, false, false, false])
+  })
+
+  it("works without spaces between words", () => {
+    expect(
+      matchByWording("磷虾的数量", ["磷虾的数量约为三亿吨。", "企鹅住在冰上。"])
+    ).toEqual([true, false])
   })
 })

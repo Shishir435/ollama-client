@@ -21,6 +21,8 @@ export interface PendingOmniboxQuery {
 
 export interface ChromeMessage {
   transcriptUrl?: string
+  /** An earlier read scrolled this page, so its text is there without scrolling. */
+  alreadyScrolled?: boolean
   type: string
   version?: number
   payload?: unknown

@@ -322,7 +322,11 @@ export type EmbeddingsGenerateResult = z.infer<
 
 /** Local inference is separately routed to the existing worker host. */
 export const EmbeddingsNativeGenerateRequestSchema = z
-  .object({ text: z.string().max(200000) })
+  .object({
+    text: z.string().max(200000),
+    /** Indexing work, which waits while a question needs the model. */
+    background: z.boolean().optional()
+  })
   .strict()
 export const EmbeddingsNativeGenerateResultSchema = z
   .object({ embedding: z.array(z.number().finite()).length(384) })

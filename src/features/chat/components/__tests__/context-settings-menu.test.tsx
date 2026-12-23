@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
  * client and the test logs an unhandled rejection it never asked for.
  */
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
+  chatSessionStore: { getState: () => ({ currentSessionId: null }) },
   useChatSessions: () => ({
     currentSessionId: undefined,
     sessions: [],
@@ -173,7 +174,13 @@ vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
   useSelectedTabs: () => ({
     selectedTabIds: mocks.selectedTabIds,
     setSelectedTabIds: mocks.setSelectedTabIds
-  })
+  }),
+  useSelectedTabsStore: {
+    getState: () => ({
+      selectedTabIds: mocks.selectedTabIds,
+      setSelectedTabIds: mocks.setSelectedTabIds
+    })
+  }
 }))
 
 describe("ContextSettingsMenu", () => {

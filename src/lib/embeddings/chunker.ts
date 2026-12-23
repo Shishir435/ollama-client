@@ -54,9 +54,24 @@ function tokensToChars(tokens: number, sample: string): number {
   return Math.max(tokens > 0 ? 1 : 0, Math.floor(tokens * charsPerToken))
 }
 
-/** `slice(-0)` returns the whole string, so an overlap of zero needs its own case. */
-const tail = (text: string, length: number): string =>
-  length > 0 ? text.slice(-length) : ""
+/** Longer than most words; past this the text has no spaces to cut at. */
+const MAX_WORD_CHARS = 40
+
+/**
+ * The last `length` characters, less a word cut in half at the start. Text
+ * without spaces, such as Chinese, is cut where it falls.
+ */
+const tail = (text: string, length: number): string => {
+  /** `slice(-0)` returns the whole string, so zero needs its own case. */
+  if (length <= 0) return ""
+  if (length >= text.length) return text
+  const cut = text.slice(-length)
+  if (/\s/.test(text[text.length - length - 1])) return cut
+  const space = cut.search(/\s/)
+  return space >= 0 && space < MAX_WORD_CHARS
+    ? cut.slice(space).trimStart()
+    : cut.replace(/^[\udc00-\udfff]/, "")
+}
 
 function fixedSizeChunking(
   text: string,
@@ -118,7 +133,7 @@ function semanticChunking(
 
       const overlapText = tail(currentChunk, charOverlap)
       currentChunk = overlapText ? `${overlapText}\n\n${paragraph}` : paragraph
-      currentStartPos = endPos - charOverlap
+      currentStartPos = endPos - overlapText.length
       index++
     } else {
       currentChunk = potentialChunk
@@ -199,9 +214,9 @@ const appendOversizedParagraph = ({
         startPos: sentenceStartPos,
         endPos
       })
-      sentenceChunk =
-        `${tail(sentenceChunk, charOverlap)}${sentence}`.trimStart()
-      sentenceStartPos = endPos - charOverlap
+      const overlapText = tail(sentenceChunk, charOverlap)
+      sentenceChunk = `${overlapText}${sentence}`.trimStart()
+      sentenceStartPos = endPos - overlapText.length
       nextIndex++
     } else {
       sentenceChunk = potentialChunk
@@ -275,7 +290,7 @@ function hybridChunking(
 
       const overlapText = tail(currentChunk, charOverlap)
       currentChunk = overlapText ? `${overlapText}\n\n${paragraph}` : paragraph
-      currentStartPos = endPos - charOverlap
+      currentStartPos = endPos - overlapText.length
       index++
     } else {
       currentChunk = potentialChunk

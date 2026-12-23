@@ -470,3 +470,36 @@ describe("text that is not plain English prose", () => {
       expect(piece.replaceAll("😀", "")).toBe("")
   })
 })
+
+describe("overlap between passages", () => {
+  const options = { chunkSize: 40, chunkOverlap: 10 } as const
+
+  it.each(["hybrid", "semantic", "markdown"] as const)(
+    "%s starts every passage on a whole word",
+    (strategy) => {
+      const words = Array.from({ length: 300 }, (_, i) => `lighthouse${i}`)
+      const text = words
+        .map((word, i) =>
+          i % 15 === 14
+            ? `${word}.\n\n`
+            : i % 5 === 4
+              ? `${word}. `
+              : `${word} `
+        )
+        .join("")
+      const chunks = chunkText(text, { ...options, strategy })
+      expect(chunks.length).toBeGreaterThan(5)
+      for (const chunk of chunks) expect(chunk.text).toMatch(/^lighthouse\d/)
+      /** The overlap itself is still there. */
+      const last = chunks[0].text.trim().split(/\s+/).at(-1) as string
+      expect(chunks[1].text).toContain(last)
+    }
+  )
+
+  it("still overlaps text that has no spaces", () => {
+    const text = "灯台は海岸に立っています。".repeat(40)
+    const chunks = chunkText(text, { ...options, strategy: "hybrid" })
+    expect(chunks.length).toBeGreaterThan(2)
+    expect(chunks[1].text.startsWith(chunks[0].text.slice(-10))).toBe(true)
+  })
+})

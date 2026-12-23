@@ -5,6 +5,7 @@ import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
+import { useTabChoice } from "@/features/chat/hooks/use-tab-choice"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
 import {
@@ -110,7 +111,8 @@ function CapacityPanel({
   const [configs] = useSetting(SETTINGS.MODEL_CONFIGS)
   const { input, stagedSummaryPage: page } = useChatInput()
   const { items, remove } = useSelectionContext()
-  const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
+  const { selectedTabIds } = useSelectedTabs()
+  const chooseTabs = useTabChoice()
   const sessionId = useChatSessionStore((s) => s.currentSessionId)
   const systemPrompt = useChatSessionStore(
     (s) => s.sessions.find((row) => row.id === s.currentSessionId)?.systemPrompt
@@ -247,8 +249,7 @@ function CapacityPanel({
         id: "tab-" + id,
         name: tabs[Number(id)]?.title || t("smart.tabs"),
         text: tabs[Number(id)]?.html ?? "",
-        drop: () =>
-          setSelectedTabIds(selectedTabIds.filter((key) => key !== id))
+        drop: () => chooseTabs(selectedTabIds.filter((key) => key !== id))
       })),
       ...files.map((f) => ({
         id:
@@ -276,7 +277,7 @@ function CapacityPanel({
       removeFile,
       removeImage,
       selectedTabIds,
-      setSelectedTabIds,
+      chooseTabs,
       t,
       tabs
     ]

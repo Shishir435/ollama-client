@@ -28,6 +28,20 @@ let queue: Promise<void> = Promise.resolve()
 /** Resolves once every switch clicked so far is saved, so a send can wait for them. */
 export const contextSwitchesSaved = (): Promise<void> => queue
 
+/** Save one of the chat's context choices after those made before it. */
+export const saveContextChoice = (
+  save: () => Promise<void>,
+  onFailure?: () => void
+): Promise<void> => {
+  queue = queue.then(save).catch((error: unknown) => {
+    logger.warn("Could not save the chat's context choice", "ChatContext", {
+      name: error instanceof Error ? error.name : typeof error
+    })
+    onFailure?.()
+  })
+  return queue
+}
+
 /**
  * Save one switch for the chat open at the click. One save runs at a time so
  * quick clicks land in order. A first chat has no row yet; switching here
@@ -40,21 +54,12 @@ export const setChatContextSwitch = (
 ): Promise<void> => {
   const target =
     chatSessionStore.getState().currentSessionId ?? createDraftSession()
-  queue = queue
-    .then(async () => {
-      const sessionId = await target
-      await chatSessionStore
-        .getState()
-        .setSessionContextSwitch(sessionId, key, value)
-    })
-    .catch((error: unknown) => {
-      logger.warn("Could not save the chat's context switch", "ChatContext", {
-        key,
-        name: error instanceof Error ? error.name : typeof error
-      })
-      onFailure?.()
-    })
-  return queue
+  return saveContextChoice(async () => {
+    const sessionId = await target
+    await chatSessionStore
+      .getState()
+      .setSessionContextSwitch(sessionId, key, value)
+  }, onFailure)
 }
 
 /**

@@ -51,6 +51,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   tick it or use the page again.
 - A short page or file is sent whole instead of in pieces, without waiting for
   the embedding model.
+- Pages reach the model with their headings, lists, code and tables. Before,
+  they arrived as one run of text, so a table's values lost their columns. Pages
+  are also split at their headings when they are searched.
 - New files are split into shorter passages. Existing files keep working.
 - "Relevance re-scoring" is now "Skip weak matches". It no longer reorders
   passages, which often pushed the right one out.
@@ -60,6 +63,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Editing a message and pressing Send failed with "The original sources are
   unavailable or have changed". The edited message now gets an answer and keeps
   its files and images.
+- A page source shows the tab's full title instead of part of it, such as only
+  the site's name, and its passages start on a whole word. "Show passage"
+  refused to open pages whose title had been cut.
 - Firefox no longer writes model answers, web searches and connector results to
   its disk cache.
 - Firefox: the toolbar button opens and closes the sidebar, and the keyboard

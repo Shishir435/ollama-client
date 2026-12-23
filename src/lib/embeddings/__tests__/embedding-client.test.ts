@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createAppError } from "@/lib/error-utils"
 import {
   clearEmbeddingCache,
@@ -8,6 +8,7 @@ import {
   getCacheSize,
   getCacheStats
 } from "../embedding-client"
+import { BUNDLED_MODEL } from "../native/constants"
 
 // Use vi.hoisted to ensure mockEmbed is defined before vi.mock runs
 const { mockEmbed, route } = vi.hoisted(() => ({
@@ -24,6 +25,13 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
     set: vi.fn().mockResolvedValue(undefined)
   }
 }))
+
+/** Lets real asynchronous work, such as hashing, finish under a fake clock. */
+const realSetTimeout = globalThis.setTimeout
+const realTicks = () => new Promise((resolve) => realSetTimeout(resolve, 20))
+
+const { bundledEmbed } = vi.hoisted(() => ({ bundledEmbed: vi.fn() }))
+vi.mock("../native/client", () => ({ generateBundledEmbedding: bundledEmbed }))
 
 // Mock the provider factory with the hoisted mockEmbed
 vi.mock("@/lib/providers/factory", () => {
@@ -248,6 +256,60 @@ describe("Embedding Client", () => {
     })
   })
 
+  describe("generateEmbeddingsBatch pacing", () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.stubGlobal("navigator", { hardwareConcurrency: 4 })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+    const texts = Array.from({ length: 12 }, (_, i) => `paced ${i}`)
+
+    it("has no fixed pause for the bundled model, and bounds what it sends", async () => {
+      const held: (() => void)[] = []
+      bundledEmbed.mockImplementation(
+        (text: string) =>
+          new Promise((resolve) =>
+            held.push(() =>
+              resolve(Array(384).fill(Number(text.split(" ")[1]) + 1))
+            )
+          )
+      )
+      const progress: number[] = []
+      const batch = generateEmbeddingsBatch(texts, BUNDLED_MODEL, (done) =>
+        progress.push(done)
+      )
+      /** The clock never moves, so any pause between texts would stop here. */
+      for (let sent = 0; sent < 12; sent += 4) {
+        await realTicks()
+        expect(held).toHaveLength(4)
+        for (const finish of held.splice(0)) finish()
+      }
+      const results = await batch
+      expect(
+        results.map((result) => "embedding" in result && result.embedding[0])
+      ).toEqual(texts.map((_, i) => i + 1))
+      expect(progress).toEqual(texts.map((_, i) => i + 1))
+    })
+
+    it("still paces a server the user runs", async () => {
+      const batch = generateEmbeddingsBatch(texts)
+      for (const [pause, calls] of [
+        [0, 5],
+        [99, 5],
+        [1, 10],
+        [100, 12]
+      ]) {
+        await vi.advanceTimersByTimeAsync(pause)
+        await realTicks()
+        expect(mockEmbed).toHaveBeenCalledTimes(calls)
+      }
+      expect(await batch).toHaveLength(12)
+    })
+  })
+
   describe("cache management", () => {
     it("should clear embedding cache", () => {
       clearEmbeddingCache()
@@ -264,6 +326,16 @@ describe("Embedding Client", () => {
 
       expect(stats.size).toBeGreaterThan(0)
       expect(stats.maxSize).toBeDefined()
+    })
+
+    it("keeps every passage of a long page for the next question", async () => {
+      clearEmbeddingCache()
+      mockEmbed.mockReset()
+      mockEmbed.mockResolvedValue([0.1, 0.2])
+      const passages = Array.from({ length: 300 }, (_, i) => `passage ${i}`)
+      for (let question = 0; question < 2; question++)
+        for (const passage of passages) await generateEmbedding(passage)
+      expect(mockEmbed).toHaveBeenCalledTimes(300)
     })
 
     it("should return cache size", async () => {

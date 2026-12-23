@@ -19,7 +19,8 @@ import { createTurnRun, updateTurnRun } from "@/lib/repositories/turn-runs"
 import {
   createTurnId,
   isTemporaryChatId,
-  isTemporaryRowId
+  isTemporaryRowId,
+  savedChatId
 } from "@/lib/temporary-chat"
 import { requestSessionDelete } from "@/protocol/session-client"
 import { keepTemporaryChat } from "../keep-temporary-chat"
@@ -125,6 +126,8 @@ it(
     const { id } = await keepTemporaryChat(temporary)
 
     expect(isTemporaryChatId(id)).toBe(false)
+    /** Page marks are made with this id, so a kept chat still knows its pages. */
+    expect(id).toBe(savedChatId(temporary))
     expect(store().currentSessionId).toBe(id)
     expect(useLeaveQuestion.getState().answer).toBeUndefined()
     expect(chatInputStore.getState().input).toBe("half-written")

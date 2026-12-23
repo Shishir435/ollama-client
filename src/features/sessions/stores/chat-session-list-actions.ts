@@ -9,6 +9,7 @@ import { addressedChat } from "@/lib/chat-tab"
 import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
+import { getPagesUsedFromTabs } from "@/lib/repositories/turn-runs"
 import { createTemporaryChatId, isTemporaryChatId } from "@/lib/temporary-chat"
 import {
   chatWorkspaceKey,
@@ -156,6 +157,7 @@ export const createChatSessionListActions = (
   | "setSessionTitle"
   | "setSessionDisabledConnectors"
   | "setSessionContextSwitch"
+  | "setSessionPagesStopped"
   | "togglePinSession"
   | "setSessionSystemPrompt"
   | "setSessionTags"
@@ -361,6 +363,21 @@ export const createChatSessionListActions = (
       apply(previous)
       throw error
     }
+  },
+
+  setSessionPagesStopped: async (id, { pages, tabIds = [], stopped }) => {
+    const used =
+      stopped && tabIds.length ? await getPagesUsedFromTabs(id, tabIds) : []
+    const contextOverrides = await repo.setPagesStopped(
+      id,
+      [...pages, ...used],
+      stopped
+    )
+    set((state) => ({
+      sessions: state.sessions.map((s) =>
+        s.id === id ? { ...s, contextOverrides } : s
+      )
+    }))
   },
 
   togglePinSession: async (id: string) => {

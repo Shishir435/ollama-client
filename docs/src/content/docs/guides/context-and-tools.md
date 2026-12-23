@@ -21,6 +21,8 @@ Manual context is best when you know exactly what the model should use.
 | Current tabs | **More** in the composer. Turn on **Page & tab context** if needed, then select a tab. | Selected tab text is injected into the prompt up to your configured context limit. |
 | Selected text | Selection overlay or browser selection capture | Useful for short page snippets that should stay visible in the prompt. |
 
+A page you used stays available to the rest of that chat. While its tab still shows the page, later questions read it again and add only the passages that match. A closed tab, or one that has moved to another address, is not read. Unticking a tab stops this for the pages the chat used from it, until you tick or use them again.
+
 Follow [Chat with a PDF locally](/guides/chat-with-pdf/) for a worked example
 of attaching a PDF and checking a page citation.
 

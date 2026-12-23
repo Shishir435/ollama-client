@@ -12,8 +12,12 @@ import {
   estimateTokens
 } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
-import { rankByKeyword } from "@/lib/embeddings/keyword-index"
-import { fuseRankings, fusionWeights } from "@/lib/embeddings/rank-fusion"
+import { matchByWording, rankByKeyword } from "@/lib/embeddings/keyword-index"
+import {
+  fuseRankings,
+  fusionWeights,
+  understandsQuery
+} from "@/lib/embeddings/rank-fusion"
 import {
   getAllDocuments,
   type VectorDocument
@@ -331,6 +335,10 @@ const buildSourceVectorDocument = (
   }
 }
 
+/** The setting counts closeness from 0 to 1; cosine runs from -1 to 1. */
+const isRelevant = (cosine: number, threshold: number): boolean =>
+  (cosine + 1) / 2 >= threshold
+
 /**
  * Rank a page's passages by wording and meaning together, the way saved files
  * are searched. Meaning alone missed names, numbers and exact terms. A passage
@@ -449,6 +457,11 @@ export async function retrieveContextFromSources(
     /** Prompt space ranked passages may take; a page that fits is not ranked. */
     passageTokens?: number
     minSimilarity?: number
+    /**
+     * Return only passages that match the query, and none when none does. By
+     * default a short page is returned whole and a long one gives its best.
+     */
+    matchesOnly?: boolean
     /** Whether the prompt has room for these passages in full. */
     fits?: FitsPrompt
     signal?: AbortSignal
@@ -474,6 +487,7 @@ export async function retrieveContextFromSources(
   // A short page goes in whole, in reading order, for the same reason.
   const texts = chunks.map((chunk) => chunk.pageContent)
   if (
+    !options.matchesOnly &&
     options.minSimilarity === undefined &&
     (chunks.length <= topK || tokensIn(texts) <= (options.passageTokens ?? 0))
   ) {
@@ -487,6 +501,10 @@ export async function retrieveContextFromSources(
     if (isComplete(context, chunks.length, options.fits)) return context
   }
 
+  const wording = options.matchesOnly ? matchByWording(query, texts) : []
+  const worded = options.matchesOnly
+    ? chunks.filter((_, index) => wording[index])
+    : chunks
   const queryEmbedding = await generateEmbedding(
     query,
     undefined,
@@ -499,7 +517,7 @@ export async function retrieveContextFromSources(
       "retrieveContextFromSources",
       { error: queryEmbedding.error }
     )
-    return buildKeywordFallbackContext(query, chunks, options, timestamp)
+    return buildKeywordFallbackContext(query, worded, options, timestamp)
   }
 
   const results = rankSourceChunks({
@@ -520,15 +538,35 @@ export async function retrieveContextFromSources(
       "No valid embeddings for in-memory sources, using keyword fallback",
       "retrieveContextFromSources"
     )
-    return buildKeywordFallbackContext(query, chunks, options, timestamp)
+    return buildKeywordFallbackContext(query, worded, options, timestamp)
+  }
+
+  const wordedTexts = new Set(worded.map((chunk) => chunk.pageContent))
+  const understood = understandsQuery(query, queryEmbedding.model)
+  /**
+   * A model that cannot read the question calls every passage close to it, so
+   * there, and for a passage without an embedding, the wording has to agree.
+   */
+  const matches = ({ document, relevance = 0 }: EnhancedSearchResult) => {
+    const embedded = document.embedding.length > 0
+    return (
+      (!embedded || isRelevant(relevance, embeddingConfig.minRerankScore)) &&
+      ((embedded && understood) || wordedTexts.has(document.content))
+    )
   }
 
   return formatEnhancedResults(
     compressResults(
-      rankPages(results, topK, (hit) => hit.document.metadata.fileId),
+      rankPages(
+        options.matchesOnly ? results.filter(matches) : results,
+        topK,
+        (hit) => hit.document.metadata.fileId
+      ),
       query
     ),
-    budget
+    options.matchesOnly
+      ? Math.min(options.passageTokens ?? budget, budget)
+      : budget
   )
 }
 
