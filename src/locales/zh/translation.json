@@ -19,6 +19,7 @@
       "tooltip": "扩展设置"
     },
     "actions": {
+      "delete": "删除",
       "retry": "重试",
       "refresh": "刷新",
       "back": "返回"

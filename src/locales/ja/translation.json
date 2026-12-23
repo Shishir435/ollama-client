@@ -19,6 +19,7 @@
       "tooltip": "拡張機能の設定"
     },
     "actions": {
+      "delete": "削除",
       "retry": "再試行",
       "refresh": "更新",
       "back": "戻る"

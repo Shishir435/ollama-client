@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import type React from "react"
 import { describe, expect, it, vi } from "vitest"
-import type { MenuActionGroup } from "@/components/actions"
+import type { MenuAction } from "@/components/actions"
 import { ChatSessionList } from "@/features/sessions/components/chat-session-list"
 import { buildSessionListRows } from "@/features/sessions/lib/group-chat-sessions"
 import type { ChatSession } from "@/types"
@@ -28,16 +28,15 @@ vi.mock("react-virtuoso", () => ({
 
 vi.mock("@/components/actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/actions")>()),
-  ActionsMenu: ({ groups }: { groups: MenuActionGroup[] }) => (
+  ActionsMenu: ({ actions }: { actions: MenuAction[] }) => (
     <div>
-      {groups
-        .flatMap(({ actions }) => actions)
-        .filter(({ destructive }) => destructive)
-        .map(({ key, onClick }) => (
-          <button key={key} type="button" onClick={onClick}>
+      {actions.map((action) =>
+        "destructive" in action ? (
+          <button key={action.key} type="button" onClick={action.onClick}>
             delete
           </button>
-        ))}
+        ) : null
+      )}
     </div>
   )
 }))

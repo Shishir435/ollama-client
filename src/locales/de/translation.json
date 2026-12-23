@@ -19,6 +19,7 @@
       "tooltip": "Erweiterungseinstellungen"
     },
     "actions": {
+      "delete": "Löschen",
       "retry": "Wiederholen",
       "refresh": "Aktualisieren",
       "back": "Zurück"

@@ -3,11 +3,11 @@ import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ActionsMenu,
-  type MenuActionGroup,
+  type MenuAction,
   TooltipActionButton
 } from "@/components/actions"
 import { useChatExport } from "@/features/sessions/hooks/use-export-chat"
-import { exportActionGroup } from "@/features/sessions/lib/export-action-group"
+import { exportAction } from "@/features/sessions/lib/export-action"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { cn } from "@/lib/class-names"
 import type { ChatSession } from "@/types"
@@ -56,44 +56,32 @@ export const ChatSessionItem = ({
     .filter(Boolean)
     .join(" · ")
 
-  const menuGroups: MenuActionGroup[] = current
+  const menuActions: MenuAction[] = current
     ? [
         {
-          key: "edit",
-          actions: [
-            {
-              key: "rename",
-              label: t("sessions.rename.action"),
-              icon: <Pencil className="icon-sm" />,
-              onClick: () => setRenaming(true)
-            },
-            {
-              key: "tags",
-              label: t("sessions.tags.action"),
-              icon: <Tag className="icon-sm" />,
-              onClick: () => setTagsOpen(true)
-            }
-          ]
+          key: "rename",
+          label: t("sessions.rename.action"),
+          icon: <Pencil className="icon-sm" />,
+          onClick: () => setRenaming(true)
         },
-        exportActionGroup(t, {
+        {
+          key: "tags",
+          label: t("sessions.tags.action"),
+          icon: <Tag className="icon-sm" />,
+          onClick: () => setTagsOpen(true)
+        },
+        exportAction(t, {
           onPdf: () => exportSessionAsPdf(current),
           onMarkdown: () => exportSessionAsMarkdown(current),
           onJson: () => exportSessionAsJson(current)
         }),
         {
           key: "delete",
-          actions: [
-            {
-              key: "delete",
-              label: t("sessions.delete.tooltip"),
-              ariaLabel: t("sessions.delete.aria_label", {
-                title: session.title
-              }),
-              icon: <Trash2 className="icon-sm" />,
-              destructive: true,
-              onClick: () => onDelete(session.id)
-            }
-          ]
+          label: t("common.actions.delete"),
+          ariaLabel: t("sessions.delete.aria_label", { title: session.title }),
+          icon: <Trash2 className="icon-sm" />,
+          destructive: true,
+          onClick: () => onDelete(session.id)
         }
       ]
     : []
@@ -207,7 +195,7 @@ export const ChatSessionItem = ({
           />
         )}
         <ActionsMenu
-          groups={menuGroups}
+          actions={menuActions}
           tooltip={t("sessions.actions.tooltip")}
           ariaLabel={t("sessions.actions.more", { title: session.title })}
           triggerClassName="size-7 shrink-0 rounded-control transition-all duration-200 hover:bg-state-hover hover:text-foreground focus:bg-state-hover focus:text-foreground focus:opacity-100"

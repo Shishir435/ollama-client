@@ -1,5 +1,9 @@
 import type { RefObject } from "react"
 import { useCallback, useEffect, useRef } from "react"
+import {
+  isHandoffTaken,
+  markHandoffTaken
+} from "@/features/chat/lib/taken-handoffs"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
@@ -72,7 +76,7 @@ export function useSelectionHandoff({
       let applied = false
       const take = async () => {
         /** Another chat may have used it since this page was told of it. */
-        if (id && !(await isPending(handoff))) return
+        if (id && isHandoffTaken(id)) return
         /** Delivered to every window's panel; only the source window's takes it. */
         if (
           id &&
@@ -129,6 +133,7 @@ export function useSelectionHandoff({
           }
         }
         applied = true
+        if (id) markHandoffTaken(id)
         if (inTab) await focusOwnTab().catch(() => undefined)
         textareaRef.current?.focus()
         await clearPendingHandoff(handoff)

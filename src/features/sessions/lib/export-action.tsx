@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next"
-import { Braces, FileText, Hash } from "lucide-react"
-import type { MenuActionGroup } from "@/components/actions"
+import { Download } from "lucide-react"
+import type { MenuAction } from "@/components/actions"
 
-/** The export formats, the same in the menu of a message and of a chat. */
-export const exportActionGroup = (
+/** Export and its formats, the same in the menu of a message and of a chat. */
+export const exportAction = (
   t: TFunction,
   handlers: {
     onPdf: () => void
@@ -11,14 +11,14 @@ export const exportActionGroup = (
     /** Whole-chat Markdown; omitted where the unit is a single message. */
     onMarkdown?: () => void
   }
-): MenuActionGroup => ({
+): MenuAction => ({
   key: "export",
   label: t("chat.actions.export"),
-  actions: [
+  icon: <Download className="icon-sm" />,
+  choices: [
     {
       key: "pdf",
       label: t("sessions.export.format_pdf"),
-      icon: <FileText className="icon-sm" />,
       onClick: handlers.onPdf
     },
     ...(handlers.onMarkdown
@@ -26,7 +26,6 @@ export const exportActionGroup = (
           {
             key: "markdown",
             label: t("sessions.export.format_markdown"),
-            icon: <Hash className="icon-sm" />,
             onClick: handlers.onMarkdown
           }
         ]
@@ -34,7 +33,6 @@ export const exportActionGroup = (
     {
       key: "json",
       label: t("sessions.export.format_json"),
-      icon: <Braces className="icon-sm" />,
       onClick: handlers.onJson
     }
   ]

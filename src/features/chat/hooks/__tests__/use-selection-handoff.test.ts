@@ -51,6 +51,7 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   }
 }))
 
+import { markHandoffTaken } from "@/features/chat/lib/taken-handoffs"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useSelectionHandoff } from "../use-selection-handoff"
 
@@ -80,6 +81,7 @@ const holdElsewhere = () => {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   mocks.pending = { text: "Quoted", sessionId: SESSION }
   mocks.inTab = false
   mocks.session.currentSessionId = "temporary"
@@ -121,7 +123,7 @@ describe("a selection sent to a new chat", () => {
       const letGo = holdElsewhere()
       const { onError } = open()
       await settle()
-      mocks.pending = undefined
+      markHandoffTaken(SESSION)
       letGo()
       await settle()
 
@@ -156,7 +158,7 @@ describe("quoted text from the page menu", () => {
       const letGo = holdElsewhere()
       open()
       await settle()
-      mocks.pending = undefined
+      markHandoffTaken(SESSION)
       letGo()
       await settle()
 
@@ -167,9 +169,20 @@ describe("quoted text from the page menu", () => {
   it("is not used by a page that read it just before it was cleared", async () => {
     mocks.pending = quote
     open()
-    mocks.pending = undefined
+    markHandoffTaken(SESSION)
     await settle()
 
     expect(chatInputStore.getState().input).toBe("")
+  })
+
+  it("is kept when a newer selection replaces it before any chat took it", async () => {
+    mocks.pending = quote
+    open()
+    const newer = { ...quote, id: crypto.randomUUID(), text: "Newer" }
+    mocks.pending = newer
+    await settle()
+
+    expect(chatInputStore.getState().input).toBe("> Quoted\n")
+    expect(mocks.pending).toEqual(newer)
   })
 })

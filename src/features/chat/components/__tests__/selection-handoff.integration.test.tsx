@@ -228,6 +228,7 @@ describe("context-menu selection handoff", () => {
       )
     })
     vi.useFakeTimers()
+    localStorage.clear()
     boundary.values.clear()
     boundary.watches.clear()
     boundary.messages.clear()

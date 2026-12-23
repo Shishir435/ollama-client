@@ -19,6 +19,7 @@
       "tooltip": "Extension Settings"
     },
     "actions": {
+      "delete": "Delete",
       "retry": "Retry",
       "refresh": "Refresh",
       "back": "Back"

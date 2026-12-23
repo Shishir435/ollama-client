@@ -10,12 +10,12 @@ import { type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ActionsMenu,
-  type MenuActionGroup,
+  type MenuAction,
   TooltipActionButton
 } from "@/components/actions"
 import { ProviderIcon } from "@/components/icons"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
-import { exportActionGroup } from "@/features/sessions/lib/export-action-group"
+import { exportAction } from "@/features/sessions/lib/export-action"
 import { cn } from "@/lib/class-names"
 import { BROWSER_MODEL_ID } from "@/lib/providers/browser-built-in/constants"
 import { resolveModelBrand } from "@/lib/providers/provider-brand"
@@ -69,26 +69,22 @@ export const ChatMessageFooter = ({
    * Edit stays on the visible row: it is what a user reaches for first on
    * their own message. The menu holds what is used rarely.
    */
-  const menuGroups: MenuActionGroup[] = []
+  const menuActions: MenuAction[] = []
   if (onExport)
-    menuGroups.push(
-      exportActionGroup(t, {
+    menuActions.push(
+      exportAction(t, {
         onPdf: () => onExport("pdf"),
         onJson: () => onExport("json")
       })
     )
   if (onDelete)
-    menuGroups.push({
+    menuActions.push({
       key: "delete",
-      actions: [
-        {
-          key: "delete",
-          label: t("chat.actions.delete"),
-          icon: <Trash2 className="icon-sm" />,
-          destructive: true,
-          onClick: onDelete
-        }
-      ]
+      label: t("common.actions.delete"),
+      ariaLabel: t("chat.actions.delete"),
+      icon: <Trash2 className="icon-sm" />,
+      destructive: true,
+      onClick: onDelete
     })
   const footerButtonClass = cn(chatIconBtnCls, "[&_svg]:icon-xs")
 
@@ -178,7 +174,7 @@ export const ChatMessageFooter = ({
         )}
 
         <ActionsMenu
-          groups={menuGroups}
+          actions={menuActions}
           tooltip={t("chat.actions.more")}
           triggerClassName={footerButtonClass}
         />

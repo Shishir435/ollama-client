@@ -36,8 +36,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   browser already has; the extension never asks a site for one.
 - The More panel is grouped: add files, pick open tabs, what this chat can use,
   and what applies to all chats. Chat instructions fold into one row.
-- The "..." menus of a message and of a chat show a name for every action, with
-  the export formats grouped under Export.
+- The "..." menus of a message and of a chat show a name for every action. Export
+  opens the list of formats.
 - Tabs you picked are shown by name above the message box, and can be removed
   there.
 - The built-in embedding model indexes attached files with several workers: up to

@@ -19,6 +19,7 @@
       "tooltip": "Configuración de la Extensión"
     },
     "actions": {
+      "delete": "Eliminar",
       "retry": "Reintentar",
       "refresh": "Actualizar",
       "back": "Atrás"

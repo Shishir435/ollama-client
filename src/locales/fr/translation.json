@@ -19,6 +19,7 @@
       "tooltip": "Paramètres de l'Extension"
     },
     "actions": {
+      "delete": "Supprimer",
       "retry": "Réessayer",
       "refresh": "Actualiser",
       "back": "Retour"
