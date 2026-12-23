@@ -4,7 +4,9 @@ import {
 } from "@ollama-client/contracts/app-failure"
 import {
   type ContextSelection,
-  ContextSelectionSchema
+  ContextSelectionSchema,
+  type PageIdentity,
+  PageIdentitySchema
 } from "@ollama-client/contracts/context"
 import {
   type ContextReceipt,
@@ -224,6 +226,31 @@ export const getUsedPages = async (
   return rows.flatMap(
     (row) =>
       ContextSelectionSchema.shape.tabs.safeParse(safeJson(row.tabs)).data ?? []
+  )
+}
+
+/** Every page this chat used from these tabs, on any branch. */
+export const getPagesUsedFromTabs = async (
+  sessionId: string,
+  tabIds: string[]
+): Promise<PageIdentity[]> => {
+  const rows = decodeRows(
+    z.object({ page: z.string() }),
+    await query(
+      `SELECT DISTINCT json_extract(tab.value, '$.page') AS page
+         FROM turn_runs t, json_each(
+           CASE WHEN json_valid(t.contextReceipt) THEN t.contextReceipt END,
+           '$.selection.tabs') tab
+        WHERE t.sessionId = ?
+          AND json_extract(tab.value, '$.page') IS NOT NULL
+          AND json_extract(tab.value, '$.id') IN
+            (SELECT value FROM json_each(?))`,
+      [sessionId, JSON.stringify(tabIds)]
+    ),
+    { table: "turn_runs", operation: "pages-from-tabs" }
+  )
+  return rows.flatMap(
+    (row) => PageIdentitySchema.safeParse(safeJson(row.page)).data ?? []
   )
 }
 

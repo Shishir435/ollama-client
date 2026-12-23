@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs"
 import { createServer, type IncomingMessage, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { waitForProviderDefaults } from "./extension"
 
 export interface ChatBody {
-  messages?: { role?: string; content?: string }[]
+  messages?: { role?: string; content?: string; images?: string[] }[]
   tools?: { function?: { name?: string } }[]
 }
 
@@ -168,3 +168,50 @@ export const lastPromptText = (chats: ChatBody[]): string =>
   (chats.at(-1)?.messages ?? [])
     .map((message) => message.content ?? "")
     .join("\n")
+
+/** Resolves once `send` has made the extension ask the model, and it answered. */
+export const answered = async (
+  panel: Page,
+  server: FakeChatServer,
+  send: () => Promise<void>
+): Promise<void> => {
+  const sent = server.chats.length
+  await send()
+  await expect
+    .poll(() => server.chats.length, { timeout: 30_000 })
+    .toBe(sent + 1)
+  await expect(
+    panel.getByRole("button", { name: "Stop generation" })
+  ).toHaveCount(0)
+}
+
+/** Ticks or unticks a tab under More, as a user does. */
+export const toggleTab = async (panel: Page, title: string): Promise<void> => {
+  await panel.getByRole("button", { name: /^More(: \d| options:)/ }).click()
+  const row = panel.getByRole("button", { name: title, exact: true })
+  const ticked = (await row.getAttribute("aria-pressed")) === "true"
+  await row.click()
+  if (!ticked)
+    await expect(panel.getByText("1/1 selected tabs ready")).toBeVisible({
+      timeout: 30_000
+    })
+  await panel.keyboard.press("Escape")
+}
+
+/** Sends a question from the composer and waits for its answer. */
+export const ask = async (
+  panel: Page,
+  server: FakeChatServer,
+  question: string
+): Promise<void> => {
+  const composer = panel.locator("#chat-input-textarea")
+  await answered(panel, server, async () => {
+    await composer.fill(question)
+    /** Off while an attached file or a chosen tab is still being read. */
+    await expect(
+      panel.getByRole("button", { name: "Send message" })
+    ).toBeEnabled({ timeout: 30_000 })
+    await composer.press("Enter")
+  })
+  expect(lastUserContent(server.chats)).toContain(question)
+}

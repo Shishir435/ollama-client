@@ -2,6 +2,7 @@ import { AppWindow } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { isVideoPage } from "@/contents/page-platforms"
+import { useTabChoice } from "@/features/chat/hooks/use-tab-choice"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
 import { useTabContents } from "@/features/tabs/hooks/use-tab-contents"
 import { useTabStatusMap } from "@/features/tabs/hooks/use-tab-status-map"
@@ -39,6 +40,7 @@ export const useContextTabOptions = ({
   const { t } = useTranslation()
   const { tabs: openTabs, refreshTabs } = useOpenTabs(tabAccess)
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
+  const chooseTabs = useTabChoice()
   const { tabContents, refreshSelectedTabContents } = useTabContents()
   const getTabStatus = useTabStatusMap()
   const [tabSearch, setTabSearch] = useState("")
@@ -111,12 +113,12 @@ export const useContextTabOptions = ({
 
   const toggleTab = useCallback(
     (value: string) =>
-      setSelectedTabIds(
+      chooseTabs(
         selectedTabIds.includes(value)
           ? selectedTabIds.filter((id) => id !== value)
           : [...selectedTabIds, value]
       ),
-    [selectedTabIds, setSelectedTabIds]
+    [selectedTabIds, chooseTabs]
   )
 
   // Memoized off the already-memoized option list so it is a stable dependency
@@ -138,11 +140,11 @@ export const useContextTabOptions = ({
   const toggleAllVisible = useCallback(() => {
     if (allVisibleSelected) {
       const visible = new Set(visibleIds)
-      setSelectedTabIds(selectedTabIds.filter((id) => !visible.has(id)))
+      chooseTabs(selectedTabIds.filter((id) => !visible.has(id)))
       return
     }
-    setSelectedTabIds([...new Set([...selectedTabIds, ...visibleIds])])
-  }, [allVisibleSelected, selectedTabIds, setSelectedTabIds, visibleIds])
+    chooseTabs([...new Set([...selectedTabIds, ...visibleIds])])
+  }, [allVisibleSelected, selectedTabIds, chooseTabs, visibleIds])
 
   // Derive preview visibility from the current readable tabs so a closed or
   // excluded tab cannot leave the view pointing at missing content.

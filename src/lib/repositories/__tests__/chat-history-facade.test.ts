@@ -38,6 +38,7 @@ vi.mock("../sqlite-chat-history", () => ({
   appendRunTurn: vi.fn(),
   attachRunToMessage: vi.fn(),
   getAttachedFileIds: vi.fn(),
+  setPagesStopped: vi.fn(),
   getFilesByMessageIds: vi.fn(),
   getFileMetadataByMessageIds: vi.fn(),
   getFileDataByRowIds: vi.fn(),

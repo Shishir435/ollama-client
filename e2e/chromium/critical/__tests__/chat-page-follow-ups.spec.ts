@@ -1,11 +1,14 @@
-import type { Page } from "@playwright/test"
+import type { BrowserContext, Page } from "@playwright/test"
 import { expect, test } from "../../fixtures/extension"
 import {
+  answered,
+  ask,
   type FakeChatServer,
   lastPromptText,
   lastUserContent,
   openConfiguredPanel,
-  startFakeChatServer
+  startFakeChatServer,
+  toggleTab
 } from "../../fixtures/fake-chat-server"
 
 /**
@@ -34,18 +37,26 @@ const BANK = html("Account overview", [
   "The current balance of the pelican savings account is 48,215 euros. The ringing station receives a standing order from this account on the first day of each month, and its founder is named as the second account holder. Statements are sent by post twice a year."
 ])
 
-const ask = async (panel: Page, server: FakeChatServer, question: string) => {
-  const sent = server.chats.length
-  const composer = panel.locator("#chat-input-textarea")
-  await composer.fill(question)
-  await composer.press("Enter")
-  await expect
-    .poll(() => server.chats.length, { timeout: 30_000 })
-    .toBe(sent + 1)
+/** The page as one the user summarized, which is how a chat first uses it. */
+const summarizePage = async (
+  context: BrowserContext,
+  panel: Page,
+  server: FakeChatServer
+): Promise<Page> => {
+  const starter = panel.getByRole("button", { name: "Summarize this page" })
+  await expect(starter).toBeVisible()
+  const tab = await context.newPage()
+  await tab.goto(`${server.origin}/pelicans`)
+  await tab.bringToFront()
+  /** The fixture mounts the panel in a tab, so the page stays the active one. */
+  await starter.dispatchEvent("click")
   await expect(
-    panel.getByRole("button", { name: "Stop generation" })
-  ).toHaveCount(0)
-  expect(lastUserContent(server.chats)).toContain(question)
+    panel.getByTitle("Pelican field notes", { exact: true })
+  ).toBeVisible()
+  await panel.bringToFront()
+  await ask(panel, server, "Summarize this page")
+  expect(lastPromptText(server.chats)).toContain("Marta Oyelaran")
+  return tab
 }
 
 for (const capabilities of [["completion"], ["completion", "tools"]]) {
@@ -63,19 +74,7 @@ for (const capabilities of [["completion"], ["completion", "tools"]]) {
         origin: server.origin,
         model: MODEL
       })
-      const starter = panel.getByRole("button", { name: "Summarize this page" })
-      await expect(starter).toBeVisible()
-      const tab = await extension.context.newPage()
-      await tab.goto(`${server.origin}/pelicans`)
-      await tab.bringToFront()
-      /** The fixture mounts the panel in a tab, so the page stays the active one. */
-      await starter.dispatchEvent("click")
-      await expect(
-        panel.getByTitle("Pelican field notes", { exact: true })
-      ).toBeVisible()
-      await panel.bringToFront()
-      await ask(panel, server, "Summarize this page")
-      expect(lastPromptText(server.chats)).toContain("Marta Oyelaran")
+      const tab = await summarizePage(extension.context, panel, server)
 
       await ask(panel, server, "Who founded the ringing station, and when?")
       const prompt = lastUserContent(server.chats)
@@ -113,3 +112,90 @@ for (const capabilities of [["completion"], ["completion", "tools"]]) {
     }
   })
 }
+
+const FOUNDER = "Who founded the ringing station, and when?"
+
+test("@critical an unticked page is left alone until it is used again", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/pelicans": PELICANS }
+  })
+  /** Asked before the chat has loaded, a question would have no earlier pages. */
+  const reopen = async (panel: Page) => {
+    await panel.reload()
+    await expect(panel.getByText("Noted.").last()).toBeVisible()
+  }
+  try {
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/pelicans`)
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, "What do pelicans eat?")
+    expect(lastUserContent(server.chats)).toContain("mullet and anchovies")
+
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, FOUNDER)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+    await reopen(panel)
+    await ask(panel, server, FOUNDER)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+    expect(lastPromptText(server.chats)).not.toContain("Oyelaran")
+
+    await toggleTab(panel, "Pelican field notes")
+    await ask(panel, server, "How long do the parents keep the eggs warm?")
+    expect(lastUserContent(server.chats)).toContain("thirty days")
+    /** A reopened panel has nothing ticked, which is not the user's untick. */
+    await reopen(panel)
+    await ask(panel, server, FOUNDER)
+    expect(lastUserContent(server.chats)).toContain("Marta Oyelaran")
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a follow-up can be answered again after its page changed or closed", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/pelicans": PELICANS }
+  })
+  const regenerate = async (panel: Page) => {
+    await answered(panel, server, () =>
+      panel
+        .getByRole("button", { name: "Regenerate", exact: true })
+        .last()
+        .click()
+    )
+    expect(lastUserContent(server.chats)).toContain(FOUNDER)
+  }
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const tab = await summarizePage(extension.context, panel, server)
+    await ask(panel, server, FOUNDER)
+    expect(lastUserContent(server.chats)).toContain("founded in 1987")
+
+    await tab.evaluate(() => {
+      const note = document.querySelector("#p3")
+      if (note) note.textContent = note.textContent.replace("1987", "1991")
+    })
+    await regenerate(panel)
+    expect(lastUserContent(server.chats)).toContain("founded in 1991")
+
+    await tab.close()
+    await regenerate(panel)
+    expect(lastPromptText(server.chats)).not.toContain("<doc")
+  } finally {
+    await server.close()
+  }
+})

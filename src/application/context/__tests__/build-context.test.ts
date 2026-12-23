@@ -1440,19 +1440,21 @@ describe("a follow-up about a page used earlier", () => {
     expect(result.contentWithRAG).not.toContain("Otherwise ignore them.")
   })
 
-  it("replays with the pages restored for it, and looks for no others", async () => {
-    await buildRagContext(
-      followUp({ replayOfUserMessageId: 4, tabDocuments: [PAGE] })
+  it("looks for them again on a replay, and does without those gone", async () => {
+    const replay = followUp({ replayOfUserMessageId: 4 })
+    await buildRagContext(replay)
+    expect(vi.mocked(findChatPages).mock.lastCall?.[0].messages).toEqual(
+      replay.messages
     )
-    expect(findChatPages).not.toHaveBeenCalled()
     expect(mockedRetrieveFromSources.mock.lastCall?.slice(1)).toMatchObject([
-      [PAGE],
+      [PAGE, OTHER],
       { matchesOnly: true }
     ])
     mockedRetrieveFromSources.mockClear()
-    await buildRagContext(followUp({ replayOfUserMessageId: 4 }))
-    expect(findChatPages).not.toHaveBeenCalled()
+    vi.mocked(findChatPages).mockResolvedValue(undefined)
+    const result = await buildRagContext(replay)
     expect(mockedRetrieveFromSources).not.toHaveBeenCalled()
+    expect(result.contentWithRAG).toBe("how large is the population?")
   })
 })
 

@@ -65,7 +65,10 @@ content is used for chat or model-callable tools.
 
 Once you use a page in a chat, later questions in that chat can read it again
 while the tab still shows it. To recognize the page, the chat keeps a hash of
-its address and title, never the address itself. Turning off the chat's **Page & tab context** switch stops this.
+its address and title, never the address itself. Unticking a tab stops the
+chat from reading its pages again until you use them again; the chat remembers
+that with the same kind of hash. Turning off the chat's **Page & tab context**
+switch stops all of this.
 
 ## Uploaded files and local RAG
 

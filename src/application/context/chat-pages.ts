@@ -12,7 +12,10 @@ import {
   requestPageContentWithRecovery
 } from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "./build-context"
-import { readChatContextSwitch } from "./chat-context-switches"
+import {
+  readChatContextSwitch,
+  readStoppedPages
+} from "./chat-context-switches"
 import { savedLeafId } from "./retrieval-policy"
 
 /** A long chat reads only the latest pages it used. */
@@ -29,11 +32,22 @@ const openTab = async (id: string, used: UsedPage[], sessionId: string) => {
   const tab = await browser.tabs.get(Number(id)).catch(() => undefined)
   if (!tab?.url || tab.incognito) return undefined
   const page = await identifyPage(sessionId, { url: tab.url, title: tab.title })
-  if (!used.some((earlier) => earlier.page && isSamePage(earlier.page, page)))
-    return undefined
+  const same = used.flatMap((earlier) =>
+    earlier.page && isSamePage(earlier.page, page) ? [earlier.page] : []
+  )
+  if (!same.length) return undefined
   if (
     (await classifyTabAccess(tab.url)) !== "ok" ||
     !(await readChatContextSwitch(sessionId, "tabs"))
+  )
+    return undefined
+  /** Choices that cannot be read count as a stop. */
+  const stopped = await readStoppedPages(sessionId).catch(() => undefined)
+  if (
+    !stopped ||
+    [page, ...same].some((seen) =>
+      stopped.some((stop) => isSamePage(stop, seen))
+    )
   )
     return undefined
   return { url: tab.url, title: tab.title, page }
@@ -55,34 +69,21 @@ const withinTime = async <T>(
   })
 }
 
-/**
- * Pages used by earlier messages of this chat whose tab still shows them. None
- * when this message brings its own pages or files, or a knowledge set was
- * chosen: those decide what it is about.
- */
-export const findChatPages = async (
-  options: BuildRagContextOptions
+/** Those pages whose tab still shows them and which the user has not unticked. */
+export const pagesStillOpen = async (
+  used: UsedPage[],
+  sessionId: string,
+  signal?: AbortSignal,
+  limit = Number.POSITIVE_INFINITY
 ): Promise<(() => Promise<PageDocument[]>) | undefined> => {
-  const policy = options.retrievalPolicy
-  const sessionId = policy?.sessionId
-  const leafId = savedLeafId(options.messages)
-  if (
-    !sessionId ||
-    leafId === undefined ||
-    options.hasTabContext ||
-    options.files?.length ||
-    policy.knowledgeSetId
-  )
-    return undefined
-  const { signal } = options
   const byTab = new Map<string, UsedPage[]>()
-  for (const used of await getUsedPages(sessionId, leafId))
-    byTab.set(used.id, [...(byTab.get(used.id) ?? []), used])
+  for (const page of used)
+    byTab.set(page.id, [...(byTab.get(page.id) ?? []), page])
   const open: { id: string; url: string }[] = []
-  for (const [id, used] of byTab) {
+  for (const [id, seen] of byTab) {
     signal?.throwIfAborted()
-    if (open.length === MAX_PAGES) break
-    const tab = await openTab(id, used, sessionId)
+    if (open.length === limit) break
+    const tab = await openTab(id, seen, sessionId)
     if (tab) open.push({ id, url: tab.url })
   }
   if (!open.length) return undefined
@@ -128,4 +129,32 @@ export const findChatPages = async (
     }
   }
   return async () => (await Promise.all(open.map(read))).flat()
+}
+
+/**
+ * Pages used by earlier messages of this chat that can still be read. A
+ * replayed turn looks from its own place in the chat, since `messages` ends
+ * before the question it answers. None when this message brings its own pages
+ * or files, or a knowledge set was chosen: those decide what it is about.
+ */
+export const findChatPages = async (
+  options: BuildRagContextOptions
+): Promise<(() => Promise<PageDocument[]>) | undefined> => {
+  const policy = options.retrievalPolicy
+  const sessionId = policy?.sessionId
+  const leafId = savedLeafId(options.messages)
+  if (
+    !sessionId ||
+    leafId === undefined ||
+    options.hasTabContext ||
+    options.files?.length ||
+    policy.knowledgeSetId
+  )
+    return undefined
+  return pagesStillOpen(
+    await getUsedPages(sessionId, leafId),
+    sessionId,
+    options.signal,
+    MAX_PAGES
+  )
 }

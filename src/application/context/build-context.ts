@@ -620,16 +620,6 @@ const appendMemoryRetrieval = async ({
   })
 }
 
-/** A replayed turn has its pages restored already, with the text they had then. */
-const earlierPages = async (
-  options: BuildRagContextOptions
-): Promise<(() => Promise<PageDocument[]>) | undefined> => {
-  if (options.replayOfUserMessageId === undefined) return findChatPages(options)
-  return options.tabDocuments.length
-    ? async () => options.tabDocuments
-    : undefined
-}
-
 const runRagPipeline = async (
   options: BuildRagContextOptions,
   assembly: ContextAssembly,
@@ -689,7 +679,7 @@ const runRagPipeline = async (
       maxPageChars
     })
   } else {
-    const pages = await earlierPages(options)
+    const pages = await findChatPages(options)
     if (pages)
       chatPages = await appendPageRetrieval({
         ...page,

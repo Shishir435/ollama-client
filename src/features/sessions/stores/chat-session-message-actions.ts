@@ -444,6 +444,8 @@ export const createChatSessionMessageActions = (
     const session = get().sessions.find(
       (candidate) => candidate.id === sessionId
     )
+    /** Rows without bytes: an edited image is read from the original's row. */
+    const files = await repo.getFileMetadataByMessageIds([originalMessageId])
     const newId = await repo.appendMessage(
       {
         role: originalMsg.role,
@@ -453,7 +455,7 @@ export const createChatSessionMessageActions = (
         parentId: originalMsg.parentId,
         model: originalMsg.model
       },
-      [],
+      files,
       session
     )
     await get().loadSessionMessages(sessionId)

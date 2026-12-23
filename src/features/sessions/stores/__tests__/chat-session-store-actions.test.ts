@@ -925,7 +925,7 @@ describe("forkMessage", () => {
     expect(mockRepo.getMessage).toHaveBeenCalledWith(20)
   })
 
-  it("atomically appends the fork with the original parent and role", async () => {
+  it("atomically appends the fork with the original parent, role and files", async () => {
     mockRepo.getMessage.mockResolvedValue({
       id: 20,
       role: "user",
@@ -936,6 +936,10 @@ describe("forkMessage", () => {
     } as any)
     mockRepo.appendMessage.mockResolvedValue(21)
     setupLoadSessionMessagesMocks()
+    const files = [{ id: 5, fileId: "doc", fileName: "a.pdf" }] as any
+    mockRepo.getFileMetadataByMessageIds.mockImplementation(async (ids) =>
+      ids[0] === 20 ? files : []
+    )
 
     chatSessionStore.setState({
       sessions: [
@@ -960,7 +964,7 @@ describe("forkMessage", () => {
         parentId: 10,
         sessionId: SESSION_ID
       }),
-      [],
+      files,
       expect.objectContaining({ id: SESSION_ID })
     )
   })

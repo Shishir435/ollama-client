@@ -38,6 +38,7 @@ type GenerateOptions = {
   contextPrepared?: boolean
   durableTurn?: DurableTurnStart
   mode?: Exclude<TurnMode, "new">
+  editedFromMessageId?: number
   streamClaim?: ChatStreamClaim
 }
 
@@ -66,6 +67,7 @@ const buildDurableTurn = ({
   model,
   customModel,
   mode,
+  editedFromMessageId,
   config
 }: {
   existing?: DurableTurnStart
@@ -74,6 +76,7 @@ const buildDurableTurn = ({
   model: string
   customModel?: string
   mode?: Exclude<TurnMode, "new">
+  editedFromMessageId?: number
   config: ReturnType<typeof useChatConfig>
 }): DurableTurnStart | undefined => {
   if (existing || !contextMessages) return existing
@@ -92,7 +95,8 @@ const buildDurableTurn = ({
     maxTabContextChars: config.maxTabContextChars,
     maxRagContextChars: config.maxRagContextChars,
     createdAt: Date.now(),
-    contextMessages
+    contextMessages,
+    editedFromMessageId
   })
 }
 
@@ -165,6 +169,7 @@ export const useChatResponse = ({
         model: modelForRequest,
         customModel,
         mode: options?.mode,
+        editedFromMessageId: options?.editedFromMessageId,
         config
       })
 

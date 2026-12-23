@@ -54,6 +54,8 @@ export type ContextSelection = z.infer<typeof ContextSelectionSchema>
  */
 export const DurableContextOptionsSchema = z.object({
   replayOfUserMessageId: z.number().int().positive().optional(),
+  /** Set when that message is an edit: the message it was edited from. */
+  editedFromMessageId: z.number().int().positive().optional(),
   rawInput: z.string(),
   files: z.array(ContextFileInputSchema).optional(),
   messages: z.array(ChatMessageSchema),

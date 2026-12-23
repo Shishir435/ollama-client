@@ -27,11 +27,29 @@ export const savedLeafId = (
     .filter((id) => typeof id === "number")
     .at(-1)
 
+/** Leaves out a deleted file, or one never indexed: it has no passages. */
+export const searchableFiles = async (fileIds: string[]): Promise<string[]> => {
+  if (!fileIds.length) return []
+  const indexing = new Set(
+    (await listIncompleteIngestionRuns()).map((run) => run.fileId)
+  )
+  const searchable = await Promise.all(
+    fileIds.map(
+      async (fileId) =>
+        indexing.has(fileId) ||
+        (await vectorDb.vectors
+          .where("metadata.fileId")
+          .equals(fileId)
+          .count()) > 0
+    )
+  )
+  return fileIds.filter((_, index) => searchable[index])
+}
+
 /**
  * Files attached to earlier messages of this chat that can still be searched.
  * The saved branch is read as well, since a reopened chat holds only its latest
- * messages. A deleted file, or one never indexed, has no passages and is left
- * out.
+ * messages.
  */
 const searchableChatFiles = async (
   messages: ChatSoFar,
@@ -45,22 +63,7 @@ const searchableChatFiles = async (
   const loaded = messages.flatMap((message) =>
     (message.attachments ?? []).map((file) => file.fileId)
   )
-  const attached = [...new Set([...saved, ...loaded])]
-  if (!attached.length) return []
-  const indexing = new Set(
-    (await listIncompleteIngestionRuns()).map((run) => run.fileId)
-  )
-  const searchable = await Promise.all(
-    attached.map(
-      async (fileId) =>
-        indexing.has(fileId) ||
-        (await vectorDb.vectors
-          .where("metadata.fileId")
-          .equals(fileId)
-          .count()) > 0
-    )
-  )
-  return attached.filter((_, index) => searchable[index])
+  return searchableFiles([...new Set([...saved, ...loaded])])
 }
 
 /** Resolve scope once in the background; an empty selection never means all files. */

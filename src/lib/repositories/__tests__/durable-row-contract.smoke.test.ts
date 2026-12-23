@@ -294,7 +294,8 @@ describe("durable job rows decode as their writers wrote them", () => {
     async () => {
       const repo = await boot()
       const { run } = await import("@/lib/sqlite/db")
-      const { getUsedPages } = await import("@/lib/repositories/turn-runs")
+      const { getPagesUsedFromTabs, getUsedPages } =
+        await import("@/lib/repositories/turn-runs")
       const say = (content: string, parentId?: number) =>
         repo.addMessage({
           sessionId: "s-rows",
@@ -337,6 +338,12 @@ describe("durable job rows decode as their writers wrote them", () => {
 
       expect(await getUsedPages("s-rows", leaf)).toEqual([tab("9"), tab("7")])
       expect(await getUsedPages("other-chat", leaf)).toEqual([])
+      expect(
+        await getPagesUsedFromTabs("s-rows", ["8", "9", "12"]),
+        "an untick covers every branch"
+      ).toEqual(expect.arrayContaining([tab("8").page, tab("9").page]))
+      expect(await getPagesUsedFromTabs("s-rows", ["8", "9"])).toHaveLength(2)
+      expect(await getPagesUsedFromTabs("other-chat", ["8"])).toEqual([])
     },
     TIMEOUT
   )

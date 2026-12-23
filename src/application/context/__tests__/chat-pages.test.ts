@@ -7,7 +7,10 @@ import {
   requestPageContentWithRecovery
 } from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "../build-context"
-import { readChatContextSwitch } from "../chat-context-switches"
+import {
+  readChatContextSwitch,
+  readStoppedPages
+} from "../chat-context-switches"
 import { findChatPages } from "../chat-pages"
 
 vi.mock("@/lib/browser-api", () => ({ browser: { tabs: { get: vi.fn() } } }))
@@ -16,7 +19,10 @@ vi.mock("@/lib/tools/internal/tab-utils", () => ({
   classifyTabAccess: vi.fn(),
   requestPageContentWithRecovery: vi.fn()
 }))
-vi.mock("../chat-context-switches", () => ({ readChatContextSwitch: vi.fn() }))
+vi.mock("../chat-context-switches", () => ({
+  readChatContextSwitch: vi.fn(),
+  readStoppedPages: vi.fn()
+}))
 
 const URL = "https://news.example/krill"
 type Tab = { url?: string; title?: string; incognito?: boolean }
@@ -68,6 +74,7 @@ beforeEach(async () => {
   vi.mocked(getUsedPages).mockResolvedValue([await used("7")])
   vi.mocked(classifyTabAccess).mockResolvedValue("ok")
   vi.mocked(readChatContextSwitch).mockResolvedValue(true)
+  vi.mocked(readStoppedPages).mockResolvedValue([])
   vi.mocked(requestPageContentWithRecovery).mockImplementation(async (id) => ({
     success: true,
     title: tabs[id].title,
@@ -126,6 +133,30 @@ describe("pages a chat already used", () => {
     expect(readChatContextSwitch).toHaveBeenCalledWith("chat-1", "tabs")
   })
 
+  it("are not read after the user unticked them, in any tab", async () => {
+    const { page } = await used("7")
+    vi.mocked(readStoppedPages).mockResolvedValue([page])
+    tabs[8] = { url: `${URL}#Population`, title: "Krill" }
+    vi.mocked(getUsedPages).mockResolvedValue([
+      await used("8"),
+      await used("7")
+    ])
+    expect(await findChatPages(options())).toBeUndefined()
+    expect(readStoppedPages).toHaveBeenCalledWith("chat-1")
+    expect(requestPageContentWithRecovery).not.toHaveBeenCalled()
+  })
+
+  it("stay readable when another page was unticked", async () => {
+    const { page } = await used("7", "https://news.example/cod", "Cod")
+    vi.mocked(readStoppedPages).mockResolvedValue([page])
+    expect(await pagesFor()).toHaveLength(1)
+  })
+
+  it("are not read when the choices cannot be", async () => {
+    vi.mocked(readStoppedPages).mockRejectedValue(new Error("damaged"))
+    expect(await findChatPages(options())).toBeUndefined()
+  })
+
   it.each<[string, Partial<BuildRagContextOptions>]>([
     ["a page of its own", { hasTabContext: true }],
     [
@@ -175,6 +206,15 @@ describe("pages a chat already used", () => {
 })
 
 describe("reading a used page again", () => {
+  it("drops the text when the user unticks the tab during the read", async () => {
+    const { page } = await used("7")
+    vi.mocked(requestPageContentWithRecovery).mockImplementation(async () => {
+      vi.mocked(readStoppedPages).mockResolvedValue([page])
+      return { success: true, title: "Krill", html: "text" }
+    })
+    expect(await pagesFor()).toEqual([])
+  })
+
   it("drops the text when the tab moves on during the read", async () => {
     vi.mocked(requestPageContentWithRecovery).mockImplementation(async () => {
       tabs[7] = { url: "https://bank.example/", title: "Bank" }
