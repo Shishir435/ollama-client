@@ -18,6 +18,15 @@ import { readChatContextSwitch } from "./chat-context-switches"
 
 type ChatSoFar = Pick<ChatMessage, "id" | "attachments">[]
 
+/** The latest saved message, where the branch being continued ends. */
+export const savedLeafId = (
+  messages: Pick<ChatMessage, "id">[]
+): number | undefined =>
+  messages
+    .map((message) => message.id)
+    .filter((id) => typeof id === "number")
+    .at(-1)
+
 /**
  * Files attached to earlier messages of this chat that can still be searched.
  * The saved branch is read as well, since a reopened chat holds only its latest
@@ -28,10 +37,7 @@ const searchableChatFiles = async (
   messages: ChatSoFar,
   sessionId?: string
 ): Promise<string[]> => {
-  const leafId = messages
-    .map((message) => message.id)
-    .filter((id) => typeof id === "number")
-    .at(-1)
+  const leafId = savedLeafId(messages)
   const saved =
     sessionId && leafId !== undefined
       ? await getAttachedFileIds(sessionId, leafId)

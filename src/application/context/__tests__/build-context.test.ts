@@ -47,6 +47,8 @@ vi.mock("@/lib/repositories/ingestion-runs", () => ({
   listIncompleteIngestionRuns: vi.fn(async () => [])
 }))
 
+vi.mock("../chat-pages", () => ({ findChatPages: vi.fn() }))
+
 vi.mock("@/lib/providers/factory", () => ({
   ProviderFactory: {
     getProviderForModel: vi.fn()
@@ -78,6 +80,7 @@ import {
 } from "@/test/model-preferences-fake"
 import type { ChatMessage } from "@/types"
 import { type BuildRagContextOptions, buildRagContext } from "../build-context"
+import { findChatPages } from "../chat-pages"
 
 const mockedClassify = vi.mocked(classifyQuery)
 const mockedRetrieve = vi.mocked(retrieveContext)
@@ -1297,6 +1300,159 @@ describe("a follow-up about a file attached earlier", () => {
     expect(mockedRetrieve.mock.lastCall?.[2]).toMatchObject({
       mode: "similarity"
     })
+  })
+})
+
+describe("a follow-up about a page used earlier", () => {
+  const PAGE = {
+    id: "7",
+    title: "Krill",
+    content: "THE WHOLE PAGE",
+    page: { address: "hash-a", view: "hash-v" }
+  }
+  const OTHER = { id: "8", title: "Cod", content: "ANOTHER WHOLE PAGE" }
+  const policy = {
+    sessionId: "chat-1",
+    memoryEnabled: false,
+    ragEnabled: true,
+    groundedOnlyMode: false,
+    fileIds: [] as string[]
+  }
+  const followUp = (overrides: Partial<BuildRagContextOptions> = {}) =>
+    defaults({
+      rawInput: "how large is the population?",
+      memoryEnabled: false,
+      retrievalPolicy: policy,
+      ...overrides
+    })
+  const passage = (fileId: string, content: string) => ({
+    documents: [{ id: `c${fileId}` }],
+    formattedContext: content,
+    sources: [{ id: `c${fileId}`, fileId, title: "Krill", content, score: 0.9 }]
+  })
+  const read = vi.fn()
+
+  beforeEach(() => {
+    ragsetOn()
+    read.mockResolvedValue([PAGE, OTHER])
+    vi.mocked(findChatPages).mockResolvedValue(read)
+    mockedRetrieveFromSources.mockResolvedValue(
+      passage("7", "379 million tonnes") as never
+    )
+  })
+
+  it.each([true, false])(
+    "quotes the matching passages when the model has tools: %s",
+    async (retrievalToolsActive) => {
+      const result = await buildRagContext(followUp({ retrievalToolsActive }))
+      expect(mockedRetrieveFromSources).toHaveBeenCalledExactlyOnceWith(
+        "how large is the population?",
+        [PAGE, OTHER],
+        expect.objectContaining({
+          matchesOnly: true,
+          topK: 5,
+          passageTokens: 1600
+        })
+      )
+      expect(result.contentWithRAG).toContain("379 million tonnes")
+      expect(result.contentWithRAG).not.toContain("WHOLE PAGE")
+      expect(result.contentWithRAG).toContain("pages used earlier in this chat")
+      expect(result.contentWithRAG).toContain("Otherwise ignore them.")
+      expect(result.contentWithRAG).not.toContain("Use context.")
+      expect(result.ragSources?.sources[0]).toMatchObject({
+        fileId: "7",
+        title: "Krill"
+      })
+      expect(result.promptContextStats.usedContextChunks[0].source).toBe("tab")
+    }
+  )
+
+  it("records only the quoted page, for the next question and a regenerate", async () => {
+    const { promptContextStats } = await buildRagContext(followUp())
+    expect(promptContextStats.selection).toMatchObject({
+      hasTabContext: false,
+      tabs: [{ id: "7", page: PAGE.page }]
+    })
+    expect(promptContextStats.selection?.tabs).toHaveLength(1)
+  })
+
+  it("sends the question alone when nothing on the page matches", async () => {
+    mockedRetrieveFromSources.mockResolvedValue({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+    const result = await buildRagContext(
+      followUp({ rawInput: "translate your last answer" })
+    )
+    expect(result.contentWithRAG).toBe("translate your last answer")
+    expect(result.promptContextStats.selection?.tabs).toEqual([])
+  })
+
+  it("does not open a page for small talk", async () => {
+    mockedClassify.mockReturnValue({ shouldUseRAG: false } as never)
+    await buildRagContext(followUp({ rawInput: "thanks!" }))
+    expect(findChatPages).not.toHaveBeenCalled()
+  })
+
+  it("shows no reading step when no used page is open", async () => {
+    vi.mocked(findChatPages).mockResolvedValue(undefined)
+    const result = await buildRagContext(followUp())
+    expect(result.promptContextStats.activityEvents).toEqual([])
+    expect(result.contentWithRAG).toBe("how large is the population?")
+  })
+
+  it("uses the page this message brings instead", async () => {
+    await buildRagContext(
+      followUp({
+        hasTabContext: true,
+        contextText: "NEW PAGE",
+        tabDocuments: [{ id: "9", title: "New", content: "NEW PAGE" }]
+      })
+    )
+    expect(findChatPages).not.toHaveBeenCalled()
+    expect(mockedRetrieveFromSources.mock.lastCall?.[2]).toMatchObject({
+      matchesOnly: false
+    })
+  })
+
+  it("shares the prompt with the chat's files and names both", async () => {
+    mockedRetrieve.mockResolvedValue(passage("f1", "FROM THE FILE") as never)
+    mockedRetrieveFromSources.mockResolvedValue(
+      passage("7", "x".repeat(9000)) as never
+    )
+    const result = await buildRagContext(
+      followUp({
+        retrievalPolicy: { ...policy, sessionId: undefined, fileIds: ["f1"] }
+      })
+    )
+    expect(result.contentWithRAG).toContain(
+      "files and pages used earlier in this chat"
+    )
+    expect(result.contentWithRAG).toContain("FROM THE FILE")
+    expect(result.promptContextStats.tabContextLength).toBeLessThanOrEqual(2000)
+  })
+
+  it("stays strict when only the page may be used", async () => {
+    const result = await buildRagContext(followUp({ groundedOnlyMode: true }))
+    expect(result.promptContextStats.insufficientContext).toBe(false)
+    expect(result.contentWithRAG).toContain("379 million tonnes")
+    expect(result.contentWithRAG).not.toContain("Otherwise ignore them.")
+  })
+
+  it("replays with the pages restored for it, and looks for no others", async () => {
+    await buildRagContext(
+      followUp({ replayOfUserMessageId: 4, tabDocuments: [PAGE] })
+    )
+    expect(findChatPages).not.toHaveBeenCalled()
+    expect(mockedRetrieveFromSources.mock.lastCall?.slice(1)).toMatchObject([
+      [PAGE],
+      { matchesOnly: true }
+    ])
+    mockedRetrieveFromSources.mockClear()
+    await buildRagContext(followUp({ replayOfUserMessageId: 4 }))
+    expect(findChatPages).not.toHaveBeenCalled()
+    expect(mockedRetrieveFromSources).not.toHaveBeenCalled()
   })
 })
 

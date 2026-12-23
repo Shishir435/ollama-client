@@ -5,6 +5,7 @@ import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import * as browserApi from "@/lib/browser-api"
+import { identifyPage } from "@/lib/page-identity"
 import * as profiles from "@/lib/per-site-profiles"
 import type { ChatMessage } from "@/types"
 import { useChatTurnController } from "../use-chat-turn-controller"
@@ -144,6 +145,40 @@ describe("useChatTurnController", () => {
         "Which metric changed?",
         stagedSummaryPage
       )
+    })
+
+    it("marks the page the text came from, without its address", async () => {
+      const url = "https://example.com/report"
+      chatInputStore.setState({
+        stagedSummaryPage: { id: "9", title: "Report", url, content: "text" }
+      })
+      const host = browserApi.browser as any
+      const previous = host.tabs
+      const sendWith = async (tab: object) => {
+        host.tabs = { get: vi.fn(async () => tab) }
+        const { generateResponse } = await send("Which metric changed?")
+        chatInputStore.setState({
+          stagedSummaryPage: { id: "9", title: "Report", url, content: "text" }
+        })
+        return generateResponse.mock.calls[0][3].durableTurn.submission.request
+          .context.tabDocuments[0].page
+      }
+      try {
+        const page = await sendWith({ url, title: "Report" })
+        expect(page).toEqual(
+          await identifyPage("session-1", { url, title: "Report" })
+        )
+        expect(JSON.stringify(page)).not.toContain("example.com")
+        /** The tab moved on before the send; its new title is not this page's. */
+        expect(
+          await sendWith({ url: "https://example.com/next", title: "Next" })
+        ).toEqual({ address: page.address })
+        expect(
+          await sendWith({ url, title: "Report", incognito: true })
+        ).toBeUndefined()
+      } finally {
+        host.tabs = previous
+      }
     })
 
     it("sends a summarized page that is also a selected tab only once", async () => {

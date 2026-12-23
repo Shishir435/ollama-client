@@ -15,6 +15,7 @@ import {
 import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
+import { markPages } from "@/features/chat/lib/page-documents"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
 import {
   type StagedSummaryPage,
@@ -565,7 +566,9 @@ ${stagedPage.content}`,
       })),
       hasTabContext,
       contextText: pageContext,
-      tabDocuments: pageDocuments,
+      tabDocuments: hasTabContext
+        ? await markPages(sessionId, pageDocuments, stagedPage)
+        : pageDocuments,
       groundedOnlyMode: config.groundedOnlyMode,
       ...(browserTabId !== undefined ? { browserTabId } : {})
     })

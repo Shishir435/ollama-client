@@ -366,6 +366,15 @@ const subscribeAutoRefresh = (): (() => void) => {
 export const capturedTabUrl = (id: string) =>
   useTabFetchingStore.getState().tabContents[Number(id)]?.url
 
+/**
+ * The address a tab's text was read from. The tab list can trail a page that
+ * moves within one document, so the reader's own answer comes first.
+ */
+export const readTabUrl = (id: string) => {
+  const read = useTabFetchingStore.getState().tabContents[Number(id)]
+  return read?.extractionDebug?.url ?? read?.url
+}
+
 export const useTabContents = () => {
   const { selectedTabIds, errors, setErrors } = useSelectedTabs()
   const {

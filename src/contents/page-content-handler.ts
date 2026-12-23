@@ -144,7 +144,8 @@ export type PageContentFailureReason =
 
 export const handleGetPageContent = async (
   sendResponse: (response: unknown) => void,
-  transcriptUrl?: string
+  transcriptUrl?: string,
+  alreadyScrolled = false
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -295,7 +296,7 @@ export const handleGetPageContent = async (
   let extractionResult: Awaited<
     ReturnType<typeof extractContentWithLoading>
   > | null = null
-  if (effectiveConfig.enabled) {
+  if (effectiveConfig.enabled && !alreadyScrolled) {
     contentDebugLog("[Content Script] Starting enhanced content extraction...")
     try {
       extractionResult = await Promise.race([

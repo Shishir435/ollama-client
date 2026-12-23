@@ -266,6 +266,16 @@ describe("Embedding Client", () => {
       expect(stats.maxSize).toBeDefined()
     })
 
+    it("keeps every passage of a long page for the next question", async () => {
+      clearEmbeddingCache()
+      mockEmbed.mockReset()
+      mockEmbed.mockResolvedValue([0.1, 0.2])
+      const passages = Array.from({ length: 300 }, (_, i) => `passage ${i}`)
+      for (let question = 0; question < 2; question++)
+        for (const passage of passages) await generateEmbedding(passage)
+      expect(mockEmbed).toHaveBeenCalledTimes(300)
+    })
+
     it("should return cache size", async () => {
       clearEmbeddingCache()
 

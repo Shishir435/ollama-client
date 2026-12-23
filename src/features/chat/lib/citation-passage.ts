@@ -1,5 +1,6 @@
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { stableTitle } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 
@@ -42,10 +43,6 @@ export function pagePassage(title: string, excerpt: string, fileId?: string) {
 }
 
 export type PassageResult = "ok" | "closed" | "denied" | "notFound"
-
-/** Tab titles gain unread-count prefixes like "(3) Inbox" while the page stays the same. */
-const stableTitle = (title: string | undefined) =>
-  (title ?? "").replace(/^(?:\(\d+\)|\[\d+\]|•)\s*/, "").trim()
 
 /** Only search the original open page. No saved browsing URL or navigation. */
 export async function highlightPassage(passage: {

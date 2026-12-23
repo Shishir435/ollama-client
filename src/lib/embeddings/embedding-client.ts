@@ -32,7 +32,8 @@ interface CacheEntry {
 }
 
 const embeddingCache = new Map<string, CacheEntry>()
-const CACHE_MAX_SIZE = 100
+/** Room for a long page, which a chat searches again on each question. */
+const CACHE_MAX_SIZE = 500
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 /**

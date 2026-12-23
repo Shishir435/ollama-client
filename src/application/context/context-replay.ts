@@ -1,5 +1,6 @@
 import type {
   ContextSelection,
+  PageDocument,
   RetrievalPolicy
 } from "@ollama-client/contracts/context"
 import { browser } from "@/lib/browser-api"
@@ -11,7 +12,10 @@ import {
   getMessage
 } from "@/lib/repositories/chat-history"
 import { getContextReceiptForMessage } from "@/lib/repositories/turn-runs"
-import { readTabContent } from "@/lib/tools/internal/tab-utils"
+import {
+  readTabContent,
+  requestPageContentWithRecovery
+} from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "./build-context"
 import { readChatContextSwitch } from "./chat-context-switches"
 import { currentRetrievalPolicy } from "./retrieval-policy"
@@ -22,25 +26,24 @@ const pageRevision = (content: string, url: string) =>
 /** Keep only hashed page identity and file ids beside the source receipt. */
 export const captureContextSelection = async (
   options: BuildRagContextOptions,
-  policy: RetrievalPolicy
+  policy: RetrievalPolicy,
+  pages: PageDocument[] = options.hasTabContext ? options.tabDocuments : []
 ): Promise<ContextSelection> => {
   const tabs: ContextSelection["tabs"] = []
-  if (options.hasTabContext)
-    for (const doc of options.tabDocuments) {
-      options.signal?.throwIfAborted()
-      const tabId = Number(doc.id)
-      const tab =
-        Number.isInteger(tabId) && browser.tabs?.get
-          ? await Promise.resolve(browser.tabs.get(tabId)).catch(
-              () => undefined
-            )
-          : undefined
-      tabs.push({
-        id: doc.id,
-        title: doc.title,
-        revision: await pageRevision(doc.content, tab?.url ?? "")
-      })
-    }
+  for (const doc of pages) {
+    options.signal?.throwIfAborted()
+    const tabId = Number(doc.id)
+    const tab =
+      Number.isInteger(tabId) && browser.tabs?.get
+        ? await Promise.resolve(browser.tabs.get(tabId)).catch(() => undefined)
+        : undefined
+    tabs.push({
+      id: doc.id,
+      title: doc.title,
+      revision: await pageRevision(doc.content, tab?.url ?? ""),
+      ...(doc.page ? { page: doc.page } : {})
+    })
+  }
   return {
     policy,
     hasTabContext: options.hasTabContext,
@@ -134,7 +137,13 @@ export const restoreReplayContext = async (
     if (!Number.isInteger(tabId)) return unavailable()
     try {
       const tab = await browser.tabs.get(tabId)
-      const result = await readTabContent(tabId, { force: true })
+      /** Read as the turn read it, or the same page would look changed. */
+      const result = selection.hasTabContext
+        ? await readTabContent(tabId, { force: true })
+        : await requestPageContentWithRecovery(tabId, "read", {
+            alreadyScrolled: true,
+            ...(options.signal ? { signal: options.signal } : {})
+          })
       options.signal?.throwIfAborted()
       if (
         result.success === false ||
@@ -145,7 +154,8 @@ export const restoreReplayContext = async (
       tabDocuments.push({
         id: page.id,
         title: page.title,
-        content: result.html
+        content: result.html,
+        ...(page.page ? { page: page.page } : {})
       })
     } catch {
       options.signal?.throwIfAborted()

@@ -1,0 +1,131 @@
+import type {
+  ContextSelection,
+  PageDocument
+} from "@ollama-client/contracts/context"
+import { anySignal } from "@/lib/any-signal"
+import { browser } from "@/lib/browser-api"
+import { logger } from "@/lib/logger"
+import { identifyPage, isSamePage } from "@/lib/page-identity"
+import { getUsedPages } from "@/lib/repositories/turn-runs"
+import {
+  classifyTabAccess,
+  requestPageContentWithRecovery
+} from "@/lib/tools/internal/tab-utils"
+import type { BuildRagContextOptions } from "./build-context"
+import { readChatContextSwitch } from "./chat-context-switches"
+import { savedLeafId } from "./retrieval-policy"
+
+/** A long chat reads only the latest pages it used. */
+const MAX_PAGES = 5
+const READ_TIMEOUT_MS = 15_000
+
+type UsedPage = ContextSelection["tabs"][number]
+
+/**
+ * The tab, if it may still be read as a page this chat already used. Having
+ * used one page is no permission to read the next one the tab moves to.
+ */
+const openTab = async (id: string, used: UsedPage[], sessionId: string) => {
+  const tab = await browser.tabs.get(Number(id)).catch(() => undefined)
+  if (!tab?.url || tab.incognito) return undefined
+  const page = await identifyPage(sessionId, { url: tab.url, title: tab.title })
+  if (!used.some((earlier) => earlier.page && isSamePage(earlier.page, page)))
+    return undefined
+  if (
+    (await classifyTabAccess(tab.url)) !== "ok" ||
+    !(await readChatContextSwitch(sessionId, "tabs"))
+  )
+    return undefined
+  return { url: tab.url, title: tab.title, page }
+}
+
+/** Settles when the read does, the turn stops, or the page takes too long. */
+const withinTime = async <T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  signal?: AbortSignal
+): Promise<T> => {
+  const limit = anySignal([
+    AbortSignal.timeout(READ_TIMEOUT_MS),
+    ...(signal ? [signal] : [])
+  ])
+  limit.throwIfAborted()
+  return new Promise<T>((resolve, reject) => {
+    limit.addEventListener("abort", () => reject(limit.reason), { once: true })
+    read(limit).then(resolve, reject)
+  })
+}
+
+/**
+ * Pages used by earlier messages of this chat whose tab still shows them. None
+ * when this message brings its own pages or files, or a knowledge set was
+ * chosen: those decide what it is about.
+ */
+export const findChatPages = async (
+  options: BuildRagContextOptions
+): Promise<(() => Promise<PageDocument[]>) | undefined> => {
+  const policy = options.retrievalPolicy
+  const sessionId = policy?.sessionId
+  const leafId = savedLeafId(options.messages)
+  if (
+    !sessionId ||
+    leafId === undefined ||
+    options.hasTabContext ||
+    options.files?.length ||
+    policy.knowledgeSetId
+  )
+    return undefined
+  const { signal } = options
+  const byTab = new Map<string, UsedPage[]>()
+  for (const used of await getUsedPages(sessionId, leafId))
+    byTab.set(used.id, [...(byTab.get(used.id) ?? []), used])
+  const open: { id: string; url: string }[] = []
+  for (const [id, used] of byTab) {
+    signal?.throwIfAborted()
+    if (open.length === MAX_PAGES) break
+    const tab = await openTab(id, used, sessionId)
+    if (tab) open.push({ id, url: tab.url })
+  }
+  if (!open.length) return undefined
+
+  const read = async ({
+    id,
+    url
+  }: (typeof open)[number]): Promise<PageDocument[]> => {
+    try {
+      const response = await withinTime(
+        (limit) =>
+          requestPageContentWithRecovery(Number(id), "read", {
+            signal: limit,
+            expectedUrl: url,
+            alreadyScrolled: true
+          }),
+        signal
+      )
+      /** The tab can move on while it is read, and then this is another page. */
+      const tab = await openTab(id, byTab.get(id) ?? [], sessionId)
+      const answeredFrom = response.extractionDebug?.url
+      if (
+        !tab ||
+        (answeredFrom && answeredFrom !== tab.url) ||
+        response.success === false ||
+        !response.html?.trim()
+      )
+        return []
+      return [
+        {
+          id,
+          title: response.title || tab.title || "Untitled",
+          content: response.html,
+          page: tab.page
+        }
+      ]
+    } catch (error) {
+      signal?.throwIfAborted()
+      logger.info("A page used earlier could not be read again", "ChatPages", {
+        error
+      })
+      return []
+    }
+  }
+  return async () => (await Promise.all(open.map(read))).flat()
+}

@@ -1,6 +1,7 @@
 import {
   type ContextFileInput,
-  DurableContextOptionsSchema
+  DurableContextOptionsSchema,
+  type PageDocument
 } from "@ollama-client/contracts/context"
 import type { ChatMessage, SelectedModelRef } from "@/types"
 import { toRuntimeChatMessage } from "@/types/chat.schemas"
@@ -13,7 +14,7 @@ export interface DurableContextOptions {
   messages: ChatMessage[]
   hasTabContext: boolean
   contextText: string
-  tabDocuments: Array<{ id: string; title: string; content: string }>
+  tabDocuments: PageDocument[]
   memoryEnabled: boolean
   maxTabContextChars: number
   maxRagContextChars: number

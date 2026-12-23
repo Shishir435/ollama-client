@@ -7,7 +7,10 @@ import {
   getMessage
 } from "@/lib/repositories/chat-history"
 import { getContextReceiptForMessage } from "@/lib/repositories/turn-runs"
-import { readTabContent } from "@/lib/tools/internal/tab-utils"
+import {
+  readTabContent,
+  requestPageContentWithRecovery
+} from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "../build-context"
 import {
   captureContextSelection,
@@ -26,7 +29,10 @@ vi.mock("@/lib/repositories/turn-runs", () => ({
   getContextReceiptForMessage: vi.fn()
 }))
 vi.mock("@/lib/browser-api", () => ({ browser: { tabs: { get: vi.fn() } } }))
-vi.mock("@/lib/tools/internal/tab-utils", () => ({ readTabContent: vi.fn() }))
+vi.mock("@/lib/tools/internal/tab-utils", () => ({
+  readTabContent: vi.fn(),
+  requestPageContentWithRecovery: vi.fn()
+}))
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: vi.fn(async () => true)
 }))
@@ -95,6 +101,27 @@ describe("replaying recorded evidence", () => {
       retrievalPolicy: policy
     })
     expect(JSON.stringify(selection)).not.toContain("https://example.com")
+  })
+  it("restores a page a follow-up quoted, without claiming it was added", async () => {
+    const page = { address: "hash-a", view: "hash-v" }
+    const followUp = { ...options, hasTabContext: false, tabDocuments: [] }
+    const selection = await captureContextSelection(followUp, policy, [
+      { id: "7", title: "Page", content: "page", page }
+    ])
+    vi.mocked(getContextReceiptForMessage).mockResolvedValue({
+      selection,
+      sources: []
+    } as never)
+    const replay = { ...followUp, replayOfUserMessageId: 1 }
+    const read = vi.mocked(requestPageContentWithRecovery)
+    read.mockResolvedValue({ html: "page" } as never)
+    expect(await restoreReplayContext(replay)).toMatchObject({
+      hasTabContext: false,
+      tabDocuments: [{ id: "7", content: "page", page }]
+    })
+    expect(read.mock.lastCall?.[2]).toMatchObject({ alreadyScrolled: true })
+    read.mockResolvedValue({ html: "changed" } as never)
+    await expect(restoreReplayContext(replay)).rejects.toThrow()
   })
   it("restores an attached file, and an earlier one as search scope only", async () => {
     const chunk = (fileId: string) => ({
