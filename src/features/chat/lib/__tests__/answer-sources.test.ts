@@ -158,6 +158,15 @@ describe("answerSources", () => {
     })
   })
 
+  it("keeps a file named like a built-in under its own name", () => {
+    const { sources } = answerSources(
+      { ragSources: [passage(1, "a", { title: "constructor" })] },
+      "[doc-1]"
+    )
+    expect(sources).toMatchObject([{ kind: "file", title: "constructor" }])
+    expect(sources[0].passages[0].role).toBeUndefined()
+  })
+
   it("marks web pages cited by their links and sets aside unused results", () => {
     const url = "https://en.wikipedia.org/wiki/Heron_(bird)"
     const found = answerSources(

@@ -154,7 +154,9 @@ describe("handle-context-menu", () => {
 
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ payload: "an earlier answer" })
+      expect.objectContaining({
+        payload: expect.objectContaining({ text: "an earlier answer" })
+      })
     )
   })
 
@@ -182,7 +184,10 @@ describe("handle-context-menu", () => {
     })
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -222,7 +227,10 @@ describe("handle-context-menu", () => {
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -238,7 +246,10 @@ describe("handle-context-menu", () => {
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -264,7 +275,10 @@ describe("handle-context-menu", () => {
     )
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -283,7 +297,10 @@ describe("handle-context-menu", () => {
     })
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "legacy selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "legacy selection"
+      }),
       fromBackground: true
     })
   })

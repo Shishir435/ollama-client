@@ -45,10 +45,11 @@ export interface AnswerSources {
 
 type Metrics = NonNullable<ChatMessage["metrics"]>
 
-const MEMORY_TITLES: Record<string, SourcePassage["role"]> = {
-  "User message": "user",
-  "Assistant response": "assistant"
-}
+/** A map, since a file can be called "constructor". */
+const MEMORY_TITLES = new Map<string, SourcePassage["role"]>([
+  ["User message", "user"],
+  ["Assistant response", "assistant"]
+])
 
 const isMemory = (kind: string | undefined) =>
   kind === "chat" || kind === "memory"
@@ -58,7 +59,7 @@ const kindOf = (source: RagSource): AnswerSourceKind => {
   return isMemory(source.type) ||
     isMemory(source.source) ||
     source.role ||
-    source.title in MEMORY_TITLES
+    MEMORY_TITLES.has(source.title)
     ? "memory"
     : "file"
 }
@@ -135,7 +136,7 @@ const groupRetrieved = (
       partial: source.partial,
       score: source.indexed ? source.score : undefined,
       chunkId: source.indexed ? String(source.id) : undefined,
-      role: source.role ?? MEMORY_TITLES[source.title]
+      role: source.role ?? MEMORY_TITLES.get(source.title)
     })
   })
   return [...groups.values()]

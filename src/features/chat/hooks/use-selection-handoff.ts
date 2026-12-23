@@ -17,48 +17,25 @@ const storage = getPlasmoStorageForKey(
   STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT
 )
 
-/** What identifies a delivery, so only the one consumed is cleared. */
-const handoffKey = (handoff: SelectionChatHandoff): string =>
+/** What a stored delivery is known by. Text that could not be stored has none. */
+const handoffId = (handoff: SelectionChatHandoff): string | undefined =>
   typeof handoff === "string"
-    ? `text:${handoff}`
+    ? undefined
     : "kind" in handoff
-      ? `context:${handoff.id}`
-      : `chat:${handoff.sessionId}`
+      ? handoff.id
+      : handoff.sessionId
 
 const isPending = async (handoff: SelectionChatHandoff): Promise<boolean> => {
   const pending = SelectionChatHandoffSchema.safeParse(
     await storage.get<unknown>(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT)
   )
-  return pending.success && handoffKey(pending.data) === handoffKey(handoff)
+  return pending.success && handoffId(pending.data) === handoffId(handoff)
 }
 
 /** Remove only the delivery being consumed, preserving a newer pending selection. */
 const clearPendingHandoff = async (handoff: SelectionChatHandoff) => {
   if (await isPending(handoff))
     await storage.remove(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT)
-}
-
-/**
- * Hold a delivery across every open chat while `take` runs, which can be as long
- * as the user looks at the "leave this temporary chat?" question. A page that
- * had to wait is told so, because the delivery may be used up by then. A page
- * that closes gives its hold back, so the next one still gets the text.
- */
-const holdHandoff = async (
-  id: string,
-  take: (waited: boolean) => Promise<void>
-): Promise<void> => {
-  const name = `ollama-client:selection-handoff:${id}`
-  const taken = await navigator.locks.request(
-    name,
-    { ifAvailable: true },
-    async (lock) => {
-      if (!lock) return false
-      await take(false)
-      return true
-    }
-  )
-  if (!taken) await navigator.locks.request(name, () => take(true))
 }
 
 /** Keep legacy quote formatting while the new-chat handoff gets a clean composer. */
@@ -85,12 +62,7 @@ export function useSelectionHandoff({
       const parsed = SelectionChatHandoffSchema.safeParse(raw)
       if (!parsed.success) return
       const handoff = parsed.data
-      const id =
-        typeof handoff === "string"
-          ? undefined
-          : "kind" in handoff
-            ? handoff.id
-            : handoff.sessionId
+      const id = handoffId(handoff)
       const inTab = isChatTab()
       const isWaiting = async () =>
         !!(await storage.get(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT))
@@ -98,40 +70,38 @@ export function useSelectionHandoff({
       const input = chatInputStore.getState()
       if (id && !input.claimSelectionHandoff(id)) return
       let applied = false
-      const take = async (waited: boolean) => {
+      const take = async () => {
+        /** Another chat may have used it since this page was told of it. */
+        if (id && !(await isPending(handoff))) return
+        /** Delivered to every window's panel; only the source window's takes it. */
         if (
-          waited ? !(await isPending(handoff)) : inTab && !(await isWaiting())
-        )
-          return
-        if (typeof handoff !== "string" && "kind" in handoff) {
-          /** Delivered to every window's panel; only the source window's takes it. */
-          if (!inTab && handoff.windowId !== undefined) {
-            const window = await browser.windows.getCurrent()
-            if (window.id !== handoff.windowId) {
-              input.releaseSelectionHandoff(handoff.id)
-              return
-            }
+          id &&
+          typeof handoff !== "string" &&
+          !inTab &&
+          handoff.windowId !== undefined
+        ) {
+          const window = await browser.windows.getCurrent()
+          if (window.id !== handoff.windowId) {
+            input.releaseSelectionHandoff(id)
+            return
           }
+        }
+        if (typeof handoff === "string") {
+          const last = lastAppend.current
+          if (!(last?.text === handoff && Date.now() - last.at < 2000)) {
+            lastAppend.current = { text: handoff, at: Date.now() }
+            input.appendInput(selectionDraft(handoff))
+          }
+        } else if ("kind" in handoff && handoff.kind === "quote") {
+          input.appendInput(selectionDraft(handoff.text))
+        } else if ("kind" in handoff) {
           selectionContextStore.getState().add({
             id: handoff.id,
             text: handoff.text,
             title: handoff.title,
             url: handoff.url
           })
-        } else if (typeof handoff === "string") {
-          const last = lastAppend.current
-          if (!(last?.text === handoff && Date.now() - last.at < 2000)) {
-            lastAppend.current = { text: handoff, at: Date.now() }
-            input.appendInput(selectionDraft(handoff))
-          }
         } else {
-          if (!inTab && handoff.windowId !== undefined) {
-            const window = await browser.windows.getCurrent()
-            if (window.id !== handoff.windowId) {
-              input.releaseSelectionHandoff(handoff.sessionId)
-              return
-            }
-          }
           await chatSessionStore.getState().refreshSessions()
           const sessions = chatSessionStore.getState()
           if (
@@ -164,7 +134,17 @@ export function useSelectionHandoff({
         await clearPendingHandoff(handoff)
       }
       try {
-        await (id ? holdHandoff(id, take) : take(false))
+        /**
+         * Held across every open chat, which can be as long as the user looks at
+         * the "leave this temporary chat?" question. A page that closes gives
+         * its hold back, so the next one still gets the text.
+         */
+        await (id
+          ? navigator.locks.request(
+              `ollama-client:selection-handoff:${id}`,
+              take
+            )
+          : take())
       } catch {
         if (!applied) {
           if (id) input.releaseSelectionHandoff(id)

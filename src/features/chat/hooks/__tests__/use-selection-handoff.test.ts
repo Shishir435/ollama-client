@@ -144,3 +144,32 @@ describe("a selection sent to a new chat", () => {
     expect(chatInputStore.getState().input).toBe("> Quoted\n")
   })
 })
+
+describe("quoted text from the page menu", () => {
+  const quote = { kind: "quote", id: SESSION, text: "Quoted" }
+
+  it.each([true, false])(
+    "goes to one chat when another page has it (in a tab: %s)",
+    async (inTab) => {
+      mocks.pending = quote
+      mocks.inTab = inTab
+      const letGo = holdElsewhere()
+      open()
+      await settle()
+      mocks.pending = undefined
+      letGo()
+      await settle()
+
+      expect(chatInputStore.getState().input).toBe("")
+    }
+  )
+
+  it("is not used by a page that read it just before it was cleared", async () => {
+    mocks.pending = quote
+    open()
+    mocks.pending = undefined
+    await settle()
+
+    expect(chatInputStore.getState().input).toBe("")
+  })
+})
