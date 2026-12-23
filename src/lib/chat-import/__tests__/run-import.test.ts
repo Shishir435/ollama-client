@@ -107,6 +107,33 @@ describe("scanChatExport", () => {
     ).toMatchObject({ source: "chatgpt", chats: 2 })
   })
 
+  it("keeps chats without ids that differ only in thinking or branches", async () => {
+    const chat = (thought: string, parentId: string) => ({
+      history: {
+        messages: {
+          a: { id: "a", role: "user", content: "Hi" },
+          b: { id: "b", parentId: "a", role: "assistant", content: "One" },
+          c: {
+            id: "c",
+            parentId,
+            role: "assistant",
+            content: `<details type="reasoning">${thought}</details>Two`
+          }
+        }
+      }
+    })
+    const file = [
+      chat("first", "a"),
+      chat("second", "a"),
+      chat("first", "b"),
+      chat("first", "a")
+    ]
+    expect(await scanChatExport(await partsOf(file), options())).toMatchObject({
+      chats: 3,
+      duplicates: 1
+    })
+  })
+
   it("does not mix up equal ids of the two apps", async () => {
     const both = [row("same"), { ...chatgpt[1], conversation_id: "same" }]
     expect(await scanChatExport(await partsOf(both), options())).toMatchObject({

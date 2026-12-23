@@ -2,25 +2,33 @@ import { afterEach, beforeEach, vi } from "vitest"
 import "@testing-library/jest-dom"
 import "fake-indexeddb/auto"
 
+type TestLockCallback = (lock: Lock | null) => Promise<unknown>
 const testWebLockQueues = new Map<string, Promise<unknown>>()
+/** Requests holding or waiting for a lock, which `ifAvailable` gives up on. */
+const testWebLockUsers = new Map<string, number>()
 const requestTestWebLock = vi.fn(
   (
     name: string,
     ...rest:
-      | [callback: () => Promise<unknown>]
-      | [options: LockOptions, callback: () => Promise<unknown>]
+      | [callback: TestLockCallback]
+      | [options: LockOptions, callback: TestLockCallback]
   ): Promise<unknown> => {
     const callback = rest.length === 1 ? rest[0] : rest[1]
-    const signal = rest.length === 1 ? undefined : rest[0].signal
+    const { signal, ifAvailable } = rest.length === 1 ? {} : rest[0]
+    const users = testWebLockUsers.get(name) ?? 0
+    if (ifAvailable && users > 0) return Promise.resolve(callback(null))
+    testWebLockUsers.set(name, users + 1)
     const previous = testWebLockQueues.get(name) ?? Promise.resolve()
-    const run = () => (signal?.aborted ? undefined : callback())
+    const run = () =>
+      signal?.aborted ? undefined : callback({ name, mode: "exclusive" })
     const result = previous.then(run, run)
     testWebLockQueues.set(
       name,
-      result.then(
-        () => undefined,
-        () => undefined
-      )
+      result
+        .catch(() => undefined)
+        .then(() => {
+          testWebLockUsers.set(name, (testWebLockUsers.get(name) ?? 1) - 1)
+        })
     )
     if (!signal) return result
     return Promise.race([

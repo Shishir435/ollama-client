@@ -91,12 +91,13 @@ const readChat = async (
   if (typeof exported === "string") return { source, skipped: exported }
   const built = buildChat(exported, text)
   if (!built) return { source, skipped: "empty" }
-  /** A file saved without ids is told apart by what the chat says. */
+  /**
+   * A file saved without ids is told apart by all it holds: two chats can differ
+   * only in their branches, thinking or files.
+   */
   const identity = exported.sourceId
     ? `id:${exported.sourceId}`
-    : `text:${JSON.stringify(
-        exported.drafts.map(({ role, texts, time }) => [role, texts, time])
-      )}`
+    : `text:${JSON.stringify(exported.drafts)}`
   return {
     source,
     chat: { ...built.chat, id: await chatId(source, identity) },

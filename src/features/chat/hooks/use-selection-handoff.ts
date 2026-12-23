@@ -25,14 +25,40 @@ const handoffKey = (handoff: SelectionChatHandoff): string =>
       ? `context:${handoff.id}`
       : `chat:${handoff.sessionId}`
 
-/** Remove only the delivery being consumed, preserving a newer pending selection. */
-const clearPendingHandoff = async (handoff: SelectionChatHandoff) => {
+const isPending = async (handoff: SelectionChatHandoff): Promise<boolean> => {
   const pending = SelectionChatHandoffSchema.safeParse(
     await storage.get<unknown>(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT)
   )
-  if (pending.success && handoffKey(pending.data) === handoffKey(handoff)) {
+  return pending.success && handoffKey(pending.data) === handoffKey(handoff)
+}
+
+/** Remove only the delivery being consumed, preserving a newer pending selection. */
+const clearPendingHandoff = async (handoff: SelectionChatHandoff) => {
+  if (await isPending(handoff))
     await storage.remove(STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT)
-  }
+}
+
+/**
+ * Hold a delivery across every open chat while `take` runs, which can be as long
+ * as the user looks at the "leave this temporary chat?" question. A page that
+ * had to wait is told so, because the delivery may be used up by then. A page
+ * that closes gives its hold back, so the next one still gets the text.
+ */
+const holdHandoff = async (
+  id: string,
+  take: (waited: boolean) => Promise<void>
+): Promise<void> => {
+  const name = `ollama-client:selection-handoff:${id}`
+  const taken = await navigator.locks.request(
+    name,
+    { ifAvailable: true },
+    async (lock) => {
+      if (!lock) return false
+      await take(false)
+      return true
+    }
+  )
+  if (!taken) await navigator.locks.request(name, () => take(true))
 }
 
 /** Keep legacy quote formatting while the new-chat handoff gets a clean composer. */
@@ -72,7 +98,11 @@ export function useSelectionHandoff({
       const input = chatInputStore.getState()
       if (id && !input.claimSelectionHandoff(id)) return
       let applied = false
-      try {
+      const take = async (waited: boolean) => {
+        if (
+          waited ? !(await isPending(handoff)) : inTab && !(await isWaiting())
+        )
+          return
         if (typeof handoff !== "string" && "kind" in handoff) {
           /** Delivered to every window's panel; only the source window's takes it. */
           if (!inTab && handoff.windowId !== undefined) {
@@ -132,6 +162,9 @@ export function useSelectionHandoff({
         if (inTab) await focusOwnTab().catch(() => undefined)
         textareaRef.current?.focus()
         await clearPendingHandoff(handoff)
+      }
+      try {
+        await (id ? holdHandoff(id, take) : take(false))
       } catch {
         if (!applied) {
           if (id) input.releaseSelectionHandoff(id)
