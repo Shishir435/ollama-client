@@ -185,4 +185,27 @@ describe("quoted text from the page menu", () => {
     expect(chatInputStore.getState().input).toBe("> Quoted\n")
     expect(mocks.pending).toEqual(newer)
   })
+
+  it("stays with its chat when the list of used ones cannot be written", async () => {
+    const id = crypto.randomUUID()
+    mocks.pending = { ...quote, id }
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException("Full", "QuotaExceededError")
+      }
+    })
+    open()
+    await settle()
+    vi.unstubAllGlobals()
+
+    expect(chatInputStore.getState().input).toBe("> Quoted\n")
+    expect(mocks.pending).toBeUndefined()
+    const isFree = await navigator.locks.request(
+      `ollama-client:selection-handoff:${id}`,
+      { ifAvailable: true },
+      async (lock) => Boolean(lock)
+    )
+    expect(isFree).toBe(false)
+  })
 })

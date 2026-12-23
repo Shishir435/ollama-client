@@ -17,13 +17,15 @@ const takenIds = (): string[] => {
  */
 export const isHandoffTaken = (id: string): boolean => takenIds().includes(id)
 
-export const markHandoffTaken = (id: string): void => {
+/** False when the list cannot be written, so other pages will not know. */
+export const markHandoffTaken = (id: string): boolean => {
   try {
     localStorage.setItem(
       TAKEN_KEY,
       JSON.stringify([...takenIds().slice(1 - KEPT), id])
     )
+    return true
   } catch {
-    /** Without the list, each page still uses a selection only once. */
+    return false
   }
 }

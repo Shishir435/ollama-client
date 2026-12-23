@@ -74,6 +74,7 @@ export function useSelectionHandoff({
       const input = chatInputStore.getState()
       if (id && !input.claimSelectionHandoff(id)) return
       let applied = false
+      let isRecorded = true
       const take = async () => {
         /** Another chat may have used it since this page was told of it. */
         if (id && isHandoffTaken(id)) return
@@ -133,7 +134,7 @@ export function useSelectionHandoff({
           }
         }
         applied = true
-        if (id) markHandoffTaken(id)
+        if (id) isRecorded = markHandoffTaken(id)
         if (inTab) await focusOwnTab().catch(() => undefined)
         textareaRef.current?.focus()
         await clearPendingHandoff(handoff)
@@ -144,12 +145,19 @@ export function useSelectionHandoff({
          * the "leave this temporary chat?" question. A page that closes gives
          * its hold back, so the next one still gets the text.
          */
-        await (id
-          ? navigator.locks.request(
-              `ollama-client:selection-handoff:${id}`,
-              take
-            )
-          : take())
+        if (!id) await take()
+        else
+          await navigator.locks.request(
+            `ollama-client:selection-handoff:${id}`,
+            async () => {
+              try {
+                await take()
+              } finally {
+                /** No other page can be told, so keep them out while this is open. */
+                if (!isRecorded) await new Promise(() => {})
+              }
+            }
+          )
       } catch {
         if (!applied) {
           if (id) input.releaseSelectionHandoff(id)
