@@ -590,7 +590,11 @@
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
       "trimmed": "Página recortada para ajustarse al contexto del modelo.",
       "trimmed_action": "Ajuste de tamaño de contexto",
-      "per_chat_note": "Página, búsqueda en archivos y búsqueda web solo afectan a este chat. Los chats nuevos empiezan con tu configuración."
+      "per_chat_note": "Los chats nuevos parten de tus ajustes.",
+      "chat_group": "Este chat puede usar",
+      "all_group": "Todos los chats",
+      "tabs_group": "Pestañas abiertas",
+      "chosen_tabs": "Pestañas para el próximo mensaje"
     },
     "artifacts": {
       "empty": "Sin contenido de artefacto"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "Texto seleccionado de la página",
       "remove": "Quitar el texto seleccionado: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Conectores",
-      "description": "Elige qué conectores puede usar este chat. Se aplica a tu próximo mensaje."
     },
     "live": {
       "generating": "Generando respuesta",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Seleccionar pestañas abiertas",
       "search_placeholder": "Buscar pestañas...",
       "ready": "{{ready}}/{{selected}} pestañas seleccionadas listas",
       "unreadable": "Sin leer: {{count}}",

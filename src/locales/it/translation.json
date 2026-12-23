@@ -590,7 +590,11 @@
       "button_tooltip": "Altre opzioni: schede, file, ricerca web e altro",
       "trimmed": "Pagina ridotta per rientrare nel contesto del modello.",
       "trimmed_action": "Impostazione dimensione contesto",
-      "per_chat_note": "Pagina, ricerca nei file e ricerca web valgono solo per questa chat. Le nuove chat partono dalle tue impostazioni."
+      "per_chat_note": "Le nuove chat partono dalle tue impostazioni.",
+      "chat_group": "Questa chat può usare",
+      "all_group": "Tutte le chat",
+      "tabs_group": "Schede aperte",
+      "chosen_tabs": "Schede per il prossimo messaggio"
     },
     "artifacts": {
       "empty": "Nessun contenuto dell'artefatto"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "Testo selezionato della pagina",
       "remove": "Rimuovi il testo selezionato: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Connettori",
-      "description": "Scegli quali connettori può usare questa chat. Vale dal prossimo messaggio."
     },
     "live": {
       "generating": "Generazione della risposta",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Seleziona schede aperte",
       "search_placeholder": "Cerca schede...",
       "ready": "{{ready}}/{{selected}} schede selezionate pronte",
       "unreadable": "Illeggibili: {{count}}",

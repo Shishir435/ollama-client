@@ -590,7 +590,11 @@
       "button_tooltip": "Plus d'options : onglets, fichiers, recherche web et plus",
       "trimmed": "Page tronquée pour tenir dans le contexte du modèle.",
       "trimmed_action": "Réglage de la taille du contexte",
-      "per_chat_note": "Page, recherche dans les fichiers et recherche web ne s’appliquent qu’à cette discussion. Les nouvelles discussions partent de vos réglages."
+      "per_chat_note": "Les nouvelles discussions partent de vos paramètres.",
+      "chat_group": "Cette discussion peut utiliser",
+      "all_group": "Toutes les discussions",
+      "tabs_group": "Onglets ouverts",
+      "chosen_tabs": "Onglets pour le prochain message"
     },
     "artifacts": {
       "empty": "Aucun contenu d'artefact"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "Texte sélectionné de la page",
       "remove": "Retirer le texte sélectionné : {{text}}"
-    },
-    "connector_picker": {
-      "title": "Connecteurs",
-      "description": "Choisissez les connecteurs que ce chat peut utiliser. S'applique à votre prochain message."
     },
     "live": {
       "generating": "Génération de la réponse",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Sélectionner les onglets ouverts",
       "search_placeholder": "Rechercher des onglets...",
       "ready": "{{ready}}/{{selected}} onglets sélectionnés prêts",
       "unreadable": "Lecture impossible : {{count}}",

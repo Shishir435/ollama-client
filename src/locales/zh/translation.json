@@ -590,7 +590,11 @@
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
       "trimmed_action": "上下文大小设置",
-      "per_chat_note": "页面、文件搜索和网页搜索只对当前聊天生效。新聊天会按你的设置开始。"
+      "per_chat_note": "新对话会沿用你的设置。",
+      "chat_group": "此对话可以使用",
+      "all_group": "所有对话",
+      "tabs_group": "打开的标签页",
+      "chosen_tabs": "用于下一条消息的标签页"
     },
     "artifacts": {
       "empty": "没有工件内容"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "所选页面文本",
       "remove": "移除所选文本:{{text}}"
-    },
-    "connector_picker": {
-      "title": "连接器",
-      "description": "选择此聊天可使用的连接器。下一条消息起生效。"
     },
     "live": {
       "generating": "正在生成回复",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "选择打开的标签页",
       "search_placeholder": "搜索标签页...",
       "ready": "已选 {{selected}} 个标签页，{{ready}} 个已就绪",
       "unreadable": "{{count}} 个无法读取",

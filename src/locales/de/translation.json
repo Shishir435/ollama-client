@@ -590,7 +590,11 @@
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
       "trimmed_action": "Einstellung Kontextgröße",
-      "per_chat_note": "Seite, Dateisuche und Websuche gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
+      "per_chat_note": "Neue Chats beginnen mit deinen Einstellungen.",
+      "chat_group": "Dieser Chat darf nutzen",
+      "all_group": "Alle Chats",
+      "tabs_group": "Offene Tabs",
+      "chosen_tabs": "Tabs für die nächste Nachricht"
     },
     "artifacts": {
       "empty": "Kein Artefakt-Inhalt"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "Ausgewählter Seitentext",
       "remove": "Ausgewählten Text entfernen: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Konnektoren",
-      "description": "Wähle, welche Konnektoren dieser Chat nutzen darf. Gilt ab deiner nächsten Nachricht."
     },
     "live": {
       "generating": "Antwort wird erzeugt",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Offene Tabs auswählen",
       "search_placeholder": "Tabs suchen",
       "ready": "{{ready}}/{{selected}} ausgewählte Tabs bereit",
       "unreadable": "{{count}} nicht lesbar",

@@ -174,7 +174,7 @@ export const ContextSettingsMenu = ({
       <SheetContent
         side="right"
         className={cn(
-          "w-[min(28rem,calc(100vw-1rem))] gap-2 overflow-hidden p-2 sm:max-w-md",
+          "gap-2 overflow-hidden p-2 data-[side=right]:w-[min(28rem,calc(100vw-1.5rem))] data-[side=right]:sm:max-w-md",
           video && "data-[side=right]:w-[calc(100vw-1rem)]"
         )}
         /**

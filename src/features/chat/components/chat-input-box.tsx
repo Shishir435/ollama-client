@@ -55,6 +55,7 @@ import {
   fileListFromFiles,
   splitDropFiles
 } from "./chat-input/drop-file-policy"
+import { SelectedTabChips } from "./chat-input/selected-tab-chips"
 import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
@@ -538,6 +539,7 @@ export const ChatInputBox = memo(function ChatInputBox({
         onDrop={handleDrop}>
         <ChatInputDragOverlay isDragging={isDragging} />
         <SelectionContextChips />
+        {tabAccess && <SelectedTabChips stagedPageId={stagedSummaryPage?.id} />}
         <StagedAttachmentChips
           states={processingStates}
           images={images}

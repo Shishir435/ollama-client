@@ -1,21 +1,11 @@
-import {
-  Camera,
-  Check as CheckIcon,
-  ChevronRight,
-  FileText,
-  Lock
-} from "lucide-react"
+import { Camera, ChevronRight, FileText, Lock, Paperclip } from "lucide-react"
+import { type ReactNode, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { TooltipActionButton } from "@/components/actions"
-import {
-  ListRow,
-  ListRowButton,
-  ListRowDescription,
-  ListRowTitle
-} from "@/components/layout"
+import { ListRowButton, ListRowTitle, SwitchRow } from "@/components/layout"
+import { Button } from "@/components/ui/button"
 import type { ContextToggleAction } from "@/features/chat/hooks/use-context-settings"
 import { ChatConnectorPicker } from "@/features/connectors/components/chat-connector-picker"
-import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
+import { FilePickerInput } from "@/features/file-upload/components/file-upload-button"
 import { SessionInstructionsField } from "./session-instructions-field"
 
 interface ContextMainViewProps {
@@ -29,9 +19,32 @@ interface ContextMainViewProps {
   onOpenAttachments: () => void
   onOpenPermissions: () => void
   /** The tab list, mounted only while tab access is on. */
-  tabList?: React.ReactNode
+  tabList?: ReactNode
 }
 
+const Group = ({
+  title,
+  note,
+  children
+}: {
+  title: string
+  note?: string
+  children: ReactNode
+}) => (
+  <section className="shrink-0">
+    <h3 className="px-2.5 pb-0.5 text-sm font-semibold">{title}</h3>
+    {children}
+    {note && (
+      <p className="px-2.5 pt-0.5 text-2xs text-muted-foreground">{note}</p>
+    )}
+  </section>
+)
+
+/**
+ * From what the next message carries, to what this chat may use, to what holds
+ * for every chat. The groups scroll together; only a long tab list scrolls on
+ * its own.
+ */
 export const ContextMainView = ({
   toggleActions,
   attachmentCount,
@@ -45,151 +58,89 @@ export const ContextMainView = ({
   tabList
 }: ContextMainViewProps) => {
   const { t } = useTranslation()
-  const hasActions =
-    Boolean(onFilesSelected) ||
-    attachmentCount > 0 ||
-    (showScreenshot && Boolean(onCaptureScreenshot))
+  const pickerRef = useRef<HTMLInputElement>(null)
+  const switches = (scope: ContextToggleAction["scope"]) =>
+    toggleActions
+      .filter((action) => action.scope === scope)
+      .map(({ key, scope: _scope, ...action }) => (
+        <SwitchRow key={key} {...action} />
+      ))
 
   return (
-    /**
-     * The sheet itself does not scroll: the controls keep their natural height
-     * here and the tab list below claims the remainder. This column only scrolls
-     * when the controls alone outgrow the sheet (short window, every optional
-     * row visible).
-     */
-    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-      {/* Single column: at a side panel's width a two-column row clipped labels
-          like "Capture screenshot" mid-word. */}
-      {hasActions && (
-        <div className="grid shrink-0 gap-1.5">
-          {onFilesSelected && (
-            <ListRow
-              surface="outline"
-              trailingKind="control"
-              description={
-                <ListRowDescription>
-                  {t(
-                    acceptImages
-                      ? "file_upload.button.formats_with_images"
-                      : "file_upload.button.formats"
-                  )}
-                </ListRowDescription>
-              }
-              /**
-               * Screenshot capture rides in this row rather than owning a
-               * separate bordered one below it: both add an attachment to the
-               * next message, so they belong to the same control, and the
-               * standalone row was the widest label in the sheet.
-               */
-              trailing={
-                <>
-                  {showScreenshot && onCaptureScreenshot && (
-                    <TooltipActionButton
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-control text-muted-foreground hover:text-foreground"
-                      disabled={disabled}
-                      onClick={onCaptureScreenshot}
-                      label={t("chat.input.screenshot")}
-                      icon={<Camera className="icon-sm" />}
-                    />
-                  )}
-                  <FileUploadButton
-                    onFilesSelected={onFilesSelected}
-                    disabled={disabled}
-                    acceptImages={acceptImages}
-                  />
-                </>
-              }>
-              <ListRowTitle className="text-foreground">
+    <div className="scroll-fade-y flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-2">
+      <div className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 px-2.5 empty:hidden">
+        {onFilesSelected && (
+          <>
+            <FilePickerInput
+              ref={pickerRef}
+              acceptImages={acceptImages}
+              disabled={disabled}
+              onFilesSelected={onFilesSelected}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 min-w-0"
+              disabled={disabled}
+              title={t(
+                acceptImages
+                  ? "file_upload.button.formats_with_images"
+                  : "file_upload.button.formats"
+              )}
+              onClick={() => pickerRef.current?.click()}>
+              <Paperclip className="icon-sm" />
+              <span className="truncate">
                 {t(
                   acceptImages
                     ? "file_upload.button.aria_label_with_images"
                     : "file_upload.button.aria_label"
                 )}
-              </ListRowTitle>
-            </ListRow>
-          )}
-          {/* Only reachable when the parent withheld the upload handler; with it
-              present, capture lives in the row above. */}
-          {!onFilesSelected && showScreenshot && onCaptureScreenshot && (
-            <ListRowButton
-              surface="outline"
-              leading={<Camera className="icon-sm" />}
-              disabled={disabled}
-              onClick={onCaptureScreenshot}>
-              <ListRowTitle>{t("chat.input.screenshot")}</ListRowTitle>
-            </ListRowButton>
-          )}
-          {attachmentCount > 0 && (
-            <ListRowButton
-              surface="outline"
-              leading={<FileText className="icon-sm" />}
-              trailing={<ChevronRight className="icon-sm" />}
-              trailingKind="control"
-              onClick={onOpenAttachments}>
-              <ListRowTitle>
-                {t("chat.input.attachments", { count: attachmentCount })}
-              </ListRowTitle>
-            </ListRowButton>
-          )}
-        </div>
-      )}
-      <div className="grid shrink-0 gap-0.5">
-        {toggleActions.map((action) => {
-          const Icon = action.icon
-          return (
-            <ListRowButton
-              key={action.key}
-              active={action.checked}
-              aria-pressed={action.checked}
-              disabled={action.disabled}
-              leading={<Icon className="icon-sm" />}
-              description={
-                action.description ? (
-                  <ListRowDescription>{action.description}</ListRowDescription>
-                ) : undefined
-              }
-              trailing={
-                action.checked ? (
-                  <CheckIcon className="icon-sm text-app-primary" />
-                ) : undefined
-              }
-              onClick={action.onClick}>
-              <ListRowTitle className="font-normal">
-                {action.label}
-              </ListRowTitle>
-            </ListRowButton>
-          )
-        })}
-        <p className="px-2 pt-0.5 text-2xs text-muted-foreground">
-          {t("chat.context.per_chat_note")}
-        </p>
+              </span>
+            </Button>
+          </>
+        )}
+        {showScreenshot && onCaptureScreenshot && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 min-w-0"
+            disabled={disabled}
+            onClick={onCaptureScreenshot}>
+            <Camera className="icon-sm" />
+            <span className="truncate">{t("chat.input.screenshot")}</span>
+          </Button>
+        )}
       </div>
-      <ChatConnectorPicker disabled={disabled} />
-      {/* Its own group behind a rule. Sharing the toggle stack made it read as a
-          switch that never turned on, when it opens another sheet — hence the
-          chevron, which is the sheet's only navigation affordance. */}
-      {/* Written here rather than behind a glyph in the header: it is part of
-          what the next message carries, like everything else in this sheet. */}
-      <div className="shrink-0 border-t border-border pt-1.5">
-        <SessionInstructionsField />
-      </div>
-
-      <div className="shrink-0 border-t border-border pt-1.5">
+      {attachmentCount > 0 && (
         <ListRowButton
-          className="text-muted-foreground"
-          leading={<Lock className="icon-sm" />}
-          trailing={<ChevronRight className="icon-sm" />}
-          trailingKind="control"
-          onClick={onOpenPermissions}>
+          className="-my-2 shrink-0"
+          leading={<FileText className="icon-sm text-muted-foreground" />}
+          trailing={<ChevronRight className="icon-sm text-muted-foreground" />}
+          onClick={onOpenAttachments}>
           <ListRowTitle className="font-normal">
+            {t("chat.input.attachments", { count: attachmentCount })}
+          </ListRowTitle>
+        </ListRowButton>
+      )}
+      {tabList}
+      <Group
+        title={t("chat.context.chat_group")}
+        note={t("chat.context.per_chat_note")}>
+        {switches("chat")}
+        <ChatConnectorPicker disabled={disabled} />
+        <SessionInstructionsField />
+      </Group>
+      <Group title={t("chat.context.all_group")}>
+        {switches("all")}
+        <ListRowButton
+          leading={<Lock className="icon-sm text-muted-foreground" />}
+          trailing={<ChevronRight className="icon-sm text-muted-foreground" />}
+          onClick={onOpenPermissions}>
+          <ListRowTitle className="font-normal text-foreground">
             {t("settings.permissions.title")}
           </ListRowTitle>
         </ListRowButton>
-      </div>
-      {tabList}
+      </Group>
     </div>
   )
 }

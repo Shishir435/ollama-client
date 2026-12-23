@@ -69,7 +69,6 @@ vi.mock("react-i18next", () => ({
         "chat.context.button_tooltip":
           "More options: tabs, files, web search and more",
         "chat.context.rows.tabs": "Page & tab context",
-        "tabs.select.placeholder": "Select open tabs",
         "tabs.select.search_placeholder": "Search tabs...",
         "tabs.select.refresh_now": "Refresh context now",
         "tabs.select.view_content": "View extracted content",
@@ -229,7 +228,7 @@ describe("ContextSettingsMenu", () => {
       screen.getByRole("button", { name: /^More(: \d| options:)/ })
     )
 
-    // One stable label per row; the checkmark carries the on/off state.
+    // One stable label per row; the switch carries the on/off state.
     expect(screen.getByText("Page & tab context")).toBeInTheDocument()
     expect(screen.getByText("Search uploaded files")).toBeInTheDocument()
     expect(screen.getByText("Web search")).toBeInTheDocument()
@@ -421,7 +420,7 @@ describe("ContextSettingsMenu", () => {
     expect(
       screen.queryByRole("button", { name: "Select all" })
     ).not.toBeInTheDocument()
-    expect(screen.getByText("Select open tabs")).toBeInTheDocument()
+    expect(screen.queryByText(/selected tabs ready/)).toBeNull()
   })
 
   it("includes selected tabs hidden by the filter in readiness", () => {

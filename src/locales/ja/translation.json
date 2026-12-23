@@ -590,7 +590,11 @@
       "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
       "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
       "trimmed_action": "コンテキストサイズの設定",
-      "per_chat_note": "ページ、ファイル検索、ウェブ検索はこのチャットだけに適用されます。新しいチャットは設定の内容から始まります。"
+      "per_chat_note": "新しいチャットは設定の内容で始まります。",
+      "chat_group": "このチャットで使えるもの",
+      "all_group": "すべてのチャット",
+      "tabs_group": "開いているタブ",
+      "chosen_tabs": "次のメッセージで使うタブ"
     },
     "artifacts": {
       "empty": "アーティファクトの内容がありません"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "選択したページのテキスト",
       "remove": "選択したテキストを削除: {{text}}"
-    },
-    "connector_picker": {
-      "title": "コネクタ",
-      "description": "このチャットで使えるコネクタを選択します。次のメッセージから反映されます。"
     },
     "live": {
       "generating": "返信を生成中",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "開いているタブを選択",
       "search_placeholder": "タブを検索...",
       "ready": "選択したタブ {{selected}} 件中 {{ready}} 件の準備が完了",
       "unreadable": "読み取り失敗 {{count}} 件",

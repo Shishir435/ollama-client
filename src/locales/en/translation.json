@@ -623,7 +623,11 @@
       "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
       "trimmed_action": "Context size setting",
-      "per_chat_note": "Page, file search and web search apply to this chat only. New chats start from your settings."
+      "per_chat_note": "New chats start from your settings.",
+      "chat_group": "This chat can use",
+      "all_group": "All chats",
+      "tabs_group": "Open tabs",
+      "chosen_tabs": "Tabs for the next message"
     },
     "artifacts": {
       "empty": "No artifact content"
@@ -659,10 +663,6 @@
     "selection_context": {
       "label": "Selected page text",
       "remove": "Remove selected text: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Connectors",
-      "description": "Choose which connectors this chat can use. Takes effect on your next message."
     },
     "live": {
       "generating": "Generating reply",
@@ -1134,7 +1134,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Select open tabs",
       "search_placeholder": "Search tabs...",
       "ready": "{{ready}}/{{selected}} selected tabs ready",
       "unreadable": "{{count}} couldn’t be read",
