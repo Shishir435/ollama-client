@@ -601,4 +601,29 @@ describe("ReasoningTrace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Activity/i }))
     expect(screen.getByText("No open tab has id 2.")).toBeInTheDocument()
   })
+
+  it("ends a step the user stopped midway", () => {
+    const stopped: ChatMessage = {
+      role: "assistant",
+      content: "",
+      metrics: {
+        interrupted: true,
+        activityEvents: [
+          {
+            id: "file-indexing",
+            kind: "searching_files",
+            label: "Indexing file",
+            status: "running",
+            startedAt: 1
+          }
+        ]
+      }
+    }
+    const { container, rerender } = render(
+      <ReasoningTrace message={stopped} isLoading />
+    )
+    expect(container.querySelector(".shimmer")).toBeInTheDocument()
+    rerender(<ReasoningTrace message={stopped} />)
+    expect(container.querySelector(".shimmer, .animate-pulse")).toBeNull()
+  })
 })

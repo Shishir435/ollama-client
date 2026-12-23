@@ -363,6 +363,7 @@
         "searching_memory": "Поиск в памяти",
         "searching_context": "Поиск контекста",
         "no_matching_page_chunks": "Подходящие отрывки страницы не найдены",
+        "indexing_files": "Индексация файла",
         "no_matching_file_chunks": "Подходящие отрывки файлов не найдены",
         "recalled_past_conversation": "Найден контекст прошлых разговоров",
         "no_matching_memory": "Подходящие воспоминания не найдены",

@@ -30,12 +30,16 @@ vi.mock("@/lib/tools/internal/tab-utils", () => ({ readTabContent: vi.fn() }))
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: vi.fn(async () => true)
 }))
+const stored = vi.hoisted(() => new Map<string, unknown[]>())
 vi.mock("@/lib/embeddings/db", () => ({
   vectorDb: {
     vectors: {
       get: vi.fn(),
       where: () => ({
-        equals: () => ({ count: async () => 0, sortBy: async () => [] })
+        equals: (fileId: string) => ({
+          count: async () => stored.get(fileId)?.length ?? 0,
+          sortBy: async () => stored.get(fileId) ?? []
+        })
       })
     }
   }
@@ -91,6 +95,36 @@ describe("replaying recorded evidence", () => {
       retrievalPolicy: policy
     })
     expect(JSON.stringify(selection)).not.toContain("https://example.com")
+  })
+  it("restores an attached file, and an earlier one as search scope only", async () => {
+    const chunk = (fileId: string) => ({
+      content: `text of ${fileId}`,
+      metadata: { fileId, title: fileId, chunkIndex: 0 }
+    })
+    stored.set("attached", [chunk("attached")])
+    stored.set("earlier", [chunk("earlier")])
+    vi.mocked(getFileMetadataByMessageIds).mockResolvedValueOnce([
+      { fileId: "attached" }
+    ] as never)
+    const textOnly = { ...options, hasTabContext: false, tabDocuments: [] }
+    const selection = await captureContextSelection(textOnly, {
+      ...policy,
+      groundedOnlyMode: false,
+      fileIds: ["attached", "earlier"]
+    })
+    vi.mocked(getContextReceiptForMessage).mockResolvedValue({
+      selection,
+      sources: []
+    } as never)
+    const restored = await restoreReplayContext({
+      ...textOnly,
+      replayOfUserMessageId: 1
+    })
+    expect(restored.files?.map((file) => file.metadata.fileId)).toEqual([
+      "attached"
+    ])
+    expect(restored.retrievalPolicy?.fileIds).toEqual(["attached", "earlier"])
+    stored.clear()
   })
   it.each([
     ["Page", { tabs: false }],

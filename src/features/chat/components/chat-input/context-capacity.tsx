@@ -157,15 +157,16 @@ function CapacityPanel({
     parsePerSiteProfileSettings(perSiteProfiles).profiles ?? [],
     Boolean(groundedSetting)
   )
-  const stagedFileIds = useMemo(
-    () =>
-      files
-        .flatMap((file) =>
-          file.result ? [file.result.metadata.fileId ?? ""] : []
-        )
-        .slice(0, 100),
-    [files]
-  )
+  /** With nothing staged, a send searches the files already in the chat. */
+  const scopedFileIds = useMemo(() => {
+    const staged = files.flatMap((file) =>
+      file.result ? [file.result.metadata.fileId ?? ""] : []
+    )
+    const inChat = messages.flatMap((message) =>
+      (message.attachments ?? []).map((file) => file.fileId)
+    )
+    return (staged.length ? staged : [...new Set(inChat)]).slice(0, 100)
+  }, [files, messages])
   const toolEstimate = useToolTokenEstimate(
     modelRef?.modelId,
     modelRef?.providerId,
@@ -182,7 +183,7 @@ function CapacityPanel({
       knowledgeOn,
       memoryEnabled
     ]),
-    { files: stagedFileIds, groundedOnlyMode }
+    { files: scopedFileIds, groundedOnlyMode }
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)
