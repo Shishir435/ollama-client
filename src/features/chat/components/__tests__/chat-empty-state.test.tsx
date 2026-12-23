@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
@@ -25,26 +25,42 @@ const page = vi.hoisted(() => ({
   query: vi.fn(),
   get: vi.fn(),
   read: vi.fn(),
-  classify: vi.fn(),
+  executeScript: vi.fn(),
+  isFirefox: vi.fn(),
+  excludedPatterns: vi.fn(),
   readSetting: vi.fn(),
-  toast: vi.fn()
+  neverRead: vi.fn(),
+  openSettings: vi.fn()
 }))
 
 vi.mock("@/lib/browser-api", () => ({
   openExternalUrl: vi.fn(),
-  browser: { tabs: { query: page.query, get: page.get } }
+  isFirefox: page.isFirefox,
+  browser: {
+    tabs: { query: page.query, get: page.get, sendMessage: page.read },
+    scripting: { executeScript: page.executeScript }
+  }
 }))
-vi.mock("@/lib/browser-tab-access", () => ({
-  classifyTabAccess: page.classify
+vi.mock("@/contents/url-filter", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contents/url-filter")>()),
+  resolveExcludedUrlPatterns: page.excludedPatterns
+}))
+vi.mock("@/lib/per-site-profiles", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/per-site-profiles")>()),
+  isNeverReadUrl: page.neverRead
 }))
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: page.readSetting
 }))
-vi.mock("@/lib/tools/internal/tab-utils", () => ({
-  requestPageContentWithRecovery: page.read
+vi.mock("@/lib/pdf-tab/pdf-tab-client", () => ({
+  readPdfTab: vi.fn(async () => ({
+    ok: false,
+    issue: "pdf_unreachable",
+    message: "Download failed"
+  }))
 }))
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: page.toast })
+vi.mock("@/features/settings/open-settings-focus", () => ({
+  openSettingsFocus: page.openSettings
 }))
 
 const providerModels = vi.hoisted(() => ({
@@ -57,20 +73,40 @@ vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => providerModels.value
 }))
 
+const article = { id: 9, url: "https://example.com/article", title: "Article" }
+const openContext = vi.fn()
+const renderEmptyChat = (onAskAboutFile = vi.fn()) => {
+  const emptyChat = () => (
+    <ChatEmptyState
+      onAskAboutFile={onAskAboutFile}
+      onOpenContext={openContext}
+    />
+  )
+  const result = render(emptyChat())
+  return { rerender: () => result.rerender(emptyChat()) }
+}
+const summarize = () =>
+  screen.getByRole("button", { name: "welcome.prompts.summarize.label" })
+const retry = () =>
+  screen.queryByRole("button", { name: "common.actions.retry" })
+
 describe("ChatEmptyState", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     chatSessionStore.setState({ currentSessionId: null, sessions: [] })
     chatInputStore.setState({
       input: "",
       stagedSummaryPage: undefined,
       pageReadRequest: undefined,
+      summaryPageFeedback: undefined,
       pendingChatSend: undefined
     })
-    const tab = { id: 9, url: "https://example.com/article", title: "Article" }
-    page.query.mockResolvedValue([tab])
-    page.get.mockResolvedValue(tab)
-    page.classify.mockResolvedValue("ok")
+    page.query.mockResolvedValue([article])
+    page.get.mockResolvedValue(article)
+    page.isFirefox.mockReturnValue(false)
+    page.executeScript.mockResolvedValue([{ frameId: 0 }])
+    page.excludedPatterns.mockResolvedValue([])
+    page.neverRead.mockResolvedValue(false)
     page.readSetting.mockResolvedValue(true)
     page.read.mockResolvedValue({ success: true, html: "Text of the article" })
     providerModels.value = {
@@ -81,14 +117,14 @@ describe("ChatEmptyState", () => {
   })
 
   it("names the product and shows no status once a provider answers", () => {
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     expect(screen.getByRole("heading", { name: "welcome.title" })).toBeTruthy()
     expect(screen.getByText("welcome.subtitle")).toBeTruthy()
     expect(screen.queryByRole("status")).toBeNull()
   })
 
   it("offers the selection toolbar as an opt-in switch", () => {
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     const toggle = screen.getByRole("switch", {
       name: "welcome.selection_actions"
     })
@@ -103,21 +139,21 @@ describe("ChatEmptyState", () => {
 
   it("says nothing while connecting", () => {
     providerModels.value = { ...providerModels.value, status: "loading" }
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     expect(screen.queryByRole("status")).toBeNull()
   })
 
   it("keeps the blocker through a background poll", () => {
     providerModels.value = { ...providerModels.value, status: "error" }
-    const { rerender } = render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    const { rerender } = renderEmptyChat()
     providerModels.value = { ...providerModels.value, status: "loading" }
-    rerender(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    rerender()
     expect(screen.getByRole("status")).toBeTruthy()
   })
 
   it("shows the blocker with retry, setup and the guide when no provider answers", () => {
     providerModels.value = { ...providerModels.value, status: "error" }
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     expect(screen.getByRole("status")).toBeTruthy()
     expect(screen.getByText("onboarding.provider.recheck")).toBeTruthy()
     expect(screen.getByText("onboarding.provider.open_setup")).toBeTruthy()
@@ -125,10 +161,10 @@ describe("ChatEmptyState", () => {
   })
 
   it("reads on click, stages the titled page and drafts a prompt without sending", async () => {
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     expect(page.query).not.toHaveBeenCalled()
     expect(page.read).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
+    fireEvent.click(summarize())
     await waitFor(() =>
       expect(chatInputStore.getState().input).toBe(
         "welcome.prompts.summarize.text"
@@ -156,8 +192,8 @@ describe("ChatEmptyState", () => {
           finishRead = resolve
         })
     )
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
-    fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
+    renderEmptyChat()
+    fireEvent.click(summarize())
     await waitFor(() => expect(page.read).toHaveBeenCalledOnce())
     chatInputStore.getState().setInput("Compare these conclusions")
     finishRead({ success: true, html: "Article body" })
@@ -168,39 +204,72 @@ describe("ChatEmptyState", () => {
   })
 
   it.each([
-    ["excluded", "welcome.prompts.summarize.excluded"],
-    ["restricted", "tabs.read_issue.restricted"]
+    ["chrome://settings", false],
+    ["https://chromewebstore.google.com", false],
+    ["about:addons", true],
+    ["https://addons.mozilla.org", true]
   ])(
-    "explains %s pages without extracting them",
-    async (access, messageKey) => {
-      page.classify.mockResolvedValue(access)
-      render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
-      fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
-      await waitFor(() =>
-        expect(page.toast).toHaveBeenCalledWith({ description: messageKey })
+    "explains the restriction on %s without trying to read it",
+    async (url, firefox) => {
+      page.isFirefox.mockReturnValue(firefox)
+      page.query.mockResolvedValue([{ ...article, url }])
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "tabs.read_issue.restricted"
       )
+      expect(retry()).toBeNull()
       expect(page.read).not.toHaveBeenCalled()
-      expect(chatInputStore.getState().input).toBe("")
+      expect(page.executeScript).not.toHaveBeenCalled()
+      expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+    }
+  )
+
+  it.each(["exclusion pattern", "never-read profile"])(
+    "honors a site's %s before reading",
+    async (policy) => {
+      if (policy === "exclusion pattern")
+        page.excludedPatterns.mockResolvedValue(["example.com"])
+      else page.neverRead.mockResolvedValue(true)
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "welcome.prompts.summarize.excluded"
+      )
+      expect(retry()).toBeNull()
+      expect(page.read).not.toHaveBeenCalled()
       expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
     }
   )
 
   it.each([
-    [false, true, "chat.context.rows.tabs_blocked"],
-    [true, false, "welcome.prompts.summarize.chat_off"]
+    [
+      false,
+      true,
+      "chat.context.rows.tabs_blocked",
+      "settings.shortcuts.open_settings"
+    ],
+    [
+      true,
+      false,
+      "welcome.prompts.summarize.chat_off",
+      "chat.context.rows.tabs"
+    ]
   ])(
     "honors the device (%s) and chat (%s) page switches",
-    async (device, tabs, messageKey) => {
+    async (device, tabs, messageKey, recoveryLabel) => {
       page.readSetting.mockResolvedValue(device)
       chatSessionStore.setState({
         currentSessionId: "session",
         sessions: [{ id: "session", contextOverrides: { tabs } } as any]
       })
-      render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
-      fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
-      await waitFor(() =>
-        expect(page.toast).toHaveBeenCalledWith({ description: messageKey })
-      )
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(messageKey)
+      expect(retry()).toBeNull()
+      fireEvent.click(screen.getByRole("button", { name: recoveryLabel }))
+      if (device) expect(openContext).toHaveBeenCalledOnce()
+      else expect(page.openSettings).toHaveBeenCalledWith("browser-tab-access")
       expect(page.query).not.toHaveBeenCalled()
       expect(page.read).not.toHaveBeenCalled()
       expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
@@ -208,14 +277,16 @@ describe("ChatEmptyState", () => {
   )
 
   it("discards the read if the tab navigated before staging", async () => {
-    page.get.mockResolvedValue({ id: 9, url: "https://example.com/different" })
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
-    fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
-    await waitFor(() =>
-      expect(page.toast).toHaveBeenCalledWith({
-        description: "tabs.read_issue.tab_reload"
-      })
+    page.get.mockResolvedValueOnce(article).mockResolvedValue({
+      id: 9,
+      url: "https://example.com/different"
+    })
+    renderEmptyChat()
+    fireEvent.click(summarize())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "tabs.read_issue.tab_reload"
     )
+    expect(retry()).toBeInTheDocument()
     expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
     expect(chatInputStore.getState().input).toBe("")
   })
@@ -226,21 +297,162 @@ describe("ChatEmptyState", () => {
       reason: "empty",
       html: "Model-only placeholder"
     })
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
-    fireEvent.click(screen.getByText("welcome.prompts.summarize.label"))
-    await waitFor(() =>
-      expect(page.toast).toHaveBeenCalledWith({
-        description: "welcome.prompts.summarize.empty"
-      })
+    renderEmptyChat()
+    fireEvent.click(summarize())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "welcome.prompts.summarize.empty"
     )
+    expect(retry()).toBeNull()
     expect(chatInputStore.getState().input).toBe("")
+    expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+  })
+
+  it.each([
+    ["pdf_password", "file_upload.errors.pdf_password", false],
+    ["pdf_timeout", "file_upload.errors.pdf_timeout", true]
+  ])(
+    "uses the existing message and recovery for %s",
+    async (issue, messageKey, retryable) => {
+      page.read.mockResolvedValue({ success: false, reason: "error", issue })
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(messageKey)
+      expect(Boolean(retry())).toBe(retryable)
+      expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+    }
+  )
+
+  it.each([
+    [
+      "Chromium",
+      false,
+      "Could not establish connection. Receiving end does not exist."
+    ],
+    [
+      "Firefox",
+      true,
+      "Could not establish connection. Receiving end does not exist."
+    ]
+  ])(
+    "retries a transient %s read and keeps the draft",
+    async (_browser, firefox, error) => {
+      page.isFirefox.mockReturnValue(firefox)
+      // Both the first message and the fallback after injection fail.
+      page.read
+        .mockRejectedValueOnce(new Error(error))
+        .mockRejectedValueOnce(new Error(error))
+      chatInputStore.getState().setInput("Compare these conclusions")
+      renderEmptyChat()
+      fireEvent.click(summarize())
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "tabs.read_issue.tab_reload"
+      )
+      expect(summarize()).toHaveAccessibleDescription(
+        "tabs.read_issue.tab_reload"
+      )
+      expect(chatInputStore.getState().input).toBe("Compare these conclusions")
+      expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "common.actions.retry" })
+      )
+      expect(screen.queryByRole("alert")).toBeNull()
+      expect(summarize()).toBeDisabled()
+      await waitFor(() =>
+        expect(chatInputStore.getState().stagedSummaryPage).toMatchObject({
+          url: article.url,
+          content: "Text of the article"
+        })
+      )
+      expect(page.query).toHaveBeenCalledTimes(2)
+      expect(chatInputStore.getState().input).toBe("Compare these conclusions")
+      expect(chatInputStore.getState().pendingChatSend).toBeUndefined()
+    }
+  )
+
+  it("rechecks site policy on Retry and preserves a previously staged snapshot", async () => {
+    renderEmptyChat()
+    fireEvent.click(summarize())
+    await waitFor(() =>
+      expect(chatInputStore.getState().stagedSummaryPage).toBeDefined()
+    )
+    const snapshot = chatInputStore.getState().stagedSummaryPage
+
+    page.read.mockResolvedValueOnce({ success: false, reason: "error" })
+    fireEvent.click(summarize())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "tabs.read_issue.tab_reload"
+    )
+    page.excludedPatterns.mockResolvedValue(["example.com"])
+    fireEvent.click(
+      screen.getByRole("button", { name: "common.actions.retry" })
+    )
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "welcome.prompts.summarize.excluded"
+    )
+    expect(retry()).toBeNull()
+    expect(page.read).toHaveBeenCalledTimes(2)
+    expect(chatInputStore.getState().stagedSummaryPage).toBe(snapshot)
+    expect(chatInputStore.getState().pendingChatSend).toBeUndefined()
+  })
+
+  it.each([
+    [
+      false,
+      "Cannot access contents of the page. Extension manifest must request permission to access the respective host."
+    ],
+    [true, "Missing host permission for the tab"]
+  ])(
+    "explains a browser permission refusal without Retry (Firefox: %s)",
+    async (firefox, error) => {
+      page.isFirefox.mockReturnValue(firefox)
+      page.read.mockRejectedValueOnce(new Error("No receiver"))
+      page.executeScript.mockRejectedValueOnce(new Error(error))
+      renderEmptyChat()
+      fireEvent.click(summarize())
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "tabs.read_issue.restricted"
+      )
+      expect(retry()).toBeNull()
+      expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
+    }
+  )
+
+  it("clears old feedback on chat changes and ignores a read from the previous chat", async () => {
+    page.read.mockResolvedValueOnce({ success: false, reason: "error" })
+    renderEmptyChat()
+    fireEvent.click(summarize())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "tabs.read_issue.tab_reload"
+    )
+    act(() => chatSessionStore.setState({ currentSessionId: "other-chat" }))
+    expect(screen.queryByRole("alert")).toBeNull()
+
+    let finishRead = () => {}
+    page.read.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRead = () => resolve({ success: false, reason: "error" })
+        })
+    )
+    fireEvent.click(summarize())
+    await waitFor(() => expect(page.read).toHaveBeenCalledTimes(2))
+    await act(async () => {
+      chatSessionStore.setState({ currentSessionId: null })
+      chatSessionStore.setState({ currentSessionId: "other-chat" })
+      finishRead()
+    })
+    expect(screen.queryByRole("alert")).toBeNull()
+    expect(summarize()).toBeEnabled()
     expect(chatInputStore.getState().stagedSummaryPage).toBeUndefined()
   })
 
   it("opens the file picker while preserving the user's question", () => {
     const openPicker = vi.fn()
     chatInputStore.getState().setInput("Compare these two invoices")
-    render(<ChatEmptyState onAskAboutFile={openPicker} />)
+    renderEmptyChat(openPicker)
     fireEvent.click(screen.getByText("welcome.prompts.file.label"))
     expect(openPicker).toHaveBeenCalledOnce()
     expect(chatInputStore.getState().input).toBe("Compare these two invoices")
@@ -248,7 +460,7 @@ describe("ChatEmptyState", () => {
 
   it("offers no prompt chips while a provider is blocking", () => {
     providerModels.value = { ...providerModels.value, status: "error" }
-    render(<ChatEmptyState onAskAboutFile={vi.fn()} />)
+    renderEmptyChat()
     expect(screen.queryByText("welcome.prompts.summarize.label")).toBeNull()
   })
 })

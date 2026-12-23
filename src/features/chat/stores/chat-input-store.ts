@@ -1,6 +1,9 @@
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
-import type { StagedSummaryPage } from "@/features/chat/lib/summary-page"
+import type {
+  StagedSummaryPage,
+  SummaryPageFeedback
+} from "@/features/chat/lib/summary-page"
 import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ChatInput } from "@/types"
 
@@ -8,6 +11,7 @@ interface ComposerState extends ChatInput {
   draftSessionId: string | null
   stagedSummaryPage?: StagedSummaryPage
   pageReadRequest?: symbol
+  summaryPageFeedback?: SummaryPageFeedback
   /**
    * The chat created out of the no-chat composer, which inherits what was
    * staged there. Opening an existing chat inherits nothing: attachments
@@ -133,6 +137,7 @@ export const selectComposerDraft = (
       next?.stagedSummaryPage ??
       (draftSessionId === null && created ? stagedSummaryPage : undefined),
     pageReadRequest: undefined,
+    summaryPageFeedback: undefined,
     draftAdoptedBy:
       draftSessionId === null && created && sessionId ? sessionId : null,
     input: next?.input ?? (draftSessionId === null ? input : ""),

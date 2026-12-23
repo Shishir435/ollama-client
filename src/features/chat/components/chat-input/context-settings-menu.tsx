@@ -1,5 +1,5 @@
 import { Layers } from "lucide-react"
-import { useState } from "react"
+import { type Ref, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ const EMPTY_PROCESSING_STATES: FileProcessingState[] = []
 const EMPTY_IMAGES: ImageAttachment[] = []
 
 export const ContextSettingsMenu = ({
+  triggerRef,
   attachmentCount = 0,
   onFilesSelected,
   disabled = false,
@@ -43,6 +44,7 @@ export const ContextSettingsMenu = ({
   onCaptureScreenshot,
   showScreenshot = false
 }: {
+  triggerRef?: Ref<HTMLButtonElement>
   attachmentCount?: number
   onFilesSelected?: (files: FileList) => void
   disabled?: boolean
@@ -113,6 +115,7 @@ export const ContextSettingsMenu = ({
       <TooltipActionButton
         trigger={
           <SheetTrigger
+            ref={triggerRef}
             render={
               <Button
                 variant="ghost"

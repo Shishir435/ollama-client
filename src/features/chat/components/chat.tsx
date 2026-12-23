@@ -87,6 +87,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
   const pendingSendInFlightRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const filePickerRef = useRef<HTMLInputElement>(null)
+  const contextTriggerRef = useRef<HTMLButtonElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
 
   /** Publishes the composer's real height for the message list's footer. */
@@ -375,7 +376,10 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
           }}
         />
       ) : (
-        <ChatEmptyState onAskAboutFile={() => filePickerRef.current?.click()} />
+        <ChatEmptyState
+          onAskAboutFile={() => filePickerRef.current?.click()}
+          onOpenContext={() => contextTriggerRef.current?.click()}
+        />
       )}
 
       <div
@@ -385,6 +389,7 @@ export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="mx-auto max-w-chat px-2">
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
+            contextTriggerRef={contextTriggerRef}
             onSend={sendAfterDeletes}
             stopGeneration={stopGeneration}
           />

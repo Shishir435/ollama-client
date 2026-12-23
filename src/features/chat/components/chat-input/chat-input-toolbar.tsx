@@ -1,3 +1,4 @@
+import type { Ref } from "react"
 import { useTranslation } from "react-i18next"
 import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -10,6 +11,7 @@ import { DestinationIndicator } from "./destination-indicator"
 import { VoiceInputButton } from "./voice-input-button"
 
 export interface ChatInputToolbarProps {
+  contextTriggerRef?: Ref<HTMLButtonElement>
   isLoading: boolean
   onFilesSelected: (files: FileList) => void
   processingStates?: FileProcessingState[]
@@ -25,6 +27,7 @@ export interface ChatInputToolbarProps {
 }
 
 export const ChatInputToolbar = ({
+  contextTriggerRef,
   isLoading,
   onFilesSelected,
   processingStates = [],
@@ -59,6 +62,7 @@ export const ChatInputToolbar = ({
         <ReasoningEffortMenu />
 
         <ContextSettingsMenu
+          triggerRef={contextTriggerRef}
           attachmentCount={attachmentCount}
           onFilesSelected={onFilesSelected}
           disabled={isLoading}
