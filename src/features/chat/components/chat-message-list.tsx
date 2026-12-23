@@ -264,7 +264,9 @@ export const ChatMessageList = ({
             highlightedMessage.id === msg.id
 
           return (
-            <div data-message-spacing="" className={paddingTop}>
+            <div
+              data-message-spacing=""
+              className={`mx-auto max-w-chat ${paddingTop}`}>
               <div
                 className={
                   isHighlighted ? "rounded-panel bg-app-primary-soft/70" : ""

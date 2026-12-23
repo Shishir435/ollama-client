@@ -3,6 +3,7 @@ import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import { getDisplayErrorMessage } from "@/lib/error-display"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
@@ -116,10 +117,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     const switchIssue = await pageSwitchIssue(sessionId)
     if (!isCurrent()) return
     if (switchIssue) return reportPolicyIssue(switchIssue)
-    const [tab] = await browser.tabs.query({
-      active: true,
-      currentWindow: true
-    })
+    const tab = await queryCurrentPageTab()
     if (!isCurrent()) return
     if (tab?.id === undefined) return report("tabs.select.no_tabs")
     if (tab.incognito || !tab.url) return report(restricted)

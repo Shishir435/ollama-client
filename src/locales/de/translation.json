@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
+    "open_in_tab_menu": "Chat in einem Tab öffnen",
     "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
     "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
     "embedding_model_ready_title": "Embedding-Modell bereit",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Wähle im Modellmenü ein Modell, bevor du eine Nachricht sendest.",
       "chat_create_failed_title": "Chat konnte nicht gestartet werden",
       "chat_create_failed_description": "Das Erstellen des Chats ist fehlgeschlagen. Bitte versuche es erneut.",
+      "chat_in_use_title": "Dieser Chat wird in einem anderen Fenster verwendet",
+      "chat_in_use_description": "Vielleicht gibt es eine neue Nachricht. Sieh nach und versuche es dann erneut.",
       "message_save_failed_title": "Nachricht konnte nicht gesendet werden",
       "message_save_failed_description": "Das Speichern der Nachricht ist fehlgeschlagen. Bitte versuche es erneut.",
       "tools_omitted_title": "Antwort ohne Werkzeuge",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Inhalt konnte nicht geladen werden. Bitte erneut versuchen.",
       "processed_at": "Verarbeitet {{date}}"
-    }
+    },
+    "open_in_tab": "In Tab öffnen",
+    "current_page": "„Diese Seite“: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "{{name}} entfernen",
     "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
     "reindexOutdated_other": "{{count}} veraltete neu indexieren"
+  },
+  "temporary_chat": {
+    "start": "Neuer temporärer Chat",
+    "label": "Temporärer Chat",
+    "notice": "Dieser Chat wird nicht in dieser Erweiterung gespeichert. Er endet, wenn du dieses Panel schließt oder einen anderen Chat öffnest. Dein Modellserver erhält deine Nachrichten trotzdem.",
+    "not_saved": "Nicht in dieser Erweiterung gespeichert",
+    "keep": "Chat behalten",
+    "kept": "Chat gespeichert",
+    "keep_failed": "Dieser Chat konnte nicht gespeichert werden. Er ist hier noch geöffnet.",
+    "leave_title": "Diesen temporären Chat verlassen?",
+    "leave_description": "Seine Nachrichten sind nicht gespeichert und lassen sich nicht wiederherstellen. Wähle zuerst „Chat behalten“, um sie zu speichern.",
+    "leave_confirm": "Chat verlassen",
+    "files_off": "Angehängte Dateien werden in dieser Erweiterung gespeichert, deshalb geht das in temporären Chats nicht. Füge stattdessen den Text ein.",
+    "pdf_off": "Beim Speichern als PDF wird der Chat kurz zwischengespeichert, deshalb geht das in temporären Chats nicht. Exportiere ihn stattdessen als JSON."
   }
 }

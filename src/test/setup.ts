@@ -4,9 +4,17 @@ import "fake-indexeddb/auto"
 
 const testWebLockQueues = new Map<string, Promise<unknown>>()
 const requestTestWebLock = vi.fn(
-  (name: string, callback: () => Promise<unknown>): Promise<unknown> => {
+  (
+    name: string,
+    ...rest:
+      | [callback: () => Promise<unknown>]
+      | [options: LockOptions, callback: () => Promise<unknown>]
+  ): Promise<unknown> => {
+    const callback = rest.length === 1 ? rest[0] : rest[1]
+    const signal = rest.length === 1 ? undefined : rest[0].signal
     const previous = testWebLockQueues.get(name) ?? Promise.resolve()
-    const result = previous.then(callback, callback)
+    const run = () => (signal?.aborted ? undefined : callback())
+    const result = previous.then(run, run)
     testWebLockQueues.set(
       name,
       result.then(
@@ -14,7 +22,13 @@ const requestTestWebLock = vi.fn(
         () => undefined
       )
     )
-    return result
+    if (!signal) return result
+    return Promise.race([
+      result,
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason))
+      })
+    ])
   }
 )
 

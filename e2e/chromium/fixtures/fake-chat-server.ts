@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs"
-import { createServer, type IncomingMessage, type Server } from "node:http"
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse
+} from "node:http"
 import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
 import type { Page } from "@playwright/test"
@@ -39,12 +44,18 @@ export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
   capabilities = ["completion"],
-  pages = {}
+  pages = {},
+  onChat,
+  wordDelayMs = 0
 }: {
   model: string
   capabilities?: string[]
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
+  /** Answers a chat request itself when it returns true, to fail or to stay open. */
+  onChat?: (chat: ChatBody, response: ServerResponse) => boolean
+  /** Write the reply one word at a time, for tests that act while it streams. */
+  wordDelayMs?: number
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
@@ -65,21 +76,17 @@ export const startFakeChatServer = async ({
         const chat = JSON.parse(body) as ChatBody
         chats.push(chat)
         chatOrigins.push(request.headers.origin)
-        response.end(
-          line({
-            model,
-            message: {
-              role: "assistant",
-              content: typeof reply === "string" ? reply : reply(chat)
-            },
-            done: false
-          }) +
-            line({
-              model,
-              message: { role: "assistant", content: "" },
-              done: true
-            })
-        )
+        if (onChat?.(chat, response)) return
+        const content = typeof reply === "string" ? reply : reply(chat)
+        const chunk = (content: string, done: boolean) =>
+          line({ model, message: { role: "assistant", content }, done })
+        for (const part of wordDelayMs ? content.split(/(?<= )/) : [content]) {
+          if (response.destroyed) return
+          response.write(chunk(part, false))
+          if (wordDelayMs)
+            await new Promise((next) => setTimeout(next, wordDelayMs))
+        }
+        response.end(chunk("", true))
       } else {
         response.end("{}")
       }
@@ -136,21 +143,30 @@ export const openConfiguredPanel = async (
         }),
         "embeddings-bundled-notice-dismissed": JSON.stringify(true)
       })
-      await chrome.storage.sync.set({
-        llm_providers_config_v1: JSON.stringify([
-          {
-            id: "ollama",
-            type: "ollama",
-            name: "Fixture Ollama",
-            enabled: true,
-            baseUrl: origin
-          }
-        ]),
-        "provider-selected-model-ref": JSON.stringify({
-          providerId: "ollama",
-          modelId: model
-        })
-      })
+      /**
+       * The app's own lock. First-run setup reads and writes the providers under
+       * it, and could put the default address back over this one.
+       */
+      await navigator.locks.request(
+        "ollama-client:provider-persistence",
+        async () => {
+          await chrome.storage.sync.set({
+            llm_providers_config_v1: JSON.stringify([
+              {
+                id: "ollama",
+                type: "ollama",
+                name: "Fixture Ollama",
+                enabled: true,
+                baseUrl: origin
+              }
+            ]),
+            "provider-selected-model-ref": JSON.stringify({
+              providerId: "ollama",
+              modelId: model
+            })
+          })
+        }
+      )
     },
     { origin, model, local }
   )

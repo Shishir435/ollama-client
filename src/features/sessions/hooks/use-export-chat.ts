@@ -9,6 +9,7 @@ import {
   getFilesByMessageIds,
   getMessagesBySessionOrderedByTimestamp
 } from "@/lib/repositories/chat-history"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSession } from "@/types"
 
 export const useChatExport = () => {
@@ -64,6 +65,10 @@ export const useChatExport = () => {
 
   const exportSessionAsPdf = (session: ChatSession, fileName?: string) =>
     guard(async () => {
+      if (isTemporaryChatId(session.id)) {
+        toast({ description: t("temporary_chat.pdf_off") })
+        return
+      }
       const fullSession = await getFullSession(session)
       const { pdfExporter } = await import("@/lib/exporters/pdf-exporter")
       await pdfExporter.exportSession(fullSession, t, { fileName })

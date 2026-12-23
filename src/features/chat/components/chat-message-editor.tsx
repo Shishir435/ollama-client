@@ -57,6 +57,8 @@ export const ChatMessageEditor = ({
     <div className="flex w-full flex-col gap-2 rounded-message border bg-background p-3 shadow-xs @lg:max-w-chat @lg:p-4">
       <Textarea
         ref={textareaRef}
+        /** As in the composer: the browser must not save the text to disk. */
+        autoComplete="off"
         value={content}
         onChange={handleInput}
         onKeyDown={handleKeyDown}

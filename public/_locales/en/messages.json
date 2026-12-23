@@ -23,6 +23,10 @@
     "message": "Add selection to Ollama Client chat as context",
     "description": "Context menu item that adds selected text to the open chat as context"
   },
+  "openInTabMenu": {
+    "message": "Open chat in tab",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
   "toolLimitReached": {
     "message": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

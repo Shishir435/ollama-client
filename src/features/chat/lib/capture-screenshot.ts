@@ -1,4 +1,5 @@
 import { browser } from "@/lib/browser-api"
+import { isChatTabOnScreen } from "@/lib/current-page"
 import { base64ToBytes, stripDataUrlPrefix } from "@/lib/image-utils"
 import {
   getPerSiteProfileSettings,
@@ -42,6 +43,9 @@ export const captureVisibleTabImage = async (
     // last-focused window — defeating the point of pinning to this window.
     throw new Error("Could not resolve the current window to capture")
   }
+
+  if (await isChatTabOnScreen(win.id))
+    throw new Error("The chat tab is on screen, not a page.")
 
   const settings = await getPerSiteProfileSettings()
   const check = async () => {

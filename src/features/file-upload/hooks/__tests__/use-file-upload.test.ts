@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DRAFT_SCOPE } from "@/hooks/use-scoped-state"
 import type { ProcessedFile } from "@/lib/file-processors/types"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import { useFileUpload } from "../use-file-upload"
 
 vi.mock("@plasmohq/storage/hook", () => ({
@@ -175,6 +176,20 @@ describe("useFileUpload", () => {
     act(() => result.current.clearProcessingState(file))
     rerender({ scope: "chat-a", adoptDraft: false })
     expect(result.current.processingStates).toEqual([])
+  })
+
+  it("takes no file in a temporary chat, and says why", async () => {
+    const onError = vi.fn()
+    const scope = createTemporaryChatId()
+    const { result } = renderHook(() => useFileUpload({ scope, onError }))
+    await act(async () => {
+      await result.current.processFiles([createFile()])
+    })
+    expect(IngestionClient.submitFile).not.toHaveBeenCalled()
+    expect(result.current.processingStates).toEqual([])
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "temporary_chat.files_off" })
+    )
   })
 
   it("runs two uploads at a time and starts the next in submission order", async () => {

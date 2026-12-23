@@ -285,4 +285,24 @@ describe("plasmoSyncStorage", () => {
     expect(plasmoDeviceStorage.set).toHaveBeenCalledWith(key, config)
     expect(plasmoSyncStorage.remove).toHaveBeenCalledWith(key)
   })
+
+  it("holds text on its way to a chat in memory, not on disk", async () => {
+    vi.resetModules()
+    Object.assign(chrome.storage, { session: { get: vi.fn(), set: vi.fn() } })
+    try {
+      const { getPlasmoStorageForKey, plasmoDeviceStorage } =
+        await import("../plasmo-global-storage")
+      for (const key of [
+        STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT,
+        STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY
+      ]) {
+        const storage = getPlasmoStorageForKey(key)
+        expect(storage).not.toBe(plasmoDeviceStorage)
+        expect((storage as unknown as { area: string }).area).toBe("session")
+      }
+    } finally {
+      delete (chrome.storage as { session?: unknown }).session
+      vi.resetModules()
+    }
+  })
 })

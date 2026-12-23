@@ -43,7 +43,7 @@ For another provider, see [Provider Setup](/guides/provider-setup/).
 
 ## 2. Connect the extension
 
-Click the Ollama Client icon to open the side panel. If setup detects a running
+Click the Ollama Client icon to open the side panel (the sidebar in Firefox). If setup detects a running
 Ollama with a chat model, choose **Start with** the suggested model to get a test
 reply. To use a different provider, choose it in setup or open
 **Settings → Providers & models** and test the connection.
@@ -55,6 +55,13 @@ or the relevant section in [Provider Setup](/guides/provider-setup/).
 
 Choose an installed chat model from the model menu, then send a message. The
 answer appears in the side panel, and the chat is stored in your browser.
+
+For more room, press **Open in tab** at the top of the panel, or right-click the
+toolbar icon and choose **Open chat in tab**. The tab and the panel share the same
+chats, and an answer that is still being written shows in both. In a tab, “this
+page” means the web page you last looked at in that window; its name is shown
+above the message box. If your browser cannot open the side panel, the chat opens
+in a tab.
 
 ## Ask about a webpage
 

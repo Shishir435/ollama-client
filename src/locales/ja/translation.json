@@ -58,6 +58,7 @@
     "ask_selection_menu": "これについて Ollama Client に質問",
     "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
     "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加",
+    "open_in_tab_menu": "チャットをタブで開く",
     "knowledge_maintenance_title": "ナレッジのメンテナンスが完了しました",
     "knowledge_maintenance_body": "ローカルのナレッジから削除した重複項目: {{count}}",
     "embedding_model_ready_title": "埋め込みモデルの準備ができました",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "メッセージを送信する前に、モデルメニューでモデルを選択してください。",
       "chat_create_failed_title": "チャットを開始できませんでした",
       "chat_create_failed_description": "チャットの作成に失敗しました。もう一度お試しください。",
+      "chat_in_use_title": "このチャットは別のウィンドウで使用中です",
+      "chat_in_use_description": "新しいメッセージがあるかもしれません。確認してから、もう一度お試しください。",
       "message_save_failed_title": "メッセージを送信できませんでした",
       "message_save_failed_description": "メッセージの保存に失敗しました。もう一度お試しください。",
       "tools_omitted_title": "ツールなしで回答しています",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "内容の読み込みに失敗しました。もう一度お試しください。",
       "processed_at": "処理日時 {{date}}"
-    }
+    },
+    "open_in_tab": "タブで開く",
+    "current_page": "「このページ」：{{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "{{name}}を削除",
     "reindexOutdated_one": "古い {{count}} 件を再インデックス",
     "reindexOutdated_other": "古い {{count}} 件を再インデックス"
+  },
+  "temporary_chat": {
+    "start": "新しい一時チャット",
+    "label": "一時チャット",
+    "notice": "このチャットはこの拡張機能に保存されません。このパネルを閉じるか別のチャットを開くと終了します。メッセージはモデルサーバーには送信されます。",
+    "not_saved": "この拡張機能には保存されません",
+    "keep": "このチャットを残す",
+    "kept": "チャットを保存しました",
+    "keep_failed": "このチャットを保存できませんでした。まだここで開いています。",
+    "leave_title": "この一時チャットを離れますか？",
+    "leave_description": "メッセージは保存されておらず、元に戻せません。保存するには、先に「このチャットを残す」を選んでください。",
+    "leave_confirm": "チャットを離れる",
+    "files_off": "ファイルを添付するとこの拡張機能に保存されるため、一時チャットでは使えません。代わりにテキストを貼り付けてください。",
+    "pdf_off": "PDFとして保存するとチャットが一時的に保存されるため、一時チャットでは使えません。代わりにJSONでエクスポートしてください。"
   }
 }

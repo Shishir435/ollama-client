@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatResponse } from "@/features/chat/hooks/use-chat-response"
 import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-lifecycle"
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
+import { useChatTabAddress } from "@/features/chat/hooks/use-chat-tab-address"
 import { useChatTurnController } from "@/features/chat/hooks/use-chat-turn-controller"
+import { useSharedChat } from "@/features/chat/hooks/use-shared-chat"
 import {
   clearSentDraft,
   useChatInput
@@ -23,6 +25,7 @@ import {
 } from "@/lib/per-site-profiles"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 const NO_TAB_IDS: string[] = []
@@ -63,8 +66,11 @@ export const useChat = () => {
 
   const {
     startStream,
+    followStream,
+    unfollowStream,
     stopStream,
     claimStream,
+    claimChat,
     releaseStreamClaim,
     currentStreamingMessageIdRef,
     currentStreamingSessionIdRef
@@ -74,6 +80,27 @@ export const useChat = () => {
     setIsLoading,
     setIsStreaming
   })
+
+  /** An answer for a temporary chat that was left has nowhere to go. */
+  const stopAbandonedAnswer = useEffectEvent(() => {
+    const answering = currentStreamingSessionIdRef.current
+    if (
+      (isLoading || isStreaming) &&
+      isTemporaryChatId(answering) &&
+      answering !== currentSessionId
+    )
+      stopStream()
+  })
+  useEffect(() => {
+    if (currentSessionId !== undefined) stopAbandonedAnswer()
+  }, [currentSessionId])
+  useSharedChat({
+    sessionId: currentSessionId,
+    messages,
+    followStream,
+    unfollowStream
+  })
+  useChatTabAddress()
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: motionSafeScrollBehavior() })
@@ -141,6 +168,7 @@ export const useChat = () => {
     addMessage,
     generateResponse,
     claimResponseStream: claimStream,
+    claimChat,
     releaseResponseStreamClaim: releaseStreamClaim,
     toast
   })
@@ -158,6 +186,7 @@ export const useChat = () => {
     sendMessage,
     generateResponse,
     claimResponseStream: claimStream,
+    claimChat,
     releaseResponseStreamClaim: releaseStreamClaim,
     stopGeneration: stopStream,
     scrollRef,

@@ -58,6 +58,7 @@
     "ask_selection_menu": "Chiedi a Ollama Client",
     "tool_limit_reached": "Raggiunto il limite di chiamate agli strumenti prima di avere una risposta. Riprova con una richiesta più mirata.",
     "add_selection_context_menu": "Aggiungi la selezione come contesto alla chat di Ollama Client",
+    "open_in_tab_menu": "Apri la chat in una scheda",
     "knowledge_maintenance_title": "Manutenzione della conoscenza completata",
     "knowledge_maintenance_body": "Voci duplicate rimosse dalla tua conoscenza locale: {{count}}",
     "embedding_model_ready_title": "Modello di embedding pronto",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Seleziona un modello nel menu dei modelli prima di inviare un messaggio.",
       "chat_create_failed_title": "Impossibile avviare la chat",
       "chat_create_failed_description": "Creazione della chat non riuscita. Riprova.",
+      "chat_in_use_title": "Questa chat è in uso in un'altra finestra",
+      "chat_in_use_description": "Potrebbe esserci un nuovo messaggio. Controlla, poi riprova.",
       "message_save_failed_title": "Impossibile inviare il messaggio",
       "message_save_failed_description": "Salvataggio del messaggio non riuscito. Riprova.",
       "tools_omitted_title": "Risposta senza strumenti",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Errore nel caricamento del contenuto. Riprova.",
       "processed_at": "Elaborato il {{date}}"
-    }
+    },
+    "open_in_tab": "Apri in una scheda",
+    "current_page": "“Questa pagina”: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "Rimuovi {{name}}",
     "reindexOutdated_one": "Reindicizza {{count}} obsoleto",
     "reindexOutdated_other": "Reindicizza {{count}} obsoleti"
+  },
+  "temporary_chat": {
+    "start": "Nuova chat temporanea",
+    "label": "Chat temporanea",
+    "notice": "Questa chat non viene salvata in questa estensione. Termina quando chiudi questo pannello o apri un'altra chat. Il tuo server dei modelli riceve comunque i tuoi messaggi.",
+    "not_saved": "Non salvata in questa estensione",
+    "keep": "Conserva questa chat",
+    "kept": "Chat salvata",
+    "keep_failed": "Impossibile salvare questa chat. È ancora aperta qui.",
+    "leave_title": "Uscire da questa chat temporanea?",
+    "leave_description": "I suoi messaggi non sono salvati e non si possono recuperare. Per salvarli, scegli prima «Conserva questa chat».",
+    "leave_confirm": "Esci dalla chat",
+    "files_off": "Allegare un file lo salva in questa estensione, quindi è disattivato nelle chat temporanee. Incolla invece il testo.",
+    "pdf_off": "Il salvataggio in PDF memorizza la chat per un momento, quindi è disattivato nelle chat temporanee. Esportala invece in JSON."
   }
 }

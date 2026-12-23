@@ -356,6 +356,76 @@ describe("loadSessionMessages", () => {
   })
 })
 
+describe("refreshing the open chat", () => {
+  const stored = {
+    id: 1,
+    role: "user" as const,
+    content: "Old",
+    sessionId: SESSION_ID,
+    timestamp: 1
+  }
+  const open = () => {
+    chatSessionStore.setState({
+      sessions: [
+        {
+          id: SESSION_ID,
+          title: "T",
+          createdAt: 1,
+          updatedAt: 1,
+          messages: [stored],
+          currentLeafId: 1
+        }
+      ],
+      currentSessionId: SESSION_ID
+    })
+    setupLoadSessionMessagesMocks([stored], {
+      id: SESSION_ID,
+      title: "T",
+      currentLeafId: 1
+    })
+  }
+  const shown = () => {
+    const [session] = chatSessionStore.getState().sessions
+    return [session.messages?.map(({ id }) => id), session.currentLeafId]
+  }
+
+  it("keeps a message sent while it was reading", async () => {
+    open()
+    const readRows = mockRepo.getMessagesByIds.getMockImplementation()
+    mockRepo.appendMessage.mockResolvedValue(2)
+    mockRepo.getMessagesByIds.mockImplementationOnce(async (ids) => {
+      await chatSessionStore
+        .getState()
+        .addMessage(SESSION_ID, { role: "user", content: "New" })
+      return readRows?.(ids) ?? []
+    })
+    await chatSessionStore
+      .getState()
+      .loadSessionMessages(SESSION_ID, { refresh: true })
+    expect(shown()).toEqual([[1, 2], 2])
+  })
+
+  it("does not show a message twice when it read the new row first", async () => {
+    open()
+    mockRepo.appendMessage.mockImplementation(async () => {
+      const sent = { ...stored, id: 2, parentId: 1, timestamp: 2 }
+      setupLoadSessionMessagesMocks([stored, sent], {
+        id: SESSION_ID,
+        title: "T",
+        currentLeafId: 2
+      })
+      await chatSessionStore
+        .getState()
+        .loadSessionMessages(SESSION_ID, { refresh: true })
+      return 2
+    })
+    await chatSessionStore
+      .getState()
+      .addMessage(SESSION_ID, { role: "user", content: "New" })
+    expect(shown()).toEqual([[1, 2], 2])
+  })
+})
+
 describe("loadMoreMessages", () => {
   it("does not publish pagination state after the active session changes", async () => {
     let resolveParent: (value: unknown) => void = () => undefined

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { browser } from "@/lib/browser-api"
+import { openChatTab } from "@/lib/chat-tab"
 import { STORAGE_KEYS } from "@/lib/constants"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
 import { getAllResetKeys } from "@/lib/get-all-reset-keys"
@@ -276,8 +277,8 @@ export const scheduleReloadWithReopen = async (url: string): Promise<void> => {
  * Restore the chat surface after a self-reload. chrome.sidePanel.open()
  * requires a user gesture (verified empirically: it rejects from a fresh
  * worker), so the native panel is attempted first for the day Chrome relaxes
- * this, and the extension's existing popup-window chat surface is the
- * fallback. One popup at most, however many windows had panels.
+ * this, and a chat tab is the fallback. One tab at most, however many windows
+ * had panels.
  */
 const reopenChatSurface = async (windowIds: number[]): Promise<void> => {
   if (windowIds.length === 0) return
@@ -295,12 +296,7 @@ const reopenChatSurface = async (windowIds: number[]): Promise<void> => {
     }
   }
   try {
-    await browser.windows.create({
-      url: browser.runtime.getURL("sidepanel.html"),
-      type: "popup",
-      width: 420,
-      height: 640
-    })
+    await openChatTab()
   } catch (error) {
     logger.warn("Failed to reopen chat surface after reload", "AppReset", {
       error

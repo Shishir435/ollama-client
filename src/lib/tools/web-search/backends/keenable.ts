@@ -51,6 +51,7 @@ export const keenableBackend: WebSearchBackend = {
     const count = clampSearchCount(q.count ?? config.count)
     const safeSearch = q.safeSearch ?? config.safeSearch
     const response = await fetch(KEENABLE_SEARCH_ENDPOINT, {
+      cache: "no-store",
       method: "POST",
       signal,
       credentials: "omit",

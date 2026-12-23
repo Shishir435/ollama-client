@@ -58,6 +58,7 @@
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "open_in_tab_menu": "Open chat in tab",
     "knowledge_maintenance_title": "Knowledge maintenance done",
     "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
     "embedding_model_ready_title": "Embedding model ready",
@@ -566,6 +567,8 @@
       "no_model_selected_description": "Select a model in the model menu before sending a message.",
       "chat_create_failed_title": "Couldn't start chat",
       "chat_create_failed_description": "Creating the chat failed. Please try again.",
+      "chat_in_use_title": "This chat is in use in another window",
+      "chat_in_use_description": "It may have a new message. Check it, then try again.",
       "message_save_failed_title": "Couldn't send message",
       "message_save_failed_description": "Saving the message failed. Please try again.",
       "tools_omitted_title": "Answering without tools",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Error loading content. Please try again.",
       "processed_at": "Processed {{date}}"
-    }
+    },
+    "open_in_tab": "Open in tab",
+    "current_page": "“This page”: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "Remove {{name}}",
     "reindexOutdated_one": "Reindex {{count}} outdated",
     "reindexOutdated_other": "Reindex {{count}} outdated"
+  },
+  "temporary_chat": {
+    "start": "New temporary chat",
+    "label": "Temporary chat",
+    "notice": "This chat is not saved in this extension. It ends when you close this panel or open another chat. Your model server still receives your messages.",
+    "not_saved": "Not saved in this extension",
+    "keep": "Keep this chat",
+    "kept": "Chat saved",
+    "keep_failed": "Could not save this chat. It is still open here.",
+    "leave_title": "Leave this temporary chat?",
+    "leave_description": "Its messages are not saved and cannot be brought back. To save them, choose “Keep this chat” first.",
+    "leave_confirm": "Leave chat",
+    "files_off": "Attaching a file stores it in this extension, so it is off in temporary chats. Paste the text instead.",
+    "pdf_off": "Saving as PDF stores the chat for a moment, so it is off in temporary chats. Export as JSON instead."
   }
 }

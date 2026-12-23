@@ -34,6 +34,7 @@ export interface PrepareNewTurnSubmissionInput extends TurnSubmissionPolicy {
 export interface PrepareReplayTurnSubmissionInput extends TurnSubmissionPolicy {
   mode: Exclude<TurnMode, "new">
   contextMessages: ChatMessage[]
+  browserTabId?: number
 }
 
 export type PrepareTurnSubmissionInput =
@@ -155,7 +156,10 @@ export function prepareTurnSubmission(
               hasTabContext: false,
               contextText: "",
               tabDocuments: [],
-              groundedOnlyMode: false
+              groundedOnlyMode: false,
+              ...(input.browserTabId !== undefined
+                ? { browserTabId: input.browserTabId }
+                : {})
             }
           }
         })()

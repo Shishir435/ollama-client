@@ -9,6 +9,7 @@ import {
   lastUserContent,
   startFakeChatServer
 } from "../../e2e/chromium/fixtures/fake-chat-server"
+import { findInProfile } from "../../e2e/chromium/fixtures/storage-scan"
 
 const artifactRoot = resolve("artifacts/e2e/firefox-ui")
 const buildPath = resolve("build/firefox-mv2-prod")
@@ -17,14 +18,21 @@ const firefoxBin =
 const geckodriverBin =
   process.env.GECKODRIVER_BIN ?? resolve("node_modules/.bin/geckodriver")
 const model = "firefox-ui-fixture"
-const popupReply = "The popup received its fixture reply."
+const tabReply = "The chat tab received its fixture reply."
 const sidebarReply = "The docked sidebar received its fixture reply."
-const popupPrompt = "Say hello from the Firefox toolbar."
+const tabPrompt = "Say hello from the Firefox chat tab."
 const sidebarPrompt = "Say hello from the docked Firefox sidebar."
+const temporaryPrompt = "Remember the marker herring-4410 for a moment."
+const temporaryReply = "The temporary chat heard herring-4410."
+const omniboxPrompt = "Say hello from the address bar."
+const selectedText = "Herons nest near the northern shore."
+const pageTitle = "Heron field notes"
+const pages = {
+  "/herons": `<!doctype html><title>${pageTitle}</title><p id="text">${selectedText}</p>`
+}
 const timeout = 20_000
 const composer = By.id("chat-input-textarea")
-const findSidebarView = `const sidebar = browser.extension.getViews({ type: "sidebar" })
-  .find((view) => view.location.href === location.href)`
+const findSidebarView = `const [sidebar] = browser.extension.getViews({ type: "sidebar" })`
 
 const hasPrompt = (chat: ChatBody, prompt: string): boolean => {
   const content = lastUserContent([chat])
@@ -53,6 +61,8 @@ const launch = async (
   )
 
   options.setPreference("devtools.console.stdout.content", true)
+  /** The browser's own menus are only reachable when Firefox draws them. */
+  options.setPreference("widget.macos.native-context-menus", false)
   const log = openSync(resolve(evidenceDir, "geckodriver.log"), "w")
   try {
     return (await new Builder()
@@ -129,8 +139,11 @@ const main = async (): Promise<void> => {
   const evidenceDir = await mkdtemp(resolve(artifactRoot, "run-"))
   const mock = await startFakeChatServer({
     model,
-    reply: (chat) =>
-      hasPrompt(chat, sidebarPrompt) ? sidebarReply : popupReply
+    pages,
+    reply: (chat) => {
+      if (hasPrompt(chat, temporaryPrompt)) return temporaryReply
+      return hasPrompt(chat, sidebarPrompt) ? sidebarReply : tabReply
+    }
   })
   try {
     const driver = await launch(mock.origin, evidenceDir)
@@ -143,50 +156,123 @@ const main = async (): Promise<void> => {
       const toolbarId = `${widget}-browser-action`
       const handles = await driver.getAllWindowHandles()
 
-      await driver.setContext(firefox.Context.CHROME)
-      await driver.wait(
-        () =>
-          driver.executeScript<boolean>(
-            "return window.SidebarController.isOpen && window.SidebarController.currentID === arguments[0]",
-            sidebarId
+      const inBrowser = async <T>(run: () => Promise<T>): Promise<T> => {
+        await driver.setContext(firefox.Context.CHROME)
+        try {
+          return await run()
+        } finally {
+          await driver.setContext(firefox.Context.CONTENT)
+        }
+      }
+      const waitForSidebar = (open: boolean, message: string) =>
+        inBrowser(() =>
+          driver.wait(
+            () =>
+              driver.executeScript<boolean>(
+                "return (window.SidebarController.isOpen && window.SidebarController.currentID === arguments[0]) === arguments[1]",
+                sidebarId,
+                open
+              ),
+            timeout,
+            message
+          )
+        )
+      const clickToolbarButton = () =>
+        inBrowser(async () => {
+          const button = await driver.wait(
+            until.elementLocated(toolbarButton),
+            timeout
+          )
+          await button.click()
+        })
+      const toolbarButton = By.css(
+        `#${toolbarId} .unified-extensions-item-action-button`
+      )
+      /** Right-click for real, then pick our entry from the menu Firefox built. */
+      const chooseFromMenu = async (menu: string, label: string) => {
+        const item = await driver.wait(
+          until.elementLocated(
+            By.xpath(
+              `//*[@id="${menu}"]//*[local-name()="menuitem" and @label="${label}"]`
+            )
           ),
-        timeout,
+          timeout,
+          `Firefox's ${menu} has no "${label}"`
+        )
+        await driver.executeScript(
+          `const [item] = arguments
+          const menu = item.closest("menupopup")
+          if (menu.state === "open") menu.activateItem(item)
+          else item.doCommand()`,
+          item
+        )
+      }
+
+      await waitForSidebar(
+        true,
         "Installing the add-on did not open the docked Firefox sidebar"
       )
-      await driver.executeScript(
-        "window.CustomizableUI.addWidgetToArea(arguments[0], window.CustomizableUI.AREA_NAVBAR)",
-        toolbarId
+      await inBrowser(() =>
+        driver.executeScript(
+          "window.CustomizableUI.addWidgetToArea(arguments[0], window.CustomizableUI.AREA_NAVBAR)",
+          toolbarId
+        )
       )
+      await clickToolbarButton()
+      await waitForSidebar(
+        false,
+        "The toolbar button did not close the open sidebar"
+      )
+      await clickToolbarButton()
+      await waitForSidebar(true, "The toolbar button did not open the sidebar")
 
-      const button = await driver.wait(
-        until.elementLocated(
-          By.css(`#${toolbarId} .unified-extensions-item-action-button`)
-        ),
-        timeout
+      const pressShortcut = () =>
+        inBrowser(() => {
+          const key = process.platform === "darwin" ? Key.CONTROL : Key.ALT
+          return driver
+            .actions()
+            .keyDown(key)
+            .keyDown(Key.SHIFT)
+            .sendKeys("o")
+            .keyUp(Key.SHIFT)
+            .keyUp(key)
+            .perform()
+        })
+      await pressShortcut()
+      await waitForSidebar(false, "The shortcut did not close the sidebar")
+      await pressShortcut()
+      await waitForSidebar(true, "The shortcut did not open the sidebar")
+      assert.deepEqual(
+        await driver.getAllWindowHandles(),
+        handles,
+        "The toolbar button or the shortcut opened a window or a tab"
       )
-      await button.click()
-      await driver.setContext(firefox.Context.CONTENT)
-      const popup = await driver.wait(
+      console.log("Firefox toolbar button and shortcut toggled the sidebar")
+
+      const openTabFromToolbarMenu = () =>
+        inBrowser(async () => {
+          await driver
+            .actions()
+            .contextClick(await driver.findElement(toolbarButton))
+            .perform()
+          await chooseFromMenu("toolbar-context-menu", "Open chat in tab")
+        })
+      await openTabFromToolbarMenu()
+      const chatTab = await driver.wait(
         async () =>
           (await driver.getAllWindowHandles()).find(
             (handle) => !handles.includes(handle)
           ),
         timeout,
-        "Clicking the Firefox toolbar action did not open a popup"
+        "The toolbar button's menu did not open a chat tab"
       )
-      assert.ok(popup, "Firefox did not expose a popup window handle")
-      await driver.switchTo().window(popup)
+      assert.ok(chatTab, "Firefox did not expose a chat tab handle")
+      await driver.switchTo().window(chatTab)
       await driver.wait(
-        until.urlMatches(/^moz-extension:\/\/[^/]+\/sidepanel\.html$/),
-        timeout
-      )
-
-      assert.equal(
-        await driver.executeScript<string>(
-          "return browser.windows.getCurrent().then(({ type }) => type)"
+        until.urlMatches(
+          /^moz-extension:\/\/[^/]+\/sidepanel\.html\?view=tab(#|$)/
         ),
-        "popup",
-        "The Firefox toolbar action opened a tab or a normal window"
+        timeout
       )
 
       const guide = await driver.wait(
@@ -232,21 +318,74 @@ const main = async (): Promise<void> => {
         false,
         "Completed setup loaded the guide again"
       )
-      await input.sendKeys(popupPrompt, Key.ENTER)
+      await input.sendKeys(tabPrompt, Key.ENTER)
       await driver.wait(
         () =>
           driver.executeScript<boolean>(
             'return document.querySelector("#app").textContent.includes(arguments[0])',
-            popupReply
+            tabReply
           ),
         timeout,
-        "The Firefox toolbar popup did not render the mock reply"
+        "The Firefox chat tab did not render the mock reply"
       )
       assert.ok(
-        mock.chats.some((chat) => hasPrompt(chat, popupPrompt)),
-        "The mock provider did not receive the toolbar popup's prompt"
+        mock.chats.some((chat) => hasPrompt(chat, tabPrompt)),
+        "The mock provider did not receive the chat tab's prompt"
       )
-      console.log("Firefox toolbar popup completed a mocked chat")
+      console.log("Firefox chat tab completed a mocked chat")
+
+      const press = async (label: string) => {
+        const button = await driver.wait(
+          until.elementLocated(
+            By.xpath(
+              `//button[@aria-label="${label}" or normalize-space(.)="${label}"]`
+            )
+          ),
+          timeout,
+          `Firefox did not show "${label}"`
+        )
+        await button.click()
+      }
+      const waitForText = (text: string) =>
+        driver.wait(
+          () =>
+            driver.executeScript<boolean>(
+              "return document.body.innerText.includes(arguments[0])",
+              text
+            ),
+          timeout,
+          `Firefox did not show "${text}"`
+        )
+      await press("New temporary chat")
+      await waitForText("This chat is not saved in this extension")
+      await driver.findElement(composer).sendKeys(temporaryPrompt, Key.ENTER)
+      await waitForText(temporaryReply)
+      await press("New chat")
+      await press("Leave chat")
+      await driver.wait(
+        async () =>
+          !(await driver.executeScript<boolean>(
+            "return document.body.innerText.includes(arguments[0])",
+            temporaryReply
+          )),
+        timeout,
+        "Leaving the temporary chat did not close it"
+      )
+      /** Firefox writes its caches a moment later. */
+      await driver.sleep(3000)
+      const profile = (await driver.getCapabilities()).get("moz:profile")
+      assert.ok(typeof profile === "string", "Firefox named no profile")
+      assert.notDeepEqual(
+        findInProfile(profile, tabPrompt),
+        [],
+        "The search did not find an ordinary chat in the profile"
+      )
+      assert.deepEqual(
+        findInProfile(profile, "herring-4410"),
+        [],
+        "The temporary chat left text in the Firefox profile"
+      )
+      console.log("Firefox kept nothing of a temporary chat on disk")
 
       /** Firefox exposes the real docked document as a sidebar view. */
       await driver.wait(
@@ -285,7 +424,144 @@ const main = async (): Promise<void> => {
         timeout,
         "The docked Firefox sidebar did not complete the mocked chat"
       )
-      console.log("Firefox docked sidebar completed a mocked chat")
+      await driver.executeScript("window.neverReloaded = true")
+      await driver.executeScript(
+        `${findSidebarView}
+        sidebar.document.querySelector('button[aria-label="Open in tab"]').click()`
+      )
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `const bodies = [...document.querySelectorAll("[data-message-body]")]
+              .map((body) => body.innerText.trim())
+            return bodies.length === 2 && bodies[0].includes(arguments[0]) && bodies[1].includes(arguments[1])`,
+            sidebarPrompt,
+            sidebarReply
+          ),
+        timeout,
+        "The chat tab did not show the sidebar's turn exactly once"
+      )
+      console.log(
+        "Firefox docked sidebar completed a mocked chat and handed it to the tab"
+      )
+
+      assert.ok(mainWindow)
+      await driver.switchTo().window(mainWindow)
+      await driver.get(`${mock.origin}/herons`)
+      await driver.executeScript(
+        'getSelection().selectAllChildren(document.querySelector("#text"))'
+      )
+      await clickToolbarButton()
+      await waitForSidebar(
+        false,
+        "The toolbar button did not close the sidebar"
+      )
+      await driver
+        .actions()
+        .contextClick(await driver.findElement(By.id("text")))
+        .perform()
+      await inBrowser(() =>
+        chooseFromMenu("contentAreaContextMenu", "Ask Ollama Client about this")
+      )
+      await waitForSidebar(
+        true,
+        "The page's context menu did not open the sidebar"
+      )
+      await driver.switchTo().window(chatTab)
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `${findSidebarView}
+            return sidebar?.document.querySelector("#chat-input-textarea")?.value.includes(arguments[0])`,
+            selectedText
+          ),
+        timeout,
+        "The sidebar did not receive the selected text"
+      )
+      assert.equal(
+        await driver.executeScript<string>(
+          `return document.querySelector("#chat-input-textarea").value`
+        ),
+        "",
+        "The chat tab took the selected text as well"
+      )
+      console.log("Firefox context menu opened the sidebar with the selection")
+
+      await driver.switchTo().window(mainWindow)
+      await clickToolbarButton()
+      await waitForSidebar(
+        false,
+        "The toolbar button did not close the sidebar"
+      )
+      /** An empty page leaves the address bar empty, so typing starts clean. */
+      await driver.get("about:blank")
+      const tabCount = (await driver.getAllWindowHandles()).length
+      await inBrowser(async () => {
+        const address = await driver.findElement(By.id("urlbar-input"))
+        await address.click()
+        /** Keys sent before the focus has moved go to the page instead. */
+        await driver.wait(
+          async () => {
+            await address.sendKeys("o")
+            return driver.executeScript<boolean>("return gURLBar.value === 'o'")
+          },
+          timeout,
+          "The address bar did not take the keyboard"
+        )
+        for (const character of `lc ${omniboxPrompt}`)
+          await address.sendKeys(character)
+        /** Enter counts for the add-on only once its suggestion is listed. */
+        await driver.wait(
+          () =>
+            driver.executeScript<boolean>(
+              "return gURLBar.view.selectedResult?.payload.keyword === 'olc'"
+            ),
+          timeout,
+          "The address bar did not offer the add-on"
+        )
+        await address.sendKeys(Key.ENTER)
+      })
+      await driver.wait(
+        async () => mock.chats.some((chat) => hasPrompt(chat, omniboxPrompt)),
+        timeout,
+        "The address bar question never reached the model"
+      )
+      const sidebarTookIt = await inBrowser(() =>
+        driver.executeScript<boolean>("return window.SidebarController.isOpen")
+      )
+      assert.equal(
+        mock.chats.filter((chat) => hasPrompt(chat, omniboxPrompt)).length,
+        1,
+        "The address bar question was asked twice"
+      )
+      assert.equal(
+        (await driver.getAllWindowHandles()).length,
+        tabCount,
+        "The address bar question opened another tab"
+      )
+      console.log(
+        `Firefox address bar question answered in the ${sidebarTookIt ? "sidebar" : "chat tab"}`
+      )
+
+      await driver.get(`${mock.origin}/herons`)
+      await openTabFromToolbarMenu()
+      await driver.switchTo().window(chatTab)
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `return document.visibilityState === "visible" && window.neverReloaded === true &&
+              document.querySelector("#app").innerText.includes(arguments[0])`,
+            pageTitle
+          ),
+        timeout,
+        "The chat tab was not reused, or did not name the last web page"
+      )
+      assert.equal(
+        (await driver.getAllWindowHandles()).length,
+        tabCount,
+        "The toolbar button's menu opened a second chat tab"
+      )
+      console.log("Firefox chat tab was reused and named the last web page")
     } catch (error) {
       await saveScreenshot(driver, resolve(evidenceDir, "active-view.png"))
       await saveScreenshot(

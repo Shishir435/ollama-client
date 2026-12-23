@@ -4,6 +4,7 @@ import { buildRagContext } from "@/application/context/build-context"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import * as browserApi from "@/lib/browser-api"
 import * as profiles from "@/lib/per-site-profiles"
 import type { ChatMessage } from "@/types"
@@ -34,6 +35,7 @@ const baseConfig = {
 
 describe("useChatTurnController", () => {
   const claimResponseStream = vi.fn(() => Symbol("stream-claim"))
+  const claimChat = vi.fn(async () => true)
   const releaseResponseStreamClaim = vi.fn()
 
   beforeEach(() => {
@@ -82,6 +84,7 @@ describe("useChatTurnController", () => {
           addMessage,
           generateResponse,
           claimResponseStream,
+          claimChat,
           releaseResponseStreamClaim,
           toast
         })
@@ -414,6 +417,7 @@ describe("useChatTurnController", () => {
           addMessage: addMessage ?? vi.fn().mockResolvedValue(1),
           generateResponse: vi.fn().mockResolvedValue(true),
           claimResponseStream,
+          claimChat,
           releaseResponseStreamClaim,
           toast: vi.fn()
         })
@@ -503,6 +507,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -598,6 +603,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast: vi.fn()
       })
@@ -660,6 +666,7 @@ describe("useChatTurnController", () => {
         addMessage: vi.fn().mockResolvedValue(1),
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -694,6 +701,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse: vi.fn(),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -730,6 +738,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse: vi.fn(),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast: vi.fn()
       })
@@ -772,6 +781,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream: claim,
+        claimChat,
         releaseResponseStreamClaim: vi.fn((ownedClaim) => {
           if (activeClaim === ownedClaim) activeClaim = null
         }),
@@ -799,6 +809,56 @@ describe("useChatTurnController", () => {
     )
   })
 
+  it("saves nothing and keeps the draft when another surface holds the chat", async () => {
+    const messages: ChatMessage[] = [
+      { id: 7, role: "assistant", content: "Earlier" }
+    ]
+    const addMessage = vi.fn().mockResolvedValue(1)
+    const clearSentDraft = vi.fn()
+    const setIsLoading = vi.fn()
+    chatSessionStore.setState({ currentSessionId: "session-1" })
+    claimChat.mockResolvedValueOnce(false)
+    const { result } = renderHook(() =>
+      useChatTurnController({
+        config: baseConfig as any,
+        input: "question",
+        clearSentDraft,
+        selectedTabIds: [],
+        contextText: "",
+        tabDocuments: [],
+        messages,
+        setIsLoading,
+        setIsStreaming: vi.fn(),
+        ensureSessionId: vi.fn().mockResolvedValue("session-1"),
+        autoRenameSession: vi.fn().mockResolvedValue(undefined),
+        addMessage,
+        generateResponse: vi.fn().mockResolvedValue(true),
+        claimResponseStream,
+        claimChat,
+        releaseResponseStreamClaim,
+        toast: vi.fn()
+      })
+    )
+
+    let accepted = true
+    await act(async () => {
+      accepted = await result.current.sendMessage()
+    })
+
+    expect(accepted).toBe(false)
+    expect(claimChat).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Symbol),
+      "session-1",
+      messages
+    )
+    expect(addMessage).not.toHaveBeenCalled()
+    expect(clearSentDraft).not.toHaveBeenCalled()
+    /** A pending send retries whenever the panel stops being busy. */
+    expect(setIsLoading).not.toHaveBeenCalled()
+    expect(releaseResponseStreamClaim).toHaveBeenCalledOnce()
+    chatSessionStore.setState({ currentSessionId: null })
+  })
+
   it("does not report success when response submission is rejected", async () => {
     const releaseClaim = vi.fn()
     const { result } = renderHook(() =>
@@ -817,6 +877,7 @@ describe("useChatTurnController", () => {
         addMessage: vi.fn().mockResolvedValue(1),
         generateResponse: vi.fn().mockResolvedValue(false),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim: releaseClaim,
         toast: vi.fn()
       })

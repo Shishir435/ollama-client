@@ -21,6 +21,7 @@ import type { ToolDefinition } from "@/lib/tools"
 import { getToolRegistry } from "@/lib/tools"
 import { withinConnectorScope } from "@/lib/tools/connector-scope"
 import {
+  chatAllowsTool,
   getToolFamily,
   PAGE_ACCESS_TOOL_NAMES
 } from "@/lib/tools/tool-families"
@@ -262,6 +263,7 @@ export const resolveModelTools = async (
   ])
   const governed = definitions.filter((definition) => {
     if (!workspaceAllowsTool(workspace, definition)) return false
+    if (!chatAllowsTool(sessionId, definition)) return false
     if (definition.name === webSearchDefinition.name && !webSearchOn)
       return false
     if (PAGE_ACCESS_TOOL_NAMES.has(definition.name) && !pageAccessOn)

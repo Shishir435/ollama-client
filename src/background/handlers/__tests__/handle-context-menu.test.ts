@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   addListener: vi.fn(),
   sendMessage: vi.fn().mockResolvedValue(undefined),
-  createWindow: vi.fn().mockResolvedValue(undefined),
+  createTab: vi.fn().mockResolvedValue(undefined),
+  manifestVersion: 3,
   openSidePanel: vi.fn().mockResolvedValue(undefined),
   getMessage: vi.fn((key: string) =>
     key === "askSelectionMenu" ? "Ask Ollama Client about this" : ""
@@ -28,13 +29,15 @@ vi.mock("@/lib/browser-api", () => ({
     runtime: {
       lastError: undefined,
       sendMessage: mocks.sendMessage,
+      getManifest: () => ({ manifest_version: mocks.manifestVersion }),
       getURL: vi.fn((path: string) => `chrome-extension://test/${path}`)
     },
     get i18n() {
       return mocks.i18n
     },
-    windows: {
-      create: mocks.createWindow
+    tabs: {
+      create: mocks.createTab,
+      query: vi.fn().mockResolvedValue([])
     },
     sidePanel: {
       open: mocks.openSidePanel
@@ -58,7 +61,7 @@ describe("handle-context-menu", () => {
 
   beforeEach(() => {
     mocks.sendMessage.mockClear()
-    mocks.createWindow.mockClear()
+    mocks.createTab.mockClear()
     mocks.openSidePanel.mockClear()
     // Do NOT clear create or addListener as they are called once during init
   })
@@ -101,6 +104,58 @@ describe("handle-context-menu", () => {
         expect.objectContaining({ title: "Ask Ollama Client about this" })
       )
     })
+  })
+
+  it.each([
+    [3, "action"],
+    [2, "browser_action"]
+  ])(
+    "adds Open in tab to the toolbar button's menu on manifest v%i",
+    async (version, context) => {
+      const { initializeContextMenu } = await import("../handle-context-menu")
+      mocks.create.mockClear()
+      mocks.manifestVersion = version
+      initializeContextMenu()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      mocks.manifestVersion = 3
+
+      expect(mocks.create).toHaveBeenCalledWith({
+        id: "open-chat-in-tab",
+        title: "Open chat in tab",
+        contexts: [context]
+      })
+    }
+  )
+
+  it("opens the chat tab from the toolbar button's menu, not the panel", async () => {
+    await clickListener(
+      { menuItemId: "open-chat-in-tab" },
+      { windowId: 123, id: 456 }
+    )
+
+    expect(mocks.createTab).toHaveBeenCalledWith({
+      url: "chrome-extension://test/sidepanel.html?view=tab"
+    })
+    expect(mocks.openSidePanel).not.toHaveBeenCalled()
+  })
+
+  it("opens no panel over text selected in the chat tab itself", async () => {
+    await clickListener(
+      {
+        menuItemId: "add-to-local-llm-client",
+        selectionText: "an earlier answer"
+      },
+      {
+        windowId: 123,
+        id: 456,
+        url: "chrome-extension://test/sidepanel.html?view=tab#chat=a"
+      }
+    )
+
+    expect(mocks.openSidePanel).not.toHaveBeenCalled()
+    expect(mocks.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: "an earlier answer" })
+    )
   })
 
   it("should register click listener", () => {
@@ -188,7 +243,7 @@ describe("handle-context-menu", () => {
     })
   })
 
-  it("should not open a fallback window when side panel open fails", async () => {
+  it("opens the chat tab when the side panel cannot open", async () => {
     mocks.openSidePanel.mockRejectedValueOnce(new Error("gesture required"))
 
     const mockInfo = {
@@ -197,13 +252,16 @@ describe("handle-context-menu", () => {
     }
 
     await clickListener(mockInfo, { windowId: 123, id: 456 })
-    await Promise.resolve()
 
     expect(mocks.openSidePanel).toHaveBeenCalledWith({
       windowId: 123,
       tabId: 456
     })
-    expect(mocks.createWindow).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(mocks.createTab).toHaveBeenCalledWith({
+        url: "chrome-extension://test/sidepanel.html?view=tab"
+      })
+    )
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
       payload: "test selection",

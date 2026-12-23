@@ -58,6 +58,7 @@
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
+    "open_in_tab_menu": "在标签页中打开聊天",
     "knowledge_maintenance_title": "知识库维护已完成",
     "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
     "embedding_model_ready_title": "嵌入模型已就绪",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "发送消息前，请在模型菜单中选择一个模型。",
       "chat_create_failed_title": "无法开始对话",
       "chat_create_failed_description": "创建对话失败。请重试。",
+      "chat_in_use_title": "此对话正在另一个窗口中使用",
+      "chat_in_use_description": "可能有新消息。请查看后重试。",
       "message_save_failed_title": "无法发送消息",
       "message_save_failed_description": "保存消息失败。请重试。",
       "tools_omitted_title": "正在不使用工具作答",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "加载内容出错。请重试。",
       "processed_at": "处理于 {{date}}"
-    }
+    },
+    "open_in_tab": "在标签页中打开",
+    "current_page": "“此页面”：{{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "移除 {{name}}",
     "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
     "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
+  },
+  "temporary_chat": {
+    "start": "新建临时聊天",
+    "label": "临时聊天",
+    "notice": "此聊天不会保存在本扩展中。关闭此面板或打开其他聊天时，它就会结束。你的模型服务器仍会收到你的消息。",
+    "not_saved": "不会保存在本扩展中",
+    "keep": "保留此聊天",
+    "kept": "聊天已保存",
+    "keep_failed": "无法保存此聊天。它仍在这里打开。",
+    "leave_title": "离开此临时聊天？",
+    "leave_description": "其中的消息没有保存，也无法恢复。如需保存，请先选择“保留此聊天”。",
+    "leave_confirm": "离开聊天",
+    "files_off": "附加文件会将其保存在本扩展中，因此临时聊天中不可用。请改为粘贴文本。",
+    "pdf_off": "另存为 PDF 会短暂存储聊天内容，因此临时聊天中不可用。请改为导出为 JSON。"
   }
 }

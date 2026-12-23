@@ -518,6 +518,8 @@ export interface ChatSessionState {
   hasSession: boolean
   hydrated: boolean
   createSession: () => Promise<string>
+  /** Start a chat that is kept in memory only and ends when it is left. */
+  createTemporarySession: () => Promise<string>
   deleteSession: (id: string) => Promise<void>
   /** The automatic first-message title; a no-op for a chat the user named. */
   renameSessionTitle: (id: string, title: string) => Promise<void>
@@ -542,7 +544,8 @@ export interface ChatSessionState {
   /** Set (or clear, with an empty string) a session's system-prompt override. */
   setSessionSystemPrompt: (id: string, systemPrompt: string) => Promise<void>
   setSessionTags?: (id: string, tags: string[]) => Promise<void>
-  setCurrentSessionId: (id: string | null) => void
+  /** Settles once the chat is open, or once the user chose to stay in a temporary one. */
+  setCurrentSessionId: (id: string | null) => void | Promise<void>
   loadSessions: () => Promise<void>
   /**
    * Drop the cached session list and re-read from the active backend.
@@ -551,7 +554,14 @@ export interface ChatSessionState {
    * lands new rows in the backend underneath an already-hydrated store.
    */
   refreshSessions: () => Promise<void>
-  loadSessionMessages: (sessionId: string) => Promise<void>
+  /**
+   * `refresh` re-reads a chat already on screen for a change made elsewhere, and
+   * gives way to anything that changed here while it was reading.
+   */
+  loadSessionMessages: (
+    sessionId: string,
+    options?: { refresh?: boolean }
+  ) => Promise<void>
   hasMoreMessages: boolean
   loadMoreMessages: () => Promise<void>
   ensureMessageLoaded: (

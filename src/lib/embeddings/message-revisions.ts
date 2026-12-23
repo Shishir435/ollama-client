@@ -1,3 +1,4 @@
+import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
 import { vectorDb } from "./db"
 import type { VectorDocument } from "./types"
 import { applyVectorStorageChanges } from "./vector-storage-stats"
@@ -42,7 +43,13 @@ export const fenceMessageVectors = async (
   messageIds: number[],
   reason: "deleted" | "editing" | "cleared" = "deleted"
 ): Promise<Map<number, string>> => {
-  const tokens = new Map(messageIds.map((id) => [id, crypto.randomUUID()]))
+  /** A temporary chat has no vectors, and its ids and hashes stay out of this store. */
+  const tokens = new Map(
+    messageIds
+      .filter((id) => !isTemporaryRowId(id))
+      .map((id) => [id, crypto.randomUUID()])
+  )
+  if (tokens.size === 0) return tokens
   await vectorDb.transaction(
     "rw",
     vectorDb.messageState,
@@ -88,6 +95,7 @@ export const fenceMessageVectors = async (
 
 /** Fence the session before enumerating ids, covering concurrent new messages too. */
 export const fenceSessionVectors = async (sessionId: string): Promise<void> => {
+  if (isTemporaryChatId(sessionId)) return
   await vectorDb.deletedSessions.put({ sessionId })
   const vectors = await vectorDb.vectors
     .where("metadata.sessionId")
@@ -126,6 +134,7 @@ export const fenceSessionVectors = async (sessionId: string): Promise<void> => {
 export const permitSessionVectors = async (
   sessionId: string
 ): Promise<void> => {
+  if (isTemporaryChatId(sessionId)) return
   await vectorDb.deletedSessions.delete(sessionId)
 }
 
@@ -134,8 +143,9 @@ export const activateMessageRevision = async (
   messageId: number,
   revision: string,
   token?: string
-): Promise<boolean> =>
-  vectorDb.transaction(
+): Promise<boolean> => {
+  if (isTemporaryRowId(messageId)) return false
+  return vectorDb.transaction(
     "rw",
     vectorDb.messageState,
     vectorDb.vectors,
@@ -173,3 +183,4 @@ export const activateMessageRevision = async (
       return true
     }
   )
+}

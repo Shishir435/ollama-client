@@ -38,6 +38,7 @@ export const tavilyBackend: WebSearchBackend = {
   search: async (q, config, signal) => {
     const count = clampSearchCount(q.count ?? config.count)
     const response = await fetch(TAVILY_SEARCH_ENDPOINT, {
+      cache: "no-store",
       method: "POST",
       signal,
       headers: {

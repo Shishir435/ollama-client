@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { toast } from "@/hooks/use-toast"
 import { logger } from "@/lib/logger"
+import { isTemporaryRowId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 /**
@@ -35,6 +36,10 @@ export const useMessageExport = () => {
 
   const exportMessageAsPdf = (message: ChatMessage, fileName?: string) =>
     guard(async () => {
+      if (isTemporaryRowId(message.id)) {
+        toast({ description: t("temporary_chat.pdf_off") })
+        return
+      }
       const { pdfExporter } = await import("@/lib/exporters/pdf-exporter")
       const [full] = await hydrateMessageImages([message])
       await pdfExporter.exportMessage(full, t, { fileName })

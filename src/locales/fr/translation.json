@@ -58,6 +58,7 @@
     "ask_selection_menu": "Demander à Ollama Client",
     "tool_limit_reached": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",
     "add_selection_context_menu": "Ajouter la sélection comme contexte au chat Ollama Client",
+    "open_in_tab_menu": "Ouvrir le chat dans un onglet",
     "knowledge_maintenance_title": "Maintenance des connaissances terminée",
     "knowledge_maintenance_body": "Entrées en double supprimées de vos connaissances locales : {{count}}",
     "embedding_model_ready_title": "Modèle d'embedding prêt",
@@ -533,6 +534,8 @@
       "no_model_selected_description": "Sélectionne un modèle dans le menu des modèles avant d'envoyer un message.",
       "chat_create_failed_title": "Impossible de démarrer la discussion",
       "chat_create_failed_description": "La création de la discussion a échoué. Réessaie, s'il te plaît.",
+      "chat_in_use_title": "Cette discussion est utilisée dans une autre fenêtre",
+      "chat_in_use_description": "Il y a peut-être un nouveau message. Vérifiez, puis réessayez.",
       "message_save_failed_title": "Impossible d'envoyer le message",
       "message_save_failed_description": "L'enregistrement du message a échoué. Réessaie, s'il te plaît.",
       "tools_omitted_title": "Réponse sans les outils",
@@ -689,7 +692,9 @@
     "attachment": {
       "load_failed": "Erreur de chargement du contenu. Veuillez réessayer.",
       "processed_at": "Traité le {{date}}"
-    }
+    },
+    "open_in_tab": "Ouvrir dans un onglet",
+    "current_page": "« Cette page » : {{title}}"
   },
   "file_upload": {
     "button": {
@@ -3270,5 +3275,19 @@
     "removeNamed": "Supprimer {{name}}",
     "reindexOutdated_one": "Réindexer {{count}} obsolète",
     "reindexOutdated_other": "Réindexer {{count}} obsolètes"
+  },
+  "temporary_chat": {
+    "start": "Nouveau chat temporaire",
+    "label": "Chat temporaire",
+    "notice": "Ce chat n'est pas enregistré dans cette extension. Il se termine quand tu fermes ce panneau ou ouvres un autre chat. Ton serveur de modèles reçoit quand même tes messages.",
+    "not_saved": "Non enregistré dans cette extension",
+    "keep": "Garder ce chat",
+    "kept": "Chat enregistré",
+    "keep_failed": "Impossible d'enregistrer ce chat. Il est toujours ouvert ici.",
+    "leave_title": "Quitter ce chat temporaire ?",
+    "leave_description": "Ses messages ne sont pas enregistrés et ne pourront pas être récupérés. Pour les enregistrer, choisis d'abord « Garder ce chat ».",
+    "leave_confirm": "Quitter le chat",
+    "files_off": "Joindre un fichier l'enregistre dans cette extension, c'est donc désactivé dans les chats temporaires. Colle plutôt le texte.",
+    "pdf_off": "Enregistrer en PDF stocke le chat un instant, c'est donc désactivé dans les chats temporaires. Exporte-le plutôt en JSON."
   }
 }

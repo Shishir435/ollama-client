@@ -28,6 +28,7 @@ const setup = () => {
       messages: path,
       sessionId: "s1",
       claimStream: () => claim,
+      claimChat: async () => true,
       releaseStreamClaim,
       navigateToNode,
       generateResponse,
@@ -87,6 +88,19 @@ describe("regenerateTurn", () => {
 
     await expect(run()).rejects.toThrow("bytes gone")
 
+    expect(navigateToNode).not.toHaveBeenCalled()
+    expect(generateResponse).not.toHaveBeenCalled()
+    expect(releaseStreamClaim).toHaveBeenCalledWith(claim)
+  })
+
+  it("leaves the branch alone while another surface answers in the chat", async () => {
+    const { navigateToNode, generateResponse, releaseStreamClaim, run } =
+      setup()
+    const claimChat = vi.fn(async () => false)
+
+    await run({ claimChat })
+
+    expect(claimChat).toHaveBeenCalledWith(claim, "s1", path)
     expect(navigateToNode).not.toHaveBeenCalled()
     expect(generateResponse).not.toHaveBeenCalled()
     expect(releaseStreamClaim).toHaveBeenCalledWith(claim)

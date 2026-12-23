@@ -699,6 +699,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
   ): Promise<void> {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const response = await fetch(`${baseUrl}/images/generations`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({
@@ -880,6 +881,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
      */
     const startTime = Date.now()
     const response = await fetch(`${baseUrl}/chat/completions`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify(body),
@@ -1371,6 +1373,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const targetModel = model || this.config.modelId || "text-embedding-3-small"
     const response = await fetch(`${baseUrl}/embeddings`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ model: targetModel, input: text }),
@@ -1392,6 +1395,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const targetModel = model || this.config.modelId || "text-embedding-3-small"
     const response = await fetch(`${baseUrl}/embeddings`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ model: targetModel, input: texts }),

@@ -555,6 +555,8 @@ export const ChatInputBox = memo(function ChatInputBox({
         <Textarea
           id="chat-input-textarea"
           ref={textareaRef}
+          /** Otherwise the browser saves an open tab's draft to disk itself. */
+          autoComplete="off"
           placeholder={t("chat.input.placeholder")}
           aria-label={t("chat.input.message_label")}
           aria-describedby="chat-input-hint"
