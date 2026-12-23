@@ -277,8 +277,6 @@
       "more": "更多",
       "delete": "删除消息",
       "export": "导出",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "上一版本",
       "next_version": "下一版本",
       "version_position": "第 {{current}} 版，共 {{total}} 版",
@@ -1099,7 +1097,6 @@
     },
     "actions": {
       "more": "{{title}} 的更多操作",
-      "more_default": "聊天会话操作",
       "tooltip": "更多操作",
       "pin": "置顶对话",
       "unpin": "取消置顶",

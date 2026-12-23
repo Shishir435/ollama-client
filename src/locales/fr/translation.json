@@ -277,8 +277,6 @@
       "more": "Plus",
       "delete": "Supprimer le message",
       "export": "Exporter",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Version précédente",
       "next_version": "Version suivante",
       "version_position": "Version {{current}} sur {{total}}",
@@ -1099,7 +1097,6 @@
     },
     "actions": {
       "more": "Plus d'actions pour {{title}}",
-      "more_default": "Actions de la session de chat",
       "tooltip": "Plus d'actions",
       "pin": "Épingler le chat",
       "unpin": "Désépingler le chat",

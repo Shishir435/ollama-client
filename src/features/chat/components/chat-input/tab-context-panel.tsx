@@ -28,7 +28,12 @@ const trimPreview = (text: string, max = 140) => {
   return compact.length > max ? `${compact.slice(0, max)}...` : compact
 }
 
-type TabOption = { value: string; label: string; videoUrl?: string }
+type TabOption = {
+  value: string
+  label: string
+  url?: string
+  videoUrl?: string
+}
 
 interface TabOptionRowProps {
   openVideo?: (source: VideoSource) => void
@@ -63,7 +68,16 @@ const TabOptionRow = ({
       inset="nested"
       trailingKind="control"
       active={isSelected}
-      leading={<SourceMark source={{ kind: "tab", title: option.label }} />}
+      leading={
+        <SourceMark
+          source={{
+            kind: "tab",
+            title: option.label,
+            url: option.url,
+            fileId: option.value
+          }}
+        />
+      }
       trailing={
         <>
           {isLoading && <Loader2 className="icon-xs shrink-0 animate-spin" />}

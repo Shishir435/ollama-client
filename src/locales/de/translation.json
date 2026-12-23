@@ -277,8 +277,6 @@
       "more": "Mehr",
       "delete": "Nachricht löschen",
       "export": "Exportieren",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Vorherige Version",
       "next_version": "Nächste Version",
       "version_position": "Version {{current}} von {{total}}",
@@ -1099,7 +1097,6 @@
     },
     "actions": {
       "more": "Weitere Aktionen für {{title}}",
-      "more_default": "Chat-Sitzungsaktionen",
       "tooltip": "Weitere Aktionen",
       "pin": "Chat anheften",
       "unpin": "Chat lösen",

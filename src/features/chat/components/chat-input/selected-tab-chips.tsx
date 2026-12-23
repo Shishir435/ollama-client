@@ -26,7 +26,13 @@ export const SelectedTabChips = ({
   const shown = selectedTabIds.flatMap((id) => {
     const tab = tabs.find((open) => String(open.id) === id)
     return tab && id !== stagedPageId
-      ? [{ id, title: tab.title || tab.url || t("tabs.inspector.untitled") }]
+      ? [
+          {
+            id,
+            url: tab.url,
+            title: tab.title || tab.url || t("tabs.inspector.untitled")
+          }
+        ]
       : []
   })
   if (shown.length === 0) return null
@@ -35,7 +41,7 @@ export const SelectedTabChips = ({
     <ul
       aria-label={t("chat.context.chosen_tabs")}
       className="flex max-h-[min(6rem,18dvh)] flex-wrap gap-1 overflow-y-auto overscroll-contain pt-2 pr-14 pl-2">
-      {shown.map(({ id, title }) => {
+      {shown.map(({ id, url, title }) => {
         const { loading, error, issue } = getTabStatus(id)
         return (
           <li
@@ -53,7 +59,7 @@ export const SelectedTabChips = ({
                 className="icon-xs shrink-0 text-status-warning-text"
               />
             ) : (
-              <SourceMark source={{ kind: "tab", title }} />
+              <SourceMark source={{ kind: "tab", title, url, fileId: id }} />
             )}
             <span className="min-w-0 truncate">{title}</span>
             <TooltipActionButton

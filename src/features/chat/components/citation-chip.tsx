@@ -47,16 +47,18 @@ const CitationCard = ({
       : t("chat.sources.page_number", { page: passage.page })
   const excerpt = (passage ?? source.passages[0])?.content.trim()
   return (
-    <span className="flex min-w-0 flex-col gap-1">
+    <span className="flex min-w-0 flex-col gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5 text-micro text-muted-foreground">
         <SourceMark source={source} />
         <span className="truncate">
           {[origin, page].filter(Boolean).join(" · ")}
         </span>
       </span>
-      <span className="line-clamp-2 text-sm font-medium">{title}</span>
+      <span className="truncate text-xs font-medium">{title}</span>
       {withExcerpt && excerpt && (
-        <span className="line-clamp-3 text-muted-foreground">{excerpt}</span>
+        <span className="line-clamp-2 text-2xs text-muted-foreground">
+          {excerpt}
+        </span>
       )}
     </span>
   )
@@ -74,7 +76,8 @@ const CitationChip = ({
   const [{ source, passage }] = citations
   const { name } = useSourceText(source)
   return (
-    <Tooltip>
+    /** One card at a time: the pointer passes over a card on its way along. */
+    <Tooltip disableHoverablePopup>
       <TooltipTrigger
         render={
           <button
@@ -99,7 +102,7 @@ const CitationChip = ({
           <span className="shrink-0 opacity-70">+{citations.length - 1}</span>
         )}
       </TooltipTrigger>
-      <TooltipContent className="w-72 flex-col items-stretch gap-3 rounded-panel border border-border bg-popover p-3 text-popover-foreground shadow-lg **:data-[slot=tooltip-arrow]:hidden">
+      <TooltipContent className="w-60 flex-col items-stretch gap-2 rounded-panel border border-border bg-popover px-2.5 py-2 text-popover-foreground shadow-md data-closed:animate-none! **:data-[slot=tooltip-arrow]:hidden">
         {citations.map((citation) => (
           <CitationCard
             key={citation.source.id}

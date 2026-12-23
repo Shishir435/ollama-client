@@ -277,8 +277,6 @@
       "more": "और",
       "delete": "संदेश हटाएं",
       "export": "निर्यात करें",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "पिछला संस्करण",
       "next_version": "अगला संस्करण",
       "version_position": "संस्करण {{current}} / {{total}}",
@@ -1099,7 +1097,6 @@
     },
     "actions": {
       "more": "{{title}} के लिए अधिक क्रियाएं",
-      "more_default": "चैट सेशन की क्रियाएं",
       "tooltip": "अधिक क्रियाएं",
       "pin": "चैट पिन करें",
       "unpin": "चैट अनपिन करें",

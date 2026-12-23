@@ -76,6 +76,9 @@ export default defineConfig({
             "declarativeNetRequest",
             "offscreen",
             "webNavigation",
+            // Site icons from the browser's own store, so no site is asked for
+            // one. <all_urls> already covers its permission warning.
+            "favicon",
             "tabGroups"
           ])
     ],

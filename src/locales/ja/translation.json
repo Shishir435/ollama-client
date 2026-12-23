@@ -277,8 +277,6 @@
       "more": "もっと見る",
       "delete": "メッセージを削除",
       "export": "エクスポート",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "前のバージョン",
       "next_version": "次のバージョン",
       "version_position": "バージョン {{current}} / {{total}}",
@@ -1099,7 +1097,6 @@
     },
     "actions": {
       "more": "{{title}} のその他のアクション",
-      "more_default": "チャットセッションのアクション",
       "tooltip": "その他のアクション",
       "pin": "チャットをピン留め",
       "unpin": "ピン留めを解除",

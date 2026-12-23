@@ -136,6 +136,7 @@ describe("ChatMessageFooter", () => {
         name: "sessions.export.format_pdf"
       })
     ).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Export" })).toBeInTheDocument()
     expect(
       screen.getByRole("menuitem", { name: "Delete Message" })
     ).toBeInTheDocument()

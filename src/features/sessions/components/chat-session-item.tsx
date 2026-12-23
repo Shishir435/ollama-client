@@ -1,21 +1,16 @@
-import {
-  MessageSquare,
-  MoreHorizontal,
-  Pencil,
-  Pin,
-  PinOff,
-  Tag,
-  Trash2
-} from "lucide-react"
+import { MessageSquare, Pencil, Pin, PinOff, Tag, Trash2 } from "lucide-react"
 import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { TooltipActionButton } from "@/components/actions"
+import {
+  ActionsMenu,
+  type MenuActionGroup,
+  TooltipActionButton
+} from "@/components/actions"
 import { useChatExport } from "@/features/sessions/hooks/use-export-chat"
-import { buildExportActionItems } from "@/features/sessions/lib/export-action-items"
+import { exportActionGroup } from "@/features/sessions/lib/export-action-group"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { cn } from "@/lib/class-names"
 import type { ChatSession } from "@/types"
-import { ChatSessionActions } from "./chat-session-actions"
 import { InlineTitleEditor } from "./inline-title-editor"
 import { SessionTagsDialog } from "./session-tags-dialog"
 
@@ -61,27 +56,47 @@ export const ChatSessionItem = ({
     .filter(Boolean)
     .join(" · ")
 
-  const actionItems = current
-    ? buildExportActionItems(t, {
-        onPdf: () => exportSessionAsPdf(current),
-        onMarkdown: () => exportSessionAsMarkdown(current),
-        onJson: () => exportSessionAsJson(current)
-      })
+  const menuGroups: MenuActionGroup[] = current
+    ? [
+        {
+          key: "edit",
+          actions: [
+            {
+              key: "rename",
+              label: t("sessions.rename.action"),
+              icon: <Pencil className="icon-sm" />,
+              onClick: () => setRenaming(true)
+            },
+            {
+              key: "tags",
+              label: t("sessions.tags.action"),
+              icon: <Tag className="icon-sm" />,
+              onClick: () => setTagsOpen(true)
+            }
+          ]
+        },
+        exportActionGroup(t, {
+          onPdf: () => exportSessionAsPdf(current),
+          onMarkdown: () => exportSessionAsMarkdown(current),
+          onJson: () => exportSessionAsJson(current)
+        }),
+        {
+          key: "delete",
+          actions: [
+            {
+              key: "delete",
+              label: t("sessions.delete.tooltip"),
+              ariaLabel: t("sessions.delete.aria_label", {
+                title: session.title
+              }),
+              icon: <Trash2 className="icon-sm" />,
+              destructive: true,
+              onClick: () => onDelete(session.id)
+            }
+          ]
+        }
+      ]
     : []
-  if (current) {
-    actionItems.unshift({
-      key: "rename",
-      label: t("sessions.rename.action"),
-      icon: <Pencil className="icon-sm" />,
-      onClick: () => setRenaming(true)
-    })
-    actionItems.push({
-      key: "tags",
-      label: t("sessions.tags.action"),
-      icon: <Tag className="icon-sm" />,
-      onClick: () => setTagsOpen(true)
-    })
-  }
 
   return (
     <div
@@ -191,25 +206,11 @@ export const ChatSessionItem = ({
             }
           />
         )}
-        <ChatSessionActions
-          actions={actionItems}
-          destructiveAction={
-            current
-              ? {
-                  label: t("sessions.delete.tooltip"),
-                  ariaLabel: t("sessions.delete.aria_label", {
-                    title: session.title
-                  }),
-                  icon: <Trash2 className="icon-sm" />,
-                  onClick: () => onDelete(session.id)
-                }
-              : undefined
-          }
-          trigger={{
-            ariaLabel: t("sessions.actions.more", { title: session.title }),
-            tooltip: t("sessions.actions.tooltip"),
-            icon: <MoreHorizontal className="icon-xs" />
-          }}
+        <ActionsMenu
+          groups={menuGroups}
+          tooltip={t("sessions.actions.tooltip")}
+          ariaLabel={t("sessions.actions.more", { title: session.title })}
+          triggerClassName="size-7 shrink-0 rounded-control transition-all duration-200 hover:bg-state-hover hover:text-foreground focus:bg-state-hover focus:text-foreground focus:opacity-100"
         />
       </div>
       <SessionTagsDialog
