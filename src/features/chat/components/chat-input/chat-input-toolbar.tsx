@@ -1,3 +1,4 @@
+import { useContext } from "react"
 import { useTranslation } from "react-i18next"
 import { FileUploadButton } from "@/features/file-upload/components/file-upload-button"
 import { ModelMenu } from "@/features/model/components/model-menu"
@@ -5,6 +6,7 @@ import { ReasoningEffortMenu } from "@/features/model/components/reasoning-effor
 import { useConnectionHealth } from "@/features/model/hooks/use-connection-health"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import type { ImageAttachment } from "@/types"
+import { ChatModelMenuContext } from "../chat-model-menu-provider"
 import { ContextSettingsMenu } from "./context-settings-menu"
 import { DestinationIndicator } from "./destination-indicator"
 import { VoiceInputButton } from "./voice-input-button"
@@ -36,6 +38,7 @@ export const ChatInputToolbar = ({
   showScreenshot = false
 }: ChatInputToolbarProps) => {
   const { t } = useTranslation()
+  const modelMenu = useContext(ChatModelMenuContext)
   const health = useConnectionHealth()
   const successfulStates = processingStates.filter(
     (s) => s.status === "success"
@@ -47,6 +50,7 @@ export const ChatInputToolbar = ({
       <div className="flex min-w-0 flex-1 items-center gap-0.5">
         <div className="flex min-w-0 shrink items-center">
           <ModelMenu
+            triggerRef={modelMenu?.triggerRef}
             showStatusPopup={false}
             /** Shown here, where either is fixed; other pickers skip the check. */
             health={health}

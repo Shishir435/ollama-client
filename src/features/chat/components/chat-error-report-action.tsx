@@ -1,7 +1,7 @@
 import type { DiagnosticsGetBundleResult } from "@ollama-client/contracts/diagnostics-rpc"
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { Bug, Check, ChevronDown, Copy, Loader2 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
@@ -24,6 +24,7 @@ import { sanitizeProviderBaseUrl } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import type { ChatMessage } from "@/types"
+import { ChatModelMenuContext } from "./chat-model-menu-provider"
 
 /**
  * Compact chips: the sidepanel is ~400px wide, so the three actions only share
@@ -98,6 +99,7 @@ export const ChatErrorReportAction = ({
   showSupportTools?: boolean
 }) => {
   const { t } = useTranslation()
+  const modelMenu = useContext(ChatModelMenuContext)
   const now = useNow(1_000)
   const { toast } = useToast()
   const [preparing, setPreparing] = useState(false)
@@ -257,6 +259,7 @@ export const ChatErrorReportAction = ({
     error: msg.error ?? {},
     retry: onRetry,
     continueTurn: onContinue,
+    openModelMenu: modelMenu?.openModelMenu,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
     openSettings: (focusId, providerId) =>
       void openSettingsFocus(focusId, { providerId })
@@ -333,6 +336,7 @@ export const ChatErrorReportAction = ({
           return (
             <Button
               key={recovery.id}
+              type="button"
               variant="ghost"
               size="sm"
               className={recoveryChipCls}

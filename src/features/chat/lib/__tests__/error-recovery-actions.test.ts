@@ -21,6 +21,22 @@ const ids = (value: ErrorRecoveryContext) =>
   resolveErrorRecoveryActions(value).map((action) => action.id)
 
 describe("failed-turn recovery actions", () => {
+  it("keeps provider context errors on their existing recovery path", () => {
+    expect(
+      ids(
+        context({
+          error: {
+            code: "OLC-CONTEXT-TOO-LARGE",
+            messageKey: "chat.errors.context_too_long",
+            recoveryAction: "reduce-input"
+          },
+          openModelMenu: vi.fn(),
+          retry: vi.fn()
+        })
+      )
+    ).toEqual(["retry-turn"])
+  })
+
   it.each([
     ["a 5xx from the server", { status: 503, code: "OLC-PROVIDER-HTTP" }],
     [

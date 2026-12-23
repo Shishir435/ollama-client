@@ -447,6 +447,45 @@ describe("handleChatWithModel", () => {
       expect((await chatOnce()).num_ctx).toBe(4096)
     })
 
+    it("reports the local budget rejection without sending or changing the request", async () => {
+      const { ProviderFactory } = await import("@/lib/providers/factory")
+      reportContextLength(4096)
+      const message: ChatWithModelMessage = {
+        type: "CHAT_WITH_MODEL",
+        payload: {
+          model: "llama3:latest",
+          providerId: "ollama",
+          messages: [
+            { role: "user", content: "Earlier question" },
+            { role: "assistant", content: "Earlier answer" },
+            { role: "user", content: "Oversized prompt ".repeat(1000) }
+          ]
+        }
+      }
+      const original = structuredClone(message)
+
+      await handleChatWithModel(message, mockPort, mockIsPortClosed)
+
+      expect(mockPort.postMessage).toHaveBeenCalledExactlyOnceWith({
+        version: 1,
+        type: "chat_chunk",
+        seq: 0,
+        error: expect.objectContaining({
+          status: 400,
+          kind: "validation",
+          code: "OLC-CONTEXT-TOO-LARGE",
+          messageKey: "chat.errors.request_context_limit"
+        })
+      })
+      expect(
+        ProviderFactory.getProviderForModel
+      ).toHaveBeenCalledExactlyOnceWith("llama3:latest", "ollama")
+      expect(ProviderFactory.getProvider).not.toHaveBeenCalled()
+      expect(mockStreamChat).not.toHaveBeenCalled()
+      expect(mockGenerateImage).not.toHaveBeenCalled()
+      expect(message).toEqual(original)
+    })
+
     it("holds Auto to the cap when the model reports a larger window", async () => {
       reportContextLength(131072)
 

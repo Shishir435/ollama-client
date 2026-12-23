@@ -9,7 +9,7 @@ import {
   RotateCcw,
   SlidersHorizontal
 } from "lucide-react"
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso"
 import { TooltipActionButton } from "@/components/actions"
@@ -124,6 +124,7 @@ const ModelRowIcon = ({
 
 export interface ModelMenuProps {
   trigger?: React.ReactNode
+  triggerRef?: React.Ref<HTMLButtonElement>
   onSelectModel?: (model: string) => void
   tooltipTextContent: string
   showStatusPopup?: boolean
@@ -137,6 +138,7 @@ export interface ModelMenuProps {
 
 export const ModelMenu = ({
   trigger,
+  triggerRef,
   onSelectModel: _onSelectModel,
   tooltipTextContent,
   showStatusPopup: _showStatusPopup = true,
@@ -359,10 +361,6 @@ export const ModelMenu = ({
     if (nextOpen) prepareView()
   }
 
-  useEffect(() => {
-    if (open) searchInputRef.current?.focus()
-  }, [open])
-
   const visibleModels = useMemo(() => {
     const providerModels = effectiveActiveProviderId
       ? (providerGroups[effectiveActiveProviderId]?.models ?? [])
@@ -531,11 +529,13 @@ export const ModelMenu = ({
           trigger={
             trigger ? (
               <PopoverTrigger
+                ref={triggerRef}
                 aria-label={triggerLabel}
                 render={trigger as React.ReactElement}
               />
             ) : (
               <PopoverTrigger
+                ref={triggerRef}
                 aria-label={triggerLabel}
                 render={
                   <Button
@@ -628,6 +628,7 @@ export const ModelMenu = ({
         />
 
         <PopoverContent
+          initialFocus={searchInputRef}
           aria-label={t("chat.connection.provider")}
           className="w-[calc(100vw-1rem)] max-w-96 gap-0 overflow-hidden p-0"
           align="start">

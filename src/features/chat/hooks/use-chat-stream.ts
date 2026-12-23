@@ -146,6 +146,7 @@ export const useChatStream = ({
           kind: error.kind,
           retryable: error.retryable,
           retryAfterMs: error.retryAfterMs,
+          messageKey: error.messageKey,
           userMessage: errMsg,
           providerId: context.providerId,
           providerName: context.providerName,

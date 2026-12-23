@@ -29,10 +29,17 @@ import { ChatEmptyState } from "./chat-empty-state"
 import { ChatHeader } from "./chat-header"
 import { ChatInputBox } from "./chat-input-box"
 import { ChatMessageList } from "./chat-message-list"
+import { ChatModelMenuProvider } from "./chat-model-menu-provider"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
 import { SemanticChatSearchDialog } from "./semantic-chat-search-dialog"
 
-export const Chat = ({ embedded = false }: { embedded?: boolean }) => {
+export const Chat = ({ embedded = false }: { embedded?: boolean }) => (
+  <ChatModelMenuProvider>
+    <ChatContent embedded={embedded} />
+  </ChatModelMenuProvider>
+)
+
+const ChatContent = ({ embedded }: { embedded: boolean }) => {
   const { t } = useTranslation()
   const {
     messages,

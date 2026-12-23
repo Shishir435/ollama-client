@@ -915,6 +915,46 @@ describe("useChatStream", () => {
     })
   })
 
+  it("keeps the local request-budget failure and submitted prompt in chat", () => {
+    const { result } = renderHook(() =>
+      useChatStream({ setMessages, setIsLoading, setIsStreaming })
+    )
+    const userMessage = { role: "user" as const, content: "Oversized prompt" }
+    const messageKey = "chat.errors.request_context_limit"
+    act(() => {
+      result.current.startStream({
+        model: "llama3:latest",
+        messages: [userMessage]
+      })
+    })
+    const listener = mockPort.onMessage.addListener.mock.calls[0][0]
+
+    act(() => {
+      listener({
+        error: {
+          status: 400,
+          kind: "validation",
+          code: "OLC-CONTEXT-TOO-LARGE",
+          messageKey,
+          message: "The request exceeds the local budget."
+        }
+      })
+    })
+
+    expect(vi.mocked(setMessages).mock.calls.at(-1)?.[0]).toEqual([
+      userMessage,
+      expect.objectContaining({
+        role: "assistant",
+        content: messageKey,
+        done: true,
+        error: expect.objectContaining({
+          code: "OLC-CONTEXT-TOO-LARGE",
+          messageKey
+        })
+      })
+    ])
+  })
+
   it("does not mislabel a generic background 500 as a provider failure", () => {
     const { result } = renderHook(() =>
       useChatStream({ setMessages, setIsLoading, setIsStreaming })

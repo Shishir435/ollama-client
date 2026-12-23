@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { useMessageExport } from "@/features/chat/hooks/use-message-export"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
 import { useAgentRunRenderer } from "@/features/chat/lib/agent-run-renderer"
+import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-actions"
 import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
 import { hasConsequentialToolEffects } from "@/features/chat/lib/retry-safety"
@@ -150,6 +151,10 @@ export const ChatMessageBubble = memo(
     const onRegenerateTurn =
       agentRow || repeatsEffects ? undefined : onRegenerate
     const partialOutput = hasPartialOutput(msg)
+    const localBudgetExplanation = isLocalRequestBudgetFailure(msg.error)
+      ? t("chat.errors.request_context_limit")
+      : undefined
+    const failureExplanation = localBudgetExplanation ?? msg.error?.userMessage
     const emptyReply = emptyReplyKind(msg, Boolean(isLoading || isStreaming))
     /**
      * An empty answer carries its own Retry beside the explanation, so the
@@ -239,14 +244,18 @@ export const ChatMessageBubble = memo(
                   <span>{t("chat.errors.response_failed_title")}</span>
                 </div>
                 <ChatMessageContent
-                  msg={msg}
+                  msg={
+                    localBudgetExplanation && !partialOutput
+                      ? { ...msg, content: localBudgetExplanation }
+                      : msg
+                  }
                   isUser={isUser}
                   isLoading={isLoading}
                   isStreaming={isStreaming}
                 />
-                {partialOutput && msg.error?.userMessage && (
+                {partialOutput && failureExplanation && (
                   <p className="px-2 pt-1 text-xs text-destructive">
-                    {msg.error.userMessage}
+                    {failureExplanation}
                   </p>
                 )}
                 <ChatErrorReportAction
