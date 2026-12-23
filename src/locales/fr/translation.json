@@ -2342,9 +2342,9 @@
         "success_title": "Sauvegarde exportée"
       },
       "import": {
-        "label": "Importer une sauvegarde",
-        "description": "Restaurez une sauvegarde ZIP actuelle ou ancienne via la liste autorisée. Les identifiants et l’état interne ne sont jamais restaurés. Les discussions restaurées arrivent dans l’espace de travail par défaut ; réaffectez ensuite celles qui doivent rester locales.",
-        "button": "Importer la sauvegarde"
+        "label": "Importer une sauvegarde ou des discussions",
+        "description": "Choisissez une sauvegarde de cette extension (ZIP), un export de discussions d’Open WebUI (JSON) ou un export ChatGPT (ZIP ou conversations.json). Une sauvegarde remplace vos données ; les discussions d’autres applications sont seulement ajoutées. Les identifiants ne sont jamais restaurés. Les discussions arrivent dans l’espace de travail par défaut ; réaffectez ensuite celles qui doivent rester locales.",
+        "button": "Importer un fichier"
       },
       "import_confirm": {
         "title": "Remplacer vos données par cette sauvegarde ?",
@@ -2378,6 +2378,68 @@
       },
       "unknown_error": "Erreur inconnue",
       "read_failed": "Impossible de lire le fichier de sauvegarde. Vérifiez qu'il a été exporté depuis cette extension."
+    },
+    "chat_import": {
+      "untitled": "Discussion importée",
+      "confirm": "Importer les discussions",
+      "stop": "Arrêter",
+      "title": {
+        "reading": "Lecture du fichier",
+        "review": "Importer les discussions de {{source}} ?",
+        "nothing": "Rien de nouveau à importer",
+        "importing": "Importation des discussions",
+        "finished": "Importation terminée",
+        "cancelled": "Importation arrêtée",
+        "failed": "Importation inachevée",
+        "error": "Impossible d’importer ce fichier"
+      },
+      "description": {
+        "reading": "Rien n’est encore enregistré.",
+        "review": "Ces discussions sont ajoutées à votre historique. Rien de ce que vous avez déjà n’est modifié ni supprimé, et votre modèle et vos réglages ne changent pas.",
+        "nothing": "Ce fichier ne contient aucune discussion à ajouter.",
+        "importing": "Vous pouvez arrêter à tout moment. Les discussions déjà ajoutées sont conservées.",
+        "finished": "Les discussions sont dans votre historique à leurs dates d’origine. La recherche par mots-clés les trouve.",
+        "cancelled": "Les discussions déjà ajoutées restent dans votre historique. Importez de nouveau le même fichier pour ajouter le reste.",
+        "failed": "Certaines discussions n’ont pas pu être enregistrées. Celles ajoutées restent dans votre historique. Vérifiez l’espace disque libre, puis importez de nouveau le même fichier."
+      },
+      "error": {
+        "unrecognized": "Ce n’est ni une sauvegarde de cette extension, ni un export de discussions d’Open WebUI ou de ChatGPT.",
+        "unreadable": "Le fichier n’a pas pu être lu. Il est peut-être endommagé ou a changé depuis que vous l’avez choisi.",
+        "too_large": "Il dépasse la limite de {{zipMb}} Mo pour un ZIP ou de {{jsonMb}} Mo pour un JSON. Pour un gros export ChatGPT, décompressez-le et importez ses fichiers conversations un par un."
+      },
+      "count": {
+        "chats": "Discussions",
+        "messages": "Messages",
+        "duplicates": "Déjà dans votre historique",
+        "skipped": "Impossibles à importer",
+        "left_out": "Omis, avec une note dans la discussion"
+      },
+      "skipped": {
+        "broken": "Endommagées ou tronquées",
+        "empty": "Aucun message lisible",
+        "too_large": "Trop volumineuses (plus de {{chatMb}} Mo ou {{messages}} messages)",
+        "not_chat": "Pas une discussion",
+        "not_saved": "Non enregistrées"
+      },
+      "left_out": {
+        "image": "Images",
+        "file": "Fichiers et audio",
+        "tool": "Appels d’outils",
+        "gpt": "Configurations de GPT personnalisés",
+        "other": "Autres contenus"
+      },
+      "memory": {
+        "label": "Ajouter aussi à la mémoire",
+        "description": "Indexe chaque message importé en arrière-plan pour que les réponses puissent s’en servir. Avec beaucoup de discussions, cela peut prendre des heures."
+      },
+      "placeholder": {
+        "image": "[Image non importée]",
+        "file": "[Fichier non importé]",
+        "file_named": "[Fichier non importé : {{name}}]",
+        "tool": "[Appel d’outil non importé]",
+        "gpt": "[Configuration de GPT personnalisé non importée]",
+        "other": "[Contenu non importé]"
+      }
     },
     "saved": "Enregistré",
     "presets": {

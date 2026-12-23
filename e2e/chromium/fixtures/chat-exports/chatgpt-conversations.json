@@ -1,0 +1,258 @@
+[
+  {
+    "title": "Fixing a squeaky door",
+    "create_time": 1717408800.5,
+    "update_time": 1717409100.25,
+    "current_node": "n8",
+    "conversation_id": "6650aaaa-0000-4000-8000-000000000001",
+    "id": "6650aaaa-0000-4000-8000-000000000001",
+    "default_model_slug": "gpt-4o",
+    "mapping": {
+      "root": {
+        "id": "root",
+        "message": null,
+        "parent": null,
+        "children": ["sys"]
+      },
+      "sys": {
+        "id": "sys",
+        "message": {
+          "id": "sys",
+          "author": {
+            "role": "system",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [""]
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "is_visually_hidden_from_conversation": true
+          },
+          "recipient": "all"
+        },
+        "parent": "root",
+        "children": ["n1"]
+      },
+      "n1": {
+        "id": "n1",
+        "message": {
+          "id": "n1",
+          "author": {
+            "role": "user",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408800.5,
+          "content": {
+            "content_type": "text",
+            "parts": ["How do I stop a door squeaking?"]
+          },
+          "status": "finished_successfully",
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "sys",
+        "children": ["n2", "n3"]
+      },
+      "n2": {
+        "id": "n2",
+        "message": {
+          "id": "n2",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408805.1,
+          "content": {
+            "content_type": "text",
+            "parts": ["Replace the whole door."]
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "model_slug": "gpt-4o"
+          },
+          "recipient": "all"
+        },
+        "parent": "n1",
+        "children": []
+      },
+      "n3": {
+        "id": "n3",
+        "message": {
+          "id": "n3",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408850.1,
+          "content": {
+            "content_type": "text",
+            "parts": ["Rub a little candle wax on the hinge pins."]
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "model_slug": "gpt-4o"
+          },
+          "recipient": "all"
+        },
+        "parent": "n1",
+        "children": ["n4"]
+      },
+      "n4": {
+        "id": "n4",
+        "message": {
+          "id": "n4",
+          "author": {
+            "role": "user",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408900.0,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "file-service://file-hinge"
+              },
+              "Is this the right hinge?"
+            ]
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "attachments": [
+              {
+                "id": "file-hinge",
+                "name": "hinge.png",
+                "mime_type": "image/png"
+              }
+            ]
+          },
+          "recipient": "all"
+        },
+        "parent": "n3",
+        "children": ["n5"]
+      },
+      "n5": {
+        "id": "n5",
+        "message": {
+          "id": "n5",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408905.0,
+          "content": {
+            "content_type": "code",
+            "language": "python",
+            "text": "look_up('hinge')"
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "model_slug": "gpt-4o"
+          },
+          "recipient": "python"
+        },
+        "parent": "n4",
+        "children": ["n6"]
+      },
+      "n6": {
+        "id": "n6",
+        "message": {
+          "id": "n6",
+          "author": {
+            "role": "tool",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408906.0,
+          "content": {
+            "content_type": "execution_output",
+            "text": "butt hinge"
+          },
+          "status": "finished_successfully",
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "n5",
+        "children": ["n8"]
+      },
+      "n8": {
+        "id": "n8",
+        "message": {
+          "id": "n8",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1717408910.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Yes, that is a butt hinge \ue200cite\ue202turn0search1\ue201and the pin lifts out."
+            ]
+          },
+          "status": "finished_successfully",
+          "metadata": {
+            "model_slug": "gpt-4o"
+          },
+          "recipient": "all"
+        },
+        "parent": "n6",
+        "children": []
+      }
+    }
+  },
+  {
+    "title": "Names for a sailing boat",
+    "create_time": 1717495200.0,
+    "update_time": 1717495260.0,
+    "conversation_id": "6650aaaa-0000-4000-8000-000000000002",
+    "current_node": "b2",
+    "mapping": {
+      "b1": {
+        "id": "b1",
+        "parent": null,
+        "message": {
+          "id": "b1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1717495200.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Suggest a name for a small sailing boat"]
+          },
+          "metadata": {}
+        }
+      },
+      "b2": {
+        "id": "b2",
+        "parent": "b1",
+        "message": {
+          "id": "b2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1717495210.0,
+          "content": {
+            "content_type": "text",
+            "parts": ["Call it Second Wind."]
+          },
+          "metadata": {
+            "model_slug": "gpt-4o-mini"
+          }
+        }
+      }
+    }
+  },
+  {}
+]

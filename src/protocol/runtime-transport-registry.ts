@@ -192,6 +192,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     allowedSources: extensionPage
   },
   {
+    type: MESSAGE_KEYS.APP.CHATS_IMPORTED,
+    transport: "message",
+    operation: "event",
+    allowedSources: extensionPage
+  },
+  {
     type: MESSAGE_KEYS.APP.NOTIFY_JOB_COMPLETE,
     transport: "message",
     operation: "command",

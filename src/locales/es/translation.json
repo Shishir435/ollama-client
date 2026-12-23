@@ -2342,9 +2342,9 @@
         "success_title": "Copia de seguridad exportada"
       },
       "import": {
-        "label": "Importar copia de seguridad",
-        "description": "Restaure una copia ZIP actual o antigua mediante la lista segura. Las credenciales y el estado interno nunca se restauran. Los chats restaurados van al espacio de trabajo predeterminado; reasigne después los chats solo locales.",
-        "button": "Importar copia"
+        "label": "Importar una copia o chats",
+        "description": "Elija una copia de esta extensión (ZIP), una exportación de chats de Open WebUI (JSON) o una de ChatGPT (ZIP o conversations.json). Una copia reemplaza sus datos; los chats de otras aplicaciones solo se añaden. Las credenciales nunca se restauran. Los chats van al espacio de trabajo predeterminado; reasigne después los chats solo locales.",
+        "button": "Importar archivo"
       },
       "import_confirm": {
         "title": "¿Reemplazar tus datos con esta copia de seguridad?",
@@ -2378,6 +2378,68 @@
       },
       "unknown_error": "Error desconocido",
       "read_failed": "No se pudo leer el archivo de copia de seguridad. Comprueba que se exportó desde esta extensión."
+    },
+    "chat_import": {
+      "untitled": "Chat importado",
+      "confirm": "Importar chats",
+      "stop": "Detener",
+      "title": {
+        "reading": "Leyendo el archivo",
+        "review": "¿Importar chats de {{source}}?",
+        "nothing": "Nada nuevo que importar",
+        "importing": "Importando chats",
+        "finished": "Importación terminada",
+        "cancelled": "Importación detenida",
+        "failed": "La importación no terminó",
+        "error": "No se puede importar este archivo"
+      },
+      "description": {
+        "reading": "Todavía no se guarda nada.",
+        "review": "Estos chats se añaden a su historial. No se cambia ni se borra nada de lo que ya tiene, y su modelo y sus ajustes siguen igual.",
+        "nothing": "Este archivo no tiene chats que se puedan añadir.",
+        "importing": "Puede detenerla cuando quiera. Los chats ya añadidos se conservan.",
+        "finished": "Los chats están en su historial con sus fechas originales. La búsqueda por palabras los encuentra.",
+        "cancelled": "Los chats añadidos hasta ahora siguen en su historial. Importe el mismo archivo otra vez para añadir el resto.",
+        "failed": "Algunos chats no se pudieron guardar. Los añadidos siguen en su historial. Compruebe el espacio libre en disco e importe el mismo archivo otra vez."
+      },
+      "error": {
+        "unrecognized": "No es una copia de esta extensión ni una exportación de chats de Open WebUI o ChatGPT.",
+        "unreadable": "No se pudo leer el archivo. Puede estar dañado o haber cambiado desde que lo eligió.",
+        "too_large": "Supera el límite de {{zipMb}} MB para un ZIP o {{jsonMb}} MB para un JSON. Si es una exportación grande de ChatGPT, descomprímala e importe sus archivos conversations uno por uno."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Mensajes",
+        "duplicates": "Ya están en su historial",
+        "skipped": "No se pueden importar",
+        "left_out": "Omitidos, con una nota en el chat"
+      },
+      "skipped": {
+        "broken": "Dañados o incompletos",
+        "empty": "Sin mensajes legibles",
+        "too_large": "Demasiado grandes (más de {{chatMb}} MB o {{messages}} mensajes)",
+        "not_chat": "No son chats",
+        "not_saved": "No se pudieron guardar"
+      },
+      "left_out": {
+        "image": "Imágenes",
+        "file": "Archivos y audio",
+        "tool": "Llamadas a herramientas",
+        "gpt": "Configuraciones de GPT personalizados",
+        "other": "Otro contenido"
+      },
+      "memory": {
+        "label": "Añadir también a la memoria",
+        "description": "Indexa en segundo plano cada mensaje importado para que las respuestas puedan usarlo. Con muchos chats puede tardar horas."
+      },
+      "placeholder": {
+        "image": "[Imagen no importada]",
+        "file": "[Archivo no importado]",
+        "file_named": "[Archivo no importado: {{name}}]",
+        "tool": "[Llamada a herramienta no importada]",
+        "gpt": "[Configuración de GPT personalizado no importada]",
+        "other": "[Contenido no importado]"
+      }
     },
     "saved": "Guardado",
     "presets": {
