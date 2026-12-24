@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   pending: undefined as unknown,
+  taken: [] as string[],
+  isFull: false,
   inTab: false,
   setCurrentSessionId: vi.fn<(id: string) => Promise<void>>(),
   deleteSession: vi.fn(),
@@ -22,7 +24,12 @@ vi.mock("@/lib/browser-api", () => {
 })
 vi.mock("@/lib/plasmo-global-storage", () => ({
   getPlasmoStorageForKey: () => ({
-    get: async () => mocks.pending,
+    get: async (key: string) =>
+      key === "taken-selections" ? mocks.taken : mocks.pending,
+    set: async (_key: string, ids: string[]) => {
+      if (mocks.isFull) throw new Error("Quota")
+      mocks.taken = ids
+    },
     remove: async () => {
       mocks.pending = undefined
     },
@@ -51,7 +58,6 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   }
 }))
 
-import { markHandoffTaken } from "@/features/chat/lib/taken-handoffs"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { useSelectionHandoff } from "../use-selection-handoff"
 
@@ -81,7 +87,8 @@ const holdElsewhere = () => {
 }
 
 beforeEach(() => {
-  localStorage.clear()
+  mocks.taken = []
+  mocks.isFull = false
   mocks.pending = { text: "Quoted", sessionId: SESSION }
   mocks.inTab = false
   mocks.session.currentSessionId = "temporary"
@@ -123,7 +130,7 @@ describe("a selection sent to a new chat", () => {
       const letGo = holdElsewhere()
       const { onError } = open()
       await settle()
-      markHandoffTaken(SESSION)
+      mocks.taken = [SESSION]
       letGo()
       await settle()
 
@@ -158,7 +165,7 @@ describe("quoted text from the page menu", () => {
       const letGo = holdElsewhere()
       open()
       await settle()
-      markHandoffTaken(SESSION)
+      mocks.taken = [SESSION]
       letGo()
       await settle()
 
@@ -169,7 +176,7 @@ describe("quoted text from the page menu", () => {
   it("is not used by a page that read it just before it was cleared", async () => {
     mocks.pending = quote
     open()
-    markHandoffTaken(SESSION)
+    mocks.taken = [SESSION]
     await settle()
 
     expect(chatInputStore.getState().input).toBe("")
@@ -186,34 +193,21 @@ describe("quoted text from the page menu", () => {
     expect(mocks.pending).toEqual(newer)
   })
 
-  it("is used once when the list of used ones cannot be written, even after its chat closed", async () => {
+  it("is not used at all while its use cannot be recorded", async () => {
     mocks.pending = quote
-    vi.stubGlobal("localStorage", {
-      getItem: () => null,
-      setItem: () => {
-        throw new DOMException("Full", "QuotaExceededError")
-      }
-    })
-    const letGo = holdElsewhere()
+    mocks.isFull = true
     const first = open()
     await settle()
-    letGo()
-    await settle()
-    expect(chatInputStore.getState().input).toBe("> Quoted\n")
-    expect(mocks.pending).toBeUndefined()
+    expect(chatInputStore.getState().input).toBe("")
+    expect(mocks.pending).toEqual(quote)
+    expect(first.onError).toHaveBeenCalledOnce()
     first.close()
 
-    /** Another page, with claims of its own, was told of it before that. */
-    chatInputStore.setState({ input: "", selectionHandoffIds: [] })
-    mocks.pending = quote
-    const letGoAgain = holdElsewhere()
+    mocks.isFull = false
     open()
     await settle()
-    mocks.pending = undefined
-    letGoAgain()
-    await settle()
-    vi.unstubAllGlobals()
-
-    expect(chatInputStore.getState().input).toBe("")
+    expect(chatInputStore.getState().input).toBe("> Quoted\n")
+    expect(mocks.taken).toEqual([SESSION])
+    expect(mocks.pending).toBeUndefined()
   })
 })

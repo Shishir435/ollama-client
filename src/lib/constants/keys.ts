@@ -182,6 +182,8 @@ const BASE_STORAGE_KEYS = {
     CONTENT_EXTRACTION_CONFIG: "content-extraction-config",
     PER_SITE_PROFILES: "browser-per-site-profiles",
     PENDING_SELECTION_TEXT: "pending-selection-text",
+    // Ids of the selections a chat has used, so no other chat uses them too.
+    TAKEN_SELECTIONS: "taken-selections",
     PENDING_OMNIBOX_QUERY: "pending-omnibox-query",
     // Max tabs restore_session will reopen in one call. Configurable.
     MAX_RESTORE_SESSIONS: "browser-max-restore-sessions"

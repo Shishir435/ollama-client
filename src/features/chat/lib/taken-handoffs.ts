@@ -1,13 +1,14 @@
-const TAKEN_KEY = "selection-handoffs-taken"
+import { STORAGE_KEYS } from "@/lib/constants"
+import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
+
+const TAKEN_KEY = STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS
 const KEPT = 20
 
-const takenIds = (): string[] => {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(TAKEN_KEY) ?? "[]")
-    return Array.isArray(ids) ? ids : []
-  } catch {
-    return []
-  }
+const storage = getPlasmoStorageForKey(TAKEN_KEY)
+
+const takenIds = async (): Promise<string[]> => {
+  const ids = await storage.get<unknown>(TAKEN_KEY)
+  return Array.isArray(ids) ? ids : []
 }
 
 /**
@@ -15,30 +16,16 @@ const takenIds = (): string[] => {
  * extension reads the same list. What is still stored cannot tell this: a newer
  * selection replaces one that no chat has used yet.
  */
-export const isHandoffTaken = (id: string): boolean => takenIds().includes(id)
+export const isHandoffTaken = async (id: string): Promise<boolean> =>
+  (await takenIds()).includes(id)
 
 /**
- * Whether an id can be added, tried with something as long as an entry. When it
- * cannot, the list says nothing about what other pages used.
+ * Called before the text is used, and rejects when it cannot be saved, so a
+ * selection is never used without the other pages knowing.
  */
-export const canRecordHandoffs = (): boolean => {
-  const probeKey = `${TAKEN_KEY}-probe`
-  try {
-    localStorage.setItem(probeKey, "-".repeat(40))
-    localStorage.removeItem(probeKey)
-    return true
-  } catch {
-    return false
-  }
-}
-
-export const markHandoffTaken = (id: string): void => {
-  try {
-    localStorage.setItem(
-      TAKEN_KEY,
-      JSON.stringify([...takenIds().slice(1 - KEPT), id])
-    )
-  } catch {
-    /** `canRecordHandoffs` tells the next page not to rely on the list. */
-  }
+export const recordHandoffTaken = async (id: string): Promise<void> => {
+  await navigator.locks.request(`ollama-client:${TAKEN_KEY}`, async () => {
+    const ids = await takenIds()
+    await storage.set(TAKEN_KEY, [...ids.slice(1 - KEPT), id])
+  })
 }
