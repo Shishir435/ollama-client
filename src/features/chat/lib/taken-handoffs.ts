@@ -17,15 +17,28 @@ const takenIds = (): string[] => {
  */
 export const isHandoffTaken = (id: string): boolean => takenIds().includes(id)
 
-/** False when the list cannot be written, so other pages will not know. */
-export const markHandoffTaken = (id: string): boolean => {
+/**
+ * Whether an id can be added, tried with something as long as an entry. When it
+ * cannot, the list says nothing about what other pages used.
+ */
+export const canRecordHandoffs = (): boolean => {
+  const probeKey = `${TAKEN_KEY}-probe`
+  try {
+    localStorage.setItem(probeKey, "-".repeat(40))
+    localStorage.removeItem(probeKey)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const markHandoffTaken = (id: string): void => {
   try {
     localStorage.setItem(
       TAKEN_KEY,
       JSON.stringify([...takenIds().slice(1 - KEPT), id])
     )
-    return true
   } catch {
-    return false
+    /** `canRecordHandoffs` tells the next page not to rely on the list. */
   }
 }

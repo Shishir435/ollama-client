@@ -60,10 +60,10 @@ const LOCK = `ollama-client:selection-handoff:${SESSION}`
 
 const open = () => {
   const handlers = { onNewChat: vi.fn(), onError: vi.fn() }
-  renderHook(() =>
+  const { unmount } = renderHook(() =>
     useSelectionHandoff({ textareaRef: { current: null }, ...handlers })
   )
-  return handlers
+  return { ...handlers, close: unmount }
 }
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)))
 
@@ -186,26 +186,34 @@ describe("quoted text from the page menu", () => {
     expect(mocks.pending).toEqual(newer)
   })
 
-  it("stays with its chat when the list of used ones cannot be written", async () => {
-    const id = crypto.randomUUID()
-    mocks.pending = { ...quote, id }
+  it("is used once when the list of used ones cannot be written, even after its chat closed", async () => {
+    mocks.pending = quote
     vi.stubGlobal("localStorage", {
       getItem: () => null,
       setItem: () => {
         throw new DOMException("Full", "QuotaExceededError")
       }
     })
+    const letGo = holdElsewhere()
+    const first = open()
+    await settle()
+    letGo()
+    await settle()
+    expect(chatInputStore.getState().input).toBe("> Quoted\n")
+    expect(mocks.pending).toBeUndefined()
+    first.close()
+
+    /** Another page, with claims of its own, was told of it before that. */
+    chatInputStore.setState({ input: "", selectionHandoffIds: [] })
+    mocks.pending = quote
+    const letGoAgain = holdElsewhere()
     open()
+    await settle()
+    mocks.pending = undefined
+    letGoAgain()
     await settle()
     vi.unstubAllGlobals()
 
-    expect(chatInputStore.getState().input).toBe("> Quoted\n")
-    expect(mocks.pending).toBeUndefined()
-    const isFree = await navigator.locks.request(
-      `ollama-client:selection-handoff:${id}`,
-      { ifAvailable: true },
-      async (lock) => Boolean(lock)
-    )
-    expect(isFree).toBe(false)
+    expect(chatInputStore.getState().input).toBe("")
   })
 })

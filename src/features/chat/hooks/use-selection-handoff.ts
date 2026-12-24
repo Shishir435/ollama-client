@@ -1,6 +1,7 @@
 import type { RefObject } from "react"
 import { useCallback, useEffect, useRef } from "react"
 import {
+  canRecordHandoffs,
   isHandoffTaken,
   markHandoffTaken
 } from "@/features/chat/lib/taken-handoffs"
@@ -74,10 +75,11 @@ export function useSelectionHandoff({
       const input = chatInputStore.getState()
       if (id && !input.claimSelectionHandoff(id)) return
       let applied = false
-      let isRecorded = true
       const take = async () => {
         /** Another chat may have used it since this page was told of it. */
         if (id && isHandoffTaken(id)) return
+        /** Without the list, only a delivery still stored is known to be unused. */
+        if (id && !canRecordHandoffs() && !(await isPending(handoff))) return
         /** Delivered to every window's panel; only the source window's takes it. */
         if (
           id &&
@@ -134,7 +136,7 @@ export function useSelectionHandoff({
           }
         }
         applied = true
-        if (id) isRecorded = markHandoffTaken(id)
+        if (id) markHandoffTaken(id)
         if (inTab) await focusOwnTab().catch(() => undefined)
         textareaRef.current?.focus()
         await clearPendingHandoff(handoff)
@@ -145,19 +147,12 @@ export function useSelectionHandoff({
          * the "leave this temporary chat?" question. A page that closes gives
          * its hold back, so the next one still gets the text.
          */
-        if (!id) await take()
-        else
-          await navigator.locks.request(
-            `ollama-client:selection-handoff:${id}`,
-            async () => {
-              try {
-                await take()
-              } finally {
-                /** No other page can be told, so keep them out while this is open. */
-                if (!isRecorded) await new Promise(() => {})
-              }
-            }
-          )
+        await (id
+          ? navigator.locks.request(
+              `ollama-client:selection-handoff:${id}`,
+              take
+            )
+          : take())
       } catch {
         if (!applied) {
           if (id) input.releaseSelectionHandoff(id)
