@@ -19,6 +19,7 @@
       "tooltip": "Configuración de la Extensión"
     },
     "actions": {
+      "delete": "Eliminar",
       "retry": "Reintentar",
       "refresh": "Actualizar",
       "back": "Atrás"
@@ -275,10 +276,8 @@
       "switch_model_tooltip": "Cambiar modelo",
       "edit": "Editar",
       "more": "Más",
-      "delete": "Eliminar Mensaje",
+      "delete": "Eliminar mensaje",
       "export": "Exportar",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Versión anterior",
       "next_version": "Versión siguiente",
       "version_position": "Versión {{current}} de {{total}}",
@@ -376,40 +375,29 @@
       "not_helpful_tooltip": "Esto no fue útil"
     },
     "sources": {
+      "title": "Fuentes",
+      "citation": "Fuente: {{title}}",
+      "cited_group": "Citas",
+      "more_group": "Más",
+      "unused_group": "Encontradas, sin usar ({{count}})",
+      "memory": "Chats anteriores",
+      "kind_tab": "Pestaña abierta",
+      "kind_file": "Archivo",
+      "kind_memory": "Memoria de chats",
+      "kind_web": "Página web",
+      "show_passages": "Fragmentos de {{title}}",
+      "passages_one": "{{count}} fragmento",
+      "passages_other": "{{count}} fragmentos",
+      "unified_aria_one": "Ver {{count}} fuente",
+      "unified_aria_other": "Ver {{count}} fuentes",
       "was_this_helpful": "¿Fue útil?",
       "helpful_aria": "Útil",
       "not_helpful_aria": "No útil",
-      "rag_source_one": "{{count}} fuente de archivos",
-      "rag_source_other": "{{count}} fuentes de archivos",
-      "view_retrieved_one": "Ver {{count}} fuente recuperada",
-      "view_retrieved_other": "Ver {{count}} fuentes recuperadas",
-      "retrieved_title": "Fuentes Recuperadas ({{count}})",
-      "source_default": "Fuente",
-      "used_context_tooltip": "Contexto utilizado",
-      "used_context_aria": "Contexto utilizado ({{count}})",
-      "used_context_title": "Contexto Utilizado ({{count}})",
-      "tab_context_label": "Contexto de pestaña ({{count}})",
       "tab_context": "Contexto de la pestaña seleccionada",
-      "rag_context_label": "De tus archivos ({{count}})",
-      "char_counts": "caracteres de página: {{tab}} | caracteres de archivos: {{rag}}",
-      "trimmed": "recortado",
-      "web_engine": "vía {{engine}}",
       "web_published": "Publicado: {{date}}",
-      "web_score": "puntuación {{score}}",
       "web_unused_hint": "Aumenta el número de resultados de búsqueda web en Ajustes para enviar más de estos al modelo.",
-      "web_unused_label": "También encontrados — no enviados ({{count}})",
-      "unified_tooltip": "{{count}} fuentes",
-      "unified_aria": "Ver {{count}} fuentes",
-      "unified_title": "Fuentes ({{count}})",
       "page_number": "Página {{page}}",
       "copy_citation": "Copiar cita de {{title}}",
-      "unified_page": "Página y pestañas ({{count}})",
-      "unified_knowledge": "Conocimiento ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "Todos",
-      "filter_web": "Web",
-      "filter_knowledge": "Conocimiento",
-      "filter_local": "Local",
       "show_more": "Mostrar {{count}} más",
       "open_all_tabs": "Abrir todo en pestañas",
       "partial": "Incluido parcialmente por el límite de contexto"
@@ -601,7 +589,11 @@
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
       "trimmed": "Página recortada para ajustarse al contexto del modelo.",
       "trimmed_action": "Ajuste de tamaño de contexto",
-      "per_chat_note": "Página, búsqueda en archivos y búsqueda web solo afectan a este chat. Los chats nuevos empiezan con tu configuración."
+      "per_chat_note": "Los chats nuevos parten de tus ajustes.",
+      "chat_group": "Este chat puede usar",
+      "all_group": "Todos los chats",
+      "tabs_group": "Pestañas abiertas",
+      "chosen_tabs": "Pestañas para el próximo mensaje"
     },
     "artifacts": {
       "empty": "Sin contenido de artefacto"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "Texto seleccionado de la página",
       "remove": "Quitar el texto seleccionado: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Conectores",
-      "description": "Elige qué conectores puede usar este chat. Se aplica a tu próximo mensaje."
     },
     "live": {
       "generating": "Generando respuesta",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "Más acciones para {{title}}",
-      "more_default": "Acciones de la sesión de chat",
       "tooltip": "Más acciones",
       "pin": "Fijar chat",
       "unpin": "Dejar de fijar chat",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Seleccionar pestañas abiertas",
       "search_placeholder": "Buscar pestañas...",
       "ready": "{{ready}}/{{selected}} pestañas seleccionadas listas",
       "unreadable": "Sin leer: {{count}}",

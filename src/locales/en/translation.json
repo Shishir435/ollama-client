@@ -19,6 +19,7 @@
       "tooltip": "Extension Settings"
     },
     "actions": {
+      "delete": "Delete",
       "retry": "Retry",
       "refresh": "Refresh",
       "back": "Back"
@@ -308,10 +309,8 @@
       "switch_model_tooltip": "Switch model",
       "edit": "Edit",
       "more": "More",
-      "delete": "Delete Message",
+      "delete": "Delete message",
       "export": "Export",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Previous version",
       "next_version": "Next version",
       "version_position": "Version {{current}} of {{total}}",
@@ -409,40 +408,29 @@
       "not_helpful_tooltip": "This was not helpful"
     },
     "sources": {
+      "title": "Sources",
+      "citation": "Source: {{title}}",
+      "cited_group": "Citations",
+      "more_group": "More",
+      "unused_group": "Found, not used ({{count}})",
+      "memory": "Earlier chats",
+      "kind_tab": "Open tab",
+      "kind_file": "File",
+      "kind_memory": "Chat memory",
+      "kind_web": "Web page",
+      "show_passages": "Passages from {{title}}",
+      "passages_one": "{{count}} passage",
+      "passages_other": "{{count}} passages",
+      "unified_aria_one": "View {{count}} source",
+      "unified_aria_other": "View {{count}} sources",
       "was_this_helpful": "Was this helpful?",
       "helpful_aria": "Helpful",
       "not_helpful_aria": "Not helpful",
-      "rag_source_one": "{{count}} file source",
-      "rag_source_other": "{{count}} file sources",
-      "view_retrieved_one": "View {{count}} retrieved source",
-      "view_retrieved_other": "View {{count}} retrieved sources",
-      "retrieved_title": "Retrieved Sources ({{count}})",
-      "source_default": "Source",
-      "used_context_tooltip": "Used context",
-      "used_context_aria": "Used context ({{count}})",
-      "used_context_title": "Used Context ({{count}})",
-      "tab_context_label": "Tab Context ({{count}})",
       "tab_context": "Selected tab context",
-      "rag_context_label": "From your files ({{count}})",
-      "char_counts": "page characters: {{tab}} | file characters: {{rag}}",
-      "trimmed": "trimmed",
-      "web_unused_label": "Also found — not sent ({{count}})",
       "web_unused_hint": "Raise the web search result count in Settings to feed more of these to the model.",
       "web_published": "Published: {{date}}",
-      "web_engine": "via {{engine}}",
-      "web_score": "score {{score}}",
-      "unified_tooltip": "{{count}} sources",
-      "unified_aria": "View {{count}} sources",
-      "unified_title": "Sources ({{count}})",
       "page_number": "Page {{page}}",
       "copy_citation": "Copy citation for {{title}}",
-      "unified_page": "Page & tabs ({{count}})",
-      "unified_knowledge": "Knowledge ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "All",
-      "filter_web": "Web",
-      "filter_knowledge": "Knowledge",
-      "filter_local": "Local",
       "show_more": "Show {{count}} more",
       "open_all_tabs": "Open all in tabs",
       "partial": "Partially included due to the context limit"
@@ -634,7 +622,11 @@
       "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
       "trimmed_action": "Context size setting",
-      "per_chat_note": "Page, file search and web search apply to this chat only. New chats start from your settings."
+      "per_chat_note": "New chats start from your settings.",
+      "chat_group": "This chat can use",
+      "all_group": "All chats",
+      "tabs_group": "Open tabs",
+      "chosen_tabs": "Tabs for the next message"
     },
     "artifacts": {
       "empty": "No artifact content"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "Selected page text",
       "remove": "Remove selected text: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Connectors",
-      "description": "Choose which connectors this chat can use. Takes effect on your next message."
     },
     "live": {
       "generating": "Generating reply",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "More actions for {{title}}",
-      "more_default": "Chat session actions",
       "tooltip": "More actions",
       "pin": "Pin chat",
       "unpin": "Unpin chat",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Select open tabs",
       "search_placeholder": "Search tabs...",
       "ready": "{{ready}}/{{selected}} selected tabs ready",
       "unreadable": "{{count}} couldn’t be read",

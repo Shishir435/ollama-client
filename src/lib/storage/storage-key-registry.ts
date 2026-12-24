@@ -299,6 +299,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Ephemeral cross-surface handoff; should not sync to another device."
       : ""
   },
+  [STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS]: {
+    key: STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Tells this browser's open chats which selections are used up."
+      : ""
+  },
   [STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY]: {
     key: STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY,
     scope: "device-local",

@@ -19,6 +19,7 @@
       "tooltip": "拡張機能の設定"
     },
     "actions": {
+      "delete": "削除",
       "retry": "再試行",
       "refresh": "更新",
       "back": "戻る"
@@ -277,8 +278,6 @@
       "more": "もっと見る",
       "delete": "メッセージを削除",
       "export": "エクスポート",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "前のバージョン",
       "next_version": "次のバージョン",
       "version_position": "バージョン {{current}} / {{total}}",
@@ -376,40 +375,29 @@
       "not_helpful_tooltip": "役に立たなかった"
     },
     "sources": {
+      "title": "ソース",
+      "citation": "ソース: {{title}}",
+      "cited_group": "引用",
+      "more_group": "その他",
+      "unused_group": "見つかったが未使用 ({{count}})",
+      "memory": "以前のチャット",
+      "kind_tab": "開いているタブ",
+      "kind_file": "ファイル",
+      "kind_memory": "チャットの記憶",
+      "kind_web": "ウェブページ",
+      "show_passages": "{{title}} の該当箇所",
+      "passages_one": "{{count}} か所",
+      "passages_other": "{{count}} か所",
+      "unified_aria_one": "{{count}} 件のソースを表示",
+      "unified_aria_other": "{{count}} 件のソースを表示",
       "was_this_helpful": "役に立ちましたか？",
       "helpful_aria": "役に立った",
       "not_helpful_aria": "役に立たなかった",
-      "rag_source_one": "{{count}}件のファイルソース",
-      "rag_source_other": "{{count}}件のファイルソース",
-      "view_retrieved_one": "{{count}}件の取得ソースを表示",
-      "view_retrieved_other": "{{count}}件の取得ソースを表示",
-      "retrieved_title": "取得ソース ({{count}})",
-      "source_default": "ソース",
-      "used_context_tooltip": "使用されたコンテキスト",
-      "used_context_aria": "使用されたコンテキスト ({{count}})",
-      "used_context_title": "使用されたコンテキスト ({{count}})",
-      "tab_context_label": "タブコンテキスト ({{count}})",
       "tab_context": "選択したタブのコンテキスト",
-      "rag_context_label": "ファイルから ({{count}})",
-      "char_counts": "ページ文字数: {{tab}} | ファイル文字数: {{rag}}",
-      "trimmed": "切り詰め済み",
-      "web_engine": "{{engine}} 経由",
       "web_published": "公開日: {{date}}",
-      "web_score": "スコア {{score}}",
       "web_unused_hint": "設定でウェブ検索の結果件数を増やすと、より多くの結果をモデルに渡せます。",
-      "web_unused_label": "見つかったが未送信 ({{count}})",
-      "unified_tooltip": "{{count}} 件のソース",
-      "unified_aria": "{{count}} 件のソースを表示",
-      "unified_title": "ソース ({{count}})",
       "page_number": "{{page}} ページ",
       "copy_citation": "「{{title}}」の引用をコピー",
-      "unified_page": "ページとタブ ({{count}})",
-      "unified_knowledge": "ナレッジ ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "すべて",
-      "filter_web": "ウェブ",
-      "filter_knowledge": "ナレッジ",
-      "filter_local": "ローカル",
       "show_more": "他に{{count}}件を表示",
       "open_all_tabs": "すべてタブで開く",
       "partial": "コンテキスト上限により一部のみ含まれています"
@@ -601,7 +589,11 @@
       "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
       "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
       "trimmed_action": "コンテキストサイズの設定",
-      "per_chat_note": "ページ、ファイル検索、ウェブ検索はこのチャットだけに適用されます。新しいチャットは設定の内容から始まります。"
+      "per_chat_note": "新しいチャットは設定の内容で始まります。",
+      "chat_group": "このチャットで使えるもの",
+      "all_group": "すべてのチャット",
+      "tabs_group": "開いているタブ",
+      "chosen_tabs": "次のメッセージで使うタブ"
     },
     "artifacts": {
       "empty": "アーティファクトの内容がありません"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "選択したページのテキスト",
       "remove": "選択したテキストを削除: {{text}}"
-    },
-    "connector_picker": {
-      "title": "コネクタ",
-      "description": "このチャットで使えるコネクタを選択します。次のメッセージから反映されます。"
     },
     "live": {
       "generating": "返信を生成中",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "{{title}} のその他のアクション",
-      "more_default": "チャットセッションのアクション",
       "tooltip": "その他のアクション",
       "pin": "チャットをピン留め",
       "unpin": "ピン留めを解除",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "開いているタブを選択",
       "search_placeholder": "タブを検索...",
       "ready": "選択したタブ {{selected}} 件中 {{ready}} 件の準備が完了",
       "unreadable": "読み取り失敗 {{count}} 件",

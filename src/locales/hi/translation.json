@@ -19,6 +19,7 @@
       "tooltip": "एक्सटेंशन सेटिंग्स"
     },
     "actions": {
+      "delete": "हटाएँ",
       "retry": "पुनः प्रयास करें",
       "refresh": "रिफ्रेश करें",
       "back": "वापस"
@@ -277,8 +278,6 @@
       "more": "और",
       "delete": "संदेश हटाएं",
       "export": "निर्यात करें",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "पिछला संस्करण",
       "next_version": "अगला संस्करण",
       "version_position": "संस्करण {{current}} / {{total}}",
@@ -376,40 +375,29 @@
       "not_helpful_tooltip": "यह मददगार नहीं था"
     },
     "sources": {
+      "title": "स्रोत",
+      "citation": "स्रोत: {{title}}",
+      "cited_group": "उद्धरण",
+      "more_group": "और",
+      "unused_group": "मिले, उपयोग नहीं हुए ({{count}})",
+      "memory": "पिछली चैट",
+      "kind_tab": "खुला टैब",
+      "kind_file": "फ़ाइल",
+      "kind_memory": "चैट मेमोरी",
+      "kind_web": "वेब पेज",
+      "show_passages": "{{title}} के अंश",
+      "passages_one": "{{count}} अंश",
+      "passages_other": "{{count}} अंश",
+      "unified_aria_one": "{{count}} स्रोत देखें",
+      "unified_aria_other": "{{count}} स्रोत देखें",
       "was_this_helpful": "क्या यह मददगार था?",
       "helpful_aria": "मददगार",
       "not_helpful_aria": "मददगार नहीं",
-      "rag_source_one": "{{count}} फ़ाइल स्रोत",
-      "rag_source_other": "{{count}} फ़ाइल स्रोत",
-      "view_retrieved_one": "{{count}} प्राप्त स्रोत देखें",
-      "view_retrieved_other": "{{count}} प्राप्त स्रोत देखें",
-      "retrieved_title": "प्राप्त स्रोत ({{count}})",
-      "source_default": "स्रोत",
-      "used_context_tooltip": "उपयोग किया गया संदर्भ",
-      "used_context_aria": "उपयोग किया गया संदर्भ ({{count}})",
-      "used_context_title": "उपयोग किया गया संदर्भ ({{count}})",
-      "tab_context_label": "टैब संदर्भ ({{count}})",
       "tab_context": "चयनित टैब का संदर्भ",
-      "rag_context_label": "आपकी फ़ाइलों से ({{count}})",
-      "char_counts": "पेज अक्षर: {{tab}} | फ़ाइल अक्षर: {{rag}}",
-      "trimmed": "छोटा किया गया",
-      "web_engine": "{{engine}} के माध्यम से",
       "web_published": "प्रकाशित: {{date}}",
-      "web_score": "स्कोर {{score}}",
       "web_unused_hint": "इनमें से अधिक मॉडल को भेजने के लिए सेटिंग्स में वेब खोज परिणामों की संख्या बढ़ाएँ।",
-      "web_unused_label": "मिले भी — भेजे नहीं गए ({{count}})",
-      "unified_tooltip": "{{count}} स्रोत",
-      "unified_aria": "{{count}} स्रोत देखें",
-      "unified_title": "स्रोत ({{count}})",
       "page_number": "पृष्ठ {{page}}",
       "copy_citation": "{{title}} का उद्धरण कॉपी करें",
-      "unified_page": "पेज और टैब ({{count}})",
-      "unified_knowledge": "ज्ञान ({{count}})",
-      "unified_web": "वेब ({{count}})",
-      "filter_all": "सभी",
-      "filter_web": "वेब",
-      "filter_knowledge": "ज्ञान",
-      "filter_local": "लोकल",
       "show_more": "{{count}} और दिखाएँ",
       "open_all_tabs": "सभी टैब में खोलें",
       "partial": "संदर्भ सीमा के कारण आंशिक रूप से शामिल"
@@ -601,7 +589,11 @@
       "button_tooltip": "और विकल्प: टैब, फ़ाइलें, वेब खोज और बहुत कुछ",
       "trimmed": "मॉडल के कॉन्टेक्स्ट में समाने के लिए पेज को छोटा किया गया।",
       "trimmed_action": "कॉन्टेक्स्ट साइज़ सेटिंग",
-      "per_chat_note": "पेज, फ़ाइल खोज और वेब खोज सिर्फ़ इस चैट पर लागू होते हैं। नई चैट आपकी सेटिंग्स से शुरू होती हैं।"
+      "per_chat_note": "नई चैट आपकी सेटिंग्स से शुरू होती हैं।",
+      "chat_group": "यह चैट इनका उपयोग कर सकती है",
+      "all_group": "सभी चैट",
+      "tabs_group": "खुले टैब",
+      "chosen_tabs": "अगले संदेश के लिए टैब"
     },
     "artifacts": {
       "empty": "कोई आर्टिफ़ैक्ट सामग्री नहीं"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "चुना गया पेज टेक्स्ट",
       "remove": "चुना गया टेक्स्ट हटाएँ: {{text}}"
-    },
-    "connector_picker": {
-      "title": "कनेक्टर",
-      "description": "चुनें कि यह चैट कौन-से कनेक्टर उपयोग कर सकती है। यह आपके अगले संदेश से लागू होगा।"
     },
     "live": {
       "generating": "उत्तर तैयार हो रहा है",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "{{title}} के लिए अधिक क्रियाएं",
-      "more_default": "चैट सेशन की क्रियाएं",
       "tooltip": "अधिक क्रियाएं",
       "pin": "चैट पिन करें",
       "unpin": "चैट अनपिन करें",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "खुले टैब चुनें",
       "search_placeholder": "टैब खोजें...",
       "ready": "{{selected}} में से {{ready}} चुने गए टैब तैयार हैं",
       "unreadable": "{{count}} पढ़े नहीं जा सके",

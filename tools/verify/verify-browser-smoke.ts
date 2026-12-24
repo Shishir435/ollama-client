@@ -393,6 +393,8 @@ const main = (): void => {
   )
 
   expectPermission(chromeManifest, "tabGroups", "Chrome")
+  expectPermission(chromeManifest, "favicon", "Chrome")
+  expectNoPermission(firefoxManifest, "favicon", "Firefox")
   expectOptionalPermission(firefoxManifest, "tabGroups", "Firefox")
 
   for (const permission of [

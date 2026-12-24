@@ -306,7 +306,11 @@ describe("context-menu selection handoff", () => {
       boundary.storage.set.mock.invocationCallOrder[0]
     )
     await delivery
-    expect(boundary.values.get(pendingKey)).toBe("First line\nSecond line")
+    expect(boundary.values.get(pendingKey)).toMatchObject({
+      kind: "quote",
+      text: "First line\nSecond line",
+      windowId: 7
+    })
 
     const composer = await openComposer()
     expect(composer).toHaveValue("> First line\n> Second line\n")
@@ -341,6 +345,34 @@ describe("context-menu selection handoff", () => {
     expect(composer).toHaveValue("Explain this:\n> Highlighted text\n")
     expect(boundary.values.has(pendingKey)).toBe(false)
     expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it("still reaches an open composer when the selection cannot be stored", async () => {
+    boundary.storage.set.mockRejectedValueOnce(new Error("Quota"))
+    const composer = await openComposer()
+    await act(async () => {
+      await click(
+        { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+        tab
+      )
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(composer).toHaveValue("> Quoted\n")
+  })
+
+  it("quotes text again when the user sends it again", async () => {
+    const composer = await openComposer()
+    for (let time = 0; time < 2; time++)
+      await act(async () => {
+        await click(
+          { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+          tab
+        )
+        await vi.advanceTimersByTimeAsync(500)
+      })
+    expect(
+      (composer as HTMLTextAreaElement).value.match(/> Quoted/g)
+    ).toHaveLength(2)
   })
 
   it("reaches an open chat tab only when no panel took it", async () => {

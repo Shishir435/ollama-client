@@ -19,6 +19,7 @@
       "tooltip": "Erweiterungseinstellungen"
     },
     "actions": {
+      "delete": "Löschen",
       "retry": "Wiederholen",
       "refresh": "Aktualisieren",
       "back": "Zurück"
@@ -277,8 +278,6 @@
       "more": "Mehr",
       "delete": "Nachricht löschen",
       "export": "Exportieren",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Vorherige Version",
       "next_version": "Nächste Version",
       "version_position": "Version {{current}} von {{total}}",
@@ -376,40 +375,29 @@
       "not_helpful_tooltip": "Das war nicht hilfreich"
     },
     "sources": {
+      "title": "Quellen",
+      "citation": "Quelle: {{title}}",
+      "cited_group": "Zitate",
+      "more_group": "Weitere",
+      "unused_group": "Gefunden, nicht verwendet ({{count}})",
+      "memory": "Frühere Chats",
+      "kind_tab": "Offener Tab",
+      "kind_file": "Datei",
+      "kind_memory": "Chat-Gedächtnis",
+      "kind_web": "Webseite",
+      "show_passages": "Textstellen aus {{title}}",
+      "passages_one": "{{count}} Textstelle",
+      "passages_other": "{{count}} Textstellen",
+      "unified_aria_one": "{{count}} Quelle anzeigen",
+      "unified_aria_other": "{{count}} Quellen anzeigen",
       "was_this_helpful": "War das hilfreich?",
       "helpful_aria": "Hilfreich",
       "not_helpful_aria": "Nicht hilfreich",
-      "rag_source_one": "{{count}} Dateiquelle",
-      "rag_source_other": "{{count}} Dateiquellen",
-      "view_retrieved_one": "{{count}} abgerufene Quelle anzeigen",
-      "view_retrieved_other": "{{count}} abgerufene Quellen anzeigen",
-      "retrieved_title": "Abgerufene Quellen ({{count}})",
-      "source_default": "Quelle",
-      "used_context_tooltip": "Verwendeter Kontext",
-      "used_context_aria": "Verwendeter Kontext ({{count}})",
-      "used_context_title": "Verwendeter Kontext ({{count}})",
-      "tab_context_label": "Tab-Kontext ({{count}})",
       "tab_context": "Kontext des ausgewählten Tabs",
-      "rag_context_label": "Aus Ihren Dateien ({{count}})",
-      "char_counts": "Seitenzeichen: {{tab}} | Dateizeichen: {{rag}}",
-      "trimmed": "gekürzt",
-      "web_engine": "über {{engine}}",
       "web_published": "Veröffentlicht: {{date}}",
-      "web_score": "Bewertung {{score}}",
       "web_unused_hint": "Erhöhe die Anzahl der Web-Suchergebnisse in den Einstellungen, um dem Modell mehr davon bereitzustellen.",
-      "web_unused_label": "Ebenfalls gefunden – nicht gesendet ({{count}})",
-      "unified_tooltip": "{{count}} Quellen",
-      "unified_aria": "{{count}} Quellen anzeigen",
-      "unified_title": "Quellen ({{count}})",
       "page_number": "Seite {{page}}",
       "copy_citation": "Quellenangabe für „{{title}}“ kopieren",
-      "unified_page": "Seite & Tabs ({{count}})",
-      "unified_knowledge": "Wissen ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "Alle",
-      "filter_web": "Web",
-      "filter_knowledge": "Wissen",
-      "filter_local": "Lokal",
       "show_more": "{{count}} weitere anzeigen",
       "open_all_tabs": "Alle in Tabs öffnen",
       "partial": "Wegen des Kontextlimits nur teilweise enthalten"
@@ -601,7 +589,11 @@
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
       "trimmed_action": "Einstellung Kontextgröße",
-      "per_chat_note": "Seite, Dateisuche und Websuche gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
+      "per_chat_note": "Neue Chats beginnen mit deinen Einstellungen.",
+      "chat_group": "Dieser Chat darf nutzen",
+      "all_group": "Alle Chats",
+      "tabs_group": "Offene Tabs",
+      "chosen_tabs": "Tabs für die nächste Nachricht"
     },
     "artifacts": {
       "empty": "Kein Artefakt-Inhalt"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "Ausgewählter Seitentext",
       "remove": "Ausgewählten Text entfernen: {{text}}"
-    },
-    "connector_picker": {
-      "title": "Konnektoren",
-      "description": "Wähle, welche Konnektoren dieser Chat nutzen darf. Gilt ab deiner nächsten Nachricht."
     },
     "live": {
       "generating": "Antwort wird erzeugt",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "Weitere Aktionen für {{title}}",
-      "more_default": "Chat-Sitzungsaktionen",
       "tooltip": "Weitere Aktionen",
       "pin": "Chat anheften",
       "unpin": "Chat lösen",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Offene Tabs auswählen",
       "search_placeholder": "Tabs suchen",
       "ready": "{{ready}}/{{selected}} ausgewählte Tabs bereit",
       "unreadable": "{{count}} nicht lesbar",

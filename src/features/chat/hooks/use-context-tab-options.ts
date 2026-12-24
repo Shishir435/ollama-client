@@ -65,6 +65,7 @@ export const useContextTabOptions = ({
         // sheet has, and the untruncated string feeds search and the tooltip.
         label: tab.title || tab.url || t("tabs.inspector.untitled"),
         value: String(tab.id),
+        url: tab.url,
         ...(tab.url && isVideoPage(tab.url) ? { videoUrl: tab.url } : {}),
         icon: AppWindow
       }))
@@ -203,6 +204,7 @@ export const useContextTabOptions = ({
 type TabOption = {
   label: string
   value: string
+  url?: string
   videoUrl?: string
   icon: typeof AppWindow
 }

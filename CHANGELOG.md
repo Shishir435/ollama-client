@@ -30,6 +30,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Sources have a new look. An answer names each source right where it is used;
+  point at a name to see the passage. One Sources button under the answer opens
+  a list with the cited sources first, then the rest. Sites show the icon your
+  browser already has; the extension never asks a site for one.
+- The More panel is grouped: add files, pick open tabs, what this chat can use,
+  and what applies to all chats. Chat instructions fold into one row.
+- The "..." menus of a message and of a chat show a name for every action. Export
+  opens the list of formats.
+- Tabs you picked are shown by name above the message box, and can be removed
+  there.
 - The built-in embedding model indexes attached files with several workers: up to
   about four times faster with 16 GB of memory or more, and about twice as fast
   with 8 GB. Your questions go ahead of file indexing.
@@ -63,6 +73,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Editing a message and pressing Send failed with "The original sources are
   unavailable or have changed". The edited message now gets an answer and keeps
   its files and images.
+- Selected text sent to the chat goes to one chat when both the side panel and a
+  chat tab are open.
+- Importing chats that carry no id no longer skips one that only looks like
+  another.
 - The chat follows a new question and its answer again. In a chat longer than the
   panel, both could land below what you see.
 - A page source shows the tab's full title instead of part of it, such as only

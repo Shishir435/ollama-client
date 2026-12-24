@@ -6,30 +6,31 @@ import {
   SquarePen,
   Trash2
 } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { TooltipActionButton } from "@/components/actions"
+import {
+  ActionsMenu,
+  type MenuAction,
+  TooltipActionButton
+} from "@/components/actions"
 import { ProviderIcon } from "@/components/icons"
 import { chatIconBtnCls } from "@/features/chat/lib/chat-styles"
-import { buildExportActionItems } from "@/features/sessions/lib/export-action-items"
+import { exportAction } from "@/features/sessions/lib/export-action"
 import { cn } from "@/lib/class-names"
 import { BROWSER_MODEL_ID } from "@/lib/providers/browser-built-in/constants"
 import { resolveModelBrand } from "@/lib/providers/provider-brand"
 import { ProviderId } from "@/lib/providers/types"
 import type { ChatMessage } from "@/types"
 import { CopyButton } from "./copy-button"
-import { MessageActionsMenu } from "./message-actions-menu"
 import { RegenerateButton } from "./regenerate-button"
 import { RunDetails } from "./run-details"
 import { SpeechButton } from "./speech-button"
-import { UnifiedSourcesButton } from "./unified-sources-button"
 
 export const ChatMessageFooter = ({
   msg,
   isUser,
   isLoading,
-  showRetrievedChunks = true,
-  feedbackEnabled = true,
+  sources,
   onRegenerate,
   canRetry,
   onEdit,
@@ -40,8 +41,7 @@ export const ChatMessageFooter = ({
   msg: ChatMessage
   isUser: boolean
   isLoading?: boolean
-  showRetrievedChunks?: boolean
-  feedbackEnabled?: boolean
+  sources?: ReactNode
   onRegenerate?: (model?: string) => void
   canRetry?: boolean
   onEdit?: () => void
@@ -65,18 +65,27 @@ export const ChatMessageFooter = ({
     onNavigate?.(targetNodeId)
   }
 
-  const exportItems = onExport
-    ? buildExportActionItems(t, {
+  /**
+   * Edit stays on the visible row: it is what a user reaches for first on
+   * their own message. The menu holds what is used rarely.
+   */
+  const menuActions: MenuAction[] = []
+  if (onExport)
+    menuActions.push(
+      exportAction(t, {
         onPdf: () => onExport("pdf"),
         onJson: () => onExport("json")
       })
-    : []
-  /**
-   * Edit stays on the visible row: it is what a user reaches for first on
-   * their own message. The overflow menu holds what is used rarely, with the
-   * name beside each icon.
-   */
-  const secondaryItems = exportItems
+    )
+  if (onDelete)
+    menuActions.push({
+      key: "delete",
+      label: t("common.actions.delete"),
+      ariaLabel: t("chat.actions.delete"),
+      icon: <Trash2 className="icon-sm" />,
+      destructive: true,
+      onClick: onDelete
+    })
   const footerButtonClass = cn(chatIconBtnCls, "[&_svg]:icon-xs")
 
   return (
@@ -141,16 +150,6 @@ export const ChatMessageFooter = ({
 
         <SpeechButton text={msg.content} />
 
-        <UnifiedSourcesButton
-          ragSources={msg.metrics?.ragSources}
-          ragQuery={msg.metrics?.ragQuery}
-          usedContextChunks={msg.metrics?.usedContextChunks}
-          toolRuns={msg.metrics?.toolRuns}
-          webCitations={msg.metrics?.webCitations}
-          showRetrievedChunks={showRetrievedChunks}
-          feedbackEnabled={feedbackEnabled}
-        />
-
         {!isUser && onRegenerate && !isLoading && (
           <>
             <TooltipActionButton
@@ -174,21 +173,12 @@ export const ChatMessageFooter = ({
           </>
         )}
 
-        {(secondaryItems.length > 0 || onDelete) && (
-          <MessageActionsMenu
-            actions={secondaryItems}
-            destructiveAction={
-              onDelete
-                ? {
-                    label: t("chat.actions.delete"),
-                    icon: <Trash2 className="icon-sm" />,
-                    onClick: onDelete
-                  }
-                : undefined
-            }
-            triggerClassName={footerButtonClass}
-          />
-        )}
+        <ActionsMenu
+          actions={menuActions}
+          tooltip={t("chat.actions.more")}
+          triggerClassName={footerButtonClass}
+        />
+        {sources}
       </div>
 
       {isUser ? (

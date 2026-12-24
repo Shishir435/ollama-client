@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
+import type { SelectionChatHandoff } from "@/protocol/selection-handoff"
 
 let isContextMenuListenerRegistered = false
 
@@ -160,7 +161,7 @@ export const initializeContextMenu = () => {
     ) {
       const selectionText = info.selectionText
       open()
-      return deliver(() => deliverSelection(selectionText))
+      return deliver(() => deliverSelection(selectionText, tab?.windowId))
     }
   })
 }
@@ -183,7 +184,13 @@ const deliverSelectionContext = async (
 }
 
 /** Persist + broadcast the selection. Runs after the panel is already opening. */
-const deliverSelection = async (selectionText: string) => {
+const deliverSelection = async (selectionText: string, windowId?: number) => {
+  let handoff: SelectionChatHandoff = {
+    kind: "quote",
+    id: crypto.randomUUID(),
+    text: selectionText,
+    ...(windowId !== undefined && { windowId })
+  }
   // Persist so a freshly-mounted sidepanel can pick it up on first render. A
   // storage failure (e.g. quota) shouldn't reject and surface as an unhandled
   // rejection — Chrome ignores this listener's return value — and the live
@@ -191,9 +198,10 @@ const deliverSelection = async (selectionText: string) => {
   try {
     await setPlasmoStoredValue(
       STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT,
-      selectionText
+      handoff
     )
   } catch (err) {
+    handoff = selectionText
     logger.warn(
       "Could not persist pending selection",
       "initializeContextMenu",
@@ -203,15 +211,15 @@ const deliverSelection = async (selectionText: string) => {
     )
   }
 
-  postSelectionToSidePanels(selectionText)
+  postSelectionToSidePanels(handoff)
   setTimeout(() => {
-    postSelectionToSidePanels(selectionText)
+    postSelectionToSidePanels(handoff)
   }, 500)
 
   await browser.runtime
     .sendMessage({
       type: MESSAGE_KEYS.BROWSER.ADD_SELECTION_TO_CHAT,
-      payload: selectionText,
+      payload: handoff,
       fromBackground: true
     })
     .catch((err) => {

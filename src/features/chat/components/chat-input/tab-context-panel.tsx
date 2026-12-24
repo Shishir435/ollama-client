@@ -17,6 +17,7 @@ import { ListRow, ListRowTitleButton } from "@/components/layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { SourceMark } from "@/features/chat/components/source-mark"
 import type { TabListEmptyReason } from "@/features/chat/hooks/use-context-tab-options"
 import type { VideoSource } from "@/features/chat/lib/video-reader"
 import { cn } from "@/lib/class-names"
@@ -27,7 +28,12 @@ const trimPreview = (text: string, max = 140) => {
   return compact.length > max ? `${compact.slice(0, max)}...` : compact
 }
 
-type TabOption = { value: string; label: string; videoUrl?: string }
+type TabOption = {
+  value: string
+  label: string
+  url?: string
+  videoUrl?: string
+}
 
 interface TabOptionRowProps {
   openVideo?: (source: VideoSource) => void
@@ -62,22 +68,33 @@ const TabOptionRow = ({
       inset="nested"
       trailingKind="control"
       active={isSelected}
-      leading={<AppWindow className="icon-sm" />}
+      leading={
+        <SourceMark
+          source={{
+            kind: "tab",
+            title: option.label,
+            url: option.url,
+            fileId: option.value
+          }}
+        />
+      }
       trailing={
         <>
           {isLoading && <Loader2 className="icon-xs shrink-0 animate-spin" />}
           {isSelected && !isLoading && (
             <CheckIcon className="icon-xs shrink-0 text-app-primary" />
           )}
-          <TooltipActionButton
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="rounded-control text-muted-foreground hover:text-foreground"
-            onClick={onPreview}
-            label={t("tabs.select.view_content")}
-            icon={<Eye className="icon-xs" />}
-          />
+          {(isSelected || content) && (
+            <TooltipActionButton
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="rounded-control text-muted-foreground hover:text-foreground"
+              onClick={onPreview}
+              label={t("tabs.select.view_content")}
+              icon={<Eye className="icon-xs" />}
+            />
+          )}
         </>
       }
       below={
@@ -105,7 +122,8 @@ const TabOptionRow = ({
               {t("media.title")}
             </Button>
           )}
-          {(content || (!issue && !option.videoUrl)) && (
+          {(content ||
+            (isSelected && !isLoading && !issue && !option.videoUrl)) && (
             <button
               type="button"
               className={cn(
@@ -202,35 +220,21 @@ export const TabContextPanel = ({
     toggleAllVisible()
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border pt-1.5">
-      {onCompare && selectedTabIds.length > 1 && (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={readyCount < 2}
-            aria-describedby={readyCount < 2 ? compareHintId : undefined}
-            onClick={() => onCompare(readyIds)}>
-            {t("smart.compare")}
-          </Button>
-          {readyCount < 2 && (
-            <output
-              id={compareHintId}
-              className="px-1.5 text-2xs text-muted-foreground">
-              {t("smart.compareNeedsTwo")}
-            </output>
-          )}
-        </>
-      )}
-      <div className="flex shrink-0 items-center justify-between gap-2 pl-2.5 pr-1 text-2xs font-medium text-muted-foreground">
+    <section className="flex shrink-0 flex-col gap-1.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 pr-1 pl-2.5">
         {/* Search only filters the list. Hidden selections still feed the next turn. */}
-        <output className="min-w-0 truncate" aria-live="polite">
+        <h3 className="shrink-0 text-sm font-semibold">
+          {t("chat.context.tabs_group")}
+        </h3>
+        <output
+          className="min-w-0 flex-1 truncate text-2xs text-muted-foreground"
+          aria-live="polite">
           {selectedTabIds.length > 0
             ? t("tabs.select.ready", {
                 ready: readyCount,
                 selected: selectedTabIds.length
               })
-            : t("tabs.select.placeholder")}
+            : null}
           {failedCount > 0 && (
             <span>
               {" "}
@@ -298,7 +302,7 @@ export const TabContextPanel = ({
           </div>
         </div>
       )}
-      <div className="relative shrink-0">
+      <div className="relative mx-2.5 shrink-0">
         <Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 icon-sm text-muted-foreground" />
         <Input
           value={tabSearch}
@@ -308,14 +312,10 @@ export const TabContextPanel = ({
           aria-label={t("tabs.select.search_placeholder")}
         />
       </div>
-      {/* Fills whatever height the sheet has left instead of a fixed cap, so a
-          tall side panel shows the whole tab list rather than clipping a row
-          mid-height and leaving the rest of the sheet empty. The min-height
-          keeps the list usable when the controls above it are all visible. */}
       <ScrollArea
         hideScrollbar
-        className="min-h-32 flex-1 rounded-control border border-border bg-surface-sunken">
-        <div className="grid gap-1 p-1">
+        className="*:data-[slot=scroll-area-viewport]:max-h-[min(18rem,40dvh)]">
+        <div className="grid gap-0.5 px-1">
           {filteredTabOptions.map((option) => {
             const tabId = parseInt(option.value, 10)
             const content = tabContents[tabId]?.html?.trim()
@@ -349,6 +349,26 @@ export const TabContextPanel = ({
           )}
         </div>
       </ScrollArea>
-    </div>
+      {onCompare && selectedTabIds.length > 1 && (
+        <>
+          <Button
+            className="mx-2.5"
+            type="button"
+            variant="secondary"
+            disabled={readyCount < 2}
+            aria-describedby={readyCount < 2 ? compareHintId : undefined}
+            onClick={() => onCompare(readyIds)}>
+            {t("smart.compare")}
+          </Button>
+          {readyCount < 2 && (
+            <output
+              id={compareHintId}
+              className="px-2.5 text-2xs text-muted-foreground">
+              {t("smart.compareNeedsTwo")}
+            </output>
+          )}
+        </>
+      )}
+    </section>
   )
 }

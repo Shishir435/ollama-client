@@ -56,6 +56,7 @@ The extension requests browser permissions for chat UX, optional page extraction
 - `tabs` and content-extraction-related permissions.
 - Network / host permissions to reach configured provider endpoints.
 - `declarativeNetRequest` (Chromium) or `webRequest` and `webRequestBlocking` (Firefox), used only to remove the `Origin` header from the extension's own requests to providers you configured. Requests made by websites are not changed.
+- `favicon` (Chromium), used to show site icons your browser has already saved. The extension does not ask websites for them.
 
 ## Retention and user control
 

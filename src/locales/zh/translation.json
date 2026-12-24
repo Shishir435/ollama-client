@@ -19,6 +19,7 @@
       "tooltip": "扩展设置"
     },
     "actions": {
+      "delete": "删除",
       "retry": "重试",
       "refresh": "刷新",
       "back": "返回"
@@ -277,8 +278,6 @@
       "more": "更多",
       "delete": "删除消息",
       "export": "导出",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "上一版本",
       "next_version": "下一版本",
       "version_position": "第 {{current}} 版，共 {{total}} 版",
@@ -376,40 +375,29 @@
       "not_helpful_tooltip": "没有帮助"
     },
     "sources": {
+      "title": "来源",
+      "citation": "来源：{{title}}",
+      "cited_group": "引用",
+      "more_group": "更多",
+      "unused_group": "已找到但未使用（{{count}}）",
+      "memory": "以往对话",
+      "kind_tab": "打开的标签页",
+      "kind_file": "文件",
+      "kind_memory": "对话记忆",
+      "kind_web": "网页",
+      "show_passages": "{{title}} 的段落",
+      "passages_one": "{{count}} 个段落",
+      "passages_other": "{{count}} 个段落",
+      "unified_aria_one": "查看 {{count}} 个来源",
+      "unified_aria_other": "查看 {{count}} 个来源",
       "was_this_helpful": "这有帮助吗？",
       "helpful_aria": "有帮助",
       "not_helpful_aria": "没有帮助",
-      "rag_source_one": "{{count}}个文件来源",
-      "rag_source_other": "{{count}}个文件来源",
-      "view_retrieved_one": "查看{{count}}个检索来源",
-      "view_retrieved_other": "查看{{count}}个检索来源",
-      "retrieved_title": "检索来源 ({{count}})",
-      "source_default": "来源",
-      "used_context_tooltip": "使用的上下文",
-      "used_context_aria": "使用的上下文 ({{count}})",
-      "used_context_title": "使用的上下文 ({{count}})",
-      "tab_context_label": "标签页上下文 ({{count}})",
       "tab_context": "所选标签页上下文",
-      "rag_context_label": "来自你的文件 ({{count}})",
-      "char_counts": "页面字符: {{tab}} | 文件字符: {{rag}}",
-      "trimmed": "已截断",
-      "web_engine": "来自 {{engine}}",
       "web_published": "发布于：{{date}}",
-      "web_score": "评分 {{score}}",
       "web_unused_hint": "在设置中调高网络搜索结果数量，可向模型提供更多此类内容。",
-      "web_unused_label": "也已找到 — 未发送（{{count}}）",
-      "unified_tooltip": "{{count}} 个来源",
-      "unified_aria": "查看 {{count}} 个来源",
-      "unified_title": "来源 ({{count}})",
       "page_number": "第 {{page}} 页",
       "copy_citation": "复制「{{title}}」的引用",
-      "unified_page": "页面和标签页 ({{count}})",
-      "unified_knowledge": "知识 ({{count}})",
-      "unified_web": "网页 ({{count}})",
-      "filter_all": "全部",
-      "filter_web": "网络",
-      "filter_knowledge": "知识",
-      "filter_local": "本地",
       "show_more": "再显示 {{count}} 个",
       "open_all_tabs": "在标签页中全部打开",
       "partial": "由于上下文限制，仅包含部分内容"
@@ -601,7 +589,11 @@
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
       "trimmed_action": "上下文大小设置",
-      "per_chat_note": "页面、文件搜索和网页搜索只对当前聊天生效。新聊天会按你的设置开始。"
+      "per_chat_note": "新对话会沿用你的设置。",
+      "chat_group": "此对话可以使用",
+      "all_group": "所有对话",
+      "tabs_group": "打开的标签页",
+      "chosen_tabs": "用于下一条消息的标签页"
     },
     "artifacts": {
       "empty": "没有工件内容"
@@ -670,10 +662,6 @@
     "selection_context": {
       "label": "所选页面文本",
       "remove": "移除所选文本:{{text}}"
-    },
-    "connector_picker": {
-      "title": "连接器",
-      "description": "选择此聊天可使用的连接器。下一条消息起生效。"
     },
     "live": {
       "generating": "正在生成回复",
@@ -1110,7 +1098,6 @@
     },
     "actions": {
       "more": "{{title}} 的更多操作",
-      "more_default": "聊天会话操作",
       "tooltip": "更多操作",
       "pin": "置顶对话",
       "unpin": "取消置顶",
@@ -1145,7 +1132,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "选择打开的标签页",
       "search_placeholder": "搜索标签页...",
       "ready": "已选 {{selected}} 个标签页，{{ready}} 个已就绪",
       "unreadable": "{{count}} 个无法读取",
