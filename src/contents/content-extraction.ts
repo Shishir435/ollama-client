@@ -1,10 +1,12 @@
 import { Readability } from "@mozilla/readability"
 import Defuddle from "defuddle"
+import { stripLinkAddresses } from "@/lib/link-addresses"
 import { logger } from "@/lib/logger"
 import { stableTitle } from "@/lib/page-identity"
 import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
 import type { ContentExtractionConfig } from "@/types"
 import { htmlToText } from "./extraction-helpers"
+import { type LinkMode, PageLinks } from "./page-links"
 import { structuredText } from "./structured-text"
 
 export type SelectedExtractor = "defuddle" | "readability" | "basic"
@@ -92,7 +94,8 @@ const showsUnrenderedText = (
   rendered: Document,
   extracted: string
 ): boolean => {
-  const haystack = comparableText(extracted)
+  /** An added address can repeat words that a hidden element also holds. */
+  const haystack = comparableText(stripLinkAddresses(extracted))
   const shown = comparableText(rendered.body?.textContent)
   for (const element of doc.querySelectorAll(UNRENDERED_SELECTOR)) {
     for (const piece of textPieces(element)) {
@@ -105,7 +108,10 @@ const showsUnrenderedText = (
 }
 
 /** The `defuddle` entry returns HTML only; its Markdown build is 400 KB larger. */
-const tryDefuddle = (doc: Document): ReadableContent | null => {
+const tryDefuddle = (
+  doc: Document,
+  links: PageLinks
+): ReadableContent | null => {
   try {
     const defuddle = new Defuddle(doc, {
       removeExactSelectors: true
@@ -114,7 +120,7 @@ const tryDefuddle = (doc: Document): ReadableContent | null => {
     if (!result?.content) return null
 
     return {
-      readableText: htmlToText(result.content),
+      readableText: htmlToText(result.content, links),
       pageTitle: result.title || "",
       selectedExtractor: "defuddle",
       selectedReason: "defuddle-html"
@@ -127,14 +133,15 @@ const tryDefuddle = (doc: Document): ReadableContent | null => {
 
 const tryReadability = (
   rendered: Document,
-  forced: boolean
+  forced: boolean,
+  links: PageLinks
 ): ReadableContent | null => {
   try {
     const article = new Readability(
       rendered.cloneNode(true) as Document
     ).parse()
     const text = article?.content
-      ? htmlToText(article.content)
+      ? htmlToText(article.content, links)
       : normalizeWhitespaceForLLM(article?.textContent || "")
     if (!text) return null
 
@@ -150,8 +157,11 @@ const tryReadability = (
   }
 }
 
-const tryBasic = (rendered: Document): ReadableContent | null => {
-  const text = rendered.body ? structuredText(rendered.body) : ""
+const tryBasic = (
+  rendered: Document,
+  links: PageLinks
+): ReadableContent | null => {
+  const text = rendered.body ? structuredText(rendered.body, links) : ""
   if (text.length <= MIN_BASIC_FALLBACK_THRESHOLD) return null
   return {
     readableText: text,
@@ -196,14 +206,15 @@ const mergeReadability = (
 
 const applyBasicFallback = (
   rendered: Document,
-  current: ReadableContent | null
+  current: ReadableContent | null,
+  links: PageLinks
 ): ReadableContent | null => {
   const hasUsefulContent =
     current?.readableText &&
     current.readableText.trim().length >= MIN_READABILITY_FALLBACK_THRESHOLD
   if (hasUsefulContent) return current
 
-  const basic = tryBasic(rendered)
+  const basic = tryBasic(rendered, links)
   if (!basic) return current
   if (current?.pageTitle) basic.pageTitle = current.pageTitle
   return basic
@@ -211,16 +222,24 @@ const applyBasicFallback = (
 
 export const extractReadableContent = (
   doc: Document,
-  scraper: ContentExtractionConfig["contentScraper"]
+  scraper: ContentExtractionConfig["contentScraper"],
+  linkMode: LinkMode = "shortened"
 ): ReadableContent => {
   const rendered = renderedCopy(doc)
+  const links = new PageLinks(doc, linkMode)
   let current =
-    scraper === "auto" || scraper === "defuddle" ? tryDefuddle(doc) : null
+    scraper === "auto" || scraper === "defuddle"
+      ? tryDefuddle(doc, links)
+      : null
   if (current && showsUnrenderedText(doc, rendered, current.readableText))
     current = null
 
   if (shouldTryReadability(scraper, current)) {
-    const readability = tryReadability(rendered, scraper === "readability")
+    const readability = tryReadability(
+      rendered,
+      scraper === "readability",
+      links
+    )
     if (readability) {
       current = mergeReadability(
         current,
@@ -230,7 +249,7 @@ export const extractReadableContent = (
     }
   }
 
-  current = applyBasicFallback(rendered, current)
+  current = applyBasicFallback(rendered, current, links)
   return (
     current ?? {
       readableText: "",
@@ -240,6 +259,10 @@ export const extractReadableContent = (
     }
   )
 }
+
+/** The page's displayed links whose address `text` does not give. */
+export const otherPageLinks = (doc: Document, text: string): string =>
+  new PageLinks(doc, "all").missingFrom(text, renderedCopy(doc))
 
 const named = (title: string | null | undefined): string => {
   const name = stableTitle(title ?? undefined)

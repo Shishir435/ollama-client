@@ -506,18 +506,22 @@ export class OpenAICompatibleProvider implements LLMProvider {
     this.id = String(config.id)
   }
 
+  /** For routes outside `/v1`, which the same key opens. */
+  protected authHeaders(): Record<string, string> {
+    const apiKey = this.config.apiKey?.trim()
+    return apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+  }
+
   private headers(): Record<string, string> {
     const compatibility = getOpenAIServiceCompatibility(this.config)
     return {
       "Content-Type": "application/json",
       ...compatibility.extraHeaders,
-      ...(this.config.apiKey
-        ? { Authorization: `Bearer ${this.config.apiKey}` }
-        : {})
+      ...this.authHeaders()
     }
   }
 
-  private responseError(
+  protected responseError(
     response: Response,
     label: string,
     baseUrl: string,

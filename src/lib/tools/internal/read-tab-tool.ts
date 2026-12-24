@@ -49,6 +49,11 @@ export const readTabDefinition: ToolDefinition = {
         description:
           "Bypass cached tab content and scrape this tab again. Use when the user asks to refresh, refetch, rescrape, reload, or get latest content."
       },
+      includeLinks: {
+        type: "boolean",
+        description:
+          "Add the full address of every link to the page text. Set it when the user asks for a link, a URL, or where something on the page leads."
+      },
       excludeEmbeddedFrames: {
         type: "boolean",
         description:
@@ -131,6 +136,7 @@ export const runReadTab = async (
     const response = await readTabContent(target.id, {
       force: args.force === true,
       embeddedFrames: args.excludeEmbeddedFrames === true ? "name" : "read",
+      allLinks: args.includeLinks === true,
       signal: ctx.signal
     })
     if (response?.success === false) {

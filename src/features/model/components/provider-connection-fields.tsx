@@ -4,6 +4,7 @@ import { StatusCallout } from "@/components/feedback"
 import { SecretKeyField } from "@/components/forms"
 import { SettingsFormField } from "@/components/settings"
 import { Input } from "@/components/ui/input"
+import type { ApiKeyField } from "@/features/model/hooks/provider-settings-view"
 import {
   type ProviderDraft,
   type ProviderDraftUpdate,
@@ -14,7 +15,7 @@ import { DEFAULT_PROVIDERS } from "@/lib/providers/manager"
 interface ProviderConnectionFieldsProps {
   activeConfig: ProviderDraft
   cspCompatibilityHint: string | null
-  isLocalProvider: boolean
+  apiKeyField: ApiKeyField
   isRemoteEndpoint: boolean
   isLocalNetworkEndpoint?: boolean
   updateConfig: (updates: ProviderDraftUpdate) => void
@@ -23,7 +24,7 @@ interface ProviderConnectionFieldsProps {
 export const ProviderConnectionFields = ({
   activeConfig,
   cspCompatibilityHint,
-  isLocalProvider,
+  apiKeyField,
   isRemoteEndpoint,
   isLocalNetworkEndpoint = false,
   updateConfig
@@ -73,11 +74,15 @@ export const ProviderConnectionFields = ({
         )}
       </SettingsFormField>
 
-      {!isLocalProvider && (
+      {apiKeyField !== "none" && (
         <SettingsFormField
           focusId="provider-api-key"
           htmlFor="provider-api-key-input"
-          label={t("settings.providers.api_key")}>
+          label={t(
+            apiKeyField === "optional"
+              ? "settings.providers.add.api_key_label"
+              : "settings.providers.api_key"
+          )}>
           <SecretKeyField
             id="provider-api-key-input"
             stored={activeConfig.hasApiKey}

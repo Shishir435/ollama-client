@@ -1,3 +1,4 @@
+import type { PageLinks } from "./page-links"
 import { structuredText } from "./structured-text"
 
 export type SiteProfile =
@@ -19,11 +20,11 @@ export interface ReliabilityMeasurement {
   reliabilitySignals: ReliabilitySignals
 }
 
-export const htmlToText = (html: string): string => {
+export const htmlToText = (html: string, links?: PageLinks): string => {
   // Template contents are inert: parsing cannot load images or execute handlers.
   const template = document.createElement("template")
   template.innerHTML = html
-  return structuredText(template.content)
+  return structuredText(template.content, links)
 }
 
 export const quickHash = (value: string): string => {

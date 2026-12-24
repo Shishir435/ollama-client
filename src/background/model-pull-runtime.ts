@@ -60,8 +60,14 @@ const checkpoint = async (
 const buildPullRequest = (
   baseUrl: string,
   providerId: string,
-  model: string
-): { endpoint: string; body: string; isLmStudio: boolean } => {
+  model: string,
+  apiKey: string | undefined
+): {
+  endpoint: string
+  headers: Record<string, string>
+  body: string
+  isLmStudio: boolean
+} => {
   const isLmStudio = providerId === ProviderId.LM_STUDIO
   const endpoint = isLmStudio
     ? `${baseUrl.replace(/\/v1\/?$/, "")}/api/v1/models/download`
@@ -69,6 +75,12 @@ const buildPullRequest = (
   const requestBody: DefaultProviderPullRequest = { name: model }
   return {
     endpoint,
+    headers: {
+      "Content-Type": "application/json",
+      ...(isLmStudio && apiKey?.trim()
+        ? { Authorization: `Bearer ${apiKey.trim()}` }
+        : {})
+    },
     body: JSON.stringify(isLmStudio ? { model } : requestBody),
     isLmStudio
   }
@@ -202,10 +214,15 @@ const execute = async (
     }
 
     const baseUrl = resolveProviderBaseUrl(provider.config)
-    const pull = buildPullRequest(baseUrl, provider.id, run.model)
+    const pull = buildPullRequest(
+      baseUrl,
+      provider.id,
+      run.model,
+      provider.config.apiKey
+    )
     const response = await fetch(pull.endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: pull.headers,
       body: pull.body,
       signal: controller.signal
     })

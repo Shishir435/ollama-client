@@ -67,6 +67,16 @@ describe("tab content cache", () => {
     expect(sendMessage).toHaveBeenCalledTimes(1)
   })
 
+  it("reads the page again when every link's address is asked for", async () => {
+    await readTabContent(1)
+    await readTabContent(1, { allLinks: true })
+
+    expect(sendMessage).toHaveBeenCalledTimes(2)
+    expect(sendMessage.mock.calls[1][1]).toMatchObject({ allLinks: true })
+    await readTabContent(1)
+    expect(sendMessage).toHaveBeenCalledTimes(3)
+  })
+
   it("serves nothing cached once tab access is turned off", async () => {
     await readTabContent(1)
     vi.mocked(readSetting).mockResolvedValueOnce(false)

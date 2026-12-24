@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   extractContentWithLoading: vi.fn(),
   extractReadableContent: vi.fn(),
+  otherPageLinks: vi.fn(),
   getTranscript: vi.fn(),
   getYouTubeTranscriptIssue: vi.fn(),
   getYouTubeVideoId: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("../content-config", () => ({
 
 vi.mock("../content-extraction", () => ({
   extractReadableContent: mocks.extractReadableContent,
+  otherPageLinks: mocks.otherPageLinks,
   resolvePageTitle: mocks.resolvePageTitle
 }))
 
@@ -305,9 +307,33 @@ describe("handleGetPageContent", () => {
     await handleGetPageContent(sendResponse)
 
     expect(mocks.extractContentWithLoading).not.toHaveBeenCalled()
-    expect(mocks.extractReadableContent).toHaveBeenCalledWith(document, "auto")
+    expect(mocks.extractReadableContent).toHaveBeenCalledWith(
+      document,
+      "auto",
+      "shortened"
+    )
     expect(sendResponse).toHaveBeenCalledWith(
       expect.objectContaining({ success: true })
+    )
+  })
+
+  it("puts the page's other links last, and only when every link is asked for", async () => {
+    mocks.otherPageLinks.mockReturnValue("Other links on this page:\n- Menu")
+    const read = async (allLinks: boolean) => {
+      const sendResponse = vi.fn()
+      await handleGetPageContent(sendResponse, undefined, true, allLinks)
+      return sendResponse.mock.calls[0]?.[0].html as string
+    }
+
+    expect(await read(false)).not.toContain("Other links")
+    expect(mocks.otherPageLinks).not.toHaveBeenCalled()
+    expect(await read(true)).toMatch(
+      /text\. \n\nOther links on this page:\n- Menu$/
+    )
+    expect(mocks.extractReadableContent).toHaveBeenLastCalledWith(
+      document,
+      "auto",
+      "all"
     )
   })
 
@@ -320,7 +346,11 @@ describe("handleGetPageContent", () => {
 
     await handleGetPageContent(sendResponse)
 
-    expect(mocks.extractReadableContent).toHaveBeenCalledWith(document, "auto")
+    expect(mocks.extractReadableContent).toHaveBeenCalledWith(
+      document,
+      "auto",
+      "shortened"
+    )
     expect(sendResponse).toHaveBeenCalledOnce()
     const response = sendResponse.mock.calls[0]?.[0] as {
       extractionDebug: Record<string, unknown>

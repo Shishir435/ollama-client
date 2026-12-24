@@ -159,10 +159,9 @@ describe("local provider wire contracts", () => {
       baseUrl: "http://localhost:8000/v1"
     }).getModels()
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/v1/models",
-      undefined
-    )
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/v1/models", {
+      headers: {}
+    })
     expect(models).toEqual([
       expect.objectContaining({
         name: "Qwen3.5-9B-Q4_K_M.gguf",
@@ -173,6 +172,34 @@ describe("local provider wire contracts", () => {
         })
       })
     ])
+  })
+})
+
+it("sends llama.cpp's key to every route and reports a refused one", async () => {
+  const config = {
+    id: ProviderId.LLAMA_CPP,
+    type: ProviderType.OPENAI,
+    enabled: true,
+    name: "llama.cpp",
+    baseUrl: "http://localhost:8000/v1"
+  }
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => jsonResponse({ data: [{ id: "model" }] }))
+  await new LlamaCppProvider({ ...config, apiKey: "llama-key" }).getModels()
+  expect(
+    fetchMock.mock.calls.map(([url, init]) => [
+      url,
+      new Headers(init?.headers).get("Authorization")
+    ])
+  ).toEqual([
+    ["http://localhost:8000/v1/models", "Bearer llama-key"],
+    ["http://localhost:8000/props", "Bearer llama-key"]
+  ])
+
+  fetchMock.mockImplementation(async () => new Response("", { status: 401 }))
+  await expect(new LlamaCppProvider(config).getModels()).rejects.toMatchObject({
+    status: 401
   })
 })
 

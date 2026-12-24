@@ -61,6 +61,15 @@ describe("deriveProviderSettingsView", () => {
     expect(result.isLocalNetworkEndpoint).toBe(false)
   })
 
+  it("offers a key to local servers that can ask for one, but not to Ollama", () => {
+    const fieldFor = (id: string) =>
+      derive({ providers: [{ ...provider, id }], selectedId: id }).apiKeyField
+    expect(fieldFor(ProviderId.OLLAMA)).toBe("none")
+    expect(fieldFor(ProviderId.LM_STUDIO)).toBe("optional")
+    expect(fieldFor(ProviderId.LLAMA_CPP)).toBe("optional")
+    expect(fieldFor("custom:openai:test")).toBe("plain")
+  })
+
   it("separates a local-network host from a public one", () => {
     const lan = derive({
       providers: [{ ...provider, baseUrl: "http://192.168.1.20:1234/v1" }]

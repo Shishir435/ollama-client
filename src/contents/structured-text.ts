@@ -1,3 +1,5 @@
+import type { PageLinks } from "./page-links"
+
 /** Elements whose text is not shown on the page. */
 const SKIPPED = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG"])
 /** Elements set apart by a blank line, which is where long text is split. */
@@ -110,12 +112,12 @@ const listMark = (item: Element, depth: number): string => {
 }
 
 /** One line per row, so a value stays beside the name of what it measures. */
-const writeRow = (row: Element, writer: TextWriter) => {
+const writeRow = (row: Element, writer: TextWriter, links?: PageLinks) => {
   const cells = Array.from(row.children).filter((cell) =>
     ["TD", "TH"].includes(nameOf(cell))
   )
   const values = cells.map((cell) =>
-    structuredText(cell).replace(/\s+/g, " ").trim()
+    structuredText(cell, links).replace(/\s+/g, " ").trim()
   )
   if (!values.some(Boolean)) return
   writer.separate(1)
@@ -133,8 +135,14 @@ const writeRow = (row: Element, writer: TextWriter) => {
   writer.separate(1)
 }
 
-const writeChildren = (node: Node, writer: TextWriter, depth: number) => {
-  for (const child of Array.from(node.childNodes)) write(child, writer, depth)
+const writeChildren = (
+  node: Node,
+  writer: TextWriter,
+  depth: number,
+  links?: PageLinks
+) => {
+  for (const child of Array.from(node.childNodes))
+    write(child, writer, depth, links)
 }
 
 const writeCode = (element: Element, writer: TextWriter) => {
@@ -145,7 +153,12 @@ const writeCode = (element: Element, writer: TextWriter) => {
   writer.separate(2)
 }
 
-const write = (node: Node, writer: TextWriter, depth: number): void => {
+const write = (
+  node: Node,
+  writer: TextWriter,
+  depth: number,
+  links?: PageLinks
+): void => {
   if (node.nodeType === 3) return writer.inline(node.textContent ?? "")
   if (!isElement(node)) return
   const name = nameOf(node)
@@ -154,7 +167,7 @@ const write = (node: Node, writer: TextWriter, depth: number): void => {
   if (name === "PRE") return writeCode(node, writer)
   /** A table holding tables lays out the page; its cells are not values. */
   if (name === "TR" && !node.querySelector("table"))
-    return writeRow(node, writer)
+    return writeRow(node, writer, links)
 
   const gap = PARAGRAPHS.has(name) ? 2 : LINES.has(name) ? 1 : undefined
   const isList = name === "UL" || name === "OL"
@@ -164,7 +177,11 @@ const write = (node: Node, writer: TextWriter, depth: number): void => {
   if (name === "LI") writer.markNext(listMark(node, depth))
   const heading = /^H([1-6])$/.exec(name)
   if (heading) writer.markNext(`${"#".repeat(Number(heading[1]))} `)
-  writeChildren(node, writer, isList ? depth + 1 : depth)
+  writeChildren(node, writer, isList ? depth + 1 : depth, links)
+  if (name === "A" && links) {
+    const addresses = links.after(node)
+    if (addresses) writer.inline(addresses)
+  }
   if (heading || name === "LI") writer.clearMark()
   if (lines) writer.separate(lines)
 }
@@ -174,9 +191,10 @@ const write = (node: Node, writer: TextWriter, depth: number): void => {
  *
  * `textContent` runs them together: a table's values lose their columns, and
  * long pages lose the headings and paragraphs they are split at for search.
+ * With `links`, a link's address follows its words where they do not give it.
  */
-export function structuredText(root: Node): string {
+export function structuredText(root: Node, links?: PageLinks): string {
   const writer = new TextWriter()
-  writeChildren(root, writer, 0)
+  writeChildren(root, writer, 0, links)
   return writer.toString()
 }

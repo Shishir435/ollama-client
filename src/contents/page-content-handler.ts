@@ -12,7 +12,11 @@ import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
 import { contentDebugLog } from "./content-debug"
-import { extractReadableContent, resolvePageTitle } from "./content-extraction"
+import {
+  extractReadableContent,
+  otherPageLinks,
+  resolvePageTitle
+} from "./content-extraction"
 import {
   buildExtractionDebug,
   sendTranscriptOnlyResponse
@@ -145,7 +149,8 @@ export type PageContentFailureReason =
 export const handleGetPageContent = async (
   sendResponse: (response: unknown) => void,
   transcriptUrl?: string,
-  alreadyScrolled = false
+  alreadyScrolled = false,
+  allLinks = false
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -320,7 +325,11 @@ export const handleGetPageContent = async (
   const scraper = effectiveConfig.contentScraper || "auto"
   contentDebugLog(`[Content Script] Using scraper: ${scraper}`)
 
-  const readable = extractReadableContent(document, scraper)
+  const readable = extractReadableContent(
+    document,
+    scraper,
+    allLinks ? "all" : "shortened"
+  )
   const pageTitle = resolvePageTitle(document, readable.pageTitle)
 
   contentDebugLog(`[Content Script] Extracted title: "${pageTitle}"`)
@@ -334,9 +343,12 @@ export const handleGetPageContent = async (
     `[Content Script] Transcript extraction completed. Result: ${transcript ? `${transcript.length} chars` : "null"}`
   )
 
-  const finalContent =
+  const pageContent =
     (transcript ? `\n\n Transcript:\n${transcript}` : "") +
     pageText(document, readable.readableText)
+  /** Last, so a size limit cuts these before it cuts the page. */
+  const otherLinks = allLinks ? otherPageLinks(document, pageContent) : ""
+  const finalContent = [pageContent, otherLinks].filter(Boolean).join("\n\n")
 
   if (!finalContent.trim()) {
     logger.error(

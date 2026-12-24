@@ -95,7 +95,7 @@ export const useProviderSettingsState = () => {
     cspCompatibilityHint,
     displayUrl,
     isCustomProvider,
-    isLocalProvider,
+    apiKeyField,
     isRemoteEndpoint,
     isLocalNetworkEndpoint,
     headerStatus
@@ -398,7 +398,7 @@ export const useProviderSettingsState = () => {
     setSelectedId,
     activeConfig,
     cspCompatibilityHint,
-    isLocalProvider,
+    apiKeyField,
     isCustomProvider,
     isRemoteEndpoint,
     isLocalNetworkEndpoint,
