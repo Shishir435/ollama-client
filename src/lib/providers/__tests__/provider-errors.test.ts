@@ -1140,6 +1140,24 @@ describe("missing API keys", () => {
     })
   })
 
+  it("names the model in those params when a test chat is refused", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        '{"error":{"message":"Failed to load model \\"m\\". Error: No LM Runtime found"}}',
+        { status: 400 }
+      )
+    )
+    await expect(
+      openRouter("sk-or-good").streamChat(
+        { model: "m", messages: [] },
+        () => {}
+      )
+    ).rejects.toMatchObject({
+      messageKey: "chat.errors.model_load_failed",
+      messageParams: { provider: "OpenRouter", model: "m" }
+    })
+  })
+
   it("fails the key check on a rate limit or server error instead of passing it", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response("", { status: 429 }))

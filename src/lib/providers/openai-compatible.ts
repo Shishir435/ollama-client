@@ -1385,7 +1385,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
     })
 
     if (!response.ok) {
-      await this.responseError(response, "OpenAI Embedding Error", baseUrl)
+      await this.responseError(
+        response,
+        "OpenAI Embedding Error",
+        baseUrl,
+        targetModel
+      )
     }
 
     return decodeOpenAIEmbedding(response, this.embeddingContext(baseUrl))
@@ -1407,7 +1412,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
     })
 
     if (!response.ok) {
-      await this.responseError(response, "OpenAI Embedding Error", baseUrl)
+      await this.responseError(
+        response,
+        "OpenAI Embedding Error",
+        baseUrl,
+        targetModel
+      )
     }
 
     return decodeOpenAIEmbeddingBatch(

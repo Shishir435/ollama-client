@@ -791,23 +791,27 @@ export const applyProviderErrorContext = (
     error.messageKey = MISSING_API_KEY_MESSAGE_KEY
     error.userMessage = missingApiKeyUserMessage(error.providerName)
   }
-  error.messageParams = withProviderParam(error.messageParams, error)
+  error.messageParams = withNameParams(error.messageParams, error)
 
   return error
 }
 
 /**
- * Every provider failure key reads `{{provider}}`. The chat bubble supplies it
- * itself, but settings and onboarding translate the key with the error's own
- * params, and without this the user reads a literal `{{provider}}`.
+ * Provider failure keys read `{{provider}}`, and many read `{{model}}`. The
+ * chat bubble supplies both itself, but settings and onboarding translate the
+ * key with the error's own params, and without this the user reads the
+ * placeholder.
  */
-const withProviderParam = (
+const withNameParams = (
   params: AppError["messageParams"],
-  error: { providerName?: string }
-): AppError["messageParams"] =>
-  error.providerName?.trim() && params?.provider === undefined
-    ? { ...params, provider: error.providerName.trim() }
+  error: { providerName?: string; model?: string }
+): AppError["messageParams"] => {
+  const provider = error.providerName?.trim()
+  const model = error.model?.trim()
+  return provider || model
+    ? { ...(provider && { provider }), ...(model && { model }), ...params }
     : params
+}
 
 /**
  * Shape a failed provider HTTP response into an `AppError` and throw it.
@@ -879,7 +883,7 @@ export const throwProviderResponseError = async (
           providerId: options.providerId,
           baseUrl: options.baseUrl
         })),
-    messageParams: withProviderParam(undefined, options),
+    messageParams: withNameParams(undefined, options),
     phase: "response",
     recoveryAction: classification.recoveryAction,
     userMessage: keyMissing
@@ -916,7 +920,7 @@ export const missingApiKeyError = (options: {
     retryable: false,
     code: "OLC-AUTH-FAILED",
     messageKey: MISSING_API_KEY_MESSAGE_KEY,
-    messageParams: withProviderParam(undefined, options),
+    messageParams: withNameParams(undefined, options),
     phase: "configuration",
     recoveryAction: "test-connection",
     userMessage: missingApiKeyUserMessage(options.providerName)
