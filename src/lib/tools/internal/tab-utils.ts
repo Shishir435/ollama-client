@@ -58,6 +58,7 @@ export type EmbeddedFrames = "read" | "name"
 interface TabContentCacheEntry {
   response: PageContentResponse
   frames: EmbeddedFrames
+  allLinks: boolean
   url?: string
   title?: string
   bytes: number
@@ -114,15 +115,21 @@ const requestPageContent = (
   frameId = 0,
   {
     transcriptUrl,
-    alreadyScrolled
-  }: { transcriptUrl?: string; alreadyScrolled?: boolean } = {}
+    alreadyScrolled,
+    allLinks
+  }: {
+    transcriptUrl?: string
+    alreadyScrolled?: boolean
+    allLinks?: boolean
+  } = {}
 ): Promise<PageContentResponse> =>
   browser.tabs.sendMessage(
     tabId,
     {
       type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT,
       ...(transcriptUrl ? { transcriptUrl } : {}),
-      ...(alreadyScrolled ? { alreadyScrolled } : {})
+      ...(alreadyScrolled ? { alreadyScrolled } : {}),
+      ...(allLinks ? { allLinks } : {})
     },
     { frameId }
   ) as Promise<PageContentResponse>
@@ -212,7 +219,10 @@ const nameChildFrames = async (tabId: number): Promise<string> => {
  */
 const readChildFrames = async (
   tabId: number,
-  alreadyScrolled?: boolean
+  {
+    alreadyScrolled,
+    allLinks
+  }: { alreadyScrolled?: boolean; allLinks?: boolean }
 ): Promise<{ text: string; hasContent: boolean }> => {
   let injected: Array<{ frameId?: number }> = []
   try {
@@ -237,7 +247,8 @@ const readChildFrames = async (
     frameIds.slice(0, MAX_CHILD_FRAMES).map(async (frameId) => {
       try {
         const frame = await requestPageContent(tabId, frameId, {
-          alreadyScrolled
+          alreadyScrolled,
+          allLinks
         })
         const text = frame.html?.trim()
         if (!text) return ""
@@ -337,6 +348,8 @@ export const requestPageContentWithRecovery = async (
     transcriptOnly?: boolean
     /** Leave the page where the user has it; an earlier read loaded it all. */
     alreadyScrolled?: boolean
+    /** Give the address of every link, not only of those shown cut short. */
+    allLinks?: boolean
   } = {}
 ): Promise<PageContentResponse> => {
   /**
@@ -357,7 +370,8 @@ export const requestPageContentWithRecovery = async (
   if (!transcriptUrl && isPdfTabUrl(pdfTab.url)) {
     return readPdfTabResponse({ ...pdfTab, url: pdfTab.url as string }, options)
   }
-  const page = { transcriptUrl, alreadyScrolled: options.alreadyScrolled }
+  const { alreadyScrolled, allLinks } = options
+  const page = { transcriptUrl, alreadyScrolled, allLinks }
   let top: PageContentResponse
   try {
     top = await requestPageContent(tabId, 0, page)
@@ -396,7 +410,7 @@ export const requestPageContentWithRecovery = async (
   const children =
     embeddedFrames === "name"
       ? { text: await nameChildFrames(tabId), hasContent: false }
-      : await readChildFrames(tabId, options.alreadyScrolled)
+      : await readChildFrames(tabId, { alreadyScrolled, allLinks })
   if (!children.text) return top
   const html = `${top.html ?? ""}\n\n${children.text}`
   // A failed top document turns into a read only when a frame gave real text;
@@ -421,11 +435,13 @@ const getCurrentTabSignature = async (tabId: number) => {
 const cacheMatches = (
   cached: TabContentCacheEntry | undefined,
   signature: { url?: string; title?: string },
-  frames: EmbeddedFrames
+  frames: EmbeddedFrames,
+  allLinks: boolean
 ) => {
   if (!cached) return false
   /** Text read with its frames must never answer a request that did not ask for them. */
   if (cached.frames !== frames) return false
+  if (cached.allLinks !== allLinks) return false
   // No live signature means `tabs.get` failed (tab closed, navigating, or
   // restricted). We can't confirm the cached content still matches the tab, so
   // treat it as a miss and force a refetch rather than serve stale content.
@@ -457,10 +473,12 @@ export const readTabContent = async (
   {
     force = false,
     embeddedFrames = "read",
+    allLinks = false,
     signal
   }: {
     force?: boolean
     embeddedFrames?: EmbeddedFrames
+    allLinks?: boolean
     signal?: AbortSignal
   } = {}
 ): Promise<PageContentResponse> => {
@@ -471,7 +489,11 @@ export const readTabContent = async (
     return accessDisabled(signature.title)
   }
   const cached = tabContentCache.get(tabId)
-  if (!force && cached && cacheMatches(cached, signature, embeddedFrames)) {
+  if (
+    !force &&
+    cached &&
+    cacheMatches(cached, signature, embeddedFrames, allLinks)
+  ) {
     // A newly restricted page must not be read through an older cache entry.
     if (signature.url && (await isNeverReadUrl(signature.url))) {
       dropCacheEntry(tabId)
@@ -500,6 +522,7 @@ export const readTabContent = async (
     tabContentCache.set(tabId, {
       response,
       frames: embeddedFrames,
+      allLinks,
       url: signature.url,
       title: response.title || signature.title,
       bytes
@@ -513,7 +536,8 @@ export const readTabContent = async (
     return cacheAndReturn(
       await requestPageContentWithRecovery(tabId, embeddedFrames, {
         signal,
-        force
+        force,
+        ...(allLinks ? { allLinks } : {})
       })
     )
   } catch (error) {

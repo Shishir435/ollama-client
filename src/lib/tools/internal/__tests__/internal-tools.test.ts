@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
+import { MESSAGE_KEYS } from "@/lib/constants"
 import {
   runRecentHistory,
   runSearchBookmarks
@@ -140,6 +141,29 @@ describe("current_tab tool", () => {
     const excluded = await runCurrentTab({ excludeEmbeddedFrames: true }, ctx)
     expect(excluded.content).toContain("page body")
     expect(excluded.content).not.toContain("PRIVATE-CANARY")
+  })
+
+  it("asks the page for every link's address only when told to", async () => {
+    vi.mocked(browser.tabs.query).mockResolvedValue([
+      { id: 21, title: "Links", url: "https://links.test" }
+    ] as never)
+    vi.mocked(browser.tabs.sendMessage).mockResolvedValue({
+      html: "body",
+      title: "Links"
+    } as never)
+
+    await runCurrentTab({}, ctx)
+    expect(browser.tabs.sendMessage).toHaveBeenCalledWith(
+      21,
+      { type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT },
+      { frameId: 0 }
+    )
+    await runCurrentTab({ includeLinks: true }, ctx)
+    expect(browser.tabs.sendMessage).toHaveBeenCalledWith(
+      21,
+      expect.objectContaining({ allLinks: true }),
+      { frameId: 0 }
+    )
   })
 
   it("reads the tab the side panel sent rather than the last focused window", async () => {

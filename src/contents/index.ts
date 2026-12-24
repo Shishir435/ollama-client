@@ -43,7 +43,8 @@ if (!alreadyLoaded)
     handleGetPageContent(
       sendResponse,
       message.transcriptUrl,
-      message.alreadyScrolled
+      message.alreadyScrolled,
+      message.allLinks
     ).catch((err) => {
       const errorMessage = err instanceof Error ? err.message : String(err)
       logger.error("Error in content script", "ContentScript", {

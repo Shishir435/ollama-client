@@ -38,6 +38,7 @@ vi.mock("@/background/handlers/handle-pull-stream", () => ({
   consumePullStream: mocks.consume
 }))
 
+import { ProviderId } from "@/lib/providers/types"
 import { ModelPullService } from "../model-pull-runtime"
 
 const activeRun = (): ModelPullRun => ({
@@ -105,6 +106,31 @@ describe("ModelPullService", () => {
         body: JSON.stringify({ name: "llama3" })
       })
     )
+  })
+
+  it("sends LM Studio's API key with a download, and no other provider's", async () => {
+    const config = { baseUrl: "http://localhost:1234/v1", apiKey: "lm-key" }
+    const capabilities = { modelPull: true }
+    mocks.getProvider.mockResolvedValue({
+      id: ProviderId.LM_STUDIO,
+      config,
+      capabilities
+    })
+    await ModelPullService.submit({
+      model: "a",
+      providerId: ProviderId.LM_STUDIO
+    })
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    mocks.getProvider.mockResolvedValue({ id: "ollama", config, capabilities })
+    await ModelPullService.submit({ model: "b", providerId: "ollama" })
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+
+    const [lmStudio, ollama] = vi.mocked(fetch).mock.calls
+    expect(lmStudio[0]).toBe("http://localhost:1234/api/v1/models/download")
+    expect(lmStudio[1]?.headers).toMatchObject({
+      Authorization: "Bearer lm-key"
+    })
+    expect(ollama[1]?.headers).not.toHaveProperty("Authorization")
   })
 
   it("resumes an incomplete receipt on worker startup", async () => {

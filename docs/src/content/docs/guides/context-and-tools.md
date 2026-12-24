@@ -54,6 +54,8 @@ Current internal tools:
 | `rag_search` | Local chat memory and indexed conversation context. |
 | `web_search` | Current web results through the configured search provider. |
 
+Pages are read as text. A link shown as a shortened address keeps its full address, taken from the link or from an attribute the site stores it in. For other links, ask for them: "Where does the download button lead?" lets a tool-calling model read the page with the address of every link. Raw HTML is not sent to the model.
+
 The tool loop is provider-agnostic. Ollama receives native tool definitions, while OpenAI-compatible providers receive OpenAI-style tool definitions.
 
 ## Web search

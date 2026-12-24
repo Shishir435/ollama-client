@@ -548,6 +548,7 @@
       "provider_server_error": "{{provider}} a rencontré une erreur interne en exécutant {{model}}. Réessayez ; si cela se reproduit, consultez le journal du serveur.",
       "out_of_memory": "{{model}} nécessite plus de mémoire que cette machine n’en a de libre. Fermez d’autres applications ou choisissez un modèle plus petit.",
       "model_crashed": "{{model}} a planté pendant le chargement. Réessayez ; si cela se reproduit, consultez le journal de {{provider}}.",
+      "model_load_failed": "{{provider}} n’a pas pu charger {{model}}. Ouvrez {{provider}} pour en voir la raison ou choisissez un autre modèle.",
       "ollama_cloud_signin": "{{model}} s’exécute sur le cloud d’Ollama. Connectez-vous avec `ollama signin` ou choisissez un modèle local.",
       "ollama_cloud_unreachable": "Impossible de joindre Ollama pour {{model}}. Démarrez Ollama. S'il tourne déjà, ce modèle cloud nécessite `ollama signin`.",
       "provider_forbidden": "{{provider}} a refusé cette requête. Vérifiez la clé API dans les paramètres du fournisseur, ou les règles d’accès du proxy placé devant.",

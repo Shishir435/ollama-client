@@ -548,6 +548,7 @@
       "provider_server_error": "{{provider}} 运行 {{model}} 时出现内部错误。请重试；如果反复出现，请检查服务器日志。",
       "out_of_memory": "{{model}} 需要的内存超过本机可用内存。请关闭其他应用或选择更小的模型。",
       "model_crashed": "{{model}} 在加载时崩溃。请重试；如果反复出现，请检查 {{provider}} 日志。",
+      "model_load_failed": "{{provider}} 无法加载 {{model}}。请打开 {{provider}} 查看原因，或选择其他模型。",
       "ollama_cloud_signin": "{{model}} 运行在 Ollama 云端。请使用 `ollama signin` 登录，或选择本地模型。",
       "ollama_cloud_unreachable": "无法连接到 Ollama 来运行 {{model}}。请启动 Ollama。如果它已在运行，此云端模型需要执行 `ollama signin`。",
       "provider_forbidden": "{{provider}} 拒绝了此请求。请检查提供商设置中的 API 密钥，或其前面代理的访问规则。",

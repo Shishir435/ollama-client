@@ -26,8 +26,8 @@ or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
 | Provider | Default endpoint | Notes |
 |---|---|---|
 | Ollama | `http://localhost:11434` | Recommended baseline. Tool calling plus fullest model-management support. |
-| LM Studio | `http://localhost:1234/v1` | OpenAI-compatible chat, embeddings, tool calling, and LM Studio model discovery. |
-| llama.cpp server | `http://localhost:8000/v1` | OpenAI-compatible. Run with `llama-server`. |
+| LM Studio | `http://localhost:1234/v1` | OpenAI-compatible chat, embeddings, tool calling, and LM Studio model discovery. If its server settings require authentication, enter an LM Studio API token as the API key. |
+| llama.cpp server | `http://localhost:8000/v1` | OpenAI-compatible. Run with `llama-server`. Enter an API key if you started it with `--api-key`. |
 | OpenAI-compatible | User configured | Add vLLM, LocalAI, KoboldCPP, or another compatible endpoint. |
 | OpenAI | `https://api.openai.com/v1` | Hosted OpenAI API; API key required. Uses streamed usage and the modern completion-token field. |
 | Anthropic | `https://api.anthropic.com/v1` | Remote Claude Messages API; API key required. |

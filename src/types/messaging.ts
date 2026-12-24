@@ -23,6 +23,8 @@ export interface ChromeMessage {
   transcriptUrl?: string
   /** An earlier read scrolled this page, so its text is there without scrolling. */
   alreadyScrolled?: boolean
+  /** Give the address of every link, not only of those shown cut short. */
+  allLinks?: boolean
   type: string
   version?: number
   payload?: unknown

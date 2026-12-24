@@ -1,5 +1,6 @@
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { stripLinkAddresses } from "@/lib/link-addresses"
 import { stableTitle } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
@@ -7,9 +8,9 @@ import { readSetting } from "@/lib/storage/setting-access"
 const MIN_LINE_CHARS = 30
 const MAX_PASSAGE_CHARS = 100
 
-/** A line as the page shows it, without the list, heading and table marks we add. */
+/** A line as the page shows it, without the marks and link addresses we add. */
 const shownText = (line: string): string => {
-  const text = line.replace(/\s+/g, " ").trim()
+  const text = stripLinkAddresses(line).replace(/\s+/g, " ").trim()
   if (/^\|.*\|$/.test(text))
     return text
       .split("|")

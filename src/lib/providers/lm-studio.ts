@@ -6,7 +6,7 @@ import { parameterSizeFromModelId } from "./model-id-metadata"
 import {
   lifecycleRequestFailed,
   lmStudioApiRoot,
-  normalizeLmStudioLoadedModel
+  normalizeLmStudioLoadedModels
 } from "./model-lifecycle"
 import { OpenAICompatibleProvider } from "./openai-compatible"
 import { readOptionalMetadata } from "./optional-metadata"
@@ -31,11 +31,16 @@ const LMStudioModelCatalogSchema = z
   })
   .passthrough()
 
-const loadedContextLengths = (baseUrl: string, signal?: AbortSignal) =>
+const loadedContextLengths = (
+  baseUrl: string,
+  headers: Record<string, string>,
+  signal?: AbortSignal
+) =>
   readOptionalMetadata(
     async (bounded) => {
       const lengths = new Map<string, number>()
       const response = await fetch(`${baseUrl}/api/v1/models`, {
+        headers,
         signal: bounded
       })
       if (!response.ok) return lengths
@@ -99,22 +104,25 @@ export class LMStudioProvider extends OpenAICompatibleProvider {
     listLoadedModels: async (signal?: AbortSignal) => {
       const response = await fetch(
         `${lmStudioApiRoot(resolveProviderBaseUrl(this.config))}/api/v1/models`,
-        signal ? { signal } : undefined
+        { headers: this.authHeaders(), ...(signal ? { signal } : {}) }
       )
       if (!response.ok) {
         throw lifecycleRequestFailed("loaded model list", response, this.id)
       }
       const data = await response.json()
-      const models = Array.isArray(data?.data) ? data.data : []
-      return models.map(normalizeLmStudioLoadedModel)
+      const models = Array.isArray(data?.models) ? data.models : []
+      return models.flatMap(normalizeLmStudioLoadedModels)
     },
     unloadModel: async (model: string, signal?: AbortSignal) => {
       const response = await fetch(
         `${lmStudioApiRoot(resolveProviderBaseUrl(this.config))}/api/v1/models/unload`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model }),
+          headers: {
+            "Content-Type": "application/json",
+            ...this.authHeaders()
+          },
+          body: JSON.stringify({ instance_id: model }),
           signal
         }
       )
@@ -139,10 +147,10 @@ export class LMStudioProvider extends OpenAICompatibleProvider {
     try {
       // LM Studio's new API is at /api/v0/models, outside of /v1
       const apiBase = baseUrl.replace(/\/v1\/?$/, "")
-      const response = await fetch(
-        `${apiBase}/api/v0/models`,
-        signal ? { signal } : undefined
-      )
+      const response = await fetch(`${apiBase}/api/v0/models`, {
+        headers: this.authHeaders(),
+        ...(signal ? { signal } : {})
+      })
 
       if (!response.ok) return super.getModels(signal)
 
@@ -158,7 +166,11 @@ export class LMStudioProvider extends OpenAICompatibleProvider {
         }
       )
 
-      const windows = await loadedContextLengths(apiBase, signal)
+      const windows = await loadedContextLengths(
+        apiBase,
+        this.authHeaders(),
+        signal
+      )
       return data.map((m) => ({
         name: m.id,
         model: m.id,

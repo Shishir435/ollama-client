@@ -79,7 +79,7 @@ export const ProviderSettings = ({
     setSelectedId,
     activeConfig,
     cspCompatibilityHint,
-    isLocalProvider,
+    apiKeyField,
     isCustomProvider,
     isRemoteEndpoint,
     isLocalNetworkEndpoint,
@@ -279,7 +279,7 @@ export const ProviderSettings = ({
                 <ProviderConnectionFields
                   activeConfig={activeConfig}
                   cspCompatibilityHint={cspCompatibilityHint}
-                  isLocalProvider={isLocalProvider}
+                  apiKeyField={apiKeyField}
                   isRemoteEndpoint={isRemoteEndpoint}
                   isLocalNetworkEndpoint={isLocalNetworkEndpoint}
                   updateConfig={updateConfig}

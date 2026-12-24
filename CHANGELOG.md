@@ -27,6 +27,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   JSON), under Settings → Privacy & data. Titles, dates, branches and model
   names are kept; images, files and tool calls leave a short note. Importing
   only adds chats, and the same file can be imported again without duplicates.
+- LM Studio and llama.cpp have an API key field, for servers that require one.
+- Ask where a link leads: models that can call tools can read a page with the
+  address of every link. A link shown as a shortened address always comes with
+  its full one.
 
 ### Changed
 
@@ -70,6 +74,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- LM Studio: loaded models are listed, and Unload works.
+- When LM Studio cannot load a model, the chat says so instead of blaming an
+  image or another part of your message.
+- The setup window no longer cuts off its buttons in a wide panel or tab.
 - Editing a message and pressing Send failed with "The original sources are
   unavailable or have changed". The edited message now gets an answer and keeps
   its files and images.

@@ -174,6 +174,8 @@ const OUT_OF_MEMORY_REASON =
   "The model needs more memory than this machine has free. Close other apps or pick a smaller model."
 const MODEL_CRASHED_REASON =
   "The model crashed while loading. Retry; if it repeats, check the provider's log."
+const MODEL_LOAD_FAILED_REASON =
+  "The provider couldn't load this model. Open the provider to see why, or pick another model."
 const MODEL_NOT_FOUND_REASON =
   "The provider doesn't have this model. Pull it or pick another model."
 const MODEL_NOT_LOADED_REASON =
@@ -240,6 +242,7 @@ export const classifyProviderError = (
     includesAny(value, [
       /out of memory/i,
       /insufficient (?:system |video |gpu )?memory/i,
+      /insufficient system resources/i,
       /requires more (?:system |video |gpu )?memory/i,
       /cuda.{0,20}memory/i,
       /failed to allocate/i
@@ -280,6 +283,19 @@ export const classifyProviderError = (
       code: "OLC-MODEL-NOT-FOUND",
       reason: MODEL_NOT_FOUND_REASON,
       recoveryAction: "choose-model"
+    }
+  }
+  /**
+   * LM Studio answers 400 when it cannot load the model, for example with no
+   * runtime installed for its format. Read as a bad request, it told the user
+   * to remove images they never attached.
+   */
+  if (/failed to load (?:the )?model/i.test(value)) {
+    return {
+      code: "OLC-PROVIDER-HTTP",
+      reason: MODEL_LOAD_FAILED_REASON,
+      recoveryAction: "choose-model",
+      messageKey: "chat.errors.model_load_failed"
     }
   }
   if (status === 404) {
@@ -775,23 +791,27 @@ export const applyProviderErrorContext = (
     error.messageKey = MISSING_API_KEY_MESSAGE_KEY
     error.userMessage = missingApiKeyUserMessage(error.providerName)
   }
-  error.messageParams = withProviderParam(error.messageParams, error)
+  error.messageParams = withNameParams(error.messageParams, error)
 
   return error
 }
 
 /**
- * Every provider failure key reads `{{provider}}`. The chat bubble supplies it
- * itself, but settings and onboarding translate the key with the error's own
- * params, and without this the user reads a literal `{{provider}}`.
+ * Provider failure keys read `{{provider}}`, and many read `{{model}}`. The
+ * chat bubble supplies both itself, but settings and onboarding translate the
+ * key with the error's own params, and without this the user reads the
+ * placeholder.
  */
-const withProviderParam = (
+const withNameParams = (
   params: AppError["messageParams"],
-  error: { providerName?: string }
-): AppError["messageParams"] =>
-  error.providerName?.trim() && params?.provider === undefined
-    ? { ...params, provider: error.providerName.trim() }
+  error: { providerName?: string; model?: string }
+): AppError["messageParams"] => {
+  const provider = error.providerName?.trim()
+  const model = error.model?.trim()
+  return provider || model
+    ? { ...(provider && { provider }), ...(model && { model }), ...params }
     : params
+}
 
 /**
  * Shape a failed provider HTTP response into an `AppError` and throw it.
@@ -863,7 +883,7 @@ export const throwProviderResponseError = async (
           providerId: options.providerId,
           baseUrl: options.baseUrl
         })),
-    messageParams: withProviderParam(undefined, options),
+    messageParams: withNameParams(undefined, options),
     phase: "response",
     recoveryAction: classification.recoveryAction,
     userMessage: keyMissing
@@ -900,7 +920,7 @@ export const missingApiKeyError = (options: {
     retryable: false,
     code: "OLC-AUTH-FAILED",
     messageKey: MISSING_API_KEY_MESSAGE_KEY,
-    messageParams: withProviderParam(undefined, options),
+    messageParams: withNameParams(undefined, options),
     phase: "configuration",
     recoveryAction: "test-connection",
     userMessage: missingApiKeyUserMessage(options.providerName)

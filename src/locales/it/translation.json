@@ -548,6 +548,7 @@
       "provider_server_error": "{{provider}} ha riscontrato un errore interno durante l’esecuzione di {{model}}. Riprova; se si ripete, controlla il log del server.",
       "out_of_memory": "{{model}} richiede più memoria di quella libera su questo computer. Chiudi altre app o scegli un modello più piccolo.",
       "model_crashed": "{{model}} si è arrestato durante il caricamento. Riprova; se si ripete, controlla il log di {{provider}}.",
+      "model_load_failed": "{{provider}} non è riuscito a caricare {{model}}. Apri {{provider}} per vedere il motivo o scegli un altro modello.",
       "ollama_cloud_signin": "{{model}} viene eseguito sul cloud di Ollama. Accedi con `ollama signin` o scegli un modello locale.",
       "ollama_cloud_unreachable": "Impossibile raggiungere Ollama per {{model}}. Avvia Ollama. Se è già in esecuzione, questo modello cloud richiede `ollama signin`.",
       "provider_forbidden": "{{provider}} ha rifiutato questa richiesta. Controlla la chiave API nelle impostazioni del provider o le regole di accesso dell'eventuale proxy davanti a esso.",

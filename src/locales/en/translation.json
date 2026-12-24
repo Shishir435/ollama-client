@@ -581,6 +581,7 @@
       "provider_server_error": "{{provider}} hit an internal error running {{model}}. Retry; if it repeats, check the server log.",
       "out_of_memory": "{{model}} needs more memory than this machine has free. Close other apps or pick a smaller model.",
       "model_crashed": "{{model}} crashed while loading. Retry; if it repeats, check the {{provider}} log.",
+      "model_load_failed": "{{provider}} couldn't load {{model}}. Open {{provider}} to see why, or pick another model.",
       "ollama_cloud_signin": "{{model}} runs on Ollama's cloud. Sign in with `ollama signin` or pick a local model.",
       "ollama_cloud_unreachable": "Can't reach Ollama for {{model}}. Start Ollama. If it's already running, this cloud model needs `ollama signin`.",
       "provider_forbidden": "{{provider}} refused this request. Check the API key in provider settings, or the access rules of any proxy in front of it.",

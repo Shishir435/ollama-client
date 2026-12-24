@@ -12,7 +12,11 @@ import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
 import { contentDebugLog } from "./content-debug"
-import { extractReadableContent, resolvePageTitle } from "./content-extraction"
+import {
+  extractReadableContent,
+  otherPageLinks,
+  resolvePageTitle
+} from "./content-extraction"
 import {
   buildExtractionDebug,
   sendTranscriptOnlyResponse
@@ -145,7 +149,8 @@ export type PageContentFailureReason =
 export const handleGetPageContent = async (
   sendResponse: (response: unknown) => void,
   transcriptUrl?: string,
-  alreadyScrolled = false
+  alreadyScrolled = false,
+  allLinks = false
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -233,7 +238,17 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
-    const metadata = extractYouTubeMetadata(currentUrl, pageTitle)
+    /** The video's own links, without those of every recommended video. */
+    const links = allLinks
+      ? otherPageLinks(
+          document,
+          "",
+          document.querySelector("ytd-watch-metadata") ?? document
+        )
+      : ""
+    const metadata = [links, extractYouTubeMetadata(currentUrl, pageTitle)]
+      .filter(Boolean)
+      .join("\n\n")
 
     if (!transcript?.trim()) {
       logger.warn("YouTube transcript extraction failed", "ContentScript", {
@@ -275,13 +290,16 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
+    /** Before the transcript, whose length would push them past a size limit. */
+    const links = allLinks ? otherPageLinks(document, "") : ""
     const sent = sendTranscriptOnlyResponse({
       sendResponse,
       currentUrl,
       pageTitle,
       transcript,
       platform: "udemy",
-      missingMessage: "No transcript found for this Udemy lecture."
+      missingMessage: "No transcript found for this Udemy lecture.",
+      ...(links ? { metadata: `${links}\n\nTranscript:` } : {})
     })
 
     if (sent) return
@@ -320,7 +338,11 @@ export const handleGetPageContent = async (
   const scraper = effectiveConfig.contentScraper || "auto"
   contentDebugLog(`[Content Script] Using scraper: ${scraper}`)
 
-  const readable = extractReadableContent(document, scraper)
+  const readable = extractReadableContent(
+    document,
+    scraper,
+    allLinks ? "all" : "shortened"
+  )
   const pageTitle = resolvePageTitle(document, readable.pageTitle)
 
   contentDebugLog(`[Content Script] Extracted title: "${pageTitle}"`)
@@ -334,9 +356,12 @@ export const handleGetPageContent = async (
     `[Content Script] Transcript extraction completed. Result: ${transcript ? `${transcript.length} chars` : "null"}`
   )
 
-  const finalContent =
+  const pageContent =
     (transcript ? `\n\n Transcript:\n${transcript}` : "") +
     pageText(document, readable.readableText)
+  /** Last, so a size limit cuts these before it cuts the page. */
+  const otherLinks = allLinks ? otherPageLinks(document, pageContent) : ""
+  const finalContent = [pageContent, otherLinks].filter(Boolean).join("\n\n")
 
   if (!finalContent.trim()) {
     logger.error(
