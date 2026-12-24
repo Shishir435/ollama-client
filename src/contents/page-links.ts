@@ -1,5 +1,12 @@
 import { webAddress } from "@/lib/link-addresses"
 
+/**
+ * Elements the page has not rendered: a closed `<dialog>` and anything under
+ * `hidden`, `until-found` included — the browser removes the attribute when
+ * it reveals the section, so while it is present the text is not on screen.
+ */
+export const UNRENDERED_SELECTOR = "dialog:not([open]), [hidden]"
+
 /** Which links get their address written after their words. */
 export type LinkMode = "shortened" | "all"
 
@@ -10,6 +17,18 @@ export type LinkMode = "shortened" | "all"
  */
 const ADDRESS_WORDS =
   /^(?:https?:\/\/\S+|(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]*(?::\d+)?(?:\/\S*|…|\.\.\.))$/iu
+
+/** Whether the page shows a link now; a closed menu's links are not shown. */
+const isShown = (link: Element): boolean =>
+  !link.closest(UNRENDERED_SELECTOR) &&
+  /** A `display: contents` link has no box of its own, but its children do. */
+  [link, ...Array.from(link.children)].some(
+    (element) =>
+      element.checkVisibility?.({
+        visibilityProperty: true,
+        checkVisibilityCSS: true
+      }) ?? true
+  )
 
 const wordsOf = (element: Element): string =>
   (element.textContent ?? "").replace(/\s+/g, " ").trim()
@@ -84,10 +103,14 @@ export class PageLinks {
       .join("")
   }
 
-  /** Links the text leaves out: menus, side columns, and links on pictures. */
-  missingFrom(text: string, rendered: ParentNode = this.doc): string {
+  /**
+   * Links the text leaves out: menus, side columns, and links on pictures.
+   * They are read off the live page, whose styles say which are on screen.
+   */
+  missingFrom(text: string, root: ParentNode = this.doc): string {
     const lines = new Set<string>()
-    for (const link of rendered.querySelectorAll("a[href]")) {
+    for (const link of root.querySelectorAll("a[href]")) {
+      if (!isShown(link)) continue
       const addresses = this.addressesOf(link).filter(
         (address) => !text.includes(`<${address}>`)
       )
@@ -98,8 +121,11 @@ export class PageLinks {
         "(no text)"
       if (
         addresses.every((address) => comparable(address) === comparable(words))
-      )
+      ) {
+        if (addresses.length > 0 && !text.includes(words))
+          lines.add(`- ${words}`)
         continue
+      }
       lines.add(
         `- ${words}${addresses.map((address) => ` <${address}>`).join("")}`
       )

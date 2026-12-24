@@ -6,7 +6,7 @@ import { stableTitle } from "@/lib/page-identity"
 import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
 import type { ContentExtractionConfig } from "@/types"
 import { htmlToText } from "./extraction-helpers"
-import { type LinkMode, PageLinks } from "./page-links"
+import { type LinkMode, PageLinks, UNRENDERED_SELECTOR } from "./page-links"
 import { structuredText } from "./structured-text"
 
 export type SelectedExtractor = "defuddle" | "readability" | "basic"
@@ -21,13 +21,6 @@ export interface ReadableContent {
 const MIN_DEFUDDLE_FALLBACK_THRESHOLD = 100
 const MIN_READABILITY_FALLBACK_THRESHOLD = 50
 const MIN_BASIC_FALLBACK_THRESHOLD = 200
-
-/**
- * Elements the page has not rendered: a closed `<dialog>` and anything under
- * `hidden`, `until-found` included — the browser removes the attribute when
- * it reveals the section, so while it is present the text is not on screen.
- */
-const UNRENDERED_SELECTOR = "dialog:not([open]), [hidden]"
 
 /**
  * A copy of the page without what it is not displaying. Readability and the
@@ -261,8 +254,11 @@ export const extractReadableContent = (
 }
 
 /** The page's displayed links whose address `text` does not give. */
-export const otherPageLinks = (doc: Document, text: string): string =>
-  new PageLinks(doc, "all").missingFrom(text, renderedCopy(doc))
+export const otherPageLinks = (
+  doc: Document,
+  text: string,
+  root?: ParentNode
+): string => new PageLinks(doc, "all").missingFrom(text, root)
 
 const named = (title: string | null | undefined): string => {
   const name = stableTitle(title ?? undefined)

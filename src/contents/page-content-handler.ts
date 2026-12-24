@@ -238,7 +238,17 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
-    const metadata = extractYouTubeMetadata(currentUrl, pageTitle)
+    /** The video's own links, without those of every recommended video. */
+    const links = allLinks
+      ? otherPageLinks(
+          document,
+          "",
+          document.querySelector("ytd-watch-metadata") ?? document
+        )
+      : ""
+    const metadata = [links, extractYouTubeMetadata(currentUrl, pageTitle)]
+      .filter(Boolean)
+      .join("\n\n")
 
     if (!transcript?.trim()) {
       logger.warn("YouTube transcript extraction failed", "ContentScript", {
@@ -280,13 +290,16 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
+    /** Before the transcript, whose length would push them past a size limit. */
+    const links = allLinks ? otherPageLinks(document, "") : ""
     const sent = sendTranscriptOnlyResponse({
       sendResponse,
       currentUrl,
       pageTitle,
       transcript,
       platform: "udemy",
-      missingMessage: "No transcript found for this Udemy lecture."
+      missingMessage: "No transcript found for this Udemy lecture.",
+      ...(links ? { metadata: `${links}\n\nTranscript:` } : {})
     })
 
     if (sent) return

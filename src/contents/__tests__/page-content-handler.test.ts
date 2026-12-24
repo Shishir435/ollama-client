@@ -175,6 +175,20 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).not.toHaveBeenCalled()
   })
 
+  it("puts a video's links before its transcript when they are asked for", async () => {
+    mocks.isYouTubeVideoPage.mockReturnValue(true)
+    mocks.getTranscript.mockResolvedValue("Spoken words")
+    mocks.otherPageLinks.mockReturnValue(
+      "Other links on this page:\n- Shop <https://shop.example/>"
+    )
+    const sendResponse = vi.fn()
+    await handleGetPageContent(sendResponse, undefined, true, true)
+    expect(sendResponse.mock.calls[0]?.[0].html).toMatch(
+      /shop\.example[\s\S]*Transcript:\s+Spoken words$/
+    )
+    mocks.isYouTubeVideoPage.mockReturnValue(false)
+  })
+
   it("says a YouTube video has no captions, to the model and to the user", async () => {
     mocks.isYouTubeVideoPage.mockReturnValueOnce(true)
     mocks.getYouTubeVideoId.mockReturnValueOnce("video-404")

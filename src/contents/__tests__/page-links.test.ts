@@ -78,6 +78,29 @@ describe("link addresses in page text", () => {
     )
   })
 
+  it("keeps a link whose words are its address when the text lacks it", () => {
+    const doc = page(
+      '<a href="https://example.com/download">https://example.com/download</a>'
+    )
+    expect(otherPageLinks(doc, "Guide")).toBe(
+      "Other links on this page:\n- https://example.com/download"
+    )
+    expect(otherPageLinks(doc, "Get https://example.com/download")).toBe("")
+  })
+
+  it("leaves out links a stylesheet hides, but not one laid out by its children", () => {
+    const doc = page(
+      '<a href="/closed">Closed menu</a><a href="/card"><b>Card</b></a>'
+    )
+    for (const link of doc.querySelectorAll("a"))
+      link.checkVisibility = () => false
+    const child = doc.querySelector("b") as Element
+    child.checkVisibility = () => true
+    expect(otherPageLinks(doc, "")).toBe(
+      "Other links on this page:\n- Card <https://site.example/card>"
+    )
+  })
+
   it("does not take an added address for text of a hidden element", () => {
     const doc = article(
       `<a href="${FULL}">docs.example.com/guide/20…</a><span hidden>${FULL}</span>`
