@@ -219,6 +219,38 @@ describe("providerErrorUserMessage", () => {
     })
   })
 
+  it("says LM Studio could not load the model, not that the request was bad", () => {
+    const refusal = (cause: string) =>
+      JSON.stringify({
+        error: {
+          message: `Failed to load model "qwen3-0.6b". Error: ${cause}`,
+          type: "invalid_request_error",
+          param: "model",
+          code: null
+        }
+      })
+    expect(
+      classifyProviderError(
+        400,
+        refusal("No LM Runtime found for model format 'gguf'!")
+      )
+    ).toEqual({
+      code: "OLC-PROVIDER-HTTP",
+      reason:
+        "The provider couldn't load this model. Open the provider to see why, or pick another model.",
+      recoveryAction: "choose-model",
+      messageKey: "chat.errors.model_load_failed"
+    })
+    expect(
+      classifyProviderError(
+        400,
+        refusal(
+          "Model loading was stopped due to insufficient system resources."
+        )
+      ).code
+    ).toBe("OLC-OUT-OF-MEMORY")
+  })
+
   it("names a free-tier refusal instead of blaming the proxy", () => {
     const refusal =
       "Error from provider (Console): OpenCode's free tier can only be used from within OpenCode"

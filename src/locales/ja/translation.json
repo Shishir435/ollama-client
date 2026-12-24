@@ -548,6 +548,7 @@
       "provider_server_error": "{{provider}} で {{model}} の実行中に内部エラーが発生しました。再試行し、繰り返す場合はサーバーログを確認してください。",
       "out_of_memory": "{{model}} には、このマシンの空きメモリより多くのメモリが必要です。他のアプリを閉じるか、より小さいモデルを選んでください。",
       "model_crashed": "{{model}} が読み込み中にクラッシュしました。再試行し、繰り返す場合は {{provider}} のログを確認してください。",
+      "model_load_failed": "{{provider}} が {{model}} を読み込めませんでした。{{provider}} を開いて原因を確認するか、別のモデルを選んでください。",
       "ollama_cloud_signin": "{{model}} は Ollama のクラウドで動作します。`ollama signin` でサインインするか、ローカルモデルを選んでください。",
       "ollama_cloud_unreachable": "{{model}} 用の Ollama に接続できません。Ollama を起動してください。すでに起動している場合、このクラウドモデルには `ollama signin` が必要です。",
       "provider_forbidden": "{{provider}} がこのリクエストを拒否しました。プロバイダー設定の API キー、または前段にあるプロキシのアクセスルールを確認してください。",

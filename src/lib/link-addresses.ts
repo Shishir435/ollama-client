@@ -4,8 +4,12 @@ const MAX_ADDRESS_CHARS = 2000
 /** An address the page reader added after a link's words, which the page does not show. */
 const ADDED_ADDRESS = / ?<https?:\/\/[^\s<>]+>/g
 
+/** The start of an added address, where the text was cut before its end. */
+const CUT_ADDRESS =
+  / ?<(?:h|ht|htt|https?|https?:|https?:\/|https?:\/\/[^\s<>]*)?(?:…|\.\.\.)?$/
+
 export const stripLinkAddresses = (text: string): string =>
-  text.replace(ADDED_ADDRESS, "")
+  text.replace(ADDED_ADDRESS, "").replace(CUT_ADDRESS, "")
 
 /** The web address a link attribute holds, without any sign-in details in it. */
 export const webAddress = (

@@ -670,7 +670,8 @@ export const FirstRunPermissionsDialog = () => {
         }}>
         <DialogContent finalFocus={onboardingFinalFocus}>
           <DialogHeader>
-            <div className="flex items-center justify-between">
+            {/* The close button sits in the corner, over the row's end. */}
+            <div className="flex items-center justify-between pr-6">
               <div className="flex size-9 items-center justify-center rounded-control bg-app-primary-soft text-primary">
                 <Icon className="icon-md" />
               </div>
@@ -962,12 +963,15 @@ export const FirstRunPermissionsDialog = () => {
                   {t("onboarding.auto.choose_other")}
                 </Button>
                 <Button
+                  className="max-w-full"
                   disabled={busy}
                   onClick={() => void startWithDetected()}>
                   {busy && <Loader2 className="icon-sm animate-spin" />}
-                  {t("onboarding.auto.start", {
-                    model: detected.start.name
-                  })}
+                  <span className="truncate">
+                    {t("onboarding.auto.start", {
+                      model: detected.start.name
+                    })}
+                  </span>
                 </Button>
               </>
             )}

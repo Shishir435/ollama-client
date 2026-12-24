@@ -18,20 +18,45 @@ export type LinkMode = "shortened" | "all"
 const ADDRESS_WORDS =
   /^(?:https?:\/\/\S+|(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]*(?::\d+)?(?:\/\S*|…|\.\.\.))$/iu
 
-/** Whether the page shows a link now; a closed menu's links are not shown. */
-const isShown = (link: Element): boolean =>
-  !link.closest(UNRENDERED_SELECTOR) &&
-  /** A `display: contents` link has no box of its own, but its children do. */
-  [link, ...Array.from(link.children)].some(
-    (element) =>
-      element.checkVisibility?.({
-        visibilityProperty: true,
-        checkVisibilityCSS: true
-      }) ?? true
-  )
+const hasShownBox = (element: Element): boolean =>
+  !element.closest(UNRENDERED_SELECTOR) &&
+  (element.checkVisibility?.({
+    visibilityProperty: true,
+    checkVisibilityCSS: true
+  }) ??
+    true)
 
-const wordsOf = (element: Element): string =>
-  (element.textContent ?? "").replace(/\s+/g, " ").trim()
+/**
+ * Whether text directly inside an element is on screen. An element with
+ * `display: contents` has no box of its own, so the nearest one around it that
+ * has a box answers for it.
+ */
+const showsText = (element: Element): boolean => {
+  const { display, visibility } = getComputedStyle(element)
+  if (display !== "contents") return hasShownBox(element)
+  if (visibility === "hidden" || visibility === "collapse") return false
+  if (element.closest(UNRENDERED_SELECTOR)) return false
+  return !element.parentElement || showsText(element.parentElement)
+}
+
+const tidy = (text: string): string => text.replace(/\s+/g, " ").trim()
+
+const wordsOf = (element: Element): string => tidy(element.textContent ?? "")
+
+/** An element's words on the live page, without those of hidden parts. */
+const shownWordsOf = (element: Element): string => {
+  const texts = element.ownerDocument.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT
+  )
+  let words = ""
+  while (texts.nextNode()) {
+    const { data, parentElement } = texts.currentNode as Text
+    if (data.trim() && !(parentElement && showsText(parentElement))) continue
+    words += data
+  }
+  return tidy(words)
+}
 
 const comparable = (address: string): string =>
   address
@@ -110,14 +135,20 @@ export class PageLinks {
   missingFrom(text: string, root: ParentNode = this.doc): string {
     const lines = new Set<string>()
     for (const link of root.querySelectorAll("a[href]")) {
-      if (!isShown(link)) continue
+      const shownWords = shownWordsOf(link)
+      const parts = [link, ...link.querySelectorAll("*")].filter(hasShownBox)
+      /** Nothing of it is on screen, as in a closed menu. */
+      if (!shownWords && parts.length === 0) continue
       const addresses = this.addressesOf(link).filter(
         (address) => !text.includes(`<${address}>`)
       )
       const words =
-        wordsOf(link) ||
+        shownWords ||
         link.getAttribute("aria-label")?.trim() ||
-        link.querySelector("img[alt]")?.getAttribute("alt")?.trim() ||
+        parts
+          .find((part) => part.matches("img[alt]"))
+          ?.getAttribute("alt")
+          ?.trim() ||
         "(no text)"
       if (
         addresses.every((address) => comparable(address) === comparable(words))

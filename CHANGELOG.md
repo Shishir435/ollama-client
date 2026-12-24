@@ -75,6 +75,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - LM Studio: loaded models are listed, and Unload works.
+- When LM Studio cannot load a model, the chat says so instead of blaming an
+  image or another part of your message.
+- The setup window no longer cuts off its buttons in a wide panel or tab.
 - Editing a message and pressing Send failed with "The original sources are
   unavailable or have changed". The edited message now gets an answer and keeps
   its files and images.

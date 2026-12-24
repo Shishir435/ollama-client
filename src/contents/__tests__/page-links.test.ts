@@ -101,6 +101,26 @@ describe("link addresses in page text", () => {
     )
   })
 
+  it("keeps the words of a link's hidden parts out of its label", () => {
+    const doc = page(
+      '<a href="/account">Account<span hidden>Inactive</span><i>Closed</i></a>'
+    )
+    const styled = doc.querySelector("i") as Element
+    styled.checkVisibility = () => false
+    expect(otherPageLinks(doc, "")).toBe(
+      "Other links on this page:\n- Account <https://site.example/account>"
+    )
+  })
+
+  it("lists a picture link whose wrappers have no box", () => {
+    const doc = page('<a href="/get"><span><img alt="Download"></span></a>')
+    for (const wrapper of doc.querySelectorAll("a, span"))
+      wrapper.checkVisibility = () => false
+    expect(otherPageLinks(doc, "")).toBe(
+      "Other links on this page:\n- Download <https://site.example/get>"
+    )
+  })
+
   it("does not take an added address for text of a hidden element", () => {
     const doc = article(
       `<a href="${FULL}">docs.example.com/guide/20…</a><span hidden>${FULL}</span>`
@@ -114,5 +134,18 @@ describe("link addresses in page text", () => {
         `- Read docs.example.com/guide/20… <${FULL}> before you start.`
       )
     ).toBe("Read docs.example.com/guide/20… before you start.")
+  })
+
+  it("finds a passage cut inside an added address", () => {
+    const text = `Read the server guide first <${FULL}>`
+    const start = text.indexOf("<") + 1
+    for (let end = start; end < text.length; end++) {
+      expect(passageText(text.slice(0, end))).toBe(
+        "Read the server guide first"
+      )
+      expect(passageText(`${text.slice(0, end)}…`)).toBe(
+        "Read the server guide first"
+      )
+    }
   })
 })
