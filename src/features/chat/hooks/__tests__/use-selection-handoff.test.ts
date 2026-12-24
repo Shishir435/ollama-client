@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   pending: undefined as unknown,
   taken: [] as string[],
   isFull: false,
+  whileRecording: () => {},
   inTab: false,
   setCurrentSessionId: vi.fn<(id: string) => Promise<void>>(),
   deleteSession: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
     set: async (_key: string, ids: string[]) => {
       if (mocks.isFull) throw new Error("Quota")
       mocks.taken = ids
+      mocks.whileRecording()
     },
     remove: async () => {
       mocks.pending = undefined
@@ -58,7 +60,11 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   }
 }))
 
-import { chatInputStore } from "@/features/chat/stores/chat-input-store"
+import {
+  chatInputStore,
+  discardComposerDraft,
+  selectComposerDraft
+} from "@/features/chat/stores/chat-input-store"
 import { useSelectionHandoff } from "../use-selection-handoff"
 
 const SESSION = "6f9619ff-8b86-4d01-b42d-00cf4fc964ff"
@@ -89,6 +95,7 @@ const holdElsewhere = () => {
 beforeEach(() => {
   mocks.taken = []
   mocks.isFull = false
+  mocks.whileRecording = () => {}
   mocks.pending = { text: "Quoted", sessionId: SESSION }
   mocks.inTab = false
   mocks.session.currentSessionId = "temporary"
@@ -96,7 +103,12 @@ beforeEach(() => {
   mocks.setCurrentSessionId.mockReset().mockImplementation(async (id) => {
     mocks.session.currentSessionId = id
   })
-  chatInputStore.setState({ input: "", selectionHandoffIds: [] })
+  discardComposerDraft(SESSION)
+  chatInputStore.setState({
+    input: "",
+    draftSessionId: null,
+    selectionHandoffIds: []
+  })
 })
 
 describe("a selection sent to a new chat", () => {
@@ -152,6 +164,28 @@ describe("a selection sent to a new chat", () => {
     expect(mocks.session.currentSessionId).toBe(SESSION)
     expect(chatInputStore.getState().input).toBe("> Quoted\n")
   })
+
+  it.each([
+    ["opened", true],
+    ["was declined", false]
+  ])(
+    "waits in the new chat when the user moves on after it %s",
+    async (_, opens) => {
+      if (!opens) mocks.setCurrentSessionId.mockResolvedValue(undefined)
+      mocks.whileRecording = () => {
+        mocks.session.currentSessionId = "another"
+        selectComposerDraft("another")
+      }
+      const { onNewChat } = open()
+      await waitFor(() => expect(mocks.pending).toBeUndefined())
+
+      expect(chatInputStore.getState().input).toBe("")
+      expect(onNewChat).not.toHaveBeenCalled()
+      expect(mocks.deleteSession).not.toHaveBeenCalled()
+      selectComposerDraft(SESSION)
+      expect(chatInputStore.getState().input).toBe("> Quoted\n")
+    }
+  )
 })
 
 describe("quoted text from the page menu", () => {

@@ -4,7 +4,10 @@ import {
   isHandoffTaken,
   recordHandoffTaken
 } from "@/features/chat/lib/taken-handoffs"
-import { chatInputStore } from "@/features/chat/stores/chat-input-store"
+import {
+  addToInactiveDraft,
+  chatInputStore
+} from "@/features/chat/stores/chat-input-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { assignChat, useWorkspaceStore } from "@/features/workspaces/store"
@@ -122,17 +125,21 @@ export function useSelectionHandoff({
           if (active && !catalog.membership[handoff.sessionId])
             await assignChat(handoff.sessionId, active)
           await sessions.setCurrentSessionId(handoff.sessionId)
+          /** Decided here: the user can open another chat while the use is recorded. */
+          const answeredIn = chatSessionStore.getState().currentSessionId
           await recordHandoffTaken(handoff.sessionId)
-          if (
-            chatSessionStore.getState().currentSessionId === handoff.sessionId
-          ) {
+          const current = chatSessionStore.getState().currentSessionId
+          const text = selectionDraft(handoff.text)
+          if (current === handoff.sessionId) {
             onNewChat()
             input.clearPendingChatSend()
-            input.setInput(selectionDraft(handoff.text))
-          } else {
+            input.setInput(text)
+          } else if (current === answeredIn) {
             /** The user stayed in a temporary chat, so the text comes to it. */
-            input.appendInput(selectionDraft(handoff.text))
+            input.appendInput(text)
             void sessions.deleteSession(handoff.sessionId)
+          } else {
+            addToInactiveDraft(handoff.sessionId, text)
           }
         }
         applied = true

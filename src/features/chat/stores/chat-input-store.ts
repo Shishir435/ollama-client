@@ -113,6 +113,15 @@ export const selectComposerDraft = (
   })
 }
 
+/** Leave text for a chat that is not open; it is there when the chat is opened. */
+export const addToInactiveDraft = (sessionId: string, text: string) => {
+  const parked = inactiveDrafts.get(sessionId)
+  inactiveDrafts.set(sessionId, {
+    stagedSummaryPage: parked?.stagedSummaryPage,
+    input: (parked?.input ?? "") + text
+  })
+}
+
 export const discardComposerDraft = (sessionId: string) => {
   inactiveDrafts.delete(sessionId)
 }
