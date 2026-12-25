@@ -615,13 +615,13 @@ function* embedInOrder<T extends { pageContent: string }>(
           undefined,
           signal ? { signal } : {}
         )
-  const window = bundled ? bundledConcurrency() : 1
+  const window = () => (bundled ? bundledConcurrency() : 1)
   const ahead: { doc: T; embedding: ReturnType<typeof embed> }[] = []
   let started = 0
   try {
     while (started < documents.length || ahead.length) {
       signal?.throwIfAborted()
-      while (started < documents.length && ahead.length < window) {
+      while (started < documents.length && ahead.length < window()) {
         const doc = documents[started++]
         const embedding = embed(doc)
         /** Reported on its turn, which never comes after an earlier failure. */

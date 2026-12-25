@@ -29,6 +29,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   JSON), under Settings → Privacy & data. Titles, dates, branches and model
   names are kept; images, files and tool calls leave a short note. Importing
   only adds chats, and the same file can be imported again without duplicates.
+- Find on this page, from the panel header. Describe what you are looking for in
+  your own words, and passages that mean the same are marked in the page, even
+  when they use other words. It works without a chat model, and the page is read
+  on your device only. Finding by meaning works in English for now; in other
+  languages it finds passages that share your words. PDFs are not covered.
+- Choose how many workers the built-in embedding model uses, from 2 to 4, in
+  Settings. Each one uses more memory.
 - LM Studio and llama.cpp have an API key field, for servers that require one.
 - Ask where a link leads: models that can call tools can read a page with the
   address of every link. A link shown as a shortened address always comes with
@@ -59,7 +66,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   there.
 - The built-in embedding model indexes attached files with several workers: up to
   about four times faster with 16 GB of memory or more, and about twice as fast
-  with 8 GB. Your questions go ahead of file indexing.
+  otherwise. Your questions go ahead of file indexing.
 - When the browser cannot open a side panel, the chat opens in a tab instead of a
   small popup window.
 - Text sent to the chat from a page or the address bar waits in memory instead of

@@ -27,6 +27,7 @@ import {
   nativeEmbeddingStatus,
   requestNativeEmbeddingCommand
 } from "@/lib/embeddings/native/migration"
+import { chooseBundledWorkers } from "@/lib/embeddings/native/pool-size"
 import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import { generateInNativeWorker } from "@/lib/embeddings/native/worker-client"
 import { isAppError } from "@/lib/error-utils"
@@ -78,12 +79,16 @@ const handlers = {
       (await ProviderManager.getProviderConfig(ProviderId.BROWSER))?.enabled ??
       false
   }),
-  [RpcMethod.EmbeddingsNativeGenerate]: async (request, signal) => ({
-    embedding: await generateInNativeWorker(request.text, {
-      signal,
-      background: request.background
-    })
-  }),
+  /** Firefox only: in Chromium the offscreen document answers this. */
+  [RpcMethod.EmbeddingsNativeGenerate]: async (request, signal) => {
+    chooseBundledWorkers(request.workers ?? 0)
+    return {
+      embedding: await generateInNativeWorker(request.text, {
+        signal,
+        background: request.background
+      })
+    }
+  },
   [RpcMethod.EmbeddingsNativeStatus]: async () => nativeEmbeddingStatus(),
   [RpcMethod.EmbeddingsIndexMessages]: async (request, signal) => {
     signal.throwIfAborted()

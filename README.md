@@ -26,6 +26,7 @@ A local AI sidebar for any web page. Ask about what you are reading with Ollama,
 - **Providers:** Ollama, LM Studio and llama.cpp built in; vLLM, LocalAI, KoboldCPP or any OpenAI-compatible server, and Anthropic, as custom providers.
 - **Local RAG** over your files: hybrid keyword + vector search, with offline embeddings bundled in the extension.
 - **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves.
+- **Find on this page** by meaning, with a model that runs in the extension. No chat model needed.
 - **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
 - **Vision** for models that support images.
 - **Selection button:** send highlighted text on any page straight to chat.

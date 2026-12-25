@@ -1,0 +1,188 @@
+import type { Page } from "@playwright/test"
+import { expect, test } from "../../fixtures/extension"
+import {
+  openConfiguredPanel,
+  startFakeChatServer
+} from "../../fixtures/fake-chat-server"
+
+/**
+ * "Find on this page", with the bundled model and no chat model at all. The
+ * fixture mounts the panel in a tab, so the web page is brought to the front
+ * and the panel is driven from behind it, as a side panel would be.
+ */
+
+const document = (title: string, body: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>${title}</title></head><body><main><h1>${title}</h1>${body}</main></body></html>`
+
+const FRIDGE =
+  "Because proofing takes so long, many bakers refrigerate the shaped dough until the next morning. The slow rise also gives the bread a deeper flavour, and the oven is free for something else in the evening."
+const SCORE =
+  "Score the top with a sharp blade just before baking so that the loaf can open where you want it to. A shallow cut at a low angle gives the crust its ear, while a deep one lets the steam escape too early."
+const PRIVATE = "Your account recovery code is 48215."
+
+const BREAD = document(
+  "Baking with sourdough",
+  `<p>A starter is flour and water left to ferment on the kitchen counter. Feed it regularly with equal parts of both and it stays active for years, whatever kind of flour you happen to have at home.</p>
+  <div style="height:2500px"></div>
+  <h2>Shaping</h2><p id="fridge">${FRIDGE}</p>
+  <h2>Before the oven</h2><p>${SCORE}</p>
+  <table><tr><th>Loaf</th><th>Baking time</th></tr><tr><td>Rye tin loaf</td><td>70 minutes</td></tr></table>
+  <x-note></x-note>
+  <iframe src="/tips"></iframe><iframe src="/login"></iframe>
+  <script>document.querySelector("x-note").attachShadow({ mode: "closed" }).innerHTML =
+    "<p>Marigold petals colour the crumb.</p>"</script>`
+)
+const PAGES = {
+  "/bread": BREAD,
+  "/tips": document("Tips", "<p>Turquoise tins rust quickly.</p>"),
+  "/login": document("Sign in", `<p>${PRIVATE}</p>`),
+  "/storage": document(
+    "Keeping bread",
+    "<p>Wrap the finished loaf in a cloth and leave it on the counter for a day or two. Sliced bread freezes well, and the slices go straight into the toaster without thawing first.</p><p>Put leftover dough in the refrigerator overnight and bake it the following day.</p>"
+  ),
+  "/recipe.pdf": document("A PDF by its address", "<p>Not searched.</p>")
+}
+
+/** Sites the user excluded, as Settings saves them. */
+const exclude = (panel: Page, pattern: string) =>
+  panel.evaluate(
+    (saved) => chrome.storage.sync.set({ "exclude-url-pattern": saved }),
+    JSON.stringify([pattern])
+  )
+
+const marks = (page: Page, name = "olc-find-current") =>
+  page.evaluate(
+    (key) => [...(CSS.highlights.get(key) ?? [])].map(String).join(""),
+    name
+  )
+
+const inView = (page: Page, selector: string) =>
+  page.evaluate((target) => {
+    const box = window.document.querySelector(target)?.getBoundingClientRect()
+    return !!box && box.top >= 0 && box.bottom <= innerHeight
+  }, selector)
+
+test("@critical finds a passage by its meaning without a chat model", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({ model: "unused", pages: PAGES })
+  try {
+    const page = await extension.context.newPage()
+    await page.goto(`${server.origin}/bread`)
+    const before = await page.evaluate(() => window.document.body.innerHTML)
+    const panel = await extension.context.newPage()
+    /** Nothing listens on this port, so there is no model to chat with. */
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: "http://127.0.0.1:9",
+      model: "unused"
+    })
+    await exclude(panel, "/login$")
+    await expect(panel.getByText("Works without a chat model.")).toBeVisible()
+    await panel
+      .getByRole("button", { name: "Find on this page" })
+      .last()
+      .click()
+    const input = panel.getByRole("textbox", {
+      name: "What are you looking for?"
+    })
+    await expect(input).toBeFocused()
+    await page.bringToFront()
+
+    await input.fill("putting it in the fridge overnight")
+    const results = panel.getByRole("dialog").getByRole("listitem")
+    await expect(results.first()).toContainText("refrigerate the shaped dough")
+    await expect(results.first()).toContainText("Similar meaning")
+    await expect.poll(() => marks(page)).toContain("refrigerate the shaped")
+    expect(await inView(page, "#fridge")).toBe(true)
+    expect(await page.evaluate(() => window.document.body.innerHTML)).toBe(
+      before
+    )
+
+    /** Exact words are found in a table, a closed shadow root and a frame. */
+    for (const [query, found] of [
+      ["Rye tin loaf", "Rye tin loaf | 70 minutes"],
+      ["Marigold petals", "Marigold petals colour the crumb."],
+      ["Turquoise tins", "Turquoise tins rust quickly."]
+    ]) {
+      await input.fill(query)
+      await expect(results.first()).toContainText(found)
+      await expect(results.first()).toContainText("Same words")
+    }
+    /** The frame at a sign-in address is excluded, like a page there would be. */
+    await input.fill("account recovery code")
+    await expect(
+      panel.getByText("Nothing on this page is close to that.")
+    ).toBeVisible()
+    await expect(results).toHaveCount(0)
+    await expect.poll(() => marks(page, "olc-find")).toBe("")
+
+    /** Text the page adds later is searched too, without moving the page. */
+    await input.fill("parking permit office")
+    await expect(
+      panel.getByText("Nothing on this page is close to that.")
+    ).toBeVisible()
+    await page.evaluate(() => {
+      scrollTo(0, 0)
+      const added = window.document.createElement("p")
+      added.textContent = "The parking permit office closes at noon."
+      window.document.querySelector("main")?.append(added)
+    })
+    await expect(results.first()).toContainText(
+      "The parking permit office closes"
+    )
+    await expect
+      .poll(() => marks(page))
+      .toContain("The parking permit office closes")
+
+    /** The same search goes on in the next page. */
+    await input.fill("putting it in the fridge overnight")
+    await expect(results.first()).toContainText("refrigerate the shaped dough")
+    await page.goto(`${server.origin}/storage`)
+    await expect(results.first()).toContainText("in the refrigerator overnight")
+    await expect.poll(() => marks(page)).toContain("refrigerator overnight")
+
+    await panel.getByRole("button", { name: "Close", exact: true }).click()
+    await expect.poll(() => page.evaluate(() => CSS.highlights.size)).toBe(0)
+    expect(server.chats).toEqual([])
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical says why a page cannot be searched", async ({ extension }) => {
+  const server = await startFakeChatServer({ model: "fixture", pages: PAGES })
+  try {
+    const page = await extension.context.newPage()
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: "fixture"
+    })
+    await exclude(panel, "/login$")
+    await panel.getByRole("button", { name: "Find on this page" }).click()
+    await page.bringToFront()
+    for (const [url, why] of [
+      [
+        "chrome://version",
+        "The browser doesn’t let extensions read this page."
+      ],
+      [`${server.origin}/recipe.pdf`, "This is a PDF."],
+      [`${server.origin}/login`, "This page is excluded"],
+      [`${server.origin}/bread`, "Describe it in your own words."]
+    ]) {
+      await page.goto(url)
+      await expect(panel.getByText(why)).toBeVisible()
+    }
+
+    await panel.evaluate(() =>
+      chrome.storage.sync.set({ "browser-tab-access": JSON.stringify(false) })
+    )
+    await page.goto(`${server.origin}/storage`)
+    await expect(
+      panel.getByText("Reading pages is turned off in Settings.")
+    ).toBeVisible()
+  } finally {
+    await server.close()
+  }
+})

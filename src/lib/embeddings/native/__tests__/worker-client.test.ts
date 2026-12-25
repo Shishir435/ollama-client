@@ -139,8 +139,9 @@ describe("native worker cancellation", () => {
 
 describe("native worker pool", () => {
   it.each([
-    ["two cores", 2, 8, 1],
-    ["little memory", 12, 4, 1],
+    ["two cores", 2, 8, 2],
+    ["little memory", 12, 4, 2],
+    ["two cores and plenty of memory", 2, 16, 2],
     ["four cores", 4, 8, 2],
     ["plenty of both", 32, 16, 4],
     ["8 GB", 32, 8, 2],
@@ -152,6 +153,16 @@ describe("native worker pool", () => {
     const { send } = await load()
     for (let i = 0; i < 20; i++) send(`${i}`, { background: true })
     expect(FakeWorker.all).toHaveLength(size)
+  })
+  it("uses the number the user picked, and more as soon as it is raised", async () => {
+    machine(12, 8)
+    const { send } = await load()
+    const { chooseBundledWorkers } = await import("../pool-size")
+    for (let i = 0; i < 10; i++) send(`${i}`, { background: true })
+    expect(FakeWorker.all).toHaveLength(2)
+    chooseBundledWorkers(4)
+    send("next", { background: true })
+    expect(FakeWorker.all).toHaveLength(4)
   })
   it("loads one copy for a question that meets one passage", async () => {
     const { send } = await load()
@@ -171,11 +182,12 @@ describe("native worker pool", () => {
     const { send, finished } = await load()
     for (const text of ["p1", "p2", "p3"]) send(text, { background: true })
     send("question")
-    for (let i = 0; i < 4; i++) {
+    /** The second worker stays busy with p2 throughout. */
+    for (let i = 0; i < 3; i++) {
       FakeWorker.all[0].answer()
       await flush()
     }
-    expect(finished).toEqual(["p1", "question", "p2", "p3"])
+    expect(finished).toEqual(["p1", "question", "p3"])
   })
   it("does not leave a passage waiting forever behind steady questions", async () => {
     machine(2)

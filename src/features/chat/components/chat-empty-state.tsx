@@ -1,5 +1,5 @@
 import { FilePlus2, Layers, Lightbulb, Quote, TextSearch } from "lucide-react"
-import { useEffect, useId } from "react"
+import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -13,10 +13,12 @@ import {
   useReadingSummaryPage
 } from "@/features/chat/stores/chat-input-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
 import { useChatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
+import { isChatTab } from "@/lib/chat-tab"
 import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
 import { RatingRequestCard } from "./rating-request-card"
@@ -50,6 +52,10 @@ export const ChatEmptyState = ({
   }, [feedback, chatPageDisabled, devicePageAccess])
   const readingPage = useReadingSummaryPage()
   const { status } = useProviderModels()
+  const setFindOpen = useFindPageStore((state) => state.setOpen)
+  /** Kept through a background check, like the status card above it. */
+  const [settled, setSettled] = useState(status)
+  if (status !== "loading" && status !== settled) setSettled(status)
   const [config, setConfig, { isLoading: configLoading }] = useSetting(
     SETTINGS.CONTENT_EXTRACTION_CONFIG
   )
@@ -123,6 +129,21 @@ export const ChatEmptyState = ({
         )}
       </div>
       <ProviderStatusCard />
+      {(settled === "error" || settled === "empty") && !isChatTab() && (
+        <div className="flex w-full max-w-sm flex-col items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => setFindOpen(true)}>
+            <TextSearch aria-hidden className="icon-sm" />
+            {t("find_page.title")}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {t("find_page.no_model_needed")}
+          </p>
+        </div>
+      )}
       {(status === "ready" || feedback) && (
         <div className="flex w-full max-w-sm flex-col items-center gap-3">
           {status === "ready" && (

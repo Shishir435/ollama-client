@@ -1,26 +1,35 @@
-/**
- * Each busy copy of the model takes about 300 MB, often beside a chat model that
- * needs the rest of the memory. Older Chrome never reports more than 8 GB and
- * Firefox reports nothing, so both count as 8 GB.
- */
-const maxWorkers = (memoryGb = 8): number =>
-  memoryGb >= 16 ? 4 : memoryGb > 4 ? 2 : 1
+/** One worker reads a long page in about 25 seconds, two in about 12. */
+const MIN_WORKERS = 2
+const MAX_WORKERS = 4
+/** What a user can pick in Settings. 0 lets the extension decide. */
+export const BUNDLED_WORKER_CHOICES = [0, 2, 3, 4] as const
+export type BundledWorkers = (typeof BUNDLED_WORKER_CHOICES)[number]
 
-/** Workers the bundled model may use here. Half the cores always stay free. */
+/**
+ * The offscreen document that runs the model cannot read settings, so each
+ * request carries the choice and whoever starts or paces workers records it.
+ */
+let chosen: BundledWorkers = 0
+export const chooseBundledWorkers = (workers: BundledWorkers): void => {
+  chosen = workers
+}
+
+/**
+ * Workers the bundled model may use here. Each busy copy takes about 300 MB,
+ * often beside a chat model, so four need 16 GB and half the cores spare. Older
+ * Chrome never reports more than 8 GB and Firefox reports nothing; both get two
+ * unless the user picks more.
+ */
 export const bundledPoolSize = (): number => {
+  if (chosen) return chosen
   const { hardwareConcurrency, deviceMemory } = navigator as Navigator & {
     /** Chromium only. */
     deviceMemory?: number
   }
+  if ((deviceMemory ?? 0) < 16) return MIN_WORKERS
   const spare = Math.floor((hardwareConcurrency || 1) / 2)
-  return Math.min(maxWorkers(deviceMemory), Math.max(1, spare))
+  return Math.min(MAX_WORKERS, Math.max(MIN_WORKERS, spare))
 }
 
-/**
- * Texts to send at once: one in each worker and one ready behind it. A single
- * worker gets one at a time, so no text spends its timeout waiting in line.
- */
-export const bundledConcurrency = (): number => {
-  const size = bundledPoolSize()
-  return size === 1 ? 1 : size * 2
-}
+/** Texts to send at once: one in each worker and one ready behind it. */
+export const bundledConcurrency = (): number => bundledPoolSize() * 2

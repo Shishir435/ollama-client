@@ -148,10 +148,10 @@ const dispatch = (): void => {
   while (waiting.length) {
     let member = pool.find((candidate) => !candidate.job)
     if (!member) {
-      poolLimit ??= bundledPoolSize()
       /** One text waiting per worker is not worth loading another copy for. */
       if (pool.length && waiting.length <= pool.length) return
-      if (pool.length >= poolLimit) return
+      if (pool.length >= Math.min(bundledPoolSize(), poolLimit ?? Infinity))
+        return
       try {
         member = startWorker()
       } catch (error) {

@@ -2017,6 +2017,9 @@
         "mode_bundled": "内置",
         "mode_external": "提供商嵌入",
         "mode_bundled_help": "MiniLM 在扩展中运行，无需服务器。",
+        "workers": "工作进程数",
+        "workers_help": "进程越多，读取文件和页面越快。每个进程工作时约占用 300 MB 内存。",
+        "workers_auto": "自动",
         "mode_external_help": "使用 Ollama、LM Studio、llama.cpp 或本地或托管提供商。",
         "switch_builtin": "切换到内置模式",
         "switch_server": "切换到提供商嵌入",
@@ -3279,5 +3282,27 @@
     "message": "一条简短的评价能帮助更多人找到它。",
     "review": "写评价",
     "dismiss": "不用了"
+  },
+  "find_page": {
+    "title": "在此页面中查找",
+    "no_model_needed": "无需聊天模型即可使用。",
+    "placeholder": "你想找什么？",
+    "intro": "用自己的话描述即可。即使用词不同，也能找到意思相近的段落。页面只在此设备上读取。",
+    "previous": "上一个结果",
+    "next": "下一个结果",
+    "position": "第 {{current}} 个，共 {{total}} 个",
+    "reading": "已读取 {{read}} / {{total}} 个段落",
+    "nothing": "此页面没有相近的内容。请换个说法试试。",
+    "no_words": "此页面没有包含这些词的段落。",
+    "same_words": "词语相同",
+    "same_meaning": "意思相近",
+    "words_only_language": "按意思查找目前仅支持英语。以下段落包含你输入的词。",
+    "words_only_model": "按意思查找的模型无法启动。以下段落包含你输入的词。",
+    "opening": "正在打开页面…",
+    "off": "设置中已关闭页面读取。",
+    "private": "隐私窗口中的页面永远不会被读取。",
+    "restricted": "浏览器不允许扩展读取此页面。",
+    "pdf": "这是 PDF 文件。这里只能查找网页内容。如需就其提问，请将它添加到聊天中。",
+    "failed": "无法读取此页面。请重新加载后再试。"
   }
 }

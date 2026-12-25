@@ -1,0 +1,276 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { PageReading, PaintRequest } from "../page-script"
+
+const mocks = vi.hoisted(() => ({
+  executeScript: vi.fn(),
+  insertCSS: vi.fn(async () => undefined),
+  connect: vi.fn(),
+  getTab: vi.fn(),
+  isFirefox: vi.fn(() => false),
+  access: vi.fn(),
+  tabAccess: true,
+  embed: vi.fn(),
+  wordsOnly: vi.fn()
+}))
+vi.mock("@/lib/browser-api", () => ({
+  browser: {
+    scripting: {
+      executeScript: mocks.executeScript,
+      insertCSS: mocks.insertCSS
+    },
+    tabs: { connect: mocks.connect, get: mocks.getTab }
+  },
+  isFirefox: mocks.isFirefox
+}))
+vi.mock("@/lib/browser-tab-access", () => ({
+  classifyTabAccess: mocks.access
+}))
+vi.mock("@/lib/storage/setting-access", () => ({
+  readSetting: async () => mocks.tabAccess
+}))
+vi.mock("@/lib/storage/content-policy-settings", () => ({
+  TAB_ACCESS_SETTING: {}
+}))
+vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn() } }))
+vi.mock("@/lib/embeddings/native/client", () => ({
+  loadBundledWorkers: async () => 0,
+  generateBundledEmbedding: mocks.embed
+}))
+vi.mock("../search-language", () => ({ wordsOnlyReason: mocks.wordsOnly }))
+
+import { type FindProgress, FindSession } from "../find-session"
+
+const PAGE = "https://site.example/article"
+const TEXTS = [
+  "Bakers refrigerate the shaped dough until morning.",
+  "Wash the bowl by hand."
+]
+const reading = (texts = TEXTS, version = 1): PageReading => ({
+  version,
+  lang: "en",
+  passages: texts.map((text, id) => ({
+    id,
+    text,
+    heading: "",
+    minor: false,
+    away: id
+  }))
+})
+
+const makePort = (frameId: number) => {
+  const messages = new Set<(value: PageReading) => void>()
+  const closes = new Set<() => void>()
+  return {
+    frameId,
+    sent: [] as PaintRequest[],
+    postMessage(request: PaintRequest) {
+      this.sent.push(request)
+    },
+    disconnect: vi.fn(),
+    onMessage: {
+      addListener: (listener: (value: PageReading) => void) =>
+        messages.add(listener)
+    },
+    onDisconnect: {
+      addListener: (listener: () => void) => closes.add(listener)
+    },
+    answer: (value: PageReading) => {
+      for (const listener of messages) listener(value)
+    },
+    drop: () => {
+      for (const listener of closes) listener()
+    }
+  }
+}
+
+let ports: Map<number, ReturnType<typeof makePort>>
+let frames: { frameId: number; result: { url: string; type?: string } }[]
+let progress: FindProgress[]
+const events = {
+  onProgress: (value: FindProgress) => progress.push(value),
+  onPageChange: vi.fn(),
+  onLost: vi.fn()
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  ports = new Map()
+  progress = []
+  frames = [{ frameId: 0, result: { url: PAGE, type: "text/html" } }]
+  mocks.tabAccess = true
+  mocks.isFirefox.mockReturnValue(false)
+  mocks.getTab.mockResolvedValue({ url: PAGE, incognito: false })
+  mocks.access.mockImplementation(async (url?: string) =>
+    !url?.startsWith("https:")
+      ? "restricted"
+      : url.includes("bank")
+        ? "excluded"
+        : "ok"
+  )
+  mocks.executeScript.mockImplementation(
+    async ({ func }: { func?: unknown }) => (func ? frames : [])
+  )
+  mocks.connect.mockImplementation(
+    (_tab: number, { frameId }: { frameId: number }) => {
+      const port = makePort(frameId)
+      ports.set(frameId, port)
+      queueMicrotask(() => port.answer(reading()))
+      return port
+    }
+  )
+  mocks.wordsOnly.mockResolvedValue(undefined)
+  mocks.embed.mockImplementation(async (text: string) =>
+    /dough|fridge/.test(text) ? [1, 0] : [0, 1]
+  )
+})
+
+const open = async () => {
+  const session = await FindSession.open(7, events)
+  if (typeof session === "string") throw new Error(session)
+  return session
+}
+
+describe("opening a page", () => {
+  it.each([
+    ["off", () => (mocks.tabAccess = false)],
+    [
+      "private",
+      () => mocks.getTab.mockResolvedValue({ url: PAGE, incognito: true })
+    ],
+    ["excluded", () => mocks.getTab.mockResolvedValue({ url: `${PAGE}/bank` })],
+    [
+      "restricted",
+      () => mocks.getTab.mockResolvedValue({ url: "chrome://version" })
+    ],
+    ["pdf", () => mocks.getTab.mockResolvedValue({ url: `${PAGE}/a.pdf` })]
+  ])("refuses a page that is %s before touching it", async (why, arrange) => {
+    arrange()
+    expect(await FindSession.open(7, events)).toBe(why)
+    expect(mocks.executeScript).not.toHaveBeenCalled()
+    expect(mocks.insertCSS).not.toHaveBeenCalled()
+  })
+
+  it("recognizes a PDF without a telling address", async () => {
+    frames[0].result.type = "application/pdf"
+    expect(await FindSession.open(7, events)).toBe("pdf")
+    expect(mocks.connect).not.toHaveBeenCalled()
+  })
+
+  it("refuses a page that moved somewhere excluded meanwhile", async () => {
+    frames[0].result.url = "https://bank.example/"
+    expect(await FindSession.open(7, events)).toBe("excluded")
+    expect(mocks.connect).not.toHaveBeenCalled()
+  })
+
+  it("never reads an embedded frame of an excluded site", async () => {
+    frames.push(
+      { frameId: 4, result: { url: "https://bank.example/widget" } },
+      { frameId: 5, result: { url: "https://video.example/embed" } },
+      { frameId: 6, result: { url: "data:text/html,x" } }
+    )
+    await open()
+    expect([...ports.keys()]).toEqual([0, 5])
+    expect(mocks.insertCSS).toHaveBeenCalledWith(
+      expect.objectContaining({ target: { tabId: 7, frameIds: [0, 5] } })
+    )
+  })
+
+  it("still opens the page when a frame disappears", async () => {
+    frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
+    mocks.insertCSS.mockRejectedValueOnce(new Error("No frame with id 5"))
+    await open()
+    expect([...ports.keys()]).toEqual([0])
+  })
+
+  it("says so when the browser blocks the page", async () => {
+    mocks.executeScript.mockRejectedValue(new Error("Cannot access contents"))
+    expect(await FindSession.open(7, events)).toBe("restricted")
+  })
+
+  it("paints from the origin each browser honours", async () => {
+    await open()
+    expect(mocks.insertCSS).toHaveBeenLastCalledWith(
+      expect.objectContaining({ origin: "AUTHOR" })
+    )
+    mocks.isFirefox.mockReturnValue(true)
+    await open()
+    expect(mocks.insertCSS).toHaveBeenLastCalledWith(
+      expect.objectContaining({ origin: "USER" })
+    )
+  })
+})
+
+describe("searching", () => {
+  it("shows the passage that means the same, and reads each one once", async () => {
+    const session = await open()
+    await session.search("putting it in the fridge")
+    expect(progress.at(-1)).toMatchObject({ done: true, read: 2, total: 2 })
+    expect(progress.at(-1)?.matches.map(({ item }) => item.id)).toEqual([0])
+    mocks.embed.mockClear()
+    await session.search("the fridge again")
+    expect(mocks.embed).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves the model alone when only words can help", async () => {
+    mocks.wordsOnly.mockResolvedValue("language")
+    const session = await open()
+    await session.search("bowl")
+    expect(mocks.embed).not.toHaveBeenCalled()
+    expect(progress.at(-1)).toMatchObject({ done: true, wordsOnly: "language" })
+    expect(progress.at(-1)?.matches.map(({ item }) => item.id)).toEqual([1])
+  })
+
+  it("keeps the matching words when the model cannot run", async () => {
+    mocks.embed.mockRejectedValue(new Error("no wasm"))
+    const session = await open()
+    await session.search("bowl")
+    expect(progress.at(-1)).toMatchObject({ done: true, wordsOnly: "model" })
+    expect(progress.at(-1)?.matches).toHaveLength(1)
+  })
+
+  it("stops the last search when a new one starts", async () => {
+    const session = await open()
+    const first = session.search("fridge")
+    const second = session.search("")
+    await Promise.all([first, second])
+    expect(progress).toEqual([])
+  })
+
+  it("searches again when the page changes", async () => {
+    const session = await open()
+    await session.search("fridge")
+    ports.get(0)?.answer(reading(["Cold dough keeps for a day."], 2))
+    expect(events.onPageChange).toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(progress.at(-1)).toMatchObject({
+        done: true,
+        total: 1,
+        matches: [{ item: { text: "Cold dough keeps for a day." } }]
+      })
+    )
+  })
+
+  it("asks each frame to paint only its own matches", async () => {
+    frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
+    const session = await open()
+    await session.search("fridge")
+    const matches = progress.at(-1)?.matches ?? []
+    expect(matches.map(({ item }) => item.frameId).sort()).toEqual([0, 5])
+    const inFrame = matches.find(({ item }) => item.frameId === 5)
+    session.paint(matches, inFrame, "asked")
+    expect(ports.get(0)?.sent.at(-1)).toMatchObject({ ids: [0], version: 1 })
+    expect(ports.get(0)?.sent.at(-1)).not.toHaveProperty("current")
+    expect(ports.get(5)?.sent.at(-1)).toMatchObject({
+      ids: [0],
+      current: 0,
+      reveal: "asked"
+    })
+  })
+
+  it("ends when the page is left", async () => {
+    const session = await open()
+    ports.get(0)?.drop()
+    expect(events.onLost).toHaveBeenCalledTimes(1)
+    expect(session.alive).toBe(false)
+  })
+})

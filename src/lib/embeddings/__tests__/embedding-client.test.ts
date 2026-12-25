@@ -31,7 +31,10 @@ const realSetTimeout = globalThis.setTimeout
 const realTicks = () => new Promise((resolve) => realSetTimeout(resolve, 20))
 
 const { bundledEmbed } = vi.hoisted(() => ({ bundledEmbed: vi.fn() }))
-vi.mock("../native/client", () => ({ generateBundledEmbedding: bundledEmbed }))
+vi.mock("../native/client", () => ({
+  generateBundledEmbedding: bundledEmbed,
+  loadBundledWorkers: vi.fn().mockResolvedValue(0)
+}))
 
 // Mock the provider factory with the hoisted mockEmbed
 vi.mock("@/lib/providers/factory", () => {
