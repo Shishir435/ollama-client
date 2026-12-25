@@ -7,6 +7,7 @@ vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
   contextSwitchesSaved: () => Promise.resolve()
 }))
 
+import { PRIMED_FOR_MS } from "@/lib/prompt-priming"
 import { usePromptPriming } from "../use-prompt-priming"
 
 const request = {
@@ -63,6 +64,28 @@ describe("usePromptPriming", () => {
     await wait(700)
     rerender(next)
     expect(signalOf(0).aborted).toBe(true)
+  })
+
+  it("reads again for a draft typed for longer than the server remembers", async () => {
+    const { rerender } = start({ input: "a", request })
+    await wait(700)
+    await wait(PRIMED_FOR_MS - 1000)
+    rerender({ input: "ab", request })
+    await wait(700)
+    expect(call).toHaveBeenCalledTimes(1)
+
+    rerender({ input: "abc", request })
+    await wait(700)
+    expect(call).toHaveBeenCalledTimes(2)
+    rerender({ input: "abcd", request })
+    await wait(700)
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+
+  it("lets the server forget a draft nobody is typing in", async () => {
+    start({ input: "a", request })
+    await wait(PRIMED_FOR_MS * 5)
+    expect(call).toHaveBeenCalledTimes(1)
   })
 
   it("waits for a new pause after the draft was cleared", async () => {

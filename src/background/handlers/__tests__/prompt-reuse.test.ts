@@ -389,6 +389,38 @@ describe("reading ahead", () => {
     expect((await readAhead([])).wire).toBeUndefined()
   })
 
+  it("never reads while another chat is being answered", async () => {
+    let finish = () => {}
+    vi.spyOn(ollama, "streamChat").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(undefined as never)
+        })
+    )
+    const other = save(1, "user", "Hello")
+    const answer = handleChatWithModel(
+      {
+        type: "CHAT_WITH_MODEL",
+        payload: {
+          model: "llama3",
+          messages: [other],
+          sessionId: "chat-2",
+          requestId: "r-other",
+          clientContextPrepared: true
+        }
+      },
+      createMockPort("chat"),
+      createMockIsPortClosed(false)
+    )
+    expect((await readAhead([])).wire).toBeUndefined()
+    await vi.waitFor(() => expect(ollama.streamChat).toHaveBeenCalled())
+    expect((await readAhead([])).wire).toBeUndefined()
+
+    finish()
+    await answer
+    expect((await readAhead([])).wire).toBeDefined()
+  })
+
   it("gives way at once when the message is sent", async () => {
     let signal: AbortSignal | undefined
     vi.spyOn(ollama, "streamChat").mockImplementationOnce(

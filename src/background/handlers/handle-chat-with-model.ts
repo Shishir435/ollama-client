@@ -23,7 +23,7 @@ import {
 } from "@/background/lib/chat-prompt"
 import { withErrorContext } from "@/background/lib/error-handler"
 import { isImageOnlyModel } from "@/background/lib/image-only-model"
-import { stopPriming } from "@/background/lib/prime-chat-prompt"
+import { whileAnswering } from "@/background/lib/prime-chat-prompt"
 import { packProviderRequest } from "@/background/lib/request-budget"
 import {
   resolveModelCapabilities,
@@ -208,14 +208,14 @@ const createChunkHandler = (
 }
 
 /**
- * Main handler for streaming chat interactions.
+ * Streaming chat interactions.
  * Features:
  * 1. Preservation of conversation history.
  * 2. Automated memory/RAG injection from past conversations.
  * 3. Dynamic system prompt assembly.
  * 4. Cross-origin safe message streaming via browser ports.
  */
-export const handleChatWithModel = withErrorContext(
+const answerChat = withErrorContext(
   async (
     msg: ChatWithModelMessage,
     port: ChatStreamSink,
@@ -225,8 +225,6 @@ export const handleChatWithModel = withErrorContext(
     const abortKey = msg.payload.requestId || port.abortScopeKey || port.name
     const ac = new AbortController()
     setAbortController(abortKey, ac)
-    /** The server keeps what it has read, so the answer waits for nothing. */
-    stopPriming()
 
     const workspace = await workspaceFor(msg.payload.sessionId)
     const modelParams = await getResolvedModelConfig(model, providerId)
@@ -538,3 +536,7 @@ export const handleChatWithModel = withErrorContext(
     }
   }
 )
+
+/** Main handler: answers with early prompt reads stopped until it is done. */
+export const handleChatWithModel: typeof answerChat = (...args) =>
+  whileAnswering(() => answerChat(...args))

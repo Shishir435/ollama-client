@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   getCurrent: vi.fn(),
   updateWindow: vi.fn(),
+  getAllWindows: vi.fn(),
   getContexts: vi.fn(),
   runtime: {} as Record<string, unknown>,
   getViews: vi.fn()
@@ -21,7 +22,7 @@ vi.mock("@/lib/browser-api", () => ({
       update: mocks.update,
       getCurrent: mocks.getCurrent
     },
-    windows: { update: mocks.updateWindow }
+    windows: { update: mocks.updateWindow, getAll: mocks.getAllWindows }
   }
 }))
 
@@ -213,6 +214,26 @@ describe("takesHandoff", () => {
 })
 
 describe("isChatInView", () => {
+  beforeEach(() => {
+    mocks.getAllWindows.mockResolvedValue([{ id: 1, state: "normal" }])
+  })
+
+  it("counts nothing in a minimized window", async () => {
+    mocks.getAllWindows.mockResolvedValue([
+      { id: 1, state: "minimized" },
+      { id: 2, state: "normal" }
+    ])
+    mocks.getContexts.mockResolvedValue([{ windowId: 1 }])
+    mocks.query.mockResolvedValue([
+      { id: 1, windowId: 1, url: TAB },
+      { id: 2, windowId: 2, url: "https://example.com/" }
+    ])
+    expect(await isChatInView()).toBe(false)
+
+    mocks.query.mockResolvedValue([{ id: 1, windowId: 2, url: TAB }])
+    expect(await isChatInView()).toBe(true)
+  })
+
   it("counts an open side panel", async () => {
     mocks.getContexts.mockResolvedValue([{ windowId: 1 }])
 
@@ -220,11 +241,13 @@ describe("isChatInView", () => {
   })
 
   it("counts a chat tab only while it is the one shown", async () => {
-    mocks.query.mockResolvedValue([{ id: 1, url: TAB }])
+    mocks.query.mockResolvedValue([{ id: 1, windowId: 1, url: TAB }])
     expect(await isChatInView()).toBe(true)
     expect(mocks.query).toHaveBeenCalledWith({ active: true })
 
-    mocks.query.mockResolvedValue([{ id: 2, url: "https://example.com/" }])
+    mocks.query.mockResolvedValue([
+      { id: 2, windowId: 1, url: "https://example.com/" }
+    ])
     expect(await isChatInView()).toBe(false)
   })
 })

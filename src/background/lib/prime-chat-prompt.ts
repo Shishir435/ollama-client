@@ -23,6 +23,7 @@ import { withNonNativeToolPrompt } from "@/background/lib/stream-chat-with-non-n
 import { estimateTokens } from "@/lib/embeddings/chunker"
 import { isImageFile } from "@/lib/image-utils"
 import { logger } from "@/lib/logger"
+import { PRIMED_FOR_MS } from "@/lib/prompt-priming"
 import { contextLengthHint } from "@/lib/providers/capabilities"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
@@ -40,12 +41,6 @@ import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ChatMessage } from "@/types"
 
 /**
- * Ollama forgets a model after five idle minutes unless told otherwise, and
- * what it read with it. A draft open longer than this is read again.
- */
-const PRIMED_FOR_MS = 4 * 60_000
-
-/**
  * A page this short goes into every prompt whole. A longer one sends passages
  * picked for the question, which is not known yet. Kept under the smallest
  * allowance in the query classifier, since overlapping passages add a little.
@@ -53,13 +48,30 @@ const PRIMED_FOR_MS = 4 * 60_000
 const WHOLE_PAGE_TOKENS = 1300
 
 let running: AbortController | undefined
+let answering = 0
 let primed: { key: string; at: number } | undefined
 
-/** A real request is about to use the model, or the draft it was for is gone. */
+/** Drops what is being read early, and what is known to have been read. */
 export const stopPriming = (): void => {
   running?.abort()
   running = undefined
   primed = undefined
+}
+
+/**
+ * Runs a real request with the model to itself. Another chat's draft must not
+ * slow the answer down, or make the server load a second model beside it.
+ */
+export const whileAnswering = async <T>(
+  answer: () => Promise<T>
+): Promise<T> => {
+  stopPriming()
+  answering += 1
+  try {
+    return await answer()
+  } finally {
+    answering -= 1
+  }
 }
 
 /**
@@ -247,6 +259,7 @@ export const primeChatPrompt = async (
   request: ModelsPrimePromptRequest,
   callerSignal: AbortSignal
 ): Promise<ModelsPrimePromptResult> => {
+  if (answering > 0) return { primed: false }
   const key = JSON.stringify(request)
   if (primed?.key === key && Date.now() - primed.at < PRIMED_FOR_MS)
     return { primed: false }

@@ -32,6 +32,18 @@ describe("showAnswerBadge", () => {
     expect(mocks.setBadgeText).toHaveBeenLastCalledWith({ text: "2" })
   })
 
+  it("counts two answers that finish together as two", async () => {
+    let text = ""
+    mocks.getBadgeText.mockImplementation(async () => text)
+    mocks.setBadgeText.mockImplementation(async (badge: { text: string }) => {
+      text = badge.text
+    })
+
+    await Promise.all([showAnswerBadge(), showAnswerBadge()])
+
+    expect(text).toBe("2")
+  })
+
   it("stays quiet when the user is looking at a chat", async () => {
     mocks.isChatInView.mockResolvedValue(true)
 
@@ -44,5 +56,9 @@ describe("showAnswerBadge", () => {
     mocks.isChatInView.mockRejectedValue(new Error("no tabs"))
 
     await expect(showAnswerBadge()).resolves.toBeUndefined()
+
+    mocks.isChatInView.mockResolvedValue(false)
+    await showAnswerBadge()
+    expect(mocks.setBadgeText).toHaveBeenCalledWith({ text: "1" })
   })
 })
