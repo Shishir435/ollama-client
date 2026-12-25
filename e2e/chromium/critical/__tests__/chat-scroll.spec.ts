@@ -30,7 +30,13 @@ test("@critical the chat follows each question, until the user scrolls away", as
       chat.messages?.at(-1)?.content?.includes("Eighth")
         ? Array(5).fill(ANSWER).join("\n\n")
         : ANSWER,
-    wordDelayMs: 15
+    /** The first five are only read once finished; the rest are acted on midway. */
+    wordDelayMs: (chat) =>
+      /First|Second|Third|Fourth|Fifth/.test(
+        chat.messages?.at(-1)?.content ?? ""
+      )
+        ? 2
+        : 15
   })
   try {
     const panel = await extension.context.newPage()

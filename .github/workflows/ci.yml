@@ -28,63 +28,45 @@ permissions:
 jobs:
   changes:
     name: Changed areas
-    # Scope pull request checks to the files they can validate. Push, dispatch
-    # and schedule still build the full set of artifacts and run release gates.
+    # Pull requests run the checks their files can affect: tools/ci holds the
+    # rules. Push, dispatch, schedule and pull requests into preview or main run
+    # everything, so a rule that is too narrow is caught before a release.
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
+      full: ${{ steps.areas.outputs.full }}
       docs_only: ${{ steps.areas.outputs.docs_only }}
+      docs: ${{ steps.areas.outputs.docs }}
+      unit: ${{ steps.areas.outputs.unit }}
+      unit_shards: ${{ steps.areas.outputs.unit_shards }}
+      extension: ${{ steps.areas.outputs.extension }}
+      browser: ${{ steps.areas.outputs.browser }}
+      edge: ${{ steps.areas.outputs.edge }}
       persistence: ${{ steps.areas.outputs.persistence }}
+      olc: ${{ steps.areas.outputs.olc }}
     steps:
+      # The merge commit and its parents: the first is the target branch, so the
+      # difference is what the pull request changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+          sparse-checkout: tools/ci
+
+      # The base is read when a run starts, and retargeting a pull request
+      # does not start one. Push after retargeting to pick up the new gates.
       - name: Classify the changed files
         id: areas
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          REPOSITORY: ${{ github.repository }}
+        # Named so that pipefail is on and `tee` cannot hide a failure.
+        shell: bash
         run: |
-          # What the migration gates can observe: the database owner and its
-          # host, the durable repositories and contracts they persist, the
-          # storage keys and handles the backend marker and receipt live under,
-          # the build that packages them, and the harnesses that drive them.
-          PATTERN='^(src/lib/(persistence|sqlite|migration|repositories|storage)/|src/lib/(constants/|constants\.ts|plasmo-global-storage|browser-api)|src/entrypoints/(persistence-host|persistence-verify|background\.ts)|src/background/(startup|persistence-readiness|index)|packages/contracts/|config/|wxt\.config\.ts|tools/(verify|benchmarks)/|e2e/|package\.json|pnpm-lock\.yaml|\.github/workflows/ci\.yml)'
-          DOCS_PATTERN='^(docs/|src/lib/__tests__/(agent-docs|agent-routing|generate-llms-docs)\.test\.ts$)'
-          # The release packages include the installer scripts from docs/public.
-          SHARED_DOCS_PATTERN='^docs/(package\.json|public/olc\.(sh|ps1))$'
-          # The base is read when a run starts, and retargeting a pull request
-          # does not start one. Push after retargeting to pick up the new gates.
-          docs_only=false
-          persistence=true
-          if [ "$EVENT" = "pull_request" ]; then
-            # Empty, failed and potentially truncated responses use full CI.
-            FILES="$(gh api --paginate --slurp "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" | jq -c 'add // []')" || FILES='[]'
-            if jq -e 'length > 0 and length < 3000' <<< "$FILES" > /dev/null; then
-              # Check both sides of a rename so moving code into docs cannot
-              # make a product change look like a docs change.
-              if jq -e --arg docs "$DOCS_PATTERN" --arg shared "$SHARED_DOCS_PATTERN" '
-                  all(.[] | .filename, (.previous_filename // empty);
-                    test($docs) and (test($shared) | not))
-                ' <<< "$FILES" > /dev/null; then
-                docs_only=true
-                persistence=false
-              elif ! printf '%s' "$BASE_REF" | grep -Eq '^(release/.+|preview|main)$'; then
-                # Keep the existing migration policy on other
-                # targets for changes outside the docs.
-                if jq -e --arg pattern "$PATTERN" '
-                  all(.[] | .filename, (.previous_filename // empty); test($pattern) | not)
-                ' <<< "$FILES" > /dev/null; then
-                  persistence=false
-                fi
-              fi
-            fi
+          full=()
+          if [ "$EVENT" != "pull_request" ] || [[ "$BASE_REF" =~ ^(preview|main)$ ]]; then
+            full=(--full)
           fi
-          printf 'docs_only=%s\npersistence=%s\n' "$docs_only" "$persistence" >> "$GITHUB_OUTPUT"
+          node tools/ci/ci-scope.mjs "${full[@]}" | tee -a "$GITHUB_OUTPUT"
 
   static-checks:
     name: Static checks
@@ -92,26 +74,26 @@ jobs:
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      browser_shards: ${{ steps.checks.outputs.browser_shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Static checks and critical browser shard planning
+        id: checks
+        env:
+          BROWSER_SPECS: ${{ needs.changes.outputs.browser }}
         run: |
           set +e
           pnpm check:static &
           static_pid=$!
-          node tools/verify/create-critical-browser-shards.mjs 5
-          planning_status=$?
+          planning_status=0
+          if [ "$BROWSER_SPECS" != none ]; then
+            node tools/verify/create-critical-browser-shards.mjs 7 "$BROWSER_SPECS"
+            planning_status=$?
+          fi
           wait "$static_pid"
           static_status=$?
           if [ "$static_status" -ne 0 ]; then
@@ -120,6 +102,7 @@ jobs:
           exit "$planning_status"
 
       - name: Upload balanced critical browser shards
+        if: needs.changes.outputs.browser != 'none'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: critical-browser-shards
@@ -142,20 +125,13 @@ jobs:
   docs:
     name: Documentation build
     needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # This used to run in pre-push. Keep it required in CI when hooks stop
       # rebuilding the site; provider contracts generate documentation too.
@@ -175,7 +151,7 @@ jobs:
           src/lib/__tests__/generate-llms-docs.test.ts
 
   test-shards:
-    name: Unit tests and coverage (shard ${{ matrix.shard }}/4)
+    name: Unit tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
@@ -183,27 +159,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.changes.outputs.unit_shards) }}
     steps:
+      # The affected tests are found by comparing with the target branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: 24
-          cache: pnpm
+          fetch-depth: 2
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
-      - name: Run test shard
-        run: pnpm test:coverage --shard=${{ matrix.shard }}/4 --reporter=blob
+      # Coverage adds about half again to a shard, and its thresholds need every
+      # test, so it is measured where everything runs.
+      - name: Run test shard with coverage
+        if: needs.changes.outputs.full == 'true'
+        run: pnpm test:coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob
         env:
           VITEST_COVERAGE_SHARD: "true"
 
+      - name: Run test shard
+        if: needs.changes.outputs.full == 'false' && needs.changes.outputs.unit == 'all'
+        run: pnpm test:run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --testTimeout=30000
+
+      - name: Run affected tests
+        if: needs.changes.outputs.unit == 'affected'
+        run: node tools/ci/run-affected-tests.mjs HEAD^1 ${{ matrix.shard }}/${{ strategy.job-total }}
+
       - name: Upload test and coverage report
-        if: always()
+        if: always() && needs.changes.outputs.full == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: vitest-report-${{ matrix.shard }}
@@ -213,8 +195,8 @@ jobs:
           if-no-files-found: error
 
   checks:
-    # Report the stable check for both scopes, including when a prerequisite
-    # fails. Only a positively identified docs PR may skip app verification.
+    # Report the stable check for every scope, including when a prerequisite
+    # fails. A job may only be skipped when the changed areas said so.
     name: Typecheck, lint, test
     needs: [changes, static-checks, test-shards, docs]
     if: ${{ !cancelled() }}
@@ -225,12 +207,18 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          DOCS_NEEDED: ${{ needs.changes.outputs.docs }}
           DOCS: ${{ needs.docs.result }}
           STATIC: ${{ needs.static-checks.result }}
           TESTS: ${{ needs.test-shards.result }}
         run: |
           test "$CHANGES" = success
-          test "$DOCS" = success
+          if [ "$DOCS_NEEDED" = true ]; then
+            test "$DOCS" = success
+          else
+            test "$DOCS_NEEDED" = false
+            test "$DOCS" = skipped
+          fi
           if [ "$DOCS_ONLY" = true ]; then
             test "$STATIC" = skipped
             test "$TESTS" = skipped
@@ -241,23 +229,13 @@ jobs:
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: needs.changes.outputs.docs_only == 'false'
+        if: needs.changes.outputs.full == 'true'
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-        if: needs.changes.outputs.docs_only == 'false'
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        if: needs.changes.outputs.docs_only == 'false'
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        if: needs.changes.outputs.docs_only == 'false'
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
+        if: needs.changes.outputs.full == 'true'
 
       - name: Download test and coverage reports
-        if: needs.changes.outputs.docs_only == 'false'
+        if: needs.changes.outputs.full == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           pattern: vitest-report-*
@@ -265,27 +243,19 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports and enforce coverage thresholds
-        if: needs.changes.outputs.docs_only == 'false'
+        if: needs.changes.outputs.full == 'true'
         run: pnpm exec vitest --merge-reports=.vitest-reports --coverage --reporter=default
 
   build:
     name: Build (chrome)
     needs: changes
-    if: needs.changes.outputs.docs_only == 'false'
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Package
         run: pnpm package
@@ -314,7 +284,7 @@ jobs:
   build-firefox:
     name: Build (firefox)
     needs: changes
-    if: needs.changes.outputs.docs_only == 'false'
+    if: needs.changes.outputs.extension == 'true'
     # Its own job, not a matrix leg of `build`: `needs` waits for a whole
     # matrix, so the Chromium gates sat idle through the Firefox UI test.
     runs-on: ubuntu-latest
@@ -322,15 +292,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Package
         run: pnpm package:firefox
@@ -372,7 +334,7 @@ jobs:
   build-benchmark:
     name: Build (chrome benchmark)
     needs: changes
-    if: needs.changes.outputs.docs_only == 'false'
+    if: needs.changes.outputs.extension == 'true'
     # The benchmark target exposes the lifecycle harness the production build
     # strips, and every browser gate boots it. It used to be a second build
     # step inside `Build (chrome)`, which meant the artifact the whole back
@@ -383,15 +345,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build the benchmark target
         run: pnpm benchmark:build
@@ -407,7 +361,7 @@ jobs:
   olc-package:
     name: olc distribution (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.docs_only == 'false'
+    if: needs.changes.outputs.olc == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -416,15 +370,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build registry-free bundle
         run: pnpm proxy:bundle
@@ -500,8 +446,7 @@ jobs:
     # a gate whose evidence only exists on a laptop cannot be reviewed.
     # A pull request runs it only when the diff reaches the persistence owner,
     # its repositories, the build or the harness (see `changes`), unless it
-    # targets release/*, preview or main, which run everything; every push,
-    # dispatch and release commit runs it.
+    # targets preview or main; every push, dispatch and release commit runs it.
     # Gated on `static-checks` rather than `checks` for the reason spelled
     # out on the browser gates below: the browser work waits on the verdict
     # that a branch compiles and lints, not on coverage being merged.
@@ -517,15 +462,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Download the benchmark build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -533,36 +470,7 @@ jobs:
           name: chrome-build-benchmark
           path: build/chrome-mv3-benchmark
 
-      - name: Resolve Playwright version
-        id: playwright
-        run: |
-          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-
-      # The runner image ships Google's Chrome apt source, and Playwright's
-      # dependency install runs `apt-get update` across every source. That
-      # mirror serves a stale index often enough to fail the whole gate for a
-      # repository nothing here reads, so it is dropped first.
-      - name: Install Chromium
-        # `--with-deps` is apt, which is most of this step even when the
-        # browser cache hit and nothing is downloaded. The runner image
-        # already ships Chromium's shared libraries, so only a cold cache
-        # needs them. A launch failing on a missing shared object means this
-        # branch was wrong: run `--with-deps` unconditionally again.
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list \
-            /etc/apt/sources.list.d/google*.list
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install chromium
-          else
-            pnpm exec playwright install --with-deps chromium
-          fi
+      - uses: ./.github/actions/setup-chromium
 
       # Under xvfb so the runner's own headless→headful retry has a display to
       # fall back to when extension-id resolution fails headless.
@@ -597,15 +505,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # Downloaded from Mozilla rather than installed through a third-party
       # action or the snap package: the snap build cannot use an arbitrary
@@ -636,9 +536,9 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Critical browser gates (shard ${{ matrix.shard }}/5)
+    name: Critical browser gates (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     # Test the packaged builds. The planner reserves time on shard 1 for recovery and retrieval.
-    needs: [static-checks, build, build-benchmark]
+    needs: [changes, static-checks, build, build-benchmark]
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.pull_request.draft == false &&
@@ -651,19 +551,11 @@ jobs:
       # nothing at all.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(needs.static-checks.outputs.browser_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Download the Chrome build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -685,58 +577,27 @@ jobs:
 
       - name: Verify balanced critical browser shard
         env:
-          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep
+          SHARD_FILE: artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}.grep
         run: |
           if [ ! -s "$SHARD_FILE" ]; then
             echo "::error::Critical browser shard is missing or empty: $SHARD_FILE"
             exit 1
           fi
 
-      - name: Resolve Playwright version
-        id: playwright
-        run: |
-          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      # Keyed on the Playwright version, so a browser download happens only when
-      # that dependency actually changes.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-
-      # The runner image ships Google's Chrome apt source, and Playwright's
-      # dependency install runs `apt-get update` across every source. That
-      # mirror serves a stale index often enough to fail the whole gate for a
-      # repository nothing here reads, so it is dropped first.
-      - name: Install Chromium
-        # `--with-deps` is apt, which is most of this step even when the
-        # browser cache hit and nothing is downloaded. The runner image
-        # already ships Chromium's shared libraries, so only a cold cache
-        # needs them. A launch failing on a missing shared object means this
-        # branch was wrong: run `--with-deps` unconditionally again.
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list \
-            /etc/apt/sources.list.d/google*.list
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install chromium
-          else
-            pnpm exec playwright install --with-deps chromium
-          fi
+      - uses: ./.github/actions/setup-chromium
 
       - name: Run critical browser gates
         run: >-
           pnpm exec playwright test
-          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}-of-5.grep)"
+          --grep "$(cat artifacts/e2e/critical-shards/critical-shard-${{ matrix.shard }}.grep)"
           --max-failures=5
 
       - name: Verify isolated service-worker turn recovery
-        if: matrix.shard == 1
+        if: matrix.shard == 1 && needs.changes.outputs.browser == 'all'
         run: E2E_HEADFUL=1 xvfb-run --auto-servernum pnpm verify:sw-turn-recovery
 
       - name: Measure retrieval in real extension IndexedDB
-        if: matrix.shard == 1
+        if: matrix.shard == 1 && needs.changes.outputs.browser == 'all'
         run: pnpm benchmark:retrieval --samples=5
 
       - name: Upload retrieval evidence
@@ -786,25 +647,18 @@ jobs:
     name: Edge smoke
     # Edge receives the Chrome package, so this boots that build in the Edge
     # that ships with the runner image. `pnpm e2e:edge` runs it in Docker.
-    needs: [static-checks, build]
+    needs: [changes, static-checks, build]
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.pull_request.draft == false &&
-       !contains(github.event.pull_request.labels.*.name, 'skip-e2e'))
+       !contains(github.event.pull_request.labels.*.name, 'skip-e2e') &&
+       needs.changes.outputs.edge == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Download the Chrome build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -842,15 +696,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Download the benchmark build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -858,36 +704,7 @@ jobs:
           name: chrome-build-benchmark
           path: build/chrome-mv3-benchmark
 
-      - name: Resolve Playwright version
-        id: playwright
-        run: |
-          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-
-      # The runner image ships Google's Chrome apt source, and Playwright's
-      # dependency install runs `apt-get update` across every source. That
-      # mirror serves a stale index often enough to fail the whole gate for a
-      # repository nothing here reads, so it is dropped first.
-      - name: Install Chromium
-        # `--with-deps` is apt, which is most of this step even when the
-        # browser cache hit and nothing is downloaded. The runner image
-        # already ships Chromium's shared libraries, so only a cold cache
-        # needs them. A launch failing on a missing shared object means this
-        # branch was wrong: run `--with-deps` unconditionally again.
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list \
-            /etc/apt/sources.list.d/google*.list
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install chromium
-          else
-            pnpm exec playwright install --with-deps chromium
-          fi
+      - uses: ./.github/actions/setup-chromium
 
       - name: Run full provider stream matrix
         run: pnpm e2e:chromium:provider-full

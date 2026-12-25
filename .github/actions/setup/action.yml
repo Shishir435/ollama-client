@@ -1,0 +1,45 @@
+name: Set up the workspace
+description: Install Node, pnpm and the frozen dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      with:
+        node-version: 24
+        package-manager-cache: false
+
+    # The key and path setup-node's own pnpm cache uses, so release.yml shares
+    # the entry. Windows goes without: unpacking the store there took 30s of a
+    # 44s install.
+    - name: Resolve the pnpm store
+      id: store
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        echo "key=node-cache-$RUNNER_OS-$(node -p process.arch)-pnpm-${{ hashFiles('pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the pnpm store
+      id: cache
+      if: runner.os != 'Windows'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ steps.store.outputs.key }}
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # Only its own reruns can read what a pull request saves, and at 340 MB each
+    # those entries pushed the repository past its 10 GB of caches.
+    - name: Save the pnpm store
+      if: >-
+        runner.os != 'Windows' && github.event_name != 'pull_request' &&
+        steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ steps.store.outputs.key }}

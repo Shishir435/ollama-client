@@ -34,6 +34,8 @@ describe("image generations route", () => {
 
   afterEach(async () => {
     if (server) {
+      /** An aborted `fetch` leaves an idle connection `close` waits four seconds for. */
+      server.closeAllConnections()
       await new Promise<void>((resolve) => server?.close(() => resolve()))
       server = null
     }

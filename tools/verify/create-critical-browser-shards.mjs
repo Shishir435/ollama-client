@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { planShards } from "./lib/critical-shard-plan.mjs"
 
 const repositoryRoot = resolve(import.meta.dirname, "../..")
-const [shardCountArgument] = process.argv.slice(2)
-const shardCount = Number(shardCountArgument)
+const [maxShardsArgument, specsArgument = "all"] = process.argv.slice(2)
+const maxShards = Number(maxShardsArgument)
 
-if (!Number.isInteger(shardCount) || shardCount < 1) {
-  throw new Error("Usage: create-critical-browser-shards.mjs <count>")
+if (!Number.isInteger(maxShards) || maxShards < 1) {
+  throw new Error(
+    "Usage: create-critical-browser-shards.mjs <most shards> [all|spec,spec]"
+  )
 }
+
+/** A shard spends about 45 seconds on setup, so shorter ones are mostly setup. */
+const SHARD_TARGET_MS = 60_000
 
 const timingPath = resolve(
   repositoryRoot,
@@ -44,7 +49,7 @@ if (listing.status !== 0) {
   throw new Error(`Playwright test discovery exited with ${listing.status}`)
 }
 
-const tests = listing.stdout
+const listed = listing.stdout
   .split(/\r?\n/)
   .map((line) => line.trim())
   .filter((line) => line.startsWith("["))
@@ -60,8 +65,18 @@ const tests = listing.stdout
     const weightMs =
       known?.medianMs ?? timingData.projectFallbackMs[project] ?? 10_000
 
-    return { line, project, title, weightMs }
+    return { line, project, title, weightMs, timed: Boolean(known) }
   })
+
+const specs = specsArgument === "all" ? null : specsArgument.split(",")
+const inSpec = (line, spec) => line.includes(`/${spec}.spec.ts:`)
+for (const spec of specs ?? []) {
+  if (!listed.some(({ line }) => inSpec(line, spec)))
+    throw new Error(`No @critical test in ${spec}.spec.ts`)
+}
+const tests = specs
+  ? listed.filter(({ line }) => specs.some((spec) => inSpec(line, spec)))
+  : listed
 
 if (tests.length === 0) {
   throw new Error("Playwright test discovery found no @critical tests")
@@ -85,7 +100,17 @@ if (duplicateTitles.length > 0) {
  * test list, comes from the timings file as weight that shard has already
  * carried (see `planShards`).
  */
-const bins = planShards(tests, shardCount, timingData.reservedMs ?? {})
+const reservedMs = specs ? {} : (timingData.reservedMs ?? {})
+const totalMs = tests
+  .map(({ weightMs }) => weightMs)
+  .concat(Object.values(reservedMs))
+  .reduce((sum, ms) => sum + ms, 0)
+const shardCount = Math.min(
+  maxShards,
+  tests.length,
+  Math.ceil(totalMs / SHARD_TARGET_MS)
+)
+const bins = planShards(tests, shardCount, reservedMs)
 
 const assigned = bins.flatMap(({ tests: assignedTests }) => assignedTests)
 const assignedLines = new Set(assigned.map(({ line }) => line))
@@ -156,28 +181,35 @@ for (const bin of bins) {
     )
   }
 
-  const outputPath = resolve(
-    outputDirectory,
-    `critical-shard-${bin.shard}-of-${shardCount}.txt`
-  )
+  const outputPath = resolve(outputDirectory, `critical-shard-${bin.shard}.txt`)
   writeFileSync(
     outputPath,
     `${bin.tests.map(({ line }) => line).join("\n")}\n`,
     "utf8"
   )
   writeFileSync(
-    resolve(
-      outputDirectory,
-      `critical-shard-${bin.shard}-of-${shardCount}.grep`
-    ),
+    resolve(outputDirectory, `critical-shard-${bin.shard}.grep`),
     `${grepPattern}\n`,
     "utf8"
   )
 
-  const usedBaseline = bin.tests.filter((test) =>
-    Object.hasOwn(timingData.tests, `${test.project}|${test.title}`)
-  ).length
+  const usedBaseline = bin.tests.filter(({ timed }) => timed).length
   console.log(
     `Critical browser shard ${bin.shard}/${shardCount}: ${bin.tests.length} tests, ${(bin.weightMs / 1000).toFixed(1)}s estimated (${usedBaseline}/${bin.tests.length} with historical timings); Playwright selection verified.`
+  )
+}
+
+/** Twenty tests without a timing once made one shard a minute longer than the rest. */
+const untimed = tests.filter(({ timed }) => !timed)
+if (untimed.length > 0) {
+  console.log(
+    `::warning title=Browser tests without a timing::${untimed.length} tests are planned with a guessed duration. Run pnpm e2e:timings on this run's results: ${untimed.map(({ title }) => title).join("; ")}`
+  )
+}
+
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    `browser_shards=${JSON.stringify(bins.map(({ shard }) => shard))}\n`
   )
 }

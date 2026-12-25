@@ -55,7 +55,7 @@ export const startFakeChatServer = async ({
   /** Answers a chat request itself when it returns true, to fail or to stay open. */
   onChat?: (chat: ChatBody, response: ServerResponse) => boolean
   /** Write the reply one word at a time, for tests that act while it streams. */
-  wordDelayMs?: number
+  wordDelayMs?: number | ((chat: ChatBody) => number)
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
@@ -80,11 +80,12 @@ export const startFakeChatServer = async ({
         const content = typeof reply === "string" ? reply : reply(chat)
         const chunk = (content: string, done: boolean) =>
           line({ model, message: { role: "assistant", content }, done })
-        for (const part of wordDelayMs ? content.split(/(?<= )/) : [content]) {
+        const delayMs =
+          typeof wordDelayMs === "number" ? wordDelayMs : wordDelayMs(chat)
+        for (const part of delayMs ? content.split(/(?<= )/) : [content]) {
           if (response.destroyed) return
           response.write(chunk(part, false))
-          if (wordDelayMs)
-            await new Promise((next) => setTimeout(next, wordDelayMs))
+          if (delayMs) await new Promise((next) => setTimeout(next, delayMs))
         }
         response.end(chunk("", true))
       } else {
@@ -123,13 +124,30 @@ export const openConfiguredPanel = async (
   {
     origin,
     model,
-    local = {}
-  }: { origin: string; model: string; local?: Record<string, unknown> }
+    local = {},
+    defaultPageWaits = false
+  }: {
+    origin: string
+    model: string
+    local?: Record<string, unknown>
+    /** Reads pages with the waits a user has, for the test that covers them. */
+    defaultPageWaits?: boolean
+  }
 ): Promise<void> => {
   await panel.goto(`chrome-extension://${extensionId}/manifest.json`)
   await waitForProviderDefaults(panel)
   await panel.evaluate(
-    async ({ origin, model, local }) => {
+    async ({ origin, model, local, defaultPageWaits }) => {
+      /**
+       * Every page read watches for late content for two seconds, which the
+       * static pages in these tests never have.
+       */
+      if (!defaultPageWaits)
+        await chrome.storage.sync.set({
+          "content-extraction-config": JSON.stringify({
+            mutationObserverTimeout: 50
+          })
+        })
       await chrome.storage.local.set({
         ...Object.fromEntries(
           Object.entries(local).map(([key, value]) => [
@@ -168,7 +186,7 @@ export const openConfiguredPanel = async (
         }
       )
     },
-    { origin, model, local }
+    { origin, model, local, defaultPageWaits }
   )
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`)
 }
@@ -194,7 +212,7 @@ export const answered = async (
   const sent = server.chats.length
   await send()
   await expect
-    .poll(() => server.chats.length, { timeout: 30_000 })
+    .poll(() => server.chats.length, { timeout: 30_000, intervals: [50, 100] })
     .toBe(sent + 1)
   await expect(
     panel.getByRole("button", { name: "Stop generation" })
