@@ -344,7 +344,8 @@ export const scrollStrategies = {
   gradual: async (
     depth: number,
     delay: number,
-    onProgress?: (progress: number) => void
+    onProgress?: (progress: number) => void,
+    signal?: AbortSignal
   ): Promise<number> => {
     const maxScroll =
       (document.documentElement.scrollHeight - window.innerHeight) * depth
@@ -352,7 +353,7 @@ export const scrollStrategies = {
     let currentScroll = 0
     let steps = 0
 
-    while (currentScroll < maxScroll) {
+    while (currentScroll < maxScroll && !signal?.aborted) {
       currentScroll = Math.min(currentScroll + scrollStep, maxScroll)
       window.scrollTo({
         top: currentScroll,
@@ -374,6 +375,7 @@ export const scrollStrategies = {
     depth: number,
     delay: number,
     onProgress?: (progress: number) => void,
+    signal?: AbortSignal,
     stepCount: number = SMART_SCROLL_STEPS
   ): Promise<number> => {
     // Smart strategy: Use Intersection Observer to detect when content loads
@@ -384,7 +386,7 @@ export const scrollStrategies = {
     let steps = 0
     let lastContentHeight = document.documentElement.scrollHeight
 
-    while (currentScroll < maxScroll) {
+    while (currentScroll < maxScroll && !signal?.aborted) {
       currentScroll = Math.min(currentScroll + scrollStep, maxScroll)
       window.scrollTo({
         top: currentScroll,
@@ -413,10 +415,12 @@ export const scrollStrategies = {
 }
 
 /**
- * Enhanced content extraction with lazy loading support
+ * Enhanced content extraction with lazy loading support. When the signal
+ * aborts, the page goes back to where the user left it and is not moved again.
  */
 export const extractContentWithLoading = async (
-  config: ContentExtractionConfig
+  config: ContentExtractionConfig,
+  signal?: AbortSignal
 ): Promise<{
   content: string
   metrics: ExtractionMetrics
@@ -450,6 +454,7 @@ export const extractContentWithLoading = async (
   })
 
   let stopWatching = () => {}
+  const restoreScroll = () => window.scrollTo(initialScrollX, initialScrollY)
 
   try {
     // Step 1: Wait for initial page load
@@ -465,6 +470,7 @@ export const extractContentWithLoading = async (
         }
       })
     }
+    signal?.throwIfAborted()
 
     const settled = isSettledPage()
     /** A page that reacts to the scroll may still be loading what it asked for. */
@@ -476,9 +482,11 @@ export const extractContentWithLoading = async (
 
     // Step 2: Scroll and trigger lazy loading
     if (config.scrollStrategy !== "none" && config.enabled) {
+      signal?.addEventListener("abort", restoreScroll, { once: true })
       // Always start extraction from top so we scan the full page deterministically.
       window.scrollTo(0, 0)
       await new Promise((resolve) => setTimeout(resolve, 120))
+      signal?.throwIfAborted()
 
       logger.verbose("Executing scroll strategy", "extractContentWithLoading", {
         strategy: config.scrollStrategy
@@ -492,6 +500,7 @@ export const extractContentWithLoading = async (
               percent: (progress * 100).toFixed(0)
             })
           },
+          signal,
           settled ? smartStepsFor(config.scrollDepth) : undefined
         )
       } catch (error) {
@@ -501,6 +510,7 @@ export const extractContentWithLoading = async (
           error: errorMsg
         })
       }
+      signal?.throwIfAborted()
 
       /** So the short wait below also covers what the bottom loads. */
       if (mayFinishEarly)
@@ -547,15 +557,18 @@ export const extractContentWithLoading = async (
       }
     }
 
+    signal?.throwIfAborted()
+
     // Step 5: Final scroll to bottom to ensure all content is loaded
     if (config.scrollStrategy !== "none" && config.enabled && !finishedEarly) {
       window.scrollTo(0, document.documentElement.scrollHeight)
       await new Promise((resolve) => setTimeout(resolve, 500))
+      signal?.throwIfAborted()
     }
 
     // Step 6: Clone document for Readability (will be done in index.ts)
     // Restore user's prior scroll position after extraction to avoid visual jump.
-    window.scrollTo(initialScrollX, initialScrollY)
+    restoreScroll()
 
     metrics.endTime = Date.now()
     metrics.duration = metrics.endTime - metrics.startTime
@@ -623,5 +636,6 @@ export const extractContentWithLoading = async (
     }
   } finally {
     stopWatching()
+    signal?.removeEventListener("abort", restoreScroll)
   }
 }
