@@ -27,7 +27,13 @@ const temporaryReply = "The temporary chat heard herring-4410."
 const omniboxPrompt = "Say hello from the address bar."
 const selectedText = "Herons nest near the northern shore."
 const pageTitle = "Heron field notes"
+const findQuery = "putting it in the fridge overnight"
+const foundText = "refrigerate the shaped dough"
 const pages = {
+  "/bread": `<!doctype html><html lang="en"><title>Baking with sourdough</title>
+    <p>A starter is flour and water left to ferment on the kitchen counter. Feed it regularly with equal parts of both and it stays active for years, whatever kind of flour you happen to have at home.</p>
+    <p>Because proofing takes so long, many bakers refrigerate the shaped dough until the next morning.</p>
+    <p>Score the top with a sharp blade just before baking so that the loaf can open where you want it to. A shallow cut at a low angle gives the crust its ear, while a deep one lets the steam escape too early.</p></html>`,
   "/herons": `<!doctype html><title>${pageTitle}</title><p id="text">${selectedText}</p>`
 }
 const timeout = 20_000
@@ -479,6 +485,52 @@ const main = async (): Promise<void> => {
         "The chat tab took the selected text as well"
       )
       console.log("Firefox context menu opened the sidebar with the selection")
+
+      /** The sidebar can be driven only from the chat tab, and then follows. */
+      await driver.executeScript(
+        `${findSidebarView}
+        sidebar.document.querySelector('button[aria-label="Find on this page"]').click()`
+      )
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `${findSidebarView}
+            const input = sidebar.document.querySelector('[role="dialog"] input')
+            if (!input) return false
+            Object.getOwnPropertyDescriptor(sidebar.HTMLInputElement.prototype, "value")
+              .set.call(input, arguments[0])
+            input.dispatchEvent(new sidebar.InputEvent("input", { bubbles: true }))
+            return true`,
+            findQuery
+          ),
+        timeout,
+        "The sidebar did not open the page search"
+      )
+      await driver.switchTo().window(mainWindow)
+      await driver.get(`${mock.origin}/bread`)
+      await driver.wait(
+        () =>
+          driver.executeScript<boolean>(
+            `return [...(CSS.highlights.get("olc-find-current") ?? [])]
+              .join("").includes(arguments[0])`,
+            foundText
+          ),
+        timeout,
+        "The sidebar did not mark the passage that means the same"
+      )
+      await clickToolbarButton()
+      await waitForSidebar(
+        false,
+        "The toolbar button did not close the sidebar"
+      )
+      await driver.wait(
+        () => driver.executeScript<boolean>("return CSS.highlights.size === 0"),
+        timeout,
+        "Closing the sidebar left marks in the page"
+      )
+      await clickToolbarButton()
+      await waitForSidebar(true, "The toolbar button did not open the sidebar")
+      console.log("Firefox sidebar found a passage by its meaning")
 
       await driver.switchTo().window(mainWindow)
       await clickToolbarButton()

@@ -14,7 +14,40 @@ vi.mock("../native-embedding-fields", () => ({
   )
 }))
 
+const { setWorkers } = vi.hoisted(() => ({ setWorkers: vi.fn() }))
+vi.mock("@/hooks/use-setting", () => ({ useSetting: () => [0, setWorkers] }))
+
 describe("NativeEmbeddingSection", () => {
+  it("lets the user pick at least two workers for the built-in model only", async () => {
+    render(
+      <NativeEmbeddingSection
+        native={
+          {
+            state: { mode: "bundled", migration: "idle" },
+            busy: false
+          } as ReturnType<typeof useNativeEmbeddings>
+        }>
+        <div />
+      </NativeEmbeddingSection>
+    )
+    const workers = screen.getByRole("combobox")
+    expect(workers).toHaveTextContent(
+      "settings.embeddings.bundled.workers_auto"
+    )
+    fireEvent.click(workers)
+    const options = await screen.findAllByRole("option")
+    expect(options.map((option) => option.textContent)).toEqual([
+      "settings.embeddings.bundled.workers_auto",
+      "2",
+      "3",
+      "4"
+    ])
+    fireEvent.click(
+      screen.getByLabelText("settings.embeddings.bundled.mode_external")
+    )
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+  })
+
   it("attaches the deep-link focus handler when its fieldset mounts later", () => {
     const baseNative = { state: null, busy: false } as unknown as ReturnType<
       typeof useNativeEmbeddings

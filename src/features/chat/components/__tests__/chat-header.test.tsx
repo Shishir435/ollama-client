@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
@@ -129,4 +130,16 @@ it("opens the current chat in a tab, but not from that tab or a temporary chat",
   expect(
     screen.queryByRole("button", { name: "chat.open_in_tab" })
   ).not.toBeInTheDocument()
+})
+
+it("offers finding on the page beside the panel, and not in a chat tab", () => {
+  const { unmount } = render(<ChatHeader />)
+  fireEvent.click(screen.getByRole("button", { name: "find_page.title" }))
+  expect(useFindPageStore.getState().isOpen).toBe(true)
+  useFindPageStore.setState({ isOpen: false })
+  unmount()
+  mocks.isChatTab.mockReturnValue(true)
+  render(<ChatHeader />)
+  expect(screen.queryByRole("button", { name: "find_page.title" })).toBeNull()
+  mocks.isChatTab.mockReturnValue(false)
 })

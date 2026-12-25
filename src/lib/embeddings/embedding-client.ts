@@ -10,6 +10,7 @@ import {
   generateEmbeddingWithStrategy,
   resolveEmbeddingPlan
 } from "./embedding-strategy"
+import { loadBundledWorkers } from "./native/client"
 import { bundledConcurrency } from "./native/pool-size"
 import type { NativeEmbeddingOptions } from "./native/worker-client"
 
@@ -224,6 +225,7 @@ export const generateEmbeddingsBatch = async (
   const config = await getEmbeddingConfig()
   const plan = await resolveEmbeddingPlan(modelName)
   if (plan.attempts[0]?.route === "bundled") {
+    await loadBundledWorkers()
     let done = 0
     return Promise.all(
       texts.map((text) =>

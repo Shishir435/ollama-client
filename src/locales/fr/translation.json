@@ -2017,6 +2017,9 @@
         "mode_bundled": "Intégré",
         "mode_external": "Embeddings du fournisseur",
         "mode_bundled_help": "MiniLM fonctionne dans l’extension. Aucun serveur requis.",
+        "workers": "Processus",
+        "workers_help": "Plus de processus lisent plus vite les fichiers et les pages. Chacun utilise environ 300 Mo de mémoire pendant son travail.",
+        "workers_auto": "Automatique",
         "mode_external_help": "Utilisez Ollama, LM Studio, llama.cpp ou un fournisseur local ou hébergé.",
         "switch_builtin": "Passer au mode intégré",
         "switch_server": "Passer aux embeddings du fournisseur",
@@ -3279,5 +3282,27 @@
     "message": "Un court avis aide d’autres personnes à le trouver.",
     "review": "Écrire un avis",
     "dismiss": "Non merci"
+  },
+  "find_page": {
+    "title": "Rechercher dans cette page",
+    "no_model_needed": "Fonctionne sans modèle de chat.",
+    "placeholder": "Que cherchez-vous ?",
+    "intro": "Décrivez-le avec vos mots. Les passages de même sens sont trouvés même s’ils utilisent d’autres mots. La page est lue uniquement sur cet appareil.",
+    "previous": "Résultat précédent",
+    "next": "Résultat suivant",
+    "position": "{{current}} sur {{total}}",
+    "reading": "{{read}} passages lus sur {{total}}",
+    "nothing": "Rien sur cette page ne s’en approche. Essayez d’autres mots.",
+    "no_words": "Aucun passage de cette page ne contient ces mots.",
+    "same_words": "Mêmes mots",
+    "same_meaning": "Sens proche",
+    "words_only_language": "La recherche par le sens ne fonctionne qu’en anglais pour l’instant. Ces passages contiennent vos mots.",
+    "words_only_model": "Le modèle de recherche par le sens n’a pas pu démarrer. Ces passages contiennent vos mots.",
+    "opening": "Ouverture de la page…",
+    "off": "La lecture des pages est désactivée dans les paramètres.",
+    "private": "Les pages des fenêtres privées ne sont jamais lues.",
+    "restricted": "Le navigateur n’autorise pas les extensions à lire cette page.",
+    "pdf": "C’est un PDF. Seules les pages web peuvent être parcourues ici. Pour poser une question dessus, joignez-le à un chat.",
+    "failed": "Impossible de lire cette page. Rechargez-la et réessayez."
   }
 }

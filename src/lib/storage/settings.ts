@@ -21,6 +21,10 @@ import {
   STORAGE_KEYS
 } from "@/lib/constants"
 import {
+  BUNDLED_WORKER_CHOICES,
+  type BundledWorkers
+} from "@/lib/embeddings/native/pool-size"
+import {
   ModelConfigMapSchema,
   type StoredModelConfigMap
 } from "@/lib/model-config-utils"
@@ -126,6 +130,10 @@ export const SETTINGS = {
   BUNDLED_EMBEDDING_NOTICE_DISMISSED: defineSetting<boolean>(
     STORAGE_KEYS.EMBEDDINGS.BUNDLED_NOTICE_DISMISSED,
     { defaultValue: false, parser: z.boolean() }
+  ),
+  BUNDLED_EMBEDDING_WORKERS: defineSetting<BundledWorkers>(
+    STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    { defaultValue: 0, parser: z.literal(BUNDLED_WORKER_CHOICES) }
   ),
   VECTOR_STORAGE_FULL: defineSetting<{ limitMB: number; at: number } | null>(
     STORAGE_KEYS.EMBEDDINGS.STORAGE_FULL,

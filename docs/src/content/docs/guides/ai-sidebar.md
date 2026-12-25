@@ -36,6 +36,19 @@ pages you are signed in to. Try:
 
 The answer names its sources. Point at one to see the passage it came from.
 
+## Find something on the page
+
+When you only need to find a passage, you don't need a chat model:
+
+1. Click **Find on this page** at the top of the sidebar.
+2. Describe what you are looking for, for example "can I get my money back".
+3. The matching passages are marked in the page. Press Enter for the next one.
+
+It finds passages that mean the same even when they use other words. The page is
+read on your device and nothing about it is saved. Finding by meaning works in
+English for now. On pages in other languages it finds passages that share your
+words. PDFs cannot be searched this way.
+
 ## Ask about more than one page
 
 Open **More** in the message box and pick several tabs, then ask the model to
