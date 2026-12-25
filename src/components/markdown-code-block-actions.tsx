@@ -14,10 +14,7 @@ import { downloadArtifact } from "@/lib/artifact-download"
 import type { ChatArtifact } from "@/lib/artifacts"
 import { createChatArtifactFromCodeBlock } from "@/lib/artifacts"
 import { logger } from "@/lib/logger"
-import {
-  type SanitizedHtmlRenderers,
-  sanitizedHtmlToReactNodes
-} from "@/lib/sanitized-html-to-react"
+import { sanitizedHtmlToReactNodes } from "@/lib/sanitized-html-to-react"
 import { MarkdownImage } from "./markdown-image"
 
 const codeActionButtonClass =
@@ -120,47 +117,123 @@ const MarkdownCodeBlock = ({
   )
 }
 
-const buildMarkdownNodes = (
-  html: string,
-  labels: MarkdownCodeBlockLabels,
-  onPreview: (artifact: ChatArtifact) => void,
-  prose: Pick<SanitizedHtmlRenderers, "text" | "link" | "prepare">
-): ReactNode[] => {
-  let artifactIndex = 0
-  return sanitizedHtmlToReactNodes(html, {
-    ...prose,
-    codeBlock: ({ key, code, language, pre }) => {
-      const artifact = createChatArtifactFromCodeBlock({
-        code,
-        language,
-        index: artifactIndex + 1
-      })
-      if (artifact) artifactIndex += 1
+interface MarkdownBuildOptions {
+  labels: MarkdownCodeBlockLabels
+  onPreview: (artifact: ChatArtifact) => void
+  citations?: AnswerCitations
+  renderText?: (text: string, key: string) => ReactNode
+}
 
-      return (
-        <MarkdownCodeBlock
-          key={key}
-          code={code}
-          language={language}
-          artifact={artifact}
-          onPreview={onPreview}
-          labels={labels}>
-          {pre}
-        </MarkdownCodeBlock>
+interface BuiltBlock {
+  html: string
+  nodes: ReactNode[]
+  artifacts: number
+}
+
+const buildBlock = (
+  html: string,
+  firstKey: number,
+  firstArtifact: number,
+  { labels, onPreview, citations, renderText }: MarkdownBuildOptions
+): BuiltBlock => {
+  let artifacts = 0
+  const nodes = sanitizedHtmlToReactNodes(
+    html,
+    {
+      ...(citations
+        ? citationRenderers(citations, renderText)
+        : { text: renderText }),
+      codeBlock: ({ key, code, language, pre }) => {
+        const artifact = createChatArtifactFromCodeBlock({
+          code,
+          language,
+          index: firstArtifact + artifacts + 1
+        })
+        if (artifact) artifacts += 1
+
+        return (
+          <MarkdownCodeBlock
+            key={key}
+            code={code}
+            language={language}
+            artifact={artifact}
+            onPreview={onPreview}
+            labels={labels}>
+            {pre}
+          </MarkdownCodeBlock>
+        )
+      },
+      image: (key, attributes) => (
+        <MarkdownImage key={key} attributes={attributes} />
       )
     },
-    image: (key, attributes) => (
-      <MarkdownImage key={key} attributes={attributes} />
-    )
-  })
+    firstKey
+  )
+  return { html, nodes, artifacts }
+}
+
+/**
+ * What the text shows of its citations. The list itself is made again on every
+ * token, which would otherwise redraw a whole answer that did not change.
+ */
+const citationsKey = (citations?: AnswerCitations): string =>
+  citations
+    ? JSON.stringify(
+        citations.sources
+          .filter(({ cited }) => cited)
+          .map(({ id, title, url, passages }) => [
+            id,
+            title,
+            url,
+            passages.map((passage) => [passage.id, passage.citationId])
+          ])
+      )
+    : ""
+
+/**
+ * Builds a message's elements, returning the same ones for blocks that did not
+ * change so React skips them. Nodes are numbered through the whole message, so
+ * how it was cut into blocks never remounts anything.
+ */
+const createMarkdownBuilder = () => {
+  let built: BuiltBlock[] = []
+  let drawnWith: (MarkdownBuildOptions & { citationsKey: string }) | undefined
+
+  return (blocks: string[], options: MarkdownBuildOptions): ReactNode[] => {
+    const key = citationsKey(options.citations)
+    const reusable =
+      drawnWith?.labels === options.labels &&
+      drawnWith.onPreview === options.onPreview &&
+      drawnWith.renderText === options.renderText &&
+      drawnWith.citationsKey === key
+        ? built
+        : []
+    drawnWith = { ...options, citationsKey: key }
+
+    let same = true
+    let nodeCount = 0
+    let artifactCount = 0
+    built = blocks.map((html, index) => {
+      const before = reusable[index]
+      same &&= before?.html === html
+      const block =
+        same && before
+          ? before
+          : buildBlock(html, nodeCount, artifactCount, options)
+      nodeCount += block.nodes.length
+      artifactCount += block.artifacts
+      return block
+    })
+    return built.flatMap(({ nodes }) => nodes)
+  }
 }
 
 export const MarkdownCodeBlockActions = ({
-  html,
+  blocks,
   citations,
   renderText
 }: {
-  html: string
+  blocks: string[]
   citations?: AnswerCitations
   renderText?: (text: string, key: string) => ReactNode
 }) => {
@@ -178,17 +251,16 @@ export const MarkdownCodeBlockActions = ({
     [t]
   )
 
+  const [buildNodes] = useState(createMarkdownBuilder)
   const markdownNodes = useMemo(
     () =>
-      buildMarkdownNodes(
-        html,
+      buildNodes(blocks, {
         labels,
-        setActiveArtifact,
-        citations
-          ? citationRenderers(citations, renderText)
-          : { text: renderText }
-      ),
-    [html, labels, citations, renderText]
+        onPreview: setActiveArtifact,
+        citations,
+        renderText
+      }),
+    [buildNodes, blocks, labels, citations, renderText]
   )
 
   return (

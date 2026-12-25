@@ -24,6 +24,7 @@ export enum RpcMethod {
   ModelsUnload = "models.unload",
   ModelsDelete = "models.delete",
   ModelsWarmup = "models.warmup",
+  ModelsPrimePrompt = "models.primePrompt",
   ModelsSearchLibrary = "models.searchLibrary",
   ModelsGetLibraryVariants = "models.getLibraryVariants",
   EmbeddingsCheckModel = "embeddings.checkModel",

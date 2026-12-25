@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger"
 import { stableTitle } from "@/lib/page-identity"
 import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
 import type { ContentExtractionConfig } from "@/types"
+import { restoreDatedOpening } from "./dated-opening"
 import { htmlToText } from "./extraction-helpers"
 import { type LinkMode, PageLinks, UNRENDERED_SELECTOR } from "./page-links"
 import { structuredText } from "./structured-text"
@@ -113,7 +114,7 @@ const tryDefuddle = (
     if (!result?.content) return null
 
     return {
-      readableText: htmlToText(result.content, links),
+      readableText: htmlToText(restoreDatedOpening(doc, result.content), links),
       pageTitle: result.title || "",
       selectedExtractor: "defuddle",
       selectedReason: "defuddle-html"

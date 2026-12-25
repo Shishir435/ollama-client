@@ -23,6 +23,7 @@ import {
   type VectorDocument
 } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
+import { PageSearchNeededError } from "../context-contract"
 import {
   type EnhancedSearchResult,
   formatEnhancedResults,
@@ -462,6 +463,8 @@ export async function retrieveContextFromSources(
      * default a short page is returned whole and a long one gives its best.
      */
     matchesOnly?: boolean
+    /** Refuse, before anything is embedded, unless the pages go in whole. */
+    wholeOnly?: boolean
     /** Whether the prompt has room for these passages in full. */
     fits?: FitsPrompt
     signal?: AbortSignal
@@ -500,6 +503,7 @@ export async function retrieveContextFromSources(
     )
     if (isComplete(context, chunks.length, options.fits)) return context
   }
+  if (options.wholeOnly) throw new PageSearchNeededError()
 
   const wording = options.matchesOnly ? matchByWording(query, texts) : []
   const worded = options.matchesOnly

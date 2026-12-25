@@ -14,6 +14,7 @@ import type {
   TurnGenerationOwner
 } from "@/application/turns/turn-service"
 import { handleChatWithModel } from "@/background/handlers/handle-chat-with-model"
+import { showAnswerBadge } from "@/background/lib/answer-badge"
 import { withoutAgentResults } from "@/background/lib/conversation-history"
 import { makeAssistantWriter } from "@/background/turns/assistant-writer"
 import {
@@ -21,6 +22,7 @@ import {
   setTurnRuntimeSnapshot
 } from "@/background/turns/turn-observers"
 import { MESSAGE_KEYS } from "@/lib/constants"
+import { isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import {
   appendMessage,
@@ -68,6 +70,13 @@ export const persistTurnFailure = async (
   error: unknown
 ): Promise<void> => {
   if (assistantMessageId === undefined) return
+  /** Stopped, for example while still searching: nothing failed, so say nothing. */
+  if (isAbortError(error)) {
+    await updateMessage(assistantMessageId, { done: true }).catch(
+      () => undefined
+    )
+    return
+  }
   const failure = failureForTurn(error)
   const partial = partialForTurn(error)
   const fallback = "Turn failed before completion."
@@ -200,6 +209,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         delta: message.content,
         done: true
       })
+      void showAnswerBadge()
       return {
         outcome: "completed",
         userMessageId,
@@ -289,6 +299,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         model: submission.model,
         providerId: submission.providerId,
         messages,
+        userText: submission.request.userMessage.content,
         sessionId: submission.sessionId,
         requestId: submission.id,
         clientContextPrepared: true,
@@ -318,7 +329,10 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         completion.terminal.partial
       )
     }
-    if (!completion.aborted) resumeIndexingAfterTurn()
+    if (!completion.aborted) {
+      resumeIndexingAfterTurn()
+      void showAnswerBadge()
+    }
     return {
       outcome: completion.aborted ? "cancelled" : "completed",
       userMessageId,

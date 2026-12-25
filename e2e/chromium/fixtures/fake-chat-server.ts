@@ -13,12 +13,18 @@ import { waitForProviderDefaults } from "./extension"
 export interface ChatBody {
   messages?: { role?: string; content?: string; images?: string[] }[]
   tools?: { function?: { name?: string } }[]
+  options?: { num_predict?: number }
 }
 
 export interface FakeChatServer {
   origin: string
   /** Every `/api/chat` request body the extension sent, in order. */
   chats: ChatBody[]
+  /**
+   * Requests for a single token, kept out of `chats`: the model reads the start
+   * of the next prompt while the user types, and nothing was sent yet.
+   */
+  earlyReads: ChatBody[]
   /** The `Origin` header of each of those requests. */
   chatOrigins: (string | undefined)[]
   close: () => Promise<void>
@@ -58,6 +64,7 @@ export const startFakeChatServer = async ({
   wordDelayMs?: number | ((chat: ChatBody) => number)
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
+  const earlyReads: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
   const server: Server = createServer(async (request, response) => {
     const body = await readBody(request)
@@ -74,6 +81,17 @@ export const startFakeChatServer = async ({
         response.end(JSON.stringify({ capabilities }))
       } else if (path === "/api/chat") {
         const chat = JSON.parse(body) as ChatBody
+        if (chat.options?.num_predict === 1) {
+          earlyReads.push(chat)
+          response.end(
+            line({
+              model,
+              message: { role: "assistant", content: "" },
+              done: true
+            })
+          )
+          return
+        }
         chats.push(chat)
         chatOrigins.push(request.headers.origin)
         if (onChat?.(chat, response)) return
@@ -108,6 +126,7 @@ export const startFakeChatServer = async ({
   return {
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     chats,
+    earlyReads,
     chatOrigins,
     close: async () => {
       /** The extension keeps provider connections alive, and `close` waits for them. */

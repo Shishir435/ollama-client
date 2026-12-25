@@ -40,9 +40,13 @@ const timeout = 20_000
 const composer = By.id("chat-input-textarea")
 const findSidebarView = `const [sidebar] = browser.extension.getViews({ type: "sidebar" })`
 
+/**
+ * Whether a chat asks this question. Pages and remembered chats come before the
+ * question, and may quote an earlier one; only the open tab's details follow it.
+ */
 const hasPrompt = (chat: ChatBody, prompt: string): boolean => {
-  const content = lastUserContent([chat])
-  return content === prompt || content.startsWith(prompt + "\n")
+  const [question] = lastUserContent([chat]).split("\n\n<runtime_context>")
+  return question === prompt || question.endsWith("\n" + prompt)
 }
 
 const launch = async (

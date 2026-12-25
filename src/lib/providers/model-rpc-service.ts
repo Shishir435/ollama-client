@@ -73,7 +73,9 @@ const warmupCache = new ModelWarmupCache()
 /** Loads still running; the cooldown starts only once one finishes. */
 const pendingWarmups = new Set<string>()
 
-const parseKeepAliveMs = (value?: string | number): number | undefined => {
+export const parseKeepAliveMs = (
+  value?: string | number
+): number | undefined => {
   if (value === undefined || value === null) return undefined
   if (typeof value === "number") return Math.max(0, value) * 1000
 

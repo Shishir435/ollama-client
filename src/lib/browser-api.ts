@@ -159,7 +159,11 @@ export const openOptionsInTab = async (
 
 /** Browser runtime adapter used instead of unguarded global access. */
 export const runtime = browser.runtime
-export const action = browser.action
+/** The toolbar icon: `browserAction` in Firefox's Manifest V2 build. */
+export const action: typeof browser.action | undefined =
+  browser.action ??
+  (browser as unknown as { browserAction?: typeof browser.action })
+    .browserAction
 
 /**
  * Opens an external URL in a new browser tab.

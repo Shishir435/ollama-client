@@ -9,6 +9,7 @@ import sup from "markdown-it-sup"
 import taskLists from "markdown-it-task-lists"
 import { useEffect, useRef, useState } from "react"
 import { sanitizeChatMarkdown } from "@/lib/chat-markdown-sanitizer"
+import { createIncrementalMarkdown } from "@/lib/incremental-markdown"
 
 /**
  * highlight.js (core + ~20 languages) is heavy; keep it out of the eager
@@ -37,20 +38,19 @@ const CODE_FENCE = /(^|\n)\s*(```|~~~)/
 
 /**
  * Shortest gap between two parses of the same message while its content is
- * still growing. A parse plus sanitize is O(message length) and replaces the
- * whole subtree, so one per token makes the last tokens the most expensive to
- * show; batching to this interval keeps the text reading as continuous.
+ * still growing. Batching to this interval keeps the text reading as continuous
+ * without a parse, a sanitize and a redraw for every token.
  */
 const STREAM_RENDER_INTERVAL_MS = 120
 /** The wait never grows past this, so a long reply still reads as live. */
 const MAX_STREAM_RENDER_INTERVAL_MS = 600
-/** Message length, in characters, that adds one millisecond to the wait. */
+/** Characters to parse again that add one millisecond to the wait. */
 const STREAM_RENDER_GROWTH_CHARS = 200
 
 /**
- * The wait grows with the message because each parse costs its whole length:
- * a 360 KB reply streamed over 143 s kept the main thread 62% busy at a fixed
- * interval. Short replies keep the base wait.
+ * The wait grows with what each parse has to read again: one long code block,
+ * or a message whose blocks depend on each other. Parsing a 360 KB reply whole
+ * at a fixed interval kept the main thread 62% busy.
  */
 const renderIntervalFor = (length: number): number =>
   Math.min(
@@ -116,12 +116,26 @@ const markdownParser = createMarkdownParser()
 const renderMarkdown = (markdown: string): string =>
   sanitizeChatMarkdown(markdownParser.render(markdown))
 
-export const useMarkdownParser = (markdown: string) => {
+/**
+ * The message as sanitized HTML, in pieces to draw in order.
+ *
+ * While `streaming`, finished blocks are not parsed again. A message that is
+ * not streaming is always parsed whole and comes back as one piece.
+ */
+export const useMarkdownParser = (
+  markdown: string,
+  streaming = false
+): string[] => {
   const [hljsReady, setHljsReady] = useState(() => hljsModule !== null)
-  const [html, setHtml] = useState(() => renderMarkdown(markdown))
+  const [incremental] = useState(() =>
+    createIncrementalMarkdown(markdownParser, sanitizeChatMarkdown)
+  )
+  const [blocks, setBlocks] = useState(() =>
+    streaming ? incremental.render(markdown) : [renderMarkdown(markdown)]
+  )
 
-  /** The inputs the current `html` was produced from. */
-  const renderedRef = useRef({ markdown, hljsReady })
+  /** The inputs the current `blocks` were produced from. */
+  const renderedRef = useRef({ markdown, hljsReady, streaming })
   const lastRenderAtRef = useRef(0)
 
   useEffect(() => {
@@ -137,17 +151,27 @@ export const useMarkdownParser = (markdown: string) => {
    */
   useEffect(() => {
     const rendered = renderedRef.current
-    if (rendered.markdown === markdown && rendered.hljsReady === hljsReady) {
+    if (
+      rendered.markdown === markdown &&
+      rendered.hljsReady === hljsReady &&
+      rendered.streaming === streaming
+    ) {
       return
     }
 
     const render = () => {
-      renderedRef.current = { markdown, hljsReady }
+      /** Finished code blocks were drawn without colours until now. */
+      if (renderedRef.current.hljsReady !== hljsReady) incremental.reset()
+      renderedRef.current = { markdown, hljsReady, streaming }
       lastRenderAtRef.current = Date.now()
-      setHtml(renderMarkdown(markdown))
+      setBlocks(
+        streaming ? incremental.render(markdown) : [renderMarkdown(markdown)]
+      )
     }
 
-    const interval = renderIntervalFor(markdown.length)
+    const interval = renderIntervalFor(
+      streaming ? incremental.openLength() : markdown.length
+    )
     const elapsed = Date.now() - lastRenderAtRef.current
     if (elapsed >= interval) {
       render()
@@ -156,7 +180,7 @@ export const useMarkdownParser = (markdown: string) => {
 
     const timer = setTimeout(render, interval - elapsed)
     return () => clearTimeout(timer)
-  }, [markdown, hljsReady])
+  }, [markdown, hljsReady, streaming, incremental])
 
   // Lazy-load highlight.js the first time the content has a code fence.
   useEffect(() => {
@@ -174,5 +198,5 @@ export const useMarkdownParser = (markdown: string) => {
     }
   }, [markdown, hljsReady])
 
-  return html
+  return blocks
 }

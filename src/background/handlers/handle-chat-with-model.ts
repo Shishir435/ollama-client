@@ -9,16 +9,21 @@ import {
 import { resolveActiveTabContext } from "@/background/lib/active-tab-context"
 import {
   buildActiveTabNote,
-  buildBrowserContextGuidance,
-  buildToolSystemGuidance,
   offersTabTools
 } from "@/background/lib/build-tool-system-guidance"
 import {
-  replayableHistory,
-  withoutAgentResults
-} from "@/background/lib/conversation-history"
+  buildChatRequest,
+  getSessionDisabledConnectorIds,
+  injectSystemMessage,
+  promptHistory,
+  replayTabNotes,
+  resolveSystemPrompt,
+  tabNoteReaderFor,
+  toolGuidance
+} from "@/background/lib/chat-prompt"
 import { withErrorContext } from "@/background/lib/error-handler"
 import { isImageOnlyModel } from "@/background/lib/image-only-model"
+import { whileAnswering } from "@/background/lib/prime-chat-prompt"
 import { packProviderRequest } from "@/background/lib/request-budget"
 import {
   resolveModelCapabilities,
@@ -32,11 +37,7 @@ import {
 } from "@/background/lib/stream-chat-with-non-native-tools"
 import { streamChatWithTools } from "@/background/lib/stream-chat-with-tools"
 import { buildToolContext } from "@/background/lib/tool-turn-context"
-import {
-  recallTabNotes,
-  rememberTabNote,
-  type TabNoteReader
-} from "@/background/lib/turn-tab-notes"
+import { rememberTabNote } from "@/background/lib/turn-tab-notes"
 import { createAppError, isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
@@ -45,10 +46,6 @@ import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import type { ChatRequest } from "@/lib/providers/types"
-import {
-  getDisabledConnectorIds,
-  getSession
-} from "@/lib/repositories/chat-history"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import {
   deleteToolLoopRun,
@@ -68,48 +65,6 @@ import type {
   ChatWithModelMessage,
   PortStatusFunction
 } from "@/types"
-
-const getSessionSystemPrompt = async (
-  sessionId?: string
-): Promise<string | undefined> => {
-  if (!sessionId) return undefined
-  try {
-    const session = await getSession(sessionId)
-    return session?.systemPrompt?.trim() || undefined
-  } catch (error) {
-    logger.debug(
-      "Failed to read per-chat system prompt",
-      "handleChatWithModel",
-      { error }
-    )
-    return undefined
-  }
-}
-
-/**
- * The connectors this chat switched off, read from the stored session. The
- * request never carries it: the background owns the choice, so a stale or
- * forged panel cannot widen what a turn may call. An unreadable choice fails
- * closed: every connector is off for the turn.
- */
-export const getSessionDisabledConnectorIds = async (
-  sessionId?: string
-): Promise<readonly string[]> => {
-  if (!sessionId) return []
-  try {
-    return await getDisabledConnectorIds(sessionId)
-  } catch (error) {
-    logger.warn(
-      "Failed to read per-chat connector selection; connectors are off for this turn",
-      "handleChatWithModel",
-      { error }
-    )
-    const { getToolRegistry } = await import("@/lib/tools")
-    return (await getToolRegistry().listDefinitions()).flatMap(
-      (definition) => definition.connectorId ?? []
-    )
-  }
-}
 
 const latestUserMessage = (messages: ChatMessage[]): ChatMessage | undefined =>
   [...messages].reverse().find((message) => message.role === "user")
@@ -197,52 +152,6 @@ const buildMemoryContextHeader = async ({
   return `\n\nIMPORTANT: You have access to context from previous conversations:\n${cappedContext}\n\nUse this context to provide personalized responses.`
 }
 
-const withRuntimeContext = (
-  message: ChatMessage,
-  context: string
-): ChatMessage => ({
-  ...message,
-  content: `${message.content}\n\n${runtimeContextBlock(context)}`
-})
-
-const runtimeContextBlock = (context: string): string =>
-  `<runtime_context>${context}\n</runtime_context>`
-
-/**
- * `guidance` is the same every turn and joins the system prompt.
- * `turnContext` belongs to this turn and rides on its user message, so a local
- * model can reuse everything before it.
- */
-const injectSystemMessage = (
-  messages: ChatMessage[],
-  systemPrompt: string,
-  guidance: string,
-  turnContext: string
-): void => {
-  const systemIndex = messages.findIndex((message) => message.role === "system")
-  if (systemIndex === -1) {
-    messages.unshift({ role: "system", content: systemPrompt + guidance })
-  } else if (guidance) {
-    messages[systemIndex] = {
-      ...messages[systemIndex],
-      content: messages[systemIndex].content + guidance
-    }
-  }
-  if (!turnContext) return
-  let userIndex = messages.length - 1
-  while (userIndex >= 0 && messages[userIndex].role !== "user") userIndex -= 1
-  if (userIndex >= 0) {
-    messages[userIndex] = withRuntimeContext(messages[userIndex], turnContext)
-    return
-  }
-  /**
-   * With no user turn to carry it, the context becomes its own trailing
-   * system message: the leading system prompt stays byte-stable for caching,
-   * and no user turn is fabricated to change the roles.
-   */
-  messages.push({ role: "system", content: runtimeContextBlock(turnContext) })
-}
-
 /** Chats already told that their model has no room for tools; once per worker is enough. */
 const toolsOmittedNotices = new Set<string>()
 
@@ -262,25 +171,6 @@ const noticeToolsOmitted = (
       titleKey: "chat.errors.tools_omitted_title",
       descriptionKey: "chat.errors.tools_omitted_description"
     }
-  })
-}
-
-/**
- * Puts back the tab line earlier questions were sent with, for the local model
- * that read them.
- */
-const replayTabNotes = async (
-  messages: ChatMessage[],
-  reader: TabNoteReader
-): Promise<void> => {
-  const noteFor = await recallTabNotes(reader)
-  let current = messages.length - 1
-  while (current >= 0 && messages[current].role !== "user") current -= 1
-  messages.forEach((message, index) => {
-    if (message.role !== "user" || message.id === undefined) return
-    if (index === current) return
-    const note = noteFor(message.id)
-    if (note) messages[index] = withRuntimeContext(message, note)
   })
 }
 
@@ -318,14 +208,14 @@ const createChunkHandler = (
 }
 
 /**
- * Main handler for streaming chat interactions.
+ * Streaming chat interactions.
  * Features:
  * 1. Preservation of conversation history.
  * 2. Automated memory/RAG injection from past conversations.
  * 3. Dynamic system prompt assembly.
  * 4. Cross-origin safe message streaming via browser ports.
  */
-export const handleChatWithModel = withErrorContext(
+const answerChat = withErrorContext(
   async (
     msg: ChatWithModelMessage,
     port: ChatStreamSink,
@@ -341,9 +231,7 @@ export const handleChatWithModel = withErrorContext(
     const conversationMessages = messages.filter(
       (message) => !message.metrics?.permissionNotice
     )
-    const preparedMessages = replayableHistory(
-      withoutAgentResults(conversationMessages)
-    )
+    const preparedMessages = promptHistory(conversationMessages)
     const isMemoryEnabled = await readSetting(SETTINGS.MEMORY_ENABLED)
     const retrievalPolicy = msg.payload.retrievalPolicy
       ? await currentRetrievalPolicy(msg.payload.retrievalPolicy, ac.signal)
@@ -354,17 +242,11 @@ export const handleChatWithModel = withErrorContext(
           signal: ac.signal
         })
     msg = { ...msg, payload: { ...msg.payload, retrievalPolicy } }
-    const sessionSystemPrompt = await getSessionSystemPrompt(
-      msg.payload.sessionId
+    const systemPrompt = await resolveSystemPrompt(
+      msg.payload.sessionId,
+      modelParams,
+      workspace
     )
-    const systemPrompt = [
-      sessionSystemPrompt ||
-        modelParams.system ||
-        "You are a helpful AI assistant.",
-      workspace?.instructions
-    ]
-      .filter(Boolean)
-      .join("\n\n")
 
     const provider = await ProviderFactory.getProviderForModel(
       model,
@@ -379,7 +261,8 @@ export const handleChatWithModel = withErrorContext(
       })
     }
 
-    const latestUserText = latestUserMessage(conversationMessages)?.content
+    const latestUserText =
+      msg.payload.userText ?? latestUserMessage(conversationMessages)?.content
     const resolvedCapabilities = await resolveModelCapabilities(
       model,
       providerId,
@@ -419,15 +302,6 @@ export const handleChatWithModel = withErrorContext(
           disabledConnectorIds,
           msg.payload.sessionId
         )
-    /**
-     * Both native modes send tool definitions; they differ only in the role a
-     * result returns under. Checking for `native` alone left a model probed
-     * as `native-user-results` offered no tools at all.
-     */
-    const nativeTools =
-      resolvedTools && resolvedTools.mode !== "non-native"
-        ? resolvedTools.tools
-        : undefined
     const contextHeader = await buildMemoryContextHeader({
       enabled:
         !!retrievalPolicy?.memoryEnabled &&
@@ -440,24 +314,24 @@ export const handleChatWithModel = withErrorContext(
       signal: ac.signal,
       requestId: msg.payload.requestId || abortKey
     })
-    const seesTabs = offersTabTools(resolvedTools?.tools)
-    const tabNote = seesTabs
+    const tabNote = offersTabTools(resolvedTools?.tools)
       ? buildActiveTabNote(
           await resolveActiveTabContext(msg.payload.browserTabId)
         )
       : ""
-    const tabNoteReader: TabNoteReader | undefined =
-      seesTabs && msg.payload.sessionId && isLocalModel(provider.config, model)
-        ? { sessionId: msg.payload.sessionId, providerId: provider.id, model }
-        : undefined
+    const tabNoteReader = tabNoteReaderFor(
+      resolvedTools,
+      msg.payload.sessionId,
+      provider,
+      model
+    )
     if (tabNoteReader) await replayTabNotes(preparedMessages, tabNoteReader)
     const withoutTools = [...preparedMessages]
     injectSystemMessage(withoutTools, systemPrompt, "", contextHeader)
     injectSystemMessage(
       preparedMessages,
       systemPrompt,
-      buildBrowserContextGuidance(resolvedTools?.tools) +
-        buildToolSystemGuidance(nativeTools),
+      toolGuidance(resolvedTools),
       contextHeader + tabNote
     )
 
@@ -475,26 +349,13 @@ export const handleChatWithModel = withErrorContext(
         hint: contextLengthHint(capabilities)
       }
     )
-    let request: ChatRequest = {
+    let request = buildChatRequest(
       model,
-      messages: preparedMessages,
-      temperature: modelParams.temperature,
-      top_p: modelParams.top_p,
-      top_k: modelParams.top_k,
-      repeat_penalty: modelParams.repeat_penalty,
-      repeat_last_n: modelParams.repeat_last_n,
-      seed: modelParams.seed,
-      num_ctx: contextWindowTokens,
-      num_predict: modelParams.num_predict,
-      min_p: modelParams.min_p,
-      stop: modelParams.stop,
-      num_thread: modelParams.num_thread,
-      num_gpu: modelParams.num_gpu,
-      num_batch: modelParams.num_batch,
-      keep_alive: modelParams.keep_alive,
-      reasoningEffort: modelParams.reasoning_effort,
-      tools: nativeTools
-    }
+      preparedMessages,
+      modelParams,
+      contextWindowTokens,
+      resolvedTools
+    )
     const onChunk = createChunkHandler(port, isPortClosed)
 
     const runImageGeneration = async () => {
@@ -675,3 +536,7 @@ export const handleChatWithModel = withErrorContext(
     }
   }
 )
+
+/** Main handler: answers with early prompt reads stopped until it is done. */
+export const handleChatWithModel: typeof answerChat = (...args) =>
+  whileAnswering(() => answerChat(...args))

@@ -15,7 +15,7 @@ import {
 import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
-import { markPages } from "@/features/chat/lib/page-documents"
+import { attachedPages, markPages } from "@/features/chat/lib/page-documents"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
 import {
   type StagedSummaryPage,
@@ -488,43 +488,11 @@ export const useChatTurnController = ({
     }
 
     const userContent = rawInput || ""
-    /**
-     * A summarized page that is also a selected tab goes in once. Its tab is
-     * dropped from the documents, and the page text is rebuilt from the tabs
-     * left, so a second copy does not spend the shared page budget.
-     */
-    const otherTabs = stagedPage
-      ? tabDocuments.filter((tab) => tab.id !== stagedPage.id)
-      : tabDocuments
-    const selectedTabsText =
-      otherTabs.length === tabDocuments.length
-        ? contextText
-        : otherTabs
-            .map(
-              (tab, index) =>
-                `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
-            )
-            .join("\n\n---\n\n")
-    const pageContext = stagedPage
-      ? [
-          `Title: ${stagedPage.title}
-Content:
-${stagedPage.content}`,
-          selectedTabsText
-        ]
-          .filter(Boolean)
-          .join("\n\n---\n\n")
-      : contextText || ""
-    const pageDocuments = stagedPage
-      ? [
-          {
-            id: stagedPage.id,
-            title: stagedPage.title,
-            content: stagedPage.content
-          },
-          ...otherTabs
-        ]
-      : tabDocuments
+    const { documents: pageDocuments, text: pageContext } = attachedPages(
+      stagedPage,
+      tabDocuments,
+      contextText
+    )
     const hasTabContext =
       Boolean(stagedPage || selectedTabIds.length) &&
       Boolean(pageContext.trim()) &&

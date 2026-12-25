@@ -103,6 +103,26 @@ export const isSidePanelOpen = async (windowId?: number): Promise<boolean> => {
   }
 }
 
+/**
+ * Whether the user can see a chat now, in a side panel or in a tab they are on.
+ * A minimized window shows neither, though its panel and tab stay open.
+ */
+export const isChatInView = async (): Promise<boolean> => {
+  const windows = await browser.windows.getAll()
+  const shown = windows.flatMap(({ id, state }) =>
+    id === undefined || state === "minimized" ? [] : [id]
+  )
+  const panels = await Promise.all(shown.map((id) => isSidePanelOpen(id)))
+  if (panels.includes(true)) return true
+  const tabs = await browser.tabs.query({ active: true })
+  return tabs.some(
+    (tab) =>
+      tab.windowId !== undefined &&
+      shown.includes(tab.windowId) &&
+      isChatTabUrl(tabUrl(tab))
+  )
+}
+
 /** Long enough for an open side panel to have taken the text. */
 const SIDE_PANEL_WAIT_MS = 700
 

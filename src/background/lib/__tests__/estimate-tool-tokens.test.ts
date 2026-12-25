@@ -23,7 +23,7 @@ vi.mock("@/lib/providers/factory", () => ({
 vi.mock("../resolve-model-tools", () => ({
   resolveModelTools: mocks.resolveModelTools
 }))
-vi.mock("@/background/handlers/handle-chat-with-model", () => ({
+vi.mock("@/background/lib/chat-prompt", () => ({
   getSessionDisabledConnectorIds: mocks.disabled
 }))
 vi.mock("@/lib/repositories/model-configs", () => ({

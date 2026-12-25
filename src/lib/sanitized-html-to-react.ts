@@ -387,15 +387,20 @@ const toReactNode = (
   return reactElement
 }
 
-/** Turn sanitized markup into React elements so the browser never inserts HTML strings. */
+/**
+ * Turn sanitized markup into React elements so the browser never inserts HTML
+ * strings. `firstKey` numbers the nodes of markup drawn after other markup in
+ * the same parent.
+ */
 export const sanitizedHtmlToReactNodes = (
   html: string,
-  renderers: SanitizedHtmlRenderers = {}
+  renderers: SanitizedHtmlRenderers = {},
+  firstKey = 0
 ): ReactNode[] => {
   const sanitizedHtml = sanitizeChatMarkdown(html)
   const parsed = new DOMParser().parseFromString(sanitizedHtml, "text/html")
   renderers.prepare?.(parsed.body)
   return Array.from(parsed.body.childNodes, (node, index) =>
-    toReactNode(node, String(index), renderers)
+    toReactNode(node, String(firstKey + index), renderers)
   )
 }

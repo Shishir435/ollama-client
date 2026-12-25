@@ -12,6 +12,32 @@ const plan = (maxRagContextChars = 100) =>
   })
 
 describe("ContextAssembly", () => {
+  it("puts sources before the question, so a reworded one keeps their bytes", () => {
+    const promptFor = (rawInput: string) => {
+      const assembly = new ContextAssembly(
+        createContextPlan({
+          rawInput,
+          maxRagContextChars: 1000,
+          groundedOnlyMode: false
+        }),
+        false,
+        undefined,
+        "Use the page."
+      )
+      assembly.appendPageContext(
+        [{ id: "p", title: "Page", content: "Page text", score: 1 }],
+        rawInput,
+        1000
+      )
+      return assembly.finish().contentWithRAG
+    }
+    const first = promptFor("What is this?")
+    const block = first.slice(0, -"What is this?".length)
+    expect(block).toMatch(/^Use the page\.[\s\S]*Page text[\s\S]*---\n\n$/)
+    expect(promptFor("Who wrote it?")).toBe(`${block}Who wrote it?`)
+    expect(promptFor("")).toBe(block.replace(/\n\n---\n\n$/, ""))
+  })
+
   it("shares one budget across stored context sources", () => {
     const assembly = new ContextAssembly(plan(145), false)
     assembly.appendStoredContext(
