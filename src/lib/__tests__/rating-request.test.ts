@@ -15,11 +15,27 @@ const env = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: async () => env.request,
-  writeSetting: async (_setting: unknown, value: typeof env.request) => {
+  settingWriteLockName: (key: string) => key,
+  writeSettingHoldingLock: async (
+    _setting: unknown,
+    value: typeof env.request
+  ) => {
     env.write(value)
     env.request = value
   }
 }))
+vi.mock("@/lib/storage/storage-write-lock", async (importOriginal) => {
+  let last: Promise<unknown> = Promise.resolve()
+  return {
+    ...(await importOriginal<
+      typeof import("@/lib/storage/storage-write-lock")
+    >()),
+    withStorageWriteLock: (_name: string, work: () => Promise<unknown>) => {
+      last = last.then(work)
+      return last
+    }
+  }
+})
 vi.mock("@/lib/browser-api", () => ({
   browser: {},
   isFirefox: () => env.firefox,
@@ -40,6 +56,14 @@ describe("rating request", () => {
       await countAnswerForRating("chat")
     expect(env.request.answers).toBe(ANSWERS_BEFORE_RATING_REQUEST)
     expect(env.write).toHaveBeenCalledTimes(ANSWERS_BEFORE_RATING_REQUEST)
+  })
+
+  it("counts both answers when two pages finish at once", async () => {
+    await Promise.all([
+      countAnswerForRating("panel"),
+      countAnswerForRating("tab")
+    ])
+    expect(env.request.answers).toBe(2)
   })
 
   it("does not count a temporary chat, or after the request was closed", async () => {
