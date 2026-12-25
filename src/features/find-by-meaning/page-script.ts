@@ -35,12 +35,21 @@ export interface PaintRequest {
 }
 
 export interface PageReading {
+  type: "reading"
   version: number
   passages: PagePassage[]
   /** The page's own statement of its language, often missing. */
   lang: string
 }
 
+/** An embedded frame has loaded, so there may be more to read. */
+interface FramesLoaded {
+  type: "frames"
+}
+
+export type PageMessage = PageReading | FramesLoaded
+
+const FRAMES_MS = 300
 const RECHECK_MS = 600
 /** A page that never stops changing is still read again this often. */
 const RECHECK_LIMIT_MS = 3000
@@ -48,6 +57,31 @@ const ALL = "olc-find"
 const CURRENT = "olc-find-current"
 const WORD = "olc-find-word"
 const MOVES = ["wheel", "touchmove", "keydown", "pointerdown"] as const
+
+/** What a script changes to show or hide text that is already there. */
+const WATCHED: MutationObserverInit = {
+  childList: true,
+  characterData: true,
+  subtree: true,
+  attributeFilter: ["class", "hidden", "open", "style"],
+  attributeOldValue: true
+}
+
+const hiding = (style: string | null) =>
+  (style?.match(/\b(display|visibility)\s*:[^;]*/g) ?? []).join()
+
+/** Moving or fading an element writes its style all the time; that is ignored. */
+const canChangeText = (record: MutationRecord): boolean =>
+  record.attributeName !== "style" ||
+  hiding(record.oldValue) !==
+    hiding((record.target as Element).getAttribute("style"))
+
+const sameNodes = (before: Passage[], after: Passage[]): boolean =>
+  after.every((passage, index) =>
+    passage.pieces.every(
+      ({ node }, at) => node === before[index]?.pieces[at]?.node
+    )
+  )
 
 let selected = false
 
@@ -125,22 +159,47 @@ const serve = (port: chrome.runtime.Port) => {
   let moved = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let changedAt = 0
+  let textChanged = false
+  let framesTimer: ReturnType<typeof setTimeout> | undefined
+  const listening = new AbortController()
+
+  const watch = (root: Document | ShadowRoot) => {
+    observer.observe(root, WATCHED)
+    /** The event of an embedded frame does not bubble, nor leave its root. */
+    root.addEventListener("load", onLoad, {
+      capture: true,
+      signal: listening.signal
+    })
+  }
+  const onLoad = ({ target }: Event) => {
+    if (!/^I?FRAME$/i.test((target as Node).nodeName)) return
+    framesTimer ??= setTimeout(() => {
+      framesTimer = undefined
+      port.postMessage({ type: "frames" } satisfies FramesLoaded)
+    }, FRAMES_MS)
+  }
 
   const read = () => {
     timer = undefined
     changedAt = 0
-    passages = collectPassages(document.body ?? document.documentElement)
+    const before = passages
+    const found = collectPassages(document.body ?? document.documentElement)
+    passages = found.passages
+    for (const root of found.shadowRoots) watch(root)
+    const redrawn = textChanged || !sameNodes(before, passages)
+    textChanged = false
     const content = passages
       .map(({ heading, text }) => `${heading}\n${text}`)
       .join("\n\n")
     if (content === last) {
       /** The same words in new elements: the ids still fit, the paint is gone. */
-      if (painted) paint(passages, painted)
+      if (painted && redrawn) paint(passages, painted)
       return
     }
     last = content
     version++
     port.postMessage({
+      type: "reading",
       version,
       lang: document.documentElement.lang,
       passages: passages.map((passage, id) => ({
@@ -153,7 +212,9 @@ const serve = (port: chrome.runtime.Port) => {
     } satisfies PageReading)
   }
 
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((records) => {
+    if (!records.some(canChangeText)) return
+    textChanged ||= records.some(({ type }) => type !== "attributes")
     const now = Date.now()
     changedAt ||= now
     clearTimeout(timer)
@@ -176,25 +237,28 @@ const serve = (port: chrome.runtime.Port) => {
   /** Closing the panel leaves nothing behind in the page. */
   port.onDisconnect.addListener(() => {
     clearTimeout(timer)
+    clearTimeout(framesTimer)
     observer.disconnect()
-    for (const name of MOVES) removeEventListener(name, onMove, true)
+    listening.abort()
     clear()
   })
 
   try {
+    watch(document)
     read()
   } catch {
     /** The panel says the page cannot be searched instead of waiting for it. */
+    observer.disconnect()
+    listening.abort()
     port.disconnect()
     return
   }
-  observer.observe(document, {
-    childList: true,
-    characterData: true,
-    subtree: true
-  })
   for (const name of MOVES)
-    addEventListener(name, onMove, { capture: true, passive: true })
+    addEventListener(name, onMove, {
+      capture: true,
+      passive: true,
+      signal: listening.signal
+    })
 }
 
 export const startPageScript = () => {

@@ -53,6 +53,9 @@ const unfinished = new Set<Job>()
 /** Lowered when a copy fails while others run: the machine may be out of memory. */
 let poolLimit: number | undefined
 
+const poolSize = (): number =>
+  Math.min(bundledPoolSize(), poolLimit ?? Number.POSITIVE_INFINITY)
+
 const remove = (member: PoolWorker): void => {
   clearTimeout(member.timer)
   member.worker.terminate()
@@ -145,13 +148,15 @@ const run = (member: PoolWorker, job: Job): void => {
 }
 
 const dispatch = (): void => {
+  /** The user can pick fewer workers while more are loaded. */
+  for (const member of pool.filter((candidate) => !candidate.job).reverse())
+    if (pool.length > poolSize()) remove(member)
   while (waiting.length) {
     let member = pool.find((candidate) => !candidate.job)
     if (!member) {
       /** One text waiting per worker is not worth loading another copy for. */
       if (pool.length && waiting.length <= pool.length) return
-      if (pool.length >= Math.min(bundledPoolSize(), poolLimit ?? Infinity))
-        return
+      if (pool.length >= poolSize()) return
       try {
         member = startWorker()
       } catch (error) {

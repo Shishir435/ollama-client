@@ -73,6 +73,7 @@ const shadowOf = (element: Element): ShadowRoot | null => {
 
 class Collector {
   readonly passages: Passage[] = []
+  readonly shadowRoots: ShadowRoot[] = []
   private raw = ""
   private pieces: Piece[] = []
   private heading = ""
@@ -243,6 +244,7 @@ const walk = (node: Node, out: Collector, place: Place) => {
   const closedDetails =
     name === "DETAILS" && !(element as HTMLDetailsElement).open
   const root = shadowOf(element)
+  if (root) out.shadowRoots.push(root)
   const children =
     root?.childNodes ??
     (name === "SLOT" && (element as HTMLSlotElement).assignedNodes().length
@@ -254,12 +256,15 @@ const walk = (node: Node, out: Collector, place: Place) => {
     out.endBlock(inner.minor, element.parentNode, isHeading)
 }
 
-export const collectPassages = (body: Element): Passage[] => {
+/** The shadow roots are for watching: changes inside them stay inside. */
+export const collectPassages = (
+  body: Element
+): { passages: Passage[]; shadowRoots: ShadowRoot[] } => {
   const out = new Collector()
   walk(body, out, { shown: true, minor: false, row: false })
   out.endBlock(false)
   out.endGroup()
-  return out.passages
+  return out
 }
 
 /**

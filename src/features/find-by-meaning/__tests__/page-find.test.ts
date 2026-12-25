@@ -34,12 +34,19 @@ const mocks = vi.hoisted(() => {
     onActivated: event(),
     onUpdated: event(),
     currentTab: vi.fn(),
+    accessChange: event(),
     open: vi.fn()
   }
 })
 vi.mock("@/lib/browser-api", () => ({
   browser: {
     tabs: { onActivated: mocks.onActivated, onUpdated: mocks.onUpdated }
+  }
+}))
+vi.mock("@/lib/browser-tab-access", () => ({
+  watchTabAccess: (listener: () => void) => {
+    mocks.accessChange.addListener(listener)
+    return () => mocks.accessChange.removeListener(listener)
   }
 }))
 vi.mock("@/lib/current-page", () => ({ queryCurrentPageTab: mocks.currentTab }))
@@ -192,6 +199,22 @@ describe("PageFind", () => {
     expect(find.getState().page).toBe("restricted")
   })
 
+  it("stops reading as soon as access is withdrawn, and starts again with it", async () => {
+    await search("fridge")
+    show([match(0)])
+    const [first] = sessions
+    mocks.open.mockResolvedValueOnce("off")
+    mocks.accessChange.fire()
+    expect(first.close).toHaveBeenCalled()
+    expect(find.getState().matches).toEqual([])
+    await flush()
+    expect(find.getState().page).toBe("off")
+    mocks.accessChange.fire()
+    await flush()
+    expect(find.getState().page).toBe("ready")
+    expect(session().search).toHaveBeenCalledWith("fridge")
+  })
+
   it("closes a page that opened too late", async () => {
     let finish: (value: unknown) => void = () => undefined
     mocks.open.mockReturnValueOnce(
@@ -208,6 +231,7 @@ describe("PageFind", () => {
     expect(close).toHaveBeenCalled()
     expect(mocks.onActivated.listeners.size).toBe(0)
     expect(mocks.onUpdated.listeners.size).toBe(0)
+    expect(mocks.accessChange.listeners.size).toBe(0)
   })
 
   it("clears the page when the search is emptied", async () => {

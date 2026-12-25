@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
+  type PageMessage,
   type PageReading,
   type PaintRequest,
   PORT_NAME,
@@ -19,6 +20,7 @@ class FakeHighlight {
 const highlights = new Map<string, FakeHighlight>()
 const painted = (name: string) => highlights.get(name)?.ranges.map(String)
 
+let leaveAll: (() => void)[] = []
 const connect = (name = PORT_NAME) => {
   let connected: Listener<unknown> = () => undefined
   let request: Listener<PaintRequest> = () => undefined
@@ -33,10 +35,14 @@ const connect = (name = PORT_NAME) => {
     }
   })
   const readings: PageReading[] = []
+  let framesLoaded = 0
   startPageScript()
   connected({
     name,
-    postMessage: (reading: PageReading) => readings.push(reading),
+    postMessage: (message: PageMessage) => {
+      if (message.type === "frames") framesLoaded++
+      else readings.push(message)
+    },
     disconnect: vi.fn(),
     onMessage: {
       addListener: (listener: Listener<PaintRequest>) => {
@@ -46,11 +52,13 @@ const connect = (name = PORT_NAME) => {
     onDisconnect: {
       addListener: (listener: () => void) => {
         disconnected = listener
+        leaveAll.push(listener)
       }
     }
   })
   return {
     readings,
+    framesLoaded: () => framesLoaded,
     leave: () => disconnected(),
     paint: (patch: Partial<PaintRequest> = {}) =>
       request({
@@ -79,6 +87,8 @@ beforeEach(() => {
     <p id="b">Second. ${LONG.repeat(5)}</p>`
 })
 afterEach(() => {
+  for (const leave of leaveAll) leave()
+  leaveAll = []
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -142,6 +152,90 @@ describe("the page side of finding", () => {
     expect(readings).toHaveLength(1)
     const range = highlights.get("olc-find-current")?.ranges[0]
     expect(range?.startContainer.isConnected).toBe(true)
+  })
+
+  it("reads text that is unfolded or shown without being added", async () => {
+    document.body.innerHTML = `<details><summary>More</summary><p>Folded.</p></details>
+      <p id="tab" style="display: none">Second tab.</p>`
+    const { readings } = connect()
+    const text = () =>
+      readings
+        .at(-1)
+        ?.passages.map((item) => item.text)
+        .join()
+    expect(text()).not.toMatch(/Folded|Second/)
+    await change(() =>
+      document.querySelector("details")?.toggleAttribute("open")
+    )
+    expect(text()).toContain("Folded.")
+    await change(() =>
+      document.querySelector("#tab")?.setAttribute("style", "display: block")
+    )
+    expect(text()).toContain("Second tab.")
+  })
+
+  it("ignores an element that only moves, and leaves its own paint alone", async () => {
+    const styles = vi.spyOn(window, "getComputedStyle")
+    const { paint } = connect()
+    paint()
+    const before = highlights.get("olc-find")
+    styles.mockClear()
+    await change(() =>
+      document.querySelector("#a")?.setAttribute("style", "top: 3px")
+    )
+    expect(styles).not.toHaveBeenCalled()
+    await change(() => document.querySelector("#a")?.classList.add("hover"))
+    expect(styles).toHaveBeenCalled()
+    expect(highlights.get("olc-find")).toBe(before)
+    styles.mockRestore()
+  })
+
+  it("reads changes inside a shadow root, until the panel leaves", async () => {
+    document.body.innerHTML = "<x-card></x-card>"
+    const root = document
+      .querySelector("x-card")
+      ?.attachShadow({ mode: "open" }) as ShadowRoot
+    root.innerHTML = "<p>Old card.</p>"
+    const { readings, leave } = connect()
+    await change(() => {
+      root.innerHTML = "<p>New card.</p>"
+    })
+    expect(readings.at(-1)?.passages[0].text).toBe("New card.")
+    leave()
+    await change(() => {
+      root.innerHTML = "<p>Later card.</p>"
+    })
+    expect(readings).toHaveLength(2)
+  })
+
+  it("tells once when embedded frames have loaded, also in a shadow root", async () => {
+    document.body.innerHTML = "<x-card></x-card><img>"
+    const root = document
+      .querySelector("x-card")
+      ?.attachShadow({ mode: "open" }) as ShadowRoot
+    const { framesLoaded, leave } = connect()
+    const loaded = (parent: Node) => {
+      const frame = document.createElement("iframe")
+      parent.appendChild(frame)
+      frame.dispatchEvent(new Event("load"))
+    }
+    const settle = () => vi.advanceTimersByTimeAsync(400)
+    await settle()
+    const start = framesLoaded()
+    document.querySelector("img")?.dispatchEvent(new Event("load"))
+    await settle()
+    expect(framesLoaded()).toBe(start)
+    loaded(document.body)
+    loaded(document.body)
+    await settle()
+    expect(framesLoaded()).toBe(start + 1)
+    loaded(root)
+    await settle()
+    expect(framesLoaded()).toBe(start + 2)
+    loaded(document.body)
+    leave()
+    await settle()
+    expect(framesLoaded()).toBe(start + 2)
   })
 
   it("reads a page that never stops changing", async () => {

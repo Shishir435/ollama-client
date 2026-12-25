@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { PageReading, PaintRequest } from "../page-script"
+import type { PageMessage, PageReading, PaintRequest } from "../page-script"
 
 const mocks = vi.hoisted(() => ({
   executeScript: vi.fn(),
@@ -31,14 +31,14 @@ vi.mock("@/lib/storage/setting-access", () => ({
 vi.mock("@/lib/storage/content-policy-settings", () => ({
   TAB_ACCESS_SETTING: {}
 }))
-vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn() } }))
+vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), debug: vi.fn() } }))
 vi.mock("@/lib/embeddings/native/client", () => ({
   loadBundledWorkers: async () => 0,
   generateBundledEmbedding: mocks.embed
 }))
 vi.mock("../search-language", () => ({ wordsOnlyReason: mocks.wordsOnly }))
 
-import { type FindProgress, FindSession } from "../find-session"
+import { describeFrame, type FindProgress, FindSession } from "../find-session"
 
 const PAGE = "https://site.example/article"
 const TEXTS = [
@@ -46,6 +46,7 @@ const TEXTS = [
   "Wash the bowl by hand."
 ]
 const reading = (texts = TEXTS, version = 1): PageReading => ({
+  type: "reading",
   version,
   lang: "en",
   passages: texts.map((text, id) => ({
@@ -58,7 +59,7 @@ const reading = (texts = TEXTS, version = 1): PageReading => ({
 })
 
 const makePort = (frameId: number) => {
-  const messages = new Set<(value: PageReading) => void>()
+  const messages = new Set<(value: PageMessage) => void>()
   const closes = new Set<() => void>()
   return {
     frameId,
@@ -68,13 +69,13 @@ const makePort = (frameId: number) => {
     },
     disconnect: vi.fn(),
     onMessage: {
-      addListener: (listener: (value: PageReading) => void) =>
+      addListener: (listener: (value: PageMessage) => void) =>
         messages.add(listener)
     },
     onDisconnect: {
       addListener: (listener: () => void) => closes.add(listener)
     },
-    answer: (value: PageReading) => {
+    answer: (value: PageMessage) => {
       for (const listener of messages) listener(value)
     },
     drop: () => {
@@ -130,6 +131,51 @@ const open = async () => {
   return session
 }
 
+const settle = () => new Promise((done) => setTimeout(done, 20))
+
+describe("the address a frame answers with", () => {
+  const top = { location: { href: PAGE } } as Record<string, unknown>
+  top.parent = top
+  const frame = (href: string, parent: unknown) => ({
+    location: { href },
+    parent
+  })
+  const describeIn = (view: unknown) => {
+    vi.stubGlobal("window", view)
+    /** A frame's content can name any base address it likes. */
+    vi.stubGlobal("document", {
+      baseURI: "https://allowed.example/",
+      contentType: "text/html"
+    })
+    try {
+      return describeFrame().url
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+
+  it("is its own, or that of the page that wrote it", () => {
+    const bank = frame("https://bank.example/", top)
+    expect(describeIn(bank)).toBe("https://bank.example/")
+    expect(describeIn(frame("about:srcdoc", bank))).toBe(
+      "https://bank.example/"
+    )
+    expect(describeIn(frame("about:blank", frame("about:srcdoc", top)))).toBe(
+      PAGE
+    )
+    expect(describeIn(frame("data:text/html,x", top))).toBe("data:text/html,x")
+  })
+
+  it("is missing when the frame may not see its parent", () => {
+    const foreign = {
+      get location() {
+        throw new DOMException("Blocked", "SecurityError")
+      }
+    }
+    expect(describeIn(frame("about:srcdoc", foreign))).toBeUndefined()
+  })
+})
+
 describe("opening a page", () => {
   it.each([
     ["off", () => (mocks.tabAccess = false)],
@@ -175,10 +221,48 @@ describe("opening a page", () => {
     )
   })
 
+  it("adds a frame that loads later, unless its site is excluded", async () => {
+    await open()
+    frames.push(
+      { frameId: 4, result: { url: "https://bank.example/widget" } },
+      { frameId: 5, result: { url: "https://video.example/embed" } }
+    )
+    ports.get(0)?.answer({ type: "frames" })
+    await vi.waitFor(() => expect([...ports.keys()]).toEqual([0, 5]))
+    expect(mocks.insertCSS).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target: { tabId: 7, frameIds: [5] } })
+    )
+
+    /** The frame moves on: first to an excluded page, then to an allowed one. */
+    const first = ports.get(5)
+    first?.drop()
+    frames[2].result.url = "https://bank.example/"
+    ports.get(0)?.answer({ type: "frames" })
+    await settle()
+    expect(ports.get(5)).toBe(first)
+    frames[2].result.url = "https://video.example/next"
+    ports.get(0)?.answer({ type: "frames" })
+    await vi.waitFor(() => expect(ports.get(5)).not.toBe(first))
+    expect(mocks.connect).toHaveBeenCalledTimes(3)
+  })
+
+  it("adds no frame once it is closed", async () => {
+    const session = await open()
+    frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
+    ports.get(0)?.answer({ type: "frames" })
+    session.close()
+    await settle()
+    expect([...ports.keys()]).toEqual([0])
+  })
+
   it("still opens the page when a frame disappears", async () => {
     frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
-    mocks.insertCSS.mockRejectedValueOnce(new Error("No frame with id 5"))
+    mocks.insertCSS
+      .mockRejectedValueOnce(new Error("No frame with id 5"))
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("No frame with id 5"))
     await open()
+    await settle()
     expect([...ports.keys()]).toEqual([0])
   })
 
@@ -226,6 +310,20 @@ describe("searching", () => {
     await session.search("bowl")
     expect(progress.at(-1)).toMatchObject({ done: true, wordsOnly: "model" })
     expect(progress.at(-1)?.matches).toHaveLength(1)
+  })
+
+  it("goes back to words alone when the model stops halfway", async () => {
+    mocks.embed.mockImplementation(async (text: string) => {
+      if (text === TEXTS[1]) throw new Error("out of memory")
+      return [1, 0]
+    })
+    const session = await open()
+    await session.search("bowl fridge")
+    expect(progress.at(-1)).toMatchObject({ done: true, wordsOnly: "model" })
+    expect(progress.at(-1)?.matches).toMatchObject([
+      { item: { id: 1 }, worded: true }
+    ])
+    expect(progress.at(-1)?.matches[0].similarity).toBeUndefined()
   })
 
   it("stops the last search when a new one starts", async () => {

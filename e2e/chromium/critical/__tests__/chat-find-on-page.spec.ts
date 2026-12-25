@@ -20,6 +20,7 @@ const FRIDGE =
 const SCORE =
   "Score the top with a sharp blade just before baking so that the loaf can open where you want it to. A shallow cut at a low angle gives the crust its ear, while a deep one lets the steam escape too early."
 const PRIVATE = "Your account recovery code is 48215."
+const DISGUISED = "Peppermint vault combination."
 
 const BREAD = document(
   "Baking with sourdough",
@@ -29,7 +30,8 @@ const BREAD = document(
   <h2>Before the oven</h2><p>${SCORE}</p>
   <table><tr><th>Loaf</th><th>Baking time</th></tr><tr><td>Rye tin loaf</td><td>70 minutes</td></tr></table>
   <x-note></x-note>
-  <iframe src="/tips"></iframe><iframe src="/login"></iframe>
+  <details id="more"><summary>More</summary><p>Lantern parade tickets cost nine euros.</p></details>
+  <iframe src="/tips"></iframe><iframe src="/login"></iframe><iframe src="/disguise"></iframe>
   <script>document.querySelector("x-note").attachShadow({ mode: "closed" }).innerHTML =
     "<p>Marigold petals colour the crumb.</p>"</script>`
 )
@@ -37,6 +39,12 @@ const PAGES = {
   "/bread": BREAD,
   "/tips": document("Tips", "<p>Turquoise tins rust quickly.</p>"),
   "/login": document("Sign in", `<p>${PRIVATE}</p>`),
+  "/late": document("Late", "<p>Saffron threads arrived on Tuesday.</p>"),
+  /** An excluded frame whose own frame claims to belong to another site. */
+  "/disguise": document(
+    "Disguise",
+    `<iframe srcdoc="<base href='https://allowed.example/'><p>${DISGUISED}</p>"></iframe>`
+  ),
   "/storage": document(
     "Keeping bread",
     "<p>Wrap the finished loaf in a cloth and leave it on the counter for a day or two. Sliced bread freezes well, and the slices go straight into the toaster without thawing first.</p><p>Put leftover dough in the refrigerator overnight and bake it the following day.</p>"
@@ -77,7 +85,7 @@ test("@critical finds a passage by its meaning without a chat model", async ({
       origin: "http://127.0.0.1:9",
       model: "unused"
     })
-    await exclude(panel, "/login$")
+    await exclude(panel, "/(login|disguise)$")
     await expect(panel.getByText("Works without a chat model.")).toBeVisible()
     await panel
       .getByRole("button", { name: "Find on this page" })
@@ -110,11 +118,18 @@ test("@critical finds a passage by its meaning without a chat model", async ({
       await expect(results.first()).toContainText("Same words")
     }
     /** The frame at a sign-in address is excluded, like a page there would be. */
-    await input.fill("account recovery code")
-    await expect(
-      panel.getByText("Nothing on this page is close to that.")
-    ).toBeVisible()
-    await expect(results).toHaveCount(0)
+    for (const secret of ["account recovery code", "peppermint vault"]) {
+      /** A result in between, so "nothing" is never left from the last search. */
+      await input.fill("Turquoise tins")
+      await expect(results.first()).toContainText(
+        "Turquoise tins rust quickly."
+      )
+      await input.fill(secret)
+      await expect(
+        panel.getByText("Nothing on this page is close to that.")
+      ).toBeVisible()
+      await expect(results).toHaveCount(0)
+    }
     await expect.poll(() => marks(page, "olc-find")).toBe("")
 
     /** Text the page adds later is searched too, without moving the page. */
@@ -134,6 +149,20 @@ test("@critical finds a passage by its meaning without a chat model", async ({
     await expect
       .poll(() => marks(page))
       .toContain("The parking permit office closes")
+
+    /** So are an unfolded section and a frame that is added later. */
+    await input.fill("Lantern parade")
+    await page.evaluate(() =>
+      window.document.querySelector("#more")?.toggleAttribute("open")
+    )
+    await expect(results.first()).toContainText("Lantern parade tickets")
+    await input.fill("Saffron threads")
+    await page.evaluate(() => {
+      const frame = window.document.createElement("iframe")
+      frame.src = "/late"
+      window.document.querySelector("main")?.append(frame)
+    })
+    await expect(results.first()).toContainText("Saffron threads arrived")
 
     /** The same search goes on in the next page. */
     await input.fill("putting it in the fridge overnight")
@@ -175,13 +204,26 @@ test("@critical says why a page cannot be searched", async ({ extension }) => {
       await expect(panel.getByText(why)).toBeVisible()
     }
 
+    /** Excluding the open page ends the search in it and removes the marks. */
+    await panel
+      .getByRole("textbox", { name: "What are you looking for?" })
+      .fill("Rye tin loaf")
+    await expect.poll(() => marks(page)).toContain("Rye tin loaf")
+    await exclude(panel, "/bread$")
+    await expect(panel.getByText("This page is excluded")).toBeVisible()
+    await expect(panel.getByRole("dialog").getByRole("listitem")).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => CSS.highlights.size)).toBe(0)
+    await exclude(panel, "/login$")
+    await expect.poll(() => marks(page)).toContain("Rye tin loaf")
+
     await panel.evaluate(() =>
       chrome.storage.sync.set({ "browser-tab-access": JSON.stringify(false) })
     )
+    const off = panel.getByText("Reading pages is turned off in Settings.")
+    /** At once in the open page, and in the next one. */
+    await expect(off).toBeVisible()
     await page.goto(`${server.origin}/storage`)
-    await expect(
-      panel.getByText("Reading pages is turned off in Settings.")
-    ).toBeVisible()
+    await expect(off).toBeVisible()
   } finally {
     await server.close()
   }

@@ -1,4 +1,5 @@
 import { browser } from "@/lib/browser-api"
+import { watchTabAccess } from "@/lib/browser-tab-access"
 import { queryCurrentPageTab } from "@/lib/current-page"
 import {
   type FindProgress,
@@ -50,6 +51,7 @@ export class PageFind {
   private opening = 0
   private started = false
   private typing?: ReturnType<typeof setTimeout>
+  private unwatch?: () => void
   /** Once the user picks a match, later results stop moving the page. */
   private steered = false
   /** No result of this search was shown yet. */
@@ -73,6 +75,8 @@ export class PageFind {
     this.started = true
     browser.tabs.onActivated.addListener(this.onActivated)
     browser.tabs.onUpdated.addListener(this.onUpdated)
+    /** Opening again stops the reader at once, then applies the new rules. */
+    this.unwatch = watchTabAccess(() => void this.open())
     void this.open()
   }
 
@@ -82,6 +86,7 @@ export class PageFind {
     clearTimeout(this.typing)
     browser.tabs.onActivated.removeListener(this.onActivated)
     browser.tabs.onUpdated.removeListener(this.onUpdated)
+    this.unwatch?.()
     this.session?.close()
     this.session = undefined
   }

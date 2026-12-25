@@ -164,6 +164,23 @@ describe("native worker pool", () => {
     send("next", { background: true })
     expect(FakeWorker.all).toHaveLength(4)
   })
+  it("drops the extra copies once the user picks fewer", async () => {
+    const { send, finished } = await load()
+    const { chooseBundledWorkers } = await import("../pool-size")
+    chooseBundledWorkers(4)
+    for (let i = 0; i < 12; i++) send(`${i}`, { background: true })
+    expect(running()).toHaveLength(4)
+    chooseBundledWorkers(2)
+    send("next", { background: true })
+    /** Nobody loses the text they are working on. */
+    expect(running()).toHaveLength(4)
+    for (let i = 0; i < 10; i++) {
+      for (const worker of running()) worker.answer()
+      await flush()
+      expect(running()).toHaveLength(2)
+    }
+    expect(finished).toHaveLength(13)
+  })
   it("loads one copy for a question that meets one passage", async () => {
     const { send } = await load()
     send("passage", { background: true })

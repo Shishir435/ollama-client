@@ -4,7 +4,7 @@ import { collectPassages, passageRange, passageRanges } from "../passages"
 /** happy-dom knows only some default styles, so tests that need one set it. */
 const collect = (html: string) => {
   document.body.innerHTML = html
-  return collectPassages(document.body)
+  return collectPassages(document.body).passages
 }
 const texts = (html: string) => collect(html).map((passage) => passage.text)
 const LONG = "This sentence is here to make the paragraph long enough. "
@@ -54,7 +54,9 @@ describe("collectPassages", () => {
       .querySelector("x-card")
       ?.attachShadow({ mode: "open" })
     if (root) root.innerHTML = "<p>Inside the card.</p>"
-    expect(collectPassages(document.body)[0].text).toBe("Inside the card.")
+    const found = collectPassages(document.body)
+    expect(found.passages[0].text).toBe("Inside the card.")
+    expect(found.shadowRoots).toEqual([root])
   })
 
   it("marks menus as minor", () => {

@@ -13,7 +13,12 @@ import { logger } from "@/lib/logger"
 import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
-import { type PageReading, type PaintRequest, PORT_NAME } from "./page-script"
+import {
+  type PageMessage,
+  type PageReading,
+  type PaintRequest,
+  PORT_NAME
+} from "./page-script"
 import { type FindItem, type FindMatch, passageRanker } from "./rank-passages"
 import { type WordsOnly, wordsOnlyReason } from "./search-language"
 
@@ -67,17 +72,31 @@ const refusalFor = async (tabId: number): Promise<PageRefusal | undefined> => {
   return isPdfTabUrl(tab.url) ? "pdf" : undefined
 }
 
-/** Frames whose own address may be read. One bad frame never blocks the page. */
+/**
+ * Runs inside each frame, so it must not use anything from this file. A frame
+ * written by its parent page has no address of its own and takes the parent's.
+ * It must not be asked for its base address, which its content can set freely.
+ */
+export const describeFrame = (): { url?: string; type: string } => {
+  const type = document.contentType
+  let view: Window = window
+  try {
+    while (/^(about|blob):/.test(view.location.href) && view !== view.parent)
+      view = view.parent
+    return { url: view.location.href, type }
+  } catch {
+    /** A sandboxed frame cannot see its parent, so it stays unread. */
+    return { type }
+  }
+}
+
+/** Frames whose address may be read. One bad frame never blocks the page. */
 const readableFrames = async (
   tabId: number
 ): Promise<Map<number, string> | PageRefusal> => {
   const located = await browser.scripting.executeScript({
     target: { tabId, allFrames: true },
-    func: () => ({
-      /** A frame written by its parent page answers with the parent's address. */
-      url: /^https?:/.test(location.href) ? location.href : document.baseURI,
-      type: document.contentType
-    })
+    func: describeFrame
   })
   const frames = new Map<number, string>()
   for (const { frameId = TOP_FRAME, result } of located) {
@@ -164,6 +183,8 @@ export class FindSession {
   private query = ""
   private lastPaint = ""
   private closed = false
+  /** Rounds of looking for new frames run one after another. */
+  private joining = Promise.resolve()
 
   private constructor(
     private readonly tabId: number,
@@ -189,6 +210,8 @@ export class FindSession {
         await inject(tabId, [TOP_FRAME])
       }
       await session.connect([...frames.keys()])
+      /** For frames that loaded before the page could tell of them. */
+      session.joinFrames()
       return session.alive ? session : "failed"
     } catch (error) {
       session.close()
@@ -216,8 +239,9 @@ export class FindSession {
           name: PORT_NAME
         }) as unknown as chrome.runtime.Port
         this.ports.set(frameId, port)
-        port.onMessage.addListener((reading: PageReading) => {
-          this.readings.set(frameId, reading)
+        port.onMessage.addListener((message: PageMessage) => {
+          if (message.type === "frames") return this.joinFrames()
+          this.readings.set(frameId, message)
           this.refresh()
           if (frameId === TOP_FRAME) ready()
         })
@@ -233,6 +257,29 @@ export class FindSession {
         })
       }
     })
+  }
+
+  /** Adds frames that appeared or loaded another page, under the same rules. */
+  private joinFrames() {
+    this.joining = this.joining
+      .then(async () => {
+        if (this.closed) return
+        const frames = await readableFrames(this.tabId)
+        if (typeof frames === "string") return
+        for (const frameId of frames.keys()) {
+          if (this.closed) return
+          if (this.ports.has(frameId)) continue
+          /** Gone again already. */
+          const injected = await inject(this.tabId, [frameId]).then(
+            () => true,
+            () => false
+          )
+          if (injected && !this.closed) void this.connect([frameId])
+        }
+      })
+      .catch((error) =>
+        logger.debug("Could not look for new frames", "FindOnPage", { error })
+      )
   }
 
   private refresh() {
@@ -304,6 +351,7 @@ export class FindSession {
       logger.warn("Could not read the page for meaning", "FindOnPage", {
         error
       })
+      queryVector = undefined
       show(true, "model")
       run.abort()
     }
