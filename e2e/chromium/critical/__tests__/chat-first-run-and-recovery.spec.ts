@@ -190,14 +190,17 @@ for (const [origin, label, disclosure] of [
       `chrome-extension://${extension.extensionId}/sidepanel.html`
     )
     const dialog = panel.getByRole("dialog")
-    await dialog.getByRole("button", { name: "Continue", exact: true }).click()
     const tile = dialog.getByRole("button", {
       name: new RegExp(`Fixture Ollama.*${label}`)
     })
-    await expect(dialog.getByRole("heading")).toBeFocused()
+    await expect(
+      dialog.getByRole("heading", { name: "Where should your AI run?" })
+    ).toBeFocused()
     await expect(tile).toContainText(origin)
     await tile.click()
-    await expect(dialog.getByRole("heading")).toBeFocused()
+    await expect(
+      dialog.getByRole("heading", { name: "Check provider connection" })
+    ).toBeFocused()
     await expect(dialog.getByText(disclosure, { exact: false })).toBeVisible()
     await expect(dialog).toContainText(origin)
     const requests = () =>

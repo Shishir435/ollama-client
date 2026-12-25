@@ -141,59 +141,48 @@ describe("Content Extractor", () => {
   })
 
   describe("waitForNetworkIdle", () => {
+    const observers: { finishRequest: () => void; connected: boolean }[] = []
+
     beforeEach(() => {
       vi.useFakeTimers()
+      observers.length = 0
+      vi.stubGlobal(
+        "PerformanceObserver",
+        class {
+          connected = false
+          constructor(public finishRequest: () => void) {
+            observers.push(this)
+          }
+          observe() {
+            this.connected = true
+          }
+          disconnect() {
+            this.connected = false
+          }
+        }
+      )
     })
 
     afterEach(() => {
       vi.useRealTimers()
-      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
     })
 
-    it("restores fetch and XMLHttpRequest.open after settling", async () => {
-      const originalFetch = window.fetch
-      const originalOpen = XMLHttpRequest.prototype.open
-
-      const promise = waitForNetworkIdle(1000, 100)
-      expect(window.fetch).not.toBe(originalFetch)
-      expect(XMLHttpRequest.prototype.open).not.toBe(originalOpen)
-
-      await vi.advanceTimersByTimeAsync(100)
-      await promise
-
-      expect(window.fetch).toBe(originalFetch)
-      expect(XMLHttpRequest.prototype.open).toBe(originalOpen)
-    })
-
-    it("installs the patch once for concurrent waiters", async () => {
-      const originalFetch = window.fetch
-      const originalOpen = XMLHttpRequest.prototype.open
-
+    it("shares one observer and drops it with the last waiter", async () => {
       const first = waitForNetworkIdle(1000, 5000)
-      const patchedFetch = window.fetch
-      const patchedOpen = XMLHttpRequest.prototype.open
-      expect(patchedFetch).not.toBe(originalFetch)
-
       const second = waitForNetworkIdle(300, 5000)
-      // The second waiter must not adopt the first waiter's wrapper as its
-      // "original" — that is what left a permanent wrapper chain behind.
-      expect(window.fetch).toBe(patchedFetch)
-      expect(XMLHttpRequest.prototype.open).toBe(patchedOpen)
+      expect(observers).toHaveLength(1)
 
       await vi.advanceTimersByTimeAsync(300)
       await second
-
-      // Out-of-order settle: the earlier waiter still needs instrumentation.
-      expect(window.fetch).toBe(patchedFetch)
+      expect(observers[0].connected).toBe(true)
 
       await vi.advanceTimersByTimeAsync(700)
       await first
-
-      expect(window.fetch).toBe(originalFetch)
-      expect(XMLHttpRequest.prototype.open).toBe(originalOpen)
+      expect(observers[0].connected).toBe(false)
     })
 
-    it("resets every waiter's idle timer from the single patch", async () => {
+    it("keeps every waiter waiting while the page still loads", async () => {
       const settled: string[] = []
       const first = waitForNetworkIdle(10_000, 200).then(() =>
         settled.push("first")
@@ -203,16 +192,28 @@ describe("Content Extractor", () => {
       )
 
       await vi.advanceTimersByTimeAsync(150)
-      new XMLHttpRequest().open("GET", "https://example.com/")
-
-      // One request, two waiters: both idle timers restart, so neither settles
-      // at the deadline it had before the request.
+      observers[0].finishRequest()
       await vi.advanceTimersByTimeAsync(100)
       expect(settled).toEqual([])
 
       await vi.advanceTimersByTimeAsync(150)
       await Promise.all([first, second])
       expect(settled).toHaveLength(2)
+    })
+
+    it("gives up at the timeout on a page that never goes quiet", async () => {
+      const waiting = waitForNetworkIdle(500, 200)
+      const polling = setInterval(() => observers[0].finishRequest(), 100)
+      await vi.advanceTimersByTimeAsync(500)
+      await expect(waiting).resolves.toBeUndefined()
+      clearInterval(polling)
+    })
+
+    it("still settles where resource timing is missing", async () => {
+      vi.stubGlobal("PerformanceObserver", undefined)
+      const waiting = waitForNetworkIdle(1000, 200)
+      await vi.advanceTimersByTimeAsync(200)
+      await expect(waiting).resolves.toBeUndefined()
     })
   })
 

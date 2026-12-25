@@ -10,13 +10,15 @@ export interface SpeakButtonProps {
 
 export const SpeechButton = ({ text }: SpeakButtonProps) => {
   const { t } = useTranslation()
-  const { speakingText, toggle, isLoadingVoices } = useSpeechSynthesis()
+  const { speakingText, toggle, isLoadingVoices, voices } = useSpeechSynthesis()
   const speaking = speakingText === text
+  const unavailable = isLoadingVoices || voices.length === 0
 
   if (!text.trim()) return null
 
   const getLabel = () => {
     if (isLoadingVoices) return t("chat.speech.loading_voices")
+    if (voices.length === 0) return t("chat.voice_selector.no_voices_available")
     if (speaking) return t("chat.speech.stop_speaking")
     return t("chat.speech.speak_message")
   }
@@ -28,8 +30,8 @@ export const SpeechButton = ({ text }: SpeakButtonProps) => {
       className={chatIconBtnCls}
       label={getLabel()}
       title={getLabel()}
-      onClick={() => !isLoadingVoices && toggle(text)}
-      disabled={isLoadingVoices}
+      onClick={() => !unavailable && toggle(text)}
+      disabled={unavailable}
       type="button"
       icon={
         speaking ? (

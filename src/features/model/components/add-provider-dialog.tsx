@@ -54,6 +54,11 @@ export interface AddProviderDialogProps {
     customModels?: string[]
     serviceProfile?: ProviderServiceProfile
   }) => Promise<boolean>
+  /**
+   * Asks only for this service's API key: its name, type and address are known.
+   * The key is tested first, so a mistyped one is never saved.
+   */
+  keyPreset?: KeyPreset
 }
 
 type ProviderPreset =
@@ -102,6 +107,27 @@ const PRESET_CONFIG: Record<
   }
 }
 
+/** The hosted services a user knows by name and joins with nothing but a key. */
+export const KEY_PRESETS = [
+  {
+    preset: "openai-api",
+    label: "OpenAI",
+    serviceProfile: ProviderServiceProfile.OPENAI
+  },
+  {
+    preset: "anthropic",
+    label: "Anthropic (Claude)",
+    serviceProfile: ProviderServiceProfile.ANTHROPIC
+  },
+  {
+    preset: "openrouter",
+    label: "OpenRouter",
+    serviceProfile: ProviderServiceProfile.OPENROUTER
+  }
+] as const
+
+export type KeyPreset = (typeof KEY_PRESETS)[number]["preset"]
+
 type UrlProblem =
   | { kind: "scheme"; suggestion: string }
   | { kind: "invalid" }
@@ -145,13 +171,16 @@ const WIRE_PROVIDER_TYPE: Record<CustomProviderWire, ProviderType> = {
 export const AddProviderDialog = ({
   open,
   onOpenChange,
-  onAdd
+  onAdd,
+  keyPreset
 }: AddProviderDialogProps) => {
   const { t } = useTranslation()
-  const nameInputRef = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState("")
-  const [preset, setPreset] = useState<ProviderPreset>("openai")
-  const [baseUrl, setBaseUrl] = useState(PRESET_CONFIG.openai.baseUrl)
+  const firstInputRef = useRef<HTMLInputElement>(null)
+  const initialPreset: ProviderPreset = keyPreset ?? "openai"
+  const initialConfig = PRESET_CONFIG[initialPreset]
+  const [name, setName] = useState(initialConfig.defaultName ?? "")
+  const [preset, setPreset] = useState<ProviderPreset>(initialPreset)
+  const [baseUrl, setBaseUrl] = useState(initialConfig.baseUrl)
   const [apiKey, setApiKey] = useState("")
   const [customModels, setCustomModels] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
@@ -177,13 +206,13 @@ export const AddProviderDialog = ({
   }, [draftKey])
 
   useEffect(() => {
-    if (open) nameInputRef.current?.focus()
+    if (open) firstInputRef.current?.focus()
   }, [open])
 
   const reset = () => {
-    setName("")
-    setPreset("openai")
-    setBaseUrl(PRESET_CONFIG.openai.baseUrl)
+    setName(initialConfig.defaultName ?? "")
+    setPreset(initialPreset)
+    setBaseUrl(initialConfig.baseUrl)
     setApiKey("")
     setCustomModels([])
     setUrlBlurred(false)
@@ -218,7 +247,8 @@ export const AddProviderDialog = ({
     radioRefs.current[next]?.focus()
   }
 
-  const handleTestConnection = async () => {
+  /** Resolves to whether the server answered this draft. */
+  const handleTestConnection = async (): Promise<boolean> => {
     const testedDraft = draftKey
     const settle = (result: Omit<DoneTest, "state" | "draft">) =>
       setTest(
@@ -262,6 +292,7 @@ export const AddProviderDialog = ({
           count: result.chatModelCount ?? result.modelCount
         })
       })
+      return true
     } catch (error) {
       settle({
         tone: "danger",
@@ -274,6 +305,7 @@ export const AddProviderDialog = ({
                 t("settings.providers.add.test_failed")
               )
       })
+      return false
     }
   }
 
@@ -285,6 +317,7 @@ export const AddProviderDialog = ({
   const handleSubmit = async () => {
     setSubmitting(true)
     try {
+      if (keyPreset && !(await handleTestConnection())) return
       const added = await onAdd({
         name,
         baseUrl: baseUrl.trim(),
@@ -361,127 +394,140 @@ export const AddProviderDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t("settings.providers.add.title")}</DialogTitle>
+          <DialogTitle>
+            {keyPreset
+              ? t("settings.providers.add.key_title", { provider: name })
+              : t("settings.providers.add.title")}
+          </DialogTitle>
           <DialogDescription>
-            {t("settings.providers.add.description")}
+            {keyPreset
+              ? t("settings.providers.add.key_description", { provider: name })
+              : t("settings.providers.add.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid max-h-[65vh] gap-5 overflow-y-auto pr-1">
-          <div className="grid gap-2">
-            <Label htmlFor="add-provider-name">
-              {t("settings.providers.add.name_label")}
-            </Label>
-            <Input
-              ref={nameInputRef}
-              id="add-provider-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={t("settings.providers.add.name_placeholder")}
-            />
-          </div>
+          {!keyPreset && (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="add-provider-name">
+                  {t("settings.providers.add.name_label")}
+                </Label>
+                <Input
+                  ref={firstInputRef}
+                  id="add-provider-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={t("settings.providers.add.name_placeholder")}
+                />
+              </div>
 
-          <div className="grid gap-2">
-            <span id="add-provider-wire-label" className="text-sm font-medium">
-              {t("settings.providers.add.wire_label")}
-            </span>
-            <div
-              role="radiogroup"
-              aria-labelledby="add-provider-wire-label"
-              className="grid gap-2 sm:grid-cols-2">
-              {options.map((option, index) => {
-                const Icon = option.icon
-                const selected = preset === option.preset
-                return (
-                  <button
-                    key={option.preset}
-                    ref={(node) => {
-                      radioRefs.current[index] = node
-                    }}
-                    type="button"
-                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- card-style radio group with roving focus; a native radio cannot hold the icon and description
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => handlePresetChange(option.preset)}
-                    onKeyDown={(event) => handleRadioKeyDown(event, index)}
-                    className={cn(
-                      "min-w-0 rounded-control border p-3 text-left transition-colors",
-                      selected
-                        ? "border-primary bg-app-primary-soft"
-                        : "border-stroke-control bg-card hover:bg-state-hover"
-                    )}>
-                    <Icon
-                      className={cn(
-                        "icon-md mb-2",
-                        selected ? "text-app-primary" : "text-muted-foreground"
-                      )}
-                    />
-                    <div className="text-sm font-medium wrap-anywhere">
-                      {option.label}
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground wrap-anywhere">
-                      {option.description}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+              <div className="grid gap-2">
+                <span
+                  id="add-provider-wire-label"
+                  className="text-sm font-medium">
+                  {t("settings.providers.add.wire_label")}
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="add-provider-wire-label"
+                  className="grid gap-2 sm:grid-cols-2">
+                  {options.map((option, index) => {
+                    const Icon = option.icon
+                    const selected = preset === option.preset
+                    return (
+                      <button
+                        key={option.preset}
+                        ref={(node) => {
+                          radioRefs.current[index] = node
+                        }}
+                        type="button"
+                        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- card-style radio group with roving focus; a native radio cannot hold the icon and description
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => handlePresetChange(option.preset)}
+                        onKeyDown={(event) => handleRadioKeyDown(event, index)}
+                        className={cn(
+                          "min-w-0 rounded-control border p-3 text-left transition-colors",
+                          selected
+                            ? "border-primary bg-app-primary-soft"
+                            : "border-stroke-control bg-card hover:bg-state-hover"
+                        )}>
+                        <Icon
+                          className={cn(
+                            "icon-md mb-2",
+                            selected
+                              ? "text-app-primary"
+                              : "text-muted-foreground"
+                          )}
+                        />
+                        <div className="text-sm font-medium wrap-anywhere">
+                          {option.label}
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground wrap-anywhere">
+                          {option.description}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="add-provider-url">
-              {t("settings.providers.base_url")}
-            </Label>
-            <Input
-              id="add-provider-url"
-              value={baseUrl}
-              onChange={(event) => {
-                setBaseUrl(event.target.value)
-                setTest({ state: "idle" })
-              }}
-              onBlur={() => setUrlBlurred(true)}
-              aria-invalid={urlBlurred && urlProblem !== null}
-              aria-describedby="add-provider-url-note"
-              placeholder={PRESET_CONFIG[preset].baseUrl}
-            />
-            <div id="add-provider-url-note" className="grid gap-1">
-              {urlBlurred && urlProblem?.kind === "scheme" && (
-                <p className="text-xs text-status-danger-text">
-                  {t("settings.providers.add.url_scheme_missing")}{" "}
-                  <button
-                    type="button"
-                    className="rounded-control font-medium underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    onClick={() => setBaseUrl(urlProblem.suggestion)}>
-                    {t("settings.providers.add.url_use_suggestion", {
-                      url: urlProblem.suggestion
-                    })}
-                  </button>
-                </p>
-              )}
-              {urlBlurred && urlProblem?.kind === "invalid" && (
-                <p className="text-xs text-status-danger-text">
-                  {t("settings.providers.add.url_invalid")}
-                </p>
-              )}
-              {urlBlurred && urlProblem?.kind === "protocol" && (
-                <p className="text-xs text-status-danger-text">
-                  {t("settings.providers.add.url_protocol")}
-                </p>
-              )}
-              {endpointScope === "remote" && (
-                <p className="text-xs text-status-warning-text">
-                  {t("settings.providers.add.remote_notice")}
-                </p>
-              )}
-              {endpointScope === "local-network" && (
-                <p className="text-xs text-muted-foreground">
-                  {t("settings.providers.add.local_network_notice")}
-                </p>
-              )}
-            </div>
-          </div>
-
+              <div className="grid gap-2">
+                <Label htmlFor="add-provider-url">
+                  {t("settings.providers.base_url")}
+                </Label>
+                <Input
+                  id="add-provider-url"
+                  value={baseUrl}
+                  onChange={(event) => {
+                    setBaseUrl(event.target.value)
+                    setTest({ state: "idle" })
+                  }}
+                  onBlur={() => setUrlBlurred(true)}
+                  aria-invalid={urlBlurred && urlProblem !== null}
+                  aria-describedby="add-provider-url-note"
+                  placeholder={PRESET_CONFIG[preset].baseUrl}
+                />
+                <div id="add-provider-url-note" className="grid gap-1">
+                  {urlBlurred && urlProblem?.kind === "scheme" && (
+                    <p className="text-xs text-status-danger-text">
+                      {t("settings.providers.add.url_scheme_missing")}{" "}
+                      <button
+                        type="button"
+                        className="rounded-control font-medium underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        onClick={() => setBaseUrl(urlProblem.suggestion)}>
+                        {t("settings.providers.add.url_use_suggestion", {
+                          url: urlProblem.suggestion
+                        })}
+                      </button>
+                    </p>
+                  )}
+                  {urlBlurred && urlProblem?.kind === "invalid" && (
+                    <p className="text-xs text-status-danger-text">
+                      {t("settings.providers.add.url_invalid")}
+                    </p>
+                  )}
+                  {urlBlurred && urlProblem?.kind === "protocol" && (
+                    <p className="text-xs text-status-danger-text">
+                      {t("settings.providers.add.url_protocol")}
+                    </p>
+                  )}
+                  {endpointScope === "remote" && (
+                    <p className="text-xs text-status-warning-text">
+                      {t("settings.providers.add.remote_notice")}
+                    </p>
+                  )}
+                  {endpointScope === "local-network" && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("settings.providers.add.local_network_notice")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="add-provider-key">
               {apiKeyRequired
@@ -489,69 +535,82 @@ export const AddProviderDialog = ({
                 : t("settings.providers.add.api_key_label")}
             </Label>
             <Input
+              ref={keyPreset ? firstInputRef : undefined}
               id="add-provider-key"
               type="password"
+              autoComplete="off"
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
               placeholder={preset === "anthropic" ? "sk-ant-..." : "sk-..."}
             />
           </div>
+          {keyPreset && (
+            <p className="text-xs text-status-warning-text">
+              {t("settings.providers.add.remote_notice")}
+            </p>
+          )}
 
-          <div className="grid gap-2">
-            <div>
-              <Label>{t("settings.providers.models.title")}</Label>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("settings.providers.models.description")}
-              </p>
+          {!keyPreset && (
+            <div className="grid gap-2">
+              <div>
+                <Label>{t("settings.providers.models.title")}</Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t("settings.providers.models.description")}
+                </p>
+              </div>
+              <ModelIdListEditor
+                models={customModels}
+                onChange={setCustomModels}
+                addLabel={t("settings.providers.models.add")}
+                removeLabel={t("settings.providers.models.remove")}
+                placeholder={t("settings.providers.models.placeholder")}
+              />
             </div>
-            <ModelIdListEditor
-              models={customModels}
-              onChange={setCustomModels}
-              addLabel={t("settings.providers.models.add")}
-              removeLabel={t("settings.providers.models.remove")}
-              placeholder={t("settings.providers.models.placeholder")}
-            />
-          </div>
+          )}
         </div>
 
-        {test.state === "done" && test.draft === draftKey && (
-          <p
-            role={test.tone === "danger" ? "alert" : "status"}
-            className={cn(
-              "flex items-start gap-2 text-sm",
-              test.tone === "success" && "text-status-success-text",
-              test.tone === "warning" && "text-status-warning-text",
-              test.tone === "danger" && "text-status-danger-text"
-            )}>
-            {test.tone === "success" && (
-              <CheckCircle2 className="icon-md mt-0.5 shrink-0" />
-            )}
-            {test.tone === "warning" && (
-              <TriangleAlert className="icon-md mt-0.5 shrink-0" />
-            )}
-            {test.tone === "danger" && (
-              <XCircle className="icon-md mt-0.5 shrink-0" />
-            )}
-            <span>
-              <strong className="font-medium">{test.title}</strong>{" "}
-              {test.message}
-            </span>
-          </p>
-        )}
+        {test.state === "done" &&
+          test.draft === draftKey &&
+          !(keyPreset && test.tone !== "danger") && (
+            <p
+              role={test.tone === "danger" ? "alert" : "status"}
+              className={cn(
+                "flex items-start gap-2 text-sm",
+                test.tone === "success" && "text-status-success-text",
+                test.tone === "warning" && "text-status-warning-text",
+                test.tone === "danger" && "text-status-danger-text"
+              )}>
+              {test.tone === "success" && (
+                <CheckCircle2 className="icon-md mt-0.5 shrink-0" />
+              )}
+              {test.tone === "warning" && (
+                <TriangleAlert className="icon-md mt-0.5 shrink-0" />
+              )}
+              {test.tone === "danger" && (
+                <XCircle className="icon-md mt-0.5 shrink-0" />
+              )}
+              <span>
+                <strong className="font-medium">{test.title}</strong>{" "}
+                {test.message}
+              </span>
+            </p>
+          )}
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={handleTestConnection}
-            disabled={!canSubmit || submitting || test.state === "running"}
-            className="sm:mr-auto">
-            {test.state === "running" ? (
-              <Loader2 className="icon-md animate-spin" />
-            ) : (
-              <Zap className="icon-md" />
-            )}
-            {t("settings.providers.add.test")}
-          </Button>
+          {!keyPreset && (
+            <Button
+              variant="outline"
+              onClick={handleTestConnection}
+              disabled={!canSubmit || submitting || test.state === "running"}
+              className="sm:mr-auto">
+              {test.state === "running" ? (
+                <Loader2 className="icon-md animate-spin" />
+              ) : (
+                <Zap className="icon-md" />
+              )}
+              {t("settings.providers.add.test")}
+            </Button>
+          )}
           <Button
             variant="ghost"
             onClick={() => handleOpenChange(false)}
@@ -560,7 +619,11 @@ export const AddProviderDialog = ({
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
             {submitting && <Loader2 className="icon-md animate-spin" />}
-            {t("settings.providers.add.submit")}
+            {t(
+              keyPreset
+                ? "settings.providers.add.connect"
+                : "settings.providers.add.submit"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

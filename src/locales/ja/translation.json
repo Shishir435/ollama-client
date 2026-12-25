@@ -54,7 +54,7 @@
   "extension": {
     "name": "Ollama Client - Ollama、LM Studio、llama.cpp のローカル AI チャット",
     "short_name": "Ollama Client",
-    "description": "Ollama、LM Studio、llama.cpp によるプライベートな LLM チャット。ローカル RAG、ウェブ検索、ページコンテキストに対応。",
+    "description": "見ているページについて、選んだモデルに質問できます。Ollama、LM Studio、llama.cpp、または自分の API キーに対応。無料のオープンソース。",
     "action_default_title": "Ollama Client を開く",
     "ask_selection_menu": "これについて Ollama Client に質問",
     "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
@@ -169,7 +169,7 @@
     "status": {
       "connection_failed": {
         "title": "{{provider}} に接続できません",
-        "message": "起動してから「再試行」を選択してください。",
+        "message": "起動してから「再確認」を選択してください。",
         "download": "未インストールですか？Ollama をダウンロード"
       },
       "no_models": {
@@ -2253,7 +2253,10 @@
         "url_use_suggestion": "{{url}} を使う",
         "url_invalid": "有効なアドレスではありません。",
         "url_protocol": "http:// と https:// のアドレスのみ使えます。",
-        "local_network_notice": "ローカルネットワークのサーバー：プロンプトはインターネットではなく、同じネットワーク内の別の機器に送られます。"
+        "local_network_notice": "ローカルネットワークのサーバー：プロンプトはインターネットではなく、同じネットワーク内の別の機器に送られます。",
+        "key_title": "{{provider}} に接続",
+        "key_description": "{{provider}} の API キーを貼り付けてください。このブラウザーにのみ保存されます。",
+        "connect": "接続"
       },
       "models": {
         "title": "モデル ID",
@@ -3013,16 +3016,6 @@
   },
   "onboarding": {
     "step": "{{total}} ステップ中 {{current}}",
-    "continue": "続ける",
-    "privacy": {
-      "title": "デフォルトでプライベート",
-      "description": "会話を処理する場所を選びます。Ollama Client には製品テレメトリーがありません。",
-      "local_storage": "チャットと設定はこのブラウザープロファイルに保存されます。",
-      "no_telemetry": "プロンプト、応答、エラーは Ollama Client のサーバーにアップロードされません。",
-      "remote_policy": "リモートプロバイダーはリクエストを直接受け取り、各社のデータポリシーが適用されます。",
-      "permissions_jit": "任意のブラウザーアクセスは、関連する機能を使うときにだけ要求されます。",
-      "host_access": "ページアクセスにより、依頼したサイトを拡張機能が読み取れます。リモートプロバイダーを設定しない限り、外部には送信されません。"
-    },
     "permissions": {
       "title": "Ollama Client へようこそ",
       "privacy": "ローカルプロバイダーでは、チャットはこのデバイス内に保持されます。リモートプロバイダーには送信を選んだ内容だけが渡ります。",
@@ -3050,8 +3043,8 @@
       "skip": "テストをスキップ"
     },
     "provider": {
-      "choose_title": "プロバイダーを選択",
-      "choose_description": "ローカルプロバイダーはデバイス上で処理します。リモートプロバイダーは送信した内容を受け取ります。",
+      "choose_title": "AI をどこで動かしますか？",
+      "choose_description": "このコンピューターで動かす場合、チャットは外部に出ません。API キーを使う場合、そのプロバイダーが受け取るのは送信した内容だけです。私たちには何も送信されません。",
       "local": "ローカルプロバイダー",
       "remote": "リモートプロバイダー",
       "key_configured": "API キー設定済み",
@@ -3099,7 +3092,11 @@
       "remote_host": {
         "lead": "そのコンピューターの Ollama はおそらく起動していますが、自分自身にしか応答していません。Ollama を実行しているコンピューターで次を実行し、Ollama を終了して開き直してください:",
         "after": "まだ応答がありませんか?そのコンピューターのファイアウォールでポート 11434 を許可し、両方のコンピューターが同じネットワークにあることを確認してください。"
-      }
+      },
+      "on_this_computer": "このコンピューター",
+      "elsewhere": "API キーまたは別のサーバー",
+      "looking": "このコンピューターで Ollama を探しています…",
+      "auto_connect": "{{provider}} が起動すると自動的に接続します。"
     },
     "auto": {
       "title": "{{provider}} の準備ができました",
@@ -3276,5 +3273,11 @@
     "leave_confirm": "チャットを離れる",
     "files_off": "ファイルを添付するとこの拡張機能に保存されるため、一時チャットでは使えません。代わりにテキストを貼り付けてください。",
     "pdf_off": "PDFとして保存するとチャットが一時的に保存されるため、一時チャットでは使えません。代わりにJSONでエクスポートしてください。"
+  },
+  "rating": {
+    "title": "Ollama Client は役に立っていますか？",
+    "message": "短いレビューが、ほかの人が見つける助けになります。",
+    "review": "レビューを書く",
+    "dismiss": "今はしない"
   }
 }

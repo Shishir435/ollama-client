@@ -21,7 +21,7 @@ vi.mock("@/lib/repositories/chat-history", () => ({
 
 describe("context tools", () => {
   it("budgets UTF-8, images and the output reserve, but not hidden reasoning", () => {
-    expect(textTokens("abcこんにちは🌳")).toBe(20)
+    expect(textTokens("abcこんにちは🌳")).toBe(13)
     expect(outputReserve(2048)).toBe(512)
     expect(outputReserve(8192, 250)).toBe(250)
     const msg = { role: "user" as const, content: "hello" }

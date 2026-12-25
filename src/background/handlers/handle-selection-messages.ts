@@ -20,6 +20,7 @@ import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import {
   isSelectionOverlayLoadRequest,
+  SELECTION_ACTIONS_OFF_STATUS,
   SELECTION_OVERLAY_REQUEST_ID_GLOBAL,
   type SelectionOverlayLoadResult
 } from "@/protocol/content-messages"
@@ -128,7 +129,10 @@ export const handleLoadSelectionOverlay = (
       safeSendResponse(sendResponse, {
         success: false,
         error: {
-          status: 0,
+          status:
+            error instanceof SelectionActionsDisabledError
+              ? SELECTION_ACTIONS_OFF_STATUS
+              : 0,
           message: error instanceof Error ? error.message : String(error)
         }
       })

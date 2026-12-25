@@ -174,6 +174,8 @@ const BASE_STORAGE_KEYS = {
     /** Device-local, content-free diagnostic ring buffer. */
     EVENTS: "diagnostic-events-v1"
   },
+  /** Device-local count of answers, and whether the review request was closed. */
+  RATING_REQUEST: "rating-request",
   // Legacy one-shot flag. Read only while migrating onboarding state v2.
   ONBOARDING_PERMISSIONS_SEEN: "onboarding-permissions-seen",
   BROWSER: {

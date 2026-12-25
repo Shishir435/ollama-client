@@ -34,8 +34,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   address of every link. A link shown as a shortened address always comes with
   its full one.
 
+- After ten answers, a new chat asks once if you want to write a store review.
+  Either answer closes it for good.
+
 ### Changed
 
+- Setup is shorter. It asks where your AI should run: on this computer, or with
+  an OpenAI, Anthropic or OpenRouter key, which is all you paste. A wrong key is
+  caught before it is saved. When Ollama is not running yet, setup connects by
+  itself once it starts.
+- Reading aloud uses a voice that speaks the language of the answer, when your
+  device has one.
 - Sources have a new look. An answer names each source right where it is used;
   point at a name to see the passage. One Sources button under the answer opens
   a list with the cited sources first, then the rest. Sites show the icon your
@@ -76,6 +85,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Long messages in Hindi, Chinese, Japanese, Russian and other languages were
+  refused as too long far too early. About twice as much text or more now fits.
+- Reading aloud no longer stops when you scroll the message out of view. It
+  stops when you open another chat.
+- The read-aloud button no longer stays on "Loading voices…" on a device without
+  voices.
+- Reading a page waits for the page's own requests to finish. It could not see
+  them before, so late content was missed.
+- With the selection toolbar off, selecting text no longer wakes the extension
+  again and again.
+- Code blocks in answers have space above and below them.
 - LM Studio: loaded models are listed, and Unload works.
 - When LM Studio cannot load a model, the chat says so instead of blaming an
   image or another part of your message.

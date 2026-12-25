@@ -1,6 +1,9 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useSpeechSynthesis } from "@/features/chat/hooks/use-speech-synthesis"
+import {
+  useSpeechSynthesis,
+  useStopSpeechOnChatChange
+} from "@/features/chat/hooks/use-speech-synthesis"
 import { useChatExport } from "@/features/sessions/hooks/use-export-chat"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspaceStore } from "@/features/workspaces/store"
@@ -31,6 +34,7 @@ export const useChatKeyboardShortcuts = ({
 }: UseChatKeyboardShortcutsParams) => {
   const { t } = useTranslation()
   const { toggle: toggleSpeech } = useSpeechSynthesis()
+  useStopSpeechOnChatChange(currentSessionId)
   const { toast } = useToast()
   const { sessions } = useChatSessions()
   const { exportSessionAsJson, exportSessionAsPdf } = useChatExport()

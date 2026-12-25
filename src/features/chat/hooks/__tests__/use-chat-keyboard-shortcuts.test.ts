@@ -9,6 +9,7 @@ let capturedHandlers: ShortcutHandlers = {}
 // vi.hoisted ensures these are initialized before vi.mock factory runs
 const mocks = vi.hoisted(() => ({
   toggleSpeech: vi.fn(),
+  stopSpeechOnChatChange: vi.fn(),
   toast: vi.fn(),
   exportSessionAsJson: vi.fn(),
   exportSessionAsPdf: vi.fn(),
@@ -28,7 +29,8 @@ vi.mock("@/hooks/use-keyboard-shortcuts", () => ({
 }))
 
 vi.mock("@/features/chat/hooks/use-speech-synthesis", () => ({
-  useSpeechSynthesis: () => ({ toggle: mocks.toggleSpeech })
+  useSpeechSynthesis: () => ({ toggle: mocks.toggleSpeech }),
+  useStopSpeechOnChatChange: mocks.stopSpeechOnChatChange
 }))
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -114,6 +116,11 @@ describe("useChatKeyboardShortcuts", () => {
     expect(capturedHandlers).toHaveProperty("copyLastResponse")
     expect(capturedHandlers).toHaveProperty("exportJson")
     expect(capturedHandlers).toHaveProperty("exportPdf")
+  })
+
+  it("ties reading aloud to the open chat", () => {
+    renderShortcuts()
+    expect(mocks.stopSpeechOnChatChange).toHaveBeenCalledWith("s1")
   })
 
   it("newChat: calls createSession and shows toast", async () => {

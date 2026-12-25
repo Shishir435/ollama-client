@@ -280,20 +280,13 @@ const main = async (): Promise<void> => {
         timeout
       )
       await driver.wait(until.elementIsVisible(guide), timeout)
-      const next = await driver.wait(
-        until.elementLocated(
-          By.xpath('//button[normalize-space(.)="Continue"]')
-        ),
-        timeout
-      )
-      await next.click()
       await driver.wait(
         () =>
           driver.executeScript<boolean>(
-            `return document.activeElement?.matches('[role="dialog"] h2') && document.activeElement.textContent.includes("Choose a provider")`
+            `return document.activeElement?.matches('[role="dialog"] h2') && document.activeElement.textContent.includes("Where should your AI run?")`
           ),
         timeout,
-        "The next setup heading did not receive keyboard focus"
+        "The setup heading did not receive keyboard focus"
       )
       await driver.actions().sendKeys(Key.ESCAPE).perform()
       await driver.wait(
@@ -306,7 +299,7 @@ const main = async (): Promise<void> => {
         "Closing first-run setup did not persist"
       )
       console.log(
-        "Firefox setup advanced with keyboard focus and remembered dismissal"
+        "Firefox setup opened with keyboard focus and remembered dismissal"
       )
       await configureProvider(driver, mock.origin)
       const input = await driver.wait(until.elementLocated(composer), timeout)

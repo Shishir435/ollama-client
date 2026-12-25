@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Ollama, LM Studio और llama.cpp के साथ निजी LLM चैट; लोकल RAG, वेब खोज और पेज संदर्भ के साथ, पूरी तरह लोकल-फर्स्ट.",
+    "message": "किसी भी पेज के बारे में अपने चुने मॉडल से पूछें: Ollama, LM Studio, llama.cpp या अपनी API कुंजी। मुफ़्त और ओपन सोर्स।",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {

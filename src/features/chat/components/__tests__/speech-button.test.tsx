@@ -3,13 +3,15 @@ import { describe, expect, it, vi } from "vitest"
 
 const speech = vi.hoisted(() => ({
   speakingText: null as string | null,
+  voices: [{}] as object[],
   toggle: vi.fn()
 }))
 vi.mock("@/features/chat/hooks/use-speech-synthesis", () => ({
   useSpeechSynthesis: () => ({
     speakingText: speech.speakingText,
     toggle: speech.toggle,
-    isLoadingVoices: false
+    isLoadingVoices: false,
+    voices: speech.voices
   })
 }))
 
@@ -31,5 +33,16 @@ describe("SpeechButton", () => {
     ).toBeInTheDocument()
     expect(container.querySelector(".lucide-square")).not.toBeNull()
     expect(container.querySelector(".lucide-mic-off")).toBeNull()
+  })
+
+  it("says so when this device has no voices", () => {
+    speech.speakingText = null
+    speech.voices = []
+    render(<SpeechButton text="hello" />)
+    expect(
+      screen.getByRole("button", {
+        name: "chat.voice_selector.no_voices_available"
+      })
+    ).toBeDisabled()
   })
 })
