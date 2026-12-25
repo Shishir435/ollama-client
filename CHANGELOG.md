@@ -157,6 +157,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - A page source shows the tab's full title instead of part of it, such as only
   the site's name, and its passages start on a whole word. "Show passage"
   refused to open pages whose title had been cut.
+- "Show passage" works on a page edited since the answer, as long as one longer
+  line of the passage is still there. It gave up when the first one was gone.
+- A page sent with a message is no longer scrolled and read a second time when the
+  model asks for that tab.
 - Firefox no longer writes model answers, web searches and connector results to
   its disk cache.
 - Firefox: the toolbar button opens and closes the sidebar, and the keyboard

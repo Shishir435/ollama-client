@@ -26,7 +26,7 @@ const source = { title: "Page", content: "text" }
 describe("ShowPassageButton", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.pagePassage.mockReturnValue({ title: "Page", text: "text" })
+    mocks.pagePassage.mockReturnValue({ title: "Page", texts: ["text"] })
   })
 
   const jump = async () => {

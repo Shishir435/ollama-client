@@ -1,3 +1,4 @@
+import type { PageDocument } from "@ollama-client/contracts/context"
 import { browser, isFirefox } from "@/lib/browser-api"
 import {
   accessDeniedMessage,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/browser-tab-access"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
+import { identifyPage, isSamePage } from "@/lib/page-identity"
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
 import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
 import { isNeverReadUrl } from "@/lib/per-site-profiles"
@@ -18,6 +20,7 @@ import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
 import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import type { ChromeResponse } from "@/types"
+import type { ToolContext } from "../types"
 
 export type { OpenTab, TabAccess }
 export {
@@ -61,6 +64,7 @@ interface TabContentCacheEntry {
   allLinks: boolean
   url?: string
   title?: string
+  readAt: number
   bytes: number
 }
 
@@ -453,6 +457,31 @@ const cacheMatches = (
   return true
 }
 
+/**
+ * The text this message already carries for a tab, if the tab still shows that
+ * page. The side panel reads it in its own context, so without this the page
+ * was scrolled and read a second time for the same question.
+ */
+const attachedPage = async (
+  tabId: number,
+  {
+    url,
+    title,
+    incognito
+  }: { url?: string; title?: string; incognito?: boolean },
+  turn: Pick<ToolContext, "pages" | "sessionId"> | undefined
+): Promise<PageDocument | undefined> => {
+  const document = turn?.pages?.find(({ id }) => id === String(tabId))
+  if (!document?.page || !document.content.trim()) return undefined
+  if (!turn?.sessionId || !url || incognito) return undefined
+  return isSamePage(
+    document.page,
+    await identifyPage(turn.sessionId, { url, title })
+  )
+    ? document
+    : undefined
+}
+
 export const clearTabContentCache = (tabId?: number) => {
   if (tabId === undefined) {
     tabContentCache.clear()
@@ -474,12 +503,15 @@ export const readTabContent = async (
     force = false,
     embeddedFrames = "read",
     allLinks = false,
-    signal
+    signal,
+    turn
   }: {
     force?: boolean
     embeddedFrames?: EmbeddedFrames
     allLinks?: boolean
     signal?: AbortSignal
+    /** The turn asking, whose own copy of the page is used when it has one. */
+    turn?: Pick<ToolContext, "pages" | "sessionId">
   } = {}
 ): Promise<PageContentResponse> => {
   const signature = await getCurrentTabSignature(tabId)
@@ -489,6 +521,15 @@ export const readTabContent = async (
     return accessDisabled(signature.title)
   }
   const cached = tabContentCache.get(tabId)
+  const attached =
+    force || allLinks || embeddedFrames !== "read"
+      ? undefined
+      : await attachedPage(tabId, signature, turn)
+  if (attached && !(cached && cached.readAt > (attached.capturedAt ?? 0))) {
+    if (signature.url && (await isNeverReadUrl(signature.url)))
+      return accessDisabled()
+    return { success: true, html: attached.content, title: attached.title }
+  }
   if (
     !force &&
     cached &&
@@ -525,6 +566,7 @@ export const readTabContent = async (
       allLinks,
       url: signature.url,
       title: response.title || signature.title,
+      readAt: Date.now(),
       bytes
     })
     tabContentCacheBytes += bytes

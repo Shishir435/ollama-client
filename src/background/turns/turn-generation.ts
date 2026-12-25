@@ -16,6 +16,7 @@ import type {
 import { handleChatWithModel } from "@/background/handlers/handle-chat-with-model"
 import { showAnswerBadge } from "@/background/lib/answer-badge"
 import { withoutAgentResults } from "@/background/lib/conversation-history"
+import { pagesJustRead } from "@/background/lib/tool-turn-context"
 import { makeAssistantWriter } from "@/background/turns/assistant-writer"
 import {
   forwardTurn,
@@ -306,7 +307,8 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         retrievalPolicy: context.result.retrievalPolicy,
         ...(submission.request.context.browserTabId !== undefined
           ? { browserTabId: submission.request.context.browserTabId }
-          : {})
+          : {}),
+        pages: pagesJustRead(submission.request.context, submission.createdAt)
       }
     }
 

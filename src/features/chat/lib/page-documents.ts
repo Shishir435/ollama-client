@@ -42,7 +42,7 @@ export const attachedPages = (
   contextText: string | undefined
 ): { documents: PageDocument[]; text: string } => {
   if (!stagedPage) return { documents: tabDocuments, text: contextText || "" }
-  const { id, title, content } = stagedPage
+  const { id, title, content, capturedAt } = stagedPage
   const otherTabs = tabDocuments.filter((tab) => tab.id !== id)
   const selectedTabsText =
     otherTabs.length === tabDocuments.length
@@ -54,7 +54,7 @@ export const attachedPages = (
           )
           .join(PAGE_SEPARATOR)
   return {
-    documents: [{ id, title, content }, ...otherTabs],
+    documents: [{ id, title, content, capturedAt }, ...otherTabs],
     text: [`Title: ${title}\nContent:\n${content}`, selectedTabsText]
       .filter(Boolean)
       .join(PAGE_SEPARATOR)

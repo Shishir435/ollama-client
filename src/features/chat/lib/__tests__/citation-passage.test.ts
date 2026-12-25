@@ -27,7 +27,7 @@ vi.mock("@/lib/storage/content-policy-settings", () => ({
   TAB_ACCESS_SETTING: "tab-access"
 }))
 
-import { highlightPassage, passageText } from "../citation-passage"
+import { highlightPassage, pagePassage, passageText } from "../citation-passage"
 
 const tab = {
   id: 5,
@@ -47,23 +47,60 @@ describe("highlightPassage", () => {
 
   it("matches a tab whose title gained an unread-count prefix", async () => {
     await expect(
-      highlightPassage({ tabId: 5, title: "Inbox", text: "hello" })
+      highlightPassage({ tabId: 5, title: "Inbox", texts: ["hello"] })
     ).resolves.toBe("ok")
   })
 
   it("reports a closed tab, denied access and a missing passage", async () => {
     mocks.get.mockRejectedValueOnce(new Error("No tab"))
     await expect(
-      highlightPassage({ tabId: 5, title: "Inbox", text: "x" })
+      highlightPassage({ tabId: 5, title: "Inbox", texts: ["x"] })
     ).resolves.toBe("closed")
     mocks.access.mockResolvedValueOnce("blocked")
     await expect(
-      highlightPassage({ tabId: 5, title: "Inbox", text: "x" })
+      highlightPassage({ tabId: 5, title: "Inbox", texts: ["x"] })
     ).resolves.toBe("denied")
     mocks.executeScript.mockResolvedValueOnce([{ result: false }])
     await expect(
-      highlightPassage({ tabId: 5, title: "Inbox", text: "x" })
+      highlightPassage({ tabId: 5, title: "Inbox", texts: ["x"] })
     ).resolves.toBe("notFound")
+  })
+})
+
+describe("a passage from a page edited since", () => {
+  const kept = "The ferry leaves from the north pier every morning."
+  const passage = pagePassage(
+    "Inbox",
+    `Tickets are sold on board for exactly nine euros.\n${kept}\nShort line`,
+    "5"
+  )!
+
+  const showOn = async (page: string) => {
+    mocks.setting.mockResolvedValue(true)
+    mocks.access.mockResolvedValue("ok")
+    mocks.get.mockResolvedValue(tab)
+    const find = vi.fn((text: string) => page.includes(text))
+    vi.stubGlobal("find", find)
+    vi.stubGlobal("location", { href: tab.url })
+    mocks.executeScript.mockImplementation(async ({ func, args }) => [
+      { result: func(...args) }
+    ])
+    try {
+      return { result: await highlightPassage(passage), find }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+
+  it("shows the first line the page still has", async () => {
+    const { result, find } = await showOn(`Tickets are free. ${kept}`)
+    expect(result).toBe("ok")
+    expect(find).toHaveBeenLastCalledWith(kept, false, false, true)
+  })
+
+  it("does not settle for a line too short to be told apart", async () => {
+    const { result } = await showOn("Short line")
+    expect(result).toBe("notFound")
   })
 })
 

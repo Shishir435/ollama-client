@@ -445,6 +445,8 @@ export interface ChatWithModelMessage {
     retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
     /** Durable turns only: the tab the side panel showed at send time. */
     browserTabId?: number
+    /** Durable turns only: pages just read for this message. */
+    pages?: import("@ollama-client/contracts/context").PageDocument[]
   }
 }
 
