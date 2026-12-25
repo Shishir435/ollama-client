@@ -69,9 +69,16 @@ const policy = {
   memoryEnabled: false,
   ragEnabled: true,
   groundedOnlyMode: false,
-  fileIds: [],
+  fileIds: [] as string[],
   sessionId: "chat-1"
 }
+/** Nothing here may be embedded: the provider for that can be a remote one. */
+const embed = vi.hoisted(() => vi.fn(async () => ({ error: "not expected" })))
+vi.mock("@/application/embeddings/embedding-service", async (original) => ({
+  ...(await original<object>()),
+  generateEmbedding: embed,
+  generateEmbeddingsBatch: embed
+}))
 vi.mock("@/application/context/retrieval-policy", async (original) => ({
   ...(await original<object>()),
   resolveRetrievalPolicy: async () => policy,
@@ -190,6 +197,8 @@ beforeEach(() => {
   resetTabNotesForTests()
   resetModelPreferences()
   mocks.rows.clear()
+  policy.fileIds = []
+  embed.mockClear()
   mocks.files = []
   mocks.mode = "native"
   mocks.tools = [tool("current_tab"), tool("web_search")]
@@ -331,6 +340,31 @@ describe("reading ahead", () => {
       page: { ...page, documents: [{ ...page.documents[0], content }] }
     })
     expect(reading(wire as Wire)).not.toContain("fox")
+  })
+
+  it.each(["maxRagContextChars", "maxTabContextChars"])(
+    "never searches a short page that does not fit %s",
+    async (limit) => {
+      const content = "The fox is red. ".repeat(60)
+      const { result, wire } = await readAhead([], {
+        page: {
+          ...page,
+          documents: [{ ...page.documents[0], content }],
+          text: content,
+          [limit]: 300
+        }
+      })
+      expect(result.primed).toBe(true)
+      expect(reading(wire as Wire)).not.toContain("fox")
+      expect(embed).not.toHaveBeenCalled()
+    }
+  )
+
+  it("leaves out a page when files of the chat would be searched too", async () => {
+    policy.fileIds = ["file-1"]
+    const { wire } = await readAhead([], { page })
+    expect(reading(wire as Wire)).not.toContain("fox")
+    expect(embed).not.toHaveBeenCalled()
   })
 
   it("stops before a message with a picture", async () => {

@@ -42,7 +42,10 @@ import type {
 } from "@/types"
 import { findChatPages, pagesStillAllowed } from "./chat-pages"
 import { ContextAssembly, type PromptContextStats } from "./context-assembly"
-import type { DurableContextOptions } from "./context-contract"
+import {
+  type DurableContextOptions,
+  PageSearchNeededError
+} from "./context-contract"
 import { createContextPlan } from "./context-plan"
 import { captureContextSelection } from "./context-replay"
 import {
@@ -95,6 +98,12 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    * window from the same hint the chat request does.
    */
   contextLengthHint?: number
+  /**
+   * Throw `PageSearchNeededError` instead of searching a page that does not go
+   * in whole. A search embeds the page, and the provider for that can be a
+   * remote one: a page must not reach it before the user has sent anything.
+   */
+  wholePagesOnly?: boolean
 }
 
 export interface BuildRagContextResult {
@@ -357,6 +366,7 @@ const appendPageRetrieval = async ({
       : { passageTokens: classification.suggestedMaxTokens }),
     minSimilarity: retrievalOverrides?.minSimilarity,
     matchesOnly: fromEarlier,
+    wholeOnly: options.wholePagesOnly,
     fits: (sources) => assembly.fits(sources, maxPageChars),
     ...(options.signal ? { signal: options.signal } : {})
   })
@@ -758,7 +768,8 @@ export const buildRagContext = async (
 
   options.signal?.throwIfAborted()
   const reportRetrievalError = (error: unknown) => {
-    if (isAbortError(error)) throw error
+    if (isAbortError(error) || error instanceof PageSearchNeededError)
+      throw error
     logger.error("RAG error", "useChat", { error })
     assembly.recordError(error)
     options.toast?.({

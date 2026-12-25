@@ -2,6 +2,7 @@ import type {
   ModelsPrimePromptRequest,
   ModelsPrimePromptResult
 } from "@ollama-client/contracts/model-rpc"
+import { PageSearchNeededError } from "@/application/context/context-contract"
 import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
 import {
   buildChatRequest,
@@ -110,14 +111,18 @@ const QUESTION = "What is this?"
  */
 const STAND_INS = ["Q", "Z"]
 
-/** What a question about these pages starts with, when that is already certain. */
+/**
+ * What a question about these pages starts with, when that is already certain.
+ * It never is once something must be searched, the chat's earlier files too.
+ */
 const pageStart = async (
   request: ModelsPrimePromptRequest,
   policy: Awaited<ReturnType<typeof resolveRetrievalPolicy>>,
   signal: AbortSignal
 ): Promise<string | undefined> => {
   const { page } = request
-  if (!page?.documents.length || policy.knowledgeSetId) return undefined
+  if (!page?.documents.length || policy.knowledgeSetId || policy.fileIds.length)
+    return undefined
   const tokens = page.documents.reduce(
     (sum, document) => sum + estimateTokens(document.content),
     0
@@ -125,7 +130,7 @@ const pageStart = async (
   if (tokens > WHOLE_PAGE_TOKENS) return undefined
   const { buildRagContext } =
     await import("@/application/context/build-context")
-  const { contentWithRAG, promptContextStats } = await buildRagContext({
+  const built = await buildRagContext({
     rawInput: QUESTION,
     files: [],
     messages: [],
@@ -140,8 +145,14 @@ const pageStart = async (
     selectedModelRef: null,
     retrievalPolicy: { ...policy, memoryEnabled: false },
     retrievalToolsActive: true,
+    wholePagesOnly: true,
     signal
+  }).catch((error: unknown) => {
+    if (error instanceof PageSearchNeededError) return undefined
+    throw error
   })
+  if (!built) return undefined
+  const { contentWithRAG, promptContextStats } = built
   return promptContextStats.tabContextLength > 0 &&
     contentWithRAG.endsWith(QUESTION)
     ? contentWithRAG.slice(0, -QUESTION.length)

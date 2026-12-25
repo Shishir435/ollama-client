@@ -6,6 +6,11 @@ import {
 import type { ChatMessage, SelectedModelRef } from "@/types"
 import { toRuntimeChatMessage } from "@/types/chat.schemas"
 
+/** A page would have to be searched where only a whole one was allowed. */
+export class PageSearchNeededError extends Error {
+  override name = "PageSearchNeededError"
+}
+
 /** Runtime-normalized context command used inside the application. */
 export interface DurableContextOptions {
   replayOfUserMessageId?: number
