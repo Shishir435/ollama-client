@@ -258,6 +258,17 @@ describe("ChatGPT export", () => {
     expect(contents(result)[0]).toBe("Two mice:\n\n**Mouse A**\n\n\n::: note")
   })
 
+  it("keeps text the user typed that looks like that markup", () => {
+    const typed =
+      'Explain 【{"image_fetch": "x"}】 and 【1】\n:::contextList\na\n:::'
+    const answer = 'It is 【{"name": "Ada"}】'
+    const result = chat({
+      a: node(null, "user", typed),
+      b: node("a", "assistant", answer)
+    })
+    expect(contents(result)).toEqual([typed, answer])
+  })
+
   it("survives loops, lost parents and wrong types", () => {
     const result = chat({
       a: node("b", "user", "one"),

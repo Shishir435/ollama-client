@@ -88,7 +88,7 @@ const MARKER = /( ?)\ue200([^\ue200\ue201]*)\ue201(?=([\s.,;:!?)])?)/g
 const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/g
 const PRIVATE_USE = /[\ue200-\ue2ff]/g
 /** A web picture to show here, and the block it opened, in 2024 and 2025. */
-const PICTURE_REQUEST = /【\{[^】]{0,400}\}】[ \t]*\n?/g
+const PICTURE_REQUEST = /【\{\s*"image_fetch"[^】]{0,400}\}】[ \t]*\n?/g
 const CONTEXT_LIST = /^:::contextList[ \t]*\n([\s\S]*?)^:::[ \t]*$/gm
 
 /** An entity marker is `entity`, a separator, and `["type", "name", …]`. */
@@ -121,9 +121,11 @@ const pageLinks = (pages: unknown[]): string => {
 
 /**
  * Citations and named things sit in the text as private-use markers. Each is
- * replaced with the Markdown the export gives for it, or removed.
+ * replaced with the Markdown the export gives for it, or removed. The markup
+ * made of ordinary characters is removed from answers only: in a question it
+ * is something the user typed.
  */
-const cleanText = (value: string, metadata: Message["metadata"]): string => {
+const cleanText = (value: string, { author, metadata }: Message): string => {
   if (!/[\ue200-\ue2ff【]|^:::contextList/m.test(value)) return value
   const shown = new Map<string, string>()
   const references = metadata.content_references
@@ -136,15 +138,17 @@ const cleanText = (value: string, metadata: Message["metadata"]): string => {
           reference.alt || pageLinks(reference.items)
         )
     }
-  return value
+  const words = value
     .replace(MARKER, (match, space: string, body: string, end?: string) => {
-      const words = shown.get(match.slice(space.length)) ?? entityName(body)
-      return words || end === undefined ? space + words : ""
+      const link = shown.get(match.slice(space.length)) ?? entityName(body)
+      return link || end === undefined ? space + link : ""
     })
+    .replace(PRIVATE_USE, "")
+  if (author.role === "user") return words
+  return words
     .replace(LEGACY_CITATION, "")
     .replace(PICTURE_REQUEST, "")
     .replace(CONTEXT_LIST, "$1")
-    .replace(PRIVATE_USE, "")
 }
 
 const fenced = (code: string, language = ""): string => {
@@ -176,7 +180,7 @@ const readParts = (message: Message, draft: Draft): void => {
       draft.left.file += 1
     else draft.left.other += 1
   }
-  draft.texts.push(cleanText(words.join("\n"), message.metadata))
+  draft.texts.push(cleanText(words.join("\n"), message))
 
   const attachments = message.metadata.attachments
   if (!Array.isArray(attachments)) return
