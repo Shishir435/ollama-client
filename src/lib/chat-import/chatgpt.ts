@@ -85,11 +85,24 @@ const HIDDEN_CONTENT = new Set([
 
 /** With the space before it, kept only where it still parts two words. */
 const MARKER = /( ?)\ue200([^\ue200\ue201]*)\ue201(?=([\s.,;:!?)])?)/g
-const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/g
 const PRIVATE_USE = /[\ue200-\ue2ff]/g
+const FENCED_CODE =
+  /^[ \t]*(?<fence>`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\k<fence>[`~]*[ \t]*$|$(?![\s\S]))/
+const INLINE_CODE = /(?<!`)(?<ticks>`+)(?!`)[^\n]*?(?<!`)\k<ticks>(?!`)/
+const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/
 /** A web picture to show here, and the block it opened, in 2024 and 2025. */
-const PICTURE_REQUEST = /【\{\s*"image_fetch"[^】]{0,400}\}】[ \t]*\n?/g
-const CONTEXT_LIST = /^:::contextList[ \t]*\n([\s\S]*?)^:::[ \t]*$/gm
+const PICTURE_REQUEST = /【\{\s*"image_fetch"[^】]{0,400}\}】[ \t]*\n?/
+const CONTEXT_LIST = /^:::contextList[ \t]*\n(?<list>[\s\S]*?)^:::[ \t]*$/
+/** Code comes first, so that what it holds is never taken for markup. */
+const ANSWER_MARKUP = new RegExp(
+  [
+    `(?<code>${FENCED_CODE.source}|${INLINE_CODE.source})`,
+    LEGACY_CITATION.source,
+    PICTURE_REQUEST.source,
+    CONTEXT_LIST.source
+  ].join("|"),
+  "gm"
+)
 
 /** An entity marker is `entity`, a separator, and `["type", "name", …]`. */
 const entityName = (marker: string): string => {
@@ -119,6 +132,13 @@ const pageLinks = (pages: unknown[]): string => {
   return links.size > 0 ? `(${[...links].join(", ")})` : ""
 }
 
+/** Remove the markup made of ordinary characters, but not where code shows it. */
+const withoutMarkup = (answer: string): string =>
+  answer.replace(ANSWER_MARKUP, (...match) => {
+    const { code, list }: Record<string, string | undefined> = match.at(-1)
+    return code ?? (list ? withoutMarkup(list) : "")
+  })
+
 /**
  * Citations and named things sit in the text as private-use markers. Each is
  * replaced with the Markdown the export gives for it, or removed. The markup
@@ -144,11 +164,7 @@ const cleanText = (value: string, { author, metadata }: Message): string => {
       return link || end === undefined ? space + link : ""
     })
     .replace(PRIVATE_USE, "")
-  if (author.role === "user") return words
-  return words
-    .replace(LEGACY_CITATION, "")
-    .replace(PICTURE_REQUEST, "")
-    .replace(CONTEXT_LIST, "$1")
+  return author.role === "user" ? words : withoutMarkup(words)
 }
 
 const fenced = (code: string, language = ""): string => {

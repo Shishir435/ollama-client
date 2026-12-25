@@ -269,6 +269,33 @@ describe("ChatGPT export", () => {
     expect(contents(result)).toEqual([typed, answer])
   })
 
+  it.each([
+    [
+      "a fenced block",
+      'A:\n\n```js\n【{"image_fetch": "x"}】\n【3†source】\n```\n\nB'
+    ],
+    ["a list block in code", "~~~\n:::contextList\na\n:::\n~~~"],
+    ["a fence left open", '```\n【{"image_fetch": "x"}】'],
+    ["code in a line", 'Write `【{"image_fetch": "x"}】` or ``【3†a ` b】``.']
+  ])("keeps %s in an answer as it is", (_name, answer) => {
+    expect(contents(chat({ a: node(null, "assistant", answer) }))).toEqual([
+      answer
+    ])
+  })
+
+  it("still cleans an answer around its code", () => {
+    const result = chat({
+      a: node(
+        null,
+        "assistant",
+        'Use `a`【3†source】 now.\n\n```\n【1】\n```\n:::contextList\n【{"image_fetch": "M"}】\n**M** `【2】`\n:::\nEnd【4†source】.'
+      )
+    })
+    expect(contents(result)[0]).toBe(
+      "Use `a` now.\n\n```\n【1】\n```\n**M** `【2】`\n\nEnd."
+    )
+  })
+
   it("survives loops, lost parents and wrong types", () => {
     const result = chat({
       a: node("b", "user", "one"),
