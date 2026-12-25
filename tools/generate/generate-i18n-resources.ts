@@ -31,6 +31,7 @@ type ExtensionMessages = {
   ask_selection_menu: string
   add_selection_context_menu: string
   open_in_tab_menu: string
+  find_page_menu: string
   tool_limit_reached: string
   knowledge_maintenance_title: string
   knowledge_maintenance_body: string
@@ -56,6 +57,7 @@ function assertExtensionMessages(
     "ask_selection_menu",
     "add_selection_context_menu",
     "open_in_tab_menu",
+    "find_page_menu",
     "tool_limit_reached",
     "knowledge_maintenance_title",
     "knowledge_maintenance_body",
@@ -126,6 +128,11 @@ function toChromeMessages(extension: ExtensionMessages) {
     openInTabMenu: {
       message: extension.open_in_tab_menu,
       description: "Toolbar button menu item that opens the chat in a full tab"
+    },
+    findPageMenu: {
+      message: extension.find_page_menu,
+      description:
+        "Web page context menu item that opens the page search in the panel"
     },
     toolLimitReached: {
       message: extension.tool_limit_reached,

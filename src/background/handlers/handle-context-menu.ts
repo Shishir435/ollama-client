@@ -1,4 +1,5 @@
 import {
+  hasChatPanel,
   openChatSurface,
   openChatTabFromBackground
 } from "@/background/lib/open-chat-surface"
@@ -9,6 +10,7 @@ import { isChatTabUrl } from "@/lib/chat-tab"
 import {
   ADD_SELECTION_CONTEXT_MENU_ID,
   DEFAULT_CONTEXT_MENU_ID,
+  FIND_PAGE_MENU_ID,
   LEGACY_CONTEXT_MENU_ID,
   MESSAGE_KEYS,
   OPEN_IN_TAB_MENU_ID,
@@ -19,6 +21,7 @@ import { logger } from "@/lib/logger"
 import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import type { SelectionChatHandoff } from "@/protocol/selection-handoff"
+import type { PendingFindPage } from "@/types/messaging"
 
 let isContextMenuListenerRegistered = false
 
@@ -33,6 +36,8 @@ const DEFAULT_LOCALE_MENU_TITLE = "Ask Ollama Client about this"
 const DEFAULT_LOCALE_CONTEXT_MENU_TITLE = "Add selection to chat as context"
 
 const DEFAULT_LOCALE_OPEN_IN_TAB_TITLE = "Open chat in tab"
+
+const DEFAULT_LOCALE_FIND_PAGE_TITLE = "Find on this page"
 
 const selectionContextMenuTitle = (): string => {
   try {
@@ -67,6 +72,17 @@ const openInTabMenuTitle = (): string => {
   }
 }
 
+const findPageMenuTitle = (): string => {
+  try {
+    return (
+      browser.i18n?.getMessage?.("findPageMenu") ||
+      DEFAULT_LOCALE_FIND_PAGE_TITLE
+    )
+  } catch {
+    return DEFAULT_LOCALE_FIND_PAGE_TITLE
+  }
+}
+
 /** Manifest V2 calls the toolbar button's own menu by its older name. */
 const toolbarMenuContext = () =>
   browser.runtime.getManifest?.().manifest_version === 2
@@ -98,7 +114,8 @@ export const initializeContextMenu = () => {
     removeContextMenu(DEFAULT_CONTEXT_MENU_ID),
     removeContextMenu(LEGACY_CONTEXT_MENU_ID),
     removeContextMenu(ADD_SELECTION_CONTEXT_MENU_ID),
-    removeContextMenu(OPEN_IN_TAB_MENU_ID)
+    removeContextMenu(OPEN_IN_TAB_MENU_ID),
+    removeContextMenu(FIND_PAGE_MENU_ID)
   ]).finally(() => {
     browser.contextMenus.create({
       id: DEFAULT_CONTEXT_MENU_ID,
@@ -115,6 +132,14 @@ export const initializeContextMenu = () => {
       title: openInTabMenuTitle(),
       contexts: [toolbarMenuContext()]
     })
+    if (hasChatPanel()) {
+      browser.contextMenus.create({
+        id: FIND_PAGE_MENU_ID,
+        title: findPageMenuTitle(),
+        contexts: ["page"],
+        documentUrlPatterns: ["http://*/*", "https://*/*"]
+      })
+    }
   })
 
   if (isContextMenuListenerRegistered) {
@@ -130,6 +155,10 @@ export const initializeContextMenu = () => {
   browser.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === OPEN_IN_TAB_MENU_ID) {
       return openChatTabFromBackground()
+    }
+    if (info.menuItemId === FIND_PAGE_MENU_ID) {
+      openChatSurface(tab)
+      return requestFindPage(tab?.windowId)
     }
     /** Text selected in the chat tab goes back to that chat, not to a panel. */
     const fromChatTab = isChatTabUrl(tab?.url)
@@ -164,6 +193,21 @@ export const initializeContextMenu = () => {
       return deliver(() => deliverSelection(selectionText, tab?.windowId))
     }
   })
+}
+
+/** Left in storage, where both an open panel and one still loading see it. */
+const requestFindPage = async (windowId?: number) => {
+  const request: PendingFindPage = {
+    at: Date.now(),
+    ...(windowId !== undefined && { windowId })
+  }
+  try {
+    await setPlasmoStoredValue(STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE, request)
+  } catch (err) {
+    logger.warn("Could not ask for the page search", "initializeContextMenu", {
+      error: getErrorMessage(err)
+    })
+  }
 }
 
 /**

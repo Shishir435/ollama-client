@@ -25,6 +25,7 @@ import {
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
+import { useFindPageRequest } from "@/features/find-by-meaning/use-find-page-request"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { keepTemporaryChat } from "@/features/sessions/lib/keep-temporary-chat"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
@@ -95,6 +96,7 @@ const ChatContent = () => {
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
   const { isOpen: isFindOpen, setOpen: setFindOpen } = useFindPageStore()
+  useFindPageRequest()
   const { embedMessage, embedMessages } = useAutoEmbedMessages()
   /**
    * `later` is the count of messages the delete takes with it: undefined while

@@ -27,6 +27,10 @@
     "message": "Ouvrir le chat dans un onglet",
     "description": "Toolbar button menu item that opens the chat in a full tab"
   },
+  "findPageMenu": {
+    "message": "Rechercher dans cette page",
+    "description": "Web page context menu item that opens the page search in the panel"
+  },
   "toolLimitReached": {
     "message": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

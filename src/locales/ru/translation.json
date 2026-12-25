@@ -60,6 +60,7 @@
     "tool_limit_reached": "Достигнут лимит вызовов инструментов до того, как ответ был готов. Задайте вопрос снова, сузив запрос.",
     "add_selection_context_menu": "Добавить выделенное в чат Ollama Client как контекст",
     "open_in_tab_menu": "Открыть чат во вкладке",
+    "find_page_menu": "Найти на этой странице",
     "knowledge_maintenance_title": "Обслуживание знаний завершено",
     "knowledge_maintenance_body": "Удалено повторяющихся записей из ваших локальных знаний: {{count}}",
     "embedding_model_ready_title": "Модель эмбеддингов готова",

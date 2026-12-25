@@ -60,6 +60,7 @@
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
     "open_in_tab_menu": "在标签页中打开聊天",
+    "find_page_menu": "在此页面中查找",
     "knowledge_maintenance_title": "知识库维护已完成",
     "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
     "embedding_model_ready_title": "嵌入模型已就绪",

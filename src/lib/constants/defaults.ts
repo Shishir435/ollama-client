@@ -33,6 +33,8 @@ export const DEFAULT_MODEL_LIBRARY_BASE_URL = "https://ollama.com"
 export const RECOMMENDED_EMBEDDING_MODELS = [DEFAULT_EMBEDDING_MODEL] as const
 
 export const LEGACY_CONTEXT_MENU_ID = "add-to-ollama-client"
+/** The page menu entry that opens "Find on this page" in the panel. */
+export const FIND_PAGE_MENU_ID = "find-on-this-page"
 export const OPEN_IN_TAB_MENU_ID = "open-chat-in-tab"
 export const DEFAULT_CONTEXT_MENU_ID = "add-to-local-llm-client"
 /** The selection menu entry that quotes the text into the open chat as context. */

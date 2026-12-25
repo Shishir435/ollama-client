@@ -27,6 +27,10 @@
     "message": "Открыть чат во вкладке",
     "description": "Toolbar button menu item that opens the chat in a full tab"
   },
+  "findPageMenu": {
+    "message": "Найти на этой странице",
+    "description": "Web page context menu item that opens the page search in the panel"
+  },
   "toolLimitReached": {
     "message": "Достигнут лимит вызовов инструментов до того, как ответ был готов. Задайте вопрос снова, сузив запрос.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

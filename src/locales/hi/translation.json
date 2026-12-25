@@ -60,6 +60,7 @@
     "tool_limit_reached": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
     "add_selection_context_menu": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
     "open_in_tab_menu": "चैट को टैब में खोलें",
+    "find_page_menu": "इस पेज पर खोजें",
     "knowledge_maintenance_title": "ज्ञान का रखरखाव पूरा हुआ",
     "knowledge_maintenance_body": "आपके स्थानीय ज्ञान से हटाई गई डुप्लिकेट प्रविष्टियाँ: {{count}}",
     "embedding_model_ready_title": "एम्बेडिंग मॉडल तैयार है",

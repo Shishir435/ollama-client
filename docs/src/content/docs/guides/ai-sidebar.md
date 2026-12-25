@@ -40,7 +40,8 @@ The answer names its sources. Point at one to see the passage it came from.
 
 When you only need to find a passage, you don't need a chat model:
 
-1. Click **Find on this page** at the top of the sidebar.
+1. Click **Find on this page** in the sidebar, or right-click the page and choose
+   **Find on this page**.
 2. Describe what you are looking for, for example "can I get my money back".
 3. The matching passages are marked in the page. Press Enter for the next one.
 

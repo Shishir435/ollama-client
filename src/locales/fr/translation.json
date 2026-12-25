@@ -60,6 +60,7 @@
     "tool_limit_reached": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",
     "add_selection_context_menu": "Ajouter la sélection comme contexte au chat Ollama Client",
     "open_in_tab_menu": "Ouvrir le chat dans un onglet",
+    "find_page_menu": "Rechercher dans cette page",
     "knowledge_maintenance_title": "Maintenance des connaissances terminée",
     "knowledge_maintenance_body": "Entrées en double supprimées de vos connaissances locales : {{count}}",
     "embedding_model_ready_title": "Modèle d'embedding prêt",

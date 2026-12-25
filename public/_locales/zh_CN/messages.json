@@ -27,6 +27,10 @@
     "message": "在标签页中打开聊天",
     "description": "Toolbar button menu item that opens the chat in a full tab"
   },
+  "findPageMenu": {
+    "message": "在此页面中查找",
+    "description": "Web page context menu item that opens the page search in the panel"
+  },
   "toolLimitReached": {
     "message": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

@@ -60,6 +60,7 @@
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
     "open_in_tab_menu": "Chat in einem Tab öffnen",
+    "find_page_menu": "Auf dieser Seite finden",
     "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
     "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
     "embedding_model_ready_title": "Embedding-Modell bereit",

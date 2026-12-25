@@ -320,6 +320,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Ephemeral omnibox-to-chat handoff; should not sync to another device."
       : ""
   },
+  [STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE]: {
+    key: STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Ephemeral page-menu-to-panel request; should not sync to another device."
+      : ""
+  },
   [STORAGE_KEYS.BROWSER.MAX_RESTORE_SESSIONS]: {
     key: STORAGE_KEYS.BROWSER.MAX_RESTORE_SESSIONS,
     scope: "sync-safe",

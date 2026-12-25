@@ -1,4 +1,11 @@
-import { FilePlus2, Layers, Lightbulb, Quote, TextSearch } from "lucide-react"
+import {
+  FilePlus2,
+  Layers,
+  Lightbulb,
+  Quote,
+  ScrollText,
+  TextSearch
+} from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -77,9 +84,21 @@ export const ChatEmptyState = ({
   const actions = [
     {
       label: t("welcome.prompts.summarize.label"),
-      icon: TextSearch,
+      icon: ScrollText,
       run: summarizePage
     },
+    /** A chat in a full tab has no page beside it to show matches in. */
+    isChatTab()
+      ? {
+          label: t("welcome.prompts.brainstorm.label"),
+          icon: Lightbulb,
+          run: () => fillComposer(t("welcome.prompts.brainstorm.text"))
+        }
+      : {
+          label: t("find_page.title"),
+          icon: TextSearch,
+          run: () => setFindOpen(true)
+        },
     {
       label: t("welcome.prompts.file.label"),
       icon: FilePlus2,
@@ -95,12 +114,7 @@ export const ChatEmptyState = ({
           label: t("settings.nav.pages.browser"),
           icon: Layers,
           run: onOpenContext
-        },
-    {
-      label: t("welcome.prompts.brainstorm.label"),
-      icon: Lightbulb,
-      run: () => fillComposer(t("welcome.prompts.brainstorm.text"))
-    }
+        }
   ]
 
   const recoveryAction = feedback?.recovery

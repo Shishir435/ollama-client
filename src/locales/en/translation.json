@@ -60,6 +60,7 @@
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
     "open_in_tab_menu": "Open chat in tab",
+    "find_page_menu": "Find on this page",
     "knowledge_maintenance_title": "Knowledge maintenance done",
     "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
     "embedding_model_ready_title": "Embedding model ready",
