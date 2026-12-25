@@ -231,10 +231,15 @@ const SETTLED_PAGE_AGE_MS = 5000
 /** How long a settled page must stay still for the wait to end early. */
 const STILL_PAGE_MS = 500
 
-/** Time content below the last scroll position gets to load. */
-const BOTTOM_LOAD_MS = 500
-
-const withoutHash = (address: string): string => address.split("#")[0]
+/** Whether a hash is a link to a section here, not a route such as `#/report`. */
+const namesSection = (hash: string): boolean => {
+  const name = hash.slice(1)
+  try {
+    return document.getElementById(decodeURIComponent(name)) !== null
+  } catch {
+    return false
+  }
+}
 
 /**
  * Whether the page finished loading a while ago and has not moved to another
@@ -246,18 +251,26 @@ export const isSettledPage = (): boolean => {
   const [load] = performance.getEntriesByType(
     "navigation"
   ) as PerformanceNavigationTiming[]
-  if (!load?.loadEventEnd) return false
-  return (
-    performance.now() - load.loadEventEnd >= SETTLED_PAGE_AGE_MS &&
-    withoutHash(load.name) === withoutHash(window.location.href)
+  if (
+    !load?.loadEventEnd ||
+    performance.now() - load.loadEventEnd < SETTLED_PAGE_AGE_MS
   )
+    return false
+  const loaded = new URL(load.name)
+  const { origin, pathname, search, hash } = window.location
+  if (
+    loaded.origin + loaded.pathname + loaded.search !==
+    origin + pathname + search
+  )
+    return false
+  return loaded.hash === hash || namesSection(hash)
 }
 
 const watchDOM = (
   onMutation: (mutations: MutationRecord[]) => void
 ): (() => void) => {
   const observer = new MutationObserver(onMutation)
-  observer.observe(document.body, {
+  observer.observe(document.body ?? document.documentElement, {
     childList: true,
     subtree: true,
     attributes: false,
@@ -268,14 +281,14 @@ const watchDOM = (
 
 /**
  * Counts DOM changes until the timeout. With `stillFor`, it stops after that
- * long if nothing has changed and no request has finished; any sign of life
- * brings back the whole wait.
+ * long if nothing has changed and no request has finished, and says the page
+ * was still; any sign of life brings back the whole wait.
  */
 export const observeDOMChanges = (
   timeout: number,
   onMutation?: (mutations: MutationRecord[]) => void,
   stillFor?: number
-): Promise<number> => {
+): Promise<{ changes: number; still: boolean }> => {
   return new Promise((resolve) => {
     let mutationCount = 0
     let stillTimer: ReturnType<typeof setTimeout> | undefined
@@ -287,16 +300,16 @@ export const observeDOMChanges = (
     const stopListening = addNetworkActivityListener(() =>
       clearTimeout(stillTimer)
     )
-    const finish = () => {
+    const finish = (still: boolean) => {
       clearTimeout(stillTimer)
       clearTimeout(timeoutTimer)
       stopWatching()
       stopListening()
-      resolve(mutationCount)
+      resolve({ changes: mutationCount, still })
     }
-    const timeoutTimer = setTimeout(finish, timeout)
+    const timeoutTimer = setTimeout(() => finish(false), timeout)
     if (stillFor !== undefined && stillFor < timeout)
-      stillTimer = setTimeout(finish, stillFor)
+      stillTimer = setTimeout(() => finish(true), stillFor)
   })
 }
 
@@ -436,6 +449,8 @@ export const extractContentWithLoading = async (
     detectedPatterns
   })
 
+  let stopWatching = () => {}
+
   try {
     // Step 1: Wait for initial page load
     if (document.readyState !== "complete") {
@@ -454,6 +469,10 @@ export const extractContentWithLoading = async (
     const settled = isSettledPage()
     /** A page that reacts to the scroll may still be loading what it asked for. */
     let mayFinishEarly = settled
+    let finishedEarly = false
+    stopWatching = watchDOM(() => {
+      mayFinishEarly = false
+    })
 
     // Step 2: Scroll and trigger lazy loading
     if (config.scrollStrategy !== "none" && config.enabled) {
@@ -463,9 +482,6 @@ export const extractContentWithLoading = async (
 
       logger.verbose("Executing scroll strategy", "extractContentWithLoading", {
         strategy: config.scrollStrategy
-      })
-      const stopWatching = watchDOM(() => {
-        mayFinishEarly = false
       })
       try {
         metrics.scrollSteps = await scrollStrategies[config.scrollStrategy](
@@ -484,23 +500,19 @@ export const extractContentWithLoading = async (
         logger.error("Scroll error", "extractContentWithLoading", {
           error: errorMsg
         })
-      } finally {
-        stopWatching()
       }
 
-      /** Before the waits below, so they also cover what the bottom loads. */
-      window.scrollTo(0, document.documentElement.scrollHeight)
-      const covered = mayFinishEarly ? config.mutationObserverTimeout : 0
-      await new Promise((resolve) =>
-        setTimeout(resolve, Math.max(0, BOTTOM_LOAD_MS - covered))
-      )
+      /** So the short wait below also covers what the bottom loads. */
+      if (mayFinishEarly)
+        window.scrollTo(0, document.documentElement.scrollHeight)
     }
+    stopWatching()
 
     // Step 3: Monitor DOM mutations
     if (config.mutationObserverTimeout > 0 && config.enabled) {
       logger.verbose("Monitoring DOM mutations", "extractContentWithLoading")
       try {
-        metrics.mutationsDetected = await observeDOMChanges(
+        const watched = await observeDOMChanges(
           config.mutationObserverTimeout,
           (mutations) => {
             logger.verbose("Detected mutations", "extractContentWithLoading", {
@@ -509,6 +521,8 @@ export const extractContentWithLoading = async (
           },
           mayFinishEarly ? STILL_PAGE_MS : undefined
         )
+        metrics.mutationsDetected = watched.changes
+        finishedEarly = watched.still
       } catch (error) {
         const errorMsg = `Mutation observer error: ${getErrorMessage(error)}`
         errors.push(errorMsg)
@@ -533,7 +547,13 @@ export const extractContentWithLoading = async (
       }
     }
 
-    // Step 5: Clone document for Readability (will be done in index.ts)
+    // Step 5: Final scroll to bottom to ensure all content is loaded
+    if (config.scrollStrategy !== "none" && config.enabled && !finishedEarly) {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+
+    // Step 6: Clone document for Readability (will be done in index.ts)
     // Restore user's prior scroll position after extraction to avoid visual jump.
     window.scrollTo(initialScrollX, initialScrollY)
 
@@ -601,5 +621,7 @@ export const extractContentWithLoading = async (
       metrics,
       logEntry
     }
+  } finally {
+    stopWatching()
   }
 }
