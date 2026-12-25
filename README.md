@@ -1,6 +1,6 @@
 # Ollama Client
 
-A browser side panel for chatting with local and self-hosted LLMs. Your chats, files and embeddings stay on your machine.
+A local AI sidebar for any web page. Ask about what you are reading with Ollama, LM Studio, llama.cpp or your own API key. Your chats, files and embeddings are stored on your machine.
 
 <p>
   <a href="https://chromewebstore.google.com/detail/ollama-client/bfaoaaogfcgomkjfbmfepbiijmciinjl">
@@ -18,7 +18,7 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 
 1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/ollama-client/bfaoaaogfcgomkjfbmfepbiijmciinjl) (Chrome, Edge, Brave) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
 2. Start a model server — Ollama, LM Studio or llama.cpp. For Ollama, [`olc`](#olc-cli-optional) does the setup for you.
-3. Open the side panel, pick a model, chat.
+3. Open the side panel, pick a model, chat. No local server? Choose OpenAI, Anthropic or OpenRouter in setup and paste your API key.
 
 ## Features
 

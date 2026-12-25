@@ -52,7 +52,7 @@
     "loading": "読み込み中…"
   },
   "extension": {
-    "name": "Ollama Client - Ollama、LM Studio、llama.cpp のローカル AI チャット",
+    "name": "Ollama Client - どのページでも使えるローカル AI サイドバー",
     "short_name": "Ollama Client",
     "description": "見ているページについて、選んだモデルに質問できます。Ollama、LM Studio、llama.cpp、または自分の API キーに対応。無料のオープンソース。",
     "action_default_title": "Ollama Client を開く",

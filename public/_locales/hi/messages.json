@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Ollama, LM Studio, llama.cpp के साथ लोकल AI चैट",
+    "message": "Ollama Client - किसी भी पेज के लिए लोकल AI साइडबार",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {

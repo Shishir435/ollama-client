@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Ollama、LM Studio、llama.cpp のローカル AI チャット",
+    "message": "Ollama Client - どのページでも使えるローカル AI サイドバー",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {

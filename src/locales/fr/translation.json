@@ -52,7 +52,7 @@
     "loading": "Chargement…"
   },
   "extension": {
-    "name": "Ollama Client - Chat IA local avec Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Barre latérale d’IA locale pour toutes les pages",
     "short_name": "Ollama Client",
     "description": "Interrogez n’importe quelle page avec votre modèle : Ollama, LM Studio, llama.cpp ou votre clé API. Gratuit et open source.",
     "action_default_title": "Ouvrir Ollama Client",

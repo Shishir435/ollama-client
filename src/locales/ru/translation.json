@@ -52,7 +52,7 @@
     "loading": "Загрузка…"
   },
   "extension": {
-    "name": "Ollama Client - локальный AI-чат с Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - локальная боковая панель AI для любой страницы",
     "short_name": "Ollama Client",
     "description": "Вопросы о любой странице вашей модели: Ollama, LM Studio, llama.cpp или свой ключ API. Бесплатно, с открытым кодом.",
     "action_default_title": "Открыть Ollama Client",

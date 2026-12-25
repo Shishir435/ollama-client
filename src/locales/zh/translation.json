@@ -52,7 +52,7 @@
     "loading": "加载中…"
   },
   "extension": {
-    "name": "Ollama Client - Ollama、LM Studio、llama.cpp 本地 AI 聊天",
+    "name": "Ollama Client - 适用于任何网页的本地 AI 侧边栏",
     "short_name": "Ollama Client",
     "description": "用你选择的模型询问任何网页的内容：Ollama、LM Studio、llama.cpp，或使用你自己的 API 密钥。免费开源。",
     "action_default_title": "打开 Ollama Client",

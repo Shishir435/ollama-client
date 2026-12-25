@@ -52,7 +52,7 @@
     "loading": "Wird geladen…"
   },
   "extension": {
-    "name": "Ollama Client - Lokaler KI-Chat mit Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Lokale KI-Seitenleiste für jede Webseite",
     "short_name": "Ollama Client",
     "description": "Fragen zu jeder Seite mit dem Modell deiner Wahl: Ollama, LM Studio, llama.cpp oder eigener API-Schlüssel. Gratis und Open Source.",
     "action_default_title": "Ollama Client öffnen",

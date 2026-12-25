@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Lokaler KI-Chat mit Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - Lokale KI-Seitenleiste für jede Webseite",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {

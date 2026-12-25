@@ -39,6 +39,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The store name is now "Ollama Client - Local AI Sidebar for Any Page". Inside
+  the browser it is still Ollama Client.
 - Setup is shorter. It asks where your AI should run: on this computer, or with
   an OpenAI, Anthropic or OpenRouter key, which is all you paste. A wrong key is
   caught before it is saved. When Ollama is not running yet, setup connects by

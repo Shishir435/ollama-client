@@ -11,7 +11,8 @@ or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
 
 ## 1. Start your provider
 
-Choose the provider you already use.
+Choose the provider you already use. If you have an API key for OpenAI, Anthropic
+or OpenRouter instead, skip to step 2.
 
 ### Ollama
 
@@ -45,8 +46,14 @@ For another provider, see [Provider Setup](/guides/provider-setup/).
 
 Click the Ollama Client icon to open the side panel (the sidebar in Firefox). If setup detects a running
 Ollama with a chat model, choose **Start with** the suggested model to get a test
-reply. To use a different provider, choose it in setup or open
-**Settings → Providers & models** and test the connection.
+reply. Otherwise setup asks where your AI should run:
+
+- **On this computer**: choose Ollama, LM Studio or llama.cpp. If it is not
+  running yet, setup connects by itself once you start it.
+- **With an API key**: choose OpenAI, Anthropic or OpenRouter and paste your key.
+  The key is tested before it is saved.
+
+You can change this later under **Settings → Providers & models**.
 
 If the connection fails, follow [Ollama CORS troubleshooting](/guides/troubleshooting/ollama-cors-error/)
 or the relevant section in [Provider Setup](/guides/provider-setup/).

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Chat IA local con Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - Barra lateral de IA local para cualquier página",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
