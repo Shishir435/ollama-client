@@ -182,7 +182,7 @@ const readAhead = async (
     },
     new AbortController().signal
   )
-  return { result, wire: chats[0] as Wire | undefined }
+  return { result, wire: chats[0] as Wire | undefined, wires: [...chats] }
 }
 
 beforeEach(() => {
@@ -271,7 +271,7 @@ describe("asking about one page twice", () => {
 
 describe("reading ahead", () => {
   /** The placeholder question is cut, as the model discards it. */
-  const start = (wire: Wire | undefined, placeholder = ".") => {
+  const start = (wire: Wire | undefined, placeholder = "Q") => {
     const text = reading(wire as Wire)
     expect(text.endsWith(placeholder)).toBe(true)
     return text.slice(0, text.length - placeholder.length)
@@ -305,9 +305,24 @@ describe("reading ahead", () => {
   it("includes a short page, up to the question", async () => {
     const { wire } = await readAhead([], { page })
     const sent = reading(await ask([save(1, "user", "Which colour?")], true))
-    expect(start(wire, "---\n\n")).toContain("The fox is red.")
-    expect(sent.startsWith(reading(wire as Wire))).toBe(true)
-    expect(sent.slice(reading(wire as Wire).length)).toMatch(/^Which colour\?/)
+    expect(start(wire)).toContain("The fox is red.")
+    expect(sent.startsWith(start(wire))).toBe(true)
+    expect(sent.slice(start(wire).length)).toMatch(/^Which colour\?/)
+  })
+
+  /** Ollama saves a place to resume only where two prompts part. */
+  it("reads twice, parting exactly where the question will start", async () => {
+    const { wires } = await readAhead([], { page })
+    expect(wires).toHaveLength(2)
+    expect(start(wires[1], "Z")).toBe(start(wires[0], "Q"))
+    expect(wires[1].options).toEqual(wires[0].options)
+  })
+
+  it("reads once after a question that got no answer", async () => {
+    save(1, "user", "Hello?")
+    const { wires } = await readAhead([1], { page })
+    expect(wires).toHaveLength(1)
+    expect(wires[0].messages.at(-1)?.content).toBe("Hello?")
   })
 
   it("leaves out a page whose passages depend on the question", async () => {
@@ -328,7 +343,7 @@ describe("reading ahead", () => {
       expect.any(String),
       "Before",
       "Sure",
-      "."
+      "Q"
     ])
   })
 

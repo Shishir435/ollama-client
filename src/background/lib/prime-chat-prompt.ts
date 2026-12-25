@@ -88,6 +88,16 @@ const readHistory = async (ids: number[]): Promise<ChatMessage[]> => {
 /** Stands where the question will be, and is cut off again. */
 const QUESTION = "What is this?"
 
+/**
+ * The start is read twice, with two different letters where the question goes.
+ * Ollama's own engine cannot step back inside a prompt for models with a
+ * sliding window, such as Gemma. It resumes only at places it saved, and it
+ * saves the place where a second prompt parts from an earlier one. After a
+ * single read the send would start over. An engine that can step back reads
+ * one token for the second.
+ */
+const STAND_INS = ["Q", "Z"]
+
 /** What a question about these pages starts with, when that is already certain. */
 const pageStart = async (
   request: ModelsPrimePromptRequest,
@@ -177,15 +187,15 @@ const prime = async (
   )
 
   const messages = promptHistory(history)
-  if (messages.at(-1)?.role !== "user") {
-    const wholeHistory = history.length === request.messageIds.length
-    messages.push({
-      role: "user",
-      /** Without a page, any text: only what comes before it is reused. */
-      content:
-        (wholeHistory && (await pageStart(request, policy, signal))) || "."
-    })
-  }
+  /** After an unanswered question the next message starts later than any stand-in. */
+  const standIns = messages.at(-1)?.role === "user" ? [] : STAND_INS
+  const wholeHistory = history.length === request.messageIds.length
+  const start =
+    (standIns.length &&
+      wholeHistory &&
+      (await pageStart(request, policy, signal))) ||
+    ""
+  if (standIns.length) messages.push({ role: "user", content: start })
   const reader = tabNoteReaderFor(resolvedTools, sessionId, provider, model)
   if (reader) await replayTabNotes(messages, reader)
   injectSystemMessage(messages, systemPrompt, toolGuidance(resolvedTools), "")
@@ -196,23 +206,31 @@ const prime = async (
     modelParams.num_ctx,
     { signal, hint: contextLengthHint(capabilities) }
   )
-  const chatRequest = buildChatRequest(
-    model,
-    resolvedTools?.mode === "non-native"
-      ? withNonNativeToolPrompt(messages, resolvedTools.tools)
-      : messages,
-    modelParams,
-    contextWindowTokens,
-    resolvedTools
-  )
-  packProviderRequest(provider, chatRequest, contextWindowTokens)
-  signal.throwIfAborted()
-  await provider.streamChat(
-    /** One token, not zero: Ollama takes zero for no limit. */
-    { ...chatRequest, num_predict: 1 },
-    () => undefined,
-    signal
-  )
+  const read = async (prompt: ChatMessage[]) => {
+    const chatRequest = buildChatRequest(
+      model,
+      resolvedTools?.mode === "non-native"
+        ? withNonNativeToolPrompt(prompt, resolvedTools.tools)
+        : prompt,
+      modelParams,
+      contextWindowTokens,
+      resolvedTools
+    )
+    packProviderRequest(provider, chatRequest, contextWindowTokens)
+    signal.throwIfAborted()
+    await provider.streamChat(
+      /** One token, not zero: Ollama takes zero for no limit. */
+      { ...chatRequest, num_predict: 1 },
+      () => undefined,
+      signal
+    )
+  }
+  if (!standIns.length) await read(messages)
+  for (const standIn of standIns)
+    await read([
+      ...messages.slice(0, -1),
+      { role: "user", content: start + standIn }
+    ])
   return true
 }
 
@@ -221,7 +239,7 @@ const prime = async (
  * typing: instructions, tools, earlier messages and a short attached page.
  * What the user is typing is never part of it.
  *
- * The answer to the one token asked for is dropped. The request is built by
+ * The answers, one token each, are dropped. The request is built by
  * the code a send uses, so the server recognizes it and starts from there.
  * Every failure is quiet: the send then reads the prompt itself, as before.
  */
