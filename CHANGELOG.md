@@ -87,6 +87,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Chrome: a model that needs more than about 30 seconds before its first word now
+  answers. The browser ended the extension's background process while it waited,
+  and the same question was sent again and again.
+- Stop works even when the background process has ended. The question is not sent
+  to the model again.
+- "Switch & rebuild" keeps your uploaded files and indexes them again with the new
+  embedding model. It used to delete their saved text without saying so.
+- "Clear chat memory" stays cleared. The next time the panel opened, old chats were
+  added back to memory.
+- `olc -b opencode --plugin-dir <path>` removes only its own files from that
+  directory when it stops. It used to delete the whole directory. It also refuses
+  one that has files it would overwrite.
+- `olc` recognizes a running Ollama when the terminal uses British English or most
+  European languages. It stopped with "Could not verify the listener's process
+  identity".
 - Long messages in Hindi, Chinese, Japanese, Russian and other languages were
   refused as too long far too early. About twice as much text or more now fits.
 - Reading aloud no longer stops when you scroll the message out of view. It

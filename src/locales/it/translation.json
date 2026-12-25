@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "La conoscenza salvata va ricostruita",
         "description": "Parte della conoscenza salvata è stata indicizzata con un altro modello di embedding ({{dimensions}} dimensioni). Ricerca e memoria possono non funzionare finché non la ricostruisci.",
-        "note": "La ricostruzione cancella tutti gli embedding e reindicizza la cronologia chat. I file caricati dovranno essere caricati di nuovo per ripristinare la conoscenza.",
+        "note": "La ricostruzione reindicizza la cronologia chat e i file caricati con il modello attuale.",
         "memory_disabled": "La memoria è disattivata, quindi gli embedding della chat non sono stati ricostruiti.",
         "action": "Ricostruisci embedding",
         "action_rebuilding": "Ricostruzione...",
         "confirm": "Ricostruire gli embedding?",
-        "progress": "Ricostruzione embedding chat ({{current}}/{{total}})",
+        "progress": "Ricostruzione embedding ({{current}}/{{total}})",
         "success": "Embedding ricostruiti correttamente.",
+        "files_failed": "File non ricostruiti: {{count}}",
+        "files_failed_description": "Mantengono l'indice precedente. Verifica che il modello di embedding sia raggiungibile, poi ricostruisci di nuovo.",
         "error": "Impossibile ricostruire gli embedding. Verifica che il modello di embedding sia raggiungibile, poi riprova."
       },
       "sections": {

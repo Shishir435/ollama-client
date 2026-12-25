@@ -10,7 +10,11 @@ import {
 } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { listeners, processIdentity } from "./ollama/process.js"
+import {
+  callerLocaleIdentity,
+  listeners,
+  processIdentity
+} from "./ollama/process.js"
 import { OLC_VERSION } from "./version.js"
 
 const SCHEMA_VERSION = 2
@@ -118,6 +122,20 @@ async function managedProcessIdentity(
   return (await processIdentity(pid)).identity
 }
 
+/**
+ * Whether a record still names the process it was written for. A server started
+ * by an older olc is recorded in the caller's own locale and time zone, so that
+ * form is read before the record is given up on.
+ */
+async function isRecordedProcess(
+  record: StoredManagedProcess
+): Promise<boolean> {
+  const identity = await managedProcessIdentity(record.pid, record.port)
+  if (identity === record.identity) return true
+  if (process.platform === "win32") return false
+  return (await callerLocaleIdentity(record.pid)) === record.identity
+}
+
 /** Persist a process only after its server has passed startup readiness. */
 export async function registerManagedProcess(input: {
   service: string
@@ -209,9 +227,9 @@ export async function listManagedProcesses(
 
   const processes = await Promise.all(
     candidates.map(async ({ filePath, record }) => {
-      let identity: string | undefined
+      let isRecorded: boolean
       try {
-        identity = await managedProcessIdentity(record.pid, record.port)
+        isRecorded = await isRecordedProcess(record)
       } catch {
         // Process identity inspection can fail transiently; keep the record for a later listing.
         warnings.push(
@@ -219,7 +237,7 @@ export async function listManagedProcesses(
         )
         return undefined
       }
-      if (identity !== record.identity) {
+      if (!isRecorded) {
         await removeFiles(filePath, { force: true }).catch(() => undefined)
         return undefined
       }

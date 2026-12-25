@@ -1,5 +1,5 @@
 import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
-import { vectorDb } from "./db"
+import { type MessageFenceReason, vectorDb } from "./db"
 import type { VectorDocument } from "./types"
 import { applyVectorStorageChanges } from "./vector-storage-stats"
 
@@ -38,10 +38,25 @@ export const messageRevision = async (message: {
   ).join("")
 }
 
+/** Fences that drop derived memory while the message itself stays. */
+const onlyDerived = (reason?: MessageFenceReason): boolean =>
+  reason === "cleared" || reason === "rebuilding"
+
+/** Leave out messages whose memory the user cleared. */
+export const withoutClearedMessages = async (
+  messageIds: number[]
+): Promise<number[]> => {
+  const states = await vectorDb.messageState.bulkGet(messageIds)
+  return messageIds.filter(
+    (_, index) =>
+      !(states[index]?.deleted && states[index].reason === "cleared")
+  )
+}
+
 /** Fence before changing SQLite; late embedding responses fail inside their Dexie write. */
 export const fenceMessageVectors = async (
   messageIds: number[],
-  reason: "deleted" | "editing" | "cleared" = "deleted"
+  reason: MessageFenceReason = "deleted"
 ): Promise<Map<number, string>> => {
   /** A temporary chat has no vectors, and its ids and hashes stay out of this store. */
   const tokens = new Map(
@@ -61,9 +76,9 @@ export const fenceMessageVectors = async (
         const current = await vectorDb.messageState.get(messageId)
         // Clearing derived memory must never weaken a canonical deletion fence.
         if (
-          reason === "cleared" &&
+          onlyDerived(reason) &&
           current?.deleted &&
-          current.reason !== "cleared"
+          !onlyDerived(current.reason)
         )
           continue
         await vectorDb.messageState.put({

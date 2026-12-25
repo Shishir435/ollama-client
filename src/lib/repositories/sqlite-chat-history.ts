@@ -729,6 +729,7 @@ export const getMessageForIndexing = async (
     if (
       state?.deleted &&
       state.reason !== "cleared" &&
+      state.reason !== "rebuilding" &&
       state.reason !== "editing"
     )
       return

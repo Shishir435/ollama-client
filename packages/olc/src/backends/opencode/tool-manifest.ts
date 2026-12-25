@@ -20,6 +20,23 @@ import { isRecord } from "../../util.js"
 
 const PLUGIN_FILES = ["bridge.ts", "json-schema.ts", "opencode-plugin.d.ts"]
 const MANIFEST_FILENAME = "manifest.json"
+const RUNTIME_LINK = "node_modules"
+
+/** Tells a directory an earlier run left behind from one the user filled. */
+const isOlcManifest = (file: string): boolean => {
+  try {
+    const manifest: unknown = JSON.parse(fs.readFileSync(file, "utf8"))
+    return (
+      isRecord(manifest) &&
+      manifest.version === 1 &&
+      typeof manifest.endpoint === "string" &&
+      typeof manifest.token === "string" &&
+      Array.isArray(manifest.tools)
+    )
+  } catch {
+    return false
+  }
+}
 
 /**
  * Reduce an OpenAI `tools` array to the definitions the plugin can register.
@@ -70,26 +87,33 @@ export const manifestSignature = (
 
 export class ToolManifest {
   readonly directory: string
+  private readonly ownsDirectory: boolean
   private readonly endpoint: string
   private readonly token: string
   private readonly log: (message: string) => void
   private definitions: BridgeToolDefinition[] = []
   private signature = manifestSignature([])
   private installed = false
+  private wroteFiles = false
+  private createdDirectory = false
   private warnedUninstalled = false
 
   constructor({
     directory,
+    ownsDirectory = false,
     endpoint,
     token,
     log
   }: {
     directory: string
+    /** True only for olc's own temp directory, which it may delete whole. */
+    ownsDirectory?: boolean
     endpoint: string
     token: string
     log?: (message: string) => void
   }) {
     this.directory = directory
+    this.ownsDirectory = ownsDirectory
     this.endpoint = endpoint
     this.token = token
     this.log = log ?? (() => {})
@@ -107,11 +131,27 @@ export class ToolManifest {
     return this.definitions.map((definition) => definition.name)
   }
 
+  /** A directory the user named can hold their own files under these names. */
+  private assertNothingOverwritten(): void {
+    if (this.ownsDirectory || isOlcManifest(this.manifestPath)) return
+    const taken = [...PLUGIN_FILES, MANIFEST_FILENAME, RUNTIME_LINK].filter(
+      (file) =>
+        fs.lstatSync(path.join(this.directory, file), { throwIfNoEntry: false })
+    )
+    if (taken.length === 0) return
+    throw new Error(
+      `${this.directory} already has ${taken.join(", ")}, which olc did not write. Choose another --plugin-dir.`
+    )
+  }
+
   /**
    * Copy the plugin sources into the generated directory and link the runtime
    * OpenCode resolves plugin imports against. Returns whether the link exists,
    * since a missing one is the difference between a working bridge and a silently
    * ignored plugin.
+   *
+   * The manifest goes first because it is what marks the directory as olc's: an
+   * install cut short after it can be repeated.
    */
   install({
     sourceDirectory,
@@ -120,7 +160,11 @@ export class ToolManifest {
     sourceDirectory: string
     pluginRuntimeDirectory?: string | null
   }): { linked: boolean } {
+    this.assertNothingOverwritten()
+    this.createdDirectory = !fs.existsSync(this.directory)
     fs.mkdirSync(this.directory, { recursive: true })
+    this.wroteFiles = true
+    this.writeManifest()
     for (const file of PLUGIN_FILES) {
       fs.copyFileSync(
         path.join(sourceDirectory, file),
@@ -128,13 +172,12 @@ export class ToolManifest {
       )
     }
     this.installed = true
-    this.writeManifest()
 
     let linked = false
     if (pluginRuntimeDirectory && fs.existsSync(pluginRuntimeDirectory)) {
-      const link = path.join(this.directory, "node_modules")
+      const link = path.join(this.directory, RUNTIME_LINK)
       try {
-        fs.rmSync(link, { recursive: true, force: true })
+        this.removeRuntimeLink()
         fs.symlinkSync(pluginRuntimeDirectory, link, "dir")
         linked = true
       } catch (error) {
@@ -143,6 +186,36 @@ export class ToolManifest {
     }
 
     return { linked }
+  }
+
+  /** olc only ever writes a link here, so a real `node_modules` is not its own. */
+  private removeRuntimeLink(): void {
+    const link = path.join(this.directory, RUNTIME_LINK)
+    const entry = fs.lstatSync(link, { throwIfNoEntry: false })
+    if (!entry) return
+    if (!this.ownsDirectory && !entry.isSymbolicLink()) {
+      throw new Error(`${link} is not a link olc made`)
+    }
+    fs.rmSync(link, { recursive: true, force: true })
+  }
+
+  /**
+   * Take back what `install` wrote. Only olc's own temp directory is deleted
+   * whole: `--plugin-dir` can name any directory, including one with files in it.
+   */
+  remove(): void {
+    if (this.ownsDirectory) {
+      fs.rmSync(this.directory, { recursive: true, force: true })
+      return
+    }
+    if (!this.wroteFiles) return
+    for (const file of [...PLUGIN_FILES, MANIFEST_FILENAME]) {
+      fs.rmSync(path.join(this.directory, file), { force: true })
+    }
+    this.removeRuntimeLink()
+    if (this.createdDirectory && fs.readdirSync(this.directory).length === 0) {
+      fs.rmdirSync(this.directory)
+    }
   }
 
   writeManifest(): void {

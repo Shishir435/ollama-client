@@ -10,12 +10,15 @@ export interface PendingEmbeddingModel {
 export interface UseEmbeddingRebuildWorkflowOptions {
   memoryEnabled: boolean
   applyModelChange: (model: string, providerId: string) => void
+  /** Resolves once the new model is stored, where the rebuild reads it. */
+  commitModelChange: (model: string, providerId: string) => Promise<void>
 }
 
 /** Owns rebuild status and the two confirmation flows on the embeddings page. */
 export const useEmbeddingRebuildWorkflow = ({
   memoryEnabled,
-  applyModelChange
+  applyModelChange,
+  commitModelChange
 }: UseEmbeddingRebuildWorkflowOptions) => {
   // Preserve manual callback memoization around the external rebuild workflow.
   "use no memo"
@@ -47,10 +50,10 @@ export const useEmbeddingRebuildWorkflow = ({
 
   const switchModelAndRebuild = useCallback(async () => {
     if (!pendingModel) return
-    applyModelChange(pendingModel.model, pendingModel.providerId)
     setPendingModel(null)
+    await commitModelChange(pendingModel.model, pendingModel.providerId)
     await rebuild()
-  }, [applyModelChange, pendingModel, rebuild])
+  }, [commitModelChange, pendingModel, rebuild])
 
   return {
     ...rebuildState,

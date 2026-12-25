@@ -74,6 +74,8 @@ export interface ChatStreamSessionDependencies {
   /** Take a chat for this surface alone; `null` when another one is answering in it. */
   lockChat?: (sessionId: string) => Promise<(() => void) | null>
   getLastDisconnectError?: () => string | undefined
+  /** Reaches the background even when the worker behind the port has died. */
+  stopDurableTurn?: (turnId: string) => void
 }
 
 interface ActiveStream {
@@ -304,6 +306,7 @@ export class ChatStreamSession {
         }
         this.render(active)
       }
+      if (active.durable) this.dependencies.stopDurableTurn?.(active.requestId)
       active.port.postMessage({
         version: STREAM_PROTOCOL_VERSION,
         type: MESSAGE_KEYS.PROVIDER.STOP_GENERATION,

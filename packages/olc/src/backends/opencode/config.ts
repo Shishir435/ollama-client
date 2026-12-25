@@ -61,6 +61,8 @@ export interface OpencodeConfig {
   ALLOW_OPENCODE_TOOLS: string[]
   PLUGIN_SOURCE_DIR: string
   PLUGIN_DIR: string
+  /** False when the user named the directory, so it may hold their files. */
+  PLUGIN_DIR_IS_GENERATED: boolean
   PLUGIN_RUNTIME_DIR: string
 }
 
@@ -73,7 +75,18 @@ export const resolveOpencodeConfig = ({
   fileOptions?: ProxyOptions
   port: number
 }): OpencodeConfig => {
+  const generatedPluginDir = path.join(
+    os.tmpdir(),
+    "olc-bridge",
+    `port-${port}`
+  )
   const env = process.env
+  const pluginDir = stringOption(
+    options.PLUGIN_DIR,
+    env.OPENCODE_PROXY_PLUGIN_DIR,
+    fileOptions.PLUGIN_DIR,
+    generatedPluginDir
+  )
 
   return {
     OPENCODE_SERVER_URL: stringOption(
@@ -138,12 +151,8 @@ export const resolveOpencodeConfig = ({
       fileOptions.ALLOW_OPENCODE_TOOLS
     ]),
     PLUGIN_SOURCE_DIR: resolvePluginSourceDirectory(),
-    PLUGIN_DIR: stringOption(
-      options.PLUGIN_DIR,
-      env.OPENCODE_PROXY_PLUGIN_DIR,
-      fileOptions.PLUGIN_DIR,
-      path.join(os.tmpdir(), "olc-bridge", `port-${port}`)
-    ),
+    PLUGIN_DIR: pluginDir,
+    PLUGIN_DIR_IS_GENERATED: pluginDir === generatedPluginDir,
     PLUGIN_RUNTIME_DIR: stringOption(
       options.PLUGIN_RUNTIME_DIR,
       env.OPENCODE_PLUGIN_RUNTIME_DIR,

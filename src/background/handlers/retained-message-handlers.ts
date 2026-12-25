@@ -10,6 +10,7 @@ import {
   handleSelectionMessage,
   handleSetSelectionActionsOff
 } from "@/background/handlers/handle-selection-messages"
+import { handleStopTurn } from "@/background/handlers/handle-stop-turn"
 import { handleToolConfirmation } from "@/background/handlers/handle-tool-confirmation"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import type { ChromeMessage, SendResponseFunction } from "@/types"
@@ -59,6 +60,10 @@ const retainedMessageHandlers = new Map<string, RetainedMessageHandler>([
   [
     MESSAGE_KEYS.PROVIDER.CONFIRM_TOOL,
     (message, _sender, response) => handleToolConfirmation(message, response)
+  ],
+  [
+    MESSAGE_KEYS.PROVIDER.STOP_GENERATION,
+    (message, _sender, response) => handleStopTurn(message, response)
   ]
 ])
 

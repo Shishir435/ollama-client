@@ -23,7 +23,12 @@ const turns = vi.hoisted(() => ({
   handleStartTurn: vi.fn(async () => undefined),
   abortAndClearController: vi.fn(),
   forgetTabNotes: vi.fn(async () => undefined),
-  clearSessionGrants: vi.fn(async () => undefined)
+  clearSessionGrants: vi.fn(async () => undefined),
+  allowSleep: vi.fn(),
+  keepWorkerAwake: vi.fn()
+}))
+vi.mock("@/lib/worker-heartbeat", () => ({
+  keepWorkerAwake: turns.keepWorkerAwake
 }))
 vi.mock("@/background/lib/turn-tab-notes", () => ({
   forgetTabNotes: turns.forgetTabNotes
@@ -70,6 +75,7 @@ const connect = (port: unknown) => {
 describe("registerPortRouter", () => {
   beforeEach(() => {
     connectListeners.clear()
+    turns.keepWorkerAwake.mockReturnValue(turns.allowSleep)
     registerPortRouter()
   })
 
@@ -132,4 +138,35 @@ describe("registerPortRouter", () => {
     expect(turns.forgetTabNotes).toHaveBeenCalledWith(chatId)
     expect(turns.clearSessionGrants).toHaveBeenCalledWith(chatId)
   })
+
+  it.each(["resolves", "rejects"])(
+    "keeps the worker awake until a request %s",
+    async (outcome) => {
+      vi.clearAllMocks()
+      let settle!: () => void
+      turns.handleStartTurn.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () =>
+              outcome === "resolves"
+                ? resolve(undefined)
+                : reject(new Error("failed"))
+          })
+      )
+      const port = createPort(MESSAGE_KEYS.PROVIDER.STREAM_RESPONSE)
+      connect(port)
+      const handled = port.onMessage.addListener.mock.calls[0]
+        [0]({
+          type: MESSAGE_KEYS.PROVIDER.START_TURN,
+          payload: { start: { submission: { id: createTurnId("saved") } } }
+        })
+        .catch(() => undefined)
+
+      expect(turns.keepWorkerAwake).toHaveBeenCalledOnce()
+      expect(turns.allowSleep).not.toHaveBeenCalled()
+      settle()
+      await handled
+      expect(turns.allowSleep).toHaveBeenCalledOnce()
+    }
+  )
 })

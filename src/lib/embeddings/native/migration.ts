@@ -1,6 +1,6 @@
-import { browser } from "@/lib/browser-api"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 import { vectorDb } from "../db"
 import {
   generateEmbeddingWithStrategy,
@@ -112,20 +112,15 @@ export const nativeEmbeddingCommand = (
 
 /**
  * The background owns the batch loop, so closing the dialog or the side panel
- * never stalls a rebuild. Chromium ends a worker after 30s without extension
- * API activity, and a provider fetch is not such activity; the heartbeat keeps
- * the worker alive while batches run. A worker lost anyway resumes at startup.
+ * never stalls a rebuild. A worker lost anyway resumes at startup.
  */
 let driver: AbortController | undefined
-const HEARTBEAT_MS = 20_000
 
 export const driveNativeMigration = () => {
   if (driver && !driver.signal.aborted) return
   const run = new AbortController()
   driver = run
-  const heartbeat = setInterval(() => {
-    void browser.runtime.getPlatformInfo?.().catch(() => undefined)
-  }, HEARTBEAT_MS)
+  const allowSleep = keepWorkerAwake()
   void (async () => {
     let epoch = snapshotEpoch
     try {
@@ -139,7 +134,7 @@ export const driveNativeMigration = () => {
       if (!run.signal.aborted)
         await enqueue(() => markMigrationFailed(epoch)).catch(() => undefined)
     } finally {
-      clearInterval(heartbeat)
+      allowSleep()
       if (driver === run) driver = undefined
     }
   })()

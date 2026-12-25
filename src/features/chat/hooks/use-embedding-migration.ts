@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { withoutClearedMessages } from "@/lib/embeddings/message-revisions"
 import { vectorDb } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
 import {
@@ -58,7 +59,11 @@ const migrationIsNeeded = async (totalMessages: number): Promise<boolean> => {
     .where("metadata.messageId")
     .above(0)
     .count()
-  return vectorsWithMessageId < totalMessages * 0.9
+  if (vectorsWithMessageId >= totalMessages * 0.9) return false
+  const cleared = await vectorDb.messageState
+    .filter((state) => state.deleted && state.reason === "cleared")
+    .count()
+  return vectorsWithMessageId + cleared < totalMessages * 0.9
 }
 
 const runEmbeddingMigration = async (
@@ -71,8 +76,16 @@ const runEmbeddingMigration = async (
     const messages = await getMessagesPaginated(offset, BATCH_SIZE)
     if (messages.length === 0) return processed
 
+    /** Memory the user cleared stays cleared until they ask for a rebuild. */
+    const wanted = new Set(
+      await withoutClearedMessages(
+        messages.flatMap((message) => messageIdOf(message) ?? [])
+      )
+    )
     for (const message of messages) {
       if (shouldSkipMessage(message)) continue
+      const id = messageIdOf(message)
+      if (id !== undefined && !wanted.has(id)) continue
       if (await hasLinkedVector(messageIdOf(message))) {
         processed += 1
         continue

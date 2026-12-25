@@ -4,12 +4,18 @@ import { getMessageForIndexing } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
   listAgentResultMessageIds,
-  listMessageIndexJobs
+  listMessageIndexJobs,
+  queueMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 import { EmbeddingService } from "../embedding-service"
-import { resumeMessageIndexing } from "../message-indexer"
+import {
+  enqueueMessageIndexing,
+  resumeMessageIndexing
+} from "../message-indexer"
+
+const CLEARED_ID = vi.hoisted(() => 41)
 
 vi.mock("../embedding-service", () => ({
   EmbeddingService: { generate: vi.fn() }
@@ -32,7 +38,10 @@ vi.mock("@/lib/embeddings/content-quality-filter", () => ({
 }))
 vi.mock("@/lib/embeddings/message-revisions", () => ({
   messageRevision: vi.fn(async () => "revision"),
-  activateMessageRevision: vi.fn(async () => true)
+  activateMessageRevision: vi.fn(async () => true),
+  withoutClearedMessages: vi.fn(async (ids: number[]) =>
+    ids.filter((id) => id !== CLEARED_ID)
+  )
 }))
 vi.mock("@/lib/embeddings/storage", () => ({
   deleteVectors: vi.fn(async () => 0),
@@ -224,5 +233,17 @@ describe("background message indexing recovery", () => {
     ).rejects.toMatchObject({ name: "AbortError" })
     expect(storeVector).not.toHaveBeenCalled()
     expect(acknowledgeMessageIndexJob).not.toHaveBeenCalled()
+  })
+  it("does not index a message whose memory the user cleared", async () => {
+    await enqueueMessageIndexing([CLEARED_ID, 42])
+    expect(queueMessageIndexJobs).toHaveBeenCalledExactlyOnceWith([42], false)
+
+    vi.mocked(queueMessageIndexJobs).mockClear()
+    await enqueueMessageIndexing([CLEARED_ID])
+    expect(queueMessageIndexJobs).not.toHaveBeenCalled()
+  })
+  it("still indexes everything when the user asks for a rebuild", async () => {
+    await enqueueMessageIndexing([], { rebuild: true })
+    expect(queueMessageIndexJobs).toHaveBeenCalledExactlyOnceWith([], true)
   })
 })

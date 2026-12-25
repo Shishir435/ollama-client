@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "Gespeichertes Wissen muss neu aufgebaut werden",
         "description": "Ein Teil des gespeicherten Wissens wurde mit einem anderen Embedding-Modell indiziert ({{dimensions}} Dimensionen). Suche und Gedächtnis können fehlschlagen, bis Sie es neu aufbauen.",
-        "note": "Beim Neuaufbau werden alle Embeddings gelöscht und der Chatverlauf neu eingebettet. Datei-Uploads müssen erneut hochgeladen werden, um Wissen wiederherzustellen.",
+        "note": "Beim Neuaufbau werden Chatverlauf und hochgeladene Dateien mit dem aktuellen Modell neu eingebettet.",
         "memory_disabled": "Gedächtnis ist deaktiviert, daher wurden Chat-Embeddings nicht neu aufgebaut.",
         "action": "Embeddings neu aufbauen",
         "action_rebuilding": "Wird neu aufgebaut...",
         "confirm": "Embeddings neu aufbauen?",
-        "progress": "Chat-Embeddings werden neu aufgebaut ({{current}}/{{total}})",
+        "progress": "Embeddings werden neu aufgebaut ({{current}}/{{total}})",
         "success": "Embeddings erfolgreich neu aufgebaut.",
+        "files_failed": "Nicht neu aufgebaute Dateien: {{count}}",
+        "files_failed_description": "Sie behalten ihren alten Index. Prüfen Sie, ob das Embedding-Modell erreichbar ist, und starten Sie den Neuaufbau erneut.",
         "error": "Embeddings konnten nicht neu aufgebaut werden. Prüfen Sie, ob das Embedding-Modell erreichbar ist, und versuchen Sie es erneut."
       },
       "sections": {
