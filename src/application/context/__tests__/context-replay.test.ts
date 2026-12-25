@@ -81,7 +81,7 @@ const policy = {
 }
 describe("replaying recorded evidence", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     vi.mocked(browser.tabs.get).mockResolvedValue({
       id: 7,
       url: "https://example.com/original"
@@ -365,7 +365,7 @@ describe("sending an edited message", () => {
   const send = () => restoreReplayContext(edited, "chat-1")
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     stored.clear()
     vi.mocked(vectorDb.vectors.where).mockRestore?.()
     vi.mocked(getContextOverrides).mockResolvedValue({})

@@ -232,12 +232,24 @@ describe("Content Extractor", () => {
       vi.restoreAllMocks()
     })
 
-    it("should extract content with basic config", async () => {
-      const result = await extractContentWithLoading(defaultConfig)
+    it("reports the site and address it read, and no errors", async () => {
+      window.location.href = "https://www.example.com/article"
 
-      expect(result.metrics).toBeDefined()
-      expect(result.logEntry).toBeDefined()
-      expect(result.metrics.site).toBeDefined()
+      const { metrics, logEntry } =
+        await extractContentWithLoading(defaultConfig)
+
+      expect(metrics).toMatchObject({
+        site: "example.com",
+        scrollSteps: 0,
+        mutationsDetected: 0
+      })
+      expect(logEntry).toMatchObject({
+        url: "https://www.example.com/article",
+        site: "example.com",
+        config: defaultConfig,
+        metrics
+      })
+      expect(logEntry.errors).toBeUndefined()
     })
 
     it("should execute scroll strategy", async () => {
@@ -251,18 +263,14 @@ describe("Content Extractor", () => {
       expect(result.metrics.scrollSteps).toBeGreaterThan(0)
     })
 
-    it("should handle mutation observer", async () => {
+    it("counts the changes a page makes while it is being watched", async () => {
       const config = { ...defaultConfig, mutationObserverTimeout: 100 }
 
       const promise = extractContentWithLoading(config)
-
-      // Trigger mutation
       document.body.appendChild(document.createElement("div"))
-
       await vi.runAllTimersAsync()
-      const result = await promise
 
-      expect(result.metrics.mutationsDetected).toBeDefined()
+      expect((await promise).metrics.mutationsDetected).toBe(1)
     })
 
     it("should handle errors gracefully", async () => {

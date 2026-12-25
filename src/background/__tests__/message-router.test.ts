@@ -40,6 +40,7 @@ describe("handleLoadSelectionOverlay", () => {
   }
 
   beforeEach(() => {
+    vi.resetAllMocks()
     ;(
       browser as unknown as {
         scripting: { executeScript: typeof executeScript }

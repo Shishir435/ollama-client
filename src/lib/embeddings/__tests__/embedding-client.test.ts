@@ -258,7 +258,8 @@ describe("Embedding Client", () => {
 
   describe("generateEmbeddingsBatch pacing", () => {
     beforeEach(() => {
-      vi.useFakeTimers()
+      /** Storage starts up on `setImmediate`, which a full fake clock would stop. */
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
       vi.stubGlobal("navigator", { hardwareConcurrency: 4 })
     })
     afterEach(() => {

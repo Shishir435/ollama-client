@@ -289,10 +289,12 @@ describe("resolveLaunch", () => {
 describe("mcp bridge", () => {
   let bridge: McpBridge | undefined
   let base = ""
-  const logs: string[] = []
+  let logs: string[] = []
 
   const start = async (requestTimeoutMs?: number, debug = false) => {
-    logs.length = 0
+    /** A new array: a child from the last test can still log its exit to the old one. */
+    const lines: string[] = []
+    logs = lines
     bridge = createMcpBridge(
       {
         port: 0,
@@ -316,7 +318,7 @@ describe("mcp bridge", () => {
           }
         }
       },
-      { token: TOKEN, debug, log: (line) => logs.push(line), requestTimeoutMs }
+      { token: TOKEN, debug, log: (line) => lines.push(line), requestTimeoutMs }
     )
     const { port } = await bridge.listen()
     base = `http://127.0.0.1:${port}`

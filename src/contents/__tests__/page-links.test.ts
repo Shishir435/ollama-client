@@ -112,6 +112,17 @@ describe("link addresses in page text", () => {
     )
   })
 
+  it("leaves out words a stylesheet hides inside a wrapper with no box", () => {
+    for (const visibility of ["hidden", "collapse"]) {
+      const doc = page(
+        `<a href="/account">Account<span style="display: contents; visibility: ${visibility}">Inactive</span></a>`
+      )
+      expect(otherPageLinks(doc, "")).toBe(
+        "Other links on this page:\n- Account <https://site.example/account>"
+      )
+    }
+  })
+
   it("lists a picture link whose wrappers have no box", () => {
     const doc = page('<a href="/get"><span><img alt="Download"></span></a>')
     for (const wrapper of doc.querySelectorAll("a, span"))

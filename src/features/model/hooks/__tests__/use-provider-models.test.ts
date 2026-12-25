@@ -3,7 +3,8 @@ import { useStorage } from "@plasmohq/storage/hook"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import React from "react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useWorkspaceStore } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
 import { createAppError } from "@/lib/error-utils"
 import { ONBOARDING_STATE_SETTING } from "@/lib/onboarding/state"
@@ -12,6 +13,7 @@ import { ProviderFactory } from "@/lib/providers/factory"
 import { ProviderManager } from "@/lib/providers/manager"
 import { ProviderId } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
+import { emptyCatalog } from "@/lib/workspaces/catalog"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import { useProviderModels } from "../use-provider-models"
 
@@ -544,6 +546,62 @@ describe("useProviderModels", () => {
       })
 
       expect(result.current.status).toBe("error")
+    })
+
+    describe("in a workspace with its own model", () => {
+      const openWorkspace = (providerId: string, modelId: string) =>
+        useWorkspaceStore.setState({
+          active: "work",
+          staleModelFor: "",
+          catalog: {
+            ...emptyCatalog(),
+            active: "work",
+            items: [
+              {
+                id: "work",
+                name: "Work",
+                instructions: "",
+                model: { providerId, modelId },
+                knowledgeSetId: "default",
+                localOnly: false,
+                disabledTools: [],
+                disabledConnectors: [],
+                pages: []
+              }
+            ]
+          }
+        })
+      const settled = async () => {
+        const { result } = renderHook(() => useProviderModels(), {
+          wrapper: createWrapper()
+        })
+        await waitFor(() => expect(result.current.models).toHaveLength(2))
+        return result.current.selectedModelRef
+      }
+      afterEach(() =>
+        useWorkspaceStore.setState({
+          active: "",
+          staleModelFor: "",
+          catalog: emptyCatalog()
+        })
+      )
+
+      it("uses that model while its provider offers it", async () => {
+        openWorkspace("ollama", "mistral:latest")
+        expect(await settled()).toEqual({
+          providerId: "ollama",
+          modelId: "mistral:latest"
+        })
+        expect(useWorkspaceStore.getState().staleModelFor).toBe("")
+      })
+
+      it("falls back and marks the workspace once the provider is gone", async () => {
+        openWorkspace("removed", "mistral:latest")
+        expect(await settled()).not.toEqual(
+          expect.objectContaining({ providerId: "removed" })
+        )
+        expect(useWorkspaceStore.getState().staleModelFor).toBe("work")
+      })
     })
 
     it("marks legacy selected model as a conflict when multiple providers expose it", async () => {
