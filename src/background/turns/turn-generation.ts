@@ -14,6 +14,7 @@ import type {
   TurnGenerationOwner
 } from "@/application/turns/turn-service"
 import { handleChatWithModel } from "@/background/handlers/handle-chat-with-model"
+import { showAnswerBadge } from "@/background/lib/answer-badge"
 import { withoutAgentResults } from "@/background/lib/conversation-history"
 import { makeAssistantWriter } from "@/background/turns/assistant-writer"
 import {
@@ -200,6 +201,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         delta: message.content,
         done: true
       })
+      void showAnswerBadge()
       return {
         outcome: "completed",
         userMessageId,
@@ -319,7 +321,10 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         completion.terminal.partial
       )
     }
-    if (!completion.aborted) resumeIndexingAfterTurn()
+    if (!completion.aborted) {
+      resumeIndexingAfterTurn()
+      void showAnswerBadge()
+    }
     return {
       outcome: completion.aborted ? "cancelled" : "completed",
       userMessageId,

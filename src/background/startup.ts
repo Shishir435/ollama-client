@@ -11,7 +11,7 @@ import { registerReminderAlarms } from "@/background/lib/reminders"
 import { clearModelToolCapabilityCache } from "@/background/lib/resolve-model-tools"
 import { registerScheduledJobs } from "@/background/lib/scheduled-jobs"
 import { resumePendingAppLifecycle } from "@/lib/app-reset"
-import { browser, isChromiumBased } from "@/lib/browser-api"
+import { action, browser, isChromiumBased } from "@/lib/browser-api"
 import { EXTERNAL_URLS, STORAGE_KEYS } from "@/lib/constants"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { resumeNativeMigration } from "@/lib/embeddings/native/migration"
@@ -40,11 +40,6 @@ import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
 import type { ChromeSidePanel } from "@/types"
 
 const registerActionHandler = () => {
-  const actionAPI =
-    browser.action ||
-    (browser as unknown as { browserAction?: typeof browser.action })
-      .browserAction
-
   if (isChromiumBased() && "sidePanel" in browser) {
     const sidePanel = (
       browser as unknown as {
@@ -58,15 +53,11 @@ const registerActionHandler = () => {
         logger.error("SidePanel error", "BackgroundSW", { error })
       )
 
-    if (actionAPI) {
-      actionAPI.onClicked.addListener((tab) => openChatSurface(tab))
-    }
+    action?.onClicked.addListener((tab) => openChatSurface(tab))
     return
   }
 
-  if (actionAPI) {
-    actionAPI.onClicked.addListener((tab) => toggleChatSurface(tab))
-  }
+  action?.onClicked.addListener((tab) => toggleChatSurface(tab))
 }
 
 const registerInstallHandlers = () => {

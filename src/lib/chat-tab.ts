@@ -103,6 +103,13 @@ export const isSidePanelOpen = async (windowId?: number): Promise<boolean> => {
   }
 }
 
+/** Whether the user can see a chat now, in a side panel or in a tab they are on. */
+export const isChatInView = async (): Promise<boolean> => {
+  if (await isSidePanelOpen()) return true
+  const tabs = await browser.tabs.query({ active: true })
+  return tabs.some((tab) => isChatTabUrl(tabUrl(tab)))
+}
+
 /** Long enough for an open side panel to have taken the text. */
 const SIDE_PANEL_WAIT_MS = 700
 

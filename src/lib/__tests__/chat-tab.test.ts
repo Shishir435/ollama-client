@@ -28,6 +28,7 @@ vi.mock("@/lib/browser-api", () => ({
 import {
   addressedChat,
   focusOwnTab,
+  isChatInView,
   isChatTab,
   isChatTabUrl,
   isSidePanelOpen,
@@ -208,5 +209,22 @@ describe("takesHandoff", () => {
     expect(taken).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1)
     expect(taken).toBe(expected)
+  })
+})
+
+describe("isChatInView", () => {
+  it("counts an open side panel", async () => {
+    mocks.getContexts.mockResolvedValue([{ windowId: 1 }])
+
+    expect(await isChatInView()).toBe(true)
+  })
+
+  it("counts a chat tab only while it is the one shown", async () => {
+    mocks.query.mockResolvedValue([{ id: 1, url: TAB }])
+    expect(await isChatInView()).toBe(true)
+    expect(mocks.query).toHaveBeenCalledWith({ active: true })
+
+    mocks.query.mockResolvedValue([{ id: 2, url: "https://example.com/" }])
+    expect(await isChatInView()).toBe(false)
   })
 })

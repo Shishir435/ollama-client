@@ -57,6 +57,7 @@ const contentScriptSender = {
 }
 
 vi.mock("@/lib/browser-api", () => ({
+  action: mockBrowser.action,
   browser: mockBrowser,
   isChromiumBased: vi.fn().mockReturnValue(true),
   supportsAlarms: vi.fn().mockReturnValue(false),

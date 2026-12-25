@@ -120,6 +120,7 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 vi.mock("@/lib/browser-api", () => ({
+  action: { onClicked: { addListener: vi.fn() } },
   browser: {
     runtime: {
       getManifest: () => ({ version: "0.13.0" }),
@@ -130,7 +131,6 @@ vi.mock("@/lib/browser-api", () => ({
     },
     i18n: { getUILanguage: () => "en" },
     storage: { onChanged: { addListener: vi.fn() } },
-    action: { onClicked: { addListener: vi.fn() } },
     permissions: { onAdded: { addListener: vi.fn() } },
     windows: { create: vi.fn() }
   },
