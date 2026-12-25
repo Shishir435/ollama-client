@@ -454,7 +454,13 @@ export const extractContentWithLoading = async (
   })
 
   let stopWatching = () => {}
-  const restoreScroll = () => window.scrollTo(initialScrollX, initialScrollY)
+  /** Instant, or a page styled to scroll smoothly would animate the way back. */
+  const restoreScroll = () =>
+    window.scrollTo({
+      left: initialScrollX,
+      top: initialScrollY,
+      behavior: "instant"
+    })
 
   try {
     // Step 1: Wait for initial page load

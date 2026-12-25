@@ -497,7 +497,7 @@ describe("Content Extractor", () => {
         "puts the page back at once and leaves it there, %s",
         async (_, strategy, ms) => {
           expect(await stopAfter(ms, strategy)).toEqual({
-            atOnce: [[3, 700]],
+            atOnce: [[{ left: 3, top: 700, behavior: "instant" }]],
             later: []
           })
         }
@@ -510,7 +510,7 @@ describe("Content Extractor", () => {
           { name: window.location.href, loadEventEnd: 1000 } as never
         ])
         expect(await stopAfter(1000, "smart")).toEqual({
-          atOnce: [[3, 700]],
+          atOnce: [[{ left: 3, top: 700, behavior: "instant" }]],
           later: []
         })
       })
