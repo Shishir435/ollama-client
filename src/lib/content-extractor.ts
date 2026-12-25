@@ -147,81 +147,37 @@ export const detectPagePatterns = (): string[] => {
 }
 
 /**
- * Network instrumentation, installed once for however many extractions are
- * waiting on it.
- *
- * Each waiter used to patch `window.fetch` itself and save the value it found
- * as "the original". Two concurrent extractions therefore made the second
- * waiter adopt the first one's wrapper, and restoring out of order left a
- * wrapper installed forever — a retained closure plus dead instrumentation on
- * every later request in this content-script world. A refcount is what makes
- * install/uninstall independent of settle order.
+ * Reports each request the page finishes, through one observer shared by every
+ * extraction that is waiting. A content script runs in its own world, so a
+ * patched `fetch` there never sees the page's requests; resource timing does.
+ * It reports a request only once it is done, so one that stays silent for longer
+ * than the idle time goes unseen.
  */
 type NetworkActivityListener = () => void
 
 const networkActivityListeners = new Set<NetworkActivityListener>()
-let originalFetch: typeof window.fetch | null = null
-let originalXhrOpen: typeof XMLHttpRequest.prototype.open | null = null
-let patchedFetch: typeof window.fetch | null = null
-let patchedXhrOpen: typeof XMLHttpRequest.prototype.open | null = null
+let resourceObserver: PerformanceObserver | null = null
 
 const notifyNetworkActivity = (): void => {
-  // Snapshot subscribers so subscription changes cannot alter the current notification.
+  /** A copy, so a listener that removes itself cannot disturb the loop. */
   for (const listener of Array.from(networkActivityListeners)) listener()
-}
-
-const installNetworkInstrumentation = (): void => {
-  if (patchedFetch) return
-
-  const capturedFetch = window.fetch
-  const capturedOpen = XMLHttpRequest.prototype.open
-  originalFetch = capturedFetch
-  originalXhrOpen = capturedOpen
-
-  patchedFetch = ((...args: Parameters<typeof window.fetch>) => {
-    notifyNetworkActivity()
-    return capturedFetch.apply(window, args)
-  }) as typeof window.fetch
-
-  patchedXhrOpen = function (
-    this: XMLHttpRequest,
-    ...args: Parameters<typeof XMLHttpRequest.prototype.open>
-  ) {
-    notifyNetworkActivity()
-    return capturedOpen.apply(this, args)
-  } as typeof XMLHttpRequest.prototype.open
-
-  window.fetch = patchedFetch
-  XMLHttpRequest.prototype.open = patchedXhrOpen
-}
-
-const uninstallNetworkInstrumentation = (): void => {
-  // Only restore what is still ours. If the page patched over us, putting the
-  // captured value back would silently uninstall the page's own wrapper.
-  if (originalFetch && window.fetch === patchedFetch) {
-    window.fetch = originalFetch
-  }
-  if (originalXhrOpen && XMLHttpRequest.prototype.open === patchedXhrOpen) {
-    XMLHttpRequest.prototype.open = originalXhrOpen
-  }
-  originalFetch = null
-  originalXhrOpen = null
-  patchedFetch = null
-  patchedXhrOpen = null
 }
 
 const addNetworkActivityListener = (
   listener: NetworkActivityListener
 ): (() => void) => {
   networkActivityListeners.add(listener)
-  if (networkActivityListeners.size === 1) installNetworkInstrumentation()
+  if (!resourceObserver && typeof PerformanceObserver !== "undefined") {
+    resourceObserver = new PerformanceObserver(notifyNetworkActivity)
+    resourceObserver.observe({ type: "resource" })
+  }
 
-  let removed = false
   return () => {
-    if (removed) return
-    removed = true
     networkActivityListeners.delete(listener)
-    if (networkActivityListeners.size === 0) uninstallNetworkInstrumentation()
+    if (networkActivityListeners.size === 0) {
+      resourceObserver?.disconnect()
+      resourceObserver = null
+    }
   }
 }
 

@@ -49,6 +49,54 @@ describe("AddProviderDialog", () => {
     expect(radios[0]).toHaveAttribute("aria-checked", "false")
   })
 
+  it("asks a named service only for its key, and saves only a key that works", async () => {
+    const onAdd = vi.fn(async () => true)
+    const call = vi.mocked(extensionRpcClient.call)
+    call.mockRejectedValueOnce({
+      kind: "auth",
+      messageKey: "onboarding.provider.errors.auth"
+    })
+    render(
+      <TooltipProvider>
+        <AddProviderDialog
+          open
+          onOpenChange={vi.fn()}
+          onAdd={onAdd}
+          keyPreset="anthropic"
+        />
+      </TooltipProvider>
+    )
+    expect(screen.queryByRole("radiogroup")).toBeNull()
+    expect(screen.queryByLabelText("settings.providers.base_url")).toBeNull()
+    const key = screen.getByLabelText(
+      "settings.providers.add.api_key_required_label"
+    )
+    await waitFor(() => expect(key).toHaveFocus())
+    const connect = screen.getByRole("button", {
+      name: "settings.providers.add.connect"
+    })
+    expect(connect).toBeDisabled()
+
+    fireEvent.change(key, { target: { value: "wrong" } })
+    fireEvent.click(connect)
+    await screen.findByRole("alert")
+    expect(onAdd).not.toHaveBeenCalled()
+
+    call.mockResolvedValueOnce({ reachable: true, modelCount: 3 } as never)
+    fireEvent.change(key, { target: { value: "sk-ant-right" } })
+    fireEvent.click(connect)
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith({
+        name: "Anthropic",
+        baseUrl: "https://api.anthropic.com/v1",
+        wire: "anthropic",
+        apiKey: "sk-ant-right",
+        customModels: [],
+        serviceProfile: ProviderServiceProfile.ANTHROPIC
+      })
+    )
+  })
+
   it("asks for a scheme on blur and offers the http:// form", () => {
     render(
       <TooltipProvider>

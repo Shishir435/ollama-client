@@ -1,8 +1,8 @@
 {
   "name": "ollama-client",
-  "displayName": "Ollama Client - Local AI Chat for Ollama, LM Studio, llama.cpp",
+  "displayName": "Ollama Client - Local AI Sidebar for Any Page",
   "version": "0.16.0",
-  "description": "Local-first browser extension for private LLM chat with Ollama, LM Studio, llama.cpp, and other local or remote providers, with local RAG, web search, and page context.",
+  "description": "AI sidebar for any web page, with the model you choose: Ollama, LM Studio, llama.cpp, or your own API key. Chats are stored in your browser.",
   "author": "Shishir Chaurasiya",
   "keywords": [
     "local llm chrome extension",

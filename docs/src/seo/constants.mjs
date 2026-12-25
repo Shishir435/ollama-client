@@ -81,13 +81,13 @@ export const AUTHOR_NAME = "Shishir Chaurasiya"
 export const AUTHOR_URL = "https://www.shishirchaurasiya.in/"
 
 export const SITE_DESCRIPTION =
-  "Privacy-first browser extension for local LLM chat with Ollama, LM Studio, llama.cpp, and OpenAI-compatible servers."
+  "Free, open-source AI sidebar for any web page. Use Ollama, LM Studio, llama.cpp or your own API key in Chrome, Edge, Brave and Firefox."
 
 export const LANDING_TITLE =
-  "Ollama Client — Ollama browser extension for local AI"
+  "Ollama Client — Ollama browser extension and local AI sidebar"
 
 export const LANDING_DESCRIPTION =
-  "Use verified Ollama, LM Studio, and llama.cpp profiles, or add OpenAI-compatible endpoints and Anthropic, inside Chrome and Firefox."
+  "Ask about any web page from your browser sidebar with the model you choose: Ollama, LM Studio, llama.cpp or your own API key. Free and open source."
 
 export const KEYWORDS =
-  "ollama browser extension, local llm browser extension, chrome extension for ollama, lm studio browser extension, open webui alternative, local ai assistant, offline ai browser, private ai chat, local rag, self-hosted ai, firefox extension, llama.cpp, vllm, localai, koboldcpp, openai compatible, open source"
+  "ollama browser extension, ai sidebar, local ai sidebar, ai side panel, chat with page, local llm browser extension, chrome extension for ollama, lm studio browser extension, open webui alternative, local ai assistant, offline ai browser, private ai chat, local rag, self-hosted ai, firefox extension, llama.cpp, vllm, localai, koboldcpp, openai compatible, open source"

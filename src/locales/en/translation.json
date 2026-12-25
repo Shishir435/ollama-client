@@ -52,9 +52,9 @@
     "loading": "Loading…"
   },
   "extension": {
-    "name": "Ollama Client - Local AI Chat for Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Local AI Sidebar for Any Page",
     "short_name": "Ollama Client",
-    "description": "Local-first private LLM chat with Ollama, LM Studio, and llama.cpp, with local RAG, web search, and page context.",
+    "description": "Ask about any page with the model you choose: Ollama, LM Studio or llama.cpp, or your own API key. Free and open source.",
     "action_default_title": "Open Ollama Client",
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
@@ -169,7 +169,7 @@
     "status": {
       "connection_failed": {
         "title": "Can't reach {{provider}}",
-        "message": "Start it, then select Retry.",
+        "message": "Start it, then select Recheck.",
         "download": "Not installed? Download Ollama"
       },
       "no_models": {
@@ -2462,7 +2462,10 @@
         "url_use_suggestion": "Use {{url}}",
         "url_invalid": "This is not a valid address.",
         "url_protocol": "Only http:// and https:// addresses are supported.",
-        "local_network_notice": "Local network server: prompts go to another device on your network, not to the internet."
+        "local_network_notice": "Local network server: prompts go to another device on your network, not to the internet.",
+        "key_title": "Connect {{provider}}",
+        "key_description": "Paste your {{provider}} API key. It is saved only in this browser.",
+        "connect": "Connect"
       },
       "models": {
         "title": "Model IDs",
@@ -3013,16 +3016,6 @@
   },
   "onboarding": {
     "step": "Step {{current}} of {{total}}",
-    "continue": "Continue",
-    "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
-      "host_access": "Page access lets the extension read sites you ask about. Nothing is sent anywhere unless you configure a remote provider."
-    },
     "permissions": {
       "title": "Welcome to Ollama Client",
       "privacy": "With a local provider, chats stay on this device. A remote provider receives only what you choose to send it.",
@@ -3050,8 +3043,8 @@
       "skip": "Skip test"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
+      "choose_title": "Where should your AI run?",
+      "choose_description": "If it runs on this computer, your chats stay here. With an API key, that provider receives only what you send. Nothing goes to us.",
       "local": "Local provider",
       "remote": "Remote provider",
       "key_configured": "API key configured",
@@ -3099,7 +3092,11 @@
       "remote_host": {
         "lead": "Ollama on that computer is probably running but only answering itself. On the computer running Ollama, run this, then quit and reopen Ollama:",
         "after": "Still no answer? Allow port 11434 in that computer’s firewall, and check both computers are on the same network."
-      }
+      },
+      "on_this_computer": "On this computer",
+      "elsewhere": "With an API key or another server",
+      "looking": "Looking for Ollama on this computer…",
+      "auto_connect": "This connects by itself once {{provider}} is running."
     },
     "auto": {
       "title": "{{provider}} is ready",
@@ -3276,5 +3273,11 @@
     "leave_confirm": "Leave chat",
     "files_off": "Attaching a file stores it in this extension, so it is off in temporary chats. Paste the text instead.",
     "pdf_off": "Saving as PDF stores the chat for a moment, so it is off in temporary chats. Export as JSON instead."
+  },
+  "rating": {
+    "title": "Is Ollama Client useful to you?",
+    "message": "A short review helps other people find it.",
+    "review": "Write a review",
+    "dismiss": "No thanks"
   }
 }

@@ -1,0 +1,66 @@
+---
+title: AI sidebar for any web page
+description: Ask about the page you are reading from a browser sidebar, with a local Ollama model or your own OpenAI, Anthropic or OpenRouter key.
+---
+
+Ollama Client is a free, open-source AI sidebar for Chrome, Edge, Brave and
+Firefox. It opens beside the page you are reading. You choose which model
+answers.
+
+## Choose where the AI runs
+
+| You have | What happens to your messages |
+|---|---|
+| Ollama, LM Studio or llama.cpp on this computer | They go to that program on your own machine. |
+| An API key for OpenAI, Anthropic or OpenRouter | They go from your browser to that provider, on your account. |
+
+There is no Ollama Client account, and no server of ours in between. An Ollama
+`:cloud` model is the exception to the first row: Ollama sends those requests to
+its own service.
+
+[Quick start](/guides/quick-start/) covers the setup.
+
+## Ask about the page
+
+1. Open the page you want to ask about.
+2. Click the Ollama Client icon to open the sidebar.
+3. Start a new chat and choose **Summarize this page**, or type your own
+   question after the page is attached.
+
+The sidebar reads the page that is open in your browser, so it also works on
+pages you are signed in to. Try:
+
+- "Give me three key points from this page."
+- "What does this say about pricing?"
+- "Explain the second section in simple words."
+
+The answer names its sources. Point at one to see the passage it came from.
+
+## Ask about more than one page
+
+Open **More** in the message box and pick several tabs, then ask the model to
+compare them. PDFs with selectable text and files from your computer work too.
+See [Context, images and tools](/guides/context-and-tools/) and
+[Chat with a PDF locally](/guides/chat-with-pdf/).
+
+## What it cannot read
+
+- Browser pages such as `chrome://settings`, and the extension stores.
+- Sites you exclude in Settings.
+- Scanned PDFs without selectable text.
+
+## Common questions
+
+### Is it free?
+
+Yes. The extension is free and open source. Local models cost nothing per
+message. With an API key, you pay that provider for what you use.
+
+### Do I need Ollama?
+
+No. LM Studio, llama.cpp or an API key work on their own.
+
+### Can I use it without the internet?
+
+Yes, with a local model that is already downloaded. Web search and hosted
+models need a connection.

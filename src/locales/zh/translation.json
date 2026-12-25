@@ -52,9 +52,9 @@
     "loading": "加载中…"
   },
   "extension": {
-    "name": "Ollama Client - Ollama、LM Studio、llama.cpp 本地 AI 聊天",
+    "name": "Ollama Client - 适用于任何网页的本地 AI 侧边栏",
     "short_name": "Ollama Client",
-    "description": "通过 Ollama、LM Studio 和 llama.cpp 进行私密 LLM 聊天，支持本地 RAG、网页搜索和页面上下文。",
+    "description": "用你选择的模型询问任何网页的内容：Ollama、LM Studio、llama.cpp，或使用你自己的 API 密钥。免费开源。",
     "action_default_title": "打开 Ollama Client",
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
@@ -169,7 +169,7 @@
     "status": {
       "connection_failed": {
         "title": "无法连接 {{provider}}",
-        "message": "请先启动它，然后选择“重试”。",
+        "message": "请先启动它，然后选择“重新检查”。",
         "download": "未安装？下载 Ollama"
       },
       "no_models": {
@@ -2253,7 +2253,10 @@
         "url_use_suggestion": "使用 {{url}}",
         "url_invalid": "这不是有效的地址。",
         "url_protocol": "仅支持 http:// 和 https:// 地址。",
-        "local_network_notice": "局域网服务器：提示词会发送到你网络中的另一台设备，而不是互联网。"
+        "local_network_notice": "局域网服务器：提示词会发送到你网络中的另一台设备，而不是互联网。",
+        "key_title": "连接 {{provider}}",
+        "key_description": "粘贴你的 {{provider}} API 密钥。它只保存在此浏览器中。",
+        "connect": "连接"
       },
       "models": {
         "title": "模型 ID",
@@ -3013,16 +3016,6 @@
   },
   "onboarding": {
     "step": "第 {{current}} 步，共 {{total}} 步",
-    "continue": "继续",
-    "privacy": {
-      "title": "默认私密",
-      "description": "选择对话的处理位置。Ollama Client 没有产品遥测。",
-      "local_storage": "聊天和设置保存在此浏览器配置文件中。",
-      "no_telemetry": "提示词、回复和错误不会上传到 Ollama Client 服务器。",
-      "remote_policy": "远程服务商直接接收请求,并适用其自身的数据政策。",
-      "permissions_jit": "可选的浏览器访问权限仅在你使用相关功能时才会请求。",
-      "host_access": "页面访问权限让扩展读取您指定的网站。除非配置远程提供商，否则不会向外发送任何内容。"
-    },
     "permissions": {
       "title": "欢迎使用 Ollama Client",
       "privacy": "使用本地提供商时，聊天保留在此设备上。远程提供商只会收到您选择发送的内容。",
@@ -3050,8 +3043,8 @@
       "skip": "跳过测试"
     },
     "provider": {
-      "choose_title": "选择服务商",
-      "choose_description": "本地服务商在你的设备上处理。远程服务商会接收你发送的内容。",
+      "choose_title": "你想在哪里运行 AI？",
+      "choose_description": "在这台电脑上运行时，聊天内容不会离开本机。使用 API 密钥时，服务商只会收到你发送的内容。我们不会收到任何数据。",
       "local": "本地服务商",
       "remote": "远程服务商",
       "key_configured": "API 密钥已配置",
@@ -3099,7 +3092,11 @@
       "remote_host": {
         "lead": "那台电脑上的 Ollama 可能正在运行,但只响应它自己。请在运行 Ollama 的那台电脑上执行以下命令,然后退出并重新打开 Ollama:",
         "after": "仍然没有响应?请在那台电脑的防火墙中放行端口 11434,并确认两台电脑在同一网络中。"
-      }
+      },
+      "on_this_computer": "在这台电脑上",
+      "elsewhere": "使用 API 密钥或其他服务器",
+      "looking": "正在这台电脑上查找 Ollama…",
+      "auto_connect": "{{provider}} 运行后会自动连接。"
     },
     "auto": {
       "title": "{{provider}} 已就绪",
@@ -3276,5 +3273,11 @@
     "leave_confirm": "离开聊天",
     "files_off": "附加文件会将其保存在本扩展中，因此临时聊天中不可用。请改为粘贴文本。",
     "pdf_off": "另存为 PDF 会短暂存储聊天内容，因此临时聊天中不可用。请改为导出为 JSON。"
+  },
+  "rating": {
+    "title": "Ollama Client 对你有帮助吗？",
+    "message": "一条简短的评价能帮助更多人找到它。",
+    "review": "写评价",
+    "dismiss": "不用了"
   }
 }

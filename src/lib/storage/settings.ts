@@ -205,6 +205,16 @@ export const SETTINGS = {
       parser: z.enum(["basic", "power", "advanced"])
     }
   ),
+  RATING_REQUEST: defineSetting<{ answers: number; closed: boolean }>(
+    STORAGE_KEYS.RATING_REQUEST,
+    {
+      defaultValue: { answers: 0, closed: false },
+      parser: z.object({
+        answers: z.number().int().nonnegative(),
+        closed: z.boolean()
+      })
+    }
+  ),
   WEB_SEARCH_ACTIVE: defineSetting<boolean>(STORAGE_KEYS.WEB_SEARCH.ACTIVE, {
     defaultValue: true,
     parser: z.boolean()

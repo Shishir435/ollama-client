@@ -1,6 +1,9 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useSpeechSynthesis } from "../use-speech-synthesis"
+import {
+  useSpeechSynthesis,
+  useStopSpeechOnChatChange
+} from "../use-speech-synthesis"
 
 // --- Utterance mock ---
 type UtteranceHandlers = {
@@ -37,23 +40,33 @@ const lastUtterance = () => mockSynth.speak.mock.calls.at(-1)?.[0]
 const mockSetSpeakingText = vi.fn()
 let mockSpeakingText: string | null = null
 
-vi.mock("@/features/chat/stores/speech-store", () => ({
-  useSpeechStore: () => ({
-    get speakingText() {
-      return mockSpeakingText
-    },
+vi.mock("@/features/chat/stores/speech-store", () => {
+  const state = () => ({
+    speakingText: mockSpeakingText,
     setSpeakingText: mockSetSpeakingText
   })
-}))
+  return { useSpeechStore: Object.assign(state, { getState: state }) }
+})
 
-const mockVoice = {
-  voiceURI: "voice-en",
-  name: "English"
-} as SpeechSynthesisVoice
+const makeVoice = (voiceURI: string, lang: string, localService = true) =>
+  ({ voiceURI, name: voiceURI, lang, localService }) as SpeechSynthesisVoice
+
+const mockVoice = makeVoice("voice-en", "en-US")
+let mockVoices = [mockVoice]
 
 vi.mock("@/features/chat/hooks/use-voice", () => ({
-  useVoices: () => ({ voices: [mockVoice], isLoading: false })
+  useVoices: () => ({ voices: mockVoices, isLoading: false })
 }))
+
+const detectLanguage = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/browser-api", () => ({
+  browser: { i18n: { detectLanguage } }
+}))
+
+const detected = (language: string, isReliable = true) => ({
+  isReliable,
+  languages: [{ language, percentage: 99 }]
+})
 
 vi.mock("@/features/chat/hooks/use-speech-settings", () => ({
   useSpeechSettings: () => ({ rate: 1.2, pitch: 0.9, voiceURI: "voice-en" })
@@ -67,6 +80,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockSpeakingText = null
   mockSynth.speaking = false
+  mockVoices = [mockVoice]
+  detectLanguage.mockResolvedValue(detected("en"))
   global.SpeechSynthesisUtterance = MockUtterance as never
   Object.defineProperty(window, "speechSynthesis", {
     value: mockSynth,
@@ -205,10 +220,59 @@ describe("useSpeechSynthesis", () => {
     expect(mockSynth.speak).toHaveBeenCalledOnce()
   })
 
-  it("cancels speech on unmount", () => {
+  it("keeps reading when a message leaves the screen", () => {
     const { unmount } = renderHook(() => useSpeechSynthesis())
     unmount()
+    expect(mockSynth.cancel).not.toHaveBeenCalled()
+  })
+
+  it("stops when the chat changes and when it closes", () => {
+    const { rerender, unmount } = renderHook(
+      ({ id }) => useStopSpeechOnChatChange(id),
+      { initialProps: { id: "chat-1" } }
+    )
+    rerender({ id: "chat-1" })
+    expect(mockSynth.cancel).not.toHaveBeenCalled()
+    rerender({ id: "chat-2" })
     expect(mockSynth.cancel).toHaveBeenCalledOnce()
+    unmount()
+    expect(mockSynth.cancel).toHaveBeenCalledTimes(2)
+    expect(mockSetSpeakingText).toHaveBeenLastCalledWith(null)
+  })
+
+  it("does not start after the chat changed while it was preparing", async () => {
+    const speech = renderHook(() => useSpeechSynthesis())
+    const chat = renderHook(() => useStopSpeechOnChatChange("chat-1"))
+    await act(async () => {
+      void speech.result.current.speak("Hello")
+      chat.unmount()
+    })
+    expect(mockSynth.speak).not.toHaveBeenCalled()
+  })
+
+  it("reads text in another language with a voice that speaks it", async () => {
+    const hindi = makeVoice("voice-hi", "hi-IN")
+    mockVoices = [mockVoice, makeVoice("online-hi", "hi-IN", false), hindi]
+    detectLanguage.mockResolvedValue(detected("hi"))
+    const { result } = renderHook(() => useSpeechSynthesis())
+    await act(async () => {
+      result.current.speak("नमस्ते दुनिया")
+    })
+    expect(lastUtterance()?.voice).toBe(hindi)
+    expect(lastUtterance()?.lang).toBe("hi-IN")
+  })
+
+  it.each([
+    ["only an online voice speaks the language", detected("hi")],
+    ["the browser is not sure of the language", detected("hi", false)]
+  ])("keeps the chosen voice when %s", async (_case, answer) => {
+    mockVoices = [mockVoice, makeVoice("online-hi", "hi-IN", false)]
+    detectLanguage.mockResolvedValue(answer)
+    const { result } = renderHook(() => useSpeechSynthesis())
+    await act(async () => {
+      result.current.speak("नमस्ते")
+    })
+    expect(lastUtterance()?.voice).toBe(mockVoice)
   })
 
   it("exposes speakingText, isLoadingVoices, and voices from store/hook", () => {

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - локальный AI-чат с Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - локальная боковая панель AI для любой страницы",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Приватный чат с LLM через Ollama, LM Studio и llama.cpp: локальный RAG, веб-поиск и контекст страницы.",
+    "message": "Вопросы о любой странице вашей модели: Ollama, LM Studio, llama.cpp или свой ключ API. Бесплатно, с открытым кодом.",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {

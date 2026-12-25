@@ -4,6 +4,7 @@ import { useChatStream } from "@/features/chat/hooks/use-chat-stream"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { completeOnboardingAfterFirstResponse } from "@/lib/onboarding/state"
+import { countAnswerForRating } from "@/lib/rating-request"
 import { touchMessageActivity } from "@/lib/repositories/chat-history"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
@@ -196,6 +197,12 @@ export const useChatStreaming = ({
           error
         })
       }
+      await countAnswerForRating(currentStreamingSessionIdRef.current).catch(
+        (error: unknown) =>
+          logger.debug("Failed to count the answer", "useChatStreaming", {
+            error
+          })
+      )
     }
   })
   const {

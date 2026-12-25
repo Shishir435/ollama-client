@@ -98,7 +98,7 @@ describe("handleLoadSelectionOverlay", () => {
     await vi.waitFor(() => {
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: { status: 0, message: "Selection actions are turned off" }
+        error: { status: 403, message: "Selection actions are turned off" }
       })
     })
     expect(executeScript).not.toHaveBeenCalled()
@@ -137,7 +137,7 @@ describe("handleLoadSelectionOverlay", () => {
     await vi.waitFor(() => {
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: { status: 0, message: "Selection actions are turned off" }
+        error: { status: 403, message: "Selection actions are turned off" }
       })
     })
     expect(executeScript).not.toHaveBeenCalled()

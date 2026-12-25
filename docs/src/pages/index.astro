@@ -71,7 +71,7 @@ const jsonLd = {
       "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#software`,
       name: SITE_TITLE,
-      alternateName: "Ollama Client local AI browser extension",
+      alternateName: "Ollama Client - Local AI Sidebar for Any Page",
       description,
       applicationCategory: "BrowserApplication",
       browserRequirements: "Chrome MV3 or Firefox MV2 compatible browser",
@@ -101,6 +101,11 @@ const jsonLd = {
 }
 
 const features = [
+  {
+    title: "Ask about any page",
+    description:
+      "Summarize or question the page you are reading, compare open tabs, and see which passage each answer came from."
+  },
   {
     title: "Multi-provider local models",
     description:
@@ -177,7 +182,7 @@ const stack = [
     <h1
       class="mt-5 max-w-3xl text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl"
     >
-      Ollama Client — chat with local LLMs, right in your browser.
+      Ollama Client — a local AI sidebar for any page.
     </h1>
     <p class="mt-5 max-w-2xl text-balance text-[15px] leading-relaxed text-foreground/70">
       Ollama Client is an open-source browser extension for Ollama, LM Studio,

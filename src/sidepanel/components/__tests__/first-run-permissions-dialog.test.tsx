@@ -184,17 +184,115 @@ beforeEach(() => {
 })
 
 describe("FirstRunPermissionsDialog", () => {
-  it("shows resumable privacy onboarding for a new profile", async () => {
+  it("asks a new profile where its AI should run, by name", async () => {
     ollamaDown()
     render(<FirstRunPermissionsDialog />)
 
-    await waitFor(() =>
-      expect(screen.getByText("onboarding.privacy.title")).toBeTruthy()
+    const title = await screen.findByText("onboarding.provider.choose_title")
+    /** Not on "Skip for now", so Enter cannot dismiss setup by accident. */
+    await waitFor(() => expect(document.activeElement).toBe(title))
+    expect(screen.getByText("onboarding.step:1/4")).toBeTruthy()
+    for (const name of [
+      /^Ollama/,
+      "OpenAI",
+      "Anthropic (Claude)",
+      "OpenRouter",
+      "welcome.status.connection_failed.download"
+    ])
+      expect(screen.getByRole("button", { name })).toBeVisible()
+  })
+
+  it("waits for Ollama only briefly before it asks", async () => {
+    const detection = deferred<unknown>()
+    const original = rpc.call.getMockImplementation()!
+    rpc.call.mockImplementation(async (method, ...args) =>
+      method === RpcMethod.ProvidersTestConnection
+        ? detection.promise
+        : original(method, ...args)
     )
-    fireEvent.click(screen.getByText("onboarding.continue"))
-    expect(onboarding.update).toHaveBeenCalledWith({
-      stage: "provider-choice"
+    render(<FirstRunPermissionsDialog />)
+    await screen.findByText("onboarding.provider.looking")
+    expect(screen.queryByText("onboarding.provider.choose_title")).toBeNull()
+    await screen.findByText(
+      "onboarding.provider.choose_title",
+      {},
+      { timeout: 2_500 }
+    )
+  })
+
+  it("connects by itself once a local server starts", async () => {
+    let running = false
+    const original = rpc.call.getMockImplementation()!
+    rpc.call.mockImplementation(async (method, ...args) => {
+      if (!running && method === RpcMethod.ProvidersTestConnection)
+        throw { messageKey: "onboarding.provider.errors.unavailable" }
+      return original(method, ...args)
     })
+    render(<FirstRunPermissionsDialog />)
+    const ollama = await screen.findByRole("button", { name: /^Ollama/ })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.click(ollama)
+      await screen.findByText("onboarding.provider.auto_connect")
+      await act(() => vi.advanceTimersByTimeAsync(3_000))
+      expect(
+        screen.getByText("onboarding.provider.errors.unavailable")
+      ).toBeVisible()
+      running = true
+      await act(() => vi.advanceTimersByTimeAsync(3_000))
+    } finally {
+      vi.useRealTimers()
+    }
+    await screen.findByText("onboarding.model.title")
+  })
+
+  it("goes from an API key to the model list, through the save it causes", async () => {
+    ollamaDown()
+    const original = rpc.call.getMockImplementation()!
+    const openai = {
+      id: "custom-openai",
+      type: "openai",
+      name: "OpenAI",
+      enabled: true,
+      baseUrl: "https://api.openai.com/v1",
+      serviceProfile: "openai",
+      hasApiKey: true
+    }
+    rpc.call.mockImplementation(async (method, ...args) => {
+      if (method === RpcMethod.ProvidersUpsert) {
+        saved = true
+        return { provider: openai }
+      }
+      if (method === RpcMethod.ProvidersList && saved)
+        return { providers: [openai] }
+      if (method === RpcMethod.ProvidersTestConnection && saved && !notified) {
+        /** The storage event of our own save lands while the test runs. */
+        notified = true
+        const [watch] = providerStorage.watch.mock.lastCall!
+        await watch.llm_providers_config_v1()
+      }
+      if (method === RpcMethod.ProvidersListModels && saved)
+        return { models: [{ name: "gpt-6", providerId: "custom-openai" }] }
+      return original(method, ...args)
+    })
+    let saved = false
+    let notified = false
+    render(<FirstRunPermissionsDialog />)
+    fireEvent.click(await screen.findByRole("button", { name: "OpenAI" }))
+    const key = await screen.findByLabelText(
+      "settings.providers.add.api_key_required_label"
+    )
+    fireEvent.change(key, { target: { value: "sk-test" } })
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.providers.add.connect" })
+    )
+    await screen.findByText("onboarding.model.title")
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "onboarding.model.use" })
+      ).toBeEnabled()
+    )
+    expect(notified).toBe(true)
   })
 
   it("hands focus to the composer when Escape closes it", async () => {
@@ -239,7 +337,6 @@ describe("FirstRunPermissionsDialog", () => {
           : original(method, ...args)
       )
       render(<FirstRunPermissionsDialog />)
-      fireEvent.click(await screen.findByText("onboarding.continue"))
       await screen.findByRole("button", { name: new RegExp(label) })
       fireEvent.click(screen.getByText("Ollama"))
       await screen.findByText("onboarding.provider.connect_title")
@@ -288,7 +385,6 @@ describe("FirstRunPermissionsDialog", () => {
         : original(method, ...args)
     )
     render(<FirstRunPermissionsDialog />)
-    fireEvent.click(await screen.findByText("onboarding.continue"))
     fireEvent.click(await screen.findByText("Browser built-in"))
     await screen.findByText("onboarding.model.title")
     expect(rpc.call).toHaveBeenCalledWith(RpcMethod.ProvidersTestConnection, {
@@ -317,7 +413,6 @@ describe("FirstRunPermissionsDialog", () => {
         : original(method, ...args)
     )
     render(<FirstRunPermissionsDialog />)
-    fireEvent.click(await screen.findByText("onboarding.continue"))
     fireEvent.click(await screen.findByText("Ollama"))
     const test = await screen.findByRole("button", {
       name: "settings.providers.test"
@@ -358,7 +453,6 @@ describe("FirstRunPermissionsDialog", () => {
         return original(method, ...args)
       })
       render(<FirstRunPermissionsDialog />)
-      fireEvent.click(await screen.findByText("onboarding.continue"))
       fireEvent.click(await screen.findByText("Ollama"))
       fireEvent.click(
         await screen.findByRole("button", { name: "settings.providers.test" })
@@ -439,7 +533,7 @@ describe("FirstRunPermissionsDialog", () => {
     render(<FirstRunPermissionsDialog />)
 
     await waitFor(() => expect(onboarding.get).toHaveBeenCalled())
-    expect(screen.queryByText("onboarding.privacy.title")).toBeNull()
+    expect(screen.queryByText("onboarding.provider.choose_title")).toBeNull()
     expect(rpc.call).not.toHaveBeenCalled()
   })
 
@@ -447,10 +541,9 @@ describe("FirstRunPermissionsDialog", () => {
     ollamaDown()
     render(<FirstRunPermissionsDialog />)
     await waitFor(() =>
-      expect(screen.getByText("onboarding.privacy.title")).toBeTruthy()
+      expect(screen.getByText("onboarding.provider.choose_title")).toBeTruthy()
     )
 
-    fireEvent.click(screen.getByText("onboarding.continue"))
     fireEvent.click(await screen.findByText("Ollama"))
 
     await screen.findByText("onboarding.model.title")
@@ -463,7 +556,7 @@ describe("FirstRunPermissionsDialog", () => {
       expectedEndpoint: "http://localhost:11434",
       providerId: "ollama"
     })
-    expect(screen.getByText("onboarding.step:4/5")).toBeTruthy()
+    expect(screen.getByText("onboarding.step:3/4")).toBeTruthy()
     // The only model is preselected once the connection is verified.
     expect(
       screen.getByRole("button", { name: "onboarding.model.use" })
@@ -496,7 +589,7 @@ describe("FirstRunPermissionsDialog", () => {
     expect(screen.queryByText("onboarding.provider.choose_title")).toBeNull()
   })
 
-  it("leaves the shortcut for the full flow with its five steps", async () => {
+  it("leaves the shortcut for the full flow with its four steps", async () => {
     render(<FirstRunPermissionsDialog />)
 
     fireEvent.click(
@@ -506,7 +599,7 @@ describe("FirstRunPermissionsDialog", () => {
     )
 
     await screen.findByText("onboarding.provider.choose_title")
-    expect(screen.getByText("onboarding.step:2/5")).toBeTruthy()
+    expect(screen.getByText("onboarding.step:1/4")).toBeTruthy()
     expect(onboarding.update).toHaveBeenCalledWith({ stage: "provider-choice" })
   })
 
@@ -520,14 +613,13 @@ describe("FirstRunPermissionsDialog", () => {
     )
     render(<FirstRunPermissionsDialog />)
 
-    await screen.findByText("onboarding.privacy.title")
+    await screen.findByText("onboarding.provider.choose_title")
     await waitFor(() =>
       expect(rpc.call).toHaveBeenCalledWith(RpcMethod.ProvidersListModels, {
         expectedEndpoint: "http://localhost:11434",
         providerId: "ollama"
       })
     )
-    expect(screen.getByText("onboarding.continue")).toBeTruthy()
     expect(screen.queryByText("onboarding.auto.start")).toBeNull()
   })
 
@@ -652,7 +744,7 @@ describe("FirstRunPermissionsDialog", () => {
     })
   })
 
-  it("ignores a detection that answers after the user pressed Continue", async () => {
+  it("ignores a detection that answers after the user chose a provider", async () => {
     const detection = deferred<unknown>()
     const original = rpc.call.getMockImplementation()
     if (!original) throw new Error("Missing RPC fixture")
@@ -669,8 +761,13 @@ describe("FirstRunPermissionsDialog", () => {
       )
     )
 
-    fireEvent.click(screen.getByText("onboarding.continue"))
-    await screen.findByText("onboarding.provider.choose_title")
+    await screen.findByText(
+      "onboarding.provider.choose_title",
+      {},
+      { timeout: 2_500 }
+    )
+    fireEvent.click(screen.getByRole("button", { name: /^Ollama/ }))
+    await screen.findByText("onboarding.provider.connect_title")
     detection.resolve({
       providerId: "ollama",
       reachable: true,
@@ -678,10 +775,8 @@ describe("FirstRunPermissionsDialog", () => {
       latencyMs: 1
     })
     await detection.promise
-    await new Promise((resolve) => setTimeout(resolve, 0))
-
-    expect(screen.getByText("onboarding.provider.choose_title")).toBeTruthy()
-    expect(screen.getByText("onboarding.step:2/5")).toBeTruthy()
+    /** The step the user is on goes ahead; the one-click screen stays away. */
+    await screen.findByText("onboarding.model.title")
     expect(screen.queryByText("onboarding.auto.start")).toBeNull()
   })
 

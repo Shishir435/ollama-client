@@ -19,6 +19,7 @@ import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useSetting } from "@/hooks/use-setting"
 import { SETTINGS } from "@/lib/storage/settings"
 import { ProviderStatusCard } from "./provider-status-card"
+import { RatingRequestCard } from "./rating-request-card"
 
 /** What an empty chat shows above the composer: the product, and any blocker. */
 export const ChatEmptyState = ({
@@ -183,6 +184,7 @@ export const ChatEmptyState = ({
           )}
         </div>
       )}
+      {status === "ready" && !feedback && <RatingRequestCard />}
     </div>
   )
 }

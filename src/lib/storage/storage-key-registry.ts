@@ -259,6 +259,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Onboarding progress and provider detection are per-device."
       : ""
   },
+  [STORAGE_KEYS.RATING_REQUEST]: {
+    key: STORAGE_KEYS.RATING_REQUEST,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Counts answers on this device to ask for a review once."
+      : ""
+  },
   [STORAGE_KEYS.DIAGNOSTICS.EVENTS]: {
     key: STORAGE_KEYS.DIAGNOSTICS.EVENTS,
     scope: "device-local",

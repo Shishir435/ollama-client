@@ -287,7 +287,7 @@ export function llmsTxtContent(pages: DocPage[]) {
 
 > ${SITE_DESCRIPTION}
 
-Ollama Client is a local-first browser extension for private LLM chat, provider management, and local RAG workflows.
+Ollama Client is a local AI sidebar for any web page: a local-first browser extension for private LLM chat, provider management, and local RAG workflows.
 
 ## When to use Ollama Client
 
@@ -430,8 +430,8 @@ Source: ${SITE_URL}/
 Markdown: ${SITE_URL}/index.md
 Description: ${SITE_DESCRIPTION}
 
-${SITE_TITLE} is a local-first browser extension for private LLM chat, provider
-management, and local RAG workflows. It runs in Chrome and Firefox and talks to
+${SITE_TITLE} is a local AI sidebar for any web page: a local-first browser
+extension for private LLM chat, provider management, and local RAG workflows. It runs in Chrome and Firefox and talks to
 Ollama, LM Studio, llama.cpp, Anthropic, or any OpenAI-compatible server the
 user configures. This website publishes documentation only; it hosts no models
 and accepts no prompts.

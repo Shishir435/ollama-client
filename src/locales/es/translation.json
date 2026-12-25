@@ -52,9 +52,9 @@
     "loading": "Cargando…"
   },
   "extension": {
-    "name": "Ollama Client - Chat IA local con Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Barra lateral de IA local para cualquier página",
     "short_name": "Ollama Client",
-    "description": "Chat privado con LLM mediante Ollama, LM Studio y llama.cpp, con RAG local, búsqueda web y contexto de página.",
+    "description": "Pregunta sobre cualquier página con el modelo que elijas: Ollama, LM Studio, llama.cpp o tu clave API. Gratis y de código abierto.",
     "action_default_title": "Abrir Ollama Client",
     "ask_selection_menu": "Preguntar a Ollama Client sobre esto",
     "tool_limit_reached": "Se alcanzó el límite de llamadas a herramientas antes de tener una respuesta. Vuelve a preguntar con una petición más concreta.",
@@ -169,7 +169,7 @@
     "status": {
       "connection_failed": {
         "title": "No se puede acceder a {{provider}}",
-        "message": "Inícialo y selecciona Reintentar.",
+        "message": "Inícialo y selecciona Volver a comprobar.",
         "download": "¿No está instalado? Descargar Ollama"
       },
       "no_models": {
@@ -2253,7 +2253,10 @@
         "url_use_suggestion": "Usar {{url}}",
         "url_invalid": "Esta no es una dirección válida.",
         "url_protocol": "Solo se admiten direcciones http:// y https://.",
-        "local_network_notice": "Servidor de la red local: los mensajes van a otro dispositivo de tu red, no a internet."
+        "local_network_notice": "Servidor de la red local: los mensajes van a otro dispositivo de tu red, no a internet.",
+        "key_title": "Conectar {{provider}}",
+        "key_description": "Pega tu clave de API de {{provider}}. Se guarda solo en este navegador.",
+        "connect": "Conectar"
       },
       "models": {
         "title": "ID de modelo",
@@ -3013,16 +3016,6 @@
   },
   "onboarding": {
     "step": "Paso {{current}} de {{total}}",
-    "continue": "Continuar",
-    "privacy": {
-      "title": "Privado por defecto",
-      "description": "Elige dónde se procesan tus conversaciones. Ollama Client no tiene telemetría de producto.",
-      "local_storage": "Los chats y ajustes se guardan en este perfil del navegador.",
-      "no_telemetry": "Los prompts, respuestas y errores no se suben a ningún servidor de Ollama Client.",
-      "remote_policy": "Los proveedores remotos reciben las solicitudes directamente y aplican sus propias políticas de datos.",
-      "permissions_jit": "El acceso opcional al navegador solo se solicita cuando usas una función relacionada.",
-      "host_access": "El acceso a páginas permite que la extensión lea los sitios que solicites. No se envía nada salvo que configures un proveedor remoto."
-    },
     "permissions": {
       "title": "Bienvenido a Ollama Client",
       "privacy": "Con un proveedor local, los chats permanecen en este dispositivo. Un proveedor remoto solo recibe lo que decidas enviarle.",
@@ -3050,8 +3043,8 @@
       "skip": "Omitir prueba"
     },
     "provider": {
-      "choose_title": "Elige un proveedor",
-      "choose_description": "Los proveedores locales procesan todo en tu dispositivo. Los proveedores remotos reciben el contenido que envías.",
+      "choose_title": "¿Dónde debe ejecutarse tu IA?",
+      "choose_description": "Si se ejecuta en este equipo, tus chats se quedan aquí. Con una clave de API, ese proveedor recibe solo lo que envías. A nosotros no nos llega nada.",
       "local": "Proveedor local",
       "remote": "Proveedor remoto",
       "key_configured": "Clave de API configurada",
@@ -3099,7 +3092,11 @@
       "remote_host": {
         "lead": "Ollama en ese equipo probablemente está en marcha, pero solo responde a sí mismo. En el equipo que ejecuta Ollama, ejecuta esto y luego cierra y vuelve a abrir Ollama:",
         "after": "¿Sigue sin responder? Permite el puerto 11434 en el cortafuegos de ese equipo y comprueba que ambos equipos estén en la misma red."
-      }
+      },
+      "on_this_computer": "En este equipo",
+      "elsewhere": "Con una clave de API u otro servidor",
+      "looking": "Buscando Ollama en este equipo…",
+      "auto_connect": "Se conectará solo cuando {{provider}} esté en ejecución."
     },
     "auto": {
       "title": "{{provider}} está listo",
@@ -3276,5 +3273,11 @@
     "leave_confirm": "Salir del chat",
     "files_off": "Adjuntar un archivo lo guarda en esta extensión, por eso está desactivado en los chats temporales. Pega el texto en su lugar.",
     "pdf_off": "Guardar como PDF almacena el chat por un momento, por eso está desactivado en los chats temporales. Expórtalo como JSON."
+  },
+  "rating": {
+    "title": "¿Te resulta útil Ollama Client?",
+    "message": "Una reseña breve ayuda a que otras personas lo encuentren.",
+    "review": "Escribir una reseña",
+    "dismiss": "No, gracias"
   }
 }
