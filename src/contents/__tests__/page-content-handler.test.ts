@@ -351,6 +351,39 @@ describe("handleGetPageContent", () => {
     )
   })
 
+  it("stops the scrolling at the time limit, and reads what is there", async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.extractContentWithLoading.mockReturnValueOnce(new Promise(() => {}))
+      const sendResponse = vi.fn()
+      const reading = handleGetPageContent(sendResponse)
+      await vi.advanceTimersByTimeAsync(999)
+      const signal: AbortSignal =
+        mocks.extractContentWithLoading.mock.calls[0]?.[1]
+      expect(signal.aborted).toBe(false)
+      expect(sendResponse).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await reading
+      expect(signal.aborted).toBe(true)
+      expect(sendResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ success: true })
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("leaves no time limit running after a read that finished", async () => {
+    vi.useFakeTimers()
+    try {
+      await handleGetPageContent(vi.fn())
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("falls back to readable extraction when enhanced extraction fails", async () => {
     mocks.extractContentWithLoading.mockRejectedValueOnce(
       new Error("provider unavailable")

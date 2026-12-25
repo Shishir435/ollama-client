@@ -137,6 +137,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Reading a page waits longer while the page is still loading more content. It
   could not see the page's requests before. A single slow request can still be
   missed.
+- A page no longer keeps scrolling after its reading has hit the time limit. It
+  goes back to where you were.
 - With the selection toolbar off, selecting text no longer wakes the extension
   again and again.
 - The selection toolbar and its result panel show the whole focus outline. Its top
