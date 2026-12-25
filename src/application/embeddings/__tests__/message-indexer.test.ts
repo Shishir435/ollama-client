@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { reopenClearedMessages } from "@/lib/embeddings/message-revisions"
 import { deleteVectors, storeVector } from "@/lib/embeddings/storage"
 import { getMessageForIndexing } from "@/lib/repositories/chat-history"
 import {
@@ -14,8 +15,6 @@ import {
   enqueueMessageIndexing,
   resumeMessageIndexing
 } from "../message-indexer"
-
-const CLEARED_ID = vi.hoisted(() => 41)
 
 vi.mock("../embedding-service", () => ({
   EmbeddingService: { generate: vi.fn() }
@@ -39,9 +38,7 @@ vi.mock("@/lib/embeddings/content-quality-filter", () => ({
 vi.mock("@/lib/embeddings/message-revisions", () => ({
   messageRevision: vi.fn(async () => "revision"),
   activateMessageRevision: vi.fn(async () => true),
-  withoutClearedMessages: vi.fn(async (ids: number[]) =>
-    ids.filter((id) => id !== CLEARED_ID)
-  )
+  reopenClearedMessages: vi.fn(async () => undefined)
 }))
 vi.mock("@/lib/embeddings/storage", () => ({
   deleteVectors: vi.fn(async () => 0),
@@ -234,16 +231,15 @@ describe("background message indexing recovery", () => {
     expect(storeVector).not.toHaveBeenCalled()
     expect(acknowledgeMessageIndexJob).not.toHaveBeenCalled()
   })
-  it("does not index a message whose memory the user cleared", async () => {
-    await enqueueMessageIndexing([CLEARED_ID, 42])
+  it("reopens cleared messages only for a rebuild, before queueing it", async () => {
+    await enqueueMessageIndexing([42])
     expect(queueMessageIndexJobs).toHaveBeenCalledExactlyOnceWith([42], false)
+    expect(reopenClearedMessages).not.toHaveBeenCalled()
 
-    vi.mocked(queueMessageIndexJobs).mockClear()
-    await enqueueMessageIndexing([CLEARED_ID])
-    expect(queueMessageIndexJobs).not.toHaveBeenCalled()
-  })
-  it("still indexes everything when the user asks for a rebuild", async () => {
     await enqueueMessageIndexing([], { rebuild: true })
-    expect(queueMessageIndexJobs).toHaveBeenCalledExactlyOnceWith([], true)
+    expect(queueMessageIndexJobs).toHaveBeenLastCalledWith([], true)
+    expect(
+      vi.mocked(reopenClearedMessages).mock.invocationCallOrder[0]
+    ).toBeLessThan(vi.mocked(queueMessageIndexJobs).mock.invocationCallOrder[1])
   })
 })

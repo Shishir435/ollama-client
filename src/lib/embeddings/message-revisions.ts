@@ -53,6 +53,13 @@ export const withoutClearedMessages = async (
   )
 }
 
+/** The user asked for everything back, so cleared messages may be indexed again. */
+export const reopenClearedMessages = async (): Promise<void> => {
+  await vectorDb.messageState
+    .filter((state) => state.deleted && state.reason === "cleared")
+    .modify({ reason: "rebuilding" })
+}
+
 /** Fence before changing SQLite; late embedding responses fail inside their Dexie write. */
 export const fenceMessageVectors = async (
   messageIds: number[],
