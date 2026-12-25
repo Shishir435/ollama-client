@@ -44,11 +44,11 @@ const PAGES = {
   "/recipe.pdf": document("A PDF by its address", "<p>Not searched.</p>")
 }
 
-/** Sites the user excluded, as Settings saves them. */
+/** Sites the user excluded, where Settings saves them. */
 const exclude = (panel: Page, pattern: string) =>
   panel.evaluate(
-    (saved) => chrome.storage.sync.set({ "exclude-url-pattern": saved }),
-    JSON.stringify([pattern])
+    (saved) => chrome.storage.sync.set({ "content-extraction-config": saved }),
+    JSON.stringify({ excludedUrlPatterns: [pattern] })
   )
 
 const marks = (page: Page, name = "olc-find-current") =>
