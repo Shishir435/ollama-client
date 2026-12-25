@@ -98,13 +98,16 @@ const openResolvedLink = (
 export const MarkdownRenderer = ({
   content,
   citations,
-  renderText
+  renderText,
+  streaming = false
 }: {
   content: string
   citations?: AnswerCitations
   renderText?: (text: string, key: string) => ReactNode
+  /** The content is still being written, and only grows. */
+  streaming?: boolean
 }) => {
-  const html = useMarkdownParser(content)
+  const blocks = useMarkdownParser(content, streaming)
   const containerRef = useRef<HTMLDivElement>(null)
   const highlightRef = useRef<HighlightState>(null)
 
@@ -168,7 +171,7 @@ export const MarkdownRenderer = ({
         ref={containerRef}
         className="markdown-container typeset typeset-chat max-w-none">
         <MarkdownCodeBlockActions
-          html={html}
+          blocks={blocks}
           citations={citations}
           renderText={renderText}
         />

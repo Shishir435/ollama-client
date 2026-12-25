@@ -76,7 +76,11 @@ export const ChatMessageContent = ({
         />
       )}
       <div className="min-w-0">
-        <MarkdownRenderer content={msg.content} citations={citations} />
+        <MarkdownRenderer
+          content={msg.content}
+          citations={citations}
+          streaming={isStreaming}
+        />
         {isLoading && !isUser && !showReasoningTrace && (
           <ChatMessageLoadingIndicator
             label={loadingLabel}
