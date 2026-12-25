@@ -458,6 +458,17 @@ const cacheMatches = (
 }
 
 /**
+ * Attached pages the model has since refreshed. Kept apart from the cache,
+ * which may have no room for the newer text, so the older never comes back.
+ */
+const refreshedPages = new WeakSet<PageDocument>()
+
+const attachedDocument = (
+  tabId: number,
+  turn: Pick<ToolContext, "pages"> | undefined
+) => turn?.pages?.find(({ id }) => id === String(tabId))
+
+/**
  * The text this message already carries for a tab, if the tab still shows that
  * page. The side panel reads it in its own context, so without this the page
  * was scrolled and read a second time for the same question.
@@ -471,8 +482,9 @@ const attachedPage = async (
   }: { url?: string; title?: string; incognito?: boolean },
   turn: Pick<ToolContext, "pages" | "sessionId"> | undefined
 ): Promise<PageDocument | undefined> => {
-  const document = turn?.pages?.find(({ id }) => id === String(tabId))
+  const document = attachedDocument(tabId, turn)
   if (!document?.page || !document.content.trim()) return undefined
+  if (refreshedPages.has(document)) return undefined
   if (!turn?.sessionId || !url || incognito) return undefined
   return isSamePage(
     document.page,
@@ -545,7 +557,11 @@ export const readTabContent = async (
   }
 
   // A forced refetch must not leave a stale entry behind if the new read fails.
-  if (force) dropCacheEntry(tabId)
+  if (force) {
+    dropCacheEntry(tabId)
+    const document = attachedDocument(tabId, turn)
+    if (document) refreshedPages.add(document)
+  }
 
   const cacheAndReturn = (response: PageContentResponse) => {
     // Don't cache disabled/excluded/parse-failure placeholders — they carry an

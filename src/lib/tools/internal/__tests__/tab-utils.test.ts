@@ -210,6 +210,16 @@ describe("a page the message already carries", () => {
     )
   })
 
+  it("never goes back to that text after a refresh too large to cache", async () => {
+    const turn = await turnWith()
+    const refreshed = "new ".repeat(300_000)
+    sendMessage.mockResolvedValue(pageFor(1, refreshed))
+    await readTabContent(1, { force: true, turn })
+    /** Each tool call gets its own context around the same pages. */
+    const read = await readTabContent(1, { turn: { ...turn } })
+    expect(read.html).toBe(refreshed)
+  })
+
   it("gives nothing once access is off or the site is never read", async () => {
     const turn = await turnWith()
     vi.mocked(readSetting).mockResolvedValueOnce(false)
