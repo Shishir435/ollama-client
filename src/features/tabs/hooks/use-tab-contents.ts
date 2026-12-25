@@ -70,7 +70,7 @@ const withIssue = (
   return rest
 }
 
-const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
+export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
   tabContents: {},
   loadingIds: {},
   fetchedIds: [],

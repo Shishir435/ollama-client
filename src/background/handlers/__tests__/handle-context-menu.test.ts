@@ -47,6 +47,7 @@ vi.mock("@/lib/browser-api", () => ({
 
 describe("handle-context-menu", () => {
   let clickListener: any
+  let menuItemsAtStartup: unknown[] = []
 
   beforeAll(async () => {
     vi.resetModules()
@@ -57,17 +58,19 @@ describe("handle-context-menu", () => {
     if (mocks.addListener.mock.calls.length > 0) {
       clickListener = mocks.addListener.mock.calls[0][0]
     }
+    /** The old item is removed before the new one is created. */
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    menuItemsAtStartup = mocks.create.mock.calls.map(([item]) => item)
   })
 
   beforeEach(() => {
     mocks.sendMessage.mockClear()
     mocks.createTab.mockClear()
     mocks.openSidePanel.mockClear()
-    // Do NOT clear create or addListener as they are called once during init
   })
 
   it("titles the context menu from the extension's localized messages", () => {
-    expect(mocks.create).toHaveBeenCalledWith({
+    expect(menuItemsAtStartup).toContainEqual({
       id: "add-to-local-llm-client",
       title: "Ask Ollama Client about this",
       contexts: ["selection"]

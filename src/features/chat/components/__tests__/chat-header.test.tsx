@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { createTemporaryChatId } from "@/lib/temporary-chat"
@@ -41,6 +41,17 @@ vi.mock("../session-metrics-bar", () => ({
 }))
 
 import { ChatHeader } from "../chat-header"
+
+/** A loaded, empty history, so mounting the header does not read chat storage. */
+beforeEach(() => {
+  vi.resetAllMocks()
+  chatSessionStore.setState({
+    sessions: [],
+    currentSessionId: null,
+    hasSession: false,
+    hydrated: true
+  })
+})
 
 it("updates live metrics without rendering the session selector for each token", async () => {
   chatSessionStore.setState({

@@ -64,7 +64,7 @@ const policy: RetrievalPolicy = {
 }
 describe("turn-scoped retrieval tools", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     vi.mocked(readSetting).mockResolvedValue(true)
     vi.mocked(retrieveContextEnhanced).mockResolvedValue([])
   })

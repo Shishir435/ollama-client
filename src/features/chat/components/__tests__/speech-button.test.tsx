@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const speech = vi.hoisted(() => ({
   speakingText: null as string | null,
@@ -18,8 +18,12 @@ vi.mock("@/features/chat/hooks/use-speech-synthesis", () => ({
 import { SpeechButton } from "../speech-button"
 
 describe("SpeechButton", () => {
-  it("reads as a speaker while idle and a stop square while speaking, never a microphone", () => {
+  beforeEach(() => {
     speech.speakingText = null
+    speech.voices = [{}]
+  })
+
+  it("reads as a speaker while idle and a stop square while speaking, never a microphone", () => {
     const { container, rerender } = render(<SpeechButton text="hello" />)
     expect(container.querySelector("svg")?.getAttribute("class")).toMatch(
       /volume/
@@ -36,7 +40,6 @@ describe("SpeechButton", () => {
   })
 
   it("says so when this device has no voices", () => {
-    speech.speakingText = null
     speech.voices = []
     render(<SpeechButton text="hello" />)
     expect(

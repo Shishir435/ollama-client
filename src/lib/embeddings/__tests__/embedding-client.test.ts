@@ -261,7 +261,8 @@ describe("Embedding Client", () => {
 
   describe("generateEmbeddingsBatch pacing", () => {
     beforeEach(() => {
-      vi.useFakeTimers()
+      /** Storage starts up on `setImmediate`, which a full fake clock would stop. */
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
       vi.stubGlobal("navigator", { hardwareConcurrency: 4 })
     })
     afterEach(() => {
@@ -286,6 +287,9 @@ describe("Embedding Client", () => {
       )
       /** The clock never moves, so any pause between texts would stop here. */
       for (let sent = 0; sent < 12; sent += 4) {
+        /** On a busy machine the texts can take longer to be sent. */
+        for (let tick = 0; held.length < 4 && tick < 100; tick++)
+          await realTicks()
         await realTicks()
         expect(held).toHaveLength(4)
         for (const finish of held.splice(0)) finish()

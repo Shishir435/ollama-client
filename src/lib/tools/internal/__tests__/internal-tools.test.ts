@@ -92,7 +92,7 @@ describe("current_tab tool", () => {
 
   afterEach(() => {
     clearTabContentCache()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   it("returns the extracted page text with the tab as a source", async () => {
@@ -307,7 +307,7 @@ describe("current_tab tool", () => {
 describe("list_tabs tool", () => {
   afterEach(() => {
     clearTabContentCache()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   it("lists readable tabs and skips browser-internal/store pages", async () => {
@@ -334,7 +334,7 @@ describe("list_tabs tool", () => {
 describe("tab group tools", () => {
   afterEach(() => {
     clearTabContentCache()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   const groups = [
@@ -432,7 +432,7 @@ describe("tab group tools", () => {
 describe("read_tab tool", () => {
   afterEach(() => {
     clearTabContentCache()
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
   const openTabs = [
@@ -571,7 +571,7 @@ describe("read_tab tool", () => {
 })
 
 describe("internal tool registry", () => {
-  afterEach(() => vi.clearAllMocks())
+  afterEach(() => vi.resetAllMocks())
 
   it("does not offer the consumable selection handoff as a model tool", async () => {
     const source = createInternalToolSource()
@@ -610,7 +610,7 @@ describe("internal tool registry", () => {
 })
 
 describe("browser knowledge tools", () => {
-  afterEach(() => vi.clearAllMocks())
+  afterEach(() => vi.resetAllMocks())
 
   it("returns recent browser history with the requested limit", async () => {
     vi.mocked(hasPermission).mockResolvedValue(true)
@@ -674,7 +674,7 @@ describe("browser knowledge tools", () => {
 
 describe("file_search tool", () => {
   beforeEach(() => vi.mocked(getPlasmoStoredValue).mockResolvedValue(true))
-  afterEach(() => vi.clearAllMocks())
+  afterEach(() => vi.resetAllMocks())
 
   it("searches documents only (type: file) and formats results", async () => {
     vi.mocked(retrieveContextEnhanced).mockResolvedValue([

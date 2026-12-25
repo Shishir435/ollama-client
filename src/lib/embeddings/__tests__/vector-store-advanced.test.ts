@@ -21,17 +21,17 @@ import {
 // Mock dependencies
 vi.mock("@/lib/embeddings/keyword-index", () => ({
   keywordIndexManager: {
-    buildFromBatches: vi.fn().mockResolvedValue(undefined),
+    buildFromBatches: vi.fn(async () => undefined),
     clear: vi.fn(),
-    search: vi.fn(),
+    search: vi.fn(() => []),
     addDocument: vi.fn(),
     removeDocument: vi.fn()
   }
 }))
 
 vi.mock("@/lib/embeddings/vector-storage-full-notice", () => ({
-  noteVectorStorageFull: vi.fn().mockResolvedValue(undefined),
-  noteVectorStorageHasRoom: vi.fn().mockResolvedValue(undefined)
+  noteVectorStorageFull: vi.fn(async () => undefined),
+  noteVectorStorageHasRoom: vi.fn(async () => undefined)
 }))
 
 vi.mock("@/lib/plasmo-global-storage", () => ({
@@ -54,7 +54,7 @@ describe("Vector Store - Advanced Tests", () => {
   beforeEach(async () => {
     await vectorDb.vectors.clear()
     await vectorDb.vectorStats.put(emptyVectorStorageStats())
-    vi.clearAllMocks()
+    vi.resetAllMocks()
 
     // Default config mock
     vi.mocked(getPlasmoStoredValue).mockResolvedValue({})
