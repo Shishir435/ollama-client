@@ -92,6 +92,11 @@ export const SECTION_DEFAULTS: Record<string, SectionDefault[]> = {
       field: "maxFileSize",
       value: DEFAULT_FILE_UPLOAD_CONFIG.maxFileSize
     },
+    {
+      storageKey: FILE_UPLOAD.CONFIG,
+      field: "autoEmbedFiles",
+      value: DEFAULT_FILE_UPLOAD_CONFIG.autoEmbedFiles
+    },
     { storageKey: IMAGES.MAX_SIZE_MB, value: DEFAULT_MAX_IMAGE_SIZE_MB }
   ],
   chunking: [

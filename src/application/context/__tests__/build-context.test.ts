@@ -47,6 +47,20 @@ vi.mock("@/lib/repositories/ingestion-runs", () => ({
   listIncompleteIngestionRuns: vi.fn(async () => [])
 }))
 
+/** Every file has passages, unless a test names it as never embedded. */
+const neverEmbedded = vi.hoisted(() => new Set<string>())
+vi.mock("@/lib/embeddings/db", () => ({
+  vectorDb: {
+    vectors: {
+      where: () => ({
+        equals: (fileId: string) => ({
+          count: async () => (neverEmbedded.has(fileId) ? 0 : 1)
+        })
+      })
+    }
+  }
+}))
+
 vi.mock("../chat-pages", () => ({
   findChatPages: vi.fn(),
   pagesStillAllowed: vi.fn()
@@ -706,6 +720,28 @@ describe("fallbacks", () => {
 
     expect(result.ragSources?.sources[0].title).toBe("doc.txt")
     expect(result.contentWithRAG).toContain("FULL FILE TEXT")
+  })
+
+  it("sends the text of a file that was never embedded, without a search", async () => {
+    ragsetOn()
+    neverEmbedded.add("private")
+    try {
+      const out = await buildRagContext(
+        defaults({
+          rawInput: "What does it say?",
+          files: [
+            {
+              text: "PRIVATE FILE TEXT",
+              metadata: { fileName: "a.txt", fileId: "private" }
+            }
+          ] as never
+        })
+      )
+      expect(mockedRetrieve).not.toHaveBeenCalled()
+      expect(out.contentWithRAG).toContain("PRIVATE FILE TEXT")
+    } finally {
+      neverEmbedded.clear()
+    }
   })
 
   it("file fallback truncates content over 10000 chars and marks it", async () => {

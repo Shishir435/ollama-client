@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "Tamaño máximo de archivo (MB)",
       "max_file_size_description": "Tamaño máximo permitido para archivos individuales. Los archivos más grandes pueden tardar más en procesarse.",
+      "auto_embed_label": "Preparar los archivos adjuntos para la búsqueda",
+      "auto_embed_description": "Si está desactivado, los archivos que adjuntas no se incorporan: se envía con tu pregunta todo el texto que quepa. Los archivos que añades a Documentos se siguen preparando.",
       "max_image_size_label": "Tamaño máximo de imagen (MB)",
       "max_image_size_description": "Tamaño máximo permitido para cada imagen adjunta a un mensaje para modelos de visión."
     },
@@ -2462,7 +2464,6 @@
         "chunk_size": "Tokens por fragmento al dividir el texto",
         "chunking_strategy": "Cómo se dividen los documentos para la recuperación",
         "enhanced_chunking": "División de texto más inteligente y consciente de la estructura",
-        "global_auto_embed": "Incorporación automática de contenido en todos los chats",
         "grounded_only": "Limitar las respuestas únicamente a la página actual",
         "max_rag_chars": "Presupuesto de caracteres para el contexto recuperado en el prompt",
         "max_tab_chars": "Presupuesto de caracteres para el contexto de la pestaña en el prompt",
@@ -2482,7 +2483,7 @@
       "preview_hint": "Estos ajustes cambiarán:",
       "preview_title": "Aplicar {{name}}",
       "privacy_strict": {
-        "description": "Sin acceso a la página, respuestas ancladas a la página abierta, sin incorporación automática, búsqueda web desactivada.",
+        "description": "Sin acceso a la página, sin memoria, archivos adjuntos sin incorporar, búsqueda web desactivada.",
         "label": "Privacidad estricta"
       },
       "title": "Preajustes"

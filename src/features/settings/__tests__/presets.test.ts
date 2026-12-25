@@ -1,5 +1,19 @@
-import { describe, expect, it } from "vitest"
-import { STORAGE_KEYS } from "@/lib/constants"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const store = vi.hoisted(() => new Map<string, unknown>())
+
+vi.mock("@/lib/plasmo-global-storage", () => ({
+  getPlasmoStoredValue: async (key: string) => store.get(key),
+  setPlasmoStoredValue: async (key: string, value: unknown) => {
+    store.set(key, value)
+  }
+}))
+
+import { DEFAULT_FILE_UPLOAD_CONFIG, STORAGE_KEYS } from "@/lib/constants"
+import { readSetting } from "@/lib/storage/setting-access"
+import { SETTINGS } from "@/lib/storage/settings"
+import { applyStorageWrites } from "../apply-settings"
+import { getPresetFieldMeta } from "../preset-field-meta"
 import { getPreset, SETTINGS_PRESETS } from "../presets"
 
 const flattenKeys = (obj: object): string[] =>
@@ -9,6 +23,8 @@ const flattenKeys = (obj: object): string[] =>
 const VALID_STORAGE_KEYS = new Set(flattenKeys(STORAGE_KEYS))
 
 describe("settings presets", () => {
+  beforeEach(() => store.clear())
+
   it("defines the four expected presets", () => {
     expect(SETTINGS_PRESETS.map((p) => p.id)).toEqual([
       "fast",
@@ -40,7 +56,7 @@ describe("settings presets", () => {
     expect(balanced?.writes.some((w) => w.field)).toBe(true)
   })
 
-  it("privacy-strict turns page access off and grounding on", () => {
+  it("privacy-strict turns page access off, and page-only answers with it", () => {
     const writes = getPreset("privacy-strict")?.writes ?? []
     expect(
       writes.find((w) => w.storageKey === STORAGE_KEYS.BROWSER.TABS_ACCESS)
@@ -49,7 +65,27 @@ describe("settings presets", () => {
     expect(
       writes.find((w) => w.storageKey === STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE)
         ?.value
-    ).toBe(true)
+    ).toBe(false)
+  })
+
+  it("privacy-strict turns off the switches that embedding reads", async () => {
+    await applyStorageWrites(getPreset("privacy-strict")?.writes ?? [])
+
+    expect(await readSetting(SETTINGS.MEMORY_ENABLED)).toBe(false)
+    expect(await readSetting(SETTINGS.FILE_UPLOAD_CONFIG)).toEqual({
+      ...DEFAULT_FILE_UPLOAD_CONFIG,
+      autoEmbedFiles: false
+    })
+  })
+
+  it("previews every privacy-strict write in words, not by its storage key", () => {
+    for (const write of getPreset("privacy-strict")?.writes ?? []) {
+      const { labelKey, descriptionKey } = getPresetFieldMeta(write)
+      expect(
+        labelKey ?? descriptionKey,
+        `${write.storageKey}.${write.field ?? ""}`
+      ).toBeDefined()
+    }
   })
 
   it("getPreset returns undefined for unknown id", () => {

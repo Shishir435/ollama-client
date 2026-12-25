@@ -300,6 +300,12 @@ jobs:
       - name: Check bundle budgets
         run: pnpm bundle:check:firefox
 
+      - uses: ./.github/actions/setup-geckodriver
+        if: >-
+          github.event_name != 'pull_request' ||
+          (github.event.pull_request.draft == false &&
+           !contains(github.event.pull_request.labels.*.name, 'skip-e2e'))
+
       - name: Test the Firefox sidebar and toolbar popup
         id: firefox-ui
         if: >-
@@ -517,6 +523,8 @@ jobs:
           mkdir -p "$HOME/firefox"
           tar -xJf /tmp/firefox.tar.xz -C "$HOME"
           "$HOME/firefox/firefox" --version
+
+      - uses: ./.github/actions/setup-geckodriver
 
       - name: Build the Firefox benchmark target
         run: pnpm benchmark:build:firefox

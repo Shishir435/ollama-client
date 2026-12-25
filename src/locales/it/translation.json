@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "Dimensione massima file (MB)",
       "max_file_size_description": "Dimensione massima consentita per i singoli file. I file più grandi potrebbero richiedere più tempo per l'elaborazione.",
+      "auto_embed_label": "Prepara i file allegati per la ricerca",
+      "auto_embed_description": "Se disattivato, i file allegati non vengono incorporati: con la domanda viene inviato quanto testo possibile. I file aggiunti a Documenti vengono comunque preparati.",
       "max_image_size_label": "Dimensione massima immagine (MB)",
       "max_image_size_description": "Dimensione massima consentita per ogni immagine allegata a un messaggio per i modelli di visione."
     },
@@ -2462,7 +2464,6 @@
         "chunk_size": "Token per porzione quando il testo viene diviso",
         "chunking_strategy": "Come vengono suddivisi i documenti per il recupero",
         "enhanced_chunking": "Suddivisione del testo più intelligente e consapevole della struttura",
-        "global_auto_embed": "Incorpora automaticamente i contenuti in tutte le chat",
         "grounded_only": "Limita le risposte solo alla pagina corrente",
         "max_rag_chars": "Budget di caratteri per il contesto recuperato nel prompt",
         "max_tab_chars": "Budget di caratteri per il contesto della scheda nel prompt",
@@ -2482,7 +2483,7 @@
       "preview_hint": "Queste impostazioni verranno modificate:",
       "preview_title": "Applica {{name}}",
       "privacy_strict": {
-        "description": "Nessun accesso alle pagine, risposte ancorate alla pagina aperta, nessun incorporamento automatico, ricerca web disattivata.",
+        "description": "Nessun accesso alle pagine, nessuna memoria, file allegati non incorporati, ricerca web disattivata.",
         "label": "Privacy rigorosa"
       },
       "title": "Preset"

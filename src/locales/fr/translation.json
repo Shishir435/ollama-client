@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "Taille maximale des fichiers (Mo)",
       "max_file_size_description": "Taille maximale autorisée pour les fichiers individuels. Les fichiers plus volumineux peuvent prendre plus de temps à être traités.",
+      "auto_embed_label": "Préparer les fichiers joints pour la recherche",
+      "auto_embed_description": "Si cette option est désactivée, les fichiers joints ne sont pas intégrés : autant de texte que possible est envoyé avec votre question. Les fichiers ajoutés à Documents sont toujours préparés.",
       "max_image_size_label": "Taille maximale des images (Mo)",
       "max_image_size_description": "Taille maximale autorisée pour chaque image jointe à un message pour les modèles de vision."
     },
@@ -2462,7 +2464,6 @@
         "chunk_size": "Jetons par morceau lors du découpage du texte",
         "chunking_strategy": "Comment les documents sont découpés pour la récupération",
         "enhanced_chunking": "Découpage du texte plus intelligent, tenant compte de la structure",
-        "global_auto_embed": "Intégration automatique du contenu dans toutes les discussions",
         "grounded_only": "Limiter les réponses à la page actuelle uniquement",
         "max_rag_chars": "Budget de caractères pour le contexte récupéré dans le prompt",
         "max_tab_chars": "Budget de caractères pour le contexte de l'onglet dans le prompt",
@@ -2482,7 +2483,7 @@
       "preview_hint": "Ces paramètres seront modifiés :",
       "preview_title": "Appliquer {{name}}",
       "privacy_strict": {
-        "description": "Aucun accès aux pages, réponses ancrées à la page ouverte, aucune intégration automatique, recherche web désactivée.",
+        "description": "Aucun accès aux pages, aucune mémoire, fichiers joints non intégrés, recherche web désactivée.",
         "label": "Confidentialité stricte"
       },
       "title": "Préréglages"

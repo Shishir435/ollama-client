@@ -27,7 +27,10 @@ export const savedLeafId = (
     .filter((id) => typeof id === "number")
     .at(-1)
 
-/** Leaves out a deleted file, or one never indexed: it has no passages. */
+/**
+ * Leaves out a deleted file, or one never indexed: it has no passages, and a
+ * search would only send the question to the embedding model for nothing.
+ */
 export const searchableFiles = async (fileIds: string[]): Promise<string[]> => {
   if (!fileIds.length) return []
   const indexing = new Set(
@@ -95,8 +98,10 @@ export const resolveRetrievalPolicy = async (input: {
         ? (workspace?.knowledgeSetId ?? set?.id)
         : undefined
   const fileIds = input.files?.length
-    ? input.files.flatMap((file) =>
-        file.metadata.fileId ? [file.metadata.fileId] : []
+    ? await searchableFiles(
+        input.files.flatMap((file) =>
+          file.metadata.fileId ? [file.metadata.fileId] : []
+        )
       )
     : knowledgeSetId
       ? await getKnowledgeSetFileIds(knowledgeSetId)

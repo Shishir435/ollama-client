@@ -1,0 +1,20 @@
+name: Set up geckodriver
+description: Download the driver the Firefox checks use. Run after setup.
+runs:
+  using: composite
+  steps:
+    # The npm package asks GitHub for the latest version on every launch, not
+    # only on the first. One refused request ended a check with nothing but
+    # "Server terminated early with status 1". With the version set and the
+    # binary in its cache, a launch needs no network.
+    - name: Download geckodriver
+      shell: bash
+      env:
+        GECKODRIVER_VERSION: "0.37.1"
+      run: |
+        echo "GECKODRIVER_VERSION=$GECKODRIVER_VERSION" >> "$GITHUB_ENV"
+        for attempt in 1 2 3 4 5; do
+          pnpm exec geckodriver --version && exit 0
+          sleep $((attempt * 5))
+        done
+        exit 1

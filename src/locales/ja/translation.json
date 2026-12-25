@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "最大ファイルサイズ (MB)",
       "max_file_size_description": "個々のファイルの最大許容サイズ。大きなファイルは処理に時間がかかる場合があります。",
+      "auto_embed_label": "添付ファイルを検索用に準備する",
+      "auto_embed_description": "オフにすると、添付ファイルは埋め込まれず、収まる分のテキストが質問と一緒に送信されます。「ドキュメント」に追加したファイルは引き続き準備されます。",
       "max_image_size_label": "最大画像サイズ (MB)",
       "max_image_size_description": "ビジョンモデル向けにメッセージへ添付する各画像の最大サイズ。"
     },
@@ -2462,7 +2464,6 @@
         "chunk_size": "テキストを分割するときの1つあたりのトークン数",
         "chunking_strategy": "検索のためのドキュメントの分割方法",
         "enhanced_chunking": "構造を考慮した、よりスマートなテキスト分割",
-        "global_auto_embed": "すべてのチャットでコンテンツを自動埋め込み",
         "grounded_only": "回答を現在のページのみに限定する",
         "max_rag_chars": "プロンプト内の検索コンテキストの文字数バジェット",
         "max_tab_chars": "プロンプト内のタブコンテキストの文字数バジェット",
@@ -2482,7 +2483,7 @@
       "preview_hint": "次の設定が変更されます:",
       "preview_title": "{{name}} を適用",
       "privacy_strict": {
-        "description": "ページアクセスなし、回答は開いているページに限定、自動埋め込みなし、ウェブ検索オフ。",
+        "description": "ページアクセスなし、メモリなし、添付ファイルの埋め込みなし、ウェブ検索オフ。",
         "label": "プライバシー厳格"
       },
       "title": "プリセット"

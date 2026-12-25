@@ -123,11 +123,20 @@ describe("turn-scoped retrieval tools", () => {
     })
 
     it("uses only the new file once one is attached", async () => {
+      passages.set("other", 1)
       const resolved = await resolveRetrievalPolicy({
         ...followUp,
         files: [{ text: "", metadata: { fileName: "b", fileId: "other" } }]
       })
       expect(resolved.fileIds).toEqual(["other"])
+    })
+
+    it("searches nothing for an attached file that was never embedded", async () => {
+      const resolved = await resolveRetrievalPolicy({
+        ...followUp,
+        files: [{ text: "", metadata: { fileName: "b", fileId: "other" } }]
+      })
+      expect(resolved.fileIds).toEqual([])
     })
 
     it("leaves the scope to a chosen knowledge set", async () => {
