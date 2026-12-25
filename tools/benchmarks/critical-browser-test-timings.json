@@ -1,249 +1,329 @@
 {
   "version": 1,
   "provenance": {
-    "workflowRuns": 9,
+    "workflowRuns": 1,
     "metric": "median passing Playwright test duration, one worker",
-    "recordedAt": "2026-12-22",
+    "recordedAt": "2026-12-25",
     "reserved": "shard 1 also runs the service-worker recovery checks and the retrieval benchmark, about 13s in series"
   },
   "projectFallbackMs": {
-    "chromium-chat": 4400,
-    "chromium-production": 10000,
-    "chromium-persistence": 5000,
-    "chromium-provider-streaming": 2500
+    "chromium-chat": 6172,
+    "chromium-persistence": 2910,
+    "chromium-production": 13274,
+    "chromium-provider-streaming": 2067
   },
   "tests": {
-    "chromium-chat|@critical Chat Sessions stays open during side panel startup": {
-      "medianMs": 1820,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical Retry asks the failed turn again": {
-      "medianMs": 4369,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical Summarize this page stages the article for a tool-less model": {
-      "medianMs": 7459,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical Video notes reads an open YouTube transcript after in-page navigation": {
-      "medianMs": 3933,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical Video notes saves the summary prompt in IndexedDB and restores the default": {
-      "medianMs": 6084,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical a PDF open in a tab is read as context, page by page": {
-      "medianMs": 4912,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical a PDF with no text layer says so instead of showing Ready": {
-      "medianMs": 3608,
-      "sampleCount": 9
-    },
     "chromium-chat|@critical a changed setting shows on Overview with a working Undo": {
-      "medianMs": 2117,
-      "sampleCount": 9
+      "medianMs": 2542,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a chat renames in place from its row and its header, and keeps the name": {
-      "medianMs": 7913,
-      "sampleCount": 9
+      "medianMs": 7528,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a connector switched off for a chat is not offered to the model, and the choice persists": {
-      "medianMs": 6849,
-      "sampleCount": 9
+      "medianMs": 5349,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a follow-up can be answered again after its page changed or closed": {
+      "medianMs": 9337,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a follow-up reads the page again, with completion": {
+      "medianMs": 13286,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a follow-up reads the page again, with completion and tools": {
+      "medianMs": 7647,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a local-only site is never offered as chat context": {
-      "medianMs": 2253,
-      "sampleCount": 9
+      "medianMs": 2978,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a page keeps its title, headings and table, and Show passage finds it": {
+      "medianMs": 7237,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a PDF open in a tab is read as context, page by page": {
+      "medianMs": 5126,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a PDF with no text layer says so instead of showing Ready": {
+      "medianMs": 3779,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a response that dies part-way keeps its text and offers Retry and Continue": {
-      "medianMs": 5279,
-      "sampleCount": 9
+      "medianMs": 4467,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a selection chip can be removed before sending": {
-      "medianMs": 3949,
-      "sampleCount": 9
+      "medianMs": 4406,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a send from the panel and the tab at once keeps one line of chat": {
+      "medianMs": 12358,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a server that answers but refuses the extension gets the origins fix": {
-      "medianMs": 2808,
-      "sampleCount": 9
+      "medianMs": 3123,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a stopped server is not blamed on the extension's origin": {
-      "medianMs": 3016,
-      "sampleCount": 9
+      "medianMs": 3174,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a temporary chat leaves nothing in storage until it is kept": {
+      "medianMs": 19685,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a temporary chat reads its page again, also after it is kept": {
+      "medianMs": 13592,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a temporary chat stays open while the chat tab saves another one": {
+      "medianMs": 9118,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical a wide chat tab keeps the chat list open beside the chat": {
+      "medianMs": 4377,
+      "sampleCount": 1
     },
     "chromium-chat|@critical a working Ollama finishes first-run setup in one click": {
-      "medianMs": 5936,
-      "sampleCount": 9
+      "medianMs": 7827,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical an edited message goes on without a page that is gone": {
+      "medianMs": 9302,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical an edited message is answered in a plain chat": {
+      "medianMs": 4754,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical an edited message keeps its file and image": {
+      "medianMs": 8306,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical an unticked page is left alone until it is used again": {
+      "medianMs": 19243,
+      "sampleCount": 1
     },
     "chromium-chat|@critical appearance previews and updates an open chat, persists and resets": {
-      "medianMs": 11100,
-      "sampleCount": 9
+      "medianMs": 12887,
+      "sampleCount": 1
     },
     "chromium-chat|@critical backup exported by this build restores all five sections": {
-      "medianMs": 2958,
-      "sampleCount": 9
+      "medianMs": 2397,
+      "sampleCount": 1
     },
     "chromium-chat|@critical chat names the panel's tab and reads it through current_tab": {
-      "medianMs": 10470,
-      "sampleCount": 9
+      "medianMs": 15752,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical Chat Sessions stays open during side panel startup": {
+      "medianMs": 2116,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical chats from Open WebUI and ChatGPT import once, open and continue": {
+      "medianMs": 20442,
+      "sampleCount": 1
     },
     "chromium-chat|@critical closing setup without skipping is remembered": {
-      "medianMs": 3509,
-      "sampleCount": 9
+      "medianMs": 3828,
+      "sampleCount": 1
     },
     "chromium-chat|@critical compare selected tabs and open the source passage": {
-      "medianMs": 11135,
-      "sampleCount": 9
+      "medianMs": 9317,
+      "sampleCount": 1
     },
     "chromium-chat|@critical context ring warns over capacity and compaction starts an editable draft": {
-      "medianMs": 3633,
-      "sampleCount": 9
+      "medianMs": 5589,
+      "sampleCount": 1
     },
     "chromium-chat|@critical first run discloses Local network server before contacting an Ollama endpoint": {
-      "medianMs": 3023,
-      "sampleCount": 9
+      "medianMs": 2923,
+      "sampleCount": 1
     },
     "chromium-chat|@critical first run discloses Remote provider before contacting an Ollama endpoint": {
-      "medianMs": 2782,
-      "sampleCount": 9
+      "medianMs": 5884,
+      "sampleCount": 1
     },
     "chromium-chat|@critical hide metadata-only chat attachments until a document has saved text": {
-      "medianMs": 6064,
-      "sampleCount": 9
+      "medianMs": 4866,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical in a chat tab the current page is the last web page, never the chat": {
+      "medianMs": 10071,
+      "sampleCount": 1
     },
     "chromium-chat|@critical local inference keeps the workspace prompt and offers no model tools": {
-      "medianMs": 3232,
-      "sampleCount": 9
+      "medianMs": 3018,
+      "sampleCount": 1
     },
     "chromium-chat|@critical local workspace refuses hosted inference before storing the draft": {
-      "medianMs": 2725,
-      "sampleCount": 9
+      "medianMs": 2720,
+      "sampleCount": 1
     },
     "chromium-chat|@critical manage an indexed document across reloads": {
-      "medianMs": 5912,
-      "sampleCount": 9
-    },
-    "chromium-chat|@critical narrow Settings Appearance tab has no horizontal overflow": {
-      "medianMs": 1371,
-      "sampleCount": 9
+      "medianMs": 5829,
+      "sampleCount": 1
     },
     "chromium-chat|@critical narrow chat keeps model selection, messages and the provider editor reachable": {
-      "medianMs": 8456,
-      "sampleCount": 9
+      "medianMs": 10008,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical narrow Settings Appearance tab has no horizontal overflow": {
+      "medianMs": 1646,
+      "sampleCount": 1
     },
     "chromium-chat|@critical narrow side panel keeps the header, workspace, composer and attachments inside the panel": {
-      "medianMs": 3020,
-      "sampleCount": 9
+      "medianMs": 3728,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical opens the current chat in one tab, and reuses that tab": {
+      "medianMs": 8670,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical Retry asks the failed turn again": {
+      "medianMs": 6172,
+      "sampleCount": 1
     },
     "chromium-chat|@critical selected page text is added to the chat as a chip and sent as a quote": {
-      "medianMs": 5579,
-      "sampleCount": 9
+      "medianMs": 6347,
+      "sampleCount": 1
     },
     "chromium-chat|@critical selection appearance stays inside the shadow root": {
-      "medianMs": 5078,
-      "sampleCount": 9
+      "medianMs": 3279,
+      "sampleCount": 1
     },
     "chromium-chat|@critical settings keep the page and query on resize and the theme on reload": {
-      "medianMs": 2642,
-      "sampleCount": 9
+      "medianMs": 2839,
+      "sampleCount": 1
     },
     "chromium-chat|@critical settings links reach the active model and knowledge set without another click": {
-      "medianMs": 5546,
-      "sampleCount": 9
+      "medianMs": 6804,
+      "sampleCount": 1
     },
     "chromium-chat|@critical sidebar search finds a message by its words and opens that chat": {
-      "medianMs": 6068,
-      "sampleCount": 9
+      "medianMs": 6916,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical stop, a failed answer, retry and edit work in a temporary chat, and closing the panel ends it": {
+      "medianMs": 15980,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical Summarize this page stages the article for a tool-less model": {
+      "medianMs": 8050,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical text sent from a page goes to the side panel, or to the chat tab without one": {
+      "medianMs": 7179,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical the chat follows each question, until the user scrolls away": {
+      "medianMs": 18029,
+      "sampleCount": 1
     },
     "chromium-chat|@critical the connector picker is absent when no connector is enabled": {
-      "medianMs": 2605,
-      "sampleCount": 9
+      "medianMs": 3211,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical the panel and the tab show one answer while it streams": {
+      "medianMs": 19569,
+      "sampleCount": 1
     },
     "chromium-chat|@critical typing / in the composer inserts a prompt template": {
-      "medianMs": 2336,
-      "sampleCount": 9
+      "medianMs": 3334,
+      "sampleCount": 1
     },
     "chromium-chat|@critical uploaded PDF citations resolve after a Chromium restart": {
-      "medianMs": 7481,
-      "sampleCount": 9
+      "medianMs": 6147,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical Video notes reads an open YouTube transcript after in-page navigation": {
+      "medianMs": 3699,
+      "sampleCount": 1
+    },
+    "chromium-chat|@critical Video notes saves the summary prompt in IndexedDB and restores the default": {
+      "medianMs": 8170,
+      "sampleCount": 1
     },
     "chromium-chat|@critical video notes search, range, citations, export and navigation": {
-      "medianMs": 4259,
-      "sampleCount": 9
+      "medianMs": 5224,
+      "sampleCount": 1
     },
     "chromium-chat|@critical workspace chats, model, instructions and documents survive switching and reload": {
-      "medianMs": 9865,
-      "sampleCount": 9
+      "medianMs": 9519,
+      "sampleCount": 1
     },
     "chromium-chat|@critical workspace keeps bookmarks local and parks attachments with their original draft": {
-      "medianMs": 5498,
-      "sampleCount": 9
-    },
-    "chromium-persistence|@critical RAG rewrite preserves Ollama runtime options before chat": {
-      "medianMs": 1752,
-      "sampleCount": 9
+      "medianMs": 5803,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical a generating turn completes after browser restart": {
-      "medianMs": 2894,
-      "sampleCount": 9
+      "medianMs": 3336,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical durable fake-provider chat resumes once after restart": {
-      "medianMs": 2987,
-      "sampleCount": 9
+      "medianMs": 2865,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical durable provider receives every cited source and batches streaming writes": {
-      "medianMs": 10773,
-      "sampleCount": 9
+      "medianMs": 11374,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical fresh OPFS profile survives a browser restart": {
-      "medianMs": 3156,
-      "sampleCount": 9
+      "medianMs": 2362,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical image-heavy history and large backup round trip through OPFS owner": {
-      "medianMs": 8540,
-      "sampleCount": 9
+      "medianMs": 10424,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical packaged MiniLM retrieval quality and evidence isolation": {
-      "medianMs": 2775,
-      "sampleCount": 9
+      "medianMs": 4047,
+      "sampleCount": 1
+    },
+    "chromium-persistence|@critical RAG rewrite preserves Ollama runtime options before chat": {
+      "medianMs": 1650,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical reconnect then stop records cancellation": {
-      "medianMs": 2082,
-      "sampleCount": 9
+      "medianMs": 2059,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical settings RPC rejects malformed and content-script calls": {
-      "medianMs": 1700,
-      "sampleCount": 9
+      "medianMs": 2228,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical sql.js migration is durable, idempotent, and preserves source": {
-      "medianMs": 5861,
-      "sampleCount": 9
+      "medianMs": 6739,
+      "sampleCount": 1
     },
     "chromium-persistence|@critical tool approval checkpoint survives restart": {
-      "medianMs": 3798,
-      "sampleCount": 9
+      "medianMs": 2910,
+      "sampleCount": 1
     },
     "chromium-production|@critical @performance production extension installs, boots, and completes a mocked chat": {
-      "medianMs": 13370,
-      "sampleCount": 9
-    },
-    "chromium-provider-streaming|@critical HTTP and connection failures reach the durable result": {
-      "medianMs": 1985,
-      "sampleCount": 9
+      "medianMs": 13274,
+      "sampleCount": 1
     },
     "chromium-provider-streaming|@critical built-in providers stream through fully custom base URLs": {
-      "medianMs": 3115,
-      "sampleCount": 9
+      "medianMs": 2067,
+      "sampleCount": 1
+    },
+    "chromium-provider-streaming|@critical HTTP and connection failures reach the durable result": {
+      "medianMs": 1699,
+      "sampleCount": 1
     },
     "chromium-provider-streaming|@critical partial and malformed SSE still completes": {
-      "medianMs": 1645,
-      "sampleCount": 9
+      "medianMs": 1491,
+      "sampleCount": 1
     },
     "chromium-provider-streaming|@critical the extension reaches an Ollama that refuses foreign origins, and web pages keep theirs": {
-      "medianMs": 2160,
-      "sampleCount": 9
+      "medianMs": 2382,
+      "sampleCount": 1
     }
   },
   "reservedMs": {

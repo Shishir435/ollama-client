@@ -15,9 +15,9 @@ import {
   createExtensionSession,
   expect,
   test,
-  waitForProviderDefaults,
   type ExtensionSession
 } from "../../fixtures/extension"
+import { openConfiguredPanel } from "../../fixtures/fake-chat-server"
 
 type StartupMetrics = {
   appMountMs: number | null
@@ -252,34 +252,10 @@ const startMockProvider = async () => {
 
 const measureMockedChat = async (
   page: import("@playwright/test").Page,
+  extensionId: string,
   origin: string
 ): Promise<ChatMetrics> => {
-  await waitForProviderDefaults(page)
-  await page.evaluate(
-    async ({ origin, model }) => {
-      await chrome.storage.sync.set({
-        llm_providers_config_v1: JSON.stringify([
-          {
-            id: "ollama",
-            type: "ollama",
-            name: "Performance fixture",
-            enabled: true,
-            baseUrl: origin
-          }
-        ]),
-        "provider-selected-model-ref": JSON.stringify({
-          providerId: "ollama",
-          modelId: model
-        })
-      })
-    },
-    { origin, model: MODEL }
-  )
-  await page.reload()
-  await page
-    .getByRole("button", { name: "Skip for now", exact: true })
-    .click({ timeout: 1_000 })
-    .catch(() => {})
+  await openConfiguredPanel(page, extensionId, { origin, model: MODEL })
 
   const composer = page.locator("#chat-input-textarea")
   await expect(composer).toBeVisible()
@@ -447,10 +423,9 @@ test("@critical @performance production extension installs, boots, and completes
         }
 
         const panel = await session.context.newPage()
-        await panel.goto(
-          `chrome-extension://${session.extensionId}/sidepanel.html`
+        chatSamples.push(
+          await measureMockedChat(panel, session.extensionId, mock.baseUrl)
         )
-        chatSamples.push(await measureMockedChat(panel, mock.baseUrl))
         await panel.close()
 
         for (const serviceWorker of session.context.serviceWorkers()) {
