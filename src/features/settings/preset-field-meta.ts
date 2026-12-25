@@ -43,13 +43,14 @@ const META: Record<string, PresetFieldMeta> = {
     icon: RefreshCw,
     descriptionKey: `${F}.auto_refresh_tab`
   },
-  "embeddings-auto-embed-chat": {
+  "memory-enabled": {
     icon: MessageSquare,
+    labelKey: "settings.memory.enable.label",
     descriptionKey: `${F}.auto_embed_chat`
   },
-  "global-auto-embed-enabled": {
+  "file-upload-config.autoEmbedFiles": {
     icon: Database,
-    descriptionKey: `${F}.global_auto_embed`
+    labelKey: "file_upload.settings.auto_embed_label"
   },
   "web-search-config.enabled": {
     icon: Globe,

@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { FieldStack } from "@/components/layout"
-import { CommittedNumberField, SettingsFormField } from "@/components/settings"
+import {
+  CommittedNumberField,
+  SettingsFormField,
+  SettingsSwitch
+} from "@/components/settings"
 import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { useSetting } from "@/hooks/use-setting"
 import {
@@ -51,6 +55,23 @@ export const FileUploadSettings = () => {
             className="max-w-48"
           />
         </SettingsFormField>
+      </SettingsLevelGate>
+
+      <SettingsLevelGate settingId="auto-embed-files">
+        <SettingsSwitch
+          id="auto-embed-files"
+          label={t("file_upload.settings.auto_embed_label")}
+          description={t("file_upload.settings.auto_embed_description")}
+          checked={
+            config?.autoEmbedFiles ?? DEFAULT_FILE_UPLOAD_CONFIG.autoEmbedFiles
+          }
+          onCheckedChange={(autoEmbedFiles) =>
+            setConfig((prev) => ({
+              ...(prev ?? DEFAULT_FILE_UPLOAD_CONFIG),
+              autoEmbedFiles
+            }))
+          }
+        />
       </SettingsLevelGate>
 
       <SettingsLevelGate settingId="max-image-size-mb">

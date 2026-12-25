@@ -22,7 +22,8 @@ export interface SettingsPreset {
   writes: SettingWrite[]
 }
 
-const { CHAT, EMBEDDINGS, BROWSER, WEB_SEARCH } = STORAGE_KEYS
+const { CHAT, EMBEDDINGS, BROWSER, FILE_UPLOAD, MEMORY, WEB_SEARCH } =
+  STORAGE_KEYS
 
 /**
  * Balanced = the recommended defaults for the tunable sections. Sourced from
@@ -67,9 +68,11 @@ export const SETTINGS_PRESETS: SettingsPreset[] = [
     ]
   },
   {
-    // Privacy strict, defined explicitly so it's reviewable, not vibes:
-    // no page access, answers grounded to the page, no auto-embed of chat,
-    // web search off, caps tightened.
+    /**
+     * Privacy strict, defined explicitly so it's reviewable, not vibes:
+     * no page access, answers grounded to the page, neither chats nor attached
+     * files embedded, web search off, caps tightened.
+     */
     id: "privacy-strict",
     labelKey: "settings.presets.privacy_strict.label",
     descriptionKey: "settings.presets.privacy_strict.description",
@@ -77,8 +80,8 @@ export const SETTINGS_PRESETS: SettingsPreset[] = [
       { storageKey: BROWSER.TABS_ACCESS, value: false },
       { storageKey: CHAT.GROUNDED_ONLY_MODE, value: true },
       { storageKey: CHAT.AUTO_REFRESH_TAB_CONTEXT, value: false },
-      { storageKey: EMBEDDINGS.AUTO_EMBED_CHAT, value: false },
-      { storageKey: EMBEDDINGS.GLOBAL_AUTO_EMBED, value: false },
+      { storageKey: MEMORY.ENABLED, value: false },
+      { storageKey: FILE_UPLOAD.CONFIG, field: "autoEmbedFiles", value: false },
       { storageKey: WEB_SEARCH.CONFIG, field: "enabled", value: false },
       { storageKey: CHAT.MAX_TAB_CONTEXT_CHARS, value: 6000 },
       { storageKey: CHAT.MAX_RAG_CONTEXT_CHARS, value: 8000 }

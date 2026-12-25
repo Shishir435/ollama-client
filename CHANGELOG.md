@@ -119,6 +119,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   embedding model. It used to delete their saved text without saying so.
 - "Clear chat memory" stays cleared. The next time the panel opened, old chats were
   added back to memory.
+- An answer that continues after a browser restart or an extension update is no
+  longer cut off after two minutes and asked again on the next start.
+- Opening the Models settings no longer erases a saved "Keep alive" value.
+- The "Privacy strict" preset now does what it says: it turns off memory and stops
+  embedding attached files. The two switches it used to set did nothing. If you
+  applied it before, the update turns both off for you, unless you had switched
+  memory on yourself. Attached files have their own switch in Settings.
 - `olc -b opencode --plugin-dir <path>` removes only its own files from that
   directory when it stops. It used to delete the whole directory. It also refuses
   one that has files it would overwrite.

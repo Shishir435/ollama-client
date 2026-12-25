@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "Maximale Dateigröße (MB)",
       "max_file_size_description": "Maximal zulässige Größe für einzelne Dateien. Größere Dateien benötigen möglicherweise länger zur Verarbeitung.",
+      "auto_embed_label": "Angehängte Dateien für die Suche vorbereiten",
+      "auto_embed_description": "Wenn deaktiviert, werden angehängte Dateien nicht eingebettet: So viel Text wie möglich wird mit deiner Frage gesendet. Dateien, die du unter „Dokumente“ hinzufügst, werden weiterhin vorbereitet.",
       "max_image_size_label": "Maximale Bildgröße (MB)",
       "max_image_size_description": "Maximal zulässige Größe für jedes an eine Nachricht angehängte Bild für Vision-Modelle."
     },
@@ -2462,7 +2464,6 @@
         "chunk_size": "Tokens pro Abschnitt beim Teilen von Text",
         "chunking_strategy": "Wie Dokumente für den Abruf aufgeteilt werden",
         "enhanced_chunking": "Intelligentere, strukturbewusste Textaufteilung",
-        "global_auto_embed": "Inhalte automatisch über alle Chats hinweg einbetten",
         "grounded_only": "Antworten nur auf die aktuelle Seite beschränken",
         "max_rag_chars": "Zeichenbudget für abgerufenen Kontext im Prompt",
         "max_tab_chars": "Zeichenbudget für Tab-Kontext im Prompt",
@@ -2482,7 +2483,7 @@
       "preview_hint": "Diese Einstellungen werden geändert:",
       "preview_title": "{{name}} anwenden",
       "privacy_strict": {
-        "description": "Kein Seitenzugriff, Antworten auf die geöffnete Seite verankert, kein automatisches Einbetten, Web-Suche aus.",
+        "description": "Kein Seitenzugriff, Antworten auf die geöffnete Seite verankert, kein Gedächtnis, angehängte Dateien werden nicht eingebettet, Web-Suche aus.",
         "label": "Strenger Datenschutz"
       },
       "title": "Voreinstellungen"

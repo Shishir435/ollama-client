@@ -722,6 +722,8 @@
     "settings": {
       "max_file_size_label": "Maximum file size (MB)",
       "max_file_size_description": "Maximum allowed size for individual files. Larger files may take longer to process.",
+      "auto_embed_label": "Prepare attached files for search",
+      "auto_embed_description": "When off, files you attach are not embedded: as much of their text as fits is sent with your question. Files you add to Documents are still prepared.",
       "max_image_size_label": "Maximum image size (MB)",
       "max_image_size_description": "Maximum allowed size for each image attached to a message for vision models."
     },
@@ -2101,7 +2103,6 @@
         "grounded_only": "Restrict answers to the current page only",
         "auto_refresh_tab": "Automatically refresh context from the open tab",
         "auto_embed_chat": "Automatically embed chat history for memory",
-        "global_auto_embed": "Auto-embed content across all chats",
         "web_search_label": "Web search",
         "web_search": "Let tool-capable models search the live web",
         "max_tab_chars": "Character budget for tab context in the prompt",
@@ -2129,7 +2130,7 @@
       },
       "privacy_strict": {
         "label": "Privacy strict",
-        "description": "No page access, answers grounded to the open page, no auto-embedding, web search off."
+        "description": "No page access, answers grounded to the open page, no memory, attached files not embedded, web search off."
       }
     },
     "reset_section": {

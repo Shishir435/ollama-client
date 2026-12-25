@@ -32,6 +32,7 @@ import {
 } from "@/lib/settings-history/settings-history"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
+import { settlePrivacyStrictEmbedding } from "@/lib/storage/privacy-strict-embedding"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
 import { removeRetiredStorageKeys } from "@/lib/storage/retired-keys"
 import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
@@ -72,6 +73,11 @@ const registerInstallHandlers = () => {
     if (details.reason === "update") {
       void removeRetiredStorageKeys().catch((error) =>
         logger.warn("Retired key cleanup failed", "BackgroundSW", { error })
+      )
+      void settlePrivacyStrictEmbedding().catch((error) =>
+        logger.warn("Privacy strict migration failed", "BackgroundSW", {
+          error
+        })
       )
     }
     if (details.reason === "update" || details.reason === "install") {
@@ -221,6 +227,8 @@ interface StartupTask {
   id: string
   name: string
   run: (signal: AbortSignal) => Promise<unknown>
+  /** Runs until it is done, however long that takes. */
+  unlimited?: true
 }
 
 /**
@@ -266,10 +274,17 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
     name: "stale tool-loop checkpoints",
     run: (signal) => pruneStaleToolLoopRuns(undefined, signal)
   },
+  /**
+   * An answer has no time limit when it is first asked, so it has none here.
+   * Cutting it off left half an answer that looked finished, and asked the
+   * model all over again on the next start. Stop still ends it, and the other
+   * worker keeps going through the rest of this list.
+   */
   {
     id: "durable-turns",
     name: "durable turns",
-    run: (signal) => resumeIncompleteTurnRuns(signal)
+    unlimited: true,
+    run: () => resumeIncompleteTurnRuns()
   },
   // Ordered after turn recovery in the same list rather than before it: the
   // prune only touches settled rows, so it cannot race resumption, and a boot
@@ -335,7 +350,8 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
 const WORKFLOW_STARTUP_CONCURRENCY = 2
 
 /**
- * Nothing at startup may block the boot forever.
+ * Nothing at startup may block the boot forever. Resumed answers are exempt:
+ * they hold one of the two workflow workers and nothing waits for them.
  *
  * Data-shape recovery runs in series because each step rewrites what the next
  * one reads, which also means a step that never settles takes every later step
@@ -436,7 +452,8 @@ const withStartupDeadline = async (task: StartupTask): Promise<void> => {
 
 const runStartupTask = async (task: StartupTask): Promise<void> => {
   try {
-    await withStartupDeadline(task)
+    if (task.unlimited) await task.run(new AbortController().signal)
+    else await withStartupDeadline(task)
   } catch (error) {
     if (error instanceof StartupTaskTimeoutError) {
       logger.warn(

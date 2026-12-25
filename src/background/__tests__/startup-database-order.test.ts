@@ -338,6 +338,50 @@ describe("background database startup", () => {
     }
   })
 
+  it("lets a resumed answer run past the deadline while other recovery goes on", async () => {
+    vi.useFakeTimers()
+    try {
+      const { initializeBackgroundStartup } = await loadStartup()
+      initializeBackgroundStartup(Promise.resolve())
+      for (const name of [
+        "backup-import",
+        "provider-migration",
+        "embedding-migration"
+      ] as const) {
+        await settle()
+        tasks[name].release()
+      }
+      await settle()
+      tasks["prune-tool-loops"].release()
+      await settle()
+      expect(started).toEqual(
+        expect.arrayContaining(["resume-turns", "resume-ingestion"])
+      )
+
+      await vi.advanceTimersByTimeAsync(600_000)
+      await settle()
+
+      expect(tasks["resume-turns"].signal()?.aborted ?? false).toBe(false)
+      expect(finished).not.toContain("resume-turns")
+      expect(tasks["resume-ingestion"].signal()?.aborted).toBe(true)
+      expect(loggerWarn).not.toHaveBeenCalledWith(
+        "Startup recovery timed out: durable turns",
+        expect.anything(),
+        expect.anything()
+      )
+
+      tasks["resume-ingestion"].release()
+      await vi.waitFor(() => expect(started).toContain("resume-pulls"))
+
+      releaseAll()
+      await vi.runAllTimersAsync()
+      await settle()
+      expect(finished).toHaveLength(TASK_NAMES.length)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("skips database startup when the owner never came up", async () => {
     const { initializeBackgroundStartup } = await loadStartup()
     initializeBackgroundStartup(Promise.reject(new Error("no offscreen slot")))
