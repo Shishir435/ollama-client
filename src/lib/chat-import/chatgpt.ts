@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { webAddress } from "@/lib/link-addresses"
 import {
   type Draft,
   newDraft,
@@ -62,7 +63,12 @@ const PartSchema = z.object({
 })
 const ThoughtSchema = z.object({ summary: text, content: text })
 const AttachmentSchema = z.object({ id: text, name: text, mime_type: text })
-const ReferenceSchema = z.object({ matched_text: z.string(), alt: z.string() })
+const ReferenceSchema = z.object({
+  matched_text: z.string(),
+  alt: text,
+  items: list
+})
+const CitedPageSchema = z.object({ url: z.string(), attribution: text })
 
 /** Prompt scaffolding and browsing plumbing the source app never shows. */
 const HIDDEN_CONTENT = new Set([
@@ -77,9 +83,26 @@ const HIDDEN_CONTENT = new Set([
   "user_editable_context"
 ])
 
-const MARKER = /\ue200([^\ue200\ue201]*)\ue201/g
-const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/g
+/** With the space before it, kept only where it still parts two words. */
+const MARKER = /( ?)\ue200([^\ue200\ue201]*)\ue201(?=([\s.,;:!?)])?)/g
 const PRIVATE_USE = /[\ue200-\ue2ff]/g
+const FENCED_CODE =
+  /^[ \t]*(?<fence>`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\k<fence>[`~]*[ \t]*$|$(?![\s\S]))/
+const INLINE_CODE = /(?<!`)(?<ticks>`+)(?!`)[^\n]*?(?<!`)\k<ticks>(?!`)/
+const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/
+/** A web picture to show here, and the block it opened, in 2024 and 2025. */
+const PICTURE_REQUEST = /【\{\s*"image_fetch"[^】]{0,400}\}】[ \t]*\n?/
+const CONTEXT_LIST = /^:::contextList[ \t]*\n(?<list>[\s\S]*?)^:::[ \t]*$/
+/** Code comes first, so that what it holds is never taken for markup. */
+const ANSWER_MARKUP = new RegExp(
+  [
+    `(?<code>${FENCED_CODE.source}|${INLINE_CODE.source})`,
+    LEGACY_CITATION.source,
+    PICTURE_REQUEST.source,
+    CONTEXT_LIST.source
+  ].join("|"),
+  "gm"
+)
 
 /** An entity marker is `entity`, a separator, and `["type", "name", …]`. */
 const entityName = (marker: string): string => {
@@ -93,26 +116,55 @@ const entityName = (marker: string): string => {
   }
 }
 
+/** Exports since 2025 list the cited pages and leave out the Markdown for them. */
+const pageLinks = (pages: unknown[]): string => {
+  const links = new Set<string>()
+  for (const raw of pages) {
+    const page = CitedPageSchema.safeParse(raw).data
+    const address = webAddress(page?.url)
+    if (!page || !address) continue
+    const name =
+      page.attribution?.replace(/[[\]\\`<>\s]+/g, " ").trim() ||
+      new URL(address).hostname.replace(/^www\./, "")
+    const target = address.replace(/\(/g, "%28").replace(/\)/g, "%29")
+    links.add(`[${name}](${target})`)
+  }
+  return links.size > 0 ? `(${[...links].join(", ")})` : ""
+}
+
+/** Remove the markup made of ordinary characters, but not where code shows it. */
+const withoutMarkup = (answer: string): string =>
+  answer.replace(ANSWER_MARKUP, (...match) => {
+    const { code, list }: Record<string, string | undefined> = match.at(-1)
+    return code ?? (list ? withoutMarkup(list) : "")
+  })
+
 /**
  * Citations and named things sit in the text as private-use markers. Each is
- * replaced with the Markdown the export gives for it, or removed.
+ * replaced with the Markdown the export gives for it, or removed. The markup
+ * made of ordinary characters is removed from answers only: in a question it
+ * is something the user typed.
  */
-const cleanText = (value: string, metadata: Message["metadata"]): string => {
-  if (!/[\ue200-\ue2ff【]/.test(value)) return value
+const cleanText = (value: string, { author, metadata }: Message): string => {
+  if (!/[\ue200-\ue2ff【]|^:::contextList/m.test(value)) return value
   const shown = new Map<string, string>()
   const references = metadata.content_references
   if (Array.isArray(references))
     for (const raw of references) {
       const reference = ReferenceSchema.safeParse(raw).data
-      if (reference) shown.set(reference.matched_text, reference.alt)
+      if (reference)
+        shown.set(
+          reference.matched_text,
+          reference.alt || pageLinks(reference.items)
+        )
     }
-  return value
-    .replace(
-      MARKER,
-      (marker, body: string) => shown.get(marker) ?? entityName(body)
-    )
-    .replace(LEGACY_CITATION, "")
+  const words = value
+    .replace(MARKER, (match, space: string, body: string, end?: string) => {
+      const link = shown.get(match.slice(space.length)) ?? entityName(body)
+      return link || end === undefined ? space + link : ""
+    })
     .replace(PRIVATE_USE, "")
+  return author.role === "user" ? words : withoutMarkup(words)
 }
 
 const fenced = (code: string, language = ""): string => {
@@ -144,7 +196,7 @@ const readParts = (message: Message, draft: Draft): void => {
       draft.left.file += 1
     else draft.left.other += 1
   }
-  draft.texts.push(cleanText(words.join("\n"), message.metadata))
+  draft.texts.push(cleanText(words.join("\n"), message))
 
   const attachments = message.metadata.attachments
   if (!Array.isArray(attachments)) return
