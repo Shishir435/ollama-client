@@ -726,9 +726,13 @@ export const getMessageForIndexing = async (
       return
     signal?.throwIfAborted()
     const state = await vectorDb.messageState.get(id)
+    /**
+     * A job queued before the user cleared their memory ends here too. A
+     * rebuild reopens cleared messages before it queues them.
+     */
     if (
       state?.deleted &&
-      state.reason !== "cleared" &&
+      state.reason !== "rebuilding" &&
       state.reason !== "editing"
     )
       return

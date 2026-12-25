@@ -3,7 +3,10 @@ import {
   abortAndClearController,
   clearAbortController
 } from "@/background/lib/abort-controller-registry"
-import { claimTurnExecution } from "@/background/turns/turn-execution"
+import {
+  claimTurnExecution,
+  isTurnExecuting
+} from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import { cleanupTurnRuntimeState } from "@/background/turns/turn-observers"
 import {
@@ -18,6 +21,7 @@ import {
   getInterruptedCancellations,
   markTurnCancelling
 } from "@/lib/repositories/turn-runs"
+import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 
 const resumeTurn = async (
   turn: DurableTurnRun,
@@ -44,6 +48,8 @@ const resumeTurn = async (
       release()
     }
   }
+  /** A stop that landed before this run could begin left nobody to finish it. */
+  await finishInterruptedCancellations(signal, turn.id)
 }
 
 /**
@@ -74,6 +80,26 @@ export const requestDurableTurnStop = async (
 }
 
 /**
+ * Stop a turn wherever it is, including one whose worker died.
+ *
+ * When this worker is running it, the abort ends it and the run settles its own
+ * rows. Otherwise nothing else will: the recorded stop keeps recovery from
+ * asking the model again, and the rows are settled here.
+ */
+export const stopDurableTurn = async (turnId: string): Promise<void> => {
+  const allowSleep = keepWorkerAwake()
+  try {
+    await requestDurableTurnStop(turnId)
+    abortAndClearController(turnId)
+    if (!isTurnExecuting(turnId)) {
+      await finishInterruptedCancellations(undefined, turnId)
+    }
+  } finally {
+    allowSleep()
+  }
+}
+
+/**
  * Finish cancellations whose worker died mid-stop, without reissuing anything.
  *
  * Assistant row first, turn row second, one turn at a time. The two writes
@@ -88,7 +114,8 @@ export const requestDurableTurnStop = async (
  * reason, and retried on the next boot rather than settled over.
  */
 const finishInterruptedCancellations = async (
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onlyTurnId?: string
 ): Promise<void> => {
   signal?.throwIfAborted()
   const interrupted = await getInterruptedCancellations().catch((error) => {
@@ -99,6 +126,7 @@ const finishInterruptedCancellations = async (
   })
   let settled = 0
   for (const cancelled of interrupted) {
+    if (onlyTurnId !== undefined && cancelled.id !== onlyTurnId) continue
     signal?.throwIfAborted()
     if (cancelled.assistantMessageId !== undefined) {
       try {

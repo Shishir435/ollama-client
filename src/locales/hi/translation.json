@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "सहेजे गए ज्ञान को फिर से बनाना होगा",
         "description": "कुछ सहेजा गया ज्ञान किसी दूसरे एम्बेडिंग मॉडल ({{dimensions}} डायमेंशन) से इंडेक्स किया गया था। जब तक आप इसे फिर से नहीं बनाते, खोज और मेमोरी विफल हो सकती हैं।",
-        "note": "Rebuild सभी embeddings साफ़ करता है और chat history को फिर से embed करता है. Knowledge restore करने के लिए file uploads दोबारा upload करने होंगे.",
+        "note": "Rebuild chat history और upload की गई files को मौजूदा model से फिर से embed करता है.",
         "memory_disabled": "Memory बंद है, इसलिए chat embeddings rebuild नहीं हुए.",
         "action": "Embeddings rebuild करें",
         "action_rebuilding": "Rebuild हो रहा है...",
         "confirm": "Embeddings rebuild करें?",
-        "progress": "Chat embeddings rebuild हो रहे हैं ({{current}}/{{total}})",
+        "progress": "Embeddings rebuild हो रहे हैं ({{current}}/{{total}})",
         "success": "Embeddings सफलतापूर्वक rebuild हो गए.",
+        "files_failed": "जो files rebuild नहीं हुईं: {{count}}",
+        "files_failed_description": "इनका पुराना index बना रहता है। जाँचें कि एम्बेडिंग मॉडल उपलब्ध है, फिर दोबारा rebuild करें।",
         "error": "एम्बेडिंग फिर से नहीं बन सकीं। जाँचें कि एम्बेडिंग मॉडल उपलब्ध है, फिर से प्रयास करें।"
       },
       "sections": {

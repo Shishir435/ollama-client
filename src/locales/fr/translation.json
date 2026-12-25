@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "Les connaissances enregistrées doivent être reconstruites",
         "description": "Une partie des connaissances enregistrées a été indexée avec un autre modèle d’embedding ({{dimensions}} dimensions). La recherche et la mémoire peuvent échouer tant que vous ne les reconstruisez pas.",
-        "note": "La reconstruction efface tous les embeddings et réintègre l’historique du chat. Les fichiers devront être téléversés à nouveau pour restaurer les connaissances.",
+        "note": "La reconstruction réintègre l’historique du chat et les fichiers téléversés avec le modèle actuel.",
         "memory_disabled": "La mémoire est désactivée, les embeddings du chat n’ont donc pas été reconstruits.",
         "action": "Reconstruire les embeddings",
         "action_rebuilding": "Reconstruction...",
         "confirm": "Reconstruire les embeddings ?",
-        "progress": "Reconstruction des embeddings du chat ({{current}}/{{total}})",
+        "progress": "Reconstruction des embeddings ({{current}}/{{total}})",
         "success": "Embeddings reconstruits avec succès.",
+        "files_failed": "Fichiers non reconstruits : {{count}}",
+        "files_failed_description": "Ils gardent leur ancien index. Vérifiez que le modèle d’embedding est joignable, puis relancez la reconstruction.",
         "error": "Impossible de reconstruire les embeddings. Vérifiez que le modèle d’embedding est joignable, puis réessayez."
       },
       "sections": {

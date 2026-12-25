@@ -144,4 +144,8 @@ describe("document library", () => {
     expect(await knowledgeDb.knowledgeFiles.get("a")).toBeUndefined()
     expect(await vectorDb.vectors.toCollection().primaryKeys()).toEqual([3, 4])
   })
+  it("re-embeds passages whose library entry is gone", async () => {
+    await reindexDocument("b", vi.fn())
+    expect((await vectorDb.vectors.get(3))?.metadata.embeddingModel).toBe("new")
+  })
 })

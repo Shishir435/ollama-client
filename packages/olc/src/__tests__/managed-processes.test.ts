@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const listenersMock = vi.hoisted(() => vi.fn())
 const processIdentityMock = vi.hoisted(() => vi.fn())
+const callerLocaleIdentityMock = vi.hoisted(() => vi.fn())
 
 vi.mock("../ollama/process.js", () => ({
+  callerLocaleIdentity: callerLocaleIdentityMock,
   listeners: listenersMock,
   processIdentity: processIdentityMock
 }))
@@ -24,6 +26,7 @@ beforeEach(async () => {
   vi.stubEnv("OLC_DATA_DIR", tempRoot)
   listenersMock.mockReset()
   processIdentityMock.mockReset()
+  callerLocaleIdentityMock.mockReset().mockResolvedValue("not-recorded")
   listenersMock.mockResolvedValue([
     {
       pid: process.pid,
@@ -135,6 +138,29 @@ describe("managed process registry", () => {
     expect(await listManagedProcesses()).toEqual([])
     expect(await readdir(path.join(tempRoot, "processes"))).toEqual([])
   })
+
+  it.skipIf(process.platform === "win32")(
+    "keeps a server an older olc recorded in the caller's locale",
+    async () => {
+      await registerManagedProcess({
+        service: "ollama",
+        url: "http://127.0.0.1:11434",
+        pid: process.pid
+      })
+      processIdentityMock.mockResolvedValue({
+        pid: process.pid,
+        identity: "pinned-locale-identity",
+        executable: "olc",
+        uid: 0
+      })
+      callerLocaleIdentityMock.mockResolvedValue("test-process-identity")
+
+      expect(await listManagedProcesses()).toEqual([
+        expect.objectContaining({ service: "ollama", pid: process.pid })
+      ])
+      expect(await readdir(path.join(tempRoot, "processes"))).toHaveLength(1)
+    }
+  )
 
   it("checks several managed process identities concurrently", async () => {
     await registerManagedProcess({

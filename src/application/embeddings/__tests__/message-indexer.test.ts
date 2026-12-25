@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { reopenClearedMessages } from "@/lib/embeddings/message-revisions"
 import { deleteVectors, storeVector } from "@/lib/embeddings/storage"
 import { getMessageForIndexing } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
   listAgentResultMessageIds,
-  listMessageIndexJobs
+  listMessageIndexJobs,
+  queueMessageIndexJobs
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 import { EmbeddingService } from "../embedding-service"
-import { resumeMessageIndexing } from "../message-indexer"
+import {
+  enqueueMessageIndexing,
+  resumeMessageIndexing
+} from "../message-indexer"
 
 vi.mock("../embedding-service", () => ({
   EmbeddingService: { generate: vi.fn() }
@@ -32,7 +37,8 @@ vi.mock("@/lib/embeddings/content-quality-filter", () => ({
 }))
 vi.mock("@/lib/embeddings/message-revisions", () => ({
   messageRevision: vi.fn(async () => "revision"),
-  activateMessageRevision: vi.fn(async () => true)
+  activateMessageRevision: vi.fn(async () => true),
+  reopenClearedMessages: vi.fn(async () => undefined)
 }))
 vi.mock("@/lib/embeddings/storage", () => ({
   deleteVectors: vi.fn(async () => 0),
@@ -224,5 +230,16 @@ describe("background message indexing recovery", () => {
     ).rejects.toMatchObject({ name: "AbortError" })
     expect(storeVector).not.toHaveBeenCalled()
     expect(acknowledgeMessageIndexJob).not.toHaveBeenCalled()
+  })
+  it("reopens cleared messages only for a rebuild, before queueing it", async () => {
+    await enqueueMessageIndexing([42])
+    expect(queueMessageIndexJobs).toHaveBeenCalledExactlyOnceWith([42], false)
+    expect(reopenClearedMessages).not.toHaveBeenCalled()
+
+    await enqueueMessageIndexing([], { rebuild: true })
+    expect(queueMessageIndexJobs).toHaveBeenLastCalledWith([], true)
+    expect(
+      vi.mocked(reopenClearedMessages).mock.invocationCallOrder[0]
+    ).toBeLessThan(vi.mocked(queueMessageIndexJobs).mock.invocationCallOrder[1])
   })
 })

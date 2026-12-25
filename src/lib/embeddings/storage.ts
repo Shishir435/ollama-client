@@ -279,8 +279,11 @@ export const deleteVectors = async (filters: {
   fileId?: string
   url?: string
   messageId?: number
+  /** The caller indexes these messages again, so they are not "cleared". */
+  rebuilding?: boolean
 }): Promise<number> => {
   const { type, source, sessionId, fileId, url, messageId } = filters
+  const allChatsReason = filters.rebuilding ? "rebuilding" : "cleared"
 
   // Start from an indexed scope before materializing rows for deletion/fencing.
   let query = fileId
@@ -318,7 +321,7 @@ export const deleteVectors = async (filters: {
     const states = await vectorDb.messageState.toArray()
     await fenceMessageVectors(
       states.map((state) => state.messageId),
-      "cleared"
+      allChatsReason
     )
   }
   if (sessionId && type === "chat") await fenceSessionVectors(sessionId)
@@ -332,7 +335,7 @@ export const deleteVectors = async (filters: {
     await fenceMessageVectors(
       [...new Set(messageIds)],
       type === "chat" && !sessionId && messageId === undefined
-        ? "cleared"
+        ? allChatsReason
         : "deleted"
     )
   const ids = matches
@@ -503,6 +506,15 @@ export const clearAllVectors = async (
   keywordIndexManager.clear()
 
   return count
+}
+
+/**
+ * Makes room for a rebuild. File passages stay: they are the only copy of an
+ * uploaded file's text, and each file replaces its own when it is re-embedded.
+ */
+export const clearVectorsForRebuild = async (): Promise<void> => {
+  await deleteVectors({ type: "chat", rebuilding: true })
+  await deleteVectors({ type: "webpage" })
 }
 
 /**

@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "已保存的知识需要重建",
         "description": "部分已保存的知识是用另一个嵌入模型（{{dimensions}} 维）索引的。重建之前，搜索和记忆可能会失败。",
-        "note": "重建会清除所有 Embedding，并重新嵌入聊天历史。文件上传需要重新上传，才能恢复知识。",
+        "note": "重建会用当前模型重新嵌入聊天历史和已上传的文件。",
         "memory_disabled": "记忆已关闭，因此未重建聊天 Embedding。",
         "action": "重建 Embedding",
         "action_rebuilding": "正在重建...",
         "confirm": "重建 Embedding？",
-        "progress": "正在重建聊天 Embedding（{{current}}/{{total}}）",
+        "progress": "正在重建 Embedding（{{current}}/{{total}}）",
         "success": "Embedding 重建成功。",
+        "files_failed": "未重建的文件：{{count}}",
+        "files_failed_description": "它们保留原来的索引。请确认嵌入模型可以访问，然后再次重建。",
         "error": "无法重建嵌入。请确认嵌入模型可以访问，然后重试。"
       },
       "sections": {

@@ -1,5 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { resolveConfig } from "../../../config.js"
 import { resolveOpencodeConfig } from "../config.js"
@@ -29,13 +32,16 @@ afterEach(async () => {
 
 const fakeManifest = () => {
   const install = vi.fn(() => ({ linked: true }))
+  const remove = vi.fn()
   return {
     manifest: {
       install,
+      remove,
       pluginEntry: "file:///tmp/olc-bridge/port-8084/bridge.ts",
       directory: "/tmp/olc-bridge/port-8084"
     } as unknown as ToolManifest,
-    install
+    install,
+    remove
   }
 }
 
@@ -68,6 +74,31 @@ describe("createBackendSupervisor", () => {
 
     await supervisor.ensureReady()
     expect(install).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves the plugin directory for the manifest to clean up", () => {
+    const directory = mkdtempSync(join(tmpdir(), "olc-server-test-"))
+    const notes = join(directory, "notes.txt")
+    writeFileSync(notes, "mine")
+    const { manifest, remove } = fakeManifest()
+    const supervisor = createBackendSupervisor({
+      config: resolveConfig(),
+      opencode: resolveOpencodeConfig({
+        options: { PLUGIN_DIR: directory },
+        port: 8084
+      }),
+      manifest,
+      log: () => {}
+    })
+
+    try {
+      supervisor.kill()
+
+      expect(remove).toHaveBeenCalledTimes(1)
+      expect(readFileSync(notes, "utf8")).toBe("mine")
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   })
 
   it("installs nothing when the bridge is disabled", async () => {

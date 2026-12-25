@@ -18,6 +18,7 @@ import {
   refineProviderFailureMessageKey
 } from "@/lib/providers/provider-errors"
 import { getProviderDisplayName } from "@/lib/providers/registry"
+import { sendRuntimeMessage } from "@/lib/retained-runtime-messages"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
@@ -51,6 +52,14 @@ const createPort = (): ChatStreamPort => {
 const createRequestId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `chat-stream-${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+const stopDurableTurn = (requestId: string) => {
+  sendRuntimeMessage(MESSAGE_KEYS.PROVIDER.STOP_GENERATION, {
+    payload: { requestId }
+  }).catch((error) => {
+    logger.error("Failed to send stop message", "useChatStream", { error })
+  })
+}
 
 type TerminalCallback = NonNullable<ChatStreamSessionCallbacks["onTerminal"]>
 type Terminal = Parameters<TerminalCallback>[0]
@@ -92,7 +101,8 @@ export const useChatStream = ({
         schedule: (callback, delayMs) => window.setTimeout(callback, delayMs),
         createRequestId,
         lockChat,
-        getLastDisconnectError: () => browser.runtime.lastError?.message
+        getLastDisconnectError: () => browser.runtime.lastError?.message,
+        stopDurableTurn
       })
   )
 

@@ -1723,13 +1723,15 @@
       "embedding_health": {
         "title": "Saved knowledge needs rebuilding",
         "description": "Some saved knowledge was indexed by a different embedding model ({{dimensions}} dimensions). Search and memory can fail until you rebuild it.",
-        "note": "Rebuild clears all embeddings and re-embeds chat history. File uploads will need to be re-uploaded to restore knowledge.",
+        "note": "Rebuild re-embeds your chat history and uploaded files with the current model.",
         "memory_disabled": "Memory is off, so chat embeddings were not rebuilt.",
         "action": "Rebuild embeddings",
         "action_rebuilding": "Rebuilding...",
         "confirm": "Rebuild embeddings?",
-        "progress": "Rebuilding chat embeddings ({{current}}/{{total}})",
+        "progress": "Rebuilding embeddings ({{current}}/{{total}})",
         "success": "Embeddings rebuilt successfully.",
+        "files_failed": "Files not rebuilt: {{count}}",
+        "files_failed_description": "They keep their old index. Check that the embedding model is reachable, then rebuild again.",
         "error": "Couldn't rebuild embeddings. Check that the embedding model is reachable, then try again."
       }
     },

@@ -355,7 +355,7 @@ describe("durable job rows decode as their writers wrote them", () => {
       const { vectorDb } = await import("@/lib/embeddings/db")
       const { storeVector, clearAllVectors } =
         await import("@/lib/embeddings/storage")
-      const { fenceMessageVectors } =
+      const { fenceMessageVectors, reopenClearedMessages } =
         await import("@/lib/embeddings/message-revisions")
       await vectorDb.messageState.clear()
       await vectorDb.deletedSessions.clear()
@@ -383,6 +383,9 @@ describe("durable job rows decode as their writers wrote them", () => {
         0
       )
       await clearAllVectors("chat")
+      // A job still queued from before the clear asks for the message here.
+      expect(await facade.getMessageForIndexing(id)).toBeUndefined()
+      await reopenClearedMessages()
       const rebuilt = (await facade.getMessageForIndexing(id))!
       expect(rebuilt.token).not.toBe(old.token)
       expect(await storeVector("held before clear", [1, 0], metadata)).toBe(0)
@@ -395,6 +398,7 @@ describe("durable job rows decode as their writers wrote them", () => {
       // A deletion can be fenced before its SQLite delete reaches the owner.
       await fenceMessageVectors([id])
       await clearAllVectors("chat")
+      await reopenClearedMessages()
       expect(await facade.getMessageForIndexing(id)).toBeUndefined()
       await facade.deleteMessageSubtree(id)
       expect(

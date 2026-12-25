@@ -75,7 +75,8 @@ import type {
 import {
   reconnectDurableTurn,
   resumeIncompleteTurnRuns,
-  startDurableTurn
+  startDurableTurn,
+  stopDurableTurn
 } from "@/background/durable-turn-runtime"
 import { hasAbortController } from "@/background/lib/abort-controller-registry"
 
@@ -764,5 +765,63 @@ describe("interrupted cancellation recovery", () => {
     // Settling it here would strand an unfinished assistant no later boot can
     // find. Left as-is, the next boot retries.
     expect(mocks.finalizeCancelledTurn).not.toHaveBeenCalled()
+  })
+})
+
+describe("stopping a turn whose worker died", () => {
+  const generatingTurn = {
+    ...submission,
+    status: "generating",
+    userMessageId: 1,
+    assistantMessageId: 2,
+    updatedAt: 12
+  } satisfies DurableTurnRun
+
+  it("settles the turn itself when no run is left to do it", async () => {
+    mocks.getInterruptedCancellations.mockResolvedValue([
+      { id: "another-turn", assistantMessageId: 9 },
+      { id: "turn-1", assistantMessageId: 2 }
+    ])
+
+    await stopDurableTurn("turn-1")
+
+    expect(mocks.markTurnCancelling).toHaveBeenCalledWith("turn-1")
+    expect(mocks.updateMessage).toHaveBeenCalledExactlyOnceWith(2, {
+      done: true
+    })
+    expect(mocks.finalizeCancelledTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-1"
+    )
+    expect(mocks.handleChat).not.toHaveBeenCalled()
+  })
+
+  it("leaves the rows to a run that is still going", async () => {
+    const generation = deferred<void>()
+    mocks.handleChat.mockImplementationOnce(async () => generation.promise)
+    const running = startDurableTurn(submission, 1, 2, {})
+    try {
+      await vi.waitFor(() => expect(mocks.handleChat).toHaveBeenCalledOnce())
+      await stopDurableTurn("turn-1")
+      expect(mocks.markTurnCancelling).toHaveBeenCalledWith("turn-1")
+      expect(mocks.finalizeCancelledTurn).not.toHaveBeenCalled()
+    } finally {
+      generation.resolve()
+      await running.catch(() => undefined)
+    }
+  })
+
+  it("finishes a turn stopped while startup was about to resume it", async () => {
+    mocks.getIncompleteTurnRuns.mockResolvedValue([generatingTurn])
+    mocks.getInterruptedCancellations
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: "turn-1", assistantMessageId: 2 }])
+    mocks.updateTurnRun.mockResolvedValue(false)
+
+    await resumeIncompleteTurnRuns()
+
+    expect(mocks.handleChat).not.toHaveBeenCalled()
+    expect(mocks.finalizeCancelledTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-1"
+    )
   })
 })

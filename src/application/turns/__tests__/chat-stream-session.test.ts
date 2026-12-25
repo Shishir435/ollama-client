@@ -354,6 +354,7 @@ describe("ChatStreamSession", () => {
 
   it("cancels while a reconnect is scheduled without reopening a port", () => {
     const scheduled: Array<() => void> = []
+    const stopDurableTurn = vi.fn()
     const session = new ChatStreamSession(
       {
         connectPort: () => {
@@ -363,7 +364,8 @@ describe("ChatStreamSession", () => {
         },
         schedule: (callback, delayMs) =>
           delayMs === 250 ? scheduled.push(callback) : callback(),
-        createRequestId: () => "request-1"
+        createRequestId: () => "request-1",
+        stopDurableTurn
       },
       callbacks
     )
@@ -404,6 +406,9 @@ describe("ChatStreamSession", () => {
     expect(session.stop()).toBe(true)
     scheduled[0]()
 
+    expect(stopDurableTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-cancel-reconnect"
+    )
     expect(ports).toHaveLength(1)
     expect(rendered.at(-1)).toMatchObject({
       content: "partial",

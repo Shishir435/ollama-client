@@ -587,13 +587,17 @@ export const createBackendSupervisor = ({
           // The child may already have exited.
         }
       }
-      for (const directory of [state.jailRoot, opencode.PLUGIN_DIR]) {
-        if (!directory) continue
-        try {
-          fs.rmSync(directory, { recursive: true, force: true })
-        } catch {
-          // Best effort; both live under the system temp directory.
+      try {
+        if (state.jailRoot) {
+          fs.rmSync(state.jailRoot, { recursive: true, force: true })
         }
+      } catch {
+        // Best effort; it lives under the system temp directory.
+      }
+      try {
+        manifest.remove()
+      } catch (error) {
+        log(`Could not remove the bridge plugin: ${(error as Error).message}`)
       }
     }
   }

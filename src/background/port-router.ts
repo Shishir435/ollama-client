@@ -23,6 +23,7 @@ import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import { leasedChatId } from "@/lib/persistence/temporary-chat-lease"
 import { isTemporaryTurnId } from "@/lib/temporary-chat"
+import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 import { getMessageType } from "@/protocol/message-type"
 import {
   type ChatStreamClientEvent,
@@ -199,7 +200,12 @@ export const registerPortRouter = () => {
         return
       }
 
-      await dispatchMessage(parsed.data)
+      const allowSleep = keepWorkerAwake()
+      try {
+        await dispatchMessage(parsed.data)
+      } finally {
+        allowSleep()
+      }
     })
   })
 }

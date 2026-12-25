@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "Hay que reconstruir el conocimiento guardado",
         "description": "Parte del conocimiento guardado se indexó con otro modelo de embeddings ({{dimensions}} dimensiones). La búsqueda y la memoria pueden fallar hasta que lo reconstruyas.",
-        "note": "La reconstrucción borra todos los embeddings y vuelve a incrustar el historial de chat. Tendrás que volver a subir los archivos para restaurar el conocimiento.",
+        "note": "La reconstrucción vuelve a incrustar el historial de chat y los archivos subidos con el modelo actual.",
         "memory_disabled": "La memoria está desactivada, así que no se reconstruyeron los embeddings del chat.",
         "action": "Reconstruir embeddings",
         "action_rebuilding": "Reconstruyendo...",
         "confirm": "¿Reconstruir embeddings?",
-        "progress": "Reconstruyendo embeddings del chat ({{current}}/{{total}})",
+        "progress": "Reconstruyendo embeddings ({{current}}/{{total}})",
         "success": "Embeddings reconstruidos correctamente.",
+        "files_failed": "Archivos sin reconstruir: {{count}}",
+        "files_failed_description": "Conservan su índice anterior. Comprueba que el modelo de embeddings esté accesible y vuelve a reconstruir.",
         "error": "No se pudieron reconstruir los embeddings. Comprueba que el modelo de embeddings esté accesible y vuelve a intentarlo."
       },
       "sections": {
