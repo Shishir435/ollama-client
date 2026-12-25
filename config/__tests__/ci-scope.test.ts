@@ -29,6 +29,10 @@ describe("CI scope", () => {
     ["the scope rules", ["tools/ci/lib/ci-scope.mjs"]],
     ["the build", ["wxt.config.ts"]],
     ["the docs packages", ["docs/package.json"]],
+    [
+      "a file the build bundles",
+      ["tools/assets/onnxruntime-ThirdPartyNotices.txt.gz"]
+    ],
     ["a folder no rule names", ["brand-new/file.ts"]],
     ["an unknown file beside a known one", ["README.md", "vercel.json"]],
     ["an empty list", []]

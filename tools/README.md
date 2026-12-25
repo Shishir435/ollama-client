@@ -21,7 +21,7 @@ A pull request runs only the checks its files can affect. `tools/ci/lib/ci-scope
 
 - `pnpm test:affected <base commit>` runs the unit tests that import a file changed since that commit, and those that read the repository from disk.
 - Coverage thresholds need every test, so CI checks them on full runs only.
-- `pnpm e2e:timings <run id> [run id ...]` records browser test durations from CI runs that ran every spec. The planner balances shards by them. CI warns when a browser test has none.
+- `pnpm e2e:timings <run id> [run id ...]` records browser test durations from CI runs, and keeps the timing of tests those runs skipped. The planner balances shards by them. CI warns when a browser test has none.
 - Browser tests shorten the wait for late page content through `openConfiguredPanel`. Pass `defaultPageWaits: true` in a test about that wait or about changed settings.
 
 ## Benchmarks

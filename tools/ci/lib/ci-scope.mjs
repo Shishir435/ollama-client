@@ -13,7 +13,7 @@ const INERT = [
   /^(LICENCE|CNAME|greptile\.json|\.gitignore)$/,
   /^\.(vscode|zed|husky)\//,
   /^searxng\//,
-  /^tools\/(README\.md$|assets\/|experiments\/|instruction-audit\/)/,
+  /^tools\/(README\.md$|experiments\/|instruction-audit\/)/,
   /^\.github\/(?!workflows\/ci\.yml$|actions\/)/
 ]
 

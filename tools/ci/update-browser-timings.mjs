@@ -2,8 +2,8 @@
 
 /**
  * Records how long each critical browser test takes, which the shard planner
- * balances by. Downloads the results of a few recent CI runs that ran every
- * browser test, and needs a signed-in `gh`.
+ * balances by. Downloads the results of recent CI runs and keeps the recorded
+ * timing of any test they did not run. Needs a signed-in `gh`.
  * Usage: pnpm e2e:timings <run id> [run id ...]
  */
 import { execFileSync } from "node:child_process"
@@ -16,6 +16,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { mergeTimings } from "./lib/browser-timings.mjs"
 
 const runs = process.argv.slice(2)
 if (runs.length === 0 || runs.some((run) => !/^\d+$/.test(run)))
@@ -25,8 +26,6 @@ const path = resolve(
   import.meta.dirname,
   "../benchmarks/critical-browser-test-timings.json"
 )
-const median = (values) =>
-  values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
 /** Passing attempts only: a failed one lasts as long as its timeout. */
 const durations = new Map()
@@ -62,17 +61,6 @@ try {
   rmSync(directory, { recursive: true, force: true })
 }
 
-const byProject = new Map()
-const tests = Object.fromEntries(
-  [...durations]
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([key, values]) => {
-      const medianMs = Math.round(median(values))
-      const project = key.split("|")[0]
-      byProject.set(project, [...(byProject.get(project) ?? []), medianMs])
-      return [key, { medianMs, sampleCount: values.length }]
-    })
-)
 const previous = JSON.parse(readFileSync(path, "utf8"))
 const next = {
   ...previous,
@@ -81,12 +69,7 @@ const next = {
     workflowRuns: runs.length,
     recordedAt: new Date().toISOString().slice(0, 10)
   },
-  projectFallbackMs: Object.fromEntries(
-    [...byProject].map(([project, values]) => [project, median(values)])
-  ),
-  tests
+  ...mergeTimings(previous, durations)
 }
 writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`)
-console.log(
-  `${Object.keys(tests).length} tests timed from ${runs.length} runs.`
-)
+console.log(`${durations.size} tests timed from ${runs.length} runs.`)
