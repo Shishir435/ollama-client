@@ -22,6 +22,7 @@ import {
   setTurnRuntimeSnapshot
 } from "@/background/turns/turn-observers"
 import { MESSAGE_KEYS } from "@/lib/constants"
+import { isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import {
   appendMessage,
@@ -69,6 +70,13 @@ export const persistTurnFailure = async (
   error: unknown
 ): Promise<void> => {
   if (assistantMessageId === undefined) return
+  /** Stopped, for example while still searching: nothing failed, so say nothing. */
+  if (isAbortError(error)) {
+    await updateMessage(assistantMessageId, { done: true }).catch(
+      () => undefined
+    )
+    return
+  }
   const failure = failureForTurn(error)
   const partial = partialForTurn(error)
   const fallback = "Turn failed before completion."

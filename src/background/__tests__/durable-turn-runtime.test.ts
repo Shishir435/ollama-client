@@ -338,6 +338,20 @@ describe("durable turn runtime", () => {
     expect(hasAbortController("turn-1")).toBe(false)
   })
 
+  it("does not call a turn failed when it is stopped before the model is asked", async () => {
+    mocks.contextBuild.mockRejectedValueOnce(
+      new DOMException("stopped", "AbortError")
+    )
+
+    await expect(startDurableTurn(submission, 1, 2, {})).rejects.toThrow()
+
+    expect(mocks.updateTurnRun).toHaveBeenLastCalledWith("turn-1", {
+      status: "cancelled",
+      failure: null
+    })
+    expect(mocks.updateMessage).toHaveBeenLastCalledWith(2, { done: true })
+  })
+
   it("reattaches an observer with a persisted snapshot", async () => {
     mocks.getTurnRun.mockResolvedValue({
       ...submission,
