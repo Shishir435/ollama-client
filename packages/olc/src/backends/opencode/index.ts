@@ -151,6 +151,7 @@ export const createOpencodeBackend = (
   const turnReader = createTurnReader({ client, log, retryAsync })
   const manifest = new ToolManifest({
     directory: opencode.PLUGIN_DIR,
+    ownsDirectory: opencode.PLUGIN_DIR_IS_GENERATED,
     endpoint: config.BRIDGE_ENDPOINT,
     token: config.BRIDGE_TOKEN,
     log: (message) => console.warn(`[Proxy] ${message}`)

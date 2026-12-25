@@ -2,6 +2,7 @@ import { EmbeddingService } from "@/application/embeddings/embedding-service"
 import { chunkTextAsync } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { assessContentQuality } from "@/lib/embeddings/content-quality-filter"
+import { reopenClearedMessages } from "@/lib/embeddings/message-revisions"
 import {
   deleteVectors,
   removeLegacyChatVectors,
@@ -204,6 +205,7 @@ export const enqueueMessageIndexing = async (
   const saved = messageIds.filter((id) => !isTemporaryRowId(id))
   if (messageIds.length > 0 && saved.length === 0) return
   messageIds = saved
+  if (options.rebuild) await reopenClearedMessages()
   await queueMessageIndexJobs(messageIds, options.rebuild ?? false)
   try {
     if (options.removeLegacyVectors) {

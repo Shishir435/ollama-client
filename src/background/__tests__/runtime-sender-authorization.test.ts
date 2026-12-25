@@ -90,6 +90,9 @@ describe("runtime sender authorization", () => {
     expect(
       messageAllowed(MESSAGE_KEYS.APP.NOTIFY_JOB_COMPLETE, extensionPage)
     ).toBe(true)
+    expect(
+      messageAllowed(MESSAGE_KEYS.PROVIDER.STOP_GENERATION, extensionPage)
+    ).toBe(true)
     expect(portAllowed("request-id", extensionPage)).toBe(true)
     expect(
       portMessageAllowed(
@@ -110,6 +113,7 @@ describe("runtime sender authorization", () => {
     )
     expect(messageAllowed(MESSAGE_KEYS.APP.NOTIFY_JOB_COMPLETE)).toBe(false)
     expect(messageAllowed(MESSAGE_KEYS.PROVIDER.CONFIRM_TOOL)).toBe(false)
+    expect(messageAllowed(MESSAGE_KEYS.PROVIDER.STOP_GENERATION)).toBe(false)
   })
 
   it("binds content-script messages to the selection-action port", () => {

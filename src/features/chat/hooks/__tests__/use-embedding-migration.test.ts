@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   vectorFirst: vi.fn(),
   requestMessageIndexing: vi.fn(),
   storeVector: vi.fn(),
-  chunkTextAsync: vi.fn()
+  chunkTextAsync: vi.fn(),
+  clearedIds: new Set<number>()
 }))
 
 vi.mock("@/lib/repositories/chat-history", () => ({
@@ -21,6 +22,9 @@ vi.mock("@/lib/repositories/chat-history", () => ({
 
 vi.mock("@/lib/embeddings/vector-store", () => ({
   vectorDb: {
+    messageState: {
+      filter: () => ({ count: async () => mocks.clearedIds.size })
+    },
     vectors: {
       where: vi.fn(() => ({
         above: vi.fn(() => ({ count: mocks.vectorsWithIdCount })),
@@ -31,6 +35,11 @@ vi.mock("@/lib/embeddings/vector-store", () => ({
     }
   },
   storeVector: mocks.storeVector
+}))
+
+vi.mock("@/lib/embeddings/message-revisions", () => ({
+  withoutClearedMessages: async (ids: number[]) =>
+    ids.filter((id) => !mocks.clearedIds.has(id))
 }))
 
 vi.mock("@/protocol/embedding-client", () => ({
@@ -60,6 +69,7 @@ const flush = async (ticks = 30) => {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.clearAllMocks()
+  mocks.clearedIds.clear()
   mocks.storeVector.mockResolvedValue(undefined)
   mocks.chunkTextAsync.mockResolvedValue([{ text: "chunk text" }])
   mocks.requestMessageIndexing.mockResolvedValue({ embedding: [0.1, 0.2, 0.3] })
@@ -131,6 +141,42 @@ describe("useEmbeddingMigration", () => {
     })
 
     expect(mocks.getMessagesPaginated).not.toHaveBeenCalled()
+  })
+
+  it("leaves a fully cleared memory alone", async () => {
+    mocks.countMessages.mockResolvedValue(2)
+    mocks.clearedIds.add(1).add(2)
+
+    renderHook(() => useEmbeddingMigration())
+
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+      await flush(20)
+    })
+
+    expect(mocks.getMessagesPaginated).not.toHaveBeenCalled()
+  })
+
+  it("indexes new messages without bringing back cleared ones", async () => {
+    mocks.countMessages.mockResolvedValue(2)
+    mocks.clearedIds.add(1)
+    mocks.getMessagesPaginated
+      .mockResolvedValueOnce([
+        { id: 1, role: "user", content: "Cleared", sessionId: "s1" },
+        { id: 2, role: "user", content: "Sent afterwards", sessionId: "s1" }
+      ])
+      .mockResolvedValue([])
+
+    renderHook(() => useEmbeddingMigration())
+
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+      await flush(30)
+    })
+
+    expect(mocks.requestMessageIndexing).toHaveBeenCalledExactlyOnceWith([2], {
+      removeLegacyVectors: true
+    })
   })
 
   it("skips system messages during migration", async () => {

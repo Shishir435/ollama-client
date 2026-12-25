@@ -120,6 +120,23 @@ describe("process identity and shutdown", () => {
     expect(kill).toHaveBeenCalledExactlyOnceWith(1234, "SIGTERM")
     expect(mocks.delay).toHaveBeenCalledTimes(40)
   })
+  it("reads the start time in one locale and time zone", async () => {
+    vi.stubEnv("LC_ALL", "en_GB.UTF-8")
+    vi.stubEnv("TZ", "Asia/Kolkata")
+    mocks.execute.mockResolvedValue({ stdout: identity })
+    try {
+      await processIdentity(1234)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(mocks.execute).toHaveBeenCalledWith(
+      "ps",
+      ["-p", "1234", "-o", "uid=,lstart=,comm="],
+      expect.objectContaining({
+        env: expect.objectContaining({ LC_ALL: "C", TZ: "UTC" })
+      })
+    )
+  })
   it("parses executable paths with spaces without dropping identity", async () => {
     mocks.execute.mockResolvedValue({
       stdout: identity.replace("/usr/local/bin", "/Applications/My Tools")

@@ -1561,13 +1561,15 @@
       "embedding_health": {
         "title": "保存済みナレッジの再構築が必要です",
         "description": "一部の保存済みナレッジは別のエンベディングモデル（{{dimensions}} 次元）でインデックスされています。再構築するまで、検索とメモリが失敗することがあります。",
-        "note": "再構築するとすべての Embedding が削除され、チャット履歴が再度 Embedding 化されます。知識を復元するにはファイルを再アップロードする必要があります。",
+        "note": "再構築すると、チャット履歴とアップロード済みファイルが現在のモデルで再度 Embedding 化されます。",
         "memory_disabled": "メモリがオフのため、チャット Embedding は再構築されませんでした。",
         "action": "Embedding を再構築",
         "action_rebuilding": "再構築中...",
         "confirm": "Embedding を再構築しますか？",
-        "progress": "チャット Embedding を再構築中（{{current}}/{{total}}）",
+        "progress": "Embedding を再構築中（{{current}}/{{total}}）",
         "success": "Embedding を正常に再構築しました。",
+        "files_failed": "再構築できなかったファイル: {{count}}",
+        "files_failed_description": "以前のインデックスはそのまま残ります。エンベディングモデルに接続できるか確認して、もう一度再構築してください。",
         "error": "エンベディングを再構築できませんでした。エンベディングモデルに接続できるか確認して、もう一度お試しください。"
       },
       "sections": {
