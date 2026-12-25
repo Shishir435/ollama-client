@@ -39,6 +39,7 @@ const SECRET = "highly-identifying-page-body-9f1ee6c8"
 const require = createRequire(import.meta.url)
 const wasmPath = require.resolve("@sqlite.org/sqlite-wasm/sqlite3.wasm")
 let wasmBuffer: ArrayBuffer
+const owners: ReturnType<typeof createChatDbEngine>[] = []
 
 beforeAll(() => {
   const wasm = readFileSync(wasmPath)
@@ -139,6 +140,7 @@ describe("migration 14 — compact terminal turn requests", () => {
 /** Stand in for the database owner; see chat-durability.smoke.test.ts. */
 const installOwner = () => {
   const engine = createChatDbEngine({ wasmBinary: Promise.resolve(wasmBuffer) })
+  owners.push(engine)
   const ready = engine.submit({ op: "setBackend", backend: "legacy" })
   globalThis.__persistenceHostCall = async (request) => {
     await ready
@@ -180,9 +182,18 @@ beforeEach(async () => {
   await clearSqliteStore()
 }, TIMEOUT)
 
-afterEach(() => {
+afterEach(async () => {
+  /**
+   * The database saves itself a second after a change. On a slow machine that
+   * lands after the next test has emptied the store, and brings its rows back.
+   */
+  await Promise.all(
+    owners
+      .splice(0)
+      .map((engine) => engine.submit({ op: "flush" }).catch(() => undefined))
+  )
   globalThis.__persistenceHostCall = undefined
-})
+}, TIMEOUT)
 
 const bootFreshContext = async () => {
   vi.resetModules()

@@ -25,6 +25,7 @@ const CREATED_AT = 1_700_000_000_000
 const require = createRequire(import.meta.url)
 const wasmPath = require.resolve("@sqlite.org/sqlite-wasm/sqlite3.wasm")
 let wasmBuffer: ArrayBuffer
+const owners: ReturnType<typeof createChatDbEngine>[] = []
 
 beforeAll(() => {
   const wasm = readFileSync(wasmPath)
@@ -36,6 +37,7 @@ beforeAll(() => {
 
 const installOwner = () => {
   const engine = createChatDbEngine({ wasmBinary: Promise.resolve(wasmBuffer) })
+  owners.push(engine)
   const ready = engine.submit({ op: "setBackend", backend: "legacy" })
   globalThis.__persistenceHostCall = async (request) => {
     await ready
@@ -77,9 +79,18 @@ beforeEach(async () => {
   await clearSqliteStore()
 }, TIMEOUT)
 
-afterEach(() => {
+afterEach(async () => {
+  /**
+   * The database saves itself a second after a change. On a slow machine that
+   * lands after the next test has emptied the store, and brings its rows back.
+   */
+  await Promise.all(
+    owners
+      .splice(0)
+      .map((engine) => engine.submit({ op: "flush" }).catch(() => undefined))
+  )
   globalThis.__persistenceHostCall = undefined
-})
+}, TIMEOUT)
 
 const notice = (resolvedAt?: number) => ({
   permissionNotice: {
