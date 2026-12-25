@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
-import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import {
   createTemporaryChatId,
   createTurnId,
@@ -30,6 +30,9 @@ beforeEach(async () => {
   engine = createChatDbEngine({ wasmBinary: Promise.resolve(wasmBinary) })
   await engine.submit({ op: "setBackend", backend: "legacy" })
 })
+
+/** A save still waiting here would reach the disk during the next test. */
+afterEach(() => engine.submit({ op: "flush" }))
 
 const MARKER = "marker-7f3a-only-in-memory"
 
