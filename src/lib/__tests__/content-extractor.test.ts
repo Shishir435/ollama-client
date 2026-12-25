@@ -229,6 +229,7 @@ describe("Content Extractor", () => {
 
     afterEach(() => {
       vi.useRealTimers()
+      vi.unstubAllGlobals()
       vi.restoreAllMocks()
     })
 
@@ -271,6 +272,126 @@ describe("Content Extractor", () => {
       await vi.runAllTimersAsync()
 
       expect((await promise).metrics.mutationsDetected).toBe(1)
+    })
+
+    describe("how long it waits", () => {
+      const address = "https://www.example.com/article"
+      const waits: ContentExtractionConfig = {
+        ...defaultConfig,
+        scrollStrategy: "smart",
+        scrollDelay: 300,
+        mutationObserverTimeout: 2000,
+        networkIdleTimeout: 1000
+      }
+      const FULL_WAIT = 500 + 2000 + 200
+      const STILL_WAIT = 500 + 200
+      /** The page looked still until the watch had begun. */
+      const WATCH_WAIT = 2000 + 200
+
+      /** A page loaded `age` ms ago at `loadedFrom`, and `height` px tall. */
+      const openPage = ({
+        age = 60_000,
+        loadedFrom = address,
+        height = window.innerHeight
+      } = {}) => {
+        window.location.href = `${address}#section`
+        vi.setSystemTime(0)
+        vi.spyOn(performance, "now").mockReturnValue(age + 1000)
+        vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+          { name: loadedFrom, loadEventEnd: 1000 } as never
+        ])
+        vi.spyOn(
+          document.documentElement,
+          "scrollHeight",
+          "get"
+        ).mockReturnValue(height)
+      }
+      const addText = () => document.body.append("more")
+      const read = async (config = waits) => {
+        const reading = extractContentWithLoading(config)
+        await vi.runAllTimersAsync()
+        const { metrics } = await reading
+        return { ...metrics, duration: metrics.duration as number }
+      }
+
+      it("finishes early on a page that stays still", async () => {
+        openPage()
+        expect((await read()).duration).toBe(120 + STILL_WAIT)
+      })
+
+      it("waits in full on a page that only just loaded", async () => {
+        openPage({ age: 4999 })
+        expect((await read()).duration).toBe(120 + FULL_WAIT)
+      })
+
+      it("waits in full on a page that changed its address without a load", async () => {
+        openPage({ loadedFrom: "https://www.example.com/" })
+        expect((await read()).duration).toBe(120 + FULL_WAIT)
+      })
+
+      it("waits in full when the browser does not say when the page loaded", async () => {
+        openPage()
+        vi.mocked(performance.getEntriesByType).mockReturnValue([])
+        expect((await read()).duration).toBe(120 + FULL_WAIT)
+      })
+
+      it("waits in full on a page that changed while it was scrolled", async () => {
+        openPage({ height: window.innerHeight * 2 })
+        setTimeout(addText, 200)
+        const { duration, mutationsDetected } = await read()
+        expect(duration).toBe(120 + 2 * 300 + FULL_WAIT)
+        expect(mutationsDetected).toBe(0)
+      })
+
+      it("waits in full when text arrives just after the scroll", async () => {
+        openPage()
+        setTimeout(addText, 120 + 499)
+        const { duration, mutationsDetected } = await read()
+        expect(duration).toBe(120 + WATCH_WAIT)
+        expect(mutationsDetected).toBe(1)
+      })
+
+      it("waits in full when a request finishes just after the scroll", async () => {
+        let finishRequest = () => {}
+        vi.stubGlobal(
+          "PerformanceObserver",
+          class {
+            constructor(callback: () => void) {
+              finishRequest = callback
+            }
+            observe() {}
+            disconnect() {}
+          }
+        )
+        openPage()
+        setTimeout(() => finishRequest(), 120 + 499)
+        expect((await read()).duration).toBe(120 + WATCH_WAIT)
+      })
+
+      it("scrolls a settled page half a screen at a time, up to 20 steps", async () => {
+        const screens = async (count: number, age?: number) => {
+          openPage({ height: window.innerHeight * (1 + count), age })
+          return (await read({ ...waits, scrollDepth: 1 })).scrollSteps
+        }
+        expect(await screens(0.4)).toBe(1)
+        expect(await screens(3)).toBe(6)
+        expect(await screens(50)).toBe(20)
+        expect(await screens(0.4, 0)).toBe(20)
+      })
+
+      it("reaches the bottom before it waits, and gives it at least 500 ms", async () => {
+        openPage({ height: 5000 })
+        const reading = extractContentWithLoading({
+          ...waits,
+          scrollStrategy: "instant",
+          mutationObserverTimeout: 100,
+          networkIdleTimeout: 0
+        })
+        await vi.advanceTimersByTimeAsync(120)
+        expect(window.scrollTo).toHaveBeenLastCalledWith(0, 5000)
+        await vi.runAllTimersAsync()
+        expect((await reading).metrics.duration).toBe(120 + 500)
+      })
     })
 
     it("should handle errors gracefully", async () => {

@@ -225,34 +225,92 @@ export const waitForNetworkIdle = (
   })
 }
 
+/** How long a page must have been loaded before its silence means it is done. */
+const SETTLED_PAGE_AGE_MS = 5000
+
+/** How long a settled page must stay still for the wait to end early. */
+const STILL_PAGE_MS = 500
+
+/** Time content below the last scroll position gets to load. */
+const BOTTOM_LOAD_MS = 500
+
+const withoutHash = (address: string): string => address.split("#")[0]
+
 /**
- * Monitor DOM mutations
+ * Whether the page finished loading a while ago and has not moved to another
+ * address since. A page that changes its address without a load can still be
+ * fetching, and a content script cannot see a request until it is done, so
+ * such a page never counts as settled.
+ */
+export const isSettledPage = (): boolean => {
+  const [load] = performance.getEntriesByType(
+    "navigation"
+  ) as PerformanceNavigationTiming[]
+  if (!load?.loadEventEnd) return false
+  return (
+    performance.now() - load.loadEventEnd >= SETTLED_PAGE_AGE_MS &&
+    withoutHash(load.name) === withoutHash(window.location.href)
+  )
+}
+
+const watchDOM = (
+  onMutation: (mutations: MutationRecord[]) => void
+): (() => void) => {
+  const observer = new MutationObserver(onMutation)
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: false,
+    characterData: true
+  })
+  return () => observer.disconnect()
+}
+
+/**
+ * Counts DOM changes until the timeout. With `stillFor`, it stops after that
+ * long if nothing has changed and no request has finished; any sign of life
+ * brings back the whole wait.
  */
 export const observeDOMChanges = (
   timeout: number,
-  onMutation?: (mutations: MutationRecord[]) => void
+  onMutation?: (mutations: MutationRecord[]) => void,
+  stillFor?: number
 ): Promise<number> => {
   return new Promise((resolve) => {
     let mutationCount = 0
-    const observer = new MutationObserver((mutations) => {
+    let stillTimer: ReturnType<typeof setTimeout> | undefined
+    const stopWatching = watchDOM((mutations) => {
+      clearTimeout(stillTimer)
       mutationCount += mutations.length
-      if (onMutation) {
-        onMutation(mutations)
-      }
+      onMutation?.(mutations)
     })
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: false,
-      characterData: true
-    })
-
-    setTimeout(() => {
-      observer.disconnect()
+    const stopListening = addNetworkActivityListener(() =>
+      clearTimeout(stillTimer)
+    )
+    const finish = () => {
+      clearTimeout(stillTimer)
+      clearTimeout(timeoutTimer)
+      stopWatching()
+      stopListening()
       resolve(mutationCount)
-    }, timeout)
+    }
+    const timeoutTimer = setTimeout(finish, timeout)
+    if (stillFor !== undefined && stillFor < timeout)
+      stillTimer = setTimeout(finish, stillFor)
   })
+}
+
+const SMART_SCROLL_STEPS = 20
+
+/**
+ * Steps of at least half a screen, so a page a little taller than the window
+ * is not scrolled a few pixels at a time. Every part still comes into view.
+ */
+const smartStepsFor = (depth: number): number => {
+  const distance =
+    (document.documentElement.scrollHeight - window.innerHeight) * depth
+  const steps = Math.ceil(distance / (window.innerHeight / 2))
+  return Math.min(SMART_SCROLL_STEPS, Math.max(1, steps))
 }
 
 /**
@@ -302,12 +360,13 @@ export const scrollStrategies = {
   smart: async (
     depth: number,
     delay: number,
-    onProgress?: (progress: number) => void
+    onProgress?: (progress: number) => void,
+    stepCount: number = SMART_SCROLL_STEPS
   ): Promise<number> => {
     // Smart strategy: Use Intersection Observer to detect when content loads
     const maxScroll =
       (document.documentElement.scrollHeight - window.innerHeight) * depth
-    const scrollStep = maxScroll / 20 // More steps for better detection
+    const scrollStep = maxScroll / stepCount
     let currentScroll = 0
     let steps = 0
     let lastContentHeight = document.documentElement.scrollHeight
@@ -392,6 +451,10 @@ export const extractContentWithLoading = async (
       })
     }
 
+    const settled = isSettledPage()
+    /** A page that reacts to the scroll may still be loading what it asked for. */
+    let mayFinishEarly = settled
+
     // Step 2: Scroll and trigger lazy loading
     if (config.scrollStrategy !== "none" && config.enabled) {
       // Always start extraction from top so we scan the full page deterministically.
@@ -401,6 +464,9 @@ export const extractContentWithLoading = async (
       logger.verbose("Executing scroll strategy", "extractContentWithLoading", {
         strategy: config.scrollStrategy
       })
+      const stopWatching = watchDOM(() => {
+        mayFinishEarly = false
+      })
       try {
         metrics.scrollSteps = await scrollStrategies[config.scrollStrategy](
           config.scrollDepth,
@@ -409,7 +475,8 @@ export const extractContentWithLoading = async (
             logger.verbose("Scroll progress", "extractContentWithLoading", {
               percent: (progress * 100).toFixed(0)
             })
-          }
+          },
+          settled ? smartStepsFor(config.scrollDepth) : undefined
         )
       } catch (error) {
         const errorMsg = `Scroll error: ${getErrorMessage(error)}`
@@ -417,7 +484,16 @@ export const extractContentWithLoading = async (
         logger.error("Scroll error", "extractContentWithLoading", {
           error: errorMsg
         })
+      } finally {
+        stopWatching()
       }
+
+      /** Before the waits below, so they also cover what the bottom loads. */
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      const covered = mayFinishEarly ? config.mutationObserverTimeout : 0
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.max(0, BOTTOM_LOAD_MS - covered))
+      )
     }
 
     // Step 3: Monitor DOM mutations
@@ -430,7 +506,8 @@ export const extractContentWithLoading = async (
             logger.verbose("Detected mutations", "extractContentWithLoading", {
               count: mutations.length
             })
-          }
+          },
+          mayFinishEarly ? STILL_PAGE_MS : undefined
         )
       } catch (error) {
         const errorMsg = `Mutation observer error: ${getErrorMessage(error)}`
@@ -456,13 +533,7 @@ export const extractContentWithLoading = async (
       }
     }
 
-    // Step 5: Final scroll to bottom to ensure all content is loaded
-    if (config.scrollStrategy !== "none" && config.enabled) {
-      window.scrollTo(0, document.documentElement.scrollHeight)
-      await new Promise((resolve) => setTimeout(resolve, 500))
-    }
-
-    // Step 6: Clone document for Readability (will be done in index.ts)
+    // Step 5: Clone document for Readability (will be done in index.ts)
     // Restore user's prior scroll position after extraction to avoid visual jump.
     window.scrollTo(initialScrollX, initialScrollY)
 
