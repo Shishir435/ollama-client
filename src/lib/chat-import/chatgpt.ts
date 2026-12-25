@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { webAddress } from "@/lib/link-addresses"
 import {
   type Draft,
   newDraft,
@@ -62,7 +63,12 @@ const PartSchema = z.object({
 })
 const ThoughtSchema = z.object({ summary: text, content: text })
 const AttachmentSchema = z.object({ id: text, name: text, mime_type: text })
-const ReferenceSchema = z.object({ matched_text: z.string(), alt: z.string() })
+const ReferenceSchema = z.object({
+  matched_text: z.string(),
+  alt: text,
+  items: list
+})
+const CitedPageSchema = z.object({ url: z.string(), attribution: text })
 
 /** Prompt scaffolding and browsing plumbing the source app never shows. */
 const HIDDEN_CONTENT = new Set([
@@ -77,9 +83,13 @@ const HIDDEN_CONTENT = new Set([
   "user_editable_context"
 ])
 
-const MARKER = /\ue200([^\ue200\ue201]*)\ue201/g
+/** With the space before it, kept only where it still parts two words. */
+const MARKER = /( ?)\ue200([^\ue200\ue201]*)\ue201(?=([\s.,;:!?)])?)/g
 const LEGACY_CITATION = /【\d+(?:†[^】]{0,80})?】/g
 const PRIVATE_USE = /[\ue200-\ue2ff]/g
+/** A web picture to show here, and the block it opened, in 2024 and 2025. */
+const PICTURE_REQUEST = /【\{[^】]{0,400}\}】[ \t]*\n?/g
+const CONTEXT_LIST = /^:::contextList[ \t]*\n([\s\S]*?)^:::[ \t]*$/gm
 
 /** An entity marker is `entity`, a separator, and `["type", "name", …]`. */
 const entityName = (marker: string): string => {
@@ -93,25 +103,47 @@ const entityName = (marker: string): string => {
   }
 }
 
+/** Exports since 2025 list the cited pages and leave out the Markdown for them. */
+const pageLinks = (pages: unknown[]): string => {
+  const links = new Set<string>()
+  for (const raw of pages) {
+    const page = CitedPageSchema.safeParse(raw).data
+    const address = webAddress(page?.url)
+    if (!page || !address) continue
+    const name =
+      page.attribution?.replace(/[[\]\\`<>\s]+/g, " ").trim() ||
+      new URL(address).hostname.replace(/^www\./, "")
+    const target = address.replace(/\(/g, "%28").replace(/\)/g, "%29")
+    links.add(`[${name}](${target})`)
+  }
+  return links.size > 0 ? `(${[...links].join(", ")})` : ""
+}
+
 /**
  * Citations and named things sit in the text as private-use markers. Each is
  * replaced with the Markdown the export gives for it, or removed.
  */
 const cleanText = (value: string, metadata: Message["metadata"]): string => {
-  if (!/[\ue200-\ue2ff【]/.test(value)) return value
+  if (!/[\ue200-\ue2ff【]|^:::contextList/m.test(value)) return value
   const shown = new Map<string, string>()
   const references = metadata.content_references
   if (Array.isArray(references))
     for (const raw of references) {
       const reference = ReferenceSchema.safeParse(raw).data
-      if (reference) shown.set(reference.matched_text, reference.alt)
+      if (reference)
+        shown.set(
+          reference.matched_text,
+          reference.alt || pageLinks(reference.items)
+        )
     }
   return value
-    .replace(
-      MARKER,
-      (marker, body: string) => shown.get(marker) ?? entityName(body)
-    )
+    .replace(MARKER, (match, space: string, body: string, end?: string) => {
+      const words = shown.get(match.slice(space.length)) ?? entityName(body)
+      return words || end === undefined ? space + words : ""
+    })
     .replace(LEGACY_CITATION, "")
+    .replace(PICTURE_REQUEST, "")
+    .replace(CONTEXT_LIST, "$1")
     .replace(PRIVATE_USE, "")
 }
 

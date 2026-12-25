@@ -219,8 +219,43 @@ describe("ChatGPT export", () => {
       )
     })
     expect(contents(result)).toEqual([
-      "One ([site](https://a.test)) two Oslo three  four"
+      "One ([site](https://a.test)) two Oslo three four"
     ])
+  })
+
+  it("links the cited pages when the export gives no text for them", () => {
+    const marker = "\ue200cite\ue202turn0news1\ue201"
+    const cited = (items: unknown[]) =>
+      contents(
+        chat({
+          a: node(null, "assistant", `Rates fell ${marker}.`, {
+            metadata: {
+              content_references: [{ matched_text: marker, alt: null, items }]
+            }
+          })
+        })
+      )[0]
+    expect(
+      cited([
+        { url: "https://news.test/a_(b)", attribution: "News [daily]" },
+        { url: "https://www.other.test/c" },
+        { url: "javascript:alert(1)", attribution: "Bad" }
+      ])
+    ).toBe(
+      "Rates fell ([News daily](https://news.test/a_%28b%29), [other.test](https://www.other.test/c))."
+    )
+    expect(cited([])).toBe("Rates fell.")
+  })
+
+  it("leaves out the markup around web pictures", () => {
+    const result = chat({
+      a: node(
+        null,
+        "assistant",
+        'Two mice:\n\n:::contextList\n【{"image_fetch": "Mouse A"}】\n**Mouse A**\n:::\n\n::: note'
+      )
+    })
+    expect(contents(result)[0]).toBe("Two mice:\n\n**Mouse A**\n\n\n::: note")
   })
 
   it("survives loops, lost parents and wrong types", () => {
