@@ -98,6 +98,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   missed.
 - With the selection toolbar off, selecting text no longer wakes the extension
   again and again.
+- The selection toolbar and its result panel show the whole focus outline. Its top
+  and bottom were cut off.
 - Code blocks in answers have space above and below them.
 - LM Studio: loaded models are listed, and Unload works.
 - When LM Studio cannot load a model, the chat says so instead of blaming an
