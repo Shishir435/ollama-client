@@ -36,9 +36,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - After ten answers, a new chat asks once if you want to write a store review.
   Either answer closes it for good.
+- When an answer finishes and no chat is on screen, the toolbar icon shows how
+  many are waiting. Opening the chat clears it.
 
 ### Changed
 
+- With a model running in Ollama on this computer, the chat so far, and a short
+  page added to it, are read while you type, so less is left to read when you
+  send. What you are typing is not sent until you press send. The model works a
+  little earlier for this, also when you type and then send nothing.
+- Page and file text now goes before your question in the prompt, so editing or
+  retrying a question lets a local model reuse what it already read.
+- Long answers use about half the processor time while they are written.
 - The store name is now "Ollama Client - Local AI Sidebar for Any Page". Inside
   the browser it is still Ollama Client.
 - Setup is shorter. It asks where your AI should run: on this computer, or with

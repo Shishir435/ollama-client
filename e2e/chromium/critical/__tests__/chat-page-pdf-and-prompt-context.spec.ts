@@ -91,6 +91,11 @@ test("@critical Summarize this page stages the article for a tool-less model", a
       panel.getByTitle("Pelican field notes", { exact: true })
     ).toBeVisible()
     await expect(composer).toHaveValue("How many pelicans were there?")
+    /** The model may read the page ahead, never the question being typed. */
+    await expect
+      .poll(() => JSON.stringify(server.earlyReads.at(-1)))
+      .toContain("forty strong")
+    expect(JSON.stringify(server.earlyReads)).not.toContain("How many")
     expect(server.chats).toHaveLength(0)
     await panel.bringToFront()
     await composer.press("Enter")
