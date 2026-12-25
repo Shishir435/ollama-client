@@ -70,15 +70,16 @@ export const SETTINGS_PRESETS: SettingsPreset[] = [
   {
     /**
      * Privacy strict, defined explicitly so it's reviewable, not vibes:
-     * no page access, answers grounded to the page, neither chats nor attached
-     * files embedded, web search off, caps tightened.
+     * no page access, neither chats nor attached files embedded, web search
+     * off, caps tightened. Page-only answers go off too: with no page to read,
+     * that rule refuses every question.
      */
     id: "privacy-strict",
     labelKey: "settings.presets.privacy_strict.label",
     descriptionKey: "settings.presets.privacy_strict.description",
     writes: [
       { storageKey: BROWSER.TABS_ACCESS, value: false },
-      { storageKey: CHAT.GROUNDED_ONLY_MODE, value: true },
+      { storageKey: CHAT.GROUNDED_ONLY_MODE, value: false },
       { storageKey: CHAT.AUTO_REFRESH_TAB_CONTEXT, value: false },
       { storageKey: MEMORY.ENABLED, value: false },
       { storageKey: FILE_UPLOAD.CONFIG, field: "autoEmbedFiles", value: false },

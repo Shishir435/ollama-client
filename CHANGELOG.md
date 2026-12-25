@@ -123,9 +123,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   longer cut off after two minutes and asked again on the next start.
 - Opening the Models settings no longer erases a saved "Keep alive" value.
 - The "Privacy strict" preset now does what it says: it turns off memory and stops
-  embedding attached files. The two switches it used to set did nothing. If you
-  applied it before, the update turns both off for you, unless you had switched
-  memory on yourself. Attached files have their own switch in Settings.
+  embedding attached files. The two switches it used to set did nothing. It also
+  no longer limits answers to the open page, which it cannot read: every question
+  got "Insufficient page context". If you applied it before, this is corrected for
+  you, unless you had switched memory on yourself. Attached files have their own
+  switch in Settings.
+- A question about an attached file that is not prepared for search is no longer
+  sent to the embedding model.
 - `olc -b opencode --plugin-dir <path>` removes only its own files from that
   directory when it stops. It used to delete the whole directory. It also refuses
   one that has files it would overwrite.

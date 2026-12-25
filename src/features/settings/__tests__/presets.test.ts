@@ -56,7 +56,7 @@ describe("settings presets", () => {
     expect(balanced?.writes.some((w) => w.field)).toBe(true)
   })
 
-  it("privacy-strict turns page access off and grounding on", () => {
+  it("privacy-strict turns page access off, and page-only answers with it", () => {
     const writes = getPreset("privacy-strict")?.writes ?? []
     expect(
       writes.find((w) => w.storageKey === STORAGE_KEYS.BROWSER.TABS_ACCESS)
@@ -65,7 +65,7 @@ describe("settings presets", () => {
     expect(
       writes.find((w) => w.storageKey === STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE)
         ?.value
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it("privacy-strict turns off the switches that embedding reads", async () => {

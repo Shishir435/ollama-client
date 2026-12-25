@@ -2483,7 +2483,7 @@
       "preview_hint": "Queste impostazioni verranno modificate:",
       "preview_title": "Applica {{name}}",
       "privacy_strict": {
-        "description": "Nessun accesso alle pagine, risposte ancorate alla pagina aperta, nessuna memoria, file allegati non incorporati, ricerca web disattivata.",
+        "description": "Nessun accesso alle pagine, nessuna memoria, file allegati non incorporati, ricerca web disattivata.",
         "label": "Privacy rigorosa"
       },
       "title": "Preset"

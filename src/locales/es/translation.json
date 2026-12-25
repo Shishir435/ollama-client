@@ -2483,7 +2483,7 @@
       "preview_hint": "Estos ajustes cambiarán:",
       "preview_title": "Aplicar {{name}}",
       "privacy_strict": {
-        "description": "Sin acceso a la página, respuestas ancladas a la página abierta, sin memoria, archivos adjuntos sin incorporar, búsqueda web desactivada.",
+        "description": "Sin acceso a la página, sin memoria, archivos adjuntos sin incorporar, búsqueda web desactivada.",
         "label": "Privacidad estricta"
       },
       "title": "Preajustes"

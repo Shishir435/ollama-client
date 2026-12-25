@@ -2483,7 +2483,7 @@
       "preview_hint": "Diese Einstellungen werden geändert:",
       "preview_title": "{{name}} anwenden",
       "privacy_strict": {
-        "description": "Kein Seitenzugriff, Antworten auf die geöffnete Seite verankert, kein Gedächtnis, angehängte Dateien werden nicht eingebettet, Web-Suche aus.",
+        "description": "Kein Seitenzugriff, kein Gedächtnis, angehängte Dateien werden nicht eingebettet, Web-Suche aus.",
         "label": "Strenger Datenschutz"
       },
       "title": "Voreinstellungen"

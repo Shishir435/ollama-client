@@ -2483,7 +2483,7 @@
       "preview_hint": "以下设置将会更改：",
       "preview_title": "应用 {{name}}",
       "privacy_strict": {
-        "description": "不访问页面，回答锚定到当前打开的页面，不使用记忆，不嵌入附加的文件，关闭网络搜索。",
+        "description": "不访问页面，不使用记忆，不嵌入附加的文件，关闭网络搜索。",
         "label": "严格隐私"
       },
       "title": "预设"

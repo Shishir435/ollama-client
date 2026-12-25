@@ -2130,7 +2130,7 @@
       },
       "privacy_strict": {
         "label": "Privacy strict",
-        "description": "No page access, answers grounded to the open page, no memory, attached files not embedded, web search off."
+        "description": "No page access, no memory, attached files not embedded, web search off."
       }
     },
     "reset_section": {

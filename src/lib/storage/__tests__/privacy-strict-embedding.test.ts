@@ -9,7 +9,8 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   },
   removePlasmoStoredValue: async (key: string) => {
     store.delete(key)
-  }
+  },
+  plasmoDeviceStorage: { get: async (key: string) => store.get(key) }
 }))
 
 import { STORAGE_KEYS } from "@/lib/constants"
@@ -18,6 +19,8 @@ import { settlePrivacyStrictEmbedding } from "../privacy-strict-embedding"
 const { AUTO_EMBED_CHAT, GLOBAL_AUTO_EMBED } = STORAGE_KEYS.EMBEDDINGS
 const MEMORY = STORAGE_KEYS.MEMORY.ENABLED
 const FILES = STORAGE_KEYS.FILE_UPLOAD.CONFIG
+const PAGE_ONLY = STORAGE_KEYS.CHAT.GROUNDED_ONLY_MODE
+const PAGE_ACCESS = STORAGE_KEYS.BROWSER.TABS_ACCESS
 
 describe("profiles that applied Privacy strict before it worked", () => {
   beforeEach(() => {
@@ -43,6 +46,37 @@ describe("profiles that applied Privacy strict before it worked", () => {
     await settlePrivacyStrictEmbedding()
     expect(store.get(MEMORY)).toBe(true)
     expect(store.get(FILES)).toMatchObject({ autoEmbedFiles: false })
+  })
+
+  it.each([
+    [false, false],
+    [true, true]
+  ])(
+    "with page access %s, page-only answers end up %s",
+    async (access, pageOnly) => {
+      store.set(PAGE_ACCESS, access)
+      store.set(PAGE_ONLY, true)
+      await settlePrivacyStrictEmbedding()
+      expect(store.get(PAGE_ONLY)).toBe(pageOnly)
+    }
+  )
+
+  it("waits for an interrupted import, which would restore the old values", async () => {
+    const journal = STORAGE_KEYS.BACKUP.IMPORT_JOURNAL
+    store.set(journal, { version: 1 })
+    expect(await settlePrivacyStrictEmbedding()).toBe(false)
+    expect(store.has(MEMORY)).toBe(false)
+
+    store.delete(journal)
+    expect(await settlePrivacyStrictEmbedding()).toBe(true)
+    expect(store.get(MEMORY)).toBe(false)
+  })
+
+  it("is repeated when it was cut short", async () => {
+    const signal = AbortSignal.abort()
+    await expect(settlePrivacyStrictEmbedding(signal)).rejects.toThrow()
+    expect(await settlePrivacyStrictEmbedding()).toBe(true)
+    expect(store.get(MEMORY)).toBe(false)
   })
 
   it("runs once, so a later choice is kept", async () => {

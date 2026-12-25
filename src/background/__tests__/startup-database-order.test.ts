@@ -60,6 +60,8 @@ const releaseAll = () => {
   for (const name of TASK_NAMES) tasks[name].release()
 }
 
+/** What had finished each time the Privacy strict settings were settled. */
+const settledPrivacyAfter: string[][] = []
 const resumePendingAppLifecycle = vi.fn(async () => undefined)
 const loggerError = vi.fn()
 const loggerWarn = vi.fn()
@@ -74,6 +76,11 @@ vi.mock("@/lib/app-reset", () => ({
 vi.mock("@/lib/storage/backup-import-transaction", () => ({
   recoverBackupImport: (signal?: AbortSignal) =>
     tasks["backup-import"].run(signal)
+}))
+vi.mock("@/lib/storage/privacy-strict-embedding", () => ({
+  settlePrivacyStrictEmbedding: async () => {
+    settledPrivacyAfter.push([...finished])
+  }
 }))
 vi.mock("@/lib/storage/provider-migration", () => ({
   migrateLegacyProviderStorage: (_storage: unknown, signal?: AbortSignal) =>
@@ -180,6 +187,7 @@ beforeEach(() => {
   resumePendingAppLifecycle.mockResolvedValue(undefined)
   started = []
   finished = []
+  settledPrivacyAfter.length = 0
   inFlight = 0
   peakInFlight = 0
   tasks = Object.fromEntries(
@@ -217,10 +225,12 @@ describe("background database startup", () => {
     await settle()
 
     expect(started).toEqual(["backup-import"])
+    expect(settledPrivacyAfter).toEqual([])
 
     tasks["backup-import"].release()
     await settle()
     expect(started).toEqual(["backup-import", "provider-migration"])
+    expect(settledPrivacyAfter).toEqual([["backup-import"]])
 
     tasks["provider-migration"].release()
     await settle()

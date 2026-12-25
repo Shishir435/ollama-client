@@ -2483,7 +2483,7 @@
       "preview_hint": "Ces paramètres seront modifiés :",
       "preview_title": "Appliquer {{name}}",
       "privacy_strict": {
-        "description": "Aucun accès aux pages, réponses ancrées à la page ouverte, aucune mémoire, fichiers joints non intégrés, recherche web désactivée.",
+        "description": "Aucun accès aux pages, aucune mémoire, fichiers joints non intégrés, recherche web désactivée.",
         "label": "Confidentialité stricte"
       },
       "title": "Préréglages"

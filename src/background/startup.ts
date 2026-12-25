@@ -74,11 +74,6 @@ const registerInstallHandlers = () => {
       void removeRetiredStorageKeys().catch((error) =>
         logger.warn("Retired key cleanup failed", "BackgroundSW", { error })
       )
-      void settlePrivacyStrictEmbedding().catch((error) =>
-        logger.warn("Privacy strict migration failed", "BackgroundSW", {
-          error
-        })
-      )
     }
     if (details.reason === "update" || details.reason === "install") {
       void settleLegacyWebSearchDefault(details.reason).catch((error) =>
@@ -245,6 +240,11 @@ const SCHEMA_STARTUP_TASKS: StartupTask[] = [
     id: "backup-import",
     name: "interrupted settings import",
     run: (signal) => recoverBackupImport(signal)
+  },
+  {
+    id: "privacy-strict-embedding",
+    name: "Privacy strict settings",
+    run: (signal) => settlePrivacyStrictEmbedding(signal)
   },
   {
     id: "provider-migration",
