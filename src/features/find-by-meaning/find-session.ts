@@ -14,12 +14,12 @@ import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import {
+  type AccessReply,
   describeFrame,
   type PageMessage,
   type PageReading,
   type PaintRequest,
-  PORT_NAME,
-  type ReadRequest
+  PORT_NAME
 } from "./page-script"
 import { type FindItem, type FindMatch, passageRanker } from "./rank-passages"
 import { type WordsOnly, wordsOnlyReason } from "./search-language"
@@ -58,7 +58,7 @@ export interface FindProgress {
 
 interface SessionEvents {
   onProgress: (progress: FindProgress) => void
-  /** The page changed under the search, which is then run again. */
+  /** The page's text changed. A search under way is then run again. */
   onPageChange: () => void
   /** The page was left, reloaded or closed. */
   onLost: () => void
@@ -228,7 +228,9 @@ export class FindSession {
           if (message.type === "address")
             return void this.permit(frameId, port, message.url).then(
               (allowed) => {
-                if (!allowed) lose()
+                if (allowed || frameId !== TOP_FRAME) return
+                port.disconnect()
+                lose()
               }
             )
           this.readings.set(frameId, message)
@@ -238,13 +240,12 @@ export class FindSession {
         const lose = () => {
           if (this.ports.get(frameId) !== port) return
           this.ports.delete(frameId)
-          const wasRead = this.readings.delete(frameId)
           if (this.closed) return
           if (frameId === TOP_FRAME) {
             this.close()
             ready()
             this.events.onLost()
-          } else if (wasRead) this.refresh()
+          } else this.forget(frameId)
         }
         port.onDisconnect.addListener(lose)
       }
@@ -254,21 +255,24 @@ export class FindSession {
   /**
    * Lets the page at the other end of this port be read. A frame can load
    * another page after its address was checked and keep its id, but a port ends
-   * with the page it was opened to.
+   * with the page it was opened to. A refused frame keeps its port, since it
+   * can move on to an allowed address without loading.
    */
   private async permit(
     frameId: number,
     port: chrome.runtime.Port,
-    url?: string
+    url: string
   ): Promise<boolean> {
     const access = await classifyTabAccess(url).catch(() => "restricted")
-    if (this.ports.get(frameId) !== port) return true
-    if (url && access === "ok") {
-      port.postMessage({ type: "read", url } satisfies ReadRequest)
-      return true
-    }
-    port.disconnect()
-    return false
+    const allowed = access === "ok"
+    if (this.ports.get(frameId) !== port) return allowed
+    if (!allowed) this.forget(frameId)
+    port.postMessage({ type: "access", url, allowed } satisfies AccessReply)
+    return allowed
+  }
+
+  private forget(frameId: number) {
+    if (this.readings.delete(frameId)) this.refresh()
   }
 
   /** Adds frames that appeared or loaded another page, under the same rules. */
@@ -299,9 +303,8 @@ export class FindSession {
       toItems(frameId, reading)
     )
     this.lastPaint = ""
-    if (!this.query) return
     this.events.onPageChange()
-    void this.search(this.query)
+    if (this.query) void this.search(this.query)
   }
 
   /** Words first, at once; then meaning, starting with likely and nearby text. */

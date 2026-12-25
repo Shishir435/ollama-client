@@ -153,6 +153,18 @@ describe("PageFind", () => {
     expect(lastPaint()).toEqual(["passage 0", undefined])
   })
 
+  it("shows results for text that arrived after an empty start", async () => {
+    session().hasText = false
+    session().events.onPageChange()
+    expect(find.getState().page).toBe("empty")
+    session().hasText = true
+    session().events.onPageChange()
+    expect(find.getState().page).toBe("ready")
+    await search("fridge")
+    show([match(0)])
+    expect(lastPaint()).toEqual(["passage 0", "asked"])
+  })
+
   it("follows the user to another tab with the same search", async () => {
     await search("fridge")
     show([match(0)])

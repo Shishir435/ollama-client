@@ -3,7 +3,7 @@ import type {
   PageMessage,
   PageReading,
   PaintRequest,
-  ReadRequest
+  AccessReply
 } from "../page-script"
 
 const mocks = vi.hoisted(() => ({
@@ -71,9 +71,9 @@ const makePort = (frameId: number) => {
     frameId,
     sent: [] as PaintRequest[],
     allowed: [] as string[],
-    postMessage(request: PaintRequest | ReadRequest) {
+    postMessage(request: PaintRequest | AccessReply) {
       if (request.type === "paint") this.sent.push(request)
-      else {
+      else if (request.allowed) {
         this.allowed.push(request.url)
         this.answer(reading())
       }
@@ -131,7 +131,7 @@ beforeEach(() => {
     (_tab: number, { frameId }: { frameId: number }) => {
       const port = makePort(frameId)
       ports.set(frameId, port)
-      const url = arrivals.get(frameId) ?? addressOf(frameId)
+      const url = arrivals.get(frameId) ?? addressOf(frameId) ?? ""
       queueMicrotask(() => port.answer({ type: "address", url }))
       return port
     }
@@ -245,7 +245,6 @@ describe("opening a page", () => {
     await settle()
     expect(ports.get(0)?.allowed).toEqual([PAGE])
     expect(ports.get(5)?.allowed).toEqual([])
-    expect(ports.get(5)?.disconnect).toHaveBeenCalled()
   })
 
   it("reads nothing from a page that moved after its address was checked", async () => {
@@ -254,7 +253,7 @@ describe("opening a page", () => {
     expect(ports.get(0)?.allowed).toEqual([])
   })
 
-  it("drops a frame that changes to an excluded address without loading", async () => {
+  it("drops a frame at an excluded address, and takes it back at an allowed one", async () => {
     frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
     const session = await open()
     await settle()
@@ -264,8 +263,9 @@ describe("opening a page", () => {
     expect(inFrame()).toBe(true)
     ports.get(5)?.answer({ type: "address", url: "https://bank.example/" })
     await vi.waitFor(() => expect(inFrame()).toBe(false))
-    expect(ports.get(5)?.disconnect).toHaveBeenCalled()
     expect(session.alive).toBe(true)
+    ports.get(5)?.answer({ type: "address", url: "https://video.example/next" })
+    await vi.waitFor(() => expect(inFrame()).toBe(true))
   })
 
   it("adds a frame that loads later, unless its site is excluded", async () => {
@@ -393,6 +393,17 @@ describe("searching", () => {
         matches: [{ item: { text: "Cold dough keeps for a day." } }]
       })
     )
+  })
+
+  it("tells of text that arrives before anything is searched", async () => {
+    const session = await open()
+    ports.get(0)?.answer(reading([], 2))
+    expect(session.hasText).toBe(false)
+    events.onPageChange.mockClear()
+    ports.get(0)?.answer(reading(TEXTS, 3))
+    expect(events.onPageChange).toHaveBeenCalledTimes(1)
+    expect(session.hasText).toBe(true)
+    expect(progress).toEqual([])
   })
 
   it("asks each frame to paint only its own matches", async () => {

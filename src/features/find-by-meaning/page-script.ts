@@ -50,14 +50,17 @@ interface FramesLoaded {
 /** Asks to be read. Nothing is, until the panel allows this very address. */
 interface PageAddress {
   type: "address"
-  url?: string
+  /** Empty when the page cannot tell. */
+  url: string
 }
 
 export type PageMessage = PageReading | FramesLoaded | PageAddress
 
-export interface ReadRequest {
-  type: "read"
+/** The answer. A refused page keeps the port, to ask again elsewhere. */
+export interface AccessReply {
+  type: "access"
   url: string
+  allowed: boolean
 }
 
 /**
@@ -183,6 +186,7 @@ const distance = (passage: Passage): number => {
 const serve = (port: chrome.runtime.Port) => {
   let passages: Passage[] = []
   let allowed: string | undefined
+  let asked: string | undefined
   let version = 0
   let last: string | undefined
   let painted: PaintRequest | undefined
@@ -213,11 +217,14 @@ const serve = (port: chrome.runtime.Port) => {
     timer = undefined
     changedAt = 0
     /** A page can change its address without loading, and has to ask again. */
-    const { url } = describeFrame()
-    if (!url || url !== allowed) {
+    const { url = "" } = describeFrame()
+    if (url !== allowed) {
+      if (url === asked) return
+      asked = url
       port.postMessage({ type: "address", url } satisfies PageAddress)
       return
     }
+    asked = url
     const before = passages
     const found = collectPassages(document.body ?? document.documentElement)
     passages = found.passages
@@ -273,9 +280,15 @@ const serve = (port: chrome.runtime.Port) => {
   }
 
   port.onDisconnect.addListener(leave)
-  port.onMessage.addListener((request: ReadRequest | PaintRequest) => {
-    if (request.type === "read") {
-      allowed = request.url
+  port.onMessage.addListener((request: AccessReply | PaintRequest) => {
+    if (request.type === "access") {
+      if (request.allowed) allowed = request.url
+      else {
+        /** The panel dropped the text, so it has to be sent again if allowed. */
+        passages = []
+        last = painted = undefined
+        clear()
+      }
       try {
         watch(document)
         read()

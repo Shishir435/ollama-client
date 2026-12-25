@@ -3,7 +3,7 @@ import {
   type PageMessage,
   type PageReading,
   type PaintRequest,
-  type ReadRequest,
+  type AccessReply,
   PORT_NAME,
   startPageScript
 } from "../page-script"
@@ -22,9 +22,9 @@ const highlights = new Map<string, FakeHighlight>()
 const painted = (name: string) => highlights.get(name)?.ranges.map(String)
 
 let leaveAll: (() => void)[] = []
-const connect = (name = PORT_NAME, allow = (_url?: string) => true) => {
+const connect = (name = PORT_NAME, allow = (_url: string) => true) => {
   let connected: Listener<unknown> = () => undefined
-  let request: Listener<PaintRequest | ReadRequest> = () => undefined
+  let request: Listener<PaintRequest | AccessReply> = () => undefined
   let disconnected = () => {}
   vi.stubGlobal("chrome", {
     runtime: {
@@ -42,14 +42,14 @@ const connect = (name = PORT_NAME, allow = (_url?: string) => true) => {
     name,
     postMessage: (message: PageMessage) => {
       if (message.type === "address") {
-        const { url = "" } = message
-        if (allow(url)) request({ type: "read", url })
+        const { url } = message
+        request({ type: "access", url, allowed: allow(url) })
       } else if (message.type === "frames") framesLoaded++
       else readings.push(message)
     },
     disconnect: vi.fn(),
     onMessage: {
-      addListener: (listener: Listener<PaintRequest | ReadRequest>) => {
+      addListener: (listener: Listener<PaintRequest | AccessReply>) => {
         request = listener
       }
     },
@@ -110,22 +110,31 @@ describe("the page side of finding", () => {
     expect(reading.passages.map(({ id }) => id)).toEqual([0, 1])
   })
 
-  it("sends no text until its address is allowed, and asks again when that changes", async () => {
+  it("sends no text from a refused address, and sends it again after that", async () => {
     const asked: string[] = []
-    const { readings } = connect(PORT_NAME, (url = "") => {
+    const { readings, paint } = connect(PORT_NAME, (url) => {
       asked.push(url)
       return !url.endsWith("#account")
     })
     const start = location.href
-    expect(asked).toEqual([start])
     expect(readings).toHaveLength(1)
+    paint()
+    const { innerHTML } = document.body
     await change(() => {
       location.hash = "#account"
       document.body.innerHTML = "<p>Balance: 12 euros.</p>"
     })
-    expect(asked).toEqual([start, `${start}#account`])
     expect(readings).toHaveLength(1)
-    location.hash = ""
+    expect(highlights.size).toBe(0)
+    await change(() => document.body.append("More."))
+    /** Asked once for each address, however often the page changes. */
+    expect(asked).toEqual([start, `${start}#account`])
+    await change(() => {
+      history.replaceState(null, "", start)
+      document.body.innerHTML = innerHTML
+    })
+    expect(readings).toHaveLength(2)
+    expect(readings[1].passages).toEqual(readings[0].passages)
   })
 
   it("paints the matches, the current one and the shared words", () => {
