@@ -1,8 +1,12 @@
 import { act, renderHook } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
-import { useSelectedTabs } from "../selected-tabs-store"
+import { beforeEach, describe, expect, it } from "vitest"
+import { useSelectedTabs, useSelectedTabsStore } from "../selected-tabs-store"
 
 describe("selected-tabs-store", () => {
+  beforeEach(() => {
+    useSelectedTabsStore.setState(useSelectedTabsStore.getInitialState(), true)
+  })
+
   it("should initialize with empty state", () => {
     const { result } = renderHook(() => useSelectedTabs())
 

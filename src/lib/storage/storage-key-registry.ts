@@ -354,6 +354,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Acknowledgement of the bundled embedding migration offer on this device."
       : ""
   },
+  [STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS]: {
+    key: STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "How many copies of the built-in model run at once depends on this device's memory."
+      : ""
+  },
   [STORAGE_KEYS.EMBEDDINGS.VECTOR_FORMAT_MIGRATED]: {
     key: STORAGE_KEYS.EMBEDDINGS.VECTOR_FORMAT_MIGRATED,
     scope: "device-local",

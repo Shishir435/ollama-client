@@ -342,6 +342,14 @@ export const KNOWLEDGE_SETTINGS = [
     aliases: ["ONNX", "MiniLM", "offline embeddings"]
   },
   {
+    id: "bundled-workers",
+    sectionId: "embeddings-model",
+    labelKey: "settings.embeddings.bundled.workers",
+    descriptionKey: "settings.embeddings.bundled.workers_help",
+    storageKey: STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    keywords: ["workers", "speed", "memory", "parallel", "indexing"]
+  },
+  {
     id: "embeddings-model-select",
     sectionId: "embeddings-model",
     labelKey: "settings.embeddings.model_select.label",

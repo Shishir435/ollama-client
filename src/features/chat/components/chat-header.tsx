@@ -1,13 +1,15 @@
 import {
   MessageCircleDashed,
   SquareArrowOutUpRight,
-  SquarePen
+  SquarePen,
+  TextSearch
 } from "lucide-react"
 import { memo } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { SettingsButton } from "@/components/settings-button"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { ChatSessionSelector } from "@/features/sessions/components/chat-session-selector"
 import { useStartNewChat } from "@/features/sessions/hooks/use-start-new-chat"
 import { useStartTemporaryChat } from "@/features/sessions/hooks/use-start-temporary-chat"
@@ -44,6 +46,7 @@ export const ChatHeader = memo(({ dock }: { dock?: HTMLElement | null }) => {
   const { t } = useTranslation()
   const startNewChat = useStartNewChat()
   const startTemporaryChat = useStartTemporaryChat()
+  const setFindOpen = useFindPageStore((state) => state.setOpen)
 
   return (
     <div className="sticky top-0 z-30 shrink-0 border-b border-border-subtle bg-surface-chat px-1.5 py-1 @lg:px-3">
@@ -55,6 +58,18 @@ export const ChatHeader = memo(({ dock }: { dock?: HTMLElement | null }) => {
           {currentSessionId && showSessionMetrics && <CurrentSessionMetrics />}
         </div>
         <div className="flex shrink-0 items-center justify-end gap-0.5">
+          {/** A chat in a full tab has no page beside it to show matches in. */}
+          {!isChatTab() && (
+            <TooltipActionButton
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              onClick={() => setFindOpen(true)}
+              label={t("find_page.title")}
+              icon={<TextSearch className="icon-xs" />}
+            />
+          )}
           <TooltipActionButton
             type="button"
             variant="ghost"

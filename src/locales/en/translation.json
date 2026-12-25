@@ -2226,6 +2226,9 @@
         "mode_bundled": "Built-in",
         "mode_external": "Provider embeddings",
         "mode_bundled_help": "MiniLM runs in the extension. No server needed.",
+        "workers": "Workers",
+        "workers_help": "More workers read files and pages faster. Each uses about 300 MB of memory while busy.",
+        "workers_auto": "Automatic",
         "mode_external_help": "Use Ollama, LM Studio, llama.cpp, or a local or hosted provider.",
         "switch_builtin": "Switch to built-in mode",
         "switch_server": "Switch to provider embeddings",
@@ -3279,5 +3282,27 @@
     "message": "A short review helps other people find it.",
     "review": "Write a review",
     "dismiss": "No thanks"
+  },
+  "find_page": {
+    "title": "Find on this page",
+    "no_model_needed": "Works without a chat model.",
+    "placeholder": "What are you looking for?",
+    "intro": "Describe it in your own words. Passages that mean the same are found even when they use other words. The page is read on this device only.",
+    "previous": "Previous match",
+    "next": "Next match",
+    "position": "{{current}} of {{total}}",
+    "reading": "Reading {{read}} of {{total}} passages",
+    "nothing": "Nothing on this page is close to that. Try other words.",
+    "no_words": "No passage on this page shares those words.",
+    "same_words": "Same words",
+    "same_meaning": "Similar meaning",
+    "words_only_language": "Finding by meaning only works in English for now. These passages share your words.",
+    "words_only_model": "The model that finds by meaning couldn’t start. These passages share your words.",
+    "opening": "Opening the page…",
+    "off": "Reading pages is turned off in Settings.",
+    "private": "Pages in private windows are never read.",
+    "restricted": "The browser doesn’t let extensions read this page.",
+    "pdf": "This is a PDF. Only web pages can be searched here. To ask about it, attach it to a chat.",
+    "failed": "Couldn’t read this page. Reload it and try again."
   }
 }

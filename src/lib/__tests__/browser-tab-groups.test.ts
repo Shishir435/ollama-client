@@ -33,7 +33,8 @@ vi.mock("@/lib/per-site-profiles", () => ({
 
 describe("browser tab groups", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
+    delete (browser as { tabGroups?: unknown }).tabGroups
     globalThis.chrome = {
       runtime: {},
       tabGroups: {

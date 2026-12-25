@@ -63,7 +63,7 @@ const jsonResponse = (body: unknown, ok = true, status = 200) =>
   }) as unknown as Response
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   ollama.getModelDetails = vi.fn()
   ollama.modelLifecycle.listLoadedModels.mockResolvedValue([])
   ollama.modelLifecycle.unloadModel.mockResolvedValue(true)

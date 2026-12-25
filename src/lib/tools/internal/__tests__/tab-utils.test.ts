@@ -48,7 +48,7 @@ describe("tab content cache", () => {
     })
   })
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     clearTabContentCache()
     getTab.mockImplementation(
       async (tabId: number) =>
@@ -145,12 +145,13 @@ describe("embedded frames", () => {
   const executeScript = vi.mocked(browser.scripting.executeScript)
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     clearTabContentCache()
     getTab.mockResolvedValue({ url: "https://claude.ai/a", title: "A" } as any)
   })
 
   it("asks neither the page nor its frames to scroll again", async () => {
+    sendMessage.mockResolvedValue(pageFor(1))
     executeScript.mockResolvedValue([{ frameId: 0 }, { frameId: 13 }] as any)
     await requestPageContentWithRecovery(1, "read", { alreadyScrolled: true })
     expect(sendMessage.mock.calls.map(([, message]) => message)).toEqual([
@@ -382,7 +383,7 @@ describe("embedded frames", () => {
 
 describe("PDF tabs", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     clearTabContentCache()
     readPdf.mockResolvedValue({
       ok: true,

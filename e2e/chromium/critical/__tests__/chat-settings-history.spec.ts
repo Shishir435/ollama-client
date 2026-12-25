@@ -17,7 +17,9 @@ test("@critical a changed setting shows on Overview with a working Undo", async 
     const page = await extension.context.newPage()
     await openConfiguredPanel(page, extension.extensionId, {
       origin: server.origin,
-      model: "fixture-chat"
+      model: "fixture-chat",
+      /** Overview lists every changed setting, so nothing may be changed yet. */
+      defaultPageWaits: true
     })
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto(`chrome-extension://${extension.extensionId}/options.html`)

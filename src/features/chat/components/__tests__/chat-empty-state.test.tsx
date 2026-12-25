@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { setChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import type { ChatSession } from "@/types"
 import { ChatEmptyState } from "../chat-empty-state"
@@ -206,6 +207,20 @@ describe("ChatEmptyState", () => {
     expect(screen.getByText("onboarding.provider.recheck")).toBeTruthy()
     expect(screen.getByText("onboarding.provider.open_setup")).toBeTruthy()
     expect(screen.getByText(/welcome.setup_guide.full_guide_link/)).toBeTruthy()
+  })
+
+  it("offers finding on the page while no model can answer", () => {
+    const button = () =>
+      screen.queryByRole("button", { name: "find_page.title" })
+    const { rerender } = renderEmptyChat()
+    expect(button()).toBeNull()
+    providerModels.value = { ...providerModels.value, status: "error" }
+    rerender()
+    providerModels.value = { ...providerModels.value, status: "loading" }
+    rerender()
+    fireEvent.click(button() as HTMLElement)
+    expect(useFindPageStore.getState().isOpen).toBe(true)
+    useFindPageStore.setState({ isOpen: false })
   })
 
   it("reads on click, stages the titled page and drafts a prompt without sending", async () => {

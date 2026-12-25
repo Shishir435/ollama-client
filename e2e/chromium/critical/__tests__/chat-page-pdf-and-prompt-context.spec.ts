@@ -75,7 +75,8 @@ test("@critical Summarize this page stages the article for a tool-less model", a
     const panel = await extension.context.newPage()
     await openConfiguredPanel(panel, extension.extensionId, {
       origin: server.origin,
-      model: MODEL
+      model: MODEL,
+      defaultPageWaits: true
     })
     const composer = panel.locator("#chat-input-textarea")
     await composer.fill("How many pelicans were there?")

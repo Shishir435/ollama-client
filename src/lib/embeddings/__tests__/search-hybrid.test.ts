@@ -15,8 +15,8 @@ import {
 vi.mock("@/lib/embeddings/keyword-index", () => ({
   keywordIndexManager: {
     clear: vi.fn(),
-    buildFromBatches: vi.fn().mockResolvedValue(undefined),
-    search: vi.fn(),
+    buildFromBatches: vi.fn(async () => undefined),
+    search: vi.fn(() => []),
     addDocument: vi.fn(),
     removeDocument: vi.fn()
   }
@@ -27,7 +27,7 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
 }))
 
 vi.mock("@/lib/workspaces/catalog", () => ({
-  readCatalog: vi.fn().mockResolvedValue({ items: [], membership: {} })
+  readCatalog: vi.fn(async () => ({ items: [], membership: {} }))
 }))
 
 // Disable search cache so each test sees the current DB state
@@ -82,7 +82,13 @@ const noKeywordResults = () =>
 
 beforeEach(async () => {
   await vectorDb.vectors.clear()
-  vi.clearAllMocks()
+  await vectorDb.embeddingState.clear()
+  invalidateKeywordIndex()
+  vi.mocked(getPlasmoStoredValue).mockReset()
+  vi.mocked(readCatalog).mockReset()
+  for (const mock of Object.values(keywordIndexManager)) {
+    vi.mocked(mock as () => unknown).mockReset()
+  }
   vi.mocked(getPlasmoStoredValue).mockResolvedValue({})
 })
 

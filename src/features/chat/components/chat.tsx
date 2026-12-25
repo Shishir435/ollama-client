@@ -24,6 +24,7 @@ import {
 } from "@/features/chat/lib/resume-permission-turn"
 import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { keepTemporaryChat } from "@/features/sessions/lib/keep-temporary-chat"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
@@ -51,6 +52,12 @@ import {
 const SemanticChatSearchDialog = lazy(async () => ({
   default: (await import("./semantic-chat-search-dialog"))
     .SemanticChatSearchDialog
+}))
+
+const FindPageSheet = lazy(async () => ({
+  default: (
+    await import("@/features/find-by-meaning/components/find-page-sheet")
+  ).FindPageSheet
 }))
 
 export const Chat = () => (
@@ -87,6 +94,7 @@ const ChatContent = () => {
     navigateToNode
   } = useChatSessions()
   const { isOpen: isSearchOpen, closeSearchDialog } = useSearchDialogStore()
+  const { isOpen: isFindOpen, setOpen: setFindOpen } = useFindPageStore()
   const { embedMessage, embedMessages } = useAutoEmbedMessages()
   /**
    * `later` is the count of messages the delete takes with it: undefined while
@@ -459,6 +467,11 @@ const ChatContent = () => {
             onClose={closeSearchDialog}
             currentSessionId={currentSessionId}
           />
+        </Suspense>
+      )}
+      {isFindOpen && (
+        <Suspense fallback={null}>
+          <FindPageSheet onClose={() => setFindOpen(false)} />
         </Suspense>
       )}
       <LeaveTemporaryChatDialog />

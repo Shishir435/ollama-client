@@ -22,13 +22,13 @@
     "onnxruntime-web",
     "@huggingface/tokenizers"
   ],
-  "ignoreBinaries": ["geckodriver", "preview", "taskkill"],
+  "ignoreBinaries": ["geckodriver", "gh", "preview", "taskkill"],
   "workspaces": {
     ".": {
       "entry": [
         "src/entrypoints/**/*.{ts,tsx}",
         "config/**/*.ts",
-        "tools/{checks,generate,benchmarks,experiments,verify}/*.{ts,mjs}",
+        "tools/{checks,ci,generate,benchmarks,experiments,verify}/*.{ts,mjs}",
         "wxt.config.ts",
         "vitest.config.ts"
       ],

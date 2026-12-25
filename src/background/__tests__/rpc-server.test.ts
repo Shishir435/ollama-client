@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   checkEmbeddingModelExists: vi.fn(),
   prepareEmbeddingModel: vi.fn(),
   generateEmbedding: vi.fn(),
+  generateInNativeWorker: vi.fn(),
   info: vi.fn(),
   error: vi.fn()
 }))
@@ -46,6 +47,10 @@ vi.mock("@/application/embeddings/embedding-service", () => ({
   EmbeddingService: { generate: mocks.generateEmbedding }
 }))
 
+vi.mock("@/lib/embeddings/native/worker-client", () => ({
+  generateInNativeWorker: mocks.generateInNativeWorker
+}))
+
 import {
   RPC_CANCEL_MESSAGE_TYPE,
   RPC_PROTOCOL_VERSION,
@@ -57,6 +62,7 @@ import {
   handleRpcCancellation,
   handleRpcRequest
 } from "@/background/rpc-server"
+import { bundledPoolSize } from "@/lib/embeddings/native/pool-size"
 import { createAppError } from "@/lib/error-utils"
 import { IngestionService } from "@/lib/ingestion/ingestion-service"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
@@ -116,6 +122,23 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe("RPC server", () => {
+  it("runs the bundled model with the workers the user chose", async () => {
+    const vector = Array.from({ length: 384 }, () => 0)
+    mocks.generateInNativeWorker.mockResolvedValue(vector)
+    const embed = (payload: object) =>
+      handleRpcRequest(
+        request(RpcMethod.EmbeddingsNativeGenerate, payload),
+        extensionSender,
+        extensionId,
+        extensionPrefix,
+        vi.fn()
+      )
+    await embed({ text: "bread", background: true, workers: 4 })
+    expect(bundledPoolSize()).toBe(4)
+    await embed({ text: "bread" })
+    expect(bundledPoolSize()).toBe(2)
+  })
+
   it("saves the cloud toggle in the background without fetching a catalog", async () => {
     const reply = vi.fn()
     await handleRpcRequest(

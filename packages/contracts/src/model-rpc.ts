@@ -370,7 +370,9 @@ export const EmbeddingsNativeGenerateRequestSchema = z
   .object({
     text: z.string().max(200000),
     /** Indexing work, which waits while a question needs the model. */
-    background: z.boolean().optional()
+    background: z.boolean().optional(),
+    /** How many copies of the model the user allows. Absent means automatic. */
+    workers: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional()
   })
   .strict()
 export const EmbeddingsNativeGenerateResultSchema = z
