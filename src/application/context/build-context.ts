@@ -99,7 +99,7 @@ export interface BuildRagContextOptions extends DurableContextOptions {
 
 export interface BuildRagContextResult {
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
-  /** User content with appended RAG / tab-context blocks. */
+  /** Tab-context and RAG blocks, then the user content. */
   contentWithRAG: string
   /** Sources to attach to the assistant message metrics, if any. */
   ragSources: RagSources | null

@@ -234,9 +234,8 @@ describe("selected page and attached files", () => {
       )
 
       expect(mockedRetrieve).not.toHaveBeenCalled()
-      expect(result.contentWithRAG).toContain(
-        `Compare these notes\n\n---\n\n${pageFact}`
-      )
+      expect(result.contentWithRAG).toContain(pageFact)
+      expect(result.contentWithRAG).toMatch(/\n\n---\n\nCompare these notes$/)
       expect(result.promptContextStats.tabContextTruncated).toBe(true)
       expect(
         result.promptContextStats.tabContextLength +
