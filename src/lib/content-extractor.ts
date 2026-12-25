@@ -150,6 +150,8 @@ export const detectPagePatterns = (): string[] => {
  * Reports each request the page finishes, through one observer shared by every
  * extraction that is waiting. A content script runs in its own world, so a
  * patched `fetch` there never sees the page's requests; resource timing does.
+ * It reports a request only once it is done, so one that stays silent for longer
+ * than the idle time goes unseen.
  */
 type NetworkActivityListener = () => void
 

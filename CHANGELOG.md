@@ -93,8 +93,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   stops when you open another chat.
 - The read-aloud button no longer stays on "Loading voices…" on a device without
   voices.
-- Reading a page waits for the page's own requests to finish. It could not see
-  them before, so late content was missed.
+- Reading a page waits longer while the page is still loading more content. It
+  could not see the page's requests before. A single slow request can still be
+  missed.
 - With the selection toolbar off, selecting text no longer wakes the extension
   again and again.
 - Code blocks in answers have space above and below them.

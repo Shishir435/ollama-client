@@ -8,6 +8,7 @@ import {
   textTokens,
   outputReserve,
   messageTokens,
+  packChatRequest,
   IMAGE_TOKENS
 } from "@/lib/prompt-budget"
 import { isLocalModel } from "@/lib/workspaces/policy"
@@ -44,6 +45,38 @@ describe("context tools", () => {
       )
     ).toBe(messageTokens(msg, {}) + IMAGE_TOKENS)
   })
+  it.each([
+    ["Hindi", "क", 1.5],
+    ["Russian", "д", 0.5],
+    ["Chinese", "字", 1.5],
+    ["Korean", "한", 1.5],
+    ["Arabic", "م", 1.2],
+    ["Telugu", "క", 2],
+    ["Amharic, which has no measured cost", "ሀ", 3],
+    ["emoji", "🌳", 4]
+  ])("counts %s by what tokenizers charge for it", (_script, letter, cost) => {
+    /** Rounding up can add one. */
+    const extra = textTokens(letter.repeat(100)) - cost * 100
+    expect(extra).toBeGreaterThanOrEqual(0)
+    expect(extra).toBeLessThanOrEqual(1)
+  })
+  it.each([
+    ["Hindi", "क", 6_000, 12_000],
+    ["Chinese", "字", 6_000, 12_000],
+    ["Russian", "д", 20_000, 30_000]
+  ])(
+    "sends a %s message that fits a 16K window and refuses one that does not",
+    (_script, letter, fits, tooLong) => {
+      const request = (length: number) => ({
+        model: "m",
+        messages: [{ role: "user" as const, content: letter.repeat(length) }]
+      })
+      expect(packChatRequest(request(fits), 16_384)).toEqual(request(fits))
+      expect(() => packChatRequest(request(tooLong), 16_384)).toThrow(
+        "exceeds the model context window"
+      )
+    }
+  )
   it("leaves the too-long notice out of the compacted draft", () => {
     const summary = compactConversation(
       [
