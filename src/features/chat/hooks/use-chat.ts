@@ -6,10 +6,14 @@ import { useChatSessionLifecycle } from "@/features/chat/hooks/use-chat-session-
 import { useChatStreaming } from "@/features/chat/hooks/use-chat-streaming"
 import { useChatTabAddress } from "@/features/chat/hooks/use-chat-tab-address"
 import { useChatTurnController } from "@/features/chat/hooks/use-chat-turn-controller"
+import { usePromptPriming } from "@/features/chat/hooks/use-prompt-priming"
 import { useSharedChat } from "@/features/chat/hooks/use-shared-chat"
+import { attachedPages } from "@/features/chat/lib/page-documents"
+import { primingRequest } from "@/features/chat/lib/priming-request"
 import {
   clearSentDraft,
-  useChatInput
+  useChatInput,
+  useChatInputStore
 } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
@@ -28,14 +32,21 @@ import { SETTINGS } from "@/lib/storage/settings"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
-const NO_TAB_IDS: string[] = []
-const NO_TAB_DOCUMENTS: ReturnType<typeof useTabContent>["documents"] = []
+const NO_PAGES: {
+  selectedTabIds: string[]
+  contextText: string
+  tabDocuments: ReturnType<typeof useTabContent>["documents"]
+} = { selectedTabIds: [], contextText: "", tabDocuments: [] }
 
 export const useChat = () => {
   const config = useChatConfig()
   const { toast } = useToast()
 
   const { input } = useChatInput()
+  const stagedPage = useChatInputStore((state) => state.stagedSummaryPage)
+  const hasAttachments = useChatInputStore((state) =>
+    Boolean(state.hasStagedAttachments)
+  )
   const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
   const { builtContent: contextText, documents: tabDocuments } = useTabContent()
   const [tabAccess] = useChatContextSwitch("tabs")
@@ -152,14 +163,35 @@ export const useChat = () => {
     }
   }, [config, openTabs, perSiteProfileList, selectedTabIds])
 
+  /** A chat with Page off sends no page text, whatever is still selected. */
+  const pages = tabAccess
+    ? { selectedTabIds, contextText, tabDocuments }
+    : NO_PAGES
+
+  usePromptPriming(
+    input,
+    primingRequest({
+      busy: isLoading || isStreaming,
+      config: effectiveConfig,
+      sessionId: currentSessionId,
+      messages,
+      hasAttachments,
+      hasPageRules: perSiteProfileList.some(
+        (profile) => profile.enabled && profile.localOnly
+      ),
+      pages: attachedPages(
+        stagedPage,
+        pages.selectedTabIds.length ? pages.tabDocuments : [],
+        pages.contextText
+      )
+    })
+  )
+
   const { pendingActivityEvents, sendMessage } = useChatTurnController({
     config: effectiveConfig,
     input,
     clearSentDraft,
-    /** A chat with Page off sends no page text, whatever is still selected. */
-    selectedTabIds: tabAccess ? selectedTabIds : NO_TAB_IDS,
-    contextText: tabAccess ? contextText : "",
-    tabDocuments: tabAccess ? tabDocuments : NO_TAB_DOCUMENTS,
+    ...pages,
     messages,
     setIsLoading,
     setIsStreaming,

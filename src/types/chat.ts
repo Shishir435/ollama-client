@@ -422,6 +422,11 @@ export interface ChatWithModelMessage {
     model: string
     providerId?: string
     messages: ChatMessage[]
+    /**
+     * What the user typed, without the page and file text joined to the last
+     * message. Tools offered only on request answer to this, never to a page.
+     */
+    userText?: string
     sessionId?: string
     chatId?: string
     requestId?: string

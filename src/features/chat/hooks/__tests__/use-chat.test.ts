@@ -163,7 +163,8 @@ vi.mock("@/features/chat/stores/chat-input-store", () => ({
   })),
   chatInputStore: {
     getState: () => ({ takeAgentFollowUpRunId: () => undefined })
-  }
+  },
+  useChatInputStore: (select: (state: object) => unknown) => select({})
 }))
 
 vi.mock("@/features/chat/stores/load-stream-store", () => ({

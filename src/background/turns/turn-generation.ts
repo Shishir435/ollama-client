@@ -289,6 +289,7 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         model: submission.model,
         providerId: submission.providerId,
         messages,
+        userText: submission.request.userMessage.content,
         sessionId: submission.sessionId,
         requestId: submission.id,
         clientContextPrepared: true,

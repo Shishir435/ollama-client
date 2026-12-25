@@ -10,6 +10,8 @@ import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store
 import { browser } from "@/lib/browser-api"
 import { identifyPage } from "@/lib/page-identity"
 
+const PAGE_SEPARATOR = "\n\n---\n\n"
+
 export const pageOf = async (
   sessionId: string,
   id: string,
@@ -25,6 +27,37 @@ export const pageOf = async (
     })
   } catch {
     return undefined
+  }
+}
+
+/**
+ * The pages a message takes along. A summarized page that is also a selected
+ * tab goes in once: its tab is dropped from the documents, and the page text is
+ * rebuilt from the tabs left, so a second copy does not spend the shared page
+ * budget.
+ */
+export const attachedPages = (
+  stagedPage: StagedSummaryPage | undefined,
+  tabDocuments: PageDocument[],
+  contextText: string | undefined
+): { documents: PageDocument[]; text: string } => {
+  if (!stagedPage) return { documents: tabDocuments, text: contextText || "" }
+  const { id, title, content } = stagedPage
+  const otherTabs = tabDocuments.filter((tab) => tab.id !== id)
+  const selectedTabsText =
+    otherTabs.length === tabDocuments.length
+      ? contextText
+      : otherTabs
+          .map(
+            (tab, index) =>
+              `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
+          )
+          .join(PAGE_SEPARATOR)
+  return {
+    documents: [{ id, title, content }, ...otherTabs],
+    text: [`Title: ${title}\nContent:\n${content}`, selectedTabsText]
+      .filter(Boolean)
+      .join(PAGE_SEPARATOR)
   }
 }
 

@@ -18,6 +18,7 @@ import {
   prepareEmbeddingModel
 } from "@/background/handlers/handle-embedding-download"
 import { estimateToolTokens } from "@/background/lib/estimate-tool-tokens"
+import { primeChatPrompt } from "@/background/lib/prime-chat-prompt"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { DiagnosticsService } from "@/lib/diagnostics/diagnostics-service"
@@ -130,6 +131,8 @@ const handlers = {
     ModelRpcService.warmup(request, signal, () =>
       resolveContextLengthHint(request.model, request.providerId, signal)
     ),
+  [RpcMethod.ModelsPrimePrompt]: async (request, signal) =>
+    primeChatPrompt(request, signal),
   [RpcMethod.ModelsSearchLibrary]: async (request, signal) =>
     ModelRpcService.searchLibrary(request, signal),
   [RpcMethod.ModelsGetLibraryVariants]: async (request, signal) =>
