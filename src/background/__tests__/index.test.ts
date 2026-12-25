@@ -2,7 +2,7 @@ import {
   RPC_CANCEL_MESSAGE_TYPE,
   RPC_REQUEST_MESSAGE_TYPE
 } from "@ollama-client/contracts/rpc"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { MESSAGE_KEYS } from "@/lib/constants"
 
 // Mock browser API
@@ -111,21 +111,28 @@ import {
 } from "@/background/rpc-server"
 
 describe("Background Script Entry Point", () => {
-  beforeEach(async () => {
-    vi.clearAllMocks()
+  /** The worker starts once per file, so what it did then is kept for its test. */
+  let contextMenusAtStartup = 0
+  let uninstallUrlsAtStartup: unknown[] = []
 
-    // Re-import to trigger top-level code if not already loaded
-    if (listeners.onConnect.length === 0) {
-      await import("../index")
-    }
+  beforeAll(async () => {
+    await import("../index")
+    contextMenusAtStartup = vi.mocked(initializeContextMenu).mock.calls.length
+    uninstallUrlsAtStartup = mockBrowser.runtime.setUninstallURL.mock.calls.map(
+      ([url]) => url
+    )
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
   })
 
   describe("Message Routing", () => {
     it("registers context menu handling on service worker startup", () => {
-      expect(initializeContextMenu).toHaveBeenCalled()
-      expect(mockBrowser.runtime.setUninstallURL).toHaveBeenCalledWith(
+      expect(contextMenusAtStartup).toBe(1)
+      expect(uninstallUrlsAtStartup).toEqual([
         "https://www.ollamaclient.in/goodbye?v=0.12.4&l=en-US"
-      )
+      ])
     })
 
     it("should route GET_MODELS", () => {

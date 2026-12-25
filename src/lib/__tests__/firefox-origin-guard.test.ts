@@ -16,13 +16,13 @@ const removeListener = vi.fn()
 const originalGetURL = chrome.runtime.getURL
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   Object.assign(chrome, {
     webRequest: { onBeforeSendHeaders: { addListener, removeListener } }
   })
   chrome.runtime.getURL = ((path: string) => `${OWN}${path}`) as never
   clearStrippedProviderOrigins()
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   return () => {
     chrome.runtime.getURL = originalGetURL
     delete (chrome as { webRequest?: unknown }).webRequest

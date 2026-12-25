@@ -15,7 +15,7 @@ vi.mock("@/background/lib/notify", () => ({
 
 // Mock dependencies
 vi.mock("@/background/lib/ollama-base-url", () => ({
-  getOllamaBaseUrl: vi.fn().mockResolvedValue("http://localhost:11434")
+  getOllamaBaseUrl: vi.fn(async () => "http://localhost:11434")
 }))
 
 vi.mock("@/lib/plasmo-global-storage", () => ({
@@ -27,34 +27,34 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
 const mockGetModels = vi.fn()
 vi.mock("@/lib/providers/factory", () => ({
   ProviderFactory: {
-    getProviderForModel: vi.fn().mockResolvedValue({
+    getProviderForModel: vi.fn(async () => ({
       getModels: mockGetModels,
       config: {
         id: "ollama",
         type: "ollama",
         baseUrl: "http://localhost:11434"
       }
-    }),
-    getProvider: vi.fn().mockResolvedValue({
+    })),
+    getProvider: vi.fn(async () => ({
       getModels: mockGetModels,
       config: {
         id: "ollama",
         type: "ollama",
         baseUrl: "http://localhost:11434"
       }
-    })
+    }))
   }
 }))
 
 global.fetch = vi.fn()
 
-describe("Handle Embedding Download", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    // By default, provider doesn't find the model
-    mockGetModels.mockResolvedValue([])
-  })
+beforeEach(() => {
+  vi.resetAllMocks()
+  /** By default the provider does not find the model. */
+  mockGetModels.mockResolvedValue([])
+})
 
+describe("Handle Embedding Download", () => {
   describe("checkEmbeddingModelExists", () => {
     it("should return true if model exists", async () => {
       vi.mocked(fetch).mockResolvedValue(
@@ -382,7 +382,6 @@ it("checks Ollama before silently pulling a model mapped to another provider", a
     config: { id: "custom:remote" },
     getModels: async () => [{ name: "multilingual-e5-small" }]
   } as never)
-  vi.mocked(fetch).mockReset()
   vi.mocked(fetch)
     .mockResolvedValueOnce(createMockResponse({ models: [] }))
     .mockResolvedValueOnce(createMockResponse({ status: "success" }))
@@ -401,7 +400,7 @@ it("checks Ollama before silently pulling a model mapped to another provider", a
 })
 
 it("does not retry or pull when preparation cannot confirm Ollama availability", async () => {
-  vi.mocked(fetch).mockReset().mockRejectedValue(new Error("offline"))
+  vi.mocked(fetch).mockRejectedValue(new Error("offline"))
   const result = await prepareEmbeddingModel({ model: "multilingual-e5-small" })
   expect(result).toMatchObject({ ready: false, prepared: false })
   expect(fetch).toHaveBeenCalledTimes(1)

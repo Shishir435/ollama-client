@@ -286,20 +286,26 @@ describe("useSetting", () => {
     expect(result.current[0]).toBe("c")
   })
 
-  it("ignores a read that resolves after unmount", async () => {
+  it("ignores a late read of a setting it no longer shows", async () => {
+    const other = defineSetting<string>(STORAGE_KEYS.THEME.PREFERENCE, {
+      defaultValue: "system"
+    })
     let release: (value: string) => void = () => {}
-    mocks.read.mockReturnValue(
-      new Promise<string>((resolve) => {
-        release = resolve
-      })
+    mocks.read.mockImplementation(({ key }) =>
+      key === descriptor.key
+        ? new Promise<string>((resolve) => {
+            release = resolve
+          })
+        : Promise.resolve("dark")
     )
 
-    const { unmount } = renderHook(() => useSetting(descriptor))
-    unmount()
-
-    // A setState here would warn and, on a remount, race the fresh read.
-    await act(async () => {
-      release("fr")
+    const { result, rerender } = renderHook((shown) => useSetting(shown), {
+      initialProps: descriptor
     })
+    rerender(other)
+    await waitFor(() => expect(result.current[0]).toBe("dark"))
+    await act(async () => release("fr"))
+
+    expect(result.current[0]).toBe("dark")
   })
 })

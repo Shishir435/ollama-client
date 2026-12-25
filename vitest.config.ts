@@ -15,12 +15,23 @@ const THREAD_TEST_PATTERNS = [
   "src/lib/storage/__tests__/{backup-import-transaction,provider-migration}.test.ts"
 ]
 
+/**
+ * Tests in a file run in a new random order each time, so one that only passes
+ * after another fails here instead of hiding. In CI the run id is the seed:
+ * every shard shares it and a rerun repeats the order.
+ */
+const RANDOM_ORDER = {
+  shuffle: { tests: true },
+  seed: Number(process.env.GITHUB_RUN_ID) || undefined
+}
+
 export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
     environment: "happy-dom",
     setupFiles: ["./src/test/setup.ts"],
+    sequence: RANDOM_ORDER,
     projects: [
       {
         extends: true,
@@ -58,6 +69,7 @@ export default defineConfig({
         test: {
           name: "packages",
           environment: "node",
+          sequence: RANDOM_ORDER,
           maxWorkers: COVERAGE_MODE ? 4 : 6,
           testTimeout: COVERAGE_MODE ? COVERAGE_TEST_TIMEOUT_MS : 5_000,
           include: ["packages/*/src/**/*.test.ts"]

@@ -15,10 +15,10 @@ vi.mock("@/lib/embeddings/search", () => ({
 }))
 
 vi.mock("@/lib/embeddings/config", () => ({
-  getEmbeddingConfig: vi.fn().mockResolvedValue({
+  getEmbeddingConfig: vi.fn(async () => ({
     useReranking: false,
     feedbackEnabled: false
-  })
+  }))
 }))
 
 vi.mock("@/lib/logger", () => ({
@@ -26,13 +26,17 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 vi.mock("@/lib/embeddings/feedback-service", () => ({
-  feedbackService: { getFeedbackScore: vi.fn().mockResolvedValue(null) }
+  feedbackService: { getFeedbackScore: vi.fn(async () => null) }
 }))
 
 import { generateEmbedding } from "@/application/embeddings/embedding-service"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
 import { searchHybrid } from "@/lib/embeddings/search"
+
+beforeEach(() => {
+  vi.resetAllMocks()
+})
 
 const makeDoc = (id: number, content: string): VectorDocument => ({
   id,
@@ -78,10 +82,6 @@ describe("formatEnhancedResults", () => {
 
 // ─── retrieveContextEnhanced — full mode (BUG-02) ────────────────────────────
 describe("retrieveContextEnhanced — full mode", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it("returns search results without re-ranking when mode is 'full'", async () => {
     const fakeEmbedding = [0.5, 0.5]
     vi.mocked(generateEmbedding).mockResolvedValue({
@@ -127,14 +127,6 @@ describe("retrieveContextEnhanced — full mode", () => {
 
 // ─── retrieveContextEnhanced — similarity mode ───────────────────────────────
 describe("retrieveContextEnhanced — similarity mode", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(getEmbeddingConfig).mockResolvedValue({
-      useReranking: false,
-      feedbackEnabled: false
-    } as any)
-  })
-
   it("returns up to topK results in search order", async () => {
     const fakeEmbedding = [0.1, 0.2]
     vi.mocked(generateEmbedding).mockResolvedValue({
@@ -196,14 +188,6 @@ describe("retrieveContextEnhanced — similarity mode", () => {
 
 // ─── retrieveContextEnhanced — with memory search ────────────────────────────
 describe("retrieveContextEnhanced — includeMemory: true", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(getEmbeddingConfig).mockResolvedValue({
-      useReranking: false,
-      feedbackEnabled: false
-    } as any)
-  })
-
   it("calls searchHybrid twice — once for file type, once for chat type", async () => {
     vi.mocked(generateEmbedding).mockResolvedValue({
       embedding: [0.3, 0.7],
@@ -366,7 +350,6 @@ describe("retrieveContextEnhanced — relevance filter", () => {
     retrieveContextEnhanced("test query", { topK: 5, ...options })
 
   beforeEach(() => {
-    vi.clearAllMocks()
     vi.mocked(getEmbeddingConfig).mockResolvedValue({
       useReranking: true,
       minRerankScore: 0.6,
@@ -459,7 +442,6 @@ describe("retrieveContextEnhanced — relevance filter", () => {
 // ─── Stage 2.5 — feedback blending ───────────────────────────────────────────
 describe("retrieveContextEnhanced — feedback blending", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
     vi.mocked(getEmbeddingConfig).mockResolvedValue({
       useReranking: false,
       feedbackEnabled: true,
