@@ -17,6 +17,8 @@ export const PageDocumentSchema = z.object({
   id: z.string(),
   title: z.string(),
   content: z.string(),
+  /** When the text was read, in epoch milliseconds. */
+  capturedAt: z.number().optional(),
   page: PageIdentitySchema.optional()
 })
 export type PageDocument = z.infer<typeof PageDocumentSchema>

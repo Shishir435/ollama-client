@@ -138,11 +138,11 @@ describe("context tools", () => {
     expect(pagePassage("Article", "one   two", "78")).toEqual({
       title: "Article",
       tabId: 78,
-      text: "one two"
+      texts: ["one two"]
     })
     expect(
       pagePassage("Tabs", "Context-1\nTitle: Title\nContent:\nPassage")
-    ).toEqual({ title: "Title", text: "Passage" })
+    ).toEqual({ title: "Title", texts: ["Passage"] })
   })
   it("restricts local pages to loopback endpoints without cloud tags", () => {
     const provider = { id: "ollama", baseUrl: "http://localhost:11434" }

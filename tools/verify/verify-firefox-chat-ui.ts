@@ -490,11 +490,23 @@ const main = async (): Promise<void> => {
       )
       console.log("Firefox context menu opened the sidebar with the selection")
 
-      /** The sidebar can be driven only from the chat tab, and then follows. */
-      await driver.executeScript(
-        `${findSidebarView}
-        sidebar.document.querySelector('button[aria-label="Find on this page"]').click()`
+      await driver.switchTo().window(mainWindow)
+      await driver.executeScript("getSelection().removeAllRanges()")
+      /** Headless Firefox leaves the last menu up, and it would answer instead. */
+      await inBrowser(() =>
+        driver.executeScript(
+          'document.getElementById("contentAreaContextMenu").hidePopup()'
+        )
       )
+      await driver
+        .actions()
+        .contextClick(await driver.findElement(By.id("text")))
+        .perform()
+      await inBrowser(() =>
+        chooseFromMenu("contentAreaContextMenu", "Find on this page")
+      )
+      /** The sidebar can be driven only from the chat tab, and then follows. */
+      await driver.switchTo().window(chatTab)
       await driver.wait(
         () =>
           driver.executeScript<boolean>(

@@ -59,7 +59,8 @@ export const plasmoDeviceStorage = new Storage({ area: "local" })
 const HANDOFF_KEYS = new Set<string>([
   STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT,
   STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS,
-  STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY
+  STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY,
+  STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE
 ])
 const plasmoHandoffStorage = globalThis.chrome?.storage?.session
   ? new Storage({ area: "session" })

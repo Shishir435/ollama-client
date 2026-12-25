@@ -21,6 +21,9 @@ const getSidePanel = (): ChromeSidePanel | undefined => {
 const getSidebar = (): FirefoxSidebar | undefined =>
   (browser as unknown as { sidebarAction?: FirefoxSidebar }).sidebarAction
 
+/** Without a panel beside the page there is nowhere to search it from. */
+export const hasChatPanel = (): boolean => !!(getSidePanel() ?? getSidebar())
+
 export const openChatTabFromBackground = (): Promise<void> =>
   openChatTab().catch((error) => {
     logger.warn("Failed to open the chat tab", "ChatSurface", {

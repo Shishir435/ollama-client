@@ -29,7 +29,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   JSON), under Settings → Privacy & data. Titles, dates, branches and model
   names are kept; images, files and tool calls leave a short note. Importing
   only adds chats, and the same file can be imported again without duplicates.
-- Find on this page, from the panel header. Describe what you are looking for in
+- Find on this page, from a new chat, the panel header or the page's right-click
+  menu. Describe what you are looking for in
   your own words, and passages that mean the same are marked in the page, even
   when they use other words. It works without a chat model, and the page is read
   on your device only. Finding by meaning works in English for now; in other
@@ -170,6 +171,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - A page source shows the tab's full title instead of part of it, such as only
   the site's name, and its passages start on a whole word. "Show passage"
   refused to open pages whose title had been cut.
+- "Show passage" works on a page edited since the answer, as long as one longer
+  line of the passage is still there. It gave up when the first one was gone.
+- A page sent with a message is no longer scrolled and read a second time when the
+  model asks for that tab.
 - Firefox no longer writes model answers, web searches and connector results to
   its disk cache.
 - Firefox: the toolbar button opens and closes the sidebar, and the keyboard

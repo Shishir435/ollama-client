@@ -97,7 +97,8 @@ export const runCurrentTab = async (
       force: args.force === true,
       embeddedFrames: args.excludeEmbeddedFrames === true ? "name" : "read",
       allLinks: args.includeLinks === true,
-      signal: ctx.signal
+      signal: ctx.signal,
+      turn: ctx
     })
     // The content script flags disabled/excluded/parse-failure with
     // success:false and an explanatory `html`; surface it as an error rather

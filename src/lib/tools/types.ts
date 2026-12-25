@@ -1,3 +1,8 @@
+import type {
+  PageDocument,
+  RetrievalPolicy
+} from "@ollama-client/contracts/context"
+
 /**
  * Provider-agnostic tool-calling domain types.
  *
@@ -208,7 +213,7 @@ export interface ToolContext {
    * as when tools are listed.
    */
   disabledConnectorIds?: readonly string[]
-  retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
+  retrievalPolicy?: RetrievalPolicy
   signal?: AbortSignal
   sessionId?: string
   model?: string
@@ -240,6 +245,8 @@ export interface ToolContext {
   providerId?: string
   /** The tab the side panel showed when the message was sent. */
   browserTabId?: number
+  /** Pages just read for this message, so a tab tool need not read them again. */
+  pages?: PageDocument[]
 }
 
 /**

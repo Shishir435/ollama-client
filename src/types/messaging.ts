@@ -19,6 +19,12 @@ export interface PendingOmniboxQuery {
   at: number
 }
 
+/** "Find on this page" chosen from a page's menu, for that window's panel. */
+export interface PendingFindPage {
+  at: number
+  windowId?: number
+}
+
 export interface ChromeMessage {
   transcriptUrl?: string
   /** An earlier read scrolled this page, so its text is there without scrolling. */

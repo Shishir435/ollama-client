@@ -189,7 +189,11 @@ test("@critical says why a page cannot be searched", async ({ extension }) => {
       model: "fixture"
     })
     await exclude(panel, "/login$")
-    await panel.getByRole("button", { name: "Find on this page" }).click()
+    /** Beside "Summarize this page", for people who never try the header. */
+    await panel
+      .getByRole("group", { name: "Suggested prompts" })
+      .getByRole("button", { name: "Find on this page" })
+      .click()
     await page.bringToFront()
     for (const [url, why] of [
       [

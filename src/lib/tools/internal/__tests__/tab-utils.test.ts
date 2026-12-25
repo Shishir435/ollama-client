@@ -18,6 +18,7 @@ import { browser, isFirefox } from "@/lib/browser-api"
 vi.mock("@/lib/per-site-profiles", () => ({
   isNeverReadUrl: vi.fn(async () => false)
 }))
+import { identifyPage } from "@/lib/page-identity"
 import { readPdfTab } from "@/lib/pdf-tab/pdf-tab-client"
 import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { readSetting } from "@/lib/storage/setting-access"
@@ -137,6 +138,94 @@ describe("tab content cache", () => {
     sendMessage.mockClear()
 
     await readTabContent(3)
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+})
+
+describe("a page the message already carries", () => {
+  const url = "https://example.com/1"
+  const turnWith = async (
+    page: { url?: string; capturedAt?: number } = {}
+  ) => ({
+    sessionId: "chat-1",
+    pages: [
+      {
+        id: "1",
+        title: "Tab 1",
+        content: "attached text",
+        capturedAt: page.capturedAt ?? Date.now(),
+        page: await identifyPage("chat-1", {
+          url: page.url ?? url,
+          title: "Tab 1"
+        })
+      }
+    ]
+  })
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    clearTabContentCache()
+    vi.mocked(readSetting).mockResolvedValue(true)
+    vi.mocked(isNeverReadUrl).mockResolvedValue(false)
+    getTab.mockResolvedValue({ url, title: "Tab 1" } as any)
+    sendMessage.mockResolvedValue(pageFor(1, "read again"))
+  })
+
+  it("answers from that text without touching the tab", async () => {
+    expect(await readTabContent(1, { turn: await turnWith() })).toEqual({
+      success: true,
+      html: "attached text",
+      title: "Tab 1"
+    })
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["a refresh", { force: true }],
+    ["every link's address", { allLinks: true }],
+    ["the page without its frames", { embeddedFrames: "name" as const }]
+  ])("reads the tab when asked for %s", async (_name, options) => {
+    const read = await readTabContent(1, {
+      ...options,
+      turn: await turnWith()
+    })
+    expect(read.html).toContain("read again")
+  })
+
+  it("reads the tab when it shows another page, or is another tab", async () => {
+    const moved = await turnWith({ url: "https://example.com/elsewhere" })
+    expect((await readTabContent(1, { turn: moved })).html).toBe("read again")
+    clearTabContentCache()
+    const other = await turnWith()
+    expect((await readTabContent(2, { turn: other })).html).toBe("read again")
+  })
+
+  it("prefers whichever copy was read last", async () => {
+    await readTabContent(1)
+    const older = await turnWith({ capturedAt: Date.now() - 60_000 })
+    expect((await readTabContent(1, { turn: older })).html).toBe("read again")
+    const newer = await turnWith({ capturedAt: Date.now() + 1 })
+    expect((await readTabContent(1, { turn: newer })).html).toBe(
+      "attached text"
+    )
+  })
+
+  it("never goes back to that text after a refresh too large to cache", async () => {
+    const turn = await turnWith()
+    const refreshed = "new ".repeat(300_000)
+    sendMessage.mockResolvedValue(pageFor(1, refreshed))
+    await readTabContent(1, { force: true, turn })
+    /** Each tool call gets its own context around the same pages. */
+    const read = await readTabContent(1, { turn: { ...turn } })
+    expect(read.html).toBe(refreshed)
+  })
+
+  it("gives nothing once access is off or the site is never read", async () => {
+    const turn = await turnWith()
+    vi.mocked(readSetting).mockResolvedValueOnce(false)
+    expect(await readTabContent(1, { turn })).toMatchObject({ success: false })
+    vi.mocked(isNeverReadUrl).mockResolvedValueOnce(true)
+    expect(await readTabContent(1, { turn })).toMatchObject({ success: false })
     expect(sendMessage).not.toHaveBeenCalled()
   })
 })

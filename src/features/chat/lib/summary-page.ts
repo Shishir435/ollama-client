@@ -15,6 +15,8 @@ export interface StagedSummaryPage {
   title: string
   url: string
   content: string
+  /** When the page was read, in epoch milliseconds. */
+  capturedAt?: number
 }
 
 export interface SummaryPageFeedback {
@@ -164,7 +166,8 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
         id: String(tab.id),
         title: response.title?.trim() || tab.title?.trim() || untitled,
         url: tab.url,
-        content: response.html
+        content: response.html,
+        capturedAt: response.extractionDebug?.capturedAt ?? Date.now()
       },
       input: composer.input.trim() ? composer.input : prompt
     })

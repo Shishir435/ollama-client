@@ -27,6 +27,10 @@
     "message": "Apri la chat in una scheda",
     "description": "Toolbar button menu item that opens the chat in a full tab"
   },
+  "findPageMenu": {
+    "message": "Trova in questa pagina",
+    "description": "Web page context menu item that opens the page search in the panel"
+  },
   "toolLimitReached": {
     "message": "Raggiunto il limite di chiamate agli strumenti prima di avere una risposta. Riprova con una richiesta più mirata.",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

@@ -142,6 +142,28 @@ describe("handle-context-menu", () => {
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
   })
 
+  it("opens the panel and asks it to search the page that was right-clicked", async () => {
+    expect(menuItemsAtStartup).toContainEqual(
+      expect.objectContaining({
+        id: "find-on-this-page",
+        title: "Find on this page",
+        contexts: ["page"]
+      })
+    )
+    const done = clickListener(
+      { menuItemId: "find-on-this-page" },
+      { id: 4, windowId: 2, url: "https://example.com/" }
+    )
+    /** Before anything is awaited, or the browser refuses to open it. */
+    expect(mocks.openSidePanel).toHaveBeenCalledWith({ windowId: 2, tabId: 4 })
+    await done
+    const { setPlasmoStoredValue } = await import("@/lib/plasmo-global-storage")
+    expect(setPlasmoStoredValue).toHaveBeenCalledWith("pending-find-page", {
+      at: expect.any(Number),
+      windowId: 2
+    })
+  })
+
   it("opens no panel over text selected in the chat tab itself", async () => {
     await clickListener(
       {

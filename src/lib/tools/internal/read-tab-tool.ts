@@ -137,7 +137,8 @@ export const runReadTab = async (
       force: args.force === true,
       embeddedFrames: args.excludeEmbeddedFrames === true ? "name" : "read",
       allLinks: args.includeLinks === true,
-      signal: ctx.signal
+      signal: ctx.signal,
+      turn: ctx
     })
     if (response?.success === false) {
       return {

@@ -113,6 +113,71 @@ for (const capabilities of [["completion"], ["completion", "tools"]]) {
   })
 }
 
+test("@critical a page sent with the message is not read again for the model", async ({
+  extension
+}) => {
+  /** Asks for the tab first, then once more for a fresh copy, then answers. */
+  const calls = [{}, { force: true }]
+  const server = await startFakeChatServer({
+    model: MODEL,
+    capabilities: ["completion", "tools"],
+    pages: { "/pelicans": PELICANS },
+    onChat: (chat, response) => {
+      const results = chat.messages?.filter(({ role }) => role === "tool") ?? []
+      const args = calls[results.length]
+      if (!args) return false
+      response.end(
+        `${JSON.stringify({
+          model: MODEL,
+          message: {
+            role: "assistant",
+            content: "",
+            tool_calls: [{ function: { name: "current_tab", arguments: args } }]
+          },
+          done: true
+        })}\n`
+      )
+      return true
+    }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const starter = panel.getByRole("button", { name: "Summarize this page" })
+    await expect(starter).toBeVisible()
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/pelicans`)
+    await tab.bringToFront()
+    await starter.dispatchEvent("click")
+    await expect(
+      panel.getByTitle("Pelican field notes", { exact: true })
+    ).toBeVisible()
+    /** Only another read of the page can see this. */
+    await tab.evaluate(() => {
+      const added = document.createElement("p")
+      added.textContent =
+        "The warden added this line about the herons after the first read."
+      document.querySelector("article")?.append(added)
+    })
+    const composer = panel.locator("#chat-input-textarea")
+    await composer.fill("Summarize this page")
+    await composer.dispatchEvent("keydown", { key: "Enter" })
+    await expect(panel.getByText("Noted.")).toBeVisible({ timeout: 30_000 })
+
+    const [attached, refreshed] = (server.chats.at(-1)?.messages ?? [])
+      .filter(({ role }) => role === "tool")
+      .map(({ content }) => content ?? "")
+    expect(attached).toContain("a warden checks the beach for tar")
+    expect(attached).not.toContain("about the herons")
+    expect(refreshed).toContain("about the herons")
+  } finally {
+    await server.close()
+  }
+})
+
 const FOUNDER = "Who founded the ringing station, and when?"
 
 test("@critical an unticked page is left alone until it is used again", async ({

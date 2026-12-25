@@ -27,6 +27,10 @@
     "message": "चैट को टैब में खोलें",
     "description": "Toolbar button menu item that opens the chat in a full tab"
   },
+  "findPageMenu": {
+    "message": "इस पेज पर खोजें",
+    "description": "Web page context menu item that opens the page search in the panel"
+  },
   "toolLimitReached": {
     "message": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",
     "description": "Reply text when a tool loop stopped at its limit with no answer"

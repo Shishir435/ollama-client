@@ -294,7 +294,8 @@ describe("plasmoSyncStorage", () => {
         await import("../plasmo-global-storage")
       for (const key of [
         STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT,
-        STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY
+        STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY,
+        STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE
       ]) {
         const storage = getPlasmoStorageForKey(key)
         expect(storage).not.toBe(plasmoDeviceStorage)

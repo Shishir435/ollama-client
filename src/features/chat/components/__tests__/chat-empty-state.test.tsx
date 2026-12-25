@@ -88,6 +88,11 @@ const providerModels = vi.hoisted(() => ({
     unknown
   >
 }))
+const chatTab = vi.hoisted(() => ({ isChatTab: vi.fn(() => false) }))
+vi.mock("@/lib/chat-tab", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/chat-tab")>()),
+  isChatTab: chatTab.isChatTab
+}))
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => providerModels.value
 }))
@@ -165,7 +170,10 @@ describe("ChatEmptyState", () => {
 
   it("keeps a draft when choosing a starter prompt", () => {
     chatInputStore.getState().setInput("My draft")
+    chatTab.isChatTab.mockReturnValue(true)
     renderEmptyChat()
+    /** Beside no page there is nothing to search, so ideas take that place. */
+    expect(screen.queryByRole("button", { name: "find_page.title" })).toBeNull()
     fireEvent.click(
       screen.getByRole("button", { name: "welcome.prompts.brainstorm.label" })
     )
@@ -209,11 +217,14 @@ describe("ChatEmptyState", () => {
     expect(screen.getByText(/welcome.setup_guide.full_guide_link/)).toBeTruthy()
   })
 
-  it("offers finding on the page while no model can answer", () => {
+  it("offers finding on the page whether or not a model can answer", () => {
     const button = () =>
       screen.queryByRole("button", { name: "find_page.title" })
     const { rerender } = renderEmptyChat()
-    expect(button()).toBeNull()
+    fireEvent.click(button() as HTMLElement)
+    expect(useFindPageStore.getState().isOpen).toBe(true)
+    useFindPageStore.setState({ isOpen: false })
+    expect(screen.queryByText("find_page.no_model_needed")).toBeNull()
     providerModels.value = { ...providerModels.value, status: "error" }
     rerender()
     providerModels.value = { ...providerModels.value, status: "loading" }
