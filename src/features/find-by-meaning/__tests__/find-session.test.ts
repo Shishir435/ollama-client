@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { PageMessage, PageReading, PaintRequest } from "../page-script"
+import type {
+  PageMessage,
+  PageReading,
+  PaintRequest,
+  ReadRequest
+} from "../page-script"
 
 const mocks = vi.hoisted(() => ({
   executeScript: vi.fn(),
@@ -38,7 +43,8 @@ vi.mock("@/lib/embeddings/native/client", () => ({
 }))
 vi.mock("../search-language", () => ({ wordsOnlyReason: mocks.wordsOnly }))
 
-import { describeFrame, type FindProgress, FindSession } from "../find-session"
+import { type FindProgress, FindSession } from "../find-session"
+import { describeFrame } from "../page-script"
 
 const PAGE = "https://site.example/article"
 const TEXTS = [
@@ -64,8 +70,13 @@ const makePort = (frameId: number) => {
   return {
     frameId,
     sent: [] as PaintRequest[],
-    postMessage(request: PaintRequest) {
-      this.sent.push(request)
+    allowed: [] as string[],
+    postMessage(request: PaintRequest | ReadRequest) {
+      if (request.type === "paint") this.sent.push(request)
+      else {
+        this.allowed.push(request.url)
+        this.answer(reading())
+      }
     },
     disconnect: vi.fn(),
     onMessage: {
@@ -86,6 +97,10 @@ const makePort = (frameId: number) => {
 
 let ports: Map<number, ReturnType<typeof makePort>>
 let frames: { frameId: number; result: { url: string; type?: string } }[]
+/** Where a frame is by the time it is connected, if it moved on meanwhile. */
+let arrivals: Map<number, string>
+const addressOf = (id: number) =>
+  frames.find(({ frameId }) => frameId === id)?.result.url
 let progress: FindProgress[]
 const events = {
   onProgress: (value: FindProgress) => progress.push(value),
@@ -96,6 +111,7 @@ const events = {
 beforeEach(() => {
   vi.clearAllMocks()
   ports = new Map()
+  arrivals = new Map()
   progress = []
   frames = [{ frameId: 0, result: { url: PAGE, type: "text/html" } }]
   mocks.tabAccess = true
@@ -115,7 +131,8 @@ beforeEach(() => {
     (_tab: number, { frameId }: { frameId: number }) => {
       const port = makePort(frameId)
       ports.set(frameId, port)
-      queueMicrotask(() => port.answer(reading()))
+      const url = arrivals.get(frameId) ?? addressOf(frameId)
+      queueMicrotask(() => port.answer({ type: "address", url }))
       return port
     }
   )
@@ -219,6 +236,36 @@ describe("opening a page", () => {
     expect(mocks.insertCSS).toHaveBeenCalledWith(
       expect.objectContaining({ target: { tabId: 7, frameIds: [0, 5] } })
     )
+  })
+
+  it("reads nothing from a frame that moved after its address was checked", async () => {
+    frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
+    arrivals.set(5, "https://bank.example/")
+    await open()
+    await settle()
+    expect(ports.get(0)?.allowed).toEqual([PAGE])
+    expect(ports.get(5)?.allowed).toEqual([])
+    expect(ports.get(5)?.disconnect).toHaveBeenCalled()
+  })
+
+  it("reads nothing from a page that moved after its address was checked", async () => {
+    arrivals.set(0, "https://bank.example/")
+    expect(await FindSession.open(7, events)).toBe("failed")
+    expect(ports.get(0)?.allowed).toEqual([])
+  })
+
+  it("drops a frame that changes to an excluded address without loading", async () => {
+    frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
+    const session = await open()
+    await settle()
+    await session.search("fridge")
+    const inFrame = () =>
+      progress.at(-1)?.matches.some(({ item }) => item.frameId === 5)
+    expect(inFrame()).toBe(true)
+    ports.get(5)?.answer({ type: "address", url: "https://bank.example/" })
+    await vi.waitFor(() => expect(inFrame()).toBe(false))
+    expect(ports.get(5)?.disconnect).toHaveBeenCalled()
+    expect(session.alive).toBe(true)
   })
 
   it("adds a frame that loads later, unless its site is excluded", async () => {

@@ -3,6 +3,7 @@ import {
   type PageMessage,
   type PageReading,
   type PaintRequest,
+  type ReadRequest,
   PORT_NAME,
   startPageScript
 } from "../page-script"
@@ -21,9 +22,9 @@ const highlights = new Map<string, FakeHighlight>()
 const painted = (name: string) => highlights.get(name)?.ranges.map(String)
 
 let leaveAll: (() => void)[] = []
-const connect = (name = PORT_NAME) => {
+const connect = (name = PORT_NAME, allow = (_url?: string) => true) => {
   let connected: Listener<unknown> = () => undefined
-  let request: Listener<PaintRequest> = () => undefined
+  let request: Listener<PaintRequest | ReadRequest> = () => undefined
   let disconnected = () => {}
   vi.stubGlobal("chrome", {
     runtime: {
@@ -40,12 +41,15 @@ const connect = (name = PORT_NAME) => {
   connected({
     name,
     postMessage: (message: PageMessage) => {
-      if (message.type === "frames") framesLoaded++
+      if (message.type === "address") {
+        const { url = "" } = message
+        if (allow(url)) request({ type: "read", url })
+      } else if (message.type === "frames") framesLoaded++
       else readings.push(message)
     },
     disconnect: vi.fn(),
     onMessage: {
-      addListener: (listener: Listener<PaintRequest>) => {
+      addListener: (listener: Listener<PaintRequest | ReadRequest>) => {
         request = listener
       }
     },
@@ -104,6 +108,24 @@ describe("the page side of finding", () => {
     const [reading] = connect().readings
     expect(reading).toMatchObject({ version: 1, lang: "en" })
     expect(reading.passages.map(({ id }) => id)).toEqual([0, 1])
+  })
+
+  it("sends no text until its address is allowed, and asks again when that changes", async () => {
+    const asked: string[] = []
+    const { readings } = connect(PORT_NAME, (url = "") => {
+      asked.push(url)
+      return !url.endsWith("#account")
+    })
+    const start = location.href
+    expect(asked).toEqual([start])
+    expect(readings).toHaveLength(1)
+    await change(() => {
+      location.hash = "#account"
+      document.body.innerHTML = "<p>Balance: 12 euros.</p>"
+    })
+    expect(asked).toEqual([start, `${start}#account`])
+    expect(readings).toHaveLength(1)
+    location.hash = ""
   })
 
   it("paints the matches, the current one and the shared words", () => {

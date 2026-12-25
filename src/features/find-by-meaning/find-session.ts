@@ -14,10 +14,12 @@ import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import {
+  describeFrame,
   type PageMessage,
   type PageReading,
   type PaintRequest,
-  PORT_NAME
+  PORT_NAME,
+  type ReadRequest
 } from "./page-script"
 import { type FindItem, type FindMatch, passageRanker } from "./rank-passages"
 import { type WordsOnly, wordsOnlyReason } from "./search-language"
@@ -70,24 +72,6 @@ const refusalFor = async (tabId: number): Promise<PageRefusal | undefined> => {
   const access = await classifyTabAccess(tab.url)
   if (access !== "ok") return access
   return isPdfTabUrl(tab.url) ? "pdf" : undefined
-}
-
-/**
- * Runs inside each frame, so it must not use anything from this file. A frame
- * written by its parent page has no address of its own and takes the parent's.
- * It must not be asked for its base address, which its content can set freely.
- */
-export const describeFrame = (): { url?: string; type: string } => {
-  const type = document.contentType
-  let view: Window = window
-  try {
-    while (/^(about|blob):/.test(view.location.href) && view !== view.parent)
-      view = view.parent
-    return { url: view.location.href, type }
-  } catch {
-    /** A sandboxed frame cannot see its parent, so it stays unread. */
-    return { type }
-  }
 }
 
 /** Frames whose address may be read. One bad frame never blocks the page. */
@@ -241,22 +225,50 @@ export class FindSession {
         this.ports.set(frameId, port)
         port.onMessage.addListener((message: PageMessage) => {
           if (message.type === "frames") return this.joinFrames()
+          if (message.type === "address")
+            return void this.permit(frameId, port, message.url).then(
+              (allowed) => {
+                if (!allowed) lose()
+              }
+            )
           this.readings.set(frameId, message)
           this.refresh()
           if (frameId === TOP_FRAME) ready()
         })
-        port.onDisconnect.addListener(() => {
+        const lose = () => {
+          if (this.ports.get(frameId) !== port) return
           this.ports.delete(frameId)
-          this.readings.delete(frameId)
+          const wasRead = this.readings.delete(frameId)
           if (this.closed) return
           if (frameId === TOP_FRAME) {
             this.close()
             ready()
             this.events.onLost()
-          } else this.refresh()
-        })
+          } else if (wasRead) this.refresh()
+        }
+        port.onDisconnect.addListener(lose)
       }
     })
+  }
+
+  /**
+   * Lets the page at the other end of this port be read. A frame can load
+   * another page after its address was checked and keep its id, but a port ends
+   * with the page it was opened to.
+   */
+  private async permit(
+    frameId: number,
+    port: chrome.runtime.Port,
+    url?: string
+  ): Promise<boolean> {
+    const access = await classifyTabAccess(url).catch(() => "restricted")
+    if (this.ports.get(frameId) !== port) return true
+    if (url && access === "ok") {
+      port.postMessage({ type: "read", url } satisfies ReadRequest)
+      return true
+    }
+    port.disconnect()
+    return false
   }
 
   /** Adds frames that appeared or loaded another page, under the same rules. */

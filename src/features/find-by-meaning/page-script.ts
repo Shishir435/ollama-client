@@ -47,7 +47,36 @@ interface FramesLoaded {
   type: "frames"
 }
 
-export type PageMessage = PageReading | FramesLoaded
+/** Asks to be read. Nothing is, until the panel allows this very address. */
+interface PageAddress {
+  type: "address"
+  url?: string
+}
+
+export type PageMessage = PageReading | FramesLoaded | PageAddress
+
+export interface ReadRequest {
+  type: "read"
+  url: string
+}
+
+/**
+ * Also sent into frames on its own, so it must not use anything around it. A frame
+ * written by its parent page has no address of its own and takes the parent's.
+ * It must not be asked for its base address, which its content can set freely.
+ */
+export const describeFrame = (): { url?: string; type: string } => {
+  const type = document.contentType
+  let view: Window = window
+  try {
+    while (/^(about|blob):/.test(view.location.href) && view !== view.parent)
+      view = view.parent
+    return { url: view.location.href, type }
+  } catch {
+    /** A sandboxed frame cannot see its parent, so it stays unread. */
+    return { type }
+  }
+}
 
 const FRAMES_MS = 300
 const RECHECK_MS = 600
@@ -153,6 +182,7 @@ const distance = (passage: Passage): number => {
 
 const serve = (port: chrome.runtime.Port) => {
   let passages: Passage[] = []
+  let allowed: string | undefined
   let version = 0
   let last: string | undefined
   let painted: PaintRequest | undefined
@@ -182,6 +212,12 @@ const serve = (port: chrome.runtime.Port) => {
   const read = () => {
     timer = undefined
     changedAt = 0
+    /** A page can change its address without loading, and has to ask again. */
+    const { url } = describeFrame()
+    if (!url || url !== allowed) {
+      port.postMessage({ type: "address", url } satisfies PageAddress)
+      return
+    }
     const before = passages
     const found = collectPassages(document.body ?? document.documentElement)
     passages = found.passages
@@ -227,32 +263,36 @@ const serve = (port: chrome.runtime.Port) => {
     moved = true
   }
 
-  port.onMessage.addListener((request: PaintRequest) => {
+  /** Closing the panel leaves nothing behind in the page. */
+  const leave = () => {
+    clearTimeout(timer)
+    clearTimeout(framesTimer)
+    observer.disconnect()
+    listening.abort()
+    clear()
+  }
+
+  port.onDisconnect.addListener(leave)
+  port.onMessage.addListener((request: ReadRequest | PaintRequest) => {
+    if (request.type === "read") {
+      allowed = request.url
+      try {
+        watch(document)
+        read()
+      } catch {
+        /** The panel says the page cannot be searched instead of waiting for it. */
+        leave()
+        port.disconnect()
+      }
+      return
+    }
     if (request.version !== version) return
     painted = request
     const target = paint(passages, request)
     if (request.reveal === "asked") moved = false
     if (target && request.reveal && !moved) reveal(target)
   })
-  /** Closing the panel leaves nothing behind in the page. */
-  port.onDisconnect.addListener(() => {
-    clearTimeout(timer)
-    clearTimeout(framesTimer)
-    observer.disconnect()
-    listening.abort()
-    clear()
-  })
-
-  try {
-    watch(document)
-    read()
-  } catch {
-    /** The panel says the page cannot be searched instead of waiting for it. */
-    observer.disconnect()
-    listening.abort()
-    port.disconnect()
-    return
-  }
+  read()
   for (const name of MOVES)
     addEventListener(name, onMove, {
       capture: true,
