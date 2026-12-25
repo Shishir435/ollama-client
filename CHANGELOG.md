@@ -9,6 +9,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.0]
+
 ### Added
 
 - Open the chat in a full browser tab, from the panel header or the toolbar
