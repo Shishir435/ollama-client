@@ -2017,6 +2017,9 @@
         "mode_bundled": "Integriert",
         "mode_external": "Anbieter-Embeddings",
         "mode_bundled_help": "MiniLM läuft in der Erweiterung. Kein Server nötig.",
+        "workers": "Worker",
+        "workers_help": "Mehr Worker lesen Dateien und Seiten schneller. Jeder belegt beim Arbeiten etwa 300 MB Arbeitsspeicher.",
+        "workers_auto": "Automatisch",
         "mode_external_help": "Nutzen Sie Ollama, LM Studio, llama.cpp oder einen lokalen oder gehosteten Anbieter.",
         "switch_builtin": "Zum integrierten Modus wechseln",
         "switch_server": "Zu Anbieter-Embeddings wechseln",
@@ -3279,5 +3282,27 @@
     "message": "Eine kurze Bewertung hilft anderen, die Erweiterung zu finden.",
     "review": "Bewertung schreiben",
     "dismiss": "Nein danke"
+  },
+  "find_page": {
+    "title": "Auf dieser Seite finden",
+    "no_model_needed": "Funktioniert ohne Chat-Modell.",
+    "placeholder": "Wonach suchst du?",
+    "intro": "Beschreibe es in eigenen Worten. Textstellen mit ähnlicher Bedeutung werden auch gefunden, wenn dort andere Wörter stehen. Die Seite wird nur auf diesem Gerät gelesen.",
+    "previous": "Vorheriger Treffer",
+    "next": "Nächster Treffer",
+    "position": "{{current}} von {{total}}",
+    "reading": "{{read}} von {{total}} Textstellen gelesen",
+    "nothing": "Auf dieser Seite passt nichts dazu. Versuche es mit anderen Wörtern.",
+    "no_words": "Keine Textstelle auf dieser Seite enthält diese Wörter.",
+    "same_words": "Gleiche Wörter",
+    "same_meaning": "Ähnliche Bedeutung",
+    "words_only_language": "Die Suche nach Bedeutung funktioniert vorerst nur auf Englisch. Diese Textstellen enthalten deine Wörter.",
+    "words_only_model": "Das Modell für die Suche nach Bedeutung konnte nicht starten. Diese Textstellen enthalten deine Wörter.",
+    "opening": "Seite wird geöffnet…",
+    "off": "Das Lesen von Seiten ist in den Einstellungen deaktiviert.",
+    "private": "Seiten in privaten Fenstern werden nie gelesen.",
+    "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
+    "pdf": "Das ist ein PDF. Hier lassen sich nur Webseiten durchsuchen. Hänge es an einen Chat an, um Fragen dazu zu stellen.",
+    "failed": "Die Seite konnte nicht gelesen werden. Lade sie neu und versuche es erneut."
   }
 }

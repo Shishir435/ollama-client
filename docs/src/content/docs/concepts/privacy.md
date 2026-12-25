@@ -70,6 +70,10 @@ chat from reading its pages again until you use them again; the chat remembers
 that with the same kind of hash. Turning off the chat's **Page & tab context**
 switch stops all of this.
 
+**Find on this page** follows the same access setting and excluded sites, also
+for pages embedded in the page. It reads the page with a model inside the
+extension. Neither the page nor your search is saved or sent anywhere.
+
 ## Uploaded files and local RAG
 
 Uploaded files are processed locally for retrieval. The extension can store

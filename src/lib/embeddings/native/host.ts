@@ -11,6 +11,7 @@ import {
   RpcRequestEnvelopeSchema
 } from "@ollama-client/contracts/rpc"
 import { isTrustedPersistenceSender } from "@/lib/persistence/host-authorization"
+import { chooseBundledWorkers } from "./pool-size"
 import { generateInNativeWorker } from "./worker-client"
 
 /** The sole offscreen RPC method. Content scripts cannot invoke inference. */
@@ -59,6 +60,7 @@ export const registerNativeEmbeddingHost = () => {
     }
     const controller = new AbortController()
     active.set(requestId, controller)
+    chooseBundledWorkers(parsed.data.workers ?? 0)
     void generateInNativeWorker(parsed.data.text, {
       signal: controller.signal,
       background: parsed.data.background

@@ -29,9 +29,17 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
 /** Lets real asynchronous work, such as hashing, finish under a fake clock. */
 const realSetTimeout = globalThis.setTimeout
 const realTicks = () => new Promise((resolve) => realSetTimeout(resolve, 20))
+/** On a busy machine that takes longer. The last wait would show any excess. */
+const realTicksUntil = async (ready: () => boolean) => {
+  for (let tick = 0; !ready() && tick < 100; tick++) await realTicks()
+  await realTicks()
+}
 
 const { bundledEmbed } = vi.hoisted(() => ({ bundledEmbed: vi.fn() }))
-vi.mock("../native/client", () => ({ generateBundledEmbedding: bundledEmbed }))
+vi.mock("../native/client", () => ({
+  generateBundledEmbedding: bundledEmbed,
+  loadBundledWorkers: vi.fn().mockResolvedValue(0)
+}))
 
 // Mock the provider factory with the hoisted mockEmbed
 vi.mock("@/lib/providers/factory", () => {
@@ -284,7 +292,7 @@ describe("Embedding Client", () => {
       )
       /** The clock never moves, so any pause between texts would stop here. */
       for (let sent = 0; sent < 12; sent += 4) {
-        await realTicks()
+        await realTicksUntil(() => held.length >= 4)
         expect(held).toHaveLength(4)
         for (const finish of held.splice(0)) finish()
       }
@@ -304,7 +312,7 @@ describe("Embedding Client", () => {
         [100, 12]
       ]) {
         await vi.advanceTimersByTimeAsync(pause)
-        await realTicks()
+        await realTicksUntil(() => mockEmbed.mock.calls.length >= calls)
         expect(mockEmbed).toHaveBeenCalledTimes(calls)
       }
       expect(await batch).toHaveLength(12)

@@ -2017,6 +2017,9 @@
         "mode_bundled": "Integrado",
         "mode_external": "Embeddings de proveedor",
         "mode_bundled_help": "MiniLM se ejecuta en la extensión. No necesita servidor.",
+        "workers": "Procesos",
+        "workers_help": "Con más procesos, los archivos y las páginas se leen más rápido. Cada uno usa unos 300 MB de memoria mientras trabaja.",
+        "workers_auto": "Automático",
         "mode_external_help": "Usa Ollama, LM Studio, llama.cpp o un proveedor local o alojado.",
         "switch_builtin": "Cambiar al modo integrado",
         "switch_server": "Cambiar a embeddings de proveedor",
@@ -3279,5 +3282,27 @@
     "message": "Una reseña breve ayuda a que otras personas lo encuentren.",
     "review": "Escribir una reseña",
     "dismiss": "No, gracias"
+  },
+  "find_page": {
+    "title": "Buscar en esta página",
+    "no_model_needed": "Funciona sin un modelo de chat.",
+    "placeholder": "¿Qué buscas?",
+    "intro": "Descríbelo con tus palabras. Se encuentran los pasajes que significan lo mismo aunque usen otras palabras. La página solo se lee en este dispositivo.",
+    "previous": "Resultado anterior",
+    "next": "Resultado siguiente",
+    "position": "{{current}} de {{total}}",
+    "reading": "{{read}} de {{total}} pasajes leídos",
+    "nothing": "Nada en esta página se parece a eso. Prueba con otras palabras.",
+    "no_words": "Ningún pasaje de esta página contiene esas palabras.",
+    "same_words": "Mismas palabras",
+    "same_meaning": "Significado similar",
+    "words_only_language": "Por ahora, la búsqueda por significado solo funciona en inglés. Estos pasajes contienen tus palabras.",
+    "words_only_model": "No se pudo iniciar el modelo que busca por significado. Estos pasajes contienen tus palabras.",
+    "opening": "Abriendo la página…",
+    "off": "La lectura de páginas está desactivada en Ajustes.",
+    "private": "Las páginas de ventanas privadas nunca se leen.",
+    "restricted": "El navegador no permite que las extensiones lean esta página.",
+    "pdf": "Es un PDF. Aquí solo se puede buscar en páginas web. Para preguntar sobre él, adjúntalo a un chat.",
+    "failed": "No se pudo leer esta página. Recárgala e inténtalo de nuevo."
   }
 }

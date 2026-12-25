@@ -673,7 +673,10 @@ describe("browser knowledge tools", () => {
 })
 
 describe("file_search tool", () => {
-  beforeEach(() => vi.mocked(getPlasmoStoredValue).mockResolvedValue(true))
+  /** Returned from here, the mock would count as cleanup and be called later. */
+  beforeEach(() => {
+    vi.mocked(getPlasmoStoredValue).mockResolvedValue(true)
+  })
   afterEach(() => vi.resetAllMocks())
 
   it("searches documents only (type: file) and formats results", async () => {
