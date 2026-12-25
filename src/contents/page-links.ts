@@ -31,7 +31,7 @@ const hasShownBox = (element: Element): boolean =>
  * `display: contents` has no box of its own, so the nearest one around it that
  * has a box answers for it.
  */
-const showsText = (element: Element): boolean => {
+export const showsText = (element: Element): boolean => {
   const { display, visibility } = getComputedStyle(element)
   if (display !== "contents") return hasShownBox(element)
   if (visibility === "hidden" || visibility === "collapse") return false

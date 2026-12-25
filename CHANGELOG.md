@@ -104,6 +104,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   stops when you open another chat.
 - The read-aloud button no longer stays on "Loading voices…" on a device without
   voices.
+- A page's opening paragraph is no longer lost when it is short and has a full
+  date in it, such as "The ferry began running on 14 March 1987."
 - Reading a page waits longer while the page is still loading more content. It
   could not see the page's requests before. A single slow request can still be
   missed.
