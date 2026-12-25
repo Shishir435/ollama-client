@@ -54,6 +54,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   itself once it starts.
 - Reading aloud uses a voice that speaks the language of the answer, when your
   device has one.
+- Reading a page takes less time when the page has finished loading and stays
+  still: about 1 to 7 seconds instead of 9, depending on its length. Pages that
+  are still changing get the same wait as before.
 - Sources have a new look. An answer names each source right where it is used;
   point at a name to see the passage. One Sources button under the answer opens
   a list with the cited sources first, then the rest. Sites show the icon your

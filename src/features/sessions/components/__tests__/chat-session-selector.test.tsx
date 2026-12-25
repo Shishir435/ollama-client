@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSessionListProps } from "../chat-session-list"
 import { ChatSessionSelector } from "../chat-session-selector"
@@ -87,6 +87,14 @@ const open = () =>
   fireEvent.click(
     screen.getByRole("button", { name: "sessions.selector.title" })
   )
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  sessionState.sessions = [{ id: "a", title: "First", updatedAt: 1 }]
+  sessionState.currentSessionId = null
+  sessionState.keyword = { hits: [], searching: false }
+  sessionState.store = {}
+})
 
 describe("ChatSessionSelector focus", () => {
   it("opens on the search field rather than a tooltip-bearing icon", async () => {
