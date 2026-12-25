@@ -316,13 +316,17 @@ export const handleGetPageContent = async (
   > | null = null
   if (effectiveConfig.enabled && !alreadyScrolled) {
     contentDebugLog("[Content Script] Starting enhanced content extraction...")
+    const limit = new AbortController()
+    const timer = setTimeout(
+      () => limit.abort(new Error("Extraction timeout")),
+      effectiveConfig.maxWaitTime
+    )
     try {
       extractionResult = await Promise.race([
-        extractContentWithLoading(effectiveConfig),
+        extractContentWithLoading(effectiveConfig, limit.signal),
         new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("Extraction timeout")),
-            effectiveConfig.maxWaitTime
+          limit.signal.addEventListener("abort", () =>
+            reject(limit.signal.reason)
           )
         )
       ])
@@ -332,6 +336,8 @@ export const handleGetPageContent = async (
         "ContentScript",
         { error }
       )
+    } finally {
+      clearTimeout(timer)
     }
   }
 

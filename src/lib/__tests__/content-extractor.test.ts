@@ -447,6 +447,105 @@ describe("Content Extractor", () => {
       })
     })
 
+    describe("when it is told to stop", () => {
+      const config: ContentExtractionConfig = {
+        ...defaultConfig,
+        scrollDelay: 300,
+        mutationObserverTimeout: 2000,
+        networkIdleTimeout: 1000
+      }
+
+      beforeEach(() => {
+        vi.stubGlobal("scrollX", 3)
+        vi.stubGlobal("scrollY", 700)
+        vi.spyOn(
+          document.documentElement,
+          "scrollHeight",
+          "get"
+        ).mockReturnValue(9000)
+      })
+
+      const stopAfter = async (
+        ms: number,
+        scrollStrategy: ContentExtractionConfig["scrollStrategy"]
+      ) => {
+        const limit = new AbortController()
+        const reading = extractContentWithLoading(
+          { ...config, scrollStrategy },
+          limit.signal
+        ).catch((failure) => failure)
+        await vi.advanceTimersByTimeAsync(ms)
+        const scrolls = vi.mocked(window.scrollTo).mock.calls
+        const before = scrolls.length
+        limit.abort(new Error("Extraction timeout"))
+        const atOnce = scrolls.slice(before)
+        await vi.runAllTimersAsync()
+        expect((await reading).logEntry.errors).toEqual([
+          "Extraction error: Extraction timeout"
+        ])
+        return { atOnce, later: scrolls.slice(before + atOnce.length) }
+      }
+
+      it.each([
+        ["before the first step", "instant", 60],
+        ["during a smart scroll", "smart", 1000],
+        ["during a gradual scroll", "gradual", 1000],
+        ["while it watches for changes", "instant", 1000],
+        ["while it waits for the network", "instant", 120 + 2000 + 100],
+        ["during the last wait", "instant", 120 + 2000 + 200 + 100]
+      ] as const)(
+        "puts the page back at once and leaves it there, %s",
+        async (_, strategy, ms) => {
+          expect(await stopAfter(ms, strategy)).toEqual({
+            atOnce: [[{ left: 3, top: 700, behavior: "instant" }]],
+            later: []
+          })
+        }
+      )
+
+      it("does not jump to the bottom of a settled page after the stop", async () => {
+        window.location.href = "https://www.example.com/article"
+        vi.spyOn(performance, "now").mockReturnValue(60_000)
+        vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+          { name: window.location.href, loadEventEnd: 1000 } as never
+        ])
+        expect(await stopAfter(1000, "smart")).toEqual({
+          atOnce: [[{ left: 3, top: 700, behavior: "instant" }]],
+          later: []
+        })
+      })
+
+      it("never moves a page that finishes loading after the stop", async () => {
+        const state = vi
+          .spyOn(document, "readyState", "get")
+          .mockReturnValue("loading")
+        const limit = new AbortController()
+        const reading = extractContentWithLoading(
+          { ...config, scrollStrategy: "smart" },
+          limit.signal
+        ).catch((failure) => failure)
+        limit.abort(new Error("Extraction timeout"))
+        state.mockReturnValue("complete")
+        window.dispatchEvent(new Event("load"))
+        await vi.runAllTimersAsync()
+        await reading
+        expect(window.scrollTo).not.toHaveBeenCalled()
+      })
+
+      it("leaves the page alone when the stop comes after the read", async () => {
+        const limit = new AbortController()
+        const reading = extractContentWithLoading(
+          { ...config, scrollStrategy: "instant" },
+          limit.signal
+        )
+        await vi.runAllTimersAsync()
+        await reading
+        vi.mocked(window.scrollTo).mockClear()
+        limit.abort()
+        expect(window.scrollTo).not.toHaveBeenCalled()
+      })
+    })
+
     it("should handle errors gracefully", async () => {
       // Mock scrollTo to throw
       window.scrollTo = vi.fn().mockImplementation(() => {
