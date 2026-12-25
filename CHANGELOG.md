@@ -98,6 +98,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Stopping an answer while the chat is still searching no longer leaves "Turn
   failed before completion".
+- With a chat open in both the side panel and a tab, stopping an answer in one
+  could leave the other showing it as still running.
 - Long messages in Hindi, Chinese, Japanese, Russian and other languages were
   refused as too long far too early. About twice as much text or more now fits.
 - Reading aloud no longer stops when you scroll the message out of view. It

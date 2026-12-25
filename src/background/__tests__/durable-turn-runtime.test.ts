@@ -1,6 +1,7 @@
 vi.mock("@/application/embeddings/message-indexer", () => ({
   resumeMessageIndexing: vi.fn().mockResolvedValue(undefined)
 }))
+import { TURN_STATUSES } from "@ollama-client/contracts/turns"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -382,6 +383,29 @@ describe("durable turn runtime", () => {
       assistant: expect.objectContaining({ content: "partial" })
     })
   })
+
+  /** One of these refused by the contract left that panel waiting for good. */
+  it.each(TURN_STATUSES)(
+    "tells a returning panel of a %s turn",
+    async (status) => {
+      mocks.getTurnRun.mockResolvedValue({
+        ...submission,
+        status,
+        assistantMessageId: 2,
+        updatedAt: 12
+      } satisfies DurableTurnRun)
+      const port = { postMessage: vi.fn() } as any
+
+      await reconnectDurableTurn("turn-1", 0, {
+        port,
+        isPortClosed: () => false
+      })
+
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "stream_snapshot", status })
+      )
+    }
+  )
 
   it("reattaches persisted generated images after a worker restart", async () => {
     mocks.getTurnRun.mockResolvedValue({
