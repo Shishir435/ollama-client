@@ -2,7 +2,10 @@ import { matchByWording, rankByKeyword } from "@/lib/embeddings/keyword-index"
 import { fuseRankings } from "@/lib/embeddings/rank-fusion"
 import type { PagePassage } from "./page-script"
 
+/** A list by meaning stops here. Passages with the search itself never do. */
 const SHOWN = 8
+/** Below this a search such as "AI" must be a whole word, or "aim" has it. */
+const MIN_WORD_START = 3
 /**
  * Set on 47 English searches. It keeps 27 of 29 right passages, and shows
  * nothing for 15 of 18 searches the page has no answer to. 0.32 raises that to
@@ -42,6 +45,24 @@ const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   return sum
 }
 
+/** Scripts that put no spaces between words, so a word can start anywhere. */
+const UNSPACED =
+  /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+const LETTER = "[\\p{L}\\p{N}\\p{M}]"
+
+/** Finds the search as it was typed, at the start of a word. */
+const phraseTest = (phrase: string): ((text: string) => boolean) => {
+  if (!/[\p{L}\p{N}]/u.test(phrase)) return () => false
+  if (UNSPACED.test(phrase)) return (text) => text.includes(phrase)
+  const starts = /^[\p{L}\p{N}]/u.test(phrase) ? `(?<!${LETTER})` : ""
+  const ends = Array.from(phrase).length < MIN_WORD_START ? `(?!${LETTER})` : ""
+  const pattern = new RegExp(
+    `${starts}${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ends}`,
+    "u"
+  )
+  return (text) => pattern.test(text)
+}
+
 type Vectors = ReadonlyMap<string, ArrayLike<number>>
 
 /**
@@ -49,12 +70,26 @@ type Vectors = ReadonlyMap<string, ArrayLike<number>>
  * the returned function runs again and again while the page is read. Without
  * `queryVector` only wording counts; passages without a vector yet are judged
  * by their words until then.
+ *
+ * Passages that hold the search as typed come first and all of them, in the
+ * page's order, as a browser's own search has them. Those that only fit follow,
+ * best first.
  */
 export const passageRanker = (query: string, items: FindItem[]) => {
   const phrase = query.toLowerCase()
   const texts = items.map((item) => `${item.heading} ${item.embedText}`)
   const shares = matchByWording(query, texts)
   const exact = items.map((item) => item.text.toLowerCase().includes(phrase))
+  const hasPhrase = phraseTest(phrase)
+  const literal = items.flatMap((item, index) =>
+    exact[index] && hasPhrase(item.text.toLowerCase()) ? [index] : []
+  )
+  const isLiteral = new Set(literal)
+  /** A menu at the top is not where a search should land first. */
+  const inPageOrder = [
+    ...literal.filter((index) => !items[index].minor),
+    ...literal.filter((index) => items[index].minor)
+  ]
   const worded = (index: number) => exact[index] || shares[index]
   const all = items.map((_, index) => index)
   /** One stray shared word would otherwise outrank a passage that fits. */
@@ -94,16 +129,17 @@ export const passageRanker = (query: string, items: FindItem[]) => {
       ]).keys()
     ].filter(fits)
     const best = Math.max(0, ...kept.map((index) => similarity[index] ?? 0))
-    return kept
+    const others = kept
       .filter(
         (index) =>
-          exact[index] || (similarity[index] ?? best) >= best * NEAR_BEST
+          !isLiteral.has(index) &&
+          (exact[index] || (similarity[index] ?? best) >= best * NEAR_BEST)
       )
-      .slice(0, SHOWN)
-      .map((index) => ({
-        item: items[index],
-        similarity: similarity[index],
-        worded: worded(index)
-      }))
+      .slice(0, Math.max(0, SHOWN - literal.length))
+    return [...inPageOrder, ...others].map((index) => ({
+      item: items[index],
+      similarity: similarity[index],
+      worded: worded(index)
+    }))
   }
 }

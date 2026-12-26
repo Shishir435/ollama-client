@@ -406,6 +406,18 @@ describe("searching", () => {
     expect(progress).toEqual([])
   })
 
+  it("lists the page's matches before those of a frame that was read first", async () => {
+    frames.unshift({
+      frameId: 5,
+      result: { url: "https://video.example/embed" }
+    })
+    const session = await open()
+    await session.search("dough")
+    const from = progress.at(-1)?.matches.map(({ item }) => item.frameId) ?? []
+    expect(new Set(from)).toEqual(new Set([0, 5]))
+    expect(from).toEqual([...from].sort((a, b) => a - b))
+  })
+
   it("asks each frame to paint only its own matches", async () => {
     frames.push({ frameId: 5, result: { url: "https://video.example/embed" } })
     const session = await open()

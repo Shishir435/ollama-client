@@ -3303,6 +3303,7 @@
     "previous": "Previous match",
     "next": "Next match",
     "position": "{{current}} of {{total}}",
+    "move_hint": "↑↓ to move",
     "reading": "Reading {{read}} of {{total}} passages",
     "nothing": "Nothing on this page is close to that. Try other words.",
     "no_words": "No passage on this page shares those words.",

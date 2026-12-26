@@ -81,6 +81,41 @@ describe("passageRanker", () => {
     expect(ids("fridge")).toEqual([])
   })
 
+  it("lists every passage with the search itself, in the page's order", () => {
+    const long = Array.from({ length: 12 }, (_, id) =>
+      item(id, `Part ${id} of the LLMs guide`, { minor: id === 0 })
+    )
+    const similar = item(12, "Large language models explained")
+    const known = new Map([
+      ...long.map(({ embedText }, id) => [embedText, close(id / 20)] as const),
+      [similar.embedText, close(0.9)] as const
+    ])
+    const found = (query: string, count: number) =>
+      rankPassages(query, [...long.slice(0, count), similar], known, QUERY).map(
+        (match) => match.item.id
+      )
+    expect(found("llm", 12)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0])
+    /** Room is left for passages that only mean the same. */
+    expect(found("llm", 3)).toEqual([1, 2, 0, 12])
+  })
+
+  it("does not take part of a word for the search", () => {
+    /** More of them than a list by meaning ever shows. */
+    const literal = (query: string, text: string) => {
+      const same = Array.from({ length: 10 }, (_, id) => item(id, text))
+      return (
+        rankPassages(query, same, new Map([[text, close(0.6)]]), QUERY)
+          .length === 10
+      )
+    }
+    expect(literal("ai", "Uses of AI, today")).toBe(true)
+    expect(literal("c++", "Written in C++ mostly")).toBe(true)
+    expect(literal("模型", "本地模型很快")).toBe(true)
+    expect(literal("ai", "Aim for the main air vent")).toBe(false)
+    expect(literal("art", "How to start")).toBe(false)
+    expect(literal(".", "It ends. Then more.")).toBe(false)
+  })
+
   it("drops a menu that shares some words once meaning counts", () => {
     expect(ids("bakery oven phone", QUERY)).not.toContain(4)
   })

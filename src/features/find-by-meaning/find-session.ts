@@ -299,9 +299,13 @@ export class FindSession {
   }
 
   private refresh() {
-    this.items = [...this.readings].flatMap(([frameId, reading]) =>
-      toItems(frameId, reading)
-    )
+    /**
+     * The page, then its frames, whichever was read first. Browsers do not
+     * tell where in the page a frame stands.
+     */
+    this.items = [...this.readings]
+      .sort(([a], [b]) => a - b)
+      .flatMap(([frameId, reading]) => toItems(frameId, reading))
     this.lastPaint = ""
     this.events.onPageChange()
     if (this.query) void this.search(this.query)

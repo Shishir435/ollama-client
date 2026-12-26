@@ -3303,6 +3303,7 @@
     "previous": "前の結果",
     "next": "次の結果",
     "position": "{{current}} / {{total}}",
+    "move_hint": "↑↓ で移動",
     "reading": "{{total}} 箇所中 {{read}} 箇所を読み取り済み",
     "nothing": "このページに近い内容はありません。別の言葉で試してください。",
     "no_words": "このページにその言葉を含む箇所はありません。",

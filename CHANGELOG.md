@@ -32,8 +32,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Find on this page, from a new chat, the panel header or the page's right-click
   menu. Describe what you are looking for in
   your own words, and passages that mean the same are marked in the page, even
-  when they use other words. It works without a chat model, and the page is read
-  on your device only. Finding by meaning works in English for now; in other
+  when they use other words. The up and down arrow keys go through them. Every
+  passage with the exact words is listed, in the order of the page. It works
+  without a chat model, and the page is read on your device only. Finding by meaning works in English for now; in other
   languages it finds passages that share your words. PDFs are not covered.
 - See what was read from a page. Each page above the message box opens the text
   that will be sent, and shows "Article only" or a percentage when part of the

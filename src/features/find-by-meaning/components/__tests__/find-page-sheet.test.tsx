@@ -100,6 +100,35 @@ it("lists matches, marks the current one and steps with the keyboard", () => {
   expect(mocks.step.mock.calls).toEqual([[1], [-1]])
 })
 
+it("moves with the arrows and types into the box from anywhere", () => {
+  open({ current: 0, matches: [match(0, "One"), match(1, "Two")] })
+  expect(screen.getByText("find_page.move_hint")).toBeInTheDocument()
+  const input = screen.getByRole("textbox")
+  const [, second] = screen
+    .getAllByRole("listitem")
+    .map((row) => row.querySelector("button") as HTMLElement)
+  /** False: the click does not take the focus out of the box. */
+  expect(fireEvent.mouseDown(second)).toBe(false)
+
+  expect(fireEvent.keyDown(input, { key: "ArrowDown" })).toBe(false)
+  second.focus()
+  fireEvent.keyDown(second, { key: "ArrowUp" })
+  expect(mocks.step.mock.calls).toEqual([[1], [-1]])
+  expect(input).toHaveFocus()
+
+  /** Shift selects text, and an open word suggestion has the arrows. */
+  fireEvent.keyDown(input, { key: "ArrowDown", shiftKey: true })
+  fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true })
+  second.focus()
+  fireEvent.keyDown(second, { key: "Enter" })
+  fireEvent.keyDown(second, { key: " " })
+  fireEvent.keyDown(second, { key: "c", metaKey: true })
+  expect(mocks.step).toHaveBeenCalledTimes(2)
+  expect(second).toHaveFocus()
+  fireEvent.keyDown(second, { key: "a" })
+  expect(input).toHaveFocus()
+})
+
 it("starts a long passage near the shared word", () => {
   open({
     query: "refrigerate",

@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react"
 import {
   type KeyboardEvent,
+  type MouseEvent,
   useEffect,
   useRef,
   useState,
@@ -51,6 +52,9 @@ const excerpt = ({ item, worded }: FindMatch, query: string): string => {
   return `…${item.embedText.slice(start)}`
 }
 
+/** A click beside the search box leaves the caret in it. */
+const keepFocus = (event: MouseEvent) => event.preventDefault()
+
 const Result = ({
   match,
   query,
@@ -73,6 +77,7 @@ const Result = ({
         ref={ref}
         type="button"
         aria-current={isCurrent}
+        onMouseDown={keepFocus}
         onClick={onChoose}
         className={cn(
           "block w-full min-w-0 rounded-control border border-border px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
@@ -113,6 +118,9 @@ const Outcome = ({ state }: { state: FindState }) => {
       {!done && total > 0 && (
         <span>{t("find_page.reading", { read, total })}</span>
       )}
+      {done && matches.length > 1 && (
+        <span className="ml-auto">{t("find_page.move_hint")}</span>
+      )}
     </div>
   )
 }
@@ -129,10 +137,22 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
 
   const { page, query, matches, current, wordsOnly } = state
   const searching = page === "ready" && query.trim() !== ""
-  const onKeyDown = (event: KeyboardEvent) => {
+  /** Enter belongs to the box; on a button it presses that button. */
+  const onEnter = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return
     event.preventDefault()
     find.step(event.shiftKey ? -1 : 1)
+  }
+  /** The arrows and typing work wherever the focus is in the panel. */
+  const onKeyDown = (event: KeyboardEvent) => {
+    const { key, altKey, ctrlKey, metaKey, shiftKey } = event
+    if (event.nativeEvent.isComposing || altKey || ctrlKey || metaKey) return
+    const by = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : undefined
+    if (by && !shiftKey) {
+      event.preventDefault()
+      find.step(by)
+    } else if (by || key.length > 1 || key === " ") return
+    inputRef.current?.focus()
   }
 
   return (
@@ -143,6 +163,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
       }}>
       <SheetContent
         initialFocus={inputRef}
+        onKeyDown={onKeyDown}
         closeButtonClassName="top-2 right-2"
         className="data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none">
         <SheetHeader className="shrink-0 border-b border-border px-3 py-3">
@@ -160,7 +181,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
               placeholder={t("find_page.placeholder")}
               autoComplete="off"
               onChange={(event) => find.setQuery(event.target.value)}
-              onKeyDown={onKeyDown}
+              onKeyDown={onEnter}
             />
             <TooltipActionButton
               type="button"
@@ -170,6 +191,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
               disabled={matches.length < 2}
               label={t("find_page.previous")}
               icon={<ChevronUp className="icon-xs" />}
+              onMouseDown={keepFocus}
               onClick={() => find.step(-1)}
             />
             <TooltipActionButton
@@ -180,6 +202,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
               disabled={matches.length < 2}
               label={t("find_page.next")}
               icon={<ChevronDown className="icon-xs" />}
+              onMouseDown={keepFocus}
               onClick={() => find.step(1)}
             />
           </div>

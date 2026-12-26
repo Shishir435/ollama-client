@@ -3303,6 +3303,7 @@
     "previous": "Vorheriger Treffer",
     "next": "Nächster Treffer",
     "position": "{{current}} von {{total}}",
+    "move_hint": "↑↓ zum Wechseln",
     "reading": "{{read}} von {{total}} Textstellen gelesen",
     "nothing": "Auf dieser Seite passt nichts dazu. Versuche es mit anderen Wörtern.",
     "no_words": "Keine Textstelle auf dieser Seite enthält diese Wörter.",
