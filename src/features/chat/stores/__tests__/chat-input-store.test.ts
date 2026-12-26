@@ -193,6 +193,8 @@ describe("typing while a new chat opens", () => {
       stagedSummaryPage: undefined,
       hasStagedAttachments: false
     })
+    /** Drafts parked by another test would show up in these chats. */
+    for (const id of ["old", "new", "saved"]) discardComposerDraft(id)
   })
 
   it("takes the text along, and leaves none of it in the old chat", async () => {
