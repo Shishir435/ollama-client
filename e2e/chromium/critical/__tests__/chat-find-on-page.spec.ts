@@ -49,6 +49,11 @@ const PAGES = {
     "Keeping bread",
     "<p>Wrap the finished loaf in a cloth and leave it on the counter for a day or two. Sliced bread freezes well, and the slices go straight into the toaster without thawing first.</p><p>Put leftover dough in the refrigerator overnight and bake it the following day.</p>"
   ),
+  "/tools": document(
+    "Tools",
+    `<nav><a href="/bread">LLM menu entry</a></nav>
+    ${Array.from({ length: 11 }, (_, index) => `<h2>Part ${index + 1}</h2><p id="tool-${index + 1}">Part ${index + 1} is about the LLM tool. ${"It runs on the command line and keeps every answer in a small file. ".repeat(index % 3 ? 2 : 6)}</p><div style="height:700px"></div>`).join("\n")}`
+  ),
   "/recipe.pdf": document("A PDF by its address", "<p>Not searched.</p>")
 }
 
@@ -174,6 +179,58 @@ test("@critical finds a passage by its meaning without a chat model", async ({
     await panel.getByRole("button", { name: "Close", exact: true }).click()
     await expect.poll(() => page.evaluate(() => CSS.highlights.size)).toBe(0)
     expect(server.chats).toEqual([])
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical every match of a word is listed down the page, and the arrows go through them", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({ model: "unused", pages: PAGES })
+  try {
+    const page = await extension.context.newPage()
+    await page.goto(`${server.origin}/tools`)
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: "http://127.0.0.1:9",
+      model: "unused"
+    })
+    await panel
+      .getByRole("button", { name: "Find on this page" })
+      .last()
+      .click()
+    const dialog = panel.getByRole("dialog")
+    const input = dialog.getByRole("textbox")
+    await page.bringToFront()
+    await input.fill("llm")
+    await expect(dialog.getByText("1 of 12", { exact: true })).toBeVisible()
+    await expect(dialog.getByText("↑↓ to move")).toBeVisible()
+    const results = dialog.getByRole("listitem")
+    for (const [index, text] of (await results.allInnerTexts()).entries())
+      expect(text).toContain(index < 11 ? `Part ${index + 1}` : "menu entry")
+    const isAt = async (part: number) => {
+      await expect
+        .poll(() => marks(page))
+        .toContain(`Part ${part} is about the LLM`)
+      await expect.poll(() => inView(page, `#tool-${part}`)).toBe(true)
+    }
+    await isAt(1)
+    await input.press("ArrowDown")
+    await isAt(2)
+
+    /** After a click the arrows go on from there, and typing still searches. */
+    await results.nth(6).click()
+    await isAt(7)
+    await panel.keyboard.press("ArrowDown")
+    await isAt(8)
+    await dialog.getByRole("button", { name: "Next match" }).click()
+    await isAt(9)
+    await panel.keyboard.press("ArrowUp")
+    await isAt(8)
+    await panel.keyboard.type(" tool")
+    await expect(input).toHaveValue("llm tool")
+    await expect(dialog.getByText("1 of 11", { exact: true })).toBeVisible()
   } finally {
     await server.close()
   }

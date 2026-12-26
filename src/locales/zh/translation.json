@@ -3303,6 +3303,7 @@
     "previous": "上一个结果",
     "next": "下一个结果",
     "position": "第 {{current}} 个，共 {{total}} 个",
+    "move_hint": "↑↓ 切换",
     "reading": "已读取 {{read}} / {{total}} 个段落",
     "nothing": "此页面没有相近的内容。请换个说法试试。",
     "no_words": "此页面没有包含这些词的段落。",

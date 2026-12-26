@@ -3303,6 +3303,7 @@
     "previous": "Résultat précédent",
     "next": "Résultat suivant",
     "position": "{{current}} sur {{total}}",
+    "move_hint": "↑↓ pour naviguer",
     "reading": "{{read}} passages lus sur {{total}}",
     "nothing": "Rien sur cette page ne s’en approche. Essayez d’autres mots.",
     "no_words": "Aucun passage de cette page ne contient ces mots.",

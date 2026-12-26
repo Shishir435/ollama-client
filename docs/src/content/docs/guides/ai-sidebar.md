@@ -53,7 +53,11 @@ When you only need to find a passage, you don't need a chat model:
 1. Click **Find on this page** in the sidebar, or right-click the page and choose
    **Find on this page**.
 2. Describe what you are looking for, for example "can I get my money back".
-3. The matching passages are marked in the page. Press Enter for the next one.
+3. The matching passages are marked in the page. Press the down and up arrow keys
+   to go through them.
+
+Passages that contain exactly what you typed are all listed, from the top of the
+page to the bottom. Passages with a similar meaning follow, best match first.
 
 It finds passages that mean the same even when they use other words. The page is
 read on your device and nothing about it is saved. Finding by meaning works in
