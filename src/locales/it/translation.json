@@ -1162,6 +1162,12 @@
       "low_reliability": "Bassa affidabilità di estrazione. Prova: cambia scraper, regola profondità scorrimento o usa contesto di selezione manuale.",
       "no_content": "(Nessun contenuto estratto ancora)"
     },
+    "read": {
+      "whole": "Tutta la pagina, senza menu e piè di pagina.",
+      "main": "Solo il testo principale: {{percent}}% delle parole di questa pagina.",
+      "take_whole": "Leggi tutta la pagina",
+      "take_main": "Leggi solo il testo principale"
+    },
     "read_issue": {
       "restricted": "Il browser non consente alle estensioni di leggere questa pagina.",
       "tab_reload": "Impossibile leggere questa scheda ora. Ricaricala, poi aggiorna.",

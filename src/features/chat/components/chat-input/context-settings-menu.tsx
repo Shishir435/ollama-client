@@ -21,12 +21,14 @@ import {
 } from "@/features/chat/stores/chat-input-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { useProviderModels } from "@/features/model/hooks/use-provider-models"
+import { rereadTab } from "@/features/tabs/hooks/use-tab-contents"
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { classifyEndpointScope } from "@/lib/providers/endpoint-scope"
 import type { ImageAttachment } from "@/types"
 import { CopyButton } from "../copy-button"
+import { PageReadNote } from "../page-read"
 import { PreviewTextBlock } from "../preview-sheet"
 import { AttachmentList } from "./attachment-list"
 import { ContextMainView } from "./context-main-view"
@@ -118,6 +120,7 @@ export const ContextSettingsMenu = ({
   }
 
   const previewContent = tabs.previewTab?.html?.trim()
+  const { previewTabId, previewTab } = tabs
   const contextInput = {
     /** A staged page that is also a selected tab is sent once. */
     pageStaged:
@@ -226,6 +229,17 @@ export const ContextSettingsMenu = ({
                 {previewContent && <CopyButton text={previewContent} />}
               </>
             }>
+            {previewTabId && previewTab?.read && (
+              <div className="pb-1.5">
+                <PageReadNote
+                  read={previewTab.read}
+                  busy={tabs.getTabStatus(previewTabId).loading}
+                  onChange={(wholePage) =>
+                    void rereadTab(previewTabId, wholePage)
+                  }
+                />
+              </div>
+            )}
             <ScrollArea className="min-h-0 flex-1 rounded-control border border-border bg-surface-sunken">
               <PreviewTextBlock
                 text={previewContent || ""}

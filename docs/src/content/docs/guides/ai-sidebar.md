@@ -36,6 +36,15 @@ pages you are signed in to. Try:
 
 The answer names its sources. Point at one to see the passage it came from.
 
+### See what was read
+
+The page is shown by name above the message box. Click the eye, or the
+percentage, beside its name to open the text that will be sent. An article is
+read without the menus, comments and other stories around it, and the percentage
+says how much of the page that is. Choose **Read the whole page** to send the
+rest too. Front pages, shops and lists are read whole from the start, without
+menus and footer.
+
 ## Find something on the page
 
 When you only need to find a passage, you don't need a chat model:

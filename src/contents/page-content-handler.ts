@@ -1,5 +1,6 @@
 import { extractContentWithLoading } from "@/lib/content-extractor"
 import { logger } from "@/lib/logger"
+import { withoutScrollPosition } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
@@ -137,6 +138,15 @@ const pageText = (doc: Document, readableText: string): string => {
 /** A page with nothing extractable: no text at all, as in a blank or ad frame. */
 export class EmptyPageContentError extends Error {}
 
+/**
+ * The user's choice for this page. It lives with the page, so every later read
+ * of it, whoever asks, gives the same text.
+ */
+let chosen: { page: string; whole: boolean } | undefined
+
+/** A jump to a heading stays on the page. */
+const pageAddress = (url: string): string => withoutScrollPosition(url) ?? url
+
 /** Why a read returned no content, so callers need not parse the message. */
 export type PageContentFailureReason =
   | "disabled"
@@ -150,7 +160,8 @@ export const handleGetPageContent = async (
   sendResponse: (response: unknown) => void,
   transcriptUrl?: string,
   alreadyScrolled = false,
-  allLinks = false
+  allLinks = false,
+  wholePage?: boolean
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -180,6 +191,9 @@ export const handleGetPageContent = async (
     })
     return
   }
+
+  if (wholePage !== undefined)
+    chosen = { page: pageAddress(currentUrl), whole: wholePage }
 
   if (transcriptUrl !== undefined) {
     let chapters: VideoChapter[] = []
@@ -347,7 +361,8 @@ export const handleGetPageContent = async (
   const readable = extractReadableContent(
     document,
     scraper,
-    allLinks ? "all" : "shortened"
+    allLinks ? "all" : "shortened",
+    chosen?.page === pageAddress(currentUrl) ? chosen.whole : undefined
   )
   const pageTitle = resolvePageTitle(document, readable.pageTitle)
 
@@ -362,9 +377,9 @@ export const handleGetPageContent = async (
     `[Content Script] Transcript extraction completed. Result: ${transcript ? `${transcript.length} chars` : "null"}`
   )
 
+  const text = pageText(document, readable.readableText)
   const pageContent =
-    (transcript ? `\n\n Transcript:\n${transcript}` : "") +
-    pageText(document, readable.readableText)
+    (transcript ? `\n\n Transcript:\n${transcript}` : "") + text
   /** Last, so a size limit cuts these before it cuts the page. */
   const otherLinks = allLinks ? otherPageLinks(document, pageContent) : ""
   const finalContent = [pageContent, otherLinks].filter(Boolean).join("\n\n")
@@ -398,6 +413,10 @@ export const handleGetPageContent = async (
     success: true,
     html: finalContent,
     title: pageTitle,
+    /** The fallback for a short page is all of its text. */
+    ...(readable.read && text === readable.readableText
+      ? { read: readable.read }
+      : {}),
     extractionDebug
   })
 }

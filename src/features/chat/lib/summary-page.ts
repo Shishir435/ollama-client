@@ -9,12 +9,15 @@ import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import { tabReadIssueMessageKey, type TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
+import type { PageRead } from "@/types"
 
 export interface StagedSummaryPage {
   id: string
   title: string
   url: string
   content: string
+  /** How much of the page `content` covers. */
+  read?: PageRead
   /** When the page was read, in epoch milliseconds. */
   capturedAt?: number
 }
@@ -167,6 +170,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
         title: response.title?.trim() || tab.title?.trim() || untitled,
         url: tab.url,
         content: response.html,
+        read: response.read,
         capturedAt: response.extractionDebug?.capturedAt ?? Date.now()
       },
       input: composer.input.trim() ? composer.input : prompt
@@ -177,6 +181,59 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (BROWSER_ACCESS_DENIED.test(getDisplayErrorMessage(error)))
       report(restricted)
     else report(unreadable, "retry")
+  } finally {
+    if (chatInputStore.getState().pageReadRequest === request)
+      chatInputStore.setState({ pageReadRequest: undefined })
+  }
+}
+
+/**
+ * Read the staged page again as the whole page, or as its main text only. The
+ * text already staged stays when that fails. A send waits for the new text.
+ */
+export const rereadSummaryPage = async (wholePage: boolean) => {
+  const { stagedSummaryPage: page, pageReadRequest } = chatInputStore.getState()
+  if (!page || pageReadRequest) return
+  const request = Symbol()
+  const sessionId = chatSessionStore.getState().currentSessionId
+  const isCurrent = () => {
+    const state = chatInputStore.getState()
+    return state.pageReadRequest === request && state.stagedSummaryPage === page
+  }
+  const report = (messageKey: string, recovery?: "settings" | "context") =>
+    chatInputStore.setState({ summaryPageFeedback: { messageKey, recovery } })
+
+  chatInputStore.setState({
+    pageReadRequest: request,
+    summaryPageFeedback: undefined
+  })
+  try {
+    const issue = await summaryPageIssue(sessionId, page.url)
+    if (!isCurrent()) return
+    if (issue) return report(issue, policyRecovery(issue))
+    const response = await requestPageContentWithRecovery(
+      Number(page.id),
+      "read",
+      {
+        signal: AbortSignal.timeout(PAGE_READ_TIMEOUT_MS),
+        expectedUrl: page.url,
+        alreadyScrolled: true,
+        wholePage
+      }
+    )
+    if (!isCurrent()) return
+    if (response.success === false || !response.html?.trim())
+      return report(unreadable)
+    chatInputStore.setState({
+      stagedSummaryPage: {
+        ...page,
+        content: response.html,
+        read: response.read,
+        capturedAt: response.extractionDebug?.capturedAt ?? Date.now()
+      }
+    })
+  } catch {
+    if (isCurrent()) report(unreadable)
   } finally {
     if (chatInputStore.getState().pageReadRequest === request)
       chatInputStore.setState({ pageReadRequest: undefined })

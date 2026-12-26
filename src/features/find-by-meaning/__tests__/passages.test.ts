@@ -38,6 +38,7 @@ describe("collectPassages", () => {
       <p>Shown text.</p>
       <p style="display:none">Hidden block.</p>
       <p style="visibility:hidden">Invisible block.</p>
+      <p style="opacity:0">See-through block.</p>
       <script>secretScript()</script>
       <textarea>Typed text</textarea>
       <details><summary>More</summary><p>Folded text.</p></details>
@@ -45,7 +46,9 @@ describe("collectPassages", () => {
     `).join(" ")
     expect(found).toContain("Shown text.")
     expect(found).toContain("More")
-    expect(found).not.toMatch(/Hidden|Invisible|secret|Typed|Folded|Toolbar/)
+    expect(found).not.toMatch(
+      /Hidden|Invisible|See-through|secret|Typed|Folded|Toolbar/
+    )
   })
 
   it("reads into shadow roots", () => {

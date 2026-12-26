@@ -24,7 +24,7 @@ vi.mock("@/hooks/use-setting", () => ({
 }))
 
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
-import { useTabContents } from "../use-tab-contents"
+import { rereadTab, useTabContents } from "../use-tab-contents"
 
 /** Distinct ids per test: the fetching store is module-level and persists. */
 let nextTabId = 5000
@@ -36,6 +36,59 @@ const select = (tabId: number, tab: { title?: string; url?: string } = {}) => {
   ]
   useSelectedTabsStore.setState({ selectedTabIds: [String(tabId)], errors: {} })
 }
+
+describe("how much of a tab was read", () => {
+  const page = (percent: number, whole = false, html = "Main text") => ({
+    success: true,
+    html,
+    title: "Tab",
+    read: { percent, whole },
+    extractionDebug: { contentHash: html }
+  })
+
+  it("reads a tab again as the whole page, where it is", async () => {
+    const tabId = freshTabId()
+    select(tabId)
+    mocks.request.mockReset().mockResolvedValueOnce(page(62))
+    const { result } = renderHook(() => useTabContents())
+    await waitFor(() =>
+      expect(result.current.tabContents[tabId]?.read).toEqual({
+        percent: 62,
+        whole: false
+      })
+    )
+    expect(mocks.request).toHaveBeenLastCalledWith(tabId, "read", {
+      force: false
+    })
+
+    mocks.request.mockResolvedValueOnce(page(100, true, "All of it"))
+    await act(() => rereadTab(String(tabId), true))
+    expect(mocks.request).toHaveBeenLastCalledWith(tabId, "read", {
+      force: true,
+      wholePage: true,
+      alreadyScrolled: true
+    })
+    expect(result.current.tabContents[tabId]).toMatchObject({
+      html: "All of it",
+      url: "https://example.com/",
+      read: { percent: 100, whole: true }
+    })
+  })
+
+  it("follows a page that grows around the same text", async () => {
+    const tabId = freshTabId()
+    select(tabId)
+    mocks.request.mockReset().mockResolvedValueOnce(page(95))
+    const { result } = renderHook(() => useTabContents())
+    await waitFor(() =>
+      expect(result.current.tabContents[tabId]?.read?.percent).toBe(95)
+    )
+    mocks.request.mockResolvedValueOnce(page(40))
+    await act(() => result.current.refreshSelectedTabContents())
+    expect(result.current.tabContents[tabId]?.read?.percent).toBe(40)
+    expect(result.current.updatedIds[tabId]).toBeFalsy()
+  })
+})
 
 describe("useTabContents read issues", () => {
   beforeEach(() => {

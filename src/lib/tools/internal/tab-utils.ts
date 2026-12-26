@@ -120,11 +120,13 @@ const requestPageContent = (
   {
     transcriptUrl,
     alreadyScrolled,
-    allLinks
+    allLinks,
+    wholePage
   }: {
     transcriptUrl?: string
     alreadyScrolled?: boolean
     allLinks?: boolean
+    wholePage?: boolean
   } = {}
 ): Promise<PageContentResponse> =>
   browser.tabs.sendMessage(
@@ -133,7 +135,8 @@ const requestPageContent = (
       type: MESSAGE_KEYS.BROWSER.GET_PAGE_CONTENT,
       ...(transcriptUrl ? { transcriptUrl } : {}),
       ...(alreadyScrolled ? { alreadyScrolled } : {}),
-      ...(allLinks ? { allLinks } : {})
+      ...(allLinks ? { allLinks } : {}),
+      ...(wholePage === undefined ? {} : { wholePage })
     },
     { frameId }
   ) as Promise<PageContentResponse>
@@ -354,6 +357,8 @@ export const requestPageContentWithRecovery = async (
     alreadyScrolled?: boolean
     /** Give the address of every link, not only of those shown cut short. */
     allLinks?: boolean
+    /** The user's choice between the whole page and its main text. */
+    wholePage?: boolean
   } = {}
 ): Promise<PageContentResponse> => {
   /**
@@ -374,8 +379,8 @@ export const requestPageContentWithRecovery = async (
   if (!transcriptUrl && isPdfTabUrl(pdfTab.url)) {
     return readPdfTabResponse({ ...pdfTab, url: pdfTab.url as string }, options)
   }
-  const { alreadyScrolled, allLinks } = options
-  const page = { transcriptUrl, alreadyScrolled, allLinks }
+  const { alreadyScrolled, allLinks, wholePage } = options
+  const page = { transcriptUrl, alreadyScrolled, allLinks, wholePage }
   let top: PageContentResponse
   try {
     top = await requestPageContent(tabId, 0, page)

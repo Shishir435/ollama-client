@@ -1162,6 +1162,12 @@
       "low_reliability": "Niedrige Extraktionszuverlässigkeit. Versuchen Sie: Scraper wechseln, Scrolltiefe anpassen oder manuelle Auswahlkontext verwenden.",
       "no_content": "(Noch kein extrahierter Inhalt)"
     },
+    "read": {
+      "whole": "Die ganze Seite, ohne Menüs und Fußzeile.",
+      "main": "Nur der Haupttext: {{percent}} % der Wörter auf dieser Seite.",
+      "take_whole": "Ganze Seite lesen",
+      "take_main": "Nur den Haupttext lesen"
+    },
     "read_issue": {
       "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
       "tab_reload": "Dieser Tab kann gerade nicht gelesen werden. Laden Sie ihn neu und aktualisieren Sie dann.",

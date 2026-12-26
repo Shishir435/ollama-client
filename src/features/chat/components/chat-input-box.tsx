@@ -17,6 +17,7 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
+import { rereadSummaryPage } from "@/features/chat/lib/summary-page"
 import {
   chatInputStore,
   useChatInput,
@@ -543,7 +544,9 @@ export const ChatInputBox = memo(function ChatInputBox({
         <StagedAttachmentChips
           states={processingStates}
           images={images}
-          pageTitle={stagedSummaryPage?.title}
+          page={stagedSummaryPage}
+          readingPage={readingPage}
+          onReadPage={(wholePage) => void rereadSummaryPage(wholePage)}
           onRemovePage={() =>
             chatInputStore.setState({
               stagedSummaryPage: undefined,

@@ -1162,6 +1162,12 @@
       "low_reliability": "Low extraction reliability. Try: switch scraper, adjust scroll depth, or use manual selection context.",
       "no_content": "(No extracted content yet)"
     },
+    "read": {
+      "whole": "The whole page, without menus and footer.",
+      "main": "Main text only: {{percent}}% of the words on this page.",
+      "take_whole": "Read the whole page",
+      "take_main": "Read the main text only"
+    },
     "read_issue": {
       "restricted": "The browser doesn't let extensions read this page.",
       "tab_reload": "Can't read this tab right now. Reload it, then refresh.",

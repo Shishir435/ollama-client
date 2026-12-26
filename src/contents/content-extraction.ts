@@ -4,11 +4,12 @@ import { stripLinkAddresses } from "@/lib/link-addresses"
 import { logger } from "@/lib/logger"
 import { stableTitle } from "@/lib/page-identity"
 import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
-import type { ContentExtractionConfig } from "@/types"
+import type { ContentExtractionConfig, PageRead } from "@/types"
 import { restoreDatedOpening } from "./dated-opening"
 import { htmlToText } from "./extraction-helpers"
 import { type LinkMode, PageLinks, UNRENDERED_SELECTOR } from "./page-links"
 import { structuredText } from "./structured-text"
+import { isArticle, shareOf, shownCopy } from "./whole-page"
 
 export type SelectedExtractor = "defuddle" | "readability" | "basic"
 
@@ -17,8 +18,14 @@ export interface ReadableContent {
   pageTitle: string
   selectedExtractor: SelectedExtractor
   selectedReason: string
+  /** How much of the page the text covers; absent when it shows none. */
+  read?: PageRead
 }
 
+/** Below this, text that is not an article is a piece of the page. */
+const MIN_PAGE_SHARE = 0.8
+/** A page that has yet to show itself does not replace a longer text. */
+const MIN_WHOLE_LENGTH = 0.5
 const MIN_DEFUDDLE_FALLBACK_THRESHOLD = 100
 const MIN_READABILITY_FALLBACK_THRESHOLD = 50
 const MIN_BASIC_FALLBACK_THRESHOLD = 200
@@ -153,9 +160,16 @@ const tryReadability = (
 
 const tryBasic = (
   rendered: Document,
+  shown: string,
   links: PageLinks
 ): ReadableContent | null => {
-  const text = rendered.body ? structuredText(rendered.body, links) : ""
+  /** A page that is all menu shows nothing once menus are left out. */
+  const text =
+    shown.length > MIN_BASIC_FALLBACK_THRESHOLD
+      ? shown
+      : rendered.body
+        ? structuredText(rendered.body, links)
+        : ""
   if (text.length <= MIN_BASIC_FALLBACK_THRESHOLD) return null
   return {
     readableText: text,
@@ -201,6 +215,7 @@ const mergeReadability = (
 const applyBasicFallback = (
   rendered: Document,
   current: ReadableContent | null,
+  shown: string,
   links: PageLinks
 ): ReadableContent | null => {
   const hasUsefulContent =
@@ -208,19 +223,56 @@ const applyBasicFallback = (
     current.readableText.trim().length >= MIN_READABILITY_FALLBACK_THRESHOLD
   if (hasUsefulContent) return current
 
-  const basic = tryBasic(rendered, links)
+  const basic = tryBasic(rendered, shown, links)
   if (!basic) return current
   if (current?.pageTitle) basic.pageTitle = current.pageTitle
   return basic
 }
 
+/**
+ * Extractors look for an article, and on a front page, a shop or a list they
+ * keep one part and drop the rest. There the whole page is sent instead.
+ */
+const applyWholePage = (
+  doc: Document,
+  current: ReadableContent | null,
+  shown: string,
+  whole: boolean | undefined,
+  scraper: ContentExtractionConfig["contentScraper"]
+): ReadableContent | null => {
+  if (!shown || !current) return current
+  const share = shareOf(shown, current.readableText)
+  const takeWhole =
+    whole ??
+    (scraper === "auto" &&
+      share < MIN_PAGE_SHARE &&
+      shown.length > current.readableText.length * MIN_WHOLE_LENGTH &&
+      !isArticle(doc, current.readableText))
+  if (!takeWhole) {
+    const percent = Math.floor(share * 100)
+    /** An article behind a paywall is not on show, so no share describes it. */
+    if (percent === 0 && whole === undefined) return current
+    return { ...current, read: { percent, whole: false } }
+  }
+  return {
+    readableText: shown,
+    pageTitle: current.pageTitle,
+    selectedExtractor: "basic",
+    selectedReason: "whole-page",
+    read: { percent: 100, whole: true }
+  }
+}
+
 export const extractReadableContent = (
   doc: Document,
   scraper: ContentExtractionConfig["contentScraper"],
-  linkMode: LinkMode = "shortened"
+  linkMode: LinkMode = "shortened",
+  /** The user's own choice between the whole page and its main text. */
+  whole?: boolean
 ): ReadableContent => {
   const rendered = renderedCopy(doc)
   const links = new PageLinks(doc, linkMode)
+  const shown = structuredText(shownCopy(doc), links)
   let current =
     scraper === "auto" || scraper === "defuddle"
       ? tryDefuddle(doc, links)
@@ -243,7 +295,8 @@ export const extractReadableContent = (
     }
   }
 
-  current = applyBasicFallback(rendered, current, links)
+  current = applyBasicFallback(rendered, current, shown, links)
+  current = applyWholePage(doc, current, shown, whole, scraper)
   return (
     current ?? {
       readableText: "",

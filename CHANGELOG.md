@@ -35,6 +35,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   when they use other words. It works without a chat model, and the page is read
   on your device only. Finding by meaning works in English for now; in other
   languages it finds passages that share your words. PDFs are not covered.
+- See what was read from a page. Each page above the message box opens the text
+  that will be sent, and shows a percentage when part of the page was left out.
+  You can switch between the whole page and its main text.
 - Choose how many workers the built-in embedding model uses, from 2 to 4, in
   Settings. Each one uses more memory.
 - LM Studio and llama.cpp have an API key field, for servers that require one.
@@ -67,6 +70,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Reading a page takes less time when the page has finished loading and stays
   still: about 1 to 7 seconds instead of 9, depending on its length. Pages that
   are still changing get the same wait as before.
+- Front pages, shops, lists and threads are read in full. Before, often only one
+  part of such a page reached the model, and nothing said so. Articles are still
+  read without the stories around them.
 - Sources have a new look. An answer names each source right where it is used;
   point at a name to see the passage. One Sources button under the answer opens
   a list with the cited sources first, then the rest. Sites show the icon your

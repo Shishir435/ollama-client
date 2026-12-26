@@ -17,11 +17,13 @@ import { ListRow, ListRowTitleButton } from "@/components/layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { isPartlyRead } from "@/features/chat/components/page-read"
 import { SourceMark } from "@/features/chat/components/source-mark"
 import type { TabListEmptyReason } from "@/features/chat/hooks/use-context-tab-options"
 import type { VideoSource } from "@/features/chat/lib/video-reader"
 import { cn } from "@/lib/class-names"
 import { type TabReadIssue, tabReadIssueMessageKey } from "@/lib/tab-read-issue"
+import type { PageRead } from "@/types"
 
 const trimPreview = (text: string, max = 140) => {
   const compact = text.replace(/\s+/g, " ").trim()
@@ -39,6 +41,7 @@ interface TabOptionRowProps {
   openVideo?: (source: VideoSource) => void
   option: TabOption
   content: string | undefined
+  read?: PageRead
   isSelected: boolean
   isLoading: boolean
   /** Why this tab did not read, or read without what the user wanted. */
@@ -50,6 +53,7 @@ interface TabOptionRowProps {
 const TabOptionRow = ({
   option,
   content,
+  read,
   isSelected,
   isLoading,
   issue,
@@ -103,6 +107,11 @@ const TabOptionRow = ({
             <output className="px-1.5 py-0.5 text-2xs text-status-warning-text">
               {t(tabReadIssueMessageKey(issue))}
             </output>
+          )}
+          {content && isPartlyRead(read) && (
+            <span className="px-1.5 text-2xs text-muted-foreground">
+              {t("tabs.read.main", { percent: read.percent })}
+            </span>
           )}
           {option.videoUrl && openVideo && (
             <Button
@@ -159,7 +168,10 @@ interface TabContextPanelProps {
   emptyReason?: TabListEmptyReason | null
   allVisibleSelected: boolean
   toggleAllVisible: () => void
-  tabContents: Record<number, { html?: string; title?: string } | undefined>
+  tabContents: Record<
+    number,
+    { html?: string; title?: string; read?: PageRead } | undefined
+  >
   getTabStatus: (id: string) => {
     loading: boolean
     error?: string | null
@@ -326,6 +338,7 @@ export const TabContextPanel = ({
                 option={option}
                 openVideo={openVideo}
                 content={content}
+                read={tabContents[tabId]?.read}
                 isSelected={selectedTabIds.includes(option.value)}
                 isLoading={status.loading}
                 issue={status.issue}

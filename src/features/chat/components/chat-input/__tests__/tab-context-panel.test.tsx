@@ -170,6 +170,21 @@ describe("TabContextPanel read issues", () => {
   })
 })
 
+describe("TabContextPanel page share", () => {
+  it("says so only where a real part of the page was left out", () => {
+    const html = "text"
+    renderPanel({
+      selectedTabIds: ["1", "2", "3"],
+      tabContents: {
+        1: { html, read: { percent: 62, whole: false } },
+        2: { html, read: { percent: 100, whole: true } },
+        3: { html, read: { percent: 97, whole: false } }
+      }
+    })
+    expect(screen.getAllByText("tabs.read.main")).toHaveLength(1)
+  })
+})
+
 describe("TabContextPanel compare", () => {
   const ready = { html: "text" }
   const status = (id: string) =>
