@@ -2,6 +2,7 @@ import { EmbeddingService } from "@/application/embeddings/embedding-service"
 import { chunkTextAsync } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { assessContentQuality } from "@/lib/embeddings/content-quality-filter"
+import { reopenClearedMessages } from "@/lib/embeddings/message-revisions"
 import {
   deleteVectors,
   removeLegacyChatVectors,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/repositories/message-index-jobs"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryRowId } from "@/lib/temporary-chat"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 
 let running: Promise<void> | undefined
@@ -143,7 +145,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
             chunks[index].text,
             undefined,
             undefined,
-            signal ? { signal } : {}
+            { background: true, ...(signal ? { signal } : {}) }
           )
           signal?.throwIfAborted()
           if ("error" in result) {
@@ -196,6 +198,14 @@ export const enqueueMessageIndexing = async (
   messageIds: number[],
   options: { rebuild?: boolean; removeLegacyVectors?: boolean } = {}
 ): Promise<void> => {
+  /**
+   * A temporary chat adds nothing to memory. An empty list is a request of its
+   * own: rebuild everything, or go on with what is queued.
+   */
+  const saved = messageIds.filter((id) => !isTemporaryRowId(id))
+  if (messageIds.length > 0 && saved.length === 0) return
+  messageIds = saved
+  if (options.rebuild) await reopenClearedMessages()
   await queueMessageIndexJobs(messageIds, options.rebuild ?? false)
   try {
     if (options.removeLegacyVectors) {

@@ -60,6 +60,7 @@ export const MESSAGE_KEYS = {
     // Counterpart: reopen the handles once the import attempt is over, so a
     // sidepanel that never reloads (partial import failure) keeps working.
     REOPEN_DEXIE: "app-reopen-dexie",
+    CHATS_IMPORTED: "app-chats-imported",
     NOTIFY_JOB_COMPLETE: "app-notify-job-complete",
     KEEP_TOOL_LOOP_ALIVE: "app-keep-tool-loop-alive"
   }
@@ -173,6 +174,8 @@ const BASE_STORAGE_KEYS = {
     /** Device-local, content-free diagnostic ring buffer. */
     EVENTS: "diagnostic-events-v1"
   },
+  /** Device-local count of answers, and whether the review request was closed. */
+  RATING_REQUEST: "rating-request",
   // Legacy one-shot flag. Read only while migrating onboarding state v2.
   ONBOARDING_PERMISSIONS_SEEN: "onboarding-permissions-seen",
   BROWSER: {
@@ -181,7 +184,10 @@ const BASE_STORAGE_KEYS = {
     CONTENT_EXTRACTION_CONFIG: "content-extraction-config",
     PER_SITE_PROFILES: "browser-per-site-profiles",
     PENDING_SELECTION_TEXT: "pending-selection-text",
+    // Ids of the selections a chat has used, so no other chat uses them too.
+    TAKEN_SELECTIONS: "taken-selections",
     PENDING_OMNIBOX_QUERY: "pending-omnibox-query",
+    PENDING_FIND_PAGE: "pending-find-page",
     // Max tabs restore_session will reopen in one call. Configurable.
     MAX_RESTORE_SESSIONS: "browser-max-restore-sessions"
   },
@@ -223,6 +229,7 @@ const BASE_STORAGE_KEYS = {
   },
   EMBEDDINGS: {
     BUNDLED_NOTICE_DISMISSED: "embeddings-bundled-notice-dismissed",
+    BUNDLED_WORKERS: "embeddings-bundled-workers",
     SELECTED_MODEL: "embeddings-selected-model",
     AUTO_DOWNLOADED: "embeddings-auto-downloaded",
     CONFIG: "embeddings-config",

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { base64ToBytes, bytesToBase64 } from "@/lib/image-utils"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { IntegrityReport, TableCounts } from "./durable-tables"
 import {
   MAX_DATABASE_BYTES,
@@ -133,6 +134,11 @@ export type PersistenceOp =
   | { op: "counts" }
   /** Clear history in-place when preserving settings; otherwise replace the image. */
   | { op: "reset"; preserveSettings?: boolean }
+  /**
+   * Forget a temporary chat. Sent only by the host, when the panel that owned
+   * the chat lets go of it, so it is absent from the client wire schema.
+   */
+  | { op: "endTemporaryChat"; chatId: string }
   | { op: "ping" }
 
 /** Strict runtime validator used by in-process callers and the worker. */
@@ -184,6 +190,12 @@ export const PersistenceOpSchema = z.discriminatedUnion("op", [
     .object({
       op: z.literal("reset"),
       preserveSettings: z.boolean().optional()
+    })
+    .strict(),
+  z
+    .object({
+      op: z.literal("endTemporaryChat"),
+      chatId: z.string().refine(isTemporaryChatId)
     })
     .strict(),
   z.object({ op: z.literal("ping") }).strict()

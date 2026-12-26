@@ -3,7 +3,9 @@ import {
   urlMatchesAny
 } from "@/contents/url-filter"
 import { browser, isFirefox } from "@/lib/browser-api"
+import { STORAGE_KEYS } from "@/lib/constants"
 import { isNeverReadUrl } from "@/lib/per-site-profiles"
+import { overflowKey } from "@/lib/storage/portable-overflow"
 
 /** URL schemes where a content script can run at all. */
 export const isReadableTabScheme = (url?: string): boolean =>
@@ -49,6 +51,25 @@ export const classifyTabAccess = async (url?: string): Promise<TabAccess> => {
     (await isNeverReadUrl(url as string))
     ? "excluded"
     : "ok"
+}
+
+/** Settings that decide which pages may be read. */
+const ACCESS_KEYS: string[] = [
+  STORAGE_KEYS.BROWSER.TABS_ACCESS,
+  STORAGE_KEYS.BROWSER.EXCLUDE_URL_PATTERNS,
+  STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+  STORAGE_KEYS.BROWSER.PER_SITE_PROFILES
+]
+
+/** Tells a page reader that stays open when it has to check its access again. */
+export const watchTabAccess = (onChange: () => void): (() => void) => {
+  /** A list too long for synced storage is saved beside it under another key. */
+  const keys = new Set([...ACCESS_KEYS, ...ACCESS_KEYS.map(overflowKey)])
+  const changed = (changes: Record<string, unknown>) => {
+    if (Object.keys(changes).some((key) => keys.has(key))) onChange()
+  }
+  browser.storage.onChanged.addListener(changed)
+  return () => browser.storage.onChanged.removeListener(changed)
 }
 
 export const accessDeniedMessage = (

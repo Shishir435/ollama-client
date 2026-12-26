@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { ChromeMessage } from "@/types"
 
 const mocks = vi.hoisted(() => ({
   notifyJobComplete: vi.fn(),
   queryTabs: vi.fn(),
   resolveToolConfirmation: vi.fn(),
   safeSendResponse: vi.fn(),
-  startDurableTurn: vi.fn()
+  startDurableTurn: vi.fn(),
+  stopDurableTurn: vi.fn(async () => undefined)
 }))
 
 vi.mock("@/background/lib/notify", () => ({
@@ -21,7 +23,8 @@ vi.mock("@/background/lib/tool-confirmation-registry", () => ({
 }))
 
 vi.mock("@/background/durable-turn-runtime", () => ({
-  startDurableTurn: mocks.startDurableTurn
+  startDurableTurn: mocks.startDurableTurn,
+  stopDurableTurn: mocks.stopDurableTurn
 }))
 
 vi.mock("@/background/lib/error-handler", () => ({
@@ -48,6 +51,7 @@ import {
 } from "../handle-app-messages"
 import { handleOpenTabs } from "../handle-browser-messages"
 import { handleStartTurn } from "../handle-start-turn"
+import { handleStopTurn } from "../handle-stop-turn"
 import { handleToolConfirmation } from "../handle-tool-confirmation"
 
 const sendResponse = vi.fn()
@@ -273,4 +277,31 @@ describe("durable turn adapter", () => {
       isPortClosed
     })
   })
+})
+
+describe("stopping a turn by message", () => {
+  const stop = (payload?: unknown) =>
+    handleStopTurn(
+      { type: "stop-generation", payload } as unknown as ChromeMessage,
+      sendResponse
+    )
+
+  it("stops the named turn and answers at once", () => {
+    stop({ requestId: "turn-1" })
+    expect(mocks.stopDurableTurn).toHaveBeenCalledExactlyOnceWith("turn-1")
+    expect(mocks.safeSendResponse).toHaveBeenCalledWith(sendResponse, {
+      success: true
+    })
+  })
+
+  it.each([undefined, {}, { requestId: "" }, { requestId: 7 }])(
+    "refuses a stop that names no turn: %j",
+    (payload) => {
+      stop(payload)
+      expect(mocks.stopDurableTurn).not.toHaveBeenCalled()
+      expect(mocks.safeSendResponse).toHaveBeenCalledWith(sendResponse, {
+        success: false
+      })
+    }
+  )
 })

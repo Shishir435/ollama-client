@@ -11,6 +11,7 @@ import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ChatMessage } from "@/types"
 import { ChatMessageLoadingIndicator } from "./chat-message-loading-indicator"
+import type { AnswerCitations } from "./citation-chip"
 import { FileAttachmentDisplay } from "./file-attachment-display"
 import { MessageImageDisplay } from "./message-image-display"
 import { ReasoningTrace, shouldShowReasoningTrace } from "./reasoning-trace"
@@ -18,11 +19,13 @@ import { ReasoningTrace, shouldShowReasoningTrace } from "./reasoning-trace"
 export const ChatMessageContent = ({
   msg,
   isUser,
+  citations,
   isLoading = false,
   isStreaming = false
 }: {
   msg: ChatMessage
   isUser: boolean
+  citations?: AnswerCitations
   isLoading?: boolean
   isStreaming?: boolean
 }) => {
@@ -75,7 +78,8 @@ export const ChatMessageContent = ({
       <div className="min-w-0">
         <MarkdownRenderer
           content={msg.content}
-          sources={isUser ? undefined : msg.metrics?.ragSources}
+          citations={citations}
+          streaming={isStreaming}
         />
         {isLoading && !isUser && !showReasoningTrace && (
           <ChatMessageLoadingIndicator

@@ -1,8 +1,9 @@
 import { defineContentScript } from "wxt/utils/define-content-script"
-import { MESSAGE_KEYS } from "@/lib/constants/keys"
+import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants/keys"
 import {
   CONTENT_MESSAGE_PROTOCOL_VERSION,
   isSelectionOverlayReadyEvent,
+  SELECTION_ACTIONS_OFF_STATUS,
   SELECTION_OVERLAY_READY_EVENT,
   type SelectionOverlayLoadResult
 } from "@/protocol/content-messages"
@@ -10,6 +11,12 @@ import type { ChromeResponse } from "@/types/messaging"
 
 const MIN_SELECTION_CHARS = 3
 const OVERLAY_READY_TIMEOUT_MS = 3_000
+/** The stored settings that decide whether the toolbar is on for a page. */
+const TOOLBAR_SETTING_KEYS = [
+  STORAGE_KEYS.BROWSER.CONTENT_EXTRACTION_CONFIG,
+  STORAGE_KEYS.BROWSER.EXCLUDE_URL_PATTERNS,
+  STORAGE_KEYS.BROWSER.PER_SITE_PROFILES
+]
 const createRequestId = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
     value.toString(16).padStart(8, "0")
@@ -29,14 +36,35 @@ export default defineContentScript({
   main(ctx) {
     let overlayRequested = false
     let cancelPendingReadiness: (() => void) | undefined
+    /** The address the toolbar is off for, until a setting changes. */
+    let offForUrl: string | undefined
+
+    /** Large settings are kept under a prefixed key, so match the ending. */
+    const handleSettingsChanged = (changes: Record<string, unknown>) => {
+      if (
+        Object.keys(changes).some((changed) =>
+          TOOLBAR_SETTING_KEYS.some((key) => changed.endsWith(key))
+        )
+      )
+        forgetOff()
+    }
+    const forgetOff = () => {
+      offForUrl = undefined
+      chrome.storage.onChanged.removeListener(handleSettingsChanged)
+    }
+    const rememberOff = (url: string) => {
+      offForUrl = url
+      chrome.storage.onChanged.addListener(handleSettingsChanged)
+    }
 
     const requestOverlay = () => {
-      if (overlayRequested) return
+      if (overlayRequested || offForUrl === window.location.href) return
       const selection = window.getSelection()?.toString().trim()
       if (!selection || selection.length < MIN_SELECTION_CHARS) return
 
       overlayRequested = true
       const requestId = createRequestId()
+      const requestedUrl = window.location.href
       let injectionAccepted = false
       let overlayReady = false
       let settled = false
@@ -82,7 +110,7 @@ export default defineContentScript({
             version: CONTENT_MESSAGE_PROTOCOL_VERSION,
             requestId,
             document: {
-              url: window.location.href,
+              url: requestedUrl,
               isTopFrame: window.top === window
             }
           }
@@ -97,6 +125,8 @@ export default defineContentScript({
             response?.success !== true ||
             result?.requestId !== requestId
           ) {
+            if (response?.error?.status === SELECTION_ACTIONS_OFF_STATUS)
+              rememberOff(requestedUrl)
             failRequest()
             return
           }
@@ -119,6 +149,8 @@ export default defineContentScript({
       document.removeEventListener("pointerup", queueOverlayRequest, true)
       document.removeEventListener("mouseup", queueOverlayRequest, true)
       document.removeEventListener("keyup", queueOverlayRequest, true)
+      /** Last, because the extension's own APIs can already be gone here. */
+      if (offForUrl !== undefined) forgetOff()
     })
   }
 })

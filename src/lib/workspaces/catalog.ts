@@ -3,6 +3,7 @@ import { browser } from "@/lib/browser-api"
 import { STORAGE_KEYS } from "@/lib/constants/keys"
 import { logger } from "@/lib/logger"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
+import { temporaryChatWorkspace } from "@/lib/temporary-chat"
 import { TOOL_FAMILIES } from "@/lib/tools/tool-families"
 import type { ChatContextSwitch } from "@/types/chat"
 
@@ -141,10 +142,14 @@ export function workspaceById(catalog: Catalog, key: string) {
   return workspace
 }
 
+/** The workspace a chat belongs to; empty for Default. */
+export const chatWorkspaceKey = (catalog: Catalog, sessionId: string): string =>
+  temporaryChatWorkspace(sessionId) ?? catalog.membership[sessionId] ?? ""
+
 export const workspaceFor = async (sessionId?: string) => {
   if (!sessionId) return undefined
   const catalog = await readCatalog()
-  return workspaceById(catalog, catalog.membership[sessionId] ?? "")
+  return workspaceById(catalog, chatWorkspaceKey(catalog, sessionId))
 }
 
 export function updateCatalog(change: (catalog: Catalog) => void) {

@@ -79,6 +79,7 @@ export const braveBackend: WebSearchBackend = {
       url.searchParams.set("freshness", freshnessMap[q.timeRange])
 
     const response = await fetch(url, {
+      cache: "no-store",
       signal,
       headers: {
         Accept: "application/json",

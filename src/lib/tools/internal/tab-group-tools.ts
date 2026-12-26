@@ -151,7 +151,7 @@ const matchGroup = (
 
 export const runReadTabGroup = async (
   args: Record<string, unknown>,
-  _ctx: ToolContext
+  ctx: ToolContext
 ): Promise<ToolResult> => {
   const unavailable = unavailableResult(await getTabGroupsAvailability())
   if (unavailable) return unavailable
@@ -193,7 +193,8 @@ export const runReadTabGroup = async (
     try {
       const response = await readTabContent(tab.id, {
         force: args.force === true,
-        embeddedFrames: args.excludeEmbeddedFrames === true ? "name" : "read"
+        embeddedFrames: args.excludeEmbeddedFrames === true ? "name" : "read",
+        turn: ctx
       })
       const text = response?.html?.trim()
       if (!text || response?.success === false) {

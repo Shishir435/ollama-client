@@ -19,6 +19,7 @@
       "tooltip": "扩展设置"
     },
     "actions": {
+      "delete": "删除",
       "retry": "重试",
       "refresh": "刷新",
       "back": "返回"
@@ -51,13 +52,15 @@
     "loading": "加载中…"
   },
   "extension": {
-    "name": "Ollama Client - Ollama、LM Studio、llama.cpp 本地 AI 聊天",
+    "name": "Ollama Client - 适用于任何网页的本地 AI 侧边栏",
     "short_name": "Ollama Client",
-    "description": "通过 Ollama、LM Studio 和 llama.cpp 进行私密 LLM 聊天，支持本地 RAG、网页搜索和页面上下文。",
+    "description": "用你选择的模型询问任何网页的内容：Ollama、LM Studio、llama.cpp，或使用你自己的 API 密钥。免费开源。",
     "action_default_title": "打开 Ollama Client",
     "ask_selection_menu": "向 Ollama Client 询问此内容",
     "tool_limit_reached": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",
     "add_selection_context_menu": "将所选内容作为上下文添加到 Ollama Client 聊天",
+    "open_in_tab_menu": "在标签页中打开聊天",
+    "find_page_menu": "在此页面中查找",
     "knowledge_maintenance_title": "知识库维护已完成",
     "knowledge_maintenance_body": "已从本地知识库中移除的重复条目：{{count}}",
     "embedding_model_ready_title": "嵌入模型已就绪",
@@ -167,7 +170,7 @@
     "status": {
       "connection_failed": {
         "title": "无法连接 {{provider}}",
-        "message": "请先启动它，然后选择“重试”。",
+        "message": "请先启动它，然后选择“重新检查”。",
         "download": "未安装？下载 Ollama"
       },
       "no_models": {
@@ -276,8 +279,6 @@
       "more": "更多",
       "delete": "删除消息",
       "export": "导出",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "上一版本",
       "next_version": "下一版本",
       "version_position": "第 {{current}} 版，共 {{total}} 版",
@@ -355,6 +356,7 @@
         "searching_memory": "搜索记忆",
         "searching_context": "搜索上下文",
         "no_matching_page_chunks": "没有匹配的页面段落",
+        "indexing_files": "正在索引文件",
         "no_matching_file_chunks": "没有匹配的文件段落",
         "recalled_past_conversation": "已找回过去的对话上下文",
         "no_matching_memory": "没有匹配的记忆",
@@ -374,40 +376,29 @@
       "not_helpful_tooltip": "没有帮助"
     },
     "sources": {
+      "title": "来源",
+      "citation": "来源：{{title}}",
+      "cited_group": "引用",
+      "more_group": "更多",
+      "unused_group": "已找到但未使用（{{count}}）",
+      "memory": "以往对话",
+      "kind_tab": "打开的标签页",
+      "kind_file": "文件",
+      "kind_memory": "对话记忆",
+      "kind_web": "网页",
+      "show_passages": "{{title}} 的段落",
+      "passages_one": "{{count}} 个段落",
+      "passages_other": "{{count}} 个段落",
+      "unified_aria_one": "查看 {{count}} 个来源",
+      "unified_aria_other": "查看 {{count}} 个来源",
       "was_this_helpful": "这有帮助吗？",
       "helpful_aria": "有帮助",
       "not_helpful_aria": "没有帮助",
-      "rag_source_one": "{{count}}个文件来源",
-      "rag_source_other": "{{count}}个文件来源",
-      "view_retrieved_one": "查看{{count}}个检索来源",
-      "view_retrieved_other": "查看{{count}}个检索来源",
-      "retrieved_title": "检索来源 ({{count}})",
-      "source_default": "来源",
-      "used_context_tooltip": "使用的上下文",
-      "used_context_aria": "使用的上下文 ({{count}})",
-      "used_context_title": "使用的上下文 ({{count}})",
-      "tab_context_label": "标签页上下文 ({{count}})",
       "tab_context": "所选标签页上下文",
-      "rag_context_label": "来自你的文件 ({{count}})",
-      "char_counts": "页面字符: {{tab}} | 文件字符: {{rag}}",
-      "trimmed": "已截断",
-      "web_engine": "来自 {{engine}}",
       "web_published": "发布于：{{date}}",
-      "web_score": "评分 {{score}}",
       "web_unused_hint": "在设置中调高网络搜索结果数量，可向模型提供更多此类内容。",
-      "web_unused_label": "也已找到 — 未发送（{{count}}）",
-      "unified_tooltip": "{{count}} 个来源",
-      "unified_aria": "查看 {{count}} 个来源",
-      "unified_title": "来源 ({{count}})",
       "page_number": "第 {{page}} 页",
       "copy_citation": "复制「{{title}}」的引用",
-      "unified_page": "页面和标签页 ({{count}})",
-      "unified_knowledge": "知识 ({{count}})",
-      "unified_web": "网页 ({{count}})",
-      "filter_all": "全部",
-      "filter_web": "网络",
-      "filter_knowledge": "知识",
-      "filter_local": "本地",
       "show_more": "再显示 {{count}} 个",
       "open_all_tabs": "在标签页中全部打开",
       "partial": "由于上下文限制，仅包含部分内容"
@@ -532,6 +523,8 @@
       "no_model_selected_description": "发送消息前，请在模型菜单中选择一个模型。",
       "chat_create_failed_title": "无法开始对话",
       "chat_create_failed_description": "创建对话失败。请重试。",
+      "chat_in_use_title": "此对话正在另一个窗口中使用",
+      "chat_in_use_description": "可能有新消息。请查看后重试。",
       "message_save_failed_title": "无法发送消息",
       "message_save_failed_description": "保存消息失败。请重试。",
       "tools_omitted_title": "正在不使用工具作答",
@@ -556,6 +549,7 @@
       "provider_server_error": "{{provider}} 运行 {{model}} 时出现内部错误。请重试；如果反复出现，请检查服务器日志。",
       "out_of_memory": "{{model}} 需要的内存超过本机可用内存。请关闭其他应用或选择更小的模型。",
       "model_crashed": "{{model}} 在加载时崩溃。请重试；如果反复出现，请检查 {{provider}} 日志。",
+      "model_load_failed": "{{provider}} 无法加载 {{model}}。请打开 {{provider}} 查看原因，或选择其他模型。",
       "ollama_cloud_signin": "{{model}} 运行在 Ollama 云端。请使用 `ollama signin` 登录，或选择本地模型。",
       "ollama_cloud_unreachable": "无法连接到 Ollama 来运行 {{model}}。请启动 Ollama。如果它已在运行，此云端模型需要执行 `ollama signin`。",
       "provider_forbidden": "{{provider}} 拒绝了此请求。请检查提供商设置中的 API 密钥，或其前面代理的访问规则。",
@@ -597,7 +591,11 @@
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
       "trimmed": "页面已被截短，以适应模型的上下文。",
       "trimmed_action": "上下文大小设置",
-      "per_chat_note": "页面、文件搜索和网页搜索只对当前聊天生效。新聊天会按你的设置开始。"
+      "per_chat_note": "新对话会沿用你的设置。",
+      "chat_group": "此对话可以使用",
+      "all_group": "所有对话",
+      "tabs_group": "打开的标签页",
+      "chosen_tabs": "用于下一条消息的标签页"
     },
     "artifacts": {
       "empty": "没有工件内容"
@@ -667,10 +665,6 @@
       "label": "所选页面文本",
       "remove": "移除所选文本:{{text}}"
     },
-    "connector_picker": {
-      "title": "连接器",
-      "description": "选择此聊天可使用的连接器。下一条消息起生效。"
-    },
     "live": {
       "generating": "正在生成回复",
       "finished": "回复已完成",
@@ -688,7 +682,9 @@
     "attachment": {
       "load_failed": "加载内容出错。请重试。",
       "processed_at": "处理于 {{date}}"
-    }
+    },
+    "open_in_tab": "在标签页中打开",
+    "current_page": "“此页面”：{{title}}"
   },
   "file_upload": {
     "button": {
@@ -727,6 +723,8 @@
     "settings": {
       "max_file_size_label": "最大文件大小 (MB)",
       "max_file_size_description": "单个文件允许的最大大小。较大的文件可能需要更长的处理时间。",
+      "auto_embed_label": "为搜索准备附加的文件",
+      "auto_embed_description": "关闭后，附加的文件不会被嵌入：会将能容纳的文本随问题一起发送。添加到“文档”的文件仍会进行准备。",
       "max_image_size_label": "最大图片大小 (MB)",
       "max_image_size_description": "为视觉模型附加到消息的每张图片的最大允许大小。"
     },
@@ -886,8 +884,8 @@
       "rag_settings_description": "配置如何使用文件以检索上下文来回答问题",
       "rag_enable_label": "搜索我上传的文件",
       "rag_enable_description": "使用文件中匹配的段落来回答与文件相关的问题",
-      "reranking_label": "相关性重评分",
-      "reranking_description": "按与你的问题的匹配程度重新排列找到的段落，几乎没有额外开销，能改善排序。",
+      "reranking_label": "忽略弱匹配",
+      "reranking_description": "略过与你的问题关系不大的段落。",
       "embedding_source_label": "嵌入生成来源",
       "embedding_source_description": "嵌入由本地提供方生成（默认 Ollama）",
       "embedding_source_default_provider": "默认提供方（Ollama）",
@@ -1104,7 +1102,6 @@
     },
     "actions": {
       "more": "{{title}} 的更多操作",
-      "more_default": "聊天会话操作",
       "tooltip": "更多操作",
       "pin": "置顶对话",
       "unpin": "取消置顶",
@@ -1139,7 +1136,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "选择打开的标签页",
       "search_placeholder": "搜索标签页...",
       "ready": "已选 {{selected}} 个标签页，{{ready}} 个已就绪",
       "unreadable": "{{count}} 个无法读取",
@@ -1165,6 +1161,14 @@
       "reliable": "{{percent}}% 可靠性",
       "low_reliability": "提取可靠性较低。请尝试：更换爬虫、调整滚动深度或使用手动选择上下文。",
       "no_content": "（暂无提取的内容）"
+    },
+    "read": {
+      "whole": "整个页面，不含菜单和页脚。",
+      "main": "仅正文：占此页面文字的 {{percent}}%。",
+      "article": "仅文章：占此页面文字的 {{percent}}%。",
+      "article_only": "仅文章",
+      "take_whole": "读取整个页面",
+      "take_main": "仅读取正文"
     },
     "read_issue": {
       "restricted": "浏览器不允许扩展程序读取此页面。",
@@ -1568,13 +1572,15 @@
       "embedding_health": {
         "title": "已保存的知识需要重建",
         "description": "部分已保存的知识是用另一个嵌入模型（{{dimensions}} 维）索引的。重建之前，搜索和记忆可能会失败。",
-        "note": "重建会清除所有 Embedding，并重新嵌入聊天历史。文件上传需要重新上传，才能恢复知识。",
+        "note": "重建会用当前模型重新嵌入聊天历史和已上传的文件。",
         "memory_disabled": "记忆已关闭，因此未重建聊天 Embedding。",
         "action": "重建 Embedding",
         "action_rebuilding": "正在重建...",
         "confirm": "重建 Embedding？",
-        "progress": "正在重建聊天 Embedding（{{current}}/{{total}}）",
+        "progress": "正在重建 Embedding（{{current}}/{{total}}）",
         "success": "Embedding 重建成功。",
+        "files_failed": "未重建的文件：{{count}}",
+        "files_failed_description": "它们保留原来的索引。请确认嵌入模型可以访问，然后再次重建。",
         "error": "无法重建嵌入。请确认嵌入模型可以访问，然后重试。"
       },
       "sections": {
@@ -2024,6 +2030,9 @@
         "mode_bundled": "内置",
         "mode_external": "提供商嵌入",
         "mode_bundled_help": "MiniLM 在扩展中运行，无需服务器。",
+        "workers": "工作进程数",
+        "workers_help": "进程越多，读取文件和页面越快。每个进程工作时约占用 300 MB 内存。",
+        "workers_auto": "自动",
         "mode_external_help": "使用 Ollama、LM Studio、llama.cpp 或本地或托管提供商。",
         "switch_builtin": "切换到内置模式",
         "switch_server": "切换到提供商嵌入",
@@ -2260,7 +2269,10 @@
         "url_use_suggestion": "使用 {{url}}",
         "url_invalid": "这不是有效的地址。",
         "url_protocol": "仅支持 http:// 和 https:// 地址。",
-        "local_network_notice": "局域网服务器：提示词会发送到你网络中的另一台设备，而不是互联网。"
+        "local_network_notice": "局域网服务器：提示词会发送到你网络中的另一台设备，而不是互联网。",
+        "key_title": "连接 {{provider}}",
+        "key_description": "粘贴你的 {{provider}} API 密钥。它只保存在此浏览器中。",
+        "connect": "连接"
       },
       "models": {
         "title": "模型 ID",
@@ -2341,9 +2353,9 @@
         "success_title": "备份已导出"
       },
       "import": {
-        "label": "导入备份",
-        "description": "通过隐私安全白名单恢复当前或旧版 ZIP 备份。凭据和内部状态不会被恢复。恢复的聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
-        "button": "导入备份"
+        "label": "导入备份或聊天",
+        "description": "选择本扩展的备份（ZIP）、Open WebUI 的聊天导出（JSON）或 ChatGPT 的导出（ZIP 或 conversations.json）。备份会替换您的数据；其他应用的聊天只会被添加。凭据不会被恢复。聊天会进入默认工作区，请之后重新分配仅限本地的聊天。",
+        "button": "导入文件"
       },
       "import_confirm": {
         "title": "用此备份替换您的数据？",
@@ -2378,6 +2390,68 @@
       "unknown_error": "未知错误",
       "read_failed": "无法读取备份文件。请确认它是从此扩展导出的。"
     },
+    "chat_import": {
+      "untitled": "导入的聊天",
+      "confirm": "导入聊天",
+      "stop": "停止",
+      "title": {
+        "reading": "正在读取文件",
+        "review": "从 {{source}} 导入聊天？",
+        "nothing": "没有新内容可导入",
+        "importing": "正在导入聊天",
+        "finished": "导入完成",
+        "cancelled": "导入已停止",
+        "failed": "导入未完成",
+        "error": "无法导入此文件"
+      },
+      "description": {
+        "reading": "尚未保存任何内容。",
+        "review": "这些聊天会添加到您的历史记录中。现有内容不会被更改或删除，模型和设置保持不变。",
+        "nothing": "此文件中没有可添加的聊天。",
+        "importing": "您可以随时停止。已添加的聊天会保留。",
+        "finished": "聊天已按原始日期加入历史记录，可通过关键词搜索找到。",
+        "cancelled": "到目前为止添加的聊天会保留在历史记录中。再次导入同一文件即可添加其余聊天。",
+        "failed": "部分聊天无法保存。已添加的聊天会保留在历史记录中。请检查可用磁盘空间，然后再次导入同一文件。"
+      },
+      "error": {
+        "unrecognized": "它不是本扩展的备份，也不是 Open WebUI 或 ChatGPT 的聊天导出。",
+        "unreadable": "无法读取该文件。它可能已损坏，或在您选择后发生了更改。",
+        "too_large": "文件超出限制：ZIP 为 {{zipMb}} MB，JSON 为 {{jsonMb}} MB。对于较大的 ChatGPT 导出，请解压后逐个导入其中的 conversations 文件。"
+      },
+      "count": {
+        "chats": "聊天",
+        "messages": "消息",
+        "duplicates": "已在历史记录中",
+        "skipped": "无法导入",
+        "left_out": "未导入，已在聊天中注明"
+      },
+      "skipped": {
+        "broken": "已损坏或不完整",
+        "empty": "没有可读消息",
+        "too_large": "过大（超过 {{chatMb}} MB 或 {{messages}} 条消息）",
+        "not_chat": "不是聊天",
+        "not_saved": "无法保存"
+      },
+      "left_out": {
+        "image": "图片",
+        "file": "文件和音频",
+        "tool": "工具调用",
+        "gpt": "自定义 GPT 配置",
+        "other": "其他内容"
+      },
+      "memory": {
+        "label": "同时添加到记忆",
+        "description": "在后台为每条导入的消息建立索引，以便回答时使用。聊天较多时可能需要数小时。"
+      },
+      "placeholder": {
+        "image": "[图片未导入]",
+        "file": "[文件未导入]",
+        "file_named": "[文件未导入：{{name}}]",
+        "tool": "[工具调用未导入]",
+        "gpt": "[自定义 GPT 配置未导入]",
+        "other": "[内容未导入]"
+      }
+    },
     "saved": "已保存",
     "presets": {
       "error_title": "无法应用预设",
@@ -2399,7 +2473,6 @@
         "chunk_size": "拆分文本时每段的词元数",
         "chunking_strategy": "文档如何拆分以供检索",
         "enhanced_chunking": "更智能、感知结构的文本拆分",
-        "global_auto_embed": "在所有聊天中自动嵌入内容",
         "grounded_only": "仅将回答限定在当前页面",
         "max_rag_chars": "提示词中检索上下文的字符预算",
         "max_tab_chars": "提示词中标签页上下文的字符预算",
@@ -2407,7 +2480,7 @@
         "min_rerank": "结果必须超过才能保留的最低评分",
         "search_limit": "每次回答使用的结果数",
         "tab_access": "允许模型读取你其他打开的标签页",
-        "use_reranking": "对检索结果重新评分以提升相关性",
+        "use_reranking": "略过与问题关系不大的结果",
         "web_search": "让具备工具能力的模型搜索实时网络",
         "web_search_label": "网络搜索"
       },
@@ -2419,7 +2492,7 @@
       "preview_hint": "以下设置将会更改：",
       "preview_title": "应用 {{name}}",
       "privacy_strict": {
-        "description": "不访问页面，回答锚定到当前打开的页面，不自动嵌入，关闭网络搜索。",
+        "description": "不访问页面，不使用记忆，不嵌入附加的文件，关闭网络搜索。",
         "label": "严格隐私"
       },
       "title": "预设"
@@ -2958,16 +3031,6 @@
   },
   "onboarding": {
     "step": "第 {{current}} 步，共 {{total}} 步",
-    "continue": "继续",
-    "privacy": {
-      "title": "默认私密",
-      "description": "选择对话的处理位置。Ollama Client 没有产品遥测。",
-      "local_storage": "聊天和设置保存在此浏览器配置文件中。",
-      "no_telemetry": "提示词、回复和错误不会上传到 Ollama Client 服务器。",
-      "remote_policy": "远程服务商直接接收请求,并适用其自身的数据政策。",
-      "permissions_jit": "可选的浏览器访问权限仅在你使用相关功能时才会请求。",
-      "host_access": "页面访问权限让扩展读取您指定的网站。除非配置远程提供商，否则不会向外发送任何内容。"
-    },
     "permissions": {
       "title": "欢迎使用 Ollama Client",
       "privacy": "使用本地提供商时，聊天保留在此设备上。远程提供商只会收到您选择发送的内容。",
@@ -2995,8 +3058,8 @@
       "skip": "跳过测试"
     },
     "provider": {
-      "choose_title": "选择服务商",
-      "choose_description": "本地服务商在你的设备上处理。远程服务商会接收你发送的内容。",
+      "choose_title": "你想在哪里运行 AI？",
+      "choose_description": "在这台电脑上运行时，聊天内容不会离开本机。使用 API 密钥时，服务商只会收到你发送的内容。我们不会收到任何数据。",
       "local": "本地服务商",
       "remote": "远程服务商",
       "key_configured": "API 密钥已配置",
@@ -3044,7 +3107,11 @@
       "remote_host": {
         "lead": "那台电脑上的 Ollama 可能正在运行,但只响应它自己。请在运行 Ollama 的那台电脑上执行以下命令,然后退出并重新打开 Ollama:",
         "after": "仍然没有响应?请在那台电脑的防火墙中放行端口 11434,并确认两台电脑在同一网络中。"
-      }
+      },
+      "on_this_computer": "在这台电脑上",
+      "elsewhere": "使用 API 密钥或其他服务器",
+      "looking": "正在这台电脑上查找 Ollama…",
+      "auto_connect": "{{provider}} 运行后会自动连接。"
     },
     "auto": {
       "title": "{{provider}} 已就绪",
@@ -3207,5 +3274,48 @@
     "removeNamed": "移除 {{name}}",
     "reindexOutdated_one": "重新索引 {{count}} 个过期文档",
     "reindexOutdated_other": "重新索引 {{count}} 个过期文档"
+  },
+  "temporary_chat": {
+    "start": "新建临时聊天",
+    "label": "临时聊天",
+    "notice": "此聊天不会保存在本扩展中。关闭此面板或打开其他聊天时，它就会结束。你的模型服务器仍会收到你的消息。",
+    "not_saved": "不会保存在本扩展中",
+    "keep": "保留此聊天",
+    "kept": "聊天已保存",
+    "keep_failed": "无法保存此聊天。它仍在这里打开。",
+    "leave_title": "离开此临时聊天？",
+    "leave_description": "其中的消息没有保存，也无法恢复。如需保存，请先选择“保留此聊天”。",
+    "leave_confirm": "离开聊天",
+    "files_off": "附加文件会将其保存在本扩展中，因此临时聊天中不可用。请改为粘贴文本。",
+    "pdf_off": "另存为 PDF 会短暂存储聊天内容，因此临时聊天中不可用。请改为导出为 JSON。"
+  },
+  "rating": {
+    "title": "Ollama Client 对你有帮助吗？",
+    "message": "一条简短的评价能帮助更多人找到它。",
+    "review": "写评价",
+    "dismiss": "不用了"
+  },
+  "find_page": {
+    "title": "在此页面中查找",
+    "no_model_needed": "无需聊天模型即可使用。",
+    "placeholder": "你想找什么？",
+    "intro": "用自己的话描述即可。即使用词不同，也能找到意思相近的段落。页面只在此设备上读取。",
+    "previous": "上一个结果",
+    "next": "下一个结果",
+    "position": "第 {{current}} 个，共 {{total}} 个",
+    "move_hint": "↑↓ 切换",
+    "reading": "已读取 {{read}} / {{total}} 个段落",
+    "nothing": "此页面没有相近的内容。请换个说法试试。",
+    "no_words": "此页面没有包含这些词的段落。",
+    "same_words": "词语相同",
+    "same_meaning": "意思相近",
+    "words_only_language": "按意思查找目前仅支持英语。以下段落包含你输入的词。",
+    "words_only_model": "按意思查找的模型无法启动。以下段落包含你输入的词。",
+    "opening": "正在打开页面…",
+    "off": "设置中已关闭页面读取。",
+    "private": "隐私窗口中的页面永远不会被读取。",
+    "restricted": "浏览器不允许扩展读取此页面。",
+    "pdf": "这是 PDF 文件。这里只能查找网页内容。如需就其提问，请将它添加到聊天中。",
+    "failed": "无法读取此页面。请重新加载后再试。"
   }
 }

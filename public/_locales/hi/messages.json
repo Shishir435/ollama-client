@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Ollama, LM Studio, llama.cpp के साथ लोकल AI चैट",
+    "message": "Ollama Client - किसी भी पेज के लिए लोकल AI साइडबार",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Ollama, LM Studio और llama.cpp के साथ निजी LLM चैट; लोकल RAG, वेब खोज और पेज संदर्भ के साथ, पूरी तरह लोकल-फर्स्ट.",
+    "message": "किसी भी पेज के बारे में अपने चुने मॉडल से पूछें: Ollama, LM Studio, llama.cpp या अपनी API कुंजी। मुफ़्त और ओपन सोर्स।",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {
@@ -22,6 +22,14 @@
   "addSelectionContextMenu": {
     "message": "चयन को संदर्भ के रूप में Ollama Client चैट में जोड़ें",
     "description": "Context menu item that adds selected text to the open chat as context"
+  },
+  "openInTabMenu": {
+    "message": "चैट को टैब में खोलें",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
+  "findPageMenu": {
+    "message": "इस पेज पर खोजें",
+    "description": "Web page context menu item that opens the page search in the panel"
   },
   "toolLimitReached": {
     "message": "जवाब तैयार होने से पहले टूल-कॉल सीमा पर रुक गया। अनुरोध को सीमित करके फिर से पूछें।",

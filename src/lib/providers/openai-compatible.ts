@@ -506,18 +506,22 @@ export class OpenAICompatibleProvider implements LLMProvider {
     this.id = String(config.id)
   }
 
+  /** For routes outside `/v1`, which the same key opens. */
+  protected authHeaders(): Record<string, string> {
+    const apiKey = this.config.apiKey?.trim()
+    return apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+  }
+
   private headers(): Record<string, string> {
     const compatibility = getOpenAIServiceCompatibility(this.config)
     return {
       "Content-Type": "application/json",
       ...compatibility.extraHeaders,
-      ...(this.config.apiKey
-        ? { Authorization: `Bearer ${this.config.apiKey}` }
-        : {})
+      ...this.authHeaders()
     }
   }
 
-  private responseError(
+  protected responseError(
     response: Response,
     label: string,
     baseUrl: string,
@@ -699,6 +703,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
   ): Promise<void> {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const response = await fetch(`${baseUrl}/images/generations`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({
@@ -880,6 +885,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
      */
     const startTime = Date.now()
     const response = await fetch(`${baseUrl}/chat/completions`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify(body),
@@ -1371,6 +1377,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const targetModel = model || this.config.modelId || "text-embedding-3-small"
     const response = await fetch(`${baseUrl}/embeddings`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ model: targetModel, input: text }),
@@ -1378,7 +1385,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
     })
 
     if (!response.ok) {
-      await this.responseError(response, "OpenAI Embedding Error", baseUrl)
+      await this.responseError(
+        response,
+        "OpenAI Embedding Error",
+        baseUrl,
+        targetModel
+      )
     }
 
     return decodeOpenAIEmbedding(response, this.embeddingContext(baseUrl))
@@ -1392,6 +1404,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const targetModel = model || this.config.modelId || "text-embedding-3-small"
     const response = await fetch(`${baseUrl}/embeddings`, {
+      cache: "no-store",
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({ model: targetModel, input: texts }),
@@ -1399,7 +1412,12 @@ export class OpenAICompatibleProvider implements LLMProvider {
     })
 
     if (!response.ok) {
-      await this.responseError(response, "OpenAI Embedding Error", baseUrl)
+      await this.responseError(
+        response,
+        "OpenAI Embedding Error",
+        baseUrl,
+        targetModel
+      )
     }
 
     return decodeOpenAIEmbeddingBatch(

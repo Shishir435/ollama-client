@@ -38,6 +38,7 @@ import {
   PersistenceRpcRequestSchema,
   type QueryRow
 } from "./protocol"
+import { LEASE_GRACE_MS, leasedChatId } from "./temporary-chat-lease"
 
 /**
  * Host side of the production persistence topology. Runs in exactly one
@@ -487,6 +488,35 @@ export const handlePersistenceHostPort = (port: DataPort): void => {
   })()
 }
 
+const leases = new Map<string, DataPort>()
+
+/** Forget a temporary chat once the panel holding it has gone. */
+export const handleTemporaryChatLease = (port: DataPort): void => {
+  const chatId = leasedChatId(port.name)
+  if (!chatId) return
+  if (
+    !isTrustedPersistenceSender(
+      port.sender ?? {},
+      chrome.runtime.id,
+      chrome.runtime.getURL("")
+    )
+  ) {
+    port.disconnect()
+    return
+  }
+  leases.set(chatId, port)
+  port.onDisconnect.addListener(() => {
+    if (leases.get(chatId) !== port) return
+    setTimeout(() => {
+      if (leases.get(chatId) !== port) return
+      leases.delete(chatId)
+      callWorker({ op: "endTemporaryChat", chatId }).catch((error: unknown) =>
+        logger.error("Could not end a temporary chat", "Persistence", { error })
+      )
+    }, LEASE_GRACE_MS)
+  })
+}
+
 export const registerPersistenceHost = (): void => {
   // In-process fast path for code running inside the host context itself
   // (the Firefox background page is both host and a heavy client).
@@ -516,4 +546,5 @@ export const registerPersistenceHost = (): void => {
 
   chrome.runtime.onMessage.addListener(handlePersistenceHostMessage)
   chrome.runtime.onConnect.addListener(handlePersistenceHostPort)
+  chrome.runtime.onConnect.addListener(handleTemporaryChatLease)
 }

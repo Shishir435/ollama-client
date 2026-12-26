@@ -19,6 +19,9 @@ vi.mock("@/hooks/use-toast", () => ({
 vi.mock("@/lib/app-reset", () => ({
   scheduleReloadWithReopen: mocks.scheduleReloadWithReopen
 }))
+vi.mock("@/lib/chat-import/open-file", () => ({
+  openImportFile: async () => ({ kind: "backup" })
+}))
 vi.mock("@/lib/backup-service", () => ({
   backupService: { importAll: mocks.importAll, exportAll: mocks.exportAll }
 }))
@@ -47,7 +50,9 @@ vi.mock("@/components/settings", () => ({
   ),
   SettingsFormField: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
-  )
+  ),
+  SettingsRowSurface: () => null,
+  SettingsSwitch: () => null
 }))
 
 const ok = { ok: true }
@@ -107,7 +112,7 @@ describe("DataMigrationSettings import result", () => {
       target: { files: [new File(["x"], "backup.zip")] }
     })
     fireEvent.click(
-      screen.getByText("settings.migration.import_confirm.export_first")
+      await screen.findByText("settings.migration.import_confirm.export_first")
     )
     const confirm = screen.getByText("confirm-import")
     expect(confirm).toBeDisabled()

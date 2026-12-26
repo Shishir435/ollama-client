@@ -197,6 +197,45 @@ export const ModelsWarmupResultSchema = z
   .strict()
 
 /**
+ * Where a draft stands, so the worker can have a local model read the start of
+ * its prompt early. The draft itself is never sent.
+ */
+export const ModelsPrimePromptRequestSchema = z
+  .object({
+    modelId: z.string().min(1).max(500),
+    providerId: z.string().min(1).max(200).optional(),
+    sessionId: z.string().min(1).max(200).optional(),
+    /** Saved messages the panel shows, oldest first. */
+    messageIds: z.array(z.number().int().positive()).max(1000),
+    /** Grounded mode after the selected pages' site rules. */
+    groundedOnlyMode: z.boolean(),
+    /** Pages attached to the draft, only when short enough to be sent whole. */
+    page: z
+      .object({
+        documents: z
+          .array(
+            z
+              .object({
+                id: z.string().max(200),
+                title: z.string().max(2000),
+                content: z.string().max(20_000)
+              })
+              .strict()
+          )
+          .max(20),
+        text: z.string().max(60_000),
+        maxTabContextChars: z.number(),
+        maxRagContextChars: z.number()
+      })
+      .strict()
+      .optional()
+  })
+  .strict()
+export const ModelsPrimePromptResultSchema = z
+  .object({ primed: z.boolean() })
+  .strict()
+
+/**
  * The library pages are fetched in the background and parsed by the caller:
  * `DOMParser` does not exist in an MV3 service worker. The HTML is remote,
  * untrusted, and only ever parsed into a name/description list — the cap keeps
@@ -287,6 +326,12 @@ export type ModelsDeleteRequest = z.input<typeof ModelsDeleteRequestSchema>
 export type ModelsDeleteResult = z.infer<typeof ModelsDeleteResultSchema>
 export type ModelsWarmupRequest = z.input<typeof ModelsWarmupRequestSchema>
 export type ModelsWarmupResult = z.infer<typeof ModelsWarmupResultSchema>
+export type ModelsPrimePromptRequest = z.input<
+  typeof ModelsPrimePromptRequestSchema
+>
+export type ModelsPrimePromptResult = z.infer<
+  typeof ModelsPrimePromptResultSchema
+>
 export type ModelsSearchLibraryRequest = z.input<
   typeof ModelsSearchLibraryRequestSchema
 >
@@ -322,7 +367,13 @@ export type EmbeddingsGenerateResult = z.infer<
 
 /** Local inference is separately routed to the existing worker host. */
 export const EmbeddingsNativeGenerateRequestSchema = z
-  .object({ text: z.string().max(200000) })
+  .object({
+    text: z.string().max(200000),
+    /** Indexing work, which waits while a question needs the model. */
+    background: z.boolean().optional(),
+    /** How many copies of the model the user allows. Absent means automatic. */
+    workers: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional()
+  })
   .strict()
 export const EmbeddingsNativeGenerateResultSchema = z
   .object({ embedding: z.array(z.number().finite()).length(384) })

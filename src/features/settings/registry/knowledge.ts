@@ -213,6 +213,15 @@ export const KNOWLEDGE_SETTINGS = [
     keywords: ["file size", "upload", "limit"]
   },
   {
+    id: "auto-embed-files",
+    sectionId: "files",
+    advanced: true,
+    labelKey: "file_upload.settings.auto_embed_label",
+    descriptionKey: "file_upload.settings.auto_embed_description",
+    keywords: ["embed", "index", "attached files"],
+    aliases: ["auto-embed", "file embedding", "privacy"]
+  },
+  {
     id: "max-image-size-mb",
     sectionId: "files",
     advanced: true,
@@ -340,6 +349,14 @@ export const KNOWLEDGE_SETTINGS = [
       "settings.embeddings.bundled.keep"
     ],
     aliases: ["ONNX", "MiniLM", "offline embeddings"]
+  },
+  {
+    id: "bundled-workers",
+    sectionId: "embeddings-model",
+    labelKey: "settings.embeddings.bundled.workers",
+    descriptionKey: "settings.embeddings.bundled.workers_help",
+    storageKey: STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    keywords: ["workers", "speed", "memory", "parallel", "indexing"]
   },
   {
     id: "embeddings-model-select",

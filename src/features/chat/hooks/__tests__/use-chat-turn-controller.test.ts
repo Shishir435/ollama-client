@@ -1,10 +1,12 @@
 import { act, renderHook } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { buildRagContext } from "@/application/context/build-context"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import * as browserApi from "@/lib/browser-api"
+import { identifyPage } from "@/lib/page-identity"
 import * as profiles from "@/lib/per-site-profiles"
 import type { ChatMessage } from "@/types"
 import { useChatTurnController } from "../use-chat-turn-controller"
@@ -17,6 +19,9 @@ const permissionMocks = vi.hoisted(() => ({
 vi.mock("@/features/chat/lib/optional-permission-notice", () => ({
   findOptionalPermissionNotice: permissionMocks.findOptionalPermissionNotice
 }))
+
+const { readShownMessages } = vi.hoisted(() => ({ readShownMessages: vi.fn() }))
+vi.mock("@/features/chat/lib/shown-messages", () => ({ readShownMessages }))
 
 vi.mock("@/features/chat/lib/summary-page", () => ({
   summaryPageIssue: permissionMocks.summaryPageIssue
@@ -34,10 +39,12 @@ const baseConfig = {
 
 describe("useChatTurnController", () => {
   const claimResponseStream = vi.fn(() => Symbol("stream-claim"))
+  const claimChat = vi.fn(async () => true)
   const releaseResponseStreamClaim = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
+    readShownMessages.mockReset().mockResolvedValue([])
     permissionMocks.findOptionalPermissionNotice.mockResolvedValue(undefined)
     loadStreamStore.setState({ isLoading: false, isStreaming: false })
     selectionContextStore.getState().clear()
@@ -82,6 +89,7 @@ describe("useChatTurnController", () => {
           addMessage,
           generateResponse,
           claimResponseStream,
+          claimChat,
           releaseResponseStreamClaim,
           toast
         })
@@ -144,6 +152,40 @@ describe("useChatTurnController", () => {
         "Which metric changed?",
         stagedSummaryPage
       )
+    })
+
+    it("marks the page the text came from, without its address", async () => {
+      const url = "https://example.com/report"
+      chatInputStore.setState({
+        stagedSummaryPage: { id: "9", title: "Report", url, content: "text" }
+      })
+      const host = browserApi.browser as any
+      const previous = host.tabs
+      const sendWith = async (tab: object) => {
+        host.tabs = { get: vi.fn(async () => tab) }
+        const { generateResponse } = await send("Which metric changed?")
+        chatInputStore.setState({
+          stagedSummaryPage: { id: "9", title: "Report", url, content: "text" }
+        })
+        return generateResponse.mock.calls[0][3].durableTurn.submission.request
+          .context.tabDocuments[0].page
+      }
+      try {
+        const page = await sendWith({ url, title: "Report" })
+        expect(page).toEqual(
+          await identifyPage("session-1", { url, title: "Report" })
+        )
+        expect(JSON.stringify(page)).not.toContain("example.com")
+        /** The tab moved on before the send; its new title is not this page's. */
+        expect(
+          await sendWith({ url: "https://example.com/next", title: "Next" })
+        ).toEqual({ address: page.address })
+        expect(
+          await sendWith({ url, title: "Report", incognito: true })
+        ).toBeUndefined()
+      } finally {
+        host.tabs = previous
+      }
     })
 
     it("sends a summarized page that is also a selected tab only once", async () => {
@@ -414,6 +456,7 @@ describe("useChatTurnController", () => {
           addMessage: addMessage ?? vi.fn().mockResolvedValue(1),
           generateResponse: vi.fn().mockResolvedValue(true),
           claimResponseStream,
+          claimChat,
           releaseResponseStreamClaim,
           toast: vi.fn()
         })
@@ -503,6 +546,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -598,6 +642,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast: vi.fn()
       })
@@ -660,6 +705,7 @@ describe("useChatTurnController", () => {
         addMessage: vi.fn().mockResolvedValue(1),
         generateResponse,
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -694,6 +740,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse: vi.fn(),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast
       })
@@ -730,6 +777,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse: vi.fn(),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim,
         toast: vi.fn()
       })
@@ -772,6 +820,7 @@ describe("useChatTurnController", () => {
         addMessage,
         generateResponse,
         claimResponseStream: claim,
+        claimChat,
         releaseResponseStreamClaim: vi.fn((ownedClaim) => {
           if (activeClaim === ownedClaim) activeClaim = null
         }),
@@ -799,6 +848,128 @@ describe("useChatTurnController", () => {
     )
   })
 
+  it("saves nothing and keeps the draft when another surface holds the chat", async () => {
+    const messages: ChatMessage[] = [
+      { id: 7, role: "assistant", content: "Earlier" }
+    ]
+    const addMessage = vi.fn().mockResolvedValue(1)
+    const clearSentDraft = vi.fn()
+    const setIsLoading = vi.fn()
+    chatSessionStore.setState({ currentSessionId: "session-1" })
+    claimChat.mockResolvedValueOnce(false)
+    const { result } = renderHook(() =>
+      useChatTurnController({
+        config: baseConfig as any,
+        input: "question",
+        clearSentDraft,
+        selectedTabIds: [],
+        contextText: "",
+        tabDocuments: [],
+        messages,
+        setIsLoading,
+        setIsStreaming: vi.fn(),
+        ensureSessionId: vi.fn().mockResolvedValue("session-1"),
+        autoRenameSession: vi.fn().mockResolvedValue(undefined),
+        addMessage,
+        generateResponse: vi.fn().mockResolvedValue(true),
+        claimResponseStream,
+        claimChat,
+        releaseResponseStreamClaim,
+        toast: vi.fn()
+      })
+    )
+
+    let accepted = true
+    await act(async () => {
+      accepted = await result.current.sendMessage()
+    })
+
+    expect(accepted).toBe(false)
+    expect(claimChat).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Symbol),
+      "session-1",
+      messages
+    )
+    expect(addMessage).not.toHaveBeenCalled()
+    expect(clearSentDraft).not.toHaveBeenCalled()
+    /** A pending send retries whenever the panel stops being busy. */
+    expect(setIsLoading).not.toHaveBeenCalled()
+    expect(releaseResponseStreamClaim).toHaveBeenCalledOnce()
+    chatSessionStore.setState({ currentSessionId: null })
+  })
+
+  describe("a chat opened before its messages arrived", () => {
+    const earlier: ChatMessage[] = [
+      { id: 1, role: "user", content: "Earlier question" },
+      { id: 2, role: "assistant", content: "Earlier answer" }
+    ]
+    const send = async () => {
+      const addMessage = vi.fn().mockResolvedValue(3)
+      const clearSentDraft = vi.fn()
+      const generateResponse = vi.fn().mockResolvedValue(true)
+      const toast = vi.fn()
+      const { result } = renderHook(() =>
+        useChatTurnController({
+          config: baseConfig as any,
+          input: "Follow-up",
+          clearSentDraft,
+          selectedTabIds: [],
+          contextText: "",
+          tabDocuments: [],
+          messages: [],
+          setIsLoading: vi.fn(),
+          setIsStreaming: vi.fn(),
+          ensureSessionId: vi.fn().mockResolvedValue("session-1"),
+          autoRenameSession: vi.fn().mockResolvedValue(undefined),
+          addMessage,
+          generateResponse,
+          claimResponseStream,
+          claimChat,
+          releaseResponseStreamClaim,
+          toast
+        })
+      )
+      let accepted = false
+      await act(async () => {
+        accepted = await result.current.sendMessage()
+      })
+      return { accepted, addMessage, clearSentDraft, generateResponse, toast }
+    }
+    beforeEach(() => {
+      chatSessionStore.setState({ currentSessionId: "session-1" })
+    })
+    afterEach(() => {
+      chatSessionStore.setState({ currentSessionId: null })
+    })
+
+    it("sends the earlier messages with the question", async () => {
+      readShownMessages.mockResolvedValueOnce(earlier)
+      const { accepted, generateResponse } = await send()
+
+      expect(accepted).toBe(true)
+      expect(claimChat).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Symbol),
+        "session-1",
+        earlier
+      )
+      expect(
+        generateResponse.mock.calls[0][2].map(
+          ({ content }: ChatMessage) => content
+        )
+      ).toEqual(["Earlier question", "Earlier answer", "Follow-up"])
+    })
+
+    it("saves nothing and keeps the draft when they cannot be read", async () => {
+      readShownMessages.mockRejectedValueOnce(new Error("did not load"))
+      const { accepted, addMessage, clearSentDraft, toast } = await send()
+
+      expect(accepted).toBe(false)
+      expect(addMessage).not.toHaveBeenCalled()
+      expect(clearSentDraft).not.toHaveBeenCalled()
+      expect(toast).toHaveBeenCalledOnce()
+    })
+  })
+
   it("does not report success when response submission is rejected", async () => {
     const releaseClaim = vi.fn()
     const { result } = renderHook(() =>
@@ -817,6 +988,7 @@ describe("useChatTurnController", () => {
         addMessage: vi.fn().mockResolvedValue(1),
         generateResponse: vi.fn().mockResolvedValue(false),
         claimResponseStream,
+        claimChat,
         releaseResponseStreamClaim: releaseClaim,
         toast: vi.fn()
       })

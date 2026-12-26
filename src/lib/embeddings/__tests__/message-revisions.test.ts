@@ -3,10 +3,16 @@ import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { vectorDb } from "../db"
 import {
   activateMessageRevision,
-  fenceMessageVectors
+  fenceMessageVectors,
+  withoutClearedMessages
 } from "../message-revisions"
 import { searchSimilarVectors } from "../search"
-import { storeVector, deleteVectors, clearAllVectors } from "../storage"
+import {
+  clearAllVectors,
+  clearVectorsForRebuild,
+  deleteVectors,
+  storeVector
+} from "../storage"
 
 const metadata = {
   type: "chat" as const,
@@ -107,5 +113,41 @@ describe("message chunk revisions", () => {
     expect(
       (await vectorDb.vectors.toArray()).map((doc) => doc.content)
     ).toEqual(["new content"])
+  })
+  it("remembers what the user cleared until a rebuild asks for it again", async () => {
+    await storeVector("a message", [1, 0], metadata)
+    await clearAllVectors("chat")
+    expect(await withoutClearedMessages([1, 2])).toEqual([2])
+
+    await clearVectorsForRebuild()
+    expect(await withoutClearedMessages([1, 2])).toEqual([1, 2])
+
+    await clearAllVectors("chat")
+    expect(await withoutClearedMessages([1])).toEqual([])
+  })
+  it("never weakens a deletion when memory is cleared or rebuilt", async () => {
+    await fenceMessageVectors([1], "deleted")
+    await clearAllVectors("chat")
+    await clearVectorsForRebuild()
+    expect((await vectorDb.messageState.get(1))?.reason).toBe("deleted")
+  })
+  it("keeps uploaded files when it clears for a rebuild", async () => {
+    await storeVector("a message", [1, 0], metadata)
+    for (const type of ["file", "webpage"] as const)
+      await storeVector(`${type} passage`, [1, 0], {
+        type,
+        source: type,
+        fileId: type,
+        timestamp: 1,
+        embeddingModel: "test",
+        embeddingProviderId: "ollama",
+        embeddingDim: 2
+      })
+
+    await clearVectorsForRebuild()
+
+    expect(
+      (await vectorDb.vectors.toArray()).map((doc) => doc.content)
+    ).toEqual(["file passage"])
   })
 })

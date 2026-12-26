@@ -1,12 +1,16 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useSpeechSynthesis } from "@/features/chat/hooks/use-speech-synthesis"
+import {
+  useSpeechSynthesis,
+  useStopSpeechOnChatChange
+} from "@/features/chat/hooks/use-speech-synthesis"
 import { useChatExport } from "@/features/sessions/hooks/use-export-chat"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspaceStore } from "@/features/workspaces/store"
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab } from "@/lib/browser-api"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import { useThemeStore } from "@/stores/theme"
 import type { ChatMessage } from "@/types"
@@ -30,6 +34,7 @@ export const useChatKeyboardShortcuts = ({
 }: UseChatKeyboardShortcutsParams) => {
   const { t } = useTranslation()
   const { toggle: toggleSpeech } = useSpeechSynthesis()
+  useStopSpeechOnChatChange(currentSessionId)
   const { toast } = useToast()
   const { sessions } = useChatSessions()
   const { exportSessionAsJson, exportSessionAsPdf } = useChatExport()
@@ -47,8 +52,10 @@ export const useChatKeyboardShortcuts = ({
   useKeyboardShortcuts({
     newChat: (e) => {
       e.preventDefault()
-      createSession()
-      toast({ description: t("chat.shortcuts.new_chat_started") })
+      void createSession().then((id) => {
+        if (id !== currentSessionId)
+          toast({ description: t("chat.shortcuts.new_chat_started") })
+      })
     },
     settings: (e) => {
       e.preventDefault()
@@ -111,8 +118,9 @@ export const useChatKeyboardShortcuts = ({
       e.preventDefault()
       const session = sessions.find((s) => s.id === currentSessionId)
       if (session) {
-        exportSessionAsPdf(session)
-        toast({ description: t("chat.shortcuts.exported_pdf") })
+        void exportSessionAsPdf(session)
+        if (!isTemporaryChatId(session.id))
+          toast({ description: t("chat.shortcuts.exported_pdf") })
       }
     }
   })

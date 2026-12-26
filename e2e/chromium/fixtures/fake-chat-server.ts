@@ -1,19 +1,30 @@
 import { readFileSync } from "node:fs"
-import { createServer, type IncomingMessage, type Server } from "node:http"
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse
+} from "node:http"
 import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { waitForProviderDefaults } from "./extension"
 
 export interface ChatBody {
-  messages?: { role?: string; content?: string }[]
+  messages?: { role?: string; content?: string; images?: string[] }[]
   tools?: { function?: { name?: string } }[]
+  options?: { num_predict?: number }
 }
 
 export interface FakeChatServer {
   origin: string
   /** Every `/api/chat` request body the extension sent, in order. */
   chats: ChatBody[]
+  /**
+   * Requests for a single token, kept out of `chats`: the model reads the start
+   * of the next prompt while the user types, and nothing was sent yet.
+   */
+  earlyReads: ChatBody[]
   /** The `Origin` header of each of those requests. */
   chatOrigins: (string | undefined)[]
   close: () => Promise<void>
@@ -39,14 +50,21 @@ export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
   capabilities = ["completion"],
-  pages = {}
+  pages = {},
+  onChat,
+  wordDelayMs = 0
 }: {
   model: string
   capabilities?: string[]
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
+  /** Answers a chat request itself when it returns true, to fail or to stay open. */
+  onChat?: (chat: ChatBody, response: ServerResponse) => boolean
+  /** Write the reply one word at a time, for tests that act while it streams. */
+  wordDelayMs?: number | ((chat: ChatBody) => number)
 }): Promise<FakeChatServer> => {
   const chats: ChatBody[] = []
+  const earlyReads: ChatBody[] = []
   const chatOrigins: (string | undefined)[] = []
   const server: Server = createServer(async (request, response) => {
     const body = await readBody(request)
@@ -63,23 +81,31 @@ export const startFakeChatServer = async ({
         response.end(JSON.stringify({ capabilities }))
       } else if (path === "/api/chat") {
         const chat = JSON.parse(body) as ChatBody
-        chats.push(chat)
-        chatOrigins.push(request.headers.origin)
-        response.end(
-          line({
-            model,
-            message: {
-              role: "assistant",
-              content: typeof reply === "string" ? reply : reply(chat)
-            },
-            done: false
-          }) +
+        if (chat.options?.num_predict === 1) {
+          earlyReads.push(chat)
+          response.end(
             line({
               model,
               message: { role: "assistant", content: "" },
               done: true
             })
-        )
+          )
+          return
+        }
+        chats.push(chat)
+        chatOrigins.push(request.headers.origin)
+        if (onChat?.(chat, response)) return
+        const content = typeof reply === "string" ? reply : reply(chat)
+        const chunk = (content: string, done: boolean) =>
+          line({ model, message: { role: "assistant", content }, done })
+        const delayMs =
+          typeof wordDelayMs === "number" ? wordDelayMs : wordDelayMs(chat)
+        for (const part of delayMs ? content.split(/(?<= )/) : [content]) {
+          if (response.destroyed) return
+          response.write(chunk(part, false))
+          if (delayMs) await new Promise((next) => setTimeout(next, delayMs))
+        }
+        response.end(chunk("", true))
       } else {
         response.end("{}")
       }
@@ -100,6 +126,7 @@ export const startFakeChatServer = async ({
   return {
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     chats,
+    earlyReads,
     chatOrigins,
     close: async () => {
       /** The extension keeps provider connections alive, and `close` waits for them. */
@@ -116,13 +143,30 @@ export const openConfiguredPanel = async (
   {
     origin,
     model,
-    local = {}
-  }: { origin: string; model: string; local?: Record<string, unknown> }
+    local = {},
+    defaultPageWaits = false
+  }: {
+    origin: string
+    model: string
+    local?: Record<string, unknown>
+    /** Reads pages with the waits a user has, for the test that covers them. */
+    defaultPageWaits?: boolean
+  }
 ): Promise<void> => {
   await panel.goto(`chrome-extension://${extensionId}/manifest.json`)
   await waitForProviderDefaults(panel)
   await panel.evaluate(
-    async ({ origin, model, local }) => {
+    async ({ origin, model, local, defaultPageWaits }) => {
+      /**
+       * Every page read watches for late content for two seconds, which the
+       * static pages in these tests never have.
+       */
+      if (!defaultPageWaits)
+        await chrome.storage.sync.set({
+          "content-extraction-config": JSON.stringify({
+            mutationObserverTimeout: 50
+          })
+        })
       await chrome.storage.local.set({
         ...Object.fromEntries(
           Object.entries(local).map(([key, value]) => [
@@ -136,23 +180,32 @@ export const openConfiguredPanel = async (
         }),
         "embeddings-bundled-notice-dismissed": JSON.stringify(true)
       })
-      await chrome.storage.sync.set({
-        llm_providers_config_v1: JSON.stringify([
-          {
-            id: "ollama",
-            type: "ollama",
-            name: "Fixture Ollama",
-            enabled: true,
-            baseUrl: origin
-          }
-        ]),
-        "provider-selected-model-ref": JSON.stringify({
-          providerId: "ollama",
-          modelId: model
-        })
-      })
+      /**
+       * The app's own lock. First-run setup reads and writes the providers under
+       * it, and could put the default address back over this one.
+       */
+      await navigator.locks.request(
+        "ollama-client:provider-persistence",
+        async () => {
+          await chrome.storage.sync.set({
+            llm_providers_config_v1: JSON.stringify([
+              {
+                id: "ollama",
+                type: "ollama",
+                name: "Fixture Ollama",
+                enabled: true,
+                baseUrl: origin
+              }
+            ]),
+            "provider-selected-model-ref": JSON.stringify({
+              providerId: "ollama",
+              modelId: model
+            })
+          })
+        }
+      )
     },
-    { origin, model, local }
+    { origin, model, local, defaultPageWaits }
   )
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`)
 }
@@ -168,3 +221,50 @@ export const lastPromptText = (chats: ChatBody[]): string =>
   (chats.at(-1)?.messages ?? [])
     .map((message) => message.content ?? "")
     .join("\n")
+
+/** Resolves once `send` has made the extension ask the model, and it answered. */
+export const answered = async (
+  panel: Page,
+  server: FakeChatServer,
+  send: () => Promise<void>
+): Promise<void> => {
+  const sent = server.chats.length
+  await send()
+  await expect
+    .poll(() => server.chats.length, { timeout: 30_000, intervals: [50, 100] })
+    .toBe(sent + 1)
+  await expect(
+    panel.getByRole("button", { name: "Stop generation" })
+  ).toHaveCount(0)
+}
+
+/** Ticks or unticks a tab under More, as a user does. */
+export const toggleTab = async (panel: Page, title: string): Promise<void> => {
+  await panel.getByRole("button", { name: /^More(: \d| options:)/ }).click()
+  const row = panel.getByRole("button", { name: title, exact: true })
+  const ticked = (await row.getAttribute("aria-pressed")) === "true"
+  await row.click()
+  if (!ticked)
+    await expect(panel.getByText("1/1 selected tabs ready")).toBeVisible({
+      timeout: 30_000
+    })
+  await panel.keyboard.press("Escape")
+}
+
+/** Sends a question from the composer and waits for its answer. */
+export const ask = async (
+  panel: Page,
+  server: FakeChatServer,
+  question: string
+): Promise<void> => {
+  const composer = panel.locator("#chat-input-textarea")
+  await answered(panel, server, async () => {
+    await composer.fill(question)
+    /** Off while an attached file or a chosen tab is still being read. */
+    await expect(
+      panel.getByRole("button", { name: "Send message" })
+    ).toBeEnabled({ timeout: 30_000 })
+    await composer.press("Enter")
+  })
+  expect(lastUserContent(server.chats)).toContain(question)
+}

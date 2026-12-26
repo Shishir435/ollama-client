@@ -18,6 +18,7 @@ import {
   prepareEmbeddingModel
 } from "@/background/handlers/handle-embedding-download"
 import { estimateToolTokens } from "@/background/lib/estimate-tool-tokens"
+import { primeChatPrompt } from "@/background/lib/prime-chat-prompt"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { DiagnosticsService } from "@/lib/diagnostics/diagnostics-service"
@@ -27,6 +28,7 @@ import {
   nativeEmbeddingStatus,
   requestNativeEmbeddingCommand
 } from "@/lib/embeddings/native/migration"
+import { chooseBundledWorkers } from "@/lib/embeddings/native/pool-size"
 import { readNativeIndexState } from "@/lib/embeddings/native/state"
 import { generateInNativeWorker } from "@/lib/embeddings/native/worker-client"
 import { isAppError } from "@/lib/error-utils"
@@ -78,9 +80,16 @@ const handlers = {
       (await ProviderManager.getProviderConfig(ProviderId.BROWSER))?.enabled ??
       false
   }),
-  [RpcMethod.EmbeddingsNativeGenerate]: async (request, signal) => ({
-    embedding: await generateInNativeWorker(request.text, signal)
-  }),
+  /** Firefox only: in Chromium the offscreen document answers this. */
+  [RpcMethod.EmbeddingsNativeGenerate]: async (request, signal) => {
+    chooseBundledWorkers(request.workers ?? 0)
+    return {
+      embedding: await generateInNativeWorker(request.text, {
+        signal,
+        background: request.background
+      })
+    }
+  },
   [RpcMethod.EmbeddingsNativeStatus]: async () => nativeEmbeddingStatus(),
   [RpcMethod.EmbeddingsIndexMessages]: async (request, signal) => {
     signal.throwIfAborted()
@@ -127,6 +136,8 @@ const handlers = {
     ModelRpcService.warmup(request, signal, () =>
       resolveContextLengthHint(request.model, request.providerId, signal)
     ),
+  [RpcMethod.ModelsPrimePrompt]: async (request, signal) =>
+    primeChatPrompt(request, signal),
   [RpcMethod.ModelsSearchLibrary]: async (request, signal) =>
     ModelRpcService.searchLibrary(request, signal),
   [RpcMethod.ModelsGetLibraryVariants]: async (request, signal) =>
@@ -144,7 +155,7 @@ const handlers = {
       request.model === BUNDLED_MODEL ||
       (!request.model && (await readNativeIndexState()).mode === "bundled")
     ) {
-      await generateBundledEmbedding("", signal)
+      await generateBundledEmbedding("", { signal })
       return { ready: true, prepared: true }
     }
     return prepareEmbeddingModel(request, signal)

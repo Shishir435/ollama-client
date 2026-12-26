@@ -319,7 +319,12 @@ export const CHAT_CONTEXT_SWITCHES: readonly ChatContextSwitch[] = [
 ]
 
 /** Per-chat choices for each switch; a missing key follows the device default. */
-export type ChatContextOverrides = Partial<Record<ChatContextSwitch, boolean>>
+export type ChatContextOverrides = Partial<
+  Record<ChatContextSwitch, boolean>
+> & {
+  /** Pages the user unticked: not read again until they are used again. */
+  stoppedPages?: import("@ollama-client/contracts/context").PageIdentity[]
+}
 
 export interface ChatSession {
   id: string
@@ -417,6 +422,11 @@ export interface ChatWithModelMessage {
     model: string
     providerId?: string
     messages: ChatMessage[]
+    /**
+     * What the user typed, without the page and file text joined to the last
+     * message. Tools offered only on request answer to this, never to a page.
+     */
+    userText?: string
     sessionId?: string
     chatId?: string
     requestId?: string
@@ -435,6 +445,8 @@ export interface ChatWithModelMessage {
     retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
     /** Durable turns only: the tab the side panel showed at send time. */
     browserTabId?: number
+    /** Durable turns only: pages just read for this message. */
+    pages?: import("@ollama-client/contracts/context").PageDocument[]
   }
 }
 
@@ -518,6 +530,8 @@ export interface ChatSessionState {
   hasSession: boolean
   hydrated: boolean
   createSession: () => Promise<string>
+  /** Start a chat that is kept in memory only and ends when it is left. */
+  createTemporarySession: () => Promise<string>
   deleteSession: (id: string) => Promise<void>
   /** The automatic first-message title; a no-op for a chat the user named. */
   renameSessionTitle: (id: string, title: string) => Promise<void>
@@ -537,12 +551,25 @@ export interface ChatSessionState {
     key: ChatContextSwitch,
     value: boolean
   ) => Promise<void>
+  /**
+   * Persist that the user stopped, or again allows, this chat's use of `pages`.
+   * Stopping covers every page the chat used from `tabIds` as well.
+   */
+  setSessionPagesStopped: (
+    id: string,
+    change: {
+      pages: import("@ollama-client/contracts/context").PageIdentity[]
+      tabIds?: string[]
+      stopped: boolean
+    }
+  ) => Promise<void>
   /** Toggle a session's pinned state and persist it. */
   togglePinSession: (id: string) => Promise<void>
   /** Set (or clear, with an empty string) a session's system-prompt override. */
   setSessionSystemPrompt: (id: string, systemPrompt: string) => Promise<void>
   setSessionTags?: (id: string, tags: string[]) => Promise<void>
-  setCurrentSessionId: (id: string | null) => void
+  /** Settles once the chat is open, or once the user chose to stay in a temporary one. */
+  setCurrentSessionId: (id: string | null) => void | Promise<void>
   loadSessions: () => Promise<void>
   /**
    * Drop the cached session list and re-read from the active backend.
@@ -551,7 +578,14 @@ export interface ChatSessionState {
    * lands new rows in the backend underneath an already-hydrated store.
    */
   refreshSessions: () => Promise<void>
-  loadSessionMessages: (sessionId: string) => Promise<void>
+  /**
+   * `refresh` re-reads a chat already on screen for a change made elsewhere, and
+   * gives way to anything that changed here while it was reading.
+   */
+  loadSessionMessages: (
+    sessionId: string,
+    options?: { refresh?: boolean }
+  ) => Promise<void>
   hasMoreMessages: boolean
   loadMoreMessages: () => Promise<void>
   ensureMessageLoaded: (

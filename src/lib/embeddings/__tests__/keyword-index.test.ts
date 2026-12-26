@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { keywordIndexManager } from "../keyword-index"
+import {
+  keywordIndexManager,
+  matchByWording,
+  rankByKeyword,
+  tokenizeForSearch
+} from "../keyword-index"
 import type { VectorDocument } from "../vector-store"
 
 describe("Keyword Index Manager", () => {
@@ -115,6 +120,35 @@ describe("Keyword Index Manager", () => {
 
       expect(results.length).toBeGreaterThan(0)
       expect(results.some((r) => contentOf(r).includes("Python"))).toBe(true)
+    })
+
+    it("matches words inside unspaced Chinese and Japanese text", () => {
+      const texts = [
+        "昨夜、強い磁気嵐が発生した。",
+        "今天天气很好，适合散步。",
+        "The weather is fine."
+      ]
+      expect(rankByKeyword("磁気嵐はいつ？", texts)).toEqual([0])
+      expect(rankByKeyword("天气怎么样", texts)).toEqual([1])
+      expect(tokenizeForSearch("GPT模型测试 v2")).toEqual([
+        "GPT",
+        "模型",
+        "型测",
+        "测试",
+        "v2"
+      ])
+    })
+
+    it("ignores filler words unless they are all there is", () => {
+      const texts = ["What is the way to do it?", "Turbine maintenance"]
+      expect(rankByKeyword("What is the turbine?", texts)).toEqual([1])
+      expect(rankByKeyword("what is it", texts)).toEqual([0])
+      expect(rankByKeyword("WHO", ["WHO guidance", "other"])).toEqual([0])
+    })
+
+    it("tolerates typos in long words only", () => {
+      expect(rankByKeyword("maintenence", ["maintenance"])).toEqual([0])
+      expect(rankByKeyword("cat", ["car"])).toEqual([])
     })
 
     it("should find documents by hyphenated filename", () => {
@@ -593,5 +627,38 @@ describe("Keyword Index Manager", () => {
       expect(afterLong).toBeGreaterThan(afterShort)
       expect(backToShort).toBeCloseTo(afterShort, 10)
     })
+  })
+})
+
+describe("matchByWording", () => {
+  const page = [
+    "Krill live in the Southern Ocean and swarm near the ice.",
+    "The population was estimated at 379 million tonnes in 2009.",
+    "Whales and penguins feed on krill in the summer.",
+    "Fishing boats take the catch for oil and feed."
+  ]
+
+  it.each([
+    ["population estimated in 2009", [1]],
+    ["which animals feed on krill in summer?", [2]],
+    ["penguin", [2]]
+  ])("finds the passage that %s is about", (query, expected) => {
+    const matched = matchByWording(query, page)
+    for (const index of expected) expect(matched[index]).toBe(true)
+  })
+
+  it.each([
+    "translate your last answer to Spanish",
+    "write a poem about a rainy city",
+    "schreib mir bitte eine kurze E-Mail",
+    ""
+  ])("matches nothing for %j", (query) => {
+    expect(matchByWording(query, page)).toEqual([false, false, false, false])
+  })
+
+  it("works without spaces between words", () => {
+    expect(
+      matchByWording("磷虾的数量", ["磷虾的数量约为三亿吨。", "企鹅住在冰上。"])
+    ).toEqual([true, false])
   })
 })

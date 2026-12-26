@@ -1,6 +1,7 @@
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
-import { expect, test, waitForProviderDefaults } from "../../fixtures/extension"
+import { expect, test } from "../../fixtures/extension"
+import { openConfiguredPanel } from "../../fixtures/fake-chat-server"
 
 /**
  * A chat model in the side panel is told where it is and what "this" means.
@@ -96,39 +97,14 @@ test("@critical chat names the panel's tab and reads it through current_tab", as
   try {
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const panel = await extension.context.newPage()
-    await panel.goto(
-      `chrome-extension://${extension.extensionId}/sidepanel.html`
-    )
-    await waitForProviderDefaults(panel)
-    await panel.evaluate(
-      async ({ origin, model }) => {
-        await chrome.storage.sync.set({
-          llm_providers_config_v1: JSON.stringify([
-            {
-              id: "ollama",
-              type: "ollama",
-              name: "Fixture Ollama",
-              enabled: true,
-              baseUrl: origin
-            }
-          ]),
-          "provider-selected-model-ref": JSON.stringify({
-            providerId: "ollama",
-            modelId: model
-          })
-        })
-      },
-      { origin, model: MODEL }
-    )
-    await panel.reload()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin,
+      model: MODEL
+    })
     const page = await extension.context.newPage()
     await page.goto(`${origin}/o/r/pull/421?tab=files#diff`)
     await page.bringToFront()
 
-    await panel
-      .getByRole("button", { name: "Skip for now", exact: true })
-      .click({ timeout: 10_000 })
-      .catch(() => {})
     const composer = panel.locator("#chat-input-textarea")
     await composer.fill("what are we doing in this pr?")
     await composer.press("Enter")

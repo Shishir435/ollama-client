@@ -282,8 +282,7 @@ export const RAGSettings = () => {
             onCheckedChange={(checked) =>
               setConfig((prev) => ({
                 ...(prev ?? DEFAULT_EMBEDDING_CONFIG),
-                useReranking: checked,
-                rerankerBackend: checked ? "cosine" : "none"
+                useReranking: checked
               }))
             }
           />

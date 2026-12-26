@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { openExternalUrl, openOptionsInTab } from "@/lib/browser-api"
 import { logger } from "@/lib/logger"
 import { MarkdownRenderer } from "../markdown-renderer"
@@ -17,19 +17,19 @@ vi.mock("@/lib/browser-api", () => ({
   }
 }))
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string) =>
-      ({
-        "chat.actions.copy": "Copy",
-        "chat.actions.copied": "Copied",
-        "chat.actions.preview": "Preview",
-        "chat.actions.download": "Download",
-        "chat.remote_image.blocked": "Remote image blocked",
-        "chat.remote_image.load": "Load image"
-      })[key] ?? key
-  })
-}))
+vi.mock("react-i18next", () => {
+  const labels: Record<string, string> = {
+    "chat.actions.copy": "Copy",
+    "chat.actions.copied": "Copied",
+    "chat.actions.preview": "Preview",
+    "chat.actions.download": "Download",
+    "chat.remote_image.blocked": "Remote image blocked",
+    "chat.remote_image.load": "Load image"
+  }
+  /** One function for every render, as i18next gives. */
+  const t = (key: string) => labels[key] ?? key
+  return { useTranslation: () => ({ t }) }
+})
 
 describe("MarkdownRenderer", () => {
   it.each([
@@ -672,5 +672,67 @@ describe("MarkdownRenderer", () => {
         document.querySelector('[data-code-language-label="true"]')
       ).toHaveTextContent("python")
     )
+  })
+
+  describe("while an answer streams", () => {
+    const FENCE = "```js\nconst a = 1\n```"
+    const START = `Intro.\n\n${FENCE}\n\nTwo.\n\nThree.\n\nFour.`
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const settle = () =>
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+
+    it("keeps finished blocks mounted to the end and past it", () => {
+      const { container, rerender } = render(
+        <MarkdownRenderer content={START} streaming />
+      )
+      const code = container.querySelector("pre")
+      const intro = container.querySelector("p")
+
+      rerender(
+        <MarkdownRenderer content={`${START}\n\nFive.\n\nSix.`} streaming />
+      )
+      settle()
+      expect(screen.getByText("Six.")).toBeInTheDocument()
+
+      const finished = `${START}\n\nFive.\n\nSix.\n\n${FENCE}`
+      rerender(<MarkdownRenderer content={finished} />)
+      settle()
+
+      expect(container.querySelector("pre")).toBe(code)
+      expect(container.querySelector("p")).toBe(intro)
+      const whole = render(<MarkdownRenderer content={finished} />)
+      expect(container.innerHTML).toBe(whole.container.innerHTML)
+    })
+
+    it("does not redraw when only the source list was made again", () => {
+      const parse = vi.spyOn(DOMParser.prototype, "parseFromString")
+      const citations = () => ({
+        sources: [
+          { id: "file:a", kind: "file" as const, title: "a.pdf", passages: [] }
+        ],
+        onOpen: vi.fn()
+      })
+      const { rerender } = render(
+        <MarkdownRenderer content={START} citations={citations()} streaming />
+      )
+      const drawn = parse.mock.calls.length
+
+      rerender(
+        <MarkdownRenderer content={START} citations={citations()} streaming />
+      )
+
+      expect(parse.mock.calls.length).toBe(drawn)
+      parse.mockRestore()
+    })
   })
 })

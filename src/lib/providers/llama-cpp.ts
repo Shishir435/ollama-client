@@ -25,11 +25,13 @@ interface LlamaCppModel {
 /** /props reports the server slot window; training metadata does not. */
 const loadedContextLength = (
   baseUrl: string,
+  headers: Record<string, string>,
   signal?: AbortSignal
 ): Promise<number | undefined> =>
   readOptionalMetadata(
     async (bounded) => {
       const response = await fetch(`${baseUrl.replace(/\/v1\/?$/, "")}/props`, {
+        headers,
         signal: bounded
       })
       if (!response.ok) return undefined
@@ -83,18 +85,27 @@ export class LlamaCppProvider extends OpenAICompatibleProvider {
     const uniqueEndpoints = Array.from(new Set(endpoints))
 
     let response: Response | null = null
+    let refused: Response | null = null
     for (const url of uniqueEndpoints) {
       try {
         logger.debug(`Fetching models from ${url}`, "LlamaCpp")
-        const res = await fetch(url, signal ? { signal } : undefined)
+        const res = await fetch(url, {
+          headers: this.authHeaders(),
+          ...(signal ? { signal } : {})
+        })
         if (res.ok) {
           response = res
           break
         }
+        if (res.status === 401) refused = res
       } catch (e) {
         if (signal?.aborted) throw e
         logger.warn(`Failed to fetch from ${url}`, "LlamaCpp", { error: e })
       }
+    }
+
+    if (!response && refused) {
+      await this.responseError(refused, "Model list failed", cleanBase)
     }
 
     if (!response) {
@@ -125,7 +136,7 @@ export class LlamaCppProvider extends OpenAICompatibleProvider {
        */
       const contextLength =
         list.length === 1
-          ? await loadedContextLength(cleanBase, signal)
+          ? await loadedContextLength(cleanBase, this.authHeaders(), signal)
           : undefined
 
       return list.map((item: LlamaCppModel) => {

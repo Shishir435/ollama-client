@@ -3,7 +3,10 @@ import {
   chatInputStore,
   clearSentDraft,
   discardComposerDraft,
-  selectComposerDraft
+  isOpeningChat,
+  newChatOpened,
+  selectComposerDraft,
+  whileOpeningChat
 } from "../chat-input-store"
 
 describe("chatInputStore", () => {
@@ -164,4 +167,89 @@ it("clears a sent page from its parked draft but keeps text typed since", () => 
   })
   chatInputStore.setState({ stagedSummaryPage: undefined, input: "" })
   selectComposerDraft(null)
+})
+
+describe("typing while a new chat opens", () => {
+  const openSlowly = () => {
+    let finish = (_id: string) => {}
+    let fail = (_error: Error) => {}
+    const opening = whileOpeningChat(
+      () =>
+        new Promise((resolve, reject) => {
+          finish = resolve
+          fail = reject
+        })
+    )
+    return {
+      opening,
+      finish: (id: string) => finish(id),
+      fail: () => fail(new Error("full"))
+    }
+  }
+  beforeEach(() => {
+    selectComposerDraft("old")
+    chatInputStore.setState({
+      input: "",
+      stagedSummaryPage: undefined,
+      hasStagedAttachments: false
+    })
+    /** Drafts parked by another test would show up in these chats. */
+    for (const id of ["old", "new", "saved"]) discardComposerDraft(id)
+  })
+
+  it("takes the text along, and leaves none of it in the old chat", async () => {
+    const { opening, finish } = openSlowly()
+    chatInputStore.getState().setInput("for the new one")
+    const mayAsk = newChatOpened()
+    selectComposerDraft("new", true)
+    finish("new")
+    await opening
+
+    expect(await mayAsk).toBe(true)
+    expect(chatInputStore.getState().input).toBe("for the new one")
+    expect(isOpeningChat()).toBe(false)
+    selectComposerDraft("old")
+    expect(chatInputStore.getState().input).toBe("")
+  })
+
+  it("keeps a draft the old chat already had, and drops the send", async () => {
+    chatInputStore.getState().setInput("old draft")
+    const { opening, finish } = openSlowly()
+    const mayAsk = newChatOpened()
+    selectComposerDraft("new", true)
+    finish("new")
+    await opening
+
+    expect(await mayAsk).toBe(false)
+    expect(chatInputStore.getState().input).toBe("")
+    selectComposerDraft("old")
+    expect(chatInputStore.getState().input).toBe("old draft")
+  })
+
+  it("never sends the old chat's files along", async () => {
+    chatInputStore.setState({ hasStagedAttachments: true })
+    const { finish } = openSlowly()
+    const mayAsk = newChatOpened()
+    finish("new")
+    expect(await mayAsk).toBe(false)
+  })
+
+  it("leaves the text where it is when the chat cannot be created", async () => {
+    const { opening, fail } = openSlowly()
+    chatInputStore.getState().setInput("typed")
+    const mayAsk = newChatOpened()
+    fail()
+    await expect(opening).rejects.toThrow("full")
+    expect(await mayAsk).toBe(false)
+    expect(chatInputStore.getState().input).toBe("typed")
+    expect(isOpeningChat()).toBe(false)
+  })
+
+  it("takes nothing into a saved chat opened meanwhile", () => {
+    const { finish } = openSlowly()
+    chatInputStore.getState().setInput("typed")
+    selectComposerDraft("saved")
+    expect(chatInputStore.getState().input).toBe("")
+    finish("new")
+  })
 })

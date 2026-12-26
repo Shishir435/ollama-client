@@ -1,4 +1,5 @@
-import { normalizeWhitespaceForLLM } from "@/lib/text-utils"
+import type { PageLinks } from "./page-links"
+import { structuredText } from "./structured-text"
 
 export type SiteProfile =
   | "docs"
@@ -19,17 +20,11 @@ export interface ReliabilityMeasurement {
   reliabilitySignals: ReliabilitySignals
 }
 
-export const htmlToPlainText = (html: string): string => {
+export const htmlToText = (html: string, links?: PageLinks): string => {
   // Template contents are inert: parsing cannot load images or execute handlers.
   const template = document.createElement("template")
   template.innerHTML = html
-  return normalizeWhitespaceForLLM(template.content.textContent || "")
-}
-
-export const stripHtmlIfNeeded = (content: string): string => {
-  const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(content)
-  if (!looksLikeHtml) return content
-  return htmlToPlainText(content)
+  return structuredText(template.content, links)
 }
 
 export const quickHash = (value: string): string => {

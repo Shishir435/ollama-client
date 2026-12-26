@@ -58,12 +58,14 @@ const boundary = vi.hoisted(() => {
     clearFiles: vi.fn(),
     addSession: vi.fn(),
     deleteSessionRow: vi.fn(),
+    updateTab: vi.fn(async () => undefined),
     toast: vi.fn(),
     sessions: {
       sessions: [] as any[],
       currentSessionId: "existing",
       refreshSessions: vi.fn(async () => {}),
-      setCurrentSessionId: vi.fn()
+      setCurrentSessionId: vi.fn(),
+      deleteSession: vi.fn(async () => {})
     }
   }
 })
@@ -88,13 +90,17 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
 vi.mock("@/lib/browser-api", () => ({
   isChromiumBased: () => true,
   browser: {
-    windows: { getCurrent: vi.fn(async () => ({ id: 7 })) },
+    windows: {
+      getCurrent: vi.fn(async () => ({ id: 7 })),
+      update: vi.fn(async () => undefined)
+    },
     contextMenus: {
       create: vi.fn(),
       remove: vi.fn(async () => {}),
       onClicked: { addListener: boundary.addClickListener }
     },
     runtime: {
+      getURL: (path: string) => `chrome-extension://x/${path}`,
       sendMessage: boundary.sendMessage,
       connect: boundary.connect,
       onMessage: {
@@ -104,7 +110,11 @@ vi.mock("@/lib/browser-api", () => ({
           boundary.messages.delete(listener)
       }
     },
-    sidePanel: { open: boundary.open }
+    sidePanel: { open: boundary.open },
+    tabs: {
+      getCurrent: vi.fn(async () => ({ id: 50, windowId: 7 })),
+      update: boundary.updateTab
+    }
   }
 }))
 
@@ -296,7 +306,11 @@ describe("context-menu selection handoff", () => {
       boundary.storage.set.mock.invocationCallOrder[0]
     )
     await delivery
-    expect(boundary.values.get(pendingKey)).toBe("First line\nSecond line")
+    expect(boundary.values.get(pendingKey)).toMatchObject({
+      kind: "quote",
+      text: "First line\nSecond line",
+      windowId: 7
+    })
 
     const composer = await openComposer()
     expect(composer).toHaveValue("> First line\n> Second line\n")
@@ -331,6 +345,63 @@ describe("context-menu selection handoff", () => {
     expect(composer).toHaveValue("Explain this:\n> Highlighted text\n")
     expect(boundary.values.has(pendingKey)).toBe(false)
     expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it("still reaches an open composer when the selection cannot be stored", async () => {
+    boundary.storage.set.mockRejectedValueOnce(new Error("Quota"))
+    const composer = await openComposer()
+    await act(async () => {
+      await click(
+        { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+        tab
+      )
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(composer).toHaveValue("> Quoted\n")
+  })
+
+  it("quotes text again when the user sends it again", async () => {
+    const composer = await openComposer()
+    for (let time = 0; time < 2; time++)
+      await act(async () => {
+        await click(
+          { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+          tab
+        )
+        await vi.advanceTimersByTimeAsync(500)
+      })
+    expect(
+      (composer as HTMLTextAreaElement).value.match(/> Quoted/g)
+    ).toHaveLength(2)
+  })
+
+  it("reaches an open chat tab only when no panel took it", async () => {
+    window.history.replaceState(null, "", "/sidepanel.html?view=tab")
+    const send = async () => {
+      await click(
+        { menuItemId: DEFAULT_CONTEXT_MENU_ID, selectionText: "Quoted" },
+        tab
+      )
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(4000))
+    try {
+      const composer = await openComposer()
+      await send()
+      /** What a side panel does once it has the text. */
+      boundary.values.delete(pendingKey)
+      await settle()
+      expect(composer).toHaveValue("")
+      expect(boundary.updateTab).not.toHaveBeenCalled()
+
+      await send()
+      await settle()
+      expect(composer).toHaveValue("> Quoted\n")
+      expect(boundary.values.has(pendingKey)).toBe(false)
+      expect(boundary.updateTab).toHaveBeenCalledWith(50, { active: true })
+    } finally {
+      window.history.replaceState(null, "", "/")
+    }
   })
 
   it("does not stage text for an unrelated menu action or an empty selection", async () => {
@@ -399,6 +470,25 @@ describe("context-menu selection handoff", () => {
     })
     expect(await openComposer()).toHaveValue("> Selected text\n")
     expect(boundary.sessions.setCurrentSessionId).toHaveBeenCalledOnce()
+    expect(boundary.values.has(pendingKey)).toBe(false)
+  })
+
+  it("brings the text to a temporary chat the user stays in, and drops the unused chat", async () => {
+    const sessionId = "11111111-1111-4111-8111-111111111111"
+    boundary.sessions.sessions.push({ id: sessionId })
+    boundary.values.set(pendingKey, {
+      text: "Selected text",
+      sessionId,
+      windowId: 7
+    })
+    /** Leaving was declined, so the open chat does not change. */
+    boundary.sessions.setCurrentSessionId.mockImplementation(async () => {})
+    chatInputStore.setState({ input: "My draft" })
+    const composer = await openComposer()
+    expect((composer as HTMLTextAreaElement).value).toContain("My draft")
+    expect((composer as HTMLTextAreaElement).value).toContain("> Selected text")
+    expect(boundary.clearImages).not.toHaveBeenCalled()
+    expect(boundary.sessions.deleteSession).toHaveBeenCalledWith(sessionId)
     expect(boundary.values.has(pendingKey)).toBe(false)
   })
 

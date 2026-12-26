@@ -246,13 +246,116 @@ describe("durable job rows decode as their writers wrote them", () => {
   )
 
   it(
+    "finds files attached anywhere on a branch, and none from its siblings",
+    async () => {
+      const repo = await boot()
+      const say = (content: string, parentId?: number) =>
+        repo.addMessage({
+          sessionId: "s-rows",
+          role: "user",
+          content,
+          ...(parentId !== undefined && { parentId }),
+          done: true
+        })
+      const attach = (messageId: number, fileId: string, fileType: string) =>
+        repo.bulkAddFiles([
+          {
+            fileId,
+            sessionId: "s-rows",
+            messageId,
+            fileType,
+            fileName: fileId,
+            fileSize: 1,
+            processedAt: 1,
+            data: new Uint8Array([1])
+          }
+        ])
+      const root = await say("root")
+      await attach(root, "report", "application/pdf")
+      await attach(root, "photo", "image/png")
+      const other = await say("another reply", root)
+      await attach(other, "sibling", "application/pdf")
+      let leaf = root
+      for (let index = 0; index < 60; index++)
+        leaf = await say(String(index), leaf)
+      await attach(leaf, "notes", "text/plain")
+
+      expect(await repo.getAttachedFileIds("s-rows", leaf)).toEqual([
+        "report",
+        "notes"
+      ])
+      expect(await repo.getAttachedFileIds("other-chat", leaf)).toEqual([])
+    },
+    TIMEOUT
+  )
+
+  it(
+    "finds pages used anywhere on a branch, and none from its siblings",
+    async () => {
+      const repo = await boot()
+      const { run } = await import("@/lib/sqlite/db")
+      const { getPagesUsedFromTabs, getUsedPages } =
+        await import("@/lib/repositories/turn-runs")
+      const say = (content: string, parentId?: number) =>
+        repo.addMessage({
+          sessionId: "s-rows",
+          role: "user",
+          content,
+          ...(parentId !== undefined && { parentId }),
+          done: true
+        })
+      const tab = (id: string) => ({
+        id,
+        title: `Tab ${id}`,
+        revision: "r",
+        page: { address: `address-${id}`, view: `view-${id}` }
+      })
+      const ask = async (messageId: number, receipt: unknown) =>
+        run(
+          `INSERT INTO turn_runs(id, sessionId, mode, model, status, request,
+             contextReceipt, userMessageId, createdAt, updatedAt)
+           VALUES (?, 's-rows', 'new', 'm', 'completed', '{}', ?, ?, 1, 1)`,
+          [
+            `turn-${messageId}`,
+            receipt === null ? null : JSON.stringify(receipt),
+            messageId
+          ]
+        )
+      const root = await say("root")
+      await ask(root, { selection: { tabs: [tab("7")] } })
+      await ask(await say("another reply", root), {
+        selection: { tabs: [tab("8")] }
+      })
+      let leaf = await say("no page", root)
+      await ask(leaf, { selection: { tabs: [] } })
+      for (const receipt of [null, { sources: [] }]) {
+        leaf = await say("older turn", leaf)
+        await ask(leaf, receipt)
+      }
+      for (let index = 0; index < 60; index++)
+        leaf = await say(String(index), leaf)
+      await ask(leaf, { selection: { tabs: [tab("9")] } })
+
+      expect(await getUsedPages("s-rows", leaf)).toEqual([tab("9"), tab("7")])
+      expect(await getUsedPages("other-chat", leaf)).toEqual([])
+      expect(
+        await getPagesUsedFromTabs("s-rows", ["8", "9", "12"]),
+        "an untick covers every branch"
+      ).toEqual(expect.arrayContaining([tab("8").page, tab("9").page]))
+      expect(await getPagesUsedFromTabs("s-rows", ["8", "9"])).toHaveLength(2)
+      expect(await getPagesUsedFromTabs("other-chat", ["8"])).toEqual([])
+    },
+    TIMEOUT
+  )
+
+  it(
     "rebuilds cleared live messages while refusing pre-clear and deleted-message writers",
     async () => {
       const facade = await boot()
       const { vectorDb } = await import("@/lib/embeddings/db")
       const { storeVector, clearAllVectors } =
         await import("@/lib/embeddings/storage")
-      const { fenceMessageVectors } =
+      const { fenceMessageVectors, reopenClearedMessages } =
         await import("@/lib/embeddings/message-revisions")
       await vectorDb.messageState.clear()
       await vectorDb.deletedSessions.clear()
@@ -280,6 +383,9 @@ describe("durable job rows decode as their writers wrote them", () => {
         0
       )
       await clearAllVectors("chat")
+      // A job still queued from before the clear asks for the message here.
+      expect(await facade.getMessageForIndexing(id)).toBeUndefined()
+      await reopenClearedMessages()
       const rebuilt = (await facade.getMessageForIndexing(id))!
       expect(rebuilt.token).not.toBe(old.token)
       expect(await storeVector("held before clear", [1, 0], metadata)).toBe(0)
@@ -292,6 +398,7 @@ describe("durable job rows decode as their writers wrote them", () => {
       // A deletion can be fenced before its SQLite delete reaches the owner.
       await fenceMessageVectors([id])
       await clearAllVectors("chat")
+      await reopenClearedMessages()
       expect(await facade.getMessageForIndexing(id)).toBeUndefined()
       await facade.deleteMessageSubtree(id)
       expect(

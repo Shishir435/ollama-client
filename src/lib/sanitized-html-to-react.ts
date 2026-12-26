@@ -302,6 +302,23 @@ type ImageRenderer = (
 ) => ReactNode
 
 type TextRenderer = (text: string, key: string) => ReactNode
+type LinkRenderer = (link: {
+  key: string
+  href: string
+  text: string
+  element: ReactNode
+}) => ReactNode
+
+export interface SanitizedHtmlRenderers {
+  codeBlock?: CodeBlockRenderer
+  image?: ImageRenderer
+  /** Plain prose only: never text in code, links or controls. */
+  text?: TextRenderer
+  link?: LinkRenderer
+  /** Adjusts the parsed markup before any of it is drawn. */
+  prepare?: (body: HTMLElement) => void
+}
+
 const NON_CITATION_ELEMENTS = new Set([
   "a",
   "button",
@@ -317,13 +334,11 @@ const NON_CITATION_ELEMENTS = new Set([
 const toReactNode = (
   node: Node,
   key: string,
-  renderCodeBlock?: CodeBlockRenderer,
-  renderImage?: ImageRenderer,
-  renderText?: TextRenderer
+  renderers: SanitizedHtmlRenderers
 ): ReactNode => {
   if (node.nodeType === Node.TEXT_NODE) {
-    return renderText && node.textContent
-      ? renderText(node.textContent, key)
+    return renderers.text && node.textContent
+      ? renderers.text(node.textContent, key)
       : node.textContent
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return null
@@ -331,8 +346,8 @@ const toReactNode = (
   const element = node as Element
   const tagName = element.localName
   const props = { ...getReactProps(element), key }
-  if (tagName === "img" && renderImage)
-    return renderImage(key, getReactProps(element))
+  if (tagName === "img" && renderers.image)
+    return renderers.image(key, getReactProps(element))
   if (VOID_ELEMENTS.has(tagName)) return createElement(tagName, props)
 
   const childNodes = Array.from(element.childNodes).filter(
@@ -343,22 +358,26 @@ const toReactNode = (
         !child.textContent?.trim()
       )
   )
-  const childTextRenderer =
-    NON_CITATION_ELEMENTS.has(tagName) || element.namespaceURI === SVG_NAMESPACE
-      ? undefined
-      : renderText
+  const childRenderers =
+    renderers.text &&
+    (NON_CITATION_ELEMENTS.has(tagName) ||
+      element.namespaceURI === SVG_NAMESPACE)
+      ? { ...renderers, text: undefined }
+      : renderers
   const children = childNodes.map((child, index) =>
-    toReactNode(
-      child,
-      `${key}.${index}`,
-      renderCodeBlock,
-      renderImage,
-      childTextRenderer
-    )
+    toReactNode(child, `${key}.${index}`, childRenderers)
   )
   const reactElement = createElement(tagName, props, ...children)
-  if (tagName === "pre" && renderCodeBlock) {
-    return renderCodeBlock({
+  const href = element.getAttribute("href")
+  if (tagName === "a" && href && renderers.link)
+    return renderers.link({
+      key,
+      href,
+      text: element.textContent ?? "",
+      element: reactElement
+    })
+  if (tagName === "pre" && renderers.codeBlock) {
+    return renderers.codeBlock({
       key,
       code: element.querySelector("code")?.textContent ?? "",
       language: element.getAttribute("data-code-language") ?? "",
@@ -368,16 +387,20 @@ const toReactNode = (
   return reactElement
 }
 
-/** Turn sanitized markup into React elements so the browser never inserts HTML strings. */
+/**
+ * Turn sanitized markup into React elements so the browser never inserts HTML
+ * strings. `firstKey` numbers the nodes of markup drawn after other markup in
+ * the same parent.
+ */
 export const sanitizedHtmlToReactNodes = (
   html: string,
-  renderCodeBlock?: CodeBlockRenderer,
-  renderImage?: ImageRenderer,
-  renderText?: TextRenderer
+  renderers: SanitizedHtmlRenderers = {},
+  firstKey = 0
 ): ReactNode[] => {
   const sanitizedHtml = sanitizeChatMarkdown(html)
   const parsed = new DOMParser().parseFromString(sanitizedHtml, "text/html")
+  renderers.prepare?.(parsed.body)
   return Array.from(parsed.body.childNodes, (node, index) =>
-    toReactNode(node, String(index), renderCodeBlock, renderImage, renderText)
+    toReactNode(node, String(firstKey + index), renderers)
   )
 }

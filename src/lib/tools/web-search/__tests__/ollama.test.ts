@@ -45,6 +45,7 @@ describe("Ollama web search", () => {
       "https://ollama.com/api/web_search",
       {
         method: "POST",
+        cache: "no-store",
         signal: controller.signal,
         credentials: "omit",
         redirect: "error",

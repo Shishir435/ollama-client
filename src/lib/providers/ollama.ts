@@ -785,6 +785,8 @@ export class OllamaProvider implements LLMProvider {
     }
 
     const response = await fetch(`${baseUrl}/api/chat`, {
+      /** Firefox writes POST answers to its disk cache, temporary chats included. */
+      cache: "no-store",
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -957,6 +959,7 @@ export class OllamaProvider implements LLMProvider {
   ): Promise<void> {
     const baseUrl = resolveProviderBaseUrl(this.config)
     const response = await fetch(`${baseUrl}/api/generate`, {
+      cache: "no-store",
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1251,6 +1254,7 @@ export class OllamaProvider implements LLMProvider {
     try {
       const requestBody = { model: targetModel, input: text }
       const response = await fetch(`${baseUrl}/api/embed`, {
+        cache: "no-store",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
@@ -1281,6 +1285,7 @@ export class OllamaProvider implements LLMProvider {
     try {
       const legacyBody = { model: targetModel, prompt: text }
       const legacyResponse = await fetch(`${baseUrl}/api/embeddings`, {
+        cache: "no-store",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(legacyBody),

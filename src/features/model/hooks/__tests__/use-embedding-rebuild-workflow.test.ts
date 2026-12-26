@@ -31,8 +31,13 @@ describe("useEmbeddingRebuildWorkflow", () => {
 
   it("applies a pending model without rebuilding", () => {
     const applyModelChange = vi.fn()
+    const commitModelChange = vi.fn(async () => undefined)
     const { result } = renderHook(() =>
-      useEmbeddingRebuildWorkflow({ memoryEnabled: true, applyModelChange })
+      useEmbeddingRebuildWorkflow({
+        memoryEnabled: true,
+        applyModelChange,
+        commitModelChange
+      })
     )
 
     act(() => result.current.requestModelChange("embed-v2", "provider-2"))
@@ -45,26 +50,37 @@ describe("useEmbeddingRebuildWorkflow", () => {
     expect(result.current.modelChangeOpen).toBe(false)
   })
 
-  it("applies a pending model before rebuilding", async () => {
+  it("stores a pending model before rebuilding with it", async () => {
     const applyModelChange = vi.fn()
+    const commitModelChange = vi.fn(async () => {
+      await Promise.resolve()
+      expect(mocks.rebuild).not.toHaveBeenCalled()
+    })
     const { result } = renderHook(() =>
-      useEmbeddingRebuildWorkflow({ memoryEnabled: false, applyModelChange })
+      useEmbeddingRebuildWorkflow({
+        memoryEnabled: false,
+        applyModelChange,
+        commitModelChange
+      })
     )
 
     act(() => result.current.requestModelChange("embed-v3", "provider-3"))
     await act(() => result.current.switchModelAndRebuild())
 
-    expect(applyModelChange).toHaveBeenCalledWith("embed-v3", "provider-3")
-    expect(applyModelChange.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.rebuild.mock.invocationCallOrder[0]
-    )
+    expect(commitModelChange).toHaveBeenCalledWith("embed-v3", "provider-3")
+    expect(mocks.rebuild).toHaveBeenCalledOnce()
     expect(result.current.modelChangeOpen).toBe(false)
   })
 
   it("drops a pending model when the dialog closes", () => {
     const applyModelChange = vi.fn()
+    const commitModelChange = vi.fn(async () => undefined)
     const { result } = renderHook(() =>
-      useEmbeddingRebuildWorkflow({ memoryEnabled: true, applyModelChange })
+      useEmbeddingRebuildWorkflow({
+        memoryEnabled: true,
+        applyModelChange,
+        commitModelChange
+      })
     )
 
     act(() => result.current.requestModelChange("embed-v4", "provider-4"))

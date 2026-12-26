@@ -6,7 +6,7 @@ import {
   Upload,
   XCircle
 } from "lucide-react"
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ConfirmActionDialog,
@@ -24,7 +24,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ChatImportDialog } from "@/features/privacy/components/chat-import-dialog"
 import { useBackupExport } from "@/features/privacy/hooks/use-backup-export"
+import { useChatImport } from "@/features/privacy/hooks/use-chat-import"
 import { useConfirmAction } from "@/hooks/use-confirm-action"
 import { scheduleReloadWithReopen } from "@/lib/app-reset"
 import type { ImportResult } from "@/lib/backup-service"
@@ -35,7 +37,7 @@ import { logger } from "@/lib/logger"
 export const DataMigrationSettings = () => {
   const { t } = useTranslation()
   const { exporting: isExporting, exportBackup } = useBackupExport()
-  const [isImporting, setIsImporting] = useState(false)
+  const [isRestoring, setIsRestoring] = useState(false)
 
   const importConfirmDialog = useConfirmAction()
   const resultDialog = useConfirmAction()
@@ -44,16 +46,24 @@ export const DataMigrationSettings = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const { openDialog: openRestoreConfirm } = importConfirmDialog
+  const confirmRestore = useCallback(
+    (file: File) => {
+      setSelectedFile(file)
+      openRestoreConfirm()
+    },
+    [openRestoreConfirm]
+  )
+  const chatImport = useChatImport(confirmRestore)
+  const isImporting = isRestoring || chatImport.state.step !== "idle"
+
   const handleExport = () => {
     if (!isExporting && !isImporting) void exportBackup()
   }
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      importConfirmDialog.openDialog()
-    }
+    if (file) void chatImport.open(file)
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
     }
@@ -63,7 +73,7 @@ export const DataMigrationSettings = () => {
     if (!selectedFile || isExporting || isImporting) return
 
     importConfirmDialog.closeDialog()
-    setIsImporting(true)
+    setIsRestoring(true)
 
     try {
       const { backupService } = await import("@/lib/backup-service")
@@ -105,7 +115,7 @@ export const DataMigrationSettings = () => {
       })
       resultDialog.openDialog()
     } finally {
-      setIsImporting(false)
+      setIsRestoring(false)
       setSelectedFile(null)
     }
   }
@@ -183,11 +193,19 @@ export const DataMigrationSettings = () => {
             type="file"
             ref={fileInputRef}
             className="hidden"
-            accept=".zip"
+            accept=".zip,.json,application/zip,application/json"
             onChange={onFileChange}
           />
         </SettingsFormField>
       </div>
+
+      {chatImport.state.step !== "idle" && (
+        <ChatImportDialog
+          state={chatImport.state}
+          onStart={(memory) => void chatImport.start(memory)}
+          onCancel={chatImport.cancel}
+        />
+      )}
 
       <ConfirmActionDialog
         open={importConfirmDialog.open}

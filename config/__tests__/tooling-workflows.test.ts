@@ -102,31 +102,25 @@ describe("browser gate sharding", () => {
   const ci = workflow("ci.yml")
 
   /**
-   * The shard count is written in four places the workflow cannot derive from
-   * one another: the planner argument, the job name, the matrix and the grep
-   * file each shard reads. A planned shard no runner picks up is a group of
-   * tests that silently never run.
+   * The planner decides how many shards there are. A planned shard no runner
+   * picks up is a group of tests that silently never run.
    */
-  it("writes one shard count everywhere it appears", () => {
-    const planned = /create-critical-browser-shards\.mjs (\d+)/.exec(ci)?.[1]
-    const named =
-      /Critical browser gates \(shard \$\{\{ matrix\.shard \}\}\/(\d+)\)/.exec(
-        ci
-      )?.[1]
-    const matrix =
-      /name: Critical browser gates \(shard[\s\S]*?shard: \[([\d, ]+)\]/.exec(
-        ci
-      )?.[1]
-    const files = [
-      ...ci.matchAll(/critical-shard-\$\{\{ matrix\.shard \}\}-of-(\d+)\.grep/g)
-    ]
-    expect(planned).toBeDefined()
-    expect(named).toBe(planned)
-    expect(matrix?.split(",").map((value) => Number(value.trim()))).toEqual(
-      Array.from({ length: Number(planned) }, (_, index) => index + 1)
+  it("runs exactly the shards the planner wrote", () => {
+    expect(ci).toContain(
+      "browser_shards: ${{ steps.checks.outputs.browser_shards }}"
     )
+    expect(ci).toContain(
+      "shard: ${{ fromJSON(needs.static-checks.outputs.browser_shards) }}"
+    )
+    const files = ci.match(/critical-shard-[^\s")]*/g) ?? []
     expect(files.length).toBeGreaterThan(0)
-    for (const file of files) expect(file[1]).toBe(planned)
+    expect(new Set(files)).toEqual(new Set(["critical-shard-${{"]))
+    expect(
+      readFileSync(
+        resolve(root, "tools/verify/create-critical-browser-shards.mjs"),
+        "utf8"
+      )
+    ).toContain("`critical-shard-${bin.shard}.grep`")
   })
 
   it("keeps the migration gates behind the changed-area check on pull requests", () => {
@@ -139,41 +133,6 @@ describe("browser gate sharding", () => {
         .split(/\n  [a-z-]+:\n/)[0]
       expect(block).toContain("needs.changes.outputs.persistence == 'true'")
     }
-  })
-
-  /**
-   * The classifier is the only thing standing between a persistence change and
-   * a skipped migration gate, so the pattern the workflow runs is the one
-   * tested, not a copy of it.
-   */
-  it("classifies persistence paths as needing the migration gates", () => {
-    const source = /PATTERN='([^']+)'/.exec(ci)?.[1]
-    expect(source).toBeDefined()
-    const pattern = new RegExp(source ?? "")
-    for (const path of [
-      "src/lib/persistence/chat-db-worker.ts",
-      "src/lib/sqlite/migrations/001.ts",
-      "src/lib/constants/keys.ts",
-      "src/lib/constants.ts",
-      "src/lib/storage/storage-key-registry.ts",
-      "packages/contracts/src/turns.ts",
-      "tools/verify/verify-opfs-migration.ts",
-      "wxt.config.ts",
-      "pnpm-lock.yaml"
-    ]) {
-      expect(pattern.test(path), path).toBe(true)
-    }
-    for (const path of [
-      "docs/readme.md",
-      "src/features/chat/components/chat-input.tsx",
-      "packages/olc/src/index.ts"
-    ]) {
-      expect(pattern.test(path), path).toBe(false)
-    }
-  })
-
-  it("keeps migration checks for app changes targeting release, preview and main", () => {
-    expect(ci).toContain("grep -Eq '^(release/.+|preview|main)$'")
   })
 
   /**
@@ -199,71 +158,49 @@ describe("browser gate sharding", () => {
       expect(ms).toBeGreaterThan(0)
     }
   })
-
-  it("runs the migration gates when the file list may be truncated", () => {
-    expect(ci).toContain("persistence=true")
-    expect(ci).toContain("length > 0 and length < 3000")
-    expect(ci).toContain("previous_filename")
-  })
 })
 
-describe("docs-only CI", () => {
+describe("scoped CI", () => {
   const ci = workflow("ci.yml")
   const job = (name: string) =>
     ci.slice(ci.indexOf(`  ${name}:\n`)).split(/\n  [a-z0-9-]+:\n/)[0] ?? ""
 
-  it("scopes the docs job to website files and the docs tests it runs", () => {
-    const classifier = job("changes")
-    const docsPattern = new RegExp(
-      /DOCS_PATTERN='([^']+)'/.exec(classifier)![1]
+  it("runs everything on pushes and on pull requests into preview and main", () => {
+    expect(job("changes")).toContain(
+      '[ "$EVENT" != "pull_request" ] || [[ "$BASE_REF" =~ ^(preview|main)$ ]]'
     )
-    const sharedPattern = new RegExp(
-      /SHARED_DOCS_PATTERN='([^']+)'/.exec(classifier)![1]
-    )
-    const isDocsPath = (path: string) =>
-      docsPattern.test(path) && !sharedPattern.test(path)
-    expect(isDocsPath("docs/src/content/docs/guides/quick-start.md")).toBe(true)
-    expect(isDocsPath("docs/proxy.ts")).toBe(true)
+  })
+
+  it("runs the docs tests in the docs job", () => {
     for (const path of [
       "src/lib/__tests__/agent-docs.test.ts",
       "src/lib/__tests__/agent-routing.test.ts",
       "src/lib/__tests__/generate-llms-docs.test.ts"
-    ]) {
-      expect(isDocsPath(path), path).toBe(true)
+    ])
       expect(job("docs")).toContain(path)
-    }
-    for (const path of [
-      "docs/public/olc.sh",
-      "docs/public/olc.ps1",
-      "docs/package.json",
-      "src/lib/provider.ts",
-      "pnpm-lock.yaml",
-      "vercel.json",
-      ".github/workflows/ci.yml"
-    ]) {
-      expect(isDocsPath(path), path).toBe(false)
-    }
   })
 
-  it("skips the app job roots and keeps a verdict for both scopes", () => {
-    for (const name of [
-      "static-checks",
-      "test-shards",
-      "build",
-      "build-benchmark",
-      "olc-package"
-    ]) {
-      expect(job(name), name).toContain("needs: changes")
-      expect(job(name), name).toContain(
-        "if: needs.changes.outputs.docs_only == 'false'"
-      )
-    }
+  it.each([
+    ["static-checks", "docs_only == 'false'"],
+    ["test-shards", "docs_only == 'false'"],
+    ["docs", "docs == 'true'"],
+    ["build", "extension == 'true'"],
+    ["build-firefox", "extension == 'true'"],
+    ["build-benchmark", "extension == 'true'"],
+    ["olc-package", "olc == 'true'"]
+  ])("runs %s only when the changed areas need it", (name, condition) => {
+    expect(job(name)).toContain("needs: changes")
+    expect(job(name)).toContain(`if: needs.changes.outputs.${condition}`)
+  })
+
+  it("keeps one verdict, and accepts only the skips it asked for", () => {
     const checks = job("checks")
     expect(checks).toContain("name: Typecheck, lint, test")
     expect(checks).toContain(
       "needs: [changes, static-checks, test-shards, docs]"
     )
     expect(checks).toContain('test "$DOCS" = success')
+    expect(checks).toContain('test "$DOCS" = skipped')
     expect(checks).toContain('test "$TESTS" = skipped')
     expect(checks).toContain('test "$TESTS" = success')
   })

@@ -8,6 +8,8 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
+import { PageReadButton } from "@/features/chat/components/page-read"
+import type { StagedSummaryPage } from "@/features/chat/lib/summary-page"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { toDataUrl } from "@/lib/image-utils"
@@ -28,7 +30,9 @@ const ICON_BUTTON_CLS =
 export function StagedAttachmentChips({
   states,
   images = [],
-  pageTitle,
+  page,
+  readingPage = false,
+  onReadPage,
   onRemovePage,
   onRemoveFile,
   onRetryFile,
@@ -36,37 +40,48 @@ export function StagedAttachmentChips({
 }: {
   states: FileProcessingState[]
   images?: ImageAttachment[]
-  pageTitle?: string
+  page?: StagedSummaryPage
+  readingPage?: boolean
+  onReadPage?: (wholePage: boolean) => void
   onRemovePage?: () => void
   onRemoveFile: (file: File) => void
   onRetryFile: (file: File) => void
   onRemoveImage: (imageId: string) => void
 }) {
   const { t } = useTranslation()
-  if (!pageTitle && states.length === 0 && images.length === 0) return null
+  if (!page && states.length === 0 && images.length === 0) return null
   const seen = new Map<string, number>()
 
   return (
     <ul
       aria-label={t("chat.input.staged_attachments_label")}
       className="flex max-h-[min(6rem,18dvh)] flex-wrap gap-1 overflow-y-auto overscroll-contain pl-2 pr-14 pt-2">
-      {pageTitle && (
+      {page && (
         <li
           className={cn(
             CHIP_CLS,
             "border-border bg-surface-sunken text-muted-foreground"
           )}>
           <AppWindow aria-hidden className="icon-xs shrink-0" />
-          <span title={pageTitle} className="min-w-0 truncate">
-            {pageTitle}
+          <span title={page.title} className="min-w-0 truncate">
+            {page.title}
           </span>
+          {onReadPage && (
+            <PageReadButton
+              title={page.title}
+              text={page.content}
+              read={page.read}
+              busy={readingPage}
+              onChange={onReadPage}
+            />
+          )}
           <TooltipActionButton
             variant="ghost"
             size="icon-sm"
             type="button"
             className={ICON_BUTTON_CLS}
             label={t("welcome.prompts.summarize.remove", {
-              title: pageTitle
+              title: page.title
             })}
             onClick={onRemovePage}
             icon={X}

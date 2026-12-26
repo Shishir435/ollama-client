@@ -115,7 +115,8 @@ describe("TabContextPanel readiness", () => {
 describe("TabContextPanel read issues", () => {
   const renderWithIssues = (
     issues: Record<string, import("@/lib/tab-read-issue").TabReadIssue>,
-    contents: Record<number, { html: string }> = {}
+    contents: Record<number, { html: string }> = {},
+    selected: string[] = []
   ) =>
     render(
       <TabContextPanel
@@ -124,7 +125,7 @@ describe("TabContextPanel read issues", () => {
         toggleAllVisible={vi.fn()}
         tabContents={contents}
         getTabStatus={(id) => ({ loading: false, issue: issues[id] ?? null })}
-        selectedTabIds={[]}
+        selectedTabIds={selected}
         tabSearch=""
         setTabSearch={vi.fn()}
         refreshTabs={vi.fn()}
@@ -134,7 +135,11 @@ describe("TabContextPanel read issues", () => {
     )
 
   it("tells the user why a tab did not read, in place of an empty preview", () => {
-    renderWithIssues({ "1": "pdf_file_access", "2": "pdf_no_text" })
+    renderWithIssues({ "1": "pdf_file_access", "2": "pdf_no_text" }, {}, [
+      "1",
+      "2",
+      "3"
+    ])
 
     expect(
       screen.getByText("tabs.read_issue.pdf_file_access")
@@ -158,10 +163,35 @@ describe("TabContextPanel read issues", () => {
     expect(screen.getByText("Video page text")).toBeInTheDocument()
   })
 
-  it("shows nothing extra for a tab that read fine", () => {
-    renderWithIssues({})
+  it("says a tab has no content only once it is chosen", () => {
+    renderWithIssues({}, {}, ["1"])
     expect(screen.queryByText(/tabs\.read_issue\./)).toBeNull()
-    expect(screen.getAllByText("tabs.inspector.no_content")).toHaveLength(3)
+    expect(screen.getAllByText("tabs.inspector.no_content")).toHaveLength(1)
+  })
+})
+
+describe("TabContextPanel page share", () => {
+  it("says so only where a real part of the page was left out", () => {
+    const html = "text"
+    renderPanel({
+      selectedTabIds: ["1", "2", "3"],
+      tabContents: {
+        1: { html, read: { percent: 62, whole: false } },
+        2: { html, read: { percent: 100, whole: true } },
+        3: { html, read: { percent: 97, whole: false } }
+      }
+    })
+    expect(screen.getAllByText("tabs.read.main")).toHaveLength(1)
+  })
+
+  it("calls an article an article", () => {
+    const read = { percent: 23, whole: false, article: true }
+    renderPanel({
+      selectedTabIds: ["1"],
+      tabContents: { 1: { html: "text", read } }
+    })
+    expect(screen.getByText("tabs.read.article")).toBeInTheDocument()
+    expect(screen.queryByText("tabs.read.main")).toBeNull()
   })
 })
 

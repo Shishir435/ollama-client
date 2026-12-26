@@ -2,19 +2,41 @@ import { afterEach, beforeEach, vi } from "vitest"
 import "@testing-library/jest-dom"
 import "fake-indexeddb/auto"
 
+type TestLockCallback = (lock: Lock | null) => Promise<unknown>
 const testWebLockQueues = new Map<string, Promise<unknown>>()
+/** Requests holding or waiting for a lock, which `ifAvailable` gives up on. */
+const testWebLockUsers = new Map<string, number>()
 const requestTestWebLock = vi.fn(
-  (name: string, callback: () => Promise<unknown>): Promise<unknown> => {
+  (
+    name: string,
+    ...rest:
+      | [callback: TestLockCallback]
+      | [options: LockOptions, callback: TestLockCallback]
+  ): Promise<unknown> => {
+    const callback = rest.length === 1 ? rest[0] : rest[1]
+    const { signal, ifAvailable } = rest.length === 1 ? {} : rest[0]
+    const users = testWebLockUsers.get(name) ?? 0
+    if (ifAvailable && users > 0) return Promise.resolve(callback(null))
+    testWebLockUsers.set(name, users + 1)
     const previous = testWebLockQueues.get(name) ?? Promise.resolve()
-    const result = previous.then(callback, callback)
+    const run = () =>
+      signal?.aborted ? undefined : callback({ name, mode: "exclusive" })
+    const result = previous.then(run, run)
     testWebLockQueues.set(
       name,
-      result.then(
-        () => undefined,
-        () => undefined
-      )
+      result
+        .catch(() => undefined)
+        .then(() => {
+          testWebLockUsers.set(name, (testWebLockUsers.get(name) ?? 1) - 1)
+        })
     )
-    return result
+    if (!signal) return result
+    return Promise.race([
+      result,
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason))
+      })
+    ])
   }
 )
 
@@ -22,6 +44,29 @@ Object.defineProperty(globalThis.navigator, "locks", {
   configurable: true,
   value: { request: requestTestWebLock }
 })
+
+/**
+ * happy-dom holds an observer's callback only by a `WeakRef`, so the observer
+ * goes quiet at the first garbage collection and a test fails or passes by when
+ * that runs. Browsers keep it until `disconnect`; hold it as long as the
+ * observer lives.
+ */
+if (typeof MutationObserver !== "undefined") {
+  type Listener = { callback: WeakRef<object> }
+  const held = new WeakMap<MutationObserver, Set<unknown>>()
+  const observe = MutationObserver.prototype.observe
+  MutationObserver.prototype.observe = function (target, options) {
+    observe.call(this, target, options)
+    const key = Object.getOwnPropertySymbols(target).find(
+      (symbol) => symbol.description === "mutationListeners"
+    )
+    if (!key) return
+    const callbacks = held.get(this) ?? new Set()
+    held.set(this, callbacks)
+    const listeners = (target as unknown as Record<symbol, Listener[]>)[key]
+    for (const { callback } of listeners) callbacks.add(callback.deref())
+  }
+}
 
 /** Shared Chrome extension API mock for unit tests. */
 global.chrome = {

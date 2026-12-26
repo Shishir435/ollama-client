@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import { browser } from "@/lib/browser-api"
+import { focusOwnTab, isChatTab, takesHandoff } from "@/lib/chat-tab"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "@/lib/constants"
 import { getPlasmoStorageForKey } from "@/lib/plasmo-global-storage"
 import type { PendingOmniboxQuery } from "@/types/messaging"
@@ -79,6 +80,12 @@ export const useOmniboxQuery = ({
         return
       }
 
+      const isWaiting = async () =>
+        !!(await pendingOmniboxStorage.get<PendingOmniboxQuery>(
+          STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY
+        ))
+      if (!(await takesHandoff(isWaiting))) return
+
       const now = Date.now()
       const lastQuery = lastOmniboxQueryRef.current
       if (lastQuery?.query === query && now - lastQuery.at < DEDUPE_WINDOW_MS) {
@@ -92,6 +99,7 @@ export const useOmniboxQuery = ({
       await pendingOmniboxStorage.remove(
         STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY
       )
+      if (isChatTab()) await focusOwnTab().catch(() => undefined)
       sendMessage(query)
     },
     [sendMessage]
@@ -130,8 +138,8 @@ export const useOmniboxQuery = ({
         typeof msg.payload === "string"
       ) {
         // The background also forwards the address-bar `disposition`
-        // (Enter vs Alt/Meta+Enter). It is intentionally ignored: the side
-        // panel is the only chat surface, so every quick-ask opens there
+        // (Enter vs Alt/Meta+Enter). It is intentionally ignored: every
+        // quick-ask goes to the side panel, or to the chat tab without one,
         // regardless of how the user submitted the omnibox entry.
         // The runtime message is live, so its issue time is now.
         void consumeOmniboxQuery(msg.payload, Date.now())

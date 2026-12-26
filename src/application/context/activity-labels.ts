@@ -24,6 +24,10 @@ export const ACTIVITY_LABELS = {
     key: "chat.reasoning.trace.page_context",
     text: "Reading selected page context"
   },
+  indexingFiles: {
+    key: "chat.reasoning.trace.indexing_files",
+    text: "Indexing file"
+  },
   searchingFiles: {
     key: "chat.reasoning.trace.documents",
     text: "Searching files"

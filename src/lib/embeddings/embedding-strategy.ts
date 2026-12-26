@@ -23,6 +23,7 @@ import { getEmbeddingConfig } from "./config"
 import { generateBundledEmbedding } from "./native/client"
 import { BUNDLED_MODEL, BUNDLED_PROVIDER } from "./native/constants"
 import { readNativeIndexState } from "./native/state"
+import type { NativeEmbeddingOptions } from "./native/worker-client"
 
 export type EmbeddingRoute =
   | "bundled"
@@ -216,11 +217,11 @@ const tryEmbed = async (
   text: string,
   attempt: EmbedAttempt,
   maxChars: number,
-  signal?: AbortSignal
+  { signal, background }: NativeEmbeddingOptions = {}
 ): Promise<EmbeddingStrategyResult | null> => {
   if (attempt.route === "bundled") {
     return {
-      embedding: await generateBundledEmbedding(text, signal),
+      embedding: await generateBundledEmbedding(text, { signal, background }),
       model: BUNDLED_MODEL,
       providerId: BUNDLED_PROVIDER,
       route: "bundled",
@@ -534,7 +535,11 @@ export const resolveEmbeddingPlan = async (
     ...(primaryAttempt
       ? { cacheFingerprint: attemptFingerprint(primaryAttempt) }
       : {}),
-    maxChars: Math.max(256, Math.floor(config.chunkSize * 4))
+    /**
+     * Rows indexed at an earlier, larger chunk size are embedded again when the
+     * model changes, so the limit never drops below the size they were cut to.
+     */
+    maxChars: Math.max(2000, Math.floor(config.chunkSize * 4))
   }
 }
 
@@ -615,7 +620,7 @@ const recordEmbeddingRouteFailure = async ({
 export const generateEmbeddingWithStrategy = async (
   text: string,
   requestedModel?: string,
-  options: { plan?: EmbeddingPlan; signal?: AbortSignal } = {}
+  options: { plan?: EmbeddingPlan } & NativeEmbeddingOptions = {}
 ): Promise<EmbeddingStrategyResult> => {
   const { attempts, sharedAttempt, maxChars } =
     options.plan ?? (await resolveEmbeddingPlan(requestedModel))
@@ -628,7 +633,7 @@ export const generateEmbeddingWithStrategy = async (
     attemptedRoutes.push(attempt.route)
 
     try {
-      const result = await tryEmbed(text, attempt, maxChars, options.signal)
+      const result = await tryEmbed(text, attempt, maxChars, options)
       if (result) {
         result.attemptedRoutes = [...attemptedRoutes]
         return result

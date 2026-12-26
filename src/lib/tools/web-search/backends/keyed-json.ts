@@ -84,6 +84,7 @@ export const defineKeyedJsonSearch = <Payload, Item>({
     const headers = new Headers(init.headers)
     headers.set("Accept", "application/json")
     const response = await fetch(url, {
+      cache: "no-store",
       ...init,
       headers,
       signal,

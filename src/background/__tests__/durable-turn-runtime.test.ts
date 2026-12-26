@@ -1,6 +1,7 @@
 vi.mock("@/application/embeddings/message-indexer", () => ({
   resumeMessageIndexing: vi.fn().mockResolvedValue(undefined)
 }))
+import { TURN_STATUSES } from "@ollama-client/contracts/turns"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -19,13 +20,18 @@ const mocks = vi.hoisted(() => ({
   updateTurnRun: vi.fn(),
   markTurnCancelling: vi.fn(),
   getInterruptedCancellations: vi.fn(),
-  finalizeCancelledTurn: vi.fn()
+  finalizeCancelledTurn: vi.fn(),
+  showAnswerBadge: vi.fn()
 }))
 
 vi.mock("@/application/context/context-service", () => ({
   ContextService: class {
     build = mocks.contextBuild
   }
+}))
+
+vi.mock("@/background/lib/answer-badge", () => ({
+  showAnswerBadge: mocks.showAnswerBadge
 }))
 
 vi.mock("@/background/handlers/handle-chat-with-model", () => ({
@@ -69,7 +75,8 @@ import type {
 import {
   reconnectDurableTurn,
   resumeIncompleteTurnRuns,
-  startDurableTurn
+  startDurableTurn,
+  stopDurableTurn
 } from "@/background/durable-turn-runtime"
 import { hasAbortController } from "@/background/lib/abort-controller-registry"
 
@@ -277,6 +284,19 @@ describe("durable turn runtime", () => {
     )
   })
 
+  it("marks the toolbar for a finished answer, not a stopped or failed one", async () => {
+    await startDurableTurn(submission, 1, 2, {})
+    expect(mocks.showAnswerBadge).toHaveBeenCalledOnce()
+
+    mocks.handleChat.mockImplementationOnce(async (_message, port) => {
+      port.postMessage({ done: true, aborted: true })
+    })
+    await startDurableTurn(submission, 1, 2, {})
+    mocks.handleChat.mockRejectedValueOnce(new Error("provider down"))
+    await expect(startDurableTurn(submission, 1, 2, {})).rejects.toThrow()
+    expect(mocks.showAnswerBadge).toHaveBeenCalledOnce()
+  })
+
   it("persists explicit cancellation when generation is aborted", async () => {
     mocks.handleChat.mockImplementationOnce(async (_message, port) => {
       port.postMessage({ delta: "partial" })
@@ -320,6 +340,20 @@ describe("durable turn runtime", () => {
     expect(hasAbortController("turn-1")).toBe(false)
   })
 
+  it("does not call a turn failed when it is stopped before the model is asked", async () => {
+    mocks.contextBuild.mockRejectedValueOnce(
+      new DOMException("stopped", "AbortError")
+    )
+
+    await expect(startDurableTurn(submission, 1, 2, {})).rejects.toThrow()
+
+    expect(mocks.updateTurnRun).toHaveBeenLastCalledWith("turn-1", {
+      status: "cancelled",
+      failure: null
+    })
+    expect(mocks.updateMessage).toHaveBeenLastCalledWith(2, { done: true })
+  })
+
   it("reattaches an observer with a persisted snapshot", async () => {
     mocks.getTurnRun.mockResolvedValue({
       ...submission,
@@ -350,6 +384,29 @@ describe("durable turn runtime", () => {
       assistant: expect.objectContaining({ content: "partial" })
     })
   })
+
+  /** One of these refused by the contract left that panel waiting for good. */
+  it.each(TURN_STATUSES)(
+    "tells a returning panel of a %s turn",
+    async (status) => {
+      mocks.getTurnRun.mockResolvedValue({
+        ...submission,
+        status,
+        assistantMessageId: 2,
+        updatedAt: 12
+      } satisfies DurableTurnRun)
+      const port = { postMessage: vi.fn() } as any
+
+      await reconnectDurableTurn("turn-1", 0, {
+        port,
+        isPortClosed: () => false
+      })
+
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "stream_snapshot", status })
+      )
+    }
+  )
 
   it("reattaches persisted generated images after a worker restart", async () => {
     mocks.getTurnRun.mockResolvedValue({
@@ -708,5 +765,63 @@ describe("interrupted cancellation recovery", () => {
     // Settling it here would strand an unfinished assistant no later boot can
     // find. Left as-is, the next boot retries.
     expect(mocks.finalizeCancelledTurn).not.toHaveBeenCalled()
+  })
+})
+
+describe("stopping a turn whose worker died", () => {
+  const generatingTurn = {
+    ...submission,
+    status: "generating",
+    userMessageId: 1,
+    assistantMessageId: 2,
+    updatedAt: 12
+  } satisfies DurableTurnRun
+
+  it("settles the turn itself when no run is left to do it", async () => {
+    mocks.getInterruptedCancellations.mockResolvedValue([
+      { id: "another-turn", assistantMessageId: 9 },
+      { id: "turn-1", assistantMessageId: 2 }
+    ])
+
+    await stopDurableTurn("turn-1")
+
+    expect(mocks.markTurnCancelling).toHaveBeenCalledWith("turn-1")
+    expect(mocks.updateMessage).toHaveBeenCalledExactlyOnceWith(2, {
+      done: true
+    })
+    expect(mocks.finalizeCancelledTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-1"
+    )
+    expect(mocks.handleChat).not.toHaveBeenCalled()
+  })
+
+  it("leaves the rows to a run that is still going", async () => {
+    const generation = deferred<void>()
+    mocks.handleChat.mockImplementationOnce(async () => generation.promise)
+    const running = startDurableTurn(submission, 1, 2, {})
+    try {
+      await vi.waitFor(() => expect(mocks.handleChat).toHaveBeenCalledOnce())
+      await stopDurableTurn("turn-1")
+      expect(mocks.markTurnCancelling).toHaveBeenCalledWith("turn-1")
+      expect(mocks.finalizeCancelledTurn).not.toHaveBeenCalled()
+    } finally {
+      generation.resolve()
+      await running.catch(() => undefined)
+    }
+  })
+
+  it("finishes a turn stopped while startup was about to resume it", async () => {
+    mocks.getIncompleteTurnRuns.mockResolvedValue([generatingTurn])
+    mocks.getInterruptedCancellations
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: "turn-1", assistantMessageId: 2 }])
+    mocks.updateTurnRun.mockResolvedValue(false)
+
+    await resumeIncompleteTurnRuns()
+
+    expect(mocks.handleChat).not.toHaveBeenCalled()
+    expect(mocks.finalizeCancelledTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-1"
+    )
   })
 })

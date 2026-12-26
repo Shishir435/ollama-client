@@ -17,6 +17,7 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
 import { useSessionMetricsPreference } from "@/features/chat/hooks/use-session-metrics-preference"
+import { rereadSummaryPage } from "@/features/chat/lib/summary-page"
 import {
   chatInputStore,
   useChatInput,
@@ -55,6 +56,7 @@ import {
   fileListFromFiles,
   splitDropFiles
 } from "./chat-input/drop-file-policy"
+import { SelectedTabChips } from "./chat-input/selected-tab-chips"
 import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
@@ -538,10 +540,13 @@ export const ChatInputBox = memo(function ChatInputBox({
         onDrop={handleDrop}>
         <ChatInputDragOverlay isDragging={isDragging} />
         <SelectionContextChips />
+        {tabAccess && <SelectedTabChips stagedPageId={stagedSummaryPage?.id} />}
         <StagedAttachmentChips
           states={processingStates}
           images={images}
-          pageTitle={stagedSummaryPage?.title}
+          page={stagedSummaryPage}
+          readingPage={readingPage}
+          onReadPage={(wholePage) => void rereadSummaryPage(wholePage)}
           onRemovePage={() =>
             chatInputStore.setState({
               stagedSummaryPage: undefined,
@@ -555,6 +560,8 @@ export const ChatInputBox = memo(function ChatInputBox({
         <Textarea
           id="chat-input-textarea"
           ref={textareaRef}
+          /** Otherwise the browser saves an open tab's draft to disk itself. */
+          autoComplete="off"
           placeholder={t("chat.input.placeholder")}
           aria-label={t("chat.input.message_label")}
           aria-describedby="chat-input-hint"

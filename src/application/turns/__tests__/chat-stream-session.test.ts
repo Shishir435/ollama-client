@@ -57,6 +57,7 @@ describe("ChatStreamSession", () => {
 
   beforeEach(() => {
     ports = []
+    locked = new Set()
     rendered = []
     callbacks = {
       onAssistant: (assistant) => {
@@ -67,6 +68,16 @@ describe("ChatStreamSession", () => {
     }
   })
 
+  /** One chat lock shared by every session, as the browser shares it. */
+  let locked: Set<string>
+  const lockChat = async (sessionId: string) => {
+    if (locked.has(sessionId)) return null
+    locked.add(sessionId)
+    return () => {
+      locked.delete(sessionId)
+    }
+  }
+
   const createSession = () =>
     new ChatStreamSession(
       {
@@ -76,7 +87,8 @@ describe("ChatStreamSession", () => {
           return port
         },
         schedule: (callback) => callback(),
-        createRequestId: () => "request-1"
+        createRequestId: () => "request-1",
+        lockChat
       },
       callbacks
     )
@@ -106,6 +118,160 @@ describe("ChatStreamSession", () => {
     expect(session.start({ ...startOptions, model: "other" })).toBe(false)
     expect(ports).toHaveLength(1)
     expect(callbacks.onStartRejected).toHaveBeenCalledWith("request-1")
+  })
+
+  describe("claiming a chat across surfaces", () => {
+    const claimed = async (session: ChatStreamSession, chat = "a") => {
+      const claim = session.claimStream()
+      if (!claim) throw new Error("no claim")
+      return { claim, held: await session.lockChat(claim, chat) }
+    }
+
+    it("holds the chat until the answer ends", async () => {
+      const [panel, tab] = [createSession(), createSession()]
+      const { claim, held } = await claimed(panel)
+      expect(held).toBe(true)
+      panel.start(startOptions, claim)
+
+      const refused = await claimed(tab)
+      expect(refused.held).toBe(false)
+      tab.releaseStreamClaim(refused.claim)
+      expect(locked).toEqual(new Set(["a"]))
+
+      panel.stop()
+      expect((await claimed(tab)).held).toBe(true)
+    })
+
+    it("lets go when the turn is given up before it starts", async () => {
+      const session = createSession()
+      const { claim } = await claimed(session)
+      session.releaseStreamClaim(claim)
+      expect(locked.size).toBe(0)
+
+      const next = await claimed(session)
+      session.releaseStreamClaim(claim)
+      expect(next.held).toBe(true)
+      expect(locked.size).toBe(1)
+    })
+
+    it("keeps no lock for a claim released while it waited", async () => {
+      const session = createSession()
+      const claim = session.claimStream()
+      if (!claim) throw new Error("no claim")
+      const waiting = session.lockChat(claim, "a")
+      session.releaseStreamClaim(claim)
+      expect(await waiting).toBe(false)
+      expect(locked.size).toBe(0)
+    })
+
+    it("swaps the chat when the turn moves to another one", async () => {
+      const session = createSession()
+      const { claim } = await claimed(session)
+      await session.lockChat(claim, "b")
+      expect(locked).toEqual(new Set(["b"]))
+    })
+  })
+
+  describe("following a turn another surface started", () => {
+    const generatedMessage: ChatMessage = {
+      id: 8,
+      role: "assistant",
+      content: "",
+      done: false
+    }
+    const follow = (session: ChatStreamSession) =>
+      session.follow("turn-1", { ...startOptions, generatedMessage })
+    const snapshot = {
+      version: 1,
+      type: "stream_snapshot",
+      requestId: "turn-1",
+      seq: 4,
+      sequenceReset: false,
+      status: "generating",
+      assistant: { role: "assistant", content: "So far", done: false }
+    }
+
+    it("asks for all of it and then shows the live stream", () => {
+      callbacks.onActivityChange = vi.fn()
+      const session = createSession()
+
+      expect(follow(session)).toBe(true)
+      expect(ports[0].posted).toEqual([
+        expect.objectContaining({
+          type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM,
+          payload: { requestId: "turn-1", afterSeq: -1 }
+        })
+      ])
+      expect(callbacks.onActivityChange).toHaveBeenLastCalledWith({
+        loading: true,
+        streaming: false
+      })
+
+      ports[0].emit(snapshot)
+      expect(rendered.at(-1)).toMatchObject({ content: "So far" })
+      expect(callbacks.onActivityChange).toHaveBeenLastCalledWith({
+        loading: true,
+        streaming: true
+      })
+    })
+
+    it("refuses a second answer, and any follow while one runs", () => {
+      const session = createSession()
+      follow(session)
+      expect(session.start(startOptions)).toBe(false)
+      expect(follow(session)).toBe(false)
+      expect(ports).toHaveLength(1)
+    })
+
+    it("reattaches after a lost port", () => {
+      const session = createSession()
+      follow(session)
+      ports[0].drop()
+      expect(ports[1].posted).toEqual([
+        expect.objectContaining({
+          type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM
+        })
+      ])
+    })
+
+    it("lets go without stopping the turn, and never lets go of its own", () => {
+      const session = createSession()
+      follow(session)
+      session.unfollow()
+      expect(ports[0].posted).toHaveLength(1)
+      expect(ports[0].disconnect).toHaveBeenCalled()
+
+      expect(session.start(startOptions)).toBe(true)
+      session.unfollow()
+      expect(session.start(startOptions)).toBe(false)
+    })
+  })
+
+  it("shows the steps before the model is asked, and none after it answers", () => {
+    const session = createSession()
+    session.start(startOptions)
+    const progress = (label: string) => ({
+      version: 1,
+      type: "context_progress",
+      requestId: "request-1",
+      events: [
+        {
+          id: "file-indexing",
+          kind: "searching_files",
+          label,
+          status: "running",
+          startedAt: 1
+        }
+      ]
+    })
+    ports[0].emit(progress("Indexing file"))
+    expect(rendered.at(-1)?.metrics?.activityEvents).toMatchObject([
+      { label: "Indexing file", status: "running" }
+    ])
+    ports[0].emit({ seq: 0, delta: "Hello" })
+    ports[0].emit(progress("Too late"))
+    expect(rendered.at(-1)?.content).toBe("Hello")
+    expect(JSON.stringify(rendered.at(-1))).not.toContain("Too late")
   })
 
   it("parses and reduces stream events without React", () => {
@@ -188,6 +354,7 @@ describe("ChatStreamSession", () => {
 
   it("cancels while a reconnect is scheduled without reopening a port", () => {
     const scheduled: Array<() => void> = []
+    const stopDurableTurn = vi.fn()
     const session = new ChatStreamSession(
       {
         connectPort: () => {
@@ -197,7 +364,8 @@ describe("ChatStreamSession", () => {
         },
         schedule: (callback, delayMs) =>
           delayMs === 250 ? scheduled.push(callback) : callback(),
-        createRequestId: () => "request-1"
+        createRequestId: () => "request-1",
+        stopDurableTurn
       },
       callbacks
     )
@@ -238,6 +406,9 @@ describe("ChatStreamSession", () => {
     expect(session.stop()).toBe(true)
     scheduled[0]()
 
+    expect(stopDurableTurn).toHaveBeenCalledExactlyOnceWith(
+      "turn-cancel-reconnect"
+    )
     expect(ports).toHaveLength(1)
     expect(rendered.at(-1)).toMatchObject({
       content: "partial",

@@ -5,13 +5,18 @@ import { invalidateKeywordIndex } from "@/lib/embeddings/keyword-index-loader"
 import type { VectorDocument } from "@/lib/embeddings/vector-store"
 import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { readCatalog } from "@/lib/workspaces/catalog"
-import { searchHybrid, searchSimilarVectors, vectorDb } from "../vector-store"
+import {
+  getAllDocuments,
+  searchHybrid,
+  searchSimilarVectors,
+  vectorDb
+} from "../vector-store"
 
 vi.mock("@/lib/embeddings/keyword-index", () => ({
   keywordIndexManager: {
     clear: vi.fn(),
-    buildFromBatches: vi.fn().mockResolvedValue(undefined),
-    search: vi.fn(),
+    buildFromBatches: vi.fn(async () => undefined),
+    search: vi.fn(() => []),
     addDocument: vi.fn(),
     removeDocument: vi.fn()
   }
@@ -22,7 +27,7 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
 }))
 
 vi.mock("@/lib/workspaces/catalog", () => ({
-  readCatalog: vi.fn().mockResolvedValue({ items: [], membership: {} })
+  readCatalog: vi.fn(async () => ({ items: [], membership: {} }))
 }))
 
 // Disable search cache so each test sees the current DB state
@@ -77,7 +82,13 @@ const noKeywordResults = () =>
 
 beforeEach(async () => {
   await vectorDb.vectors.clear()
-  vi.clearAllMocks()
+  await vectorDb.embeddingState.clear()
+  invalidateKeywordIndex()
+  vi.mocked(getPlasmoStoredValue).mockReset()
+  vi.mocked(readCatalog).mockReset()
+  for (const mock of Object.values(keywordIndexManager)) {
+    vi.mocked(mock as () => unknown).mockReset()
+  }
   vi.mocked(getPlasmoStoredValue).mockResolvedValue({})
 })
 
@@ -169,6 +180,62 @@ it("finds shared chats when workspace chats fill the semantic top results", asyn
   expect(results.map((result) => result.document.metadata.sessionId)).toEqual([
     "shared"
   ])
+})
+
+it("leaves the current chat out of recall, by meaning and by keyword", async () => {
+  const chat = (id: number, sessionId: string): VectorDocument => ({
+    id,
+    content: `chat ${id}`,
+    embedding: [1, 0],
+    metadata: { source: "chat", type: "chat", sessionId, timestamp: id }
+  })
+  const [current, other] = [chat(1, "current"), chat(2, "other")]
+  await vectorDb.vectors.bulkAdd([current, other] as never)
+  vi.mocked(keywordIndexManager.search).mockImplementation((_query, options) =>
+    [current, other]
+      .map(keywordDoc)
+      .filter((doc) => options?.filter?.(doc) ?? true)
+      .map((document) => ({
+        id: document.id!,
+        score: 1,
+        document,
+        terms: []
+      }))
+  )
+
+  const results = await searchHybrid("chat", [1, 0], {
+    type: "chat",
+    excludeSessionId: "current"
+  })
+
+  expect(results.map((result) => result.document.id)).toEqual([2])
+})
+
+it("reads a file through its index and stops at the limit it was given", async () => {
+  const passage = (id: number, fileId: string) => ({
+    id,
+    content: "x".repeat(400),
+    embedding: [1, 0],
+    metadata: { source: "f", type: "file" as const, fileId, timestamp: 1 }
+  })
+  await vectorDb.vectors.bulkAdd([
+    passage(1, "other"),
+    ...[2, 3, 4, 5].map((id) => passage(id, "wanted"))
+  ] as never)
+  const orderBy = vi.spyOn(vectorDb.vectors, "orderBy")
+  const read = async (options: { maxTokens?: number; limit?: number }) =>
+    (
+      await getAllDocuments({ fileId: "wanted", type: "file", ...options })
+    ).documents.map((doc) => doc.id)
+
+  try {
+    expect(await read({})).toEqual([2, 3, 4, 5])
+    expect(await read({ maxTokens: 150 })).toEqual([2, 3])
+    expect(await read({ limit: 1 })).toEqual([2])
+    expect(orderBy).not.toHaveBeenCalled()
+  } finally {
+    orderBy.mockRestore()
+  }
 })
 
 describe("searchHybrid — RRF fusion", () => {

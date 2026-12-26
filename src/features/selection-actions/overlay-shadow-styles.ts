@@ -14,6 +14,11 @@
  * The control and panel radii are re-derived for the same reason, since the
  * shared tokens compute them from a rem `--radius`.
  *
+ * Focus rings are drawn outside a control, up to 3px, so a container that clips
+ * (`.sa-toolbar-strip`, which scrolls sideways when narrow, and
+ * `.sa-title-row`) makes 3px of room with padding and takes it back with a
+ * margin. The reasoning header fills its rounded box, so its ring goes inside.
+ *
  * Comments inside the template literal ship to every page, so they stay here.
  */
 /**
@@ -146,7 +151,9 @@ export const buildShadowStyles = (appStyles: string): string => `
     display: flex;
     align-items: center;
     gap: 4px;
-    max-width: calc(100vw - 28px);
+    margin: -3px;
+    padding: 3px;
+    max-width: calc(100vw - 22px);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: contain;
@@ -227,6 +234,8 @@ export const buildShadowStyles = (appStyles: string): string => `
     gap: 3px;
     flex: 1;
     min-width: 0;
+    margin: -3px;
+    padding: 3px;
     overflow: hidden;
   }
   .sa-drag-handle {
@@ -246,6 +255,7 @@ export const buildShadowStyles = (appStyles: string): string => `
   .sa-drag-handle:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
+    border-radius: var(--radius-sm);
   }
   .sa-drag-handle:active {
     cursor: grabbing;
@@ -275,11 +285,15 @@ export const buildShadowStyles = (appStyles: string): string => `
     outline: none;
   }
   .sa-model-inline:focus-visible,
-  .sa-action-select:focus-visible,
-  .sa-thinking-header:focus-visible {
+  .sa-action-select:focus-visible {
     outline: none;
     border-radius: var(--radius-xs);
     box-shadow: 0 0 0 1px var(--ring), 0 0 0 3px var(--focus-ring);
+  }
+  .sa-thinking-header:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+    border-radius: var(--sa-radius-md);
   }
   .sa-model-name {
     font-size: 12px;
@@ -471,6 +485,9 @@ export const buildShadowStyles = (appStyles: string): string => `
     max-width: 128px;
     padding-left: 8px;
     flex-shrink: 0;
+  }
+  .sa-more-select:focus-visible {
+    border-radius: var(--radius-control);
   }
 
   .sa-thinking-section {

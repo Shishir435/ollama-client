@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Chat IA local avec Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - Barre latérale d’IA locale pour toutes les pages",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Chat privé avec des LLM via Ollama, LM Studio et llama.cpp, avec RAG local, recherche web et contexte de page.",
+    "message": "Interrogez n’importe quelle page avec votre modèle : Ollama, LM Studio, llama.cpp ou votre clé API. Gratuit et open source.",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {
@@ -22,6 +22,14 @@
   "addSelectionContextMenu": {
     "message": "Ajouter la sélection comme contexte au chat Ollama Client",
     "description": "Context menu item that adds selected text to the open chat as context"
+  },
+  "openInTabMenu": {
+    "message": "Ouvrir le chat dans un onglet",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
+  "findPageMenu": {
+    "message": "Rechercher dans cette page",
+    "description": "Web page context menu item that opens the page search in the panel"
   },
   "toolLimitReached": {
     "message": "Arrêté à la limite d’appels d’outils avant qu’une réponse soit prête. Reposez la question de façon plus ciblée.",

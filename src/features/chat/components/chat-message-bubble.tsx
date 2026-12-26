@@ -1,9 +1,10 @@
 import { RefreshCcw, TriangleAlert } from "lucide-react"
-import { memo, useState } from "react"
+import { memo, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useMessageExport } from "@/features/chat/hooks/use-message-export"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
+import { answerSources } from "@/features/chat/lib/answer-sources"
 import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-actions"
 import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
@@ -14,11 +15,14 @@ import { ChatMessageContainer } from "./chat-message-container"
 import { ChatMessageContent } from "./chat-message-content"
 import { ChatMessageEditor } from "./chat-message-editor"
 import { ChatMessageFooter } from "./chat-message-footer"
+import type { SourceTarget } from "./citation-chip"
 import {
   ContextTrimmedNotice,
   wasPageContextTrimmed
 } from "./context-trimmed-notice"
 import { OptionalPermissionNoticeCard } from "./optional-permission-notice-card"
+import { SourcesButton } from "./sources-button"
+import { SourcesSheet } from "./sources-sheet"
 
 const hasAssistantError = (message: ChatMessage) => Boolean(message.error)
 
@@ -88,7 +92,7 @@ export const ChatMessageBubble = memo(
     isLoading,
     isStreaming,
     showRetrievedChunks,
-    feedbackEnabled,
+    feedbackEnabled = true,
     onUpdate,
     onFork,
     onDelete,
@@ -124,7 +128,24 @@ export const ChatMessageBubble = memo(
   }) => {
     const { t } = useTranslation()
     const [editing, setEditing] = useState(false)
+    const [sourcesOpen, setSourcesOpen] = useState(false)
+    const [sourceTarget, setSourceTarget] = useState<SourceTarget>()
     const isUser = msg.role === "user"
+    const metrics = isUser ? undefined : msg.metrics
+    const sources = useMemo(
+      () => answerSources(metrics, msg.content, showRetrievedChunks),
+      [metrics, msg.content, showRetrievedChunks]
+    )
+    const citations = useMemo(
+      () => ({
+        sources: sources.sources,
+        onOpen: (target?: SourceTarget) => {
+          setSourceTarget(target)
+          setSourcesOpen(true)
+        }
+      }),
+      [sources]
+    )
     const agentRow = !isUser && Boolean(msg.agentRunId)
     const permissionNotice = msg.metrics?.permissionNotice
     const showErrorTreatment =
@@ -231,6 +252,7 @@ export const ChatMessageBubble = memo(
                       : msg
                   }
                   isUser={isUser}
+                  citations={citations}
                   isLoading={isLoading}
                   isStreaming={isStreaming}
                 />
@@ -263,6 +285,7 @@ export const ChatMessageBubble = memo(
                 <ChatMessageContent
                   msg={msg}
                   isUser={isUser}
+                  citations={citations}
                   isLoading={isLoading}
                   isStreaming={isStreaming}
                 />
@@ -281,12 +304,27 @@ export const ChatMessageBubble = memo(
                 )}
               </>
             )}
+            <SourcesSheet
+              sources={sources}
+              open={sourcesOpen}
+              onOpenChange={setSourcesOpen}
+              target={sourceTarget}
+              feedbackQuery={
+                feedbackEnabled ? (metrics?.ragQuery ?? "") : undefined
+              }
+            />
             <ChatMessageFooter
               isUser={isUser}
               msg={msg}
               isLoading={isLoading}
-              showRetrievedChunks={showRetrievedChunks}
-              feedbackEnabled={feedbackEnabled}
+              sources={
+                isLoading || isStreaming ? undefined : (
+                  <SourcesButton
+                    sources={sources}
+                    onClick={() => citations.onOpen()}
+                  />
+                )
+              }
               /**
                * The error chips above carry their own Retry, so the footer
                * does not offer a second one beside them.

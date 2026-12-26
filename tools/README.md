@@ -15,6 +15,17 @@ Run scripts from the repository root with pnpm. `package.json` lists the command
 
 On memory-limited machines, set `VITEST_MAX_WORKERS=2`.
 
+Unit tests in a file run in a random order, so each test must set up what it needs. Vitest prints the seed. To repeat an order, run `pnpm test:run --sequence.seed=<seed> <file>`. For a CI failure, the seed is the run id, the number after `/runs/` in its address.
+
+## CI scope
+
+A pull request runs only the checks its files can affect. `tools/ci/lib/ci-scope.mjs` holds the rules: which paths need the docs, `olc`, migration and Edge jobs, and which browser specs an area has. A path without a rule runs everything. So do pushes, manual runs and pull requests into `preview` or `main`. When you add a feature folder that only some screens use, add it to `BROWSER_AREAS` with its specs.
+
+- `pnpm test:affected <base commit>` runs the unit tests that import a file changed since that commit, and those that read the repository from disk.
+- Coverage thresholds need every test, so CI checks them on full runs only.
+- `pnpm e2e:timings <run id> [run id ...]` records browser test durations from CI runs, and keeps the timing of tests those runs skipped. The planner balances shards by them. CI warns when a browser test has none.
+- Browser tests shorten the wait for late page content through `openConfiguredPanel`. Pass `defaultPageWaits: true` in a test about that wait or about changed settings.
+
 ## Benchmarks
 
 The [performance audit](../docs/src/content/docs/internal/performance-audit.md) records the timing baseline and reproduction procedure. Use disposable browser profiles for migration and destructive fixture work.

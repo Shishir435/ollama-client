@@ -11,7 +11,7 @@ describe("classifyQuery — factual intent", () => {
     expect(result.intent).toBe("factual")
     expect(result.confidence).toBe(0.8)
     expect(result.shouldUseRAG).toBe(true)
-    expect(result.suggestedTopK).toBe(3)
+    expect(result.suggestedTopK).toBe(5)
     expect(result.suggestedMode).toBe("similarity")
   })
 
@@ -34,7 +34,7 @@ describe("classifyQuery — procedural intent", () => {
   it("classifies 'How do I X' as procedural", () => {
     const result = classifyQuery("How do I deploy a Docker container?")
     expect(result.intent).toBe("procedural")
-    expect(result.suggestedTopK).toBe(5)
+    expect(result.suggestedTopK).toBe(8)
     expect(result.suggestedMode).toBe("similarity")
   })
 
@@ -124,7 +124,7 @@ describe("classifyQuery — exploratory default", () => {
     const result = classifyQuery("Tell me about the history of computing")
     expect(result.intent).toBe("exploratory")
     expect(result.confidence).toBe(0.5)
-    expect(result.suggestedTopK).toBe(5)
+    expect(result.suggestedTopK).toBe(8)
   })
 })
 

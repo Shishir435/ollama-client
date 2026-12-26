@@ -24,6 +24,8 @@ const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 
 export interface ContextToggleAction {
   key: string
+  /** Whether the switch is this chat's own or the device's. */
+  scope: "chat" | "all"
   /** The switch's state. Absent for a row that is not a switch, which then exposes no pressed state. */
   checked?: boolean
   onClick: () => void
@@ -84,6 +86,7 @@ export const useContextSettings = () => {
     tabAccessAllowed
       ? {
           key: "page",
+          scope: "chat",
           checked: Boolean(tabAccess),
           onClick: () => void setTabAccess(!tabAccess),
           icon: AppWindow,
@@ -95,6 +98,7 @@ export const useContextSettings = () => {
            * permission back on, so the row opens the setting instead.
            */
           key: "page",
+          scope: "chat",
           onClick: () => void openSettingsFocus("browser-tab-access"),
           icon: AppWindow,
           label: t("chat.context.rows.tabs"),
@@ -102,6 +106,7 @@ export const useContextSettings = () => {
         },
     {
       key: "rag",
+      scope: "chat",
       disabled:
         workspace?.localOnly || workspace?.disabledTools.includes("knowledge"),
       checked: Boolean(useRAG),
@@ -112,6 +117,7 @@ export const useContextSettings = () => {
     workspace?.localOnly || workspace?.disabledTools.includes("web")
       ? {
           key: "web",
+          scope: "chat",
           disabled: true,
           checked: false,
           onClick: () => undefined,
@@ -122,6 +128,7 @@ export const useContextSettings = () => {
       : !webSearchConfigured
         ? {
             key: "web",
+            scope: "chat",
             onClick: () => void openSettingsFocus("web-search-enabled"),
             icon: Search,
             label: t("chat.context.rows.web_setup")
@@ -129,6 +136,7 @@ export const useContextSettings = () => {
         : !canCallTools
           ? {
               key: "web",
+              scope: "chat",
               checked: false,
               disabled: true,
               onClick: () => undefined,
@@ -138,6 +146,7 @@ export const useContextSettings = () => {
             }
           : {
               key: "web",
+              scope: "chat",
               checked: webSearchActive,
               onClick: () => void setWebSearchActive(!webSearchActive),
               icon: Search,
@@ -145,6 +154,7 @@ export const useContextSettings = () => {
             },
     {
       key: "grounded",
+      scope: "all",
       checked: Boolean(groundedOnlyMode),
       onClick: () => setGroundedOnlyMode(!groundedOnlyMode),
       icon: ShieldCheck,
@@ -154,6 +164,7 @@ export const useContextSettings = () => {
       ? [
           {
             key: "auto-screenshot",
+            scope: "all" as const,
             checked: Boolean(autoScreenshotOnVision),
             onClick: () => setAutoScreenshotOnVision(!autoScreenshotOnVision),
             icon: Camera,

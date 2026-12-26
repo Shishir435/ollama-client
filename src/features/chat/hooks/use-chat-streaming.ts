@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChatStream } from "@/features/chat/hooks/use-chat-stream"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { completeOnboardingAfterFirstResponse } from "@/lib/onboarding/state"
+import { countAnswerForRating } from "@/lib/rating-request"
 import { touchMessageActivity } from "@/lib/repositories/chat-history"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 /**
@@ -43,6 +46,8 @@ export const useChatStreaming = ({
   const dbUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const livenessIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const backgroundOwnsPersistenceRef = useRef(false)
+  /** The answer on screen was asked for in another surface. */
+  const followingRef = useRef(false)
 
   const { embedMessages } = useAutoEmbedMessages()
 
@@ -185,6 +190,7 @@ export const useChatStreaming = ({
     setIsStreaming,
     onSuccessfulResponse: async (message) => {
       if (!message.content.trim()) return
+      const askedHere = !followingRef.current
       try {
         await completeOnboardingAfterFirstResponse(
           currentStreamingSessionIdRef.current
@@ -194,12 +200,23 @@ export const useChatStreaming = ({
           error
         })
       }
+      /** Every surface showing the answer sees it end; the one that asked counts it. */
+      if (!askedHere) return
+      await countAnswerForRating(currentStreamingSessionIdRef.current).catch(
+        (error: unknown) =>
+          logger.debug("Failed to count the answer", "useChatStreaming", {
+            error
+          })
+      )
     }
   })
   const {
     startStream: baseStartStream,
+    followStream: baseFollowStream,
+    unfollowStream,
     stopStream: baseStopStream,
     claimStream,
+    claimChat,
     releaseStreamClaim
   } = chatStream
 
@@ -211,11 +228,30 @@ export const useChatStreaming = ({
    * after the background's final one and the bubble came back empty.
    */
   const startStream: typeof baseStartStream = (options, claim) => {
+    /** Left while the turn was being prepared: nothing more is sent for it. */
+    if (
+      isTemporaryChatId(options.sessionId) &&
+      options.sessionId !== chatSessionStore.getState().currentSessionId
+    )
+      return false
     const previousOwner = backgroundOwnsPersistenceRef.current
     backgroundOwnsPersistenceRef.current = Boolean(options.durableTurn)
     const started = baseStartStream(options, claim)
-    if (!started) backgroundOwnsPersistenceRef.current = previousOwner
+    if (started) followingRef.current = false
+    else backgroundOwnsPersistenceRef.current = previousOwner
     return started
+  }
+
+  /** The background writes a followed turn; this surface only shows it. */
+  const followStream: typeof baseFollowStream = (turnId, options) => {
+    const messageId = options.generatedMessage.id
+    if (typeof messageId !== "number") return false
+    if (!baseFollowStream(turnId, options)) return false
+    followingRef.current = true
+    backgroundOwnsPersistenceRef.current = true
+    currentStreamingMessageIdRef.current = messageId
+    currentStreamingSessionIdRef.current = options.sessionId ?? null
+    return true
   }
 
   const stopStream = () => {
@@ -226,8 +262,11 @@ export const useChatStreaming = ({
 
   return {
     startStream,
+    followStream,
+    unfollowStream,
     stopStream,
     claimStream,
+    claimChat,
     releaseStreamClaim,
     currentStreamingMessageIdRef,
     currentStreamingSessionIdRef

@@ -30,7 +30,11 @@ export const defineHtmlSearch = ({
     const url = new URL(baseUrl)
     url.searchParams.set(queryParam, q.query)
     if (languageParam && q.lang) url.searchParams.set(languageParam, q.lang)
-    const response = await fetch(url, { credentials: "omit", signal })
+    const response = await fetch(url, {
+      cache: "no-store",
+      credentials: "omit",
+      signal
+    })
     const html = await readSearchHtml(response, name, blockedUrl)
     return collectSearchResults(
       parse(html),

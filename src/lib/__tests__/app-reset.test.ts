@@ -41,8 +41,10 @@ vi.mock("@/lib/browser-api", () => ({
      * describes one API.
      */
     storage: globalThis.chrome.storage,
-    tabs: { create: vi.fn().mockResolvedValue(undefined) },
-    windows: { create: vi.fn().mockResolvedValue(undefined) }
+    tabs: {
+      create: vi.fn().mockResolvedValue(undefined),
+      query: vi.fn().mockResolvedValue([])
+    }
   },
   isChromiumBased: () => true
 }))
@@ -253,7 +255,7 @@ describe("app-reset", () => {
       url: "chrome-extension://x/options.html"
     })
     // No side panel was recorded, so no chat surface is reopened.
-    expect(browser.windows.create).not.toHaveBeenCalled()
+    expect(browser.tabs.create).toHaveBeenCalledOnce()
   })
 
   it("reopens the chat surface when a side panel was open before reload", async () => {
@@ -267,12 +269,9 @@ describe("app-reset", () => {
     await resumePendingAppLifecycle()
 
     // chrome.sidePanel.open needs a user gesture the fresh worker does not
-    // have, so the popup chat surface is the expected fallback.
-    expect(browser.windows.create).toHaveBeenCalledWith({
-      url: "chrome-extension://x/sidepanel.html",
-      type: "popup",
-      width: 420,
-      height: 640
+    // have, so a chat tab is the expected fallback.
+    expect(browser.tabs.create).toHaveBeenCalledWith({
+      url: "chrome-extension://x/sidepanel.html?view=tab"
     })
   })
 

@@ -1,9 +1,15 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { SETTINGS } from "@/lib/storage/settings"
 import { useChat } from "../use-chat"
 
 const toastMock = vi.hoisted(() => vi.fn())
+const primed = vi.hoisted(() => ({
+  composer: {} as Record<string, unknown>,
+  tabAccess: true,
+  usePromptPriming: vi.fn()
+}))
 
 // Mock dependencies
 vi.mock("@plasmohq/storage/hook", () => ({
@@ -34,12 +40,23 @@ vi.mock("@/hooks/use-setting", () => ({
         { isLoading: false }
       ]
     }
+    if (descriptor.key === SETTINGS.TABS_ACCESS.key) {
+      return [primed.tabAccess, vi.fn(), { isLoading: false }]
+    }
     return [descriptor.defaultValue, vi.fn(), { isLoading: false }]
   })
 }))
 
+vi.mock("@/features/chat/hooks/use-prompt-priming", () => ({
+  usePromptPriming: primed.usePromptPriming
+}))
+
 vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock })
+}))
+
+vi.mock("@/features/chat/lib/shown-messages", () => ({
+  readShownMessages: vi.fn().mockResolvedValue([])
 }))
 
 vi.mock("@/protocol/embedding-client", () => ({
@@ -148,7 +165,10 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
     startStream: vi.fn(() => true),
     stopStream: vi.fn(),
     claimStream: vi.fn(() => Symbol("stream-claim")),
-    releaseStreamClaim: vi.fn()
+    claimChat: vi.fn(async () => true),
+    releaseStreamClaim: vi.fn(),
+    followStream: vi.fn(() => false),
+    unfollowStream: vi.fn()
   }))
 }))
 
@@ -160,7 +180,9 @@ vi.mock("@/features/chat/stores/chat-input-store", () => ({
   })),
   chatInputStore: {
     getState: () => ({ takeAgentFollowUpRunId: () => undefined })
-  }
+  },
+  useChatInputStore: (select: (state: object) => unknown) =>
+    select(primed.composer)
 }))
 
 vi.mock("@/features/chat/stores/load-stream-store", () => ({
@@ -177,6 +199,7 @@ vi.mock("@/features/chat/stores/load-stream-store", () => ({
 }))
 
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
+  chatSessionStore: { getState: () => ({ currentSessionId: "session-1" }) },
   useChatSessions: vi.fn(() => ({
     currentSessionId: "session-1",
     sessions: [
@@ -242,6 +265,30 @@ describe("useChat", () => {
     expect(typeof result.current.stopGeneration).toBe("function")
   })
 
+  it.each([true, false])(
+    "reads a staged page early only while the chat may use pages (%s)",
+    (allowed) => {
+      primed.tabAccess = allowed
+      primed.composer = {
+        stagedSummaryPage: {
+          id: "9",
+          title: "Report",
+          url: "https://example.com/report",
+          content: "private text"
+        }
+      }
+      renderHook(() => useChat())
+      const request = JSON.stringify(
+        primed.usePromptPriming.mock.calls.at(-1)?.[1]
+      )
+      primed.tabAccess = true
+      primed.composer = {}
+
+      expect(request).toContain("messageIds")
+      expect(request.includes("private text")).toBe(allowed)
+    }
+  )
+
   it("should not send empty message", async () => {
     const { useChatStream } =
       await import("@/features/chat/hooks/use-chat-stream")
@@ -250,7 +297,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     const { result } = renderHook(() => useChat())
@@ -272,7 +322,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -358,7 +411,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -441,7 +497,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
     vi.mocked(useChatSessions).mockReturnValue({
       currentSessionId: "session-1",
@@ -657,7 +716,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     vi.mocked(useSelectedTabs).mockReturnValue({
@@ -716,7 +778,10 @@ describe("useChat", () => {
       startStream,
       stopStream: vi.fn(),
       claimStream: vi.fn(() => Symbol("stream-claim")),
-      releaseStreamClaim: vi.fn()
+      claimChat: vi.fn(async () => true),
+      releaseStreamClaim: vi.fn(),
+      followStream: vi.fn(() => false),
+      unfollowStream: vi.fn()
     })
 
     vi.mocked(useSelectedTabs).mockReturnValue({
@@ -779,7 +844,10 @@ describe("useChat", () => {
         startStream: vi.fn(() => true),
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        claimChat: vi.fn(async () => true),
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       }
     })
 
@@ -858,7 +926,10 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        claimChat: vi.fn(async () => true),
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       const { result } = renderHook(() => useChat())
@@ -891,7 +962,10 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        claimChat: vi.fn(async () => true),
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true) // RAG enabled
@@ -975,7 +1049,10 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        claimChat: vi.fn(async () => true),
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true)
@@ -1041,7 +1118,10 @@ describe("useChat", () => {
         startStream,
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("stream-claim")),
-        releaseStreamClaim: vi.fn()
+        claimChat: vi.fn(async () => true),
+        releaseStreamClaim: vi.fn(),
+        followStream: vi.fn(() => false),
+        unfollowStream: vi.fn()
       })
 
       vi.mocked(plasmoSyncStorage.get).mockResolvedValue(true)

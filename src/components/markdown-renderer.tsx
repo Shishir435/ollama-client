@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react"
+import type { AnswerCitations } from "@/features/chat/components/citation-chip"
 import { useMarkdownParser } from "@/hooks/use-markdown-parser"
 import { openExternalUrl, openOptionsInTab, runtime } from "@/lib/browser-api"
-import type { RagSource } from "@/types"
 import { MarkdownCodeBlockActions } from "./markdown-code-block-actions"
 
 const findFragmentTarget = (
@@ -97,14 +97,17 @@ const openResolvedLink = (
 
 export const MarkdownRenderer = ({
   content,
-  sources,
-  renderText
+  citations,
+  renderText,
+  streaming = false
 }: {
   content: string
-  sources?: RagSource[]
+  citations?: AnswerCitations
   renderText?: (text: string, key: string) => ReactNode
+  /** The content is still being written, and only grows. */
+  streaming?: boolean
 }) => {
-  const html = useMarkdownParser(content)
+  const blocks = useMarkdownParser(content, streaming)
   const containerRef = useRef<HTMLDivElement>(null)
   const highlightRef = useRef<HighlightState>(null)
 
@@ -168,8 +171,8 @@ export const MarkdownRenderer = ({
         ref={containerRef}
         className="markdown-container typeset typeset-chat max-w-none">
         <MarkdownCodeBlockActions
-          html={html}
-          sources={sources}
+          blocks={blocks}
+          citations={citations}
           renderText={renderText}
         />
       </div>

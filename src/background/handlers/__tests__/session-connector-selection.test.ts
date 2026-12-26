@@ -15,7 +15,7 @@ vi.mock("@/lib/tools", () => ({
   })
 }))
 
-import { getSessionDisabledConnectorIds } from "../handle-chat-with-model"
+import { getSessionDisabledConnectorIds } from "@/background/lib/chat-prompt"
 
 describe("getSessionDisabledConnectorIds", () => {
   it("reads the chat's stored choice", async () => {

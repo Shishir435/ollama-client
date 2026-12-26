@@ -1,8 +1,14 @@
 import { z } from "zod"
 import { ChatMessageSchema } from "./chat"
 import { ContextFileInputSchema } from "./context-file"
+import { PageDocumentSchema, PageIdentitySchema } from "./context-page"
 
 export { ContextFileInputSchema } from "./context-file"
+export {
+  type PageDocument,
+  type PageIdentity,
+  PageIdentitySchema
+} from "./context-page"
 
 export type ContextFileInput = z.infer<typeof ContextFileInputSchema>
 
@@ -25,9 +31,15 @@ export type RetrievalPolicy = z.infer<typeof RetrievalPolicySchema>
 export const ContextSelectionSchema = z.object({
   policy: RetrievalPolicySchema,
   hasTabContext: z.boolean(),
+  /** Pages in the prompt. Without `hasTabContext` they come from earlier in the chat. */
   tabs: z
     .array(
-      z.object({ id: z.string(), title: z.string(), revision: z.string() })
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        revision: z.string(),
+        page: PageIdentitySchema.optional()
+      })
     )
     .max(100),
   maxTabContextChars: z.number(),
@@ -42,18 +54,14 @@ export type ContextSelection = z.infer<typeof ContextSelectionSchema>
  */
 export const DurableContextOptionsSchema = z.object({
   replayOfUserMessageId: z.number().int().positive().optional(),
+  /** Set when that message is an edit: the message it was edited from. */
+  editedFromMessageId: z.number().int().positive().optional(),
   rawInput: z.string(),
   files: z.array(ContextFileInputSchema).optional(),
   messages: z.array(ChatMessageSchema),
   hasTabContext: z.boolean(),
   contextText: z.string(),
-  tabDocuments: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      content: z.string()
-    })
-  ),
+  tabDocuments: z.array(PageDocumentSchema),
   memoryEnabled: z.boolean(),
   maxTabContextChars: z.number(),
   maxRagContextChars: z.number(),

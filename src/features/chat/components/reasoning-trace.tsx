@@ -192,7 +192,12 @@ const getTraceContext = (
   isLoading: boolean,
   isStreaming: boolean
 ): TraceContext => {
-  const activityEvents = message.metrics?.activityEvents ?? []
+  /** A stop can catch a step midway; nothing is running once the turn ended. */
+  const activityEvents = (message.metrics?.activityEvents ?? []).map((event) =>
+    event.status === "running" && !isLoading && !isStreaming
+      ? { ...event, status: "done" as const }
+      : event
+  )
   const toolRuns = message.metrics?.toolRuns ?? []
   const usedContextChunks = message.metrics?.usedContextChunks ?? []
   const ragSources = message.metrics?.ragSources ?? []

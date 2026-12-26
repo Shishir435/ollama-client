@@ -59,6 +59,14 @@ describe("resolveOpencodeConfig", () => {
     ).toContain("port-8100")
   })
 
+  it("claims only its own plugin directory, never one the user named", () => {
+    expect(resolve().PLUGIN_DIR_IS_GENERATED).toBe(true)
+    expect(resolve({ PLUGIN_DIR: "/work/plugins" })).toMatchObject({
+      PLUGIN_DIR: "/work/plugins",
+      PLUGIN_DIR_IS_GENERATED: false
+    })
+  })
+
   it("points at the plugin sources shipped beside it", () => {
     expect(resolve().PLUGIN_SOURCE_DIR.endsWith("plugin")).toBe(true)
   })

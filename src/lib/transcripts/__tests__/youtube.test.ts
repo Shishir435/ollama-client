@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  extractYouTubeTranscript as getTranscript,
-  getYouTubeTranscriptIssue
-} from "../youtube"
+import { extractYouTubeTranscript, getYouTubeTranscriptIssue } from "../youtube"
+
+/** Runs the extractor's waits on a fake clock, which `beforeEach` installs. */
+const getTranscript: typeof extractYouTubeTranscript = async (...args) => {
+  const transcript = extractYouTubeTranscript(...args)
+  await vi.runAllTimersAsync()
+  return transcript
+}
 
 describe("YouTube transcript extractor", () => {
   const originalLocation = window.location
 
   beforeEach(() => {
+    vi.useFakeTimers()
     // Reset DOM
     document.body.innerHTML = ""
     document.head.innerHTML = ""
@@ -20,6 +25,7 @@ describe("YouTube transcript extractor", () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     // Restore location
     Object.defineProperty(window, "location", {
       value: originalLocation,

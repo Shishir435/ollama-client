@@ -84,13 +84,64 @@ const inactiveDrafts = new Map<
   Pick<ComposerState, "input" | "stagedSummaryPage">
 >()
 
+/** A new chat asked for from another chat, until it is on screen or has failed. */
+let openingChat:
+  | { from: string; composerWasEmpty: boolean; opened: Promise<boolean> }
+  | undefined
+
+/**
+ * Runs `open` as the opening of a new chat. Saving the chat takes a moment, and
+ * what is typed into an empty composer meanwhile is meant for the new chat.
+ */
+export const whileOpeningChat = (
+  open: () => Promise<string>
+): Promise<string> => {
+  const { draftSessionId, input, stagedSummaryPage, hasStagedAttachments } =
+    chatInputStore.getState()
+  const opening = open()
+  /** Without a chat the composer's draft already goes to the one created. */
+  if (!draftSessionId) return opening
+  const current = {
+    from: draftSessionId,
+    composerWasEmpty: !input && !stagedSummaryPage && !hasStagedAttachments,
+    opened: opening.then(
+      (id) => id !== draftSessionId,
+      () => false
+    )
+  }
+  openingChat = current
+  const done = () => {
+    if (openingChat === current) openingChat = undefined
+  }
+  void current.opened.then(done)
+  return opening
+}
+
+export const isOpeningChat = (): boolean => openingChat !== undefined
+
+/**
+ * Resolves once no new chat is being opened: true when a send asked for
+ * meanwhile may go into the chat then on screen. It may not when the composer
+ * held something of the old chat, whose text or files would go along.
+ */
+export const newChatOpened = async (): Promise<boolean> => {
+  const opening = openingChat
+  if (!opening) return true
+  return (await opening.opened) && opening.composerWasEmpty
+}
+
 export const selectComposerDraft = (
   sessionId: string | null,
-  created = false
+  created = false,
+  isNew = created
 ) => {
   const { draftSessionId, input, stagedSummaryPage } = chatInputStore.getState()
   if (sessionId === draftSessionId) return
-  if (draftSessionId && (input || stagedSummaryPage))
+  const typedForNewChat =
+    isNew &&
+    openingChat?.composerWasEmpty === true &&
+    openingChat.from === draftSessionId
+  if (draftSessionId && !typedForNewChat && (input || stagedSummaryPage))
     inactiveDrafts.set(draftSessionId, {
       input,
       stagedSummaryPage
@@ -109,7 +160,17 @@ export const selectComposerDraft = (
     summaryPageFeedback: undefined,
     draftAdoptedBy:
       draftSessionId === null && created && sessionId ? sessionId : null,
-    input: next?.input ?? (draftSessionId === null ? input : "")
+    input:
+      next?.input ?? (draftSessionId === null || typedForNewChat ? input : "")
+  })
+}
+
+/** Leave text for a chat that is not open; it is there when the chat is opened. */
+export const addToInactiveDraft = (sessionId: string, text: string) => {
+  const parked = inactiveDrafts.get(sessionId)
+  inactiveDrafts.set(sessionId, {
+    stagedSummaryPage: parked?.stagedSummaryPage,
+    input: (parked?.input ?? "") + text
   })
 }
 

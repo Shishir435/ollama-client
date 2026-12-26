@@ -10,7 +10,8 @@ const handlers = vi.hoisted(() => ({
   notify: vi.fn(() => true as const),
   selection: vi.fn(() => true as const),
   overlay: vi.fn(() => true as const),
-  confirmation: vi.fn(() => undefined)
+  confirmation: vi.fn(() => undefined),
+  stopTurn: vi.fn(() => undefined)
 }))
 
 vi.mock("@/background/handlers/handle-get-models", () => ({
@@ -29,6 +30,9 @@ vi.mock("@/background/handlers/handle-selection-messages", () => ({
 }))
 vi.mock("@/background/handlers/handle-tool-confirmation", () => ({
   handleToolConfirmation: handlers.confirmation
+}))
+vi.mock("@/background/handlers/handle-stop-turn", () => ({
+  handleStopTurn: handlers.stopTurn
 }))
 
 import { dispatchRetainedMessage } from "../retained-message-handlers"
@@ -89,6 +93,14 @@ describe("dispatchRetainedMessage", () => {
     ).toBeUndefined()
     expect(handlers.confirmation).toHaveBeenCalledWith(
       expect.objectContaining({ payload: { callId: "1" } }),
+      response
+    )
+
+    expect(
+      dispatch(MESSAGE_KEYS.PROVIDER.STOP_GENERATION, { requestId: "turn-1" })
+    ).toBeUndefined()
+    expect(handlers.stopTurn).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { requestId: "turn-1" } }),
       response
     )
   })

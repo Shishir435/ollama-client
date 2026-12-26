@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   addListener: vi.fn(),
   sendMessage: vi.fn().mockResolvedValue(undefined),
-  createWindow: vi.fn().mockResolvedValue(undefined),
+  createTab: vi.fn().mockResolvedValue(undefined),
+  manifestVersion: 3,
   openSidePanel: vi.fn().mockResolvedValue(undefined),
   getMessage: vi.fn((key: string) =>
     key === "askSelectionMenu" ? "Ask Ollama Client about this" : ""
@@ -28,13 +29,15 @@ vi.mock("@/lib/browser-api", () => ({
     runtime: {
       lastError: undefined,
       sendMessage: mocks.sendMessage,
+      getManifest: () => ({ manifest_version: mocks.manifestVersion }),
       getURL: vi.fn((path: string) => `chrome-extension://test/${path}`)
     },
     get i18n() {
       return mocks.i18n
     },
-    windows: {
-      create: mocks.createWindow
+    tabs: {
+      create: mocks.createTab,
+      query: vi.fn().mockResolvedValue([])
     },
     sidePanel: {
       open: mocks.openSidePanel
@@ -44,6 +47,7 @@ vi.mock("@/lib/browser-api", () => ({
 
 describe("handle-context-menu", () => {
   let clickListener: any
+  let menuItemsAtStartup: unknown[] = []
 
   beforeAll(async () => {
     vi.resetModules()
@@ -54,17 +58,19 @@ describe("handle-context-menu", () => {
     if (mocks.addListener.mock.calls.length > 0) {
       clickListener = mocks.addListener.mock.calls[0][0]
     }
+    /** The old item is removed before the new one is created. */
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    menuItemsAtStartup = mocks.create.mock.calls.map(([item]) => item)
   })
 
   beforeEach(() => {
     mocks.sendMessage.mockClear()
-    mocks.createWindow.mockClear()
+    mocks.createTab.mockClear()
     mocks.openSidePanel.mockClear()
-    // Do NOT clear create or addListener as they are called once during init
   })
 
   it("titles the context menu from the extension's localized messages", () => {
-    expect(mocks.create).toHaveBeenCalledWith({
+    expect(menuItemsAtStartup).toContainEqual({
       id: "add-to-local-llm-client",
       title: "Ask Ollama Client about this",
       contexts: ["selection"]
@@ -103,6 +109,82 @@ describe("handle-context-menu", () => {
     })
   })
 
+  it.each([
+    [3, "action"],
+    [2, "browser_action"]
+  ])(
+    "adds Open in tab to the toolbar button's menu on manifest v%i",
+    async (version, context) => {
+      const { initializeContextMenu } = await import("../handle-context-menu")
+      mocks.create.mockClear()
+      mocks.manifestVersion = version
+      initializeContextMenu()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      mocks.manifestVersion = 3
+
+      expect(mocks.create).toHaveBeenCalledWith({
+        id: "open-chat-in-tab",
+        title: "Open chat in tab",
+        contexts: [context]
+      })
+    }
+  )
+
+  it("opens the chat tab from the toolbar button's menu, not the panel", async () => {
+    await clickListener(
+      { menuItemId: "open-chat-in-tab" },
+      { windowId: 123, id: 456 }
+    )
+
+    expect(mocks.createTab).toHaveBeenCalledWith({
+      url: "chrome-extension://test/sidepanel.html?view=tab"
+    })
+    expect(mocks.openSidePanel).not.toHaveBeenCalled()
+  })
+
+  it("opens the panel and asks it to search the page that was right-clicked", async () => {
+    expect(menuItemsAtStartup).toContainEqual(
+      expect.objectContaining({
+        id: "find-on-this-page",
+        title: "Find on this page",
+        contexts: ["page"]
+      })
+    )
+    const done = clickListener(
+      { menuItemId: "find-on-this-page" },
+      { id: 4, windowId: 2, url: "https://example.com/" }
+    )
+    /** Before anything is awaited, or the browser refuses to open it. */
+    expect(mocks.openSidePanel).toHaveBeenCalledWith({ windowId: 2, tabId: 4 })
+    await done
+    const { setPlasmoStoredValue } = await import("@/lib/plasmo-global-storage")
+    expect(setPlasmoStoredValue).toHaveBeenCalledWith("pending-find-page", {
+      at: expect.any(Number),
+      windowId: 2
+    })
+  })
+
+  it("opens no panel over text selected in the chat tab itself", async () => {
+    await clickListener(
+      {
+        menuItemId: "add-to-local-llm-client",
+        selectionText: "an earlier answer"
+      },
+      {
+        windowId: 123,
+        id: 456,
+        url: "chrome-extension://test/sidepanel.html?view=tab#chat=a"
+      }
+    )
+
+    expect(mocks.openSidePanel).not.toHaveBeenCalled()
+    expect(mocks.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ text: "an earlier answer" })
+      })
+    )
+  })
+
   it("should register click listener", () => {
     expect(clickListener).toBeDefined()
     expect(typeof clickListener).toBe("function")
@@ -127,7 +209,10 @@ describe("handle-context-menu", () => {
     })
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -167,7 +252,10 @@ describe("handle-context-menu", () => {
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -183,12 +271,15 @@ describe("handle-context-menu", () => {
     expect(mocks.openSidePanel).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
 
-  it("should not open a fallback window when side panel open fails", async () => {
+  it("opens the chat tab when the side panel cannot open", async () => {
     mocks.openSidePanel.mockRejectedValueOnce(new Error("gesture required"))
 
     const mockInfo = {
@@ -197,16 +288,22 @@ describe("handle-context-menu", () => {
     }
 
     await clickListener(mockInfo, { windowId: 123, id: 456 })
-    await Promise.resolve()
 
     expect(mocks.openSidePanel).toHaveBeenCalledWith({
       windowId: 123,
       tabId: 456
     })
-    expect(mocks.createWindow).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(mocks.createTab).toHaveBeenCalledWith({
+        url: "chrome-extension://test/sidepanel.html?view=tab"
+      })
+    )
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "test selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "test selection"
+      }),
       fromBackground: true
     })
   })
@@ -225,7 +322,10 @@ describe("handle-context-menu", () => {
     })
     expect(mocks.sendMessage).toHaveBeenCalledWith({
       type: "add-selection-to-chat",
-      payload: "legacy selection",
+      payload: expect.objectContaining({
+        kind: "quote",
+        text: "legacy selection"
+      }),
       fromBackground: true
     })
   })

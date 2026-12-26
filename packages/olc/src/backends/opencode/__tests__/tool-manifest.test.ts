@@ -1,9 +1,12 @@
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -171,6 +174,102 @@ describe("ToolManifest", () => {
       endpoint: "http://127.0.0.1:8083/bridge/call",
       token: "secret",
       tools: [{ name: "list_tabs" }]
+    })
+  })
+
+  describe("in a directory the user named", () => {
+    const install = (directory: string, ownsDirectory = false) => {
+      const manifest = new ToolManifest({
+        directory,
+        ownsDirectory,
+        endpoint: "e",
+        token: "t"
+      })
+      return {
+        manifest,
+        run: () =>
+          manifest.install({
+            sourceDirectory: PLUGIN_SOURCE,
+            pluginRuntimeDirectory: tempDir()
+          })
+      }
+    }
+
+    it("removes only what it wrote", () => {
+      const directory = tempDir()
+      mkdirSync(join(directory, "src"))
+      writeFileSync(join(directory, "src", "main.ts"), "mine")
+      writeFileSync(join(directory, "notes.txt"), "mine")
+      const { manifest, run } = install(directory)
+
+      expect(run().linked).toBe(true)
+      manifest.remove()
+
+      expect(readdirSync(directory).sort()).toEqual(["notes.txt", "src"])
+      expect(readFileSync(join(directory, "src", "main.ts"), "utf8")).toBe(
+        "mine"
+      )
+    })
+
+    it("keeps an empty directory that was already there", () => {
+      const directory = tempDir()
+      const { manifest, run } = install(directory)
+      run()
+      manifest.remove()
+      expect(readdirSync(directory)).toEqual([])
+    })
+
+    it("removes the directory it had to create", () => {
+      const directory = join(tempDir(), "new")
+      const { manifest, run } = install(directory)
+      run()
+      manifest.remove()
+      expect(existsSync(directory)).toBe(false)
+    })
+
+    it.each(["manifest.json", "bridge.ts"])(
+      "refuses to overwrite a %s it did not write",
+      (file) => {
+        const directory = tempDir()
+        writeFileSync(join(directory, file), '{"name":"mine"}')
+        const { manifest, run } = install(directory)
+
+        expect(run).toThrow(file)
+        manifest.remove()
+
+        expect(readdirSync(directory)).toEqual([file])
+        expect(readFileSync(join(directory, file), "utf8")).toBe(
+          '{"name":"mine"}'
+        )
+      }
+    )
+
+    it("refuses a directory with installed packages in it", () => {
+      const directory = tempDir()
+      mkdirSync(join(directory, "node_modules", "left-pad"), {
+        recursive: true
+      })
+      const { manifest, run } = install(directory)
+
+      expect(run).toThrow("node_modules")
+      manifest.remove()
+
+      expect(existsSync(join(directory, "node_modules", "left-pad"))).toBe(true)
+    })
+
+    it("installs again over what a crashed run left behind", () => {
+      const directory = tempDir()
+      install(directory).run()
+      expect(install(directory).run().linked).toBe(true)
+    })
+
+    it("still deletes olc's own temp directory whole", () => {
+      const directory = join(tempDir(), "port-8084")
+      const { manifest, run } = install(directory, true)
+      run()
+      writeFileSync(join(directory, "stale.txt"), "")
+      manifest.remove()
+      expect(existsSync(directory)).toBe(false)
     })
   })
 

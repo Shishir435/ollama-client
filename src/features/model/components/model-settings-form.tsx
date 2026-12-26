@@ -314,7 +314,11 @@ export const ModelSettingsForm = ({
           onResetSystemPrompt={handleResetSystemPrompt}
         />
         <SettingsLevelGate settingId="keep-alive">
-          <ModelPerformanceCard config={config} updateConfig={updateConfig} />
+          <ModelPerformanceCard
+            key={`${selectedProviderId ?? ""}::${selectedModel}`}
+            config={config}
+            updateConfig={updateConfig}
+          />
         </SettingsLevelGate>
         <SettingsLevelGate settingId="temperature">
           <ModelParametersCard

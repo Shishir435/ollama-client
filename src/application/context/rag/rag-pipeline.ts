@@ -1,19 +1,22 @@
-import { generateEmbedding } from "@/application/embeddings/embedding-service"
+import {
+  cosineSimilarity,
+  generateEmbedding
+} from "@/application/embeddings/embedding-service"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { feedbackService } from "@/lib/embeddings/feedback-service"
-import { rerankerService } from "@/lib/embeddings/reranker"
+import { fusionWeights } from "@/lib/embeddings/rank-fusion"
 import { searchHybrid } from "@/lib/embeddings/search"
 import type { VectorDocument } from "@/lib/embeddings/types"
 import { logger } from "@/lib/logger"
 
 /**
- * Enhanced RAG Pipeline with Multi-Stage Retrieval
- *
- * Pipeline stages:
- * 1. Hybrid Search (Recall) - Over-retrieve candidates
- * 2. Cosine Re-Scoring (Precision) - Re-score relevance by embedding cosine
- *    similarity (not a cross-encoder; MV3 CSP blocks one)
- * 3. MMR Diversity Filtering - Remove redundancy
+ * Retrieval stages:
+ * 1. Hybrid search over-retrieves candidates, ranked by keyword and meaning.
+ * 2. The relevance filter drops candidates far from the question. It never
+ *    reorders: ranking by embedding similarity alone threw away the keyword
+ *    evidence and lost about one right answer in ten.
+ * 3. MMR removes near-duplicates.
  */
 
 export interface RetrievalOptions {
@@ -29,6 +32,13 @@ export interface RetrievalOptions {
   memoryTopK?: number
   minSimilarity?: number
   minRerankScore?: number
+  /** A chat whose own messages must not come back as memory. */
+  excludeSessionId?: string
+  /**
+   * When no passage passes the relevance filter, return the best ones anyway,
+   * marked `lowConfidence`. For files the user picked, a near miss beats nothing.
+   */
+  keepBest?: boolean
   /**
    * Cancellation for the whole retrieval.
    *
@@ -44,18 +54,13 @@ export interface EnhancedSearchResult {
   document: VectorDocument
   score: number
   originalSimilarity?: number
+  /** Closeness to the question, 0 to 1. Shown to people; `score` only ranks. */
+  relevance?: number
+  /** Returned although it did not pass the relevance filter. */
+  lowConfidence?: boolean
   isMemory?: boolean
 }
 
-/**
- * Retrieve context with a multi-stage RAG pipeline.
- * Stages:
- * 1. Hybrid Search: Recall-optimized retrieval of candidates (5x topK).
- * 2. Cosine Re-Scoring: (Optional) Re-scores candidates by embedding cosine similarity.
- * 3. Temporal Boosting: Boosts scores for more recent documents.
- * 4. Feedback Blending: Adjusts scores based on historical user feedback.
- * 5. MMR Diversity Filtering: Selects final subset while minimizing structural redundancy.
- */
 interface ResolvedRetrievalOptions {
   topK: number
   mode: "similarity" | "full"
@@ -66,44 +71,55 @@ interface ResolvedRetrievalOptions {
   type?: VectorDocument["metadata"]["type"]
   includeMemory: boolean
   memoryTopK: number
-  minSimilarity: number
+  minSimilarity?: number
   minRerankScore?: number
+  excludeSessionId?: string
+  keepBest: boolean
   signal?: AbortSignal
 }
 
-const resolveRetrievalOptions = (
+const DEFAULT_TOP_K = 8
+
+/**
+ * Enough to drop a passage stored twice. At 0.7 it also dropped answers, since
+ * passages on one subject resemble each other.
+ */
+const DIVERSITY_LAMBDA = 0.85
+
+const resolveRetrievalOptions = async (
   options: RetrievalOptions
-): ResolvedRetrievalOptions => ({
-  topK: options.topK ?? 5,
+): Promise<ResolvedRetrievalOptions> => ({
+  topK:
+    options.topK ?? (await knowledgeConfig.getChosenTopK()) ?? DEFAULT_TOP_K,
   mode: options.mode ?? "similarity",
   diversityEnabled: options.diversityEnabled ?? true,
-  diversityLambda: options.diversityLambda ?? 0.7,
+  diversityLambda: options.diversityLambda ?? DIVERSITY_LAMBDA,
   fileId: options.fileId,
   sessionId: options.sessionId,
   type: options.type,
   includeMemory: options.includeMemory ?? false,
   memoryTopK: options.memoryTopK ?? 3,
-  minSimilarity: options.minSimilarity ?? 0.3,
+  minSimilarity: options.minSimilarity,
   minRerankScore: options.minRerankScore,
+  excludeSessionId: options.excludeSessionId,
+  keepBest: options.keepBest ?? false,
   signal: options.signal
 })
 
+type QueryEmbedding = { embedding: number[]; model: string; providerId: string }
+
 const embeddingSearchOptions = (
-  resolved: ResolvedRetrievalOptions,
-  embedding: { embedding: number[]; model: string; providerId: string },
-  overrides: {
-    limit: number
-    type: VectorDocument["metadata"]["type"]
-    minSimilarity: number
-  }
+  query: string,
+  embedding: QueryEmbedding,
+  scope: Pick<
+    ResolvedRetrievalOptions,
+    "fileId" | "sessionId" | "excludeSessionId" | "minSimilarity"
+  > & { limit: number; type: VectorDocument["metadata"]["type"] }
 ) => ({
-  limit: overrides.limit,
-  keywordWeight: 0.6,
-  semanticWeight: 0.4,
-  fileId: resolved.fileId,
-  sessionId: resolved.sessionId,
-  type: overrides.type,
-  minSimilarity: overrides.minSimilarity,
+  ...scope,
+  // Without a number here search falls back to its own, much higher floor.
+  minSimilarity: scope.minSimilarity ?? 0,
+  ...fusionWeights(query, embedding.model),
   embeddingModel: embedding.model,
   embeddingProviderId: embedding.providerId,
   embeddingDimension: embedding.embedding.length
@@ -134,10 +150,13 @@ const retrieveFullMode = async (
   const results = await searchHybrid(
     query,
     embedding.embedding,
-    embeddingSearchOptions(resolved, embedding, {
+    embeddingSearchOptions(query, embedding, {
+      fileId: resolved.fileId,
+      sessionId: resolved.sessionId,
+      excludeSessionId: resolved.excludeSessionId,
+      minSimilarity: resolved.minSimilarity,
       limit: resolved.topK,
-      type: resolved.type ?? "file",
-      minSimilarity: resolved.minSimilarity
+      type: resolved.type ?? "file"
     })
   )
   resolved.signal?.throwIfAborted()
@@ -154,7 +173,7 @@ const retrieveFullMode = async (
 
 const retrieveMemoryCandidates = async (
   query: string,
-  embedding: { embedding: number[]; model: string; providerId: string },
+  embedding: QueryEmbedding,
   resolved: ResolvedRetrievalOptions
 ): Promise<EnhancedSearchResult[]> => {
   resolved.signal?.throwIfAborted()
@@ -162,16 +181,15 @@ const retrieveMemoryCandidates = async (
   logger.verbose("Stage 1.5: Memory search", "RAGPipeline", {
     memoryTopK: resolved.memoryTopK
   })
-  const results = await searchHybrid(query, embedding.embedding, {
-    limit: resolved.memoryTopK * 3,
-    keywordWeight: 0.6,
-    semanticWeight: 0.4,
-    type: "chat",
-    minSimilarity: resolved.minSimilarity * 0.5,
-    embeddingModel: embedding.model,
-    embeddingProviderId: embedding.providerId,
-    embeddingDimension: embedding.embedding.length
-  })
+  const results = await searchHybrid(
+    query,
+    embedding.embedding,
+    embeddingSearchOptions(query, embedding, {
+      excludeSessionId: resolved.excludeSessionId,
+      limit: resolved.memoryTopK * 3,
+      type: "chat"
+    })
+  )
   resolved.signal?.throwIfAborted()
   const candidates = results.map((candidate) => ({
     document: candidate.document,
@@ -186,101 +204,36 @@ const retrieveMemoryCandidates = async (
   return candidates
 }
 
-const thresholdCandidates = (
-  candidates: Awaited<ReturnType<typeof searchHybrid>>,
-  topK: number,
-  minSimilarity: number
-): EnhancedSearchResult[] => {
-  const topScore = candidates[0]?.similarity ?? 0
-  const adaptiveThreshold = Math.max(minSimilarity, topScore * 0.5)
-  logger.info(
-    "Re-ranking disabled, applying adaptive threshold",
-    "RAGPipeline",
-    {
-      topScore: topScore.toFixed(3),
-      adaptiveThreshold: adaptiveThreshold.toFixed(3)
-    }
-  )
-  const results = candidates
-    .filter((candidate) => candidate.similarity >= adaptiveThreshold)
-    .slice(0, topK)
-    .map((candidate) => ({
-      document: candidate.document,
-      score: candidate.similarity,
-      originalSimilarity: candidate.similarity
-    }))
-  if (results.length > 0 || candidates.length === 0) return results
-  const top = candidates[0]
-  return [
-    {
-      document: top.document,
-      score: top.similarity,
-      originalSimilarity: top.similarity
-    }
-  ]
-}
-
-const rerankCandidates = async (
-  candidates: Awaited<ReturnType<typeof searchHybrid>>,
+/** Cosine similarity on a 0 to 1 scale, or undefined without comparable vectors. */
+const relevanceTo = (
   queryEmbedding: number[],
-  topK: number,
-  candidateK: number,
-  minSimilarity: number,
-  minRerankScore: number | undefined,
-  embeddingConfig: Awaited<ReturnType<typeof getEmbeddingConfig>>
-): Promise<EnhancedSearchResult[]> => {
-  const useReranking = embeddingConfig.useReranking ?? true
-  if (!useReranking) return thresholdCandidates(candidates, topK, minSimilarity)
-  const backend = embeddingConfig.rerankerBackend ?? "none"
-  logger.verbose(`Stage 2: Re-scoring with ${backend}`, "RAGPipeline")
-  rerankerService.setBackend(backend)
-  rerankerService.setEnabled(backend !== "none")
-  const reranked = await rerankerService.rerank(
-    queryEmbedding,
-    candidates.map((candidate) => ({
-      content: candidate.document.content,
-      embedding: candidate.document.embedding,
-      metadata: candidate.document.metadata
-    })),
-    Math.min(candidateK, topK * 2)
+  { embedding }: VectorDocument
+): number | undefined =>
+  embedding?.length === queryEmbedding.length && embedding.length > 0
+    ? (cosineSimilarity(queryEmbedding, embedding) + 1) / 2
+    : undefined
+
+/**
+ * Keep the candidates close enough to the question, in the order search ranked
+ * them. A passage that cannot be compared stays: search already selected it.
+ */
+const filterByRelevance = (
+  candidates: EnhancedSearchResult[],
+  resolved: ResolvedRetrievalOptions,
+  config: Awaited<ReturnType<typeof getEmbeddingConfig>>
+): EnhancedSearchResult[] => {
+  if (!config.useReranking) return candidates
+  const threshold = resolved.minRerankScore ?? config.minRerankScore
+  const relevant = candidates.filter(
+    ({ relevance = 1 }) => relevance >= threshold
   )
-  const topScore = reranked[0]?.score ?? 0
-  const avgScore = reranked.length
-    ? reranked.reduce((sum, result) => sum + result.score, 0) / reranked.length
-    : 0
-  logger.info(`Stage 2 complete: ${reranked.length} results`, "RAGPipeline", {
-    topScore: topScore.toFixed(3),
-    avgScore: avgScore.toFixed(3)
+  logger.info("Relevance filter applied", "RAGPipeline", {
+    threshold,
+    kept: relevant.length,
+    of: candidates.length
   })
-  const threshold = minRerankScore ?? embeddingConfig.minRerankScore ?? 0.6
-  const confident = reranked.filter((result) => result.score >= threshold)
-  if (!confident.length) {
-    logger.warn("No results passed re-ranking threshold", "RAGPipeline", {
-      minScore: threshold,
-      topScore
-    })
-    return []
-  }
-  logger.info(
-    `Filtered to ${confident.length} confident results (score >= ${threshold})`,
-    "RAGPipeline"
-  )
-  const candidateByContent = new Map(
-    candidates.map((candidate) => [candidate.document.content, candidate])
-  )
-  return confident.map((result) => {
-    const original = candidateByContent.get(result.content)
-    return {
-      document: {
-        id: original?.document.id,
-        content: result.content,
-        embedding: original?.document.embedding || [],
-        metadata: result.metadata || {}
-      } as VectorDocument,
-      score: result.score,
-      originalSimilarity: original?.similarity
-    }
-  })
+  if (relevant.length || !resolved.keepBest) return relevant
+  return candidates.map((candidate) => ({ ...candidate, lowConfidence: true }))
 }
 
 const blendFeedback = async (
@@ -342,7 +295,7 @@ export async function retrieveContextEnhanced(
   query: string,
   options: RetrievalOptions = {}
 ): Promise<EnhancedSearchResult[]> {
-  const resolved = resolveRetrievalOptions(options)
+  const resolved = await resolveRetrievalOptions(options)
   resolved.signal?.throwIfAborted()
   if (Array.isArray(resolved.fileId) && resolved.fileId.length === 0) return []
   if (resolved.mode === "full") return retrieveFullMode(query, resolved)
@@ -380,10 +333,17 @@ export async function retrieveContextEnhanced(
   const candidates = await searchHybrid(
     query,
     embedding.embedding,
-    embeddingSearchOptions(resolved, embedding, {
+    embeddingSearchOptions(query, embedding, {
+      fileId: resolved.fileId,
+      sessionId: resolved.sessionId,
+      excludeSessionId: resolved.excludeSessionId,
+      // Below the requested floor, because the relevance filter decides.
+      minSimilarity:
+        resolved.minSimilarity === undefined
+          ? undefined
+          : resolved.minSimilarity * 0.7,
       limit: candidateK,
-      type: resolved.type ?? "file",
-      minSimilarity: resolved.minSimilarity * 0.7
+      type: resolved.type ?? "file"
     })
   )
   resolved.signal?.throwIfAborted()
@@ -403,28 +363,29 @@ export async function retrieveContextEnhanced(
   )
   const embeddingConfig = await getEmbeddingConfig()
   resolved.signal?.throwIfAborted()
-  let ranked = await rerankCandidates(
-    candidates,
-    embedding.embedding,
-    resolved.topK,
-    candidateK,
-    resolved.minSimilarity,
-    resolved.minRerankScore,
-    embeddingConfig
-  )
-  resolved.signal?.throwIfAborted()
-  if (!ranked.length && (embeddingConfig.useReranking ?? true)) return []
-  if (memoryCandidates.length) {
-    const boostedMemory = memoryCandidates.map((memory) => ({
-      ...memory,
-      score: memory.score * 0.9
-    }))
-    ranked = [...ranked, ...boostedMemory]
-    logger.info(
-      `Added ${boostedMemory.length} memory results to pool`,
-      "RAGPipeline"
+  const withRelevance = (
+    result: Pick<EnhancedSearchResult, "document" | "score" | "isMemory">
+  ): EnhancedSearchResult => ({
+    ...result,
+    originalSimilarity: result.score,
+    relevance: relevanceTo(embedding.embedding, result.document)
+  })
+  const ranked = [
+    ...filterByRelevance(
+      candidates.map(({ document, similarity }) =>
+        withRelevance({ document, score: similarity })
+      ),
+      resolved,
+      embeddingConfig
+    ),
+    ...filterByRelevance(
+      memoryCandidates.map((memory) =>
+        withRelevance({ ...memory, score: memory.score * 0.9 })
+      ),
+      { ...resolved, keepBest: false },
+      embeddingConfig
     )
-  }
+  ]
   await blendFeedback(query, ranked, embeddingConfig, resolved.signal)
   resolved.signal?.throwIfAborted()
   return selectDiverseResults(ranked, resolved)
@@ -440,7 +401,7 @@ export async function retrieveContextEnhanced(
 function applyMMR(
   results: EnhancedSearchResult[],
   k: number,
-  lambda: number = 0.7
+  lambda: number
 ): EnhancedSearchResult[] {
   if (results.length <= k) return results
 
@@ -512,6 +473,13 @@ function semanticSimilarity(
 import { estimateTokens } from "@/lib/embeddings/chunker"
 
 /**
+ * The best passage of a search always ranks 1, however weak it is, so people
+ * and the model are shown its closeness to the question instead.
+ */
+const shownRelevance = ({ relevance, score }: EnhancedSearchResult): number =>
+  Math.min(1, relevance ?? score)
+
+/**
  * Format enhanced search results into standard VectorDocument objects and formatted prompt strings with token limits.
  * Estimates token usage for each chunk to fit the target context window perfectly.
  */
@@ -574,13 +542,13 @@ export function formatEnhancedResults(
           ? `${chunkIndex + 1}${totalChunks ? `/${totalChunks}` : ""}`
           : undefined
 
-      const clampedScore = Math.min(1, r.score)
+      const shownScore = shownRelevance(r)
       const attrs = [
         `id="${i + 1}"`,
         `source="${escapeAttribute(source)}"`,
         page ? `page="${page}"` : undefined,
         chunkLabel ? `chunk="${chunkLabel}"` : undefined,
-        r.score ? `score="${clampedScore.toFixed(3)}"` : undefined
+        shownScore ? `score="${shownScore.toFixed(3)}"` : undefined
       ]
         .filter(Boolean)
         .join(" ")
@@ -600,7 +568,7 @@ export function formatEnhancedResults(
         ? memoryTitle(r)
         : r.document.metadata.title || r.document.metadata.source || "Unknown",
     content: r.document.content,
-    score: Math.min(1, r.score),
+    score: shownRelevance(r),
     source: r.document.metadata.source,
     chunkIndex: r.document.metadata.chunkIndex,
     page: r.document.metadata.page,

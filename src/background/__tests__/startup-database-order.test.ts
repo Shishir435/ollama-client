@@ -60,6 +60,8 @@ const releaseAll = () => {
   for (const name of TASK_NAMES) tasks[name].release()
 }
 
+/** What had finished each time the Privacy strict settings were settled. */
+const settledPrivacyAfter: string[][] = []
 const resumePendingAppLifecycle = vi.fn(async () => undefined)
 const loggerError = vi.fn()
 const loggerWarn = vi.fn()
@@ -74,6 +76,11 @@ vi.mock("@/lib/app-reset", () => ({
 vi.mock("@/lib/storage/backup-import-transaction", () => ({
   recoverBackupImport: (signal?: AbortSignal) =>
     tasks["backup-import"].run(signal)
+}))
+vi.mock("@/lib/storage/privacy-strict-embedding", () => ({
+  settlePrivacyStrictEmbedding: async () => {
+    settledPrivacyAfter.push([...finished])
+  }
 }))
 vi.mock("@/lib/storage/provider-migration", () => ({
   migrateLegacyProviderStorage: (_storage: unknown, signal?: AbortSignal) =>
@@ -120,6 +127,7 @@ vi.mock("@/lib/logger", () => ({
 }))
 
 vi.mock("@/lib/browser-api", () => ({
+  action: { onClicked: { addListener: vi.fn() } },
   browser: {
     runtime: {
       getManifest: () => ({ version: "0.13.0" }),
@@ -130,7 +138,6 @@ vi.mock("@/lib/browser-api", () => ({
     },
     i18n: { getUILanguage: () => "en" },
     storage: { onChanged: { addListener: vi.fn() } },
-    action: { onClicked: { addListener: vi.fn() } },
     permissions: { onAdded: { addListener: vi.fn() } },
     windows: { create: vi.fn() }
   },
@@ -180,6 +187,7 @@ beforeEach(() => {
   resumePendingAppLifecycle.mockResolvedValue(undefined)
   started = []
   finished = []
+  settledPrivacyAfter.length = 0
   inFlight = 0
   peakInFlight = 0
   tasks = Object.fromEntries(
@@ -217,10 +225,12 @@ describe("background database startup", () => {
     await settle()
 
     expect(started).toEqual(["backup-import"])
+    expect(settledPrivacyAfter).toEqual([])
 
     tasks["backup-import"].release()
     await settle()
     expect(started).toEqual(["backup-import", "provider-migration"])
+    expect(settledPrivacyAfter).toEqual([["backup-import"]])
 
     tasks["provider-migration"].release()
     await settle()
@@ -333,6 +343,50 @@ describe("background database startup", () => {
       releaseAll()
       await vi.runAllTimersAsync()
       await settle()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("lets a resumed answer run past the deadline while other recovery goes on", async () => {
+    vi.useFakeTimers()
+    try {
+      const { initializeBackgroundStartup } = await loadStartup()
+      initializeBackgroundStartup(Promise.resolve())
+      for (const name of [
+        "backup-import",
+        "provider-migration",
+        "embedding-migration"
+      ] as const) {
+        await settle()
+        tasks[name].release()
+      }
+      await settle()
+      tasks["prune-tool-loops"].release()
+      await settle()
+      expect(started).toEqual(
+        expect.arrayContaining(["resume-turns", "resume-ingestion"])
+      )
+
+      await vi.advanceTimersByTimeAsync(600_000)
+      await settle()
+
+      expect(tasks["resume-turns"].signal()?.aborted ?? false).toBe(false)
+      expect(finished).not.toContain("resume-turns")
+      expect(tasks["resume-ingestion"].signal()?.aborted).toBe(true)
+      expect(loggerWarn).not.toHaveBeenCalledWith(
+        "Startup recovery timed out: durable turns",
+        expect.anything(),
+        expect.anything()
+      )
+
+      tasks["resume-ingestion"].release()
+      await vi.waitFor(() => expect(started).toContain("resume-pulls"))
+
+      releaseAll()
+      await vi.runAllTimersAsync()
+      await settle()
+      expect(finished).toHaveLength(TASK_NAMES.length)
     } finally {
       vi.useRealTimers()
     }

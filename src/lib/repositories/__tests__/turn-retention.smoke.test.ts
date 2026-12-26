@@ -39,6 +39,7 @@ const SECRET = "highly-identifying-page-body-9f1ee6c8"
 const require = createRequire(import.meta.url)
 const wasmPath = require.resolve("@sqlite.org/sqlite-wasm/sqlite3.wasm")
 let wasmBuffer: ArrayBuffer
+const owners: ReturnType<typeof createChatDbEngine>[] = []
 
 beforeAll(() => {
   const wasm = readFileSync(wasmPath)
@@ -139,6 +140,7 @@ describe("migration 14 — compact terminal turn requests", () => {
 /** Stand in for the database owner; see chat-durability.smoke.test.ts. */
 const installOwner = () => {
   const engine = createChatDbEngine({ wasmBinary: Promise.resolve(wasmBuffer) })
+  owners.push(engine)
   const ready = engine.submit({ op: "setBackend", backend: "legacy" })
   globalThis.__persistenceHostCall = async (request) => {
     await ready
@@ -180,9 +182,18 @@ beforeEach(async () => {
   await clearSqliteStore()
 }, TIMEOUT)
 
-afterEach(() => {
+afterEach(async () => {
+  /**
+   * The database saves itself a second after a change. On a slow machine that
+   * lands after the next test has emptied the store, and brings its rows back.
+   */
+  await Promise.all(
+    owners
+      .splice(0)
+      .map((engine) => engine.submit({ op: "flush" }).catch(() => undefined))
+  )
   globalThis.__persistenceHostCall = undefined
-})
+}, TIMEOUT)
 
 const bootFreshContext = async () => {
   vi.resetModules()
@@ -372,6 +383,67 @@ describe("durable turn retention", () => {
       await expect(turns.getTurnStorageStats()).resolves.toMatchObject({
         uncompactedTerminalRuns: 1
       })
+    },
+    TIMEOUT
+  )
+
+  it(
+    "names the turn still writing a message, and none once it settled",
+    async () => {
+      const { turns, db } = await bootFreshContext()
+      await submitTurn(turns, "t-live")
+      const active = (sessionId: string, messageId: number) =>
+        turns.getActiveTurnId(sessionId, messageId)
+
+      // The run learns its assistant row only when generation starts.
+      await expect(active("s-turns", 5)).resolves.toBe("t-live")
+      await expect(active("s-other", 5)).resolves.toBeNull()
+
+      await turns.updateTurnRun("t-live", { status: "building_context" })
+      await turns.updateTurnRun("t-live", {
+        status: "generating",
+        assistantMessageId: 5
+      })
+      await expect(active("s-turns", 5)).resolves.toBe("t-live")
+      await expect(active("s-turns", 6)).resolves.toBeNull()
+
+      await turns.updateTurnRun("t-live", { status: "completed" })
+      await expect(active("s-turns", 5)).resolves.toBeNull()
+      expect((await readRequests(db)).map((row) => row.id)).toEqual(["t-live"])
+    },
+    TIMEOUT
+  )
+
+  it(
+    "knows a chat is answering until the answer is complete or stopped",
+    async () => {
+      const { turns, db } = await bootFreshContext()
+      const answering = () => turns.isChatAnswering("s-turns")
+      const generate = async (id: string, assistantMessageId: number) => {
+        await submitTurn(turns, id)
+        await expect(answering()).resolves.toBe(true)
+        await turns.updateTurnRun(id, { status: "building_context" })
+        await turns.updateTurnRun(id, {
+          status: "generating",
+          assistantMessageId
+        })
+        await db.run(
+          "INSERT INTO messages (id, sessionId, role, content, done, timestamp) VALUES (?, 's-turns', 'assistant', '', 0, 1)",
+          [assistantMessageId]
+        )
+        await expect(answering()).resolves.toBe(true)
+      }
+      await expect(answering()).resolves.toBe(false)
+
+      await generate("t-one", 901)
+      await expect(turns.isChatAnswering("s-other")).resolves.toBe(false)
+      await db.run("UPDATE messages SET done = 1 WHERE id = 901")
+      await expect(answering()).resolves.toBe(false)
+      await turns.updateTurnRun("t-one", { status: "completed" })
+
+      await generate("t-two", 902)
+      await turns.markTurnCancelling("t-two")
+      await expect(answering()).resolves.toBe(false)
     },
     TIMEOUT
   )

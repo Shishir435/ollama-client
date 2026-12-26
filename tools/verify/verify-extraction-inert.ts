@@ -49,12 +49,12 @@ const run = async () => {
       join(root, "content.js"),
       `
     const modules = {
-      "@/lib/text-utils": (exports, require) => {${compile(resolve("src/lib/text-utils.ts"))}},
+      "./structured-text": (exports, require) => {${compile(resolve("src/contents/structured-text.ts"))}},
       "helper": (exports, require) => {${compile(resolve("src/contents/extraction-helpers.ts"))}}
     };
     const require = name => {const exports = {}; modules[name](exports, require); return exports;};
-    const {htmlToPlainText} = require("helper");
-    document.documentElement.dataset.extracted = htmlToPlainText(${JSON.stringify(`<p>Decoded &amp; safe</p><img src="http://127.0.0.1:${port}/probe" onerror="document.documentElement.dataset.executed='yes'">`)});
+    const {htmlToText} = require("helper");
+    document.documentElement.dataset.extracted = htmlToText(${JSON.stringify(`<p>Decoded &amp; safe</p><img src="http://127.0.0.1:${port}/probe" onerror="document.documentElement.dataset.executed='yes'">`)});
     // Positive control: the same markup through a live sink does load, so a
     // zero probe count below is the helper's doing, not a short wait.
     const live = document.createElement("div");

@@ -154,6 +154,26 @@ test("@critical selection appearance stays inside the shadow root", async ({
     await site.locator("p").click({ clickCount: 3 })
     const overlay = site.locator("#selection-actions-root")
     await expect(overlay.locator(".sa-toolbar")).toBeVisible()
+    /** The strip clips, so a focus ring needs 3px between a control and its edge. */
+    const ringRoom = await overlay
+      .locator(".sa-toolbar-strip")
+      .evaluate((strip) => {
+        const edge = strip.getBoundingClientRect()
+        return Math.min(
+          ...[...strip.querySelectorAll("button, select")].flatMap(
+            (control) => {
+              const box = control.getBoundingClientRect()
+              return [
+                box.top - edge.top,
+                edge.bottom - box.bottom,
+                box.left - edge.left,
+                edge.right - box.right
+              ]
+            }
+          )
+        )
+      })
+    expect(ringRoom).toBeGreaterThanOrEqual(3)
     await expect(overlay).toHaveAttribute("data-palette", "violet")
     await expect(overlay).toHaveCSS("--primary", "#6742ab")
     await expect(overlay).toHaveCSS("--chat-font-size", "15px")

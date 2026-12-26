@@ -86,7 +86,8 @@ const packSources = (
  * single mutation boundary for budgets, source receipts, and activity events.
  */
 export class ContextAssembly {
-  private contentWithRAG: string
+  /** Pages, files and memory, in the order they were added. */
+  private context = ""
   private tabContextLength = 0
   private ragContextLength = 0
   private tabContextTruncated = false
@@ -102,14 +103,41 @@ export class ContextAssembly {
     private readonly groundedOnlyMode: boolean,
     private readonly onActivityEvent?: (events: ActivityEvent[]) => void,
     private ragInstruction = ""
-  ) {
-    this.contentWithRAG = plan.userContent
+  ) {}
+
+  /** What one more block costs beyond its own text. */
+  private get separatorSize(): number {
+    return this.context || this.plan.userContent ? SEPARATOR.length : 0
+  }
+
+  /**
+   * Sources first, question last. A local model reuses its reading of a prompt
+   * up to the first byte that changed, so a page read once is not read again
+   * for a reworded question, and can be read before the question is finished.
+   */
+  private get contentWithRAG(): string {
+    return [this.context, this.plan.userContent].filter(Boolean).join(SEPARATOR)
   }
 
   get remainingRagBudget(): number {
     return remainingRagBudget(
       this.plan,
       this.ragContextLength + this.tabContextLength
+    )
+  }
+
+  /** Whether these sources would go into the prompt complete, none cut or left out. */
+  fits(sources: RagSource[], maxChars = Infinity): boolean {
+    const packed = packSources(
+      sources,
+      Math.min(maxChars, this.remainingRagBudget) -
+        this.pendingRagInstruction.length -
+        this.separatorSize,
+      this.citationCount
+    )
+    return (
+      packed.sources.length === sources.length &&
+      packed.sources.every((source) => !source.partial)
     )
   }
 
@@ -166,7 +194,7 @@ export class ContextAssembly {
     sources: RagSource[],
     query: string,
     maxChars: number
-  ): void {
+  ): RagSource[] {
     const packed = this.appendSources(
       sources,
       Math.min(maxChars, this.remainingRagBudget),
@@ -179,6 +207,7 @@ export class ContextAssembly {
       this.addUsedChunks(packed, () => "tab")
       this.pageContextAdded = true
     }
+    return packed
   }
 
   appendStoredContext(
@@ -201,13 +230,11 @@ export class ContextAssembly {
     if (this.pageContextAdded) return
     const available = Math.max(
       0,
-      Math.min(maxChars, this.remainingRagBudget) -
-        (this.contentWithRAG ? SEPARATOR.length : 0)
+      Math.min(maxChars, this.remainingRagBudget) - this.separatorSize
     )
     const text = contextText.slice(0, available)
     if (!text) return
-    this.tabContextLength +=
-      text.length + (this.contentWithRAG ? SEPARATOR.length : 0)
+    this.tabContextLength += text.length + this.separatorSize
     this.appendPlainContext(text)
     this.tabContextTruncated ||= text.length < contextText.length
     this.pageContextAdded = true
@@ -307,17 +334,17 @@ export class ContextAssembly {
   finish(): ContextAssemblyResult {
     const insufficientContext =
       this.groundedOnlyMode && this.tabContextLength === 0
-    if (this.groundedOnlyMode && !insufficientContext) {
-      const instruction = `You must answer only from the supplied selected-page context. If context is insufficient, respond with: "Insufficient page context."`
-      this.contentWithRAG = `${instruction}\n\n${this.contentWithRAG}`
-    }
+    const contentWithRAG =
+      this.groundedOnlyMode && !insufficientContext
+        ? `You must answer only from the supplied selected-page context. If context is insufficient, respond with: "Insufficient page context."\n\n${this.contentWithRAG}`
+        : this.contentWithRAG
 
     return {
-      contentWithRAG: this.contentWithRAG,
+      contentWithRAG,
       ragSources: this.ragSources,
       promptContextStats: {
         promptInputLength: this.plan.userContent.length,
-        promptAugmentedLength: this.contentWithRAG.length,
+        promptAugmentedLength: contentWithRAG.length,
         tabContextLength: this.tabContextLength,
         ragContextLength: this.ragContextLength,
         tabContextTruncated: this.tabContextTruncated,
@@ -343,7 +370,7 @@ export class ContextAssembly {
   ): RagSource[] {
     if (!sources.some((source) => source.content)) return []
     const instruction = this.pendingRagInstruction
-    const separatorSize = this.contentWithRAG ? SEPARATOR.length : 0
+    const { separatorSize } = this
     const packed = packSources(
       sources,
       budget - instruction.length - separatorSize,
@@ -360,8 +387,8 @@ export class ContextAssembly {
   }
 
   private appendPlainContext(context: string): void {
-    this.contentWithRAG = this.contentWithRAG
-      ? `${this.contentWithRAG}${SEPARATOR}${context}`
+    this.context = this.context
+      ? `${this.context}${SEPARATOR}${context}`
       : context
   }
 

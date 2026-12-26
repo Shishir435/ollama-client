@@ -59,6 +59,17 @@ export class KnowledgeConfig {
     return readSetting(KNOWLEDGE_SETTINGS.RETRIEVAL_TOP_K)
   }
 
+  /**
+   * How many passages the person asked for, or undefined while the setting is
+   * at its default and the kind of question may decide.
+   */
+  async getChosenTopK(): Promise<number | undefined> {
+    const { defaultSearchLimit } = await getEmbeddingConfig()
+    return defaultSearchLimit === DEFAULT_EMBEDDING_CONFIG.defaultSearchLimit
+      ? undefined
+      : defaultSearchLimit
+  }
+
   async getMinSimilarity(): Promise<number> {
     const config = await getEmbeddingConfig()
     return (

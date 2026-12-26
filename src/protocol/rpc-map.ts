@@ -66,6 +66,8 @@ import type {
   ModelsDeleteResult,
   ModelsUnloadRequest,
   ModelsUnloadResult,
+  ModelsPrimePromptRequest,
+  ModelsPrimePromptResult,
   ModelsWarmupRequest,
   ModelsWarmupResult
 } from "@ollama-client/contracts/model-rpc"
@@ -182,6 +184,10 @@ export interface RpcMap {
   [RpcMethod.ModelsWarmup]: RpcDefinition<
     ModelsWarmupRequest,
     ModelsWarmupResult
+  >
+  [RpcMethod.ModelsPrimePrompt]: RpcDefinition<
+    ModelsPrimePromptRequest,
+    ModelsPrimePromptResult
   >
   [RpcMethod.ModelsSearchLibrary]: RpcDefinition<
     ModelsSearchLibraryRequest,

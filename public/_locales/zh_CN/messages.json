@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Ollama、LM Studio、llama.cpp 本地 AI 聊天",
+    "message": "Ollama Client - 适用于任何网页的本地 AI 侧边栏",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "通过 Ollama、LM Studio 和 llama.cpp 进行私密 LLM 聊天，支持本地 RAG、网页搜索和页面上下文。",
+    "message": "用你选择的模型询问任何网页的内容：Ollama、LM Studio、llama.cpp，或使用你自己的 API 密钥。免费开源。",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {
@@ -22,6 +22,14 @@
   "addSelectionContextMenu": {
     "message": "将所选内容作为上下文添加到 Ollama Client 聊天",
     "description": "Context menu item that adds selected text to the open chat as context"
+  },
+  "openInTabMenu": {
+    "message": "在标签页中打开聊天",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
+  "findPageMenu": {
+    "message": "在此页面中查找",
+    "description": "Web page context menu item that opens the page search in the panel"
   },
   "toolLimitReached": {
     "message": "在答案准备好之前已达到工具调用上限，已停止。请缩小问题范围后再问一次。",

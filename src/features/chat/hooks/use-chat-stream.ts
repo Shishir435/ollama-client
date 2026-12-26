@@ -6,6 +6,11 @@ import {
   type ChatStreamSessionCallbacks,
   type ChatStreamStartOptions
 } from "@/application/turns/chat-stream-session"
+import {
+  isAnswerSettled,
+  isShownBranchCurrent,
+  lockChat
+} from "@/features/chat/lib/chat-lock"
 import { useToast } from "@/hooks/use-toast"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
@@ -17,6 +22,8 @@ import {
   refineProviderFailureMessageKey
 } from "@/lib/providers/provider-errors"
 import { getProviderDisplayName } from "@/lib/providers/registry"
+import { sendRuntimeMessage } from "@/lib/retained-runtime-messages"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 export type { ChatStreamClaim } from "@/application/turns/chat-stream-session"
@@ -49,6 +56,14 @@ const createPort = (): ChatStreamPort => {
 const createRequestId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `chat-stream-${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+const stopDurableTurn = (requestId: string) => {
+  sendRuntimeMessage(MESSAGE_KEYS.PROVIDER.STOP_GENERATION, {
+    payload: { requestId }
+  }).catch((error) => {
+    logger.error("Failed to send stop message", "useChatStream", { error })
+  })
+}
 
 type TerminalCallback = NonNullable<ChatStreamSessionCallbacks["onTerminal"]>
 type Terminal = Parameters<TerminalCallback>[0]
@@ -89,7 +104,9 @@ export const useChatStream = ({
         connectPort: createPort,
         schedule: (callback, delayMs) => window.setTimeout(callback, delayMs),
         createRequestId,
-        getLastDisconnectError: () => browser.runtime.lastError?.message
+        lockChat,
+        getLastDisconnectError: () => browser.runtime.lastError?.message,
+        stopDurableTurn
       })
   )
 
@@ -238,6 +255,32 @@ export const useChatStream = ({
       handleSuccessTerminal(terminal, options)
     }
   }
+
+  /**
+   * Make sure no other surface answers in this chat before anything is saved
+   * for a new turn, that no answer is still being written there, and that
+   * `shown` is still where the chat ends. Two surfaces
+   * sending together would otherwise each branch off the same old message.
+   */
+  const claimChat = async (
+    claim: import("@/application/turns/chat-stream-session").ChatStreamClaim,
+    sessionId: string,
+    shown: ChatMessage[]
+  ): Promise<boolean> => {
+    if (isTemporaryChatId(sessionId)) return true
+    if (
+      (await session.lockChat(claim, sessionId)) &&
+      (await isAnswerSettled(sessionId, shown.at(-1))) &&
+      (await isShownBranchCurrent(sessionId, shown.at(-1)?.id))
+    )
+      return true
+    toast({
+      title: t("chat.errors.chat_in_use_title"),
+      description: t("chat.errors.chat_in_use_description")
+    })
+    return false
+  }
+
   useLayoutEffect(() => {
     session.updateCallbacks(callbacks)
   })
@@ -247,8 +290,12 @@ export const useChatStream = ({
       options: ChatStreamStartOptions,
       claim?: import("@/application/turns/chat-stream-session").ChatStreamClaim
     ) => session.start(options, claim),
+    followStream: (...args: Parameters<ChatStreamSession["follow"]>) =>
+      session.follow(...args),
+    unfollowStream: () => session.unfollow(),
     stopStream: () => session.stop(),
     claimStream: () => session.claimStream(),
+    claimChat,
     releaseStreamClaim: (
       claim: import("@/application/turns/chat-stream-session").ChatStreamClaim
     ) => session.releaseStreamClaim(claim)

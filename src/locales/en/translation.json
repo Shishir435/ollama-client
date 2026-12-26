@@ -19,6 +19,7 @@
       "tooltip": "Extension Settings"
     },
     "actions": {
+      "delete": "Delete",
       "retry": "Retry",
       "refresh": "Refresh",
       "back": "Back"
@@ -51,13 +52,15 @@
     "loading": "Loading…"
   },
   "extension": {
-    "name": "Ollama Client - Local AI Chat for Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Local AI Sidebar for Any Page",
     "short_name": "Ollama Client",
-    "description": "Local-first private LLM chat with Ollama, LM Studio, and llama.cpp, with local RAG, web search, and page context.",
+    "description": "Ask about any page with the model you choose: Ollama, LM Studio or llama.cpp, or your own API key. Free and open source.",
     "action_default_title": "Open Ollama Client",
     "ask_selection_menu": "Ask Ollama Client about this",
     "tool_limit_reached": "Stopped at the tool-call limit before an answer was ready. Ask again with a narrower request.",
     "add_selection_context_menu": "Add selection to Ollama Client chat as context",
+    "open_in_tab_menu": "Open chat in tab",
+    "find_page_menu": "Find on this page",
     "knowledge_maintenance_title": "Knowledge maintenance done",
     "knowledge_maintenance_body": "Duplicate entries removed from your local knowledge: {{count}}",
     "embedding_model_ready_title": "Embedding model ready",
@@ -167,7 +170,7 @@
     "status": {
       "connection_failed": {
         "title": "Can't reach {{provider}}",
-        "message": "Start it, then select Retry.",
+        "message": "Start it, then select Recheck.",
         "download": "Not installed? Download Ollama"
       },
       "no_models": {
@@ -307,10 +310,8 @@
       "switch_model_tooltip": "Switch model",
       "edit": "Edit",
       "more": "More",
-      "delete": "Delete Message",
+      "delete": "Delete message",
       "export": "Export",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Previous version",
       "next_version": "Next version",
       "version_position": "Version {{current}} of {{total}}",
@@ -392,6 +393,7 @@
         "searching_memory": "Searching memory",
         "searching_context": "Searching context",
         "no_matching_page_chunks": "No matching page passages",
+        "indexing_files": "Indexing file",
         "no_matching_file_chunks": "No matching file passages",
         "recalled_past_conversation": "Recalled past conversation context",
         "no_matching_memory": "No matching memory",
@@ -407,40 +409,29 @@
       "not_helpful_tooltip": "This was not helpful"
     },
     "sources": {
+      "title": "Sources",
+      "citation": "Source: {{title}}",
+      "cited_group": "Citations",
+      "more_group": "More",
+      "unused_group": "Found, not used ({{count}})",
+      "memory": "Earlier chats",
+      "kind_tab": "Open tab",
+      "kind_file": "File",
+      "kind_memory": "Chat memory",
+      "kind_web": "Web page",
+      "show_passages": "Passages from {{title}}",
+      "passages_one": "{{count}} passage",
+      "passages_other": "{{count}} passages",
+      "unified_aria_one": "View {{count}} source",
+      "unified_aria_other": "View {{count}} sources",
       "was_this_helpful": "Was this helpful?",
       "helpful_aria": "Helpful",
       "not_helpful_aria": "Not helpful",
-      "rag_source_one": "{{count}} file source",
-      "rag_source_other": "{{count}} file sources",
-      "view_retrieved_one": "View {{count}} retrieved source",
-      "view_retrieved_other": "View {{count}} retrieved sources",
-      "retrieved_title": "Retrieved Sources ({{count}})",
-      "source_default": "Source",
-      "used_context_tooltip": "Used context",
-      "used_context_aria": "Used context ({{count}})",
-      "used_context_title": "Used Context ({{count}})",
-      "tab_context_label": "Tab Context ({{count}})",
       "tab_context": "Selected tab context",
-      "rag_context_label": "From your files ({{count}})",
-      "char_counts": "page characters: {{tab}} | file characters: {{rag}}",
-      "trimmed": "trimmed",
-      "web_unused_label": "Also found — not sent ({{count}})",
       "web_unused_hint": "Raise the web search result count in Settings to feed more of these to the model.",
       "web_published": "Published: {{date}}",
-      "web_engine": "via {{engine}}",
-      "web_score": "score {{score}}",
-      "unified_tooltip": "{{count}} sources",
-      "unified_aria": "View {{count}} sources",
-      "unified_title": "Sources ({{count}})",
       "page_number": "Page {{page}}",
       "copy_citation": "Copy citation for {{title}}",
-      "unified_page": "Page & tabs ({{count}})",
-      "unified_knowledge": "Knowledge ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "All",
-      "filter_web": "Web",
-      "filter_knowledge": "Knowledge",
-      "filter_local": "Local",
       "show_more": "Show {{count}} more",
       "open_all_tabs": "Open all in tabs",
       "partial": "Partially included due to the context limit"
@@ -565,6 +556,8 @@
       "no_model_selected_description": "Select a model in the model menu before sending a message.",
       "chat_create_failed_title": "Couldn't start chat",
       "chat_create_failed_description": "Creating the chat failed. Please try again.",
+      "chat_in_use_title": "This chat is in use in another window",
+      "chat_in_use_description": "It may have a new message. Check it, then try again.",
       "message_save_failed_title": "Couldn't send message",
       "message_save_failed_description": "Saving the message failed. Please try again.",
       "tools_omitted_title": "Answering without tools",
@@ -589,6 +582,7 @@
       "provider_server_error": "{{provider}} hit an internal error running {{model}}. Retry; if it repeats, check the server log.",
       "out_of_memory": "{{model}} needs more memory than this machine has free. Close other apps or pick a smaller model.",
       "model_crashed": "{{model}} crashed while loading. Retry; if it repeats, check the {{provider}} log.",
+      "model_load_failed": "{{provider}} couldn't load {{model}}. Open {{provider}} to see why, or pick another model.",
       "ollama_cloud_signin": "{{model}} runs on Ollama's cloud. Sign in with `ollama signin` or pick a local model.",
       "ollama_cloud_unreachable": "Can't reach Ollama for {{model}}. Start Ollama. If it's already running, this cloud model needs `ollama signin`.",
       "provider_forbidden": "{{provider}} refused this request. Check the API key in provider settings, or the access rules of any proxy in front of it.",
@@ -630,7 +624,11 @@
       "button_tooltip": "More options: tabs, files, web search and more",
       "trimmed": "Page trimmed to fit the model's context.",
       "trimmed_action": "Context size setting",
-      "per_chat_note": "Page, file search and web search apply to this chat only. New chats start from your settings."
+      "per_chat_note": "New chats start from your settings.",
+      "chat_group": "This chat can use",
+      "all_group": "All chats",
+      "tabs_group": "Open tabs",
+      "chosen_tabs": "Tabs for the next message"
     },
     "artifacts": {
       "empty": "No artifact content"
@@ -667,10 +665,6 @@
       "label": "Selected page text",
       "remove": "Remove selected text: {{text}}"
     },
-    "connector_picker": {
-      "title": "Connectors",
-      "description": "Choose which connectors this chat can use. Takes effect on your next message."
-    },
     "live": {
       "generating": "Generating reply",
       "finished": "Reply finished",
@@ -688,7 +682,9 @@
     "attachment": {
       "load_failed": "Error loading content. Please try again.",
       "processed_at": "Processed {{date}}"
-    }
+    },
+    "open_in_tab": "Open in tab",
+    "current_page": "“This page”: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -727,6 +723,8 @@
     "settings": {
       "max_file_size_label": "Maximum file size (MB)",
       "max_file_size_description": "Maximum allowed size for individual files. Larger files may take longer to process.",
+      "auto_embed_label": "Prepare attached files for search",
+      "auto_embed_description": "When off, files you attach are not embedded: as much of their text as fits is sent with your question. Files you add to Documents are still prepared.",
       "max_image_size_label": "Maximum image size (MB)",
       "max_image_size_description": "Maximum allowed size for each image attached to a message for vision models."
     },
@@ -933,8 +931,8 @@
       "rag_settings_description": "Configure how files are used to answer questions with retrieved context",
       "rag_enable_label": "Search my uploaded files",
       "rag_enable_description": "Use matching passages from your files to answer questions about them",
-      "reranking_label": "Relevance re-scoring",
-      "reranking_description": "Re-orders the passages found by how closely they match your question. Improves ordering at negligible cost.",
+      "reranking_label": "Skip weak matches",
+      "reranking_description": "Leaves out passages that have little to do with your question.",
       "embedding_source_label": "Embedding generation source",
       "embedding_source_description": "Embeddings are generated using your local provider (Ollama by default)",
       "embedding_source_default_provider": "Default provider (Ollama)",
@@ -1104,7 +1102,6 @@
     },
     "actions": {
       "more": "More actions for {{title}}",
-      "more_default": "Chat session actions",
       "tooltip": "More actions",
       "pin": "Pin chat",
       "unpin": "Unpin chat",
@@ -1139,7 +1136,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Select open tabs",
       "search_placeholder": "Search tabs...",
       "ready": "{{ready}}/{{selected}} selected tabs ready",
       "unreadable": "{{count}} couldn’t be read",
@@ -1165,6 +1161,14 @@
       "reliable": "{{percent}}% reliable",
       "low_reliability": "Low extraction reliability. Try: switch scraper, adjust scroll depth, or use manual selection context.",
       "no_content": "(No extracted content yet)"
+    },
+    "read": {
+      "whole": "The whole page, without menus and footer.",
+      "main": "Main text only: {{percent}}% of the words on this page.",
+      "article": "The article only: {{percent}}% of the words on this page.",
+      "article_only": "Article only",
+      "take_whole": "Read the whole page",
+      "take_main": "Read the main text only"
     },
     "read_issue": {
       "restricted": "The browser doesn't let extensions read this page.",
@@ -1730,13 +1734,15 @@
       "embedding_health": {
         "title": "Saved knowledge needs rebuilding",
         "description": "Some saved knowledge was indexed by a different embedding model ({{dimensions}} dimensions). Search and memory can fail until you rebuild it.",
-        "note": "Rebuild clears all embeddings and re-embeds chat history. File uploads will need to be re-uploaded to restore knowledge.",
+        "note": "Rebuild re-embeds your chat history and uploaded files with the current model.",
         "memory_disabled": "Memory is off, so chat embeddings were not rebuilt.",
         "action": "Rebuild embeddings",
         "action_rebuilding": "Rebuilding...",
         "confirm": "Rebuild embeddings?",
-        "progress": "Rebuilding chat embeddings ({{current}}/{{total}})",
+        "progress": "Rebuilding embeddings ({{current}}/{{total}})",
         "success": "Embeddings rebuilt successfully.",
+        "files_failed": "Files not rebuilt: {{count}}",
+        "files_failed_description": "They keep their old index. Check that the embedding model is reachable, then rebuild again.",
         "error": "Couldn't rebuild embeddings. Check that the embedding model is reachable, then try again."
       }
     },
@@ -2106,13 +2112,12 @@
         "grounded_only": "Restrict answers to the current page only",
         "auto_refresh_tab": "Automatically refresh context from the open tab",
         "auto_embed_chat": "Automatically embed chat history for memory",
-        "global_auto_embed": "Auto-embed content across all chats",
         "web_search_label": "Web search",
         "web_search": "Let tool-capable models search the live web",
         "max_tab_chars": "Character budget for tab context in the prompt",
         "max_rag_chars": "Character budget for retrieved context in the prompt",
         "max_tool_chars": "Character cap per tool result fed back to the model",
-        "use_reranking": "Re-score retrieved results for better relevance",
+        "use_reranking": "Leave out results that have little to do with the question",
         "search_limit": "How many results to use in an answer",
         "min_rerank": "Minimum score a result must beat to be kept",
         "enhanced_chunking": "Smarter, structure-aware text splitting",
@@ -2134,7 +2139,7 @@
       },
       "privacy_strict": {
         "label": "Privacy strict",
-        "description": "No page access, answers grounded to the open page, no auto-embedding, web search off."
+        "description": "No page access, no memory, attached files not embedded, web search off."
       }
     },
     "reset_section": {
@@ -2233,6 +2238,9 @@
         "mode_bundled": "Built-in",
         "mode_external": "Provider embeddings",
         "mode_bundled_help": "MiniLM runs in the extension. No server needed.",
+        "workers": "Workers",
+        "workers_help": "More workers read files and pages faster. Each uses about 300 MB of memory while busy.",
+        "workers_auto": "Automatic",
         "mode_external_help": "Use Ollama, LM Studio, llama.cpp, or a local or hosted provider.",
         "switch_builtin": "Switch to built-in mode",
         "switch_server": "Switch to provider embeddings",
@@ -2469,7 +2477,10 @@
         "url_use_suggestion": "Use {{url}}",
         "url_invalid": "This is not a valid address.",
         "url_protocol": "Only http:// and https:// addresses are supported.",
-        "local_network_notice": "Local network server: prompts go to another device on your network, not to the internet."
+        "local_network_notice": "Local network server: prompts go to another device on your network, not to the internet.",
+        "key_title": "Connect {{provider}}",
+        "key_description": "Paste your {{provider}} API key. It is saved only in this browser.",
+        "connect": "Connect"
       },
       "models": {
         "title": "Model IDs",
@@ -2550,9 +2561,9 @@
         "success_title": "Backup exported"
       },
       "import": {
-        "label": "Import backup",
-        "description": "Restore a current or legacy ZIP backup through the privacy-safe allowlist. Credentials and internal state are never restored. Restored chats land in the Default workspace, so reassign local-only chats afterward.",
-        "button": "Import backup"
+        "label": "Import a backup or chats",
+        "description": "Choose a backup from this extension (ZIP), a chat export from Open WebUI (JSON), or a ChatGPT export (ZIP or conversations.json). A backup replaces your data; chats from other apps are only added. Credentials are never restored. Chats land in the Default workspace, so reassign local-only chats afterward.",
+        "button": "Import file"
       },
       "import_confirm": {
         "title": "Replace your data with this backup?",
@@ -2586,6 +2597,68 @@
       },
       "unknown_error": "Unknown error",
       "read_failed": "Couldn't read the backup file. Check that it is a backup exported from this extension."
+    },
+    "chat_import": {
+      "untitled": "Imported chat",
+      "confirm": "Import chats",
+      "stop": "Stop",
+      "title": {
+        "reading": "Reading the file",
+        "review": "Import chats from {{source}}?",
+        "nothing": "Nothing new to import",
+        "importing": "Importing chats",
+        "finished": "Import finished",
+        "cancelled": "Import stopped",
+        "failed": "Import did not finish",
+        "error": "Can't import this file"
+      },
+      "description": {
+        "reading": "Nothing is saved yet.",
+        "review": "These chats are added to your history. Nothing you already have is changed or deleted, and your model and settings stay as they are.",
+        "nothing": "This file has no chats that can be added.",
+        "importing": "You can stop at any time. Chats already added stay.",
+        "finished": "The chats are in your history under their original dates. Keyword search finds them.",
+        "cancelled": "The chats added so far stay in your history. Import the same file again to add the rest.",
+        "failed": "Some chats could not be saved. The ones added stay in your history. Check your free disk space, then import the same file again."
+      },
+      "error": {
+        "unrecognized": "It is not a backup from this extension, an Open WebUI chat export or a ChatGPT export.",
+        "unreadable": "The file could not be read. It may be damaged, or have changed since you picked it.",
+        "too_large": "It is over the limit of {{zipMb}} MB for a ZIP or {{jsonMb}} MB for a JSON file. For a large ChatGPT export, unzip it and import its conversations files one at a time."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Messages",
+        "duplicates": "Already in your history",
+        "skipped": "Can't be imported",
+        "left_out": "Left out, with a note in the chat"
+      },
+      "skipped": {
+        "broken": "Damaged or cut off",
+        "empty": "No readable messages",
+        "too_large": "Too large (over {{chatMb}} MB or {{messages}} messages)",
+        "not_chat": "Not a chat",
+        "not_saved": "Could not be saved"
+      },
+      "left_out": {
+        "image": "Images",
+        "file": "Files and audio",
+        "tool": "Tool calls",
+        "gpt": "Custom GPT setups",
+        "other": "Other content"
+      },
+      "memory": {
+        "label": "Also add to memory",
+        "description": "Indexes every imported message in the background, so answers can draw on it. Many chats can take hours."
+      },
+      "placeholder": {
+        "image": "[Image not imported]",
+        "file": "[File not imported]",
+        "file_named": "[File not imported: {{name}}]",
+        "tool": "[Tool call not imported]",
+        "gpt": "[Custom GPT setup not imported]",
+        "other": "[Content not imported]"
+      }
     },
     "saved": "Saved",
     "export_privacy": {
@@ -2958,16 +3031,6 @@
   },
   "onboarding": {
     "step": "Step {{current}} of {{total}}",
-    "continue": "Continue",
-    "privacy": {
-      "title": "Private by default",
-      "description": "Choose where your conversations are processed. Ollama Client has no product telemetry.",
-      "local_storage": "Chats and settings are stored in this browser profile.",
-      "no_telemetry": "Prompts, responses, and errors are not uploaded to an Ollama Client server.",
-      "remote_policy": "Remote providers receive requests directly and apply their own data policies.",
-      "permissions_jit": "Optional browser access is requested only when you use a related feature.",
-      "host_access": "Page access lets the extension read sites you ask about. Nothing is sent anywhere unless you configure a remote provider."
-    },
     "permissions": {
       "title": "Welcome to Ollama Client",
       "privacy": "With a local provider, chats stay on this device. A remote provider receives only what you choose to send it.",
@@ -2995,8 +3058,8 @@
       "skip": "Skip test"
     },
     "provider": {
-      "choose_title": "Choose a provider",
-      "choose_description": "Local providers keep processing on your device. Remote providers receive the content you send.",
+      "choose_title": "Where should your AI run?",
+      "choose_description": "If it runs on this computer, your chats stay here. With an API key, that provider receives only what you send. Nothing goes to us.",
       "local": "Local provider",
       "remote": "Remote provider",
       "key_configured": "API key configured",
@@ -3044,7 +3107,11 @@
       "remote_host": {
         "lead": "Ollama on that computer is probably running but only answering itself. On the computer running Ollama, run this, then quit and reopen Ollama:",
         "after": "Still no answer? Allow port 11434 in that computer’s firewall, and check both computers are on the same network."
-      }
+      },
+      "on_this_computer": "On this computer",
+      "elsewhere": "With an API key or another server",
+      "looking": "Looking for Ollama on this computer…",
+      "auto_connect": "This connects by itself once {{provider}} is running."
     },
     "auto": {
       "title": "{{provider}} is ready",
@@ -3207,5 +3274,48 @@
     "removeNamed": "Remove {{name}}",
     "reindexOutdated_one": "Reindex {{count}} outdated",
     "reindexOutdated_other": "Reindex {{count}} outdated"
+  },
+  "temporary_chat": {
+    "start": "New temporary chat",
+    "label": "Temporary chat",
+    "notice": "This chat is not saved in this extension. It ends when you close this panel or open another chat. Your model server still receives your messages.",
+    "not_saved": "Not saved in this extension",
+    "keep": "Keep this chat",
+    "kept": "Chat saved",
+    "keep_failed": "Could not save this chat. It is still open here.",
+    "leave_title": "Leave this temporary chat?",
+    "leave_description": "Its messages are not saved and cannot be brought back. To save them, choose “Keep this chat” first.",
+    "leave_confirm": "Leave chat",
+    "files_off": "Attaching a file stores it in this extension, so it is off in temporary chats. Paste the text instead.",
+    "pdf_off": "Saving as PDF stores the chat for a moment, so it is off in temporary chats. Export as JSON instead."
+  },
+  "rating": {
+    "title": "Is Ollama Client useful to you?",
+    "message": "A short review helps other people find it.",
+    "review": "Write a review",
+    "dismiss": "No thanks"
+  },
+  "find_page": {
+    "title": "Find on this page",
+    "no_model_needed": "Works without a chat model.",
+    "placeholder": "What are you looking for?",
+    "intro": "Describe it in your own words. Passages that mean the same are found even when they use other words. The page is read on this device only.",
+    "previous": "Previous match",
+    "next": "Next match",
+    "position": "{{current}} of {{total}}",
+    "move_hint": "↑↓ to move",
+    "reading": "Reading {{read}} of {{total}} passages",
+    "nothing": "Nothing on this page is close to that. Try other words.",
+    "no_words": "No passage on this page shares those words.",
+    "same_words": "Same words",
+    "same_meaning": "Similar meaning",
+    "words_only_language": "Finding by meaning only works in English for now. These passages share your words.",
+    "words_only_model": "The model that finds by meaning couldn’t start. These passages share your words.",
+    "opening": "Opening the page…",
+    "off": "Reading pages is turned off in Settings.",
+    "private": "Pages in private windows are never read.",
+    "restricted": "The browser doesn’t let extensions read this page.",
+    "pdf": "This is a PDF. Only web pages can be searched here. To ask about it, attach it to a chat.",
+    "failed": "Couldn’t read this page. Reload it and try again."
   }
 }

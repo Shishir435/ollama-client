@@ -1,20 +1,59 @@
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
+import { stripLinkAddresses } from "@/lib/link-addresses"
+import { stableTitle } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 
-export function passageText(excerpt: string) {
-  const line = excerpt
-    .replace(/\s+/g, " ")
-    .trim()
+const MIN_LINE_CHARS = 30
+const MAX_PASSAGE_CHARS = 100
+
+/** A line as the page shows it, without the marks and link addresses we add. */
+const shownText = (line: string): string => {
+  const text = stripLinkAddresses(line).replace(/\s+/g, " ").trim()
+  if (/^\|.*\|$/.test(text))
+    return text
+      .split("|")
+      .map((cell) => cell.trim())
+      .filter((cell) => !/^-*$/.test(cell))
+      .reduce(
+        (longest, cell) => (cell.length > longest.length ? cell : longest),
+        ""
+      )
+  return text
+    .replace(/^```.*$/, "")
+    .replace(/^(?:#{1,6}|[-*]|\d+\.)\s+/, "")
     .replace(/^(?:…|\.\.\.)\s*/, "")
-  return line.length <= 100
+}
+
+const clipped = (line: string): string =>
+  line.length <= MAX_PASSAGE_CHARS
     ? line.replace(/(?:…|\.\.\.)$/, "").trim()
     : line
-        .slice(0, 100)
+        .slice(0, MAX_PASSAGE_CHARS)
         .replace(/\s+\S*$/, "")
         .replace(/[\uD800-\uDBFF]$/, "")
+
+/**
+ * Words from an excerpt that can be found on its page, best first. The browser
+ * searches within one block of the page, so each comes from a single line: all
+ * those long enough to be distinctive, or else only the longest.
+ */
+const passageTexts = (excerpt: string): string[] => {
+  const lines = excerpt.split("\n").map(shownText)
+  const distinctive = lines.filter((text) => text.length >= MIN_LINE_CHARS)
+  const chosen = distinctive.length
+    ? distinctive
+    : [
+        lines.reduce((longest, text) =>
+          text.length > longest.length ? text : longest
+        )
+      ]
+  return [...new Set(chosen.map(clipped))].filter(Boolean)
 }
+
+export const passageText = (excerpt: string): string =>
+  passageTexts(excerpt)[0] ?? ""
 
 export function passageLink(address: string, excerpt: string) {
   try {
@@ -34,24 +73,24 @@ export function passageLink(address: string, excerpt: string) {
 /** Older fallback citations quote the title and content together, without a tab id. */
 export function pagePassage(title: string, excerpt: string, fileId?: string) {
   const fallback = excerpt.match(/(?:^|\n)Title: ([^\n]+)\nContent:\n([\s\S]+)/)
-  const text = passageText(fallback?.[2] ?? excerpt)
-  if (!text) return
+  const texts = passageTexts(fallback?.[2] ?? excerpt)
+  if (!texts.length) return
   if (fileId && /^\d+$/.test(fileId))
-    return { tabId: Number(fileId), title, text }
-  if (fallback) return { title: fallback[1], text }
+    return { tabId: Number(fileId), title, texts }
+  if (fallback) return { title: fallback[1], texts }
 }
 
 export type PassageResult = "ok" | "closed" | "denied" | "notFound"
 
-/** Tab titles gain unread-count prefixes like "(3) Inbox" while the page stays the same. */
-const stableTitle = (title: string | undefined) =>
-  (title ?? "").replace(/^(?:\(\d+\)|\[\d+\]|•)\s*/, "").trim()
-
-/** Only search the original open page. No saved browsing URL or navigation. */
+/**
+ * Only search the original open page. No saved browsing URL or navigation.
+ * A page edited since may have lost some of the passage's lines and kept
+ * others, so the first line still there is shown.
+ */
 export async function highlightPassage(passage: {
   tabId?: number
   title: string
-  text: string
+  texts: string[]
 }): Promise<PassageResult> {
   if (!(await readSetting(TAB_ACCESS_SETTING))) return "denied"
   const candidates =
@@ -73,8 +112,8 @@ export async function highlightPassage(passage: {
     return "denied"
   const [response] = await browser.scripting.executeScript({
     target: { tabId: tab.id },
-    args: [tab.url, passage.text],
-    func: (url: string, text: string) => {
+    args: [tab.url, passage.texts],
+    func: (url: string, texts: string[]) => {
       if (location.href !== url) return false
       // The browser's find operation selects and scrolls across inline markup.
       const view = window as Window & {
@@ -85,7 +124,9 @@ export async function highlightPassage(passage: {
           wrap: boolean
         ) => boolean
       }
-      return view.find?.(text, false, false, true) ?? false
+      return texts.some(
+        (text) => view.find?.(text, false, false, true) ?? false
+      )
     }
   })
   if (!response?.result) return "notFound"

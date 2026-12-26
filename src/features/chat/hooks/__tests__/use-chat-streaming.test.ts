@@ -1,5 +1,7 @@
 import { renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
+import { createTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage } from "@/types"
 
 type UpdateMessageFn = (
@@ -20,8 +22,12 @@ let capturedOnSuccessfulResponse:
 
 const embedMessages = vi.fn(async () => undefined)
 const touchMessageActivity = vi.fn(async (_id: number) => undefined)
+const countAnswer = vi.fn(async (_sessionId: string | null) => undefined)
 const completeOnboarding = vi.fn(async (_sessionId: string | null) => true)
 
+vi.mock("@/lib/rating-request", () => ({
+  countAnswerForRating: (sessionId: string | null) => countAnswer(sessionId)
+}))
 vi.mock("@/lib/onboarding/state", () => ({
   completeOnboardingAfterFirstResponse: (sessionId: string | null) =>
     completeOnboarding(sessionId)
@@ -41,8 +47,10 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
       capturedOnSuccessfulResponse = config.onSuccessfulResponse ?? null
       return {
         startStream: vi.fn(() => true),
+        followStream: vi.fn(() => true),
         stopStream: vi.fn(),
         claimStream: vi.fn(() => Symbol("claim")),
+        claimChat: vi.fn(async () => true),
         releaseStreamClaim: vi.fn()
       }
     }
@@ -80,6 +88,7 @@ beforeEach(() => {
   embedMessages.mockClear()
   touchMessageActivity.mockClear()
   completeOnboarding.mockClear()
+  countAnswer.mockClear()
 })
 
 afterEach(() => {
@@ -95,6 +104,39 @@ describe("useChatStreaming", () => {
     expect(typeof result.current.claimStream).toBe("function")
     expect(typeof result.current.releaseStreamClaim).toBe("function")
     expect(result.current.currentStreamingMessageIdRef.current).toBeNull()
+  })
+
+  it("counts an answer only where it was asked for", async () => {
+    const { options } = mkOptions()
+    const { result } = renderHook(() => useChatStreaming(options))
+    const generatedMessage: ChatMessage = {
+      id: 5,
+      role: "assistant",
+      content: "Answer"
+    }
+    const turn = { model: "m", messages: [], sessionId: "s1", generatedMessage }
+
+    result.current.followStream("turn-1", turn)
+    await capturedOnSuccessfulResponse?.(generatedMessage)
+    expect(countAnswer).not.toHaveBeenCalled()
+
+    result.current.startStream(turn)
+    await capturedOnSuccessfulResponse?.(generatedMessage)
+    expect(countAnswer).toHaveBeenCalledOnce()
+  })
+
+  it("sends nothing for a temporary chat left while its turn was prepared", () => {
+    const { options } = mkOptions()
+    const { result } = renderHook(() => useChatStreaming(options))
+    const id = createTemporaryChatId()
+    const start = () =>
+      result.current.startStream({
+        sessionId: id
+      } as Parameters<typeof result.current.startStream>[0])
+    chatSessionStore.setState({ currentSessionId: "s1" })
+    expect(start()).toBe(false)
+    chatSessionStore.setState({ currentSessionId: id })
+    expect(start()).toBe(true)
   })
 
   it("no-op when no streaming id is set", async () => {

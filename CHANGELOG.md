@@ -9,6 +9,203 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.0]
+
+### Added
+
+- Open the chat in a full browser tab, from the panel header or the toolbar
+  icon's right-click menu. On wide screens the chat list stays open beside it.
+  In a chat tab, "this page" is the last web page you used in that window, and
+  its name is shown above the message box.
+- The same chat can be open in the side panel and a tab. Both show the answer as
+  it is written, and either can stop it. Only one of them answers at a time: a
+  message sent from the other keeps its text in the box.
+- Temporary chats, from the button next to New chat. They are not saved in this
+  extension and end when you close the panel or open another chat. Your model
+  server still receives your messages. "Keep this chat" saves one as a normal
+  chat. Attachments, PDF export, reminders and saved artifacts are off in them,
+  because they need stored data.
+- Import chats from an Open WebUI export (JSON) or a ChatGPT data export (ZIP or
+  JSON), under Settings → Privacy & data. Titles, dates, branches and model
+  names are kept; images, files and tool calls leave a short note. Importing
+  only adds chats, and the same file can be imported again without duplicates.
+- Find on this page, from a new chat, the panel header or the page's right-click
+  menu. Describe what you are looking for in
+  your own words, and passages that mean the same are marked in the page, even
+  when they use other words. The up and down arrow keys go through them. Every
+  passage with the exact words is listed, in the order of the page. It works
+  without a chat model, and the page is read on your device only. Finding by meaning works in English for now; in other
+  languages it finds passages that share your words. PDFs are not covered.
+- See what was read from a page. Each page above the message box opens the text
+  that will be sent, and shows "Article only" or a percentage when part of the
+  page was left out.
+  You can switch between the whole page and its main text.
+- Choose how many workers the built-in embedding model uses, from 2 to 4, in
+  Settings. Each one uses more memory.
+- LM Studio and llama.cpp have an API key field, for servers that require one.
+- Ask where a link leads: models that can call tools can read a page with the
+  address of every link. A link shown as a shortened address always comes with
+  its full one.
+
+- After ten answers, a new chat asks once if you want to write a store review.
+  Either answer closes it for good.
+- When an answer finishes and no chat is on screen, the toolbar icon shows how
+  many are waiting. Opening the chat clears it.
+
+### Changed
+
+- With a model running in Ollama on this computer, the chat so far, and a short
+  page added to it, are read while you type, so less is left to read when you
+  send. What you are typing is not sent until you press send. The model works a
+  little earlier for this, also when you type and then send nothing.
+- Page and file text now goes before your question in the prompt, so editing or
+  retrying a question lets a local model reuse what it already read.
+- Long answers use about half the processor time while they are written.
+- The store name is now "Ollama Client - Local AI Sidebar for Any Page". Inside
+  the browser it is still Ollama Client.
+- Setup is shorter. It asks where your AI should run: on this computer, or with
+  an OpenAI, Anthropic or OpenRouter key, which is all you paste. A wrong key is
+  caught before it is saved. When Ollama is not running yet, setup connects by
+  itself once it starts.
+- Reading aloud uses a voice that speaks the language of the answer, when your
+  device has one.
+- Reading a page takes less time when the page has finished loading and stays
+  still: about 1 to 7 seconds instead of 9, depending on its length. Pages that
+  are still changing get the same wait as before.
+- Front pages, shops, lists and threads are read in full. Before, often only one
+  part of such a page reached the model, and nothing said so. Articles are still
+  read without the stories around them.
+- Sources have a new look. An answer names each source right where it is used;
+  point at a name to see the passage. One Sources button under the answer opens
+  a list with the cited sources first, then the rest. Sites show the icon your
+  browser already has; the extension never asks a site for one.
+- The More panel is grouped: add files, pick open tabs, what this chat can use,
+  and what applies to all chats. Chat instructions fold into one row.
+- The "..." menus of a message and of a chat show a name for every action. Export
+  opens the list of formats.
+- Tabs you picked are shown by name above the message box, and can be removed
+  there.
+- The built-in embedding model indexes attached files with several workers: up to
+  about four times faster with 16 GB of memory or more, and about twice as fast
+  otherwise. Your questions go ahead of file indexing.
+- When the browser cannot open a side panel, the chat opens in a tab instead of a
+  small popup window.
+- Text sent to the chat from a page or the address bar waits in memory instead of
+  on disk (Firefox 115 or later).
+- Answers from saved files and the open page find the right passage more often
+  and send less text to the model. In our English tests the right passage was
+  found for 90% of questions about saved files, up from 77%, and for 95% about
+  a long page, up from 80%.
+- Saved files work in Hindi, Chinese, Japanese and other languages the built-in
+  model does not know.
+- Follow-up questions keep using the files attached earlier in the chat. Before,
+  a file counted only for the message it was attached to.
+- Follow-up questions about a page read it again while its tab still shows it,
+  and add only the passages that match. Before, the page counted only for the
+  message it was sent with. Unticking the tab stops this for the chat, until you
+  tick it or use the page again.
+- A short page or file is sent whole instead of in pieces, without waiting for
+  the embedding model.
+- Pages reach the model with their headings, lists, code and tables. Before,
+  they arrived as one run of text, so a table's values lost their columns. Pages
+  are also split at their headings when they are searched.
+- New files are split into shorter passages. Existing files keep working.
+- "Relevance re-scoring" is now "Skip weak matches". It no longer reorders
+  passages, which often pushed the right one out.
+
+### Fixed
+
+- A question sent right after opening a chat, or after "Keep this chat", waits for
+  the chat's messages. It could start a second branch that hid the earlier
+  messages, and the model answered without them.
+- A question sent while a new chat is still opening goes to that chat. It stayed
+  unsent in the chat you had left.
+- When you close the panel during an answer, another panel or tab no longer
+  starts a second answer in the same chat while the first is still being written.
+- Stopping an answer while the chat is still searching no longer leaves "Turn
+  failed before completion".
+- With a chat open in both the side panel and a tab, stopping an answer in one
+  could leave the other showing it as still running.
+- Chrome: a model that needs more than about 30 seconds before its first word now
+  answers. The browser ended the extension's background process while it waited,
+  and the same question was sent again and again.
+- Stop works even when the background process has ended. The question is not sent
+  to the model again.
+- "Switch & rebuild" keeps your uploaded files and indexes them again with the new
+  embedding model. It used to delete their saved text without saying so.
+- "Clear chat memory" stays cleared. The next time the panel opened, old chats were
+  added back to memory.
+- An answer that continues after a browser restart or an extension update is no
+  longer cut off after two minutes and asked again on the next start.
+- Opening the Models settings no longer erases a saved "Keep alive" value.
+- The "Privacy strict" preset now does what it says: it turns off memory and stops
+  embedding attached files. The two switches it used to set did nothing. It also
+  no longer limits answers to the open page, which it cannot read: every question
+  got "Insufficient page context". If you applied it before, this is corrected for
+  you, unless you had switched memory on yourself. Attached files have their own
+  switch in Settings.
+- A question about an attached file that is not prepared for search is no longer
+  sent to the embedding model.
+- `olc -b opencode --plugin-dir <path>` removes only its own files from that
+  directory when it stops. It used to delete the whole directory. It also refuses
+  one that has files it would overwrite.
+- `olc` recognizes a running Ollama when the terminal uses British English or most
+  European languages. It stopped with "Could not verify the listener's process
+  identity".
+- Long messages in Hindi, Chinese, Japanese, Russian and other languages were
+  refused as too long far too early. About twice as much text or more now fits.
+- Reading aloud no longer stops when you scroll the message out of view. It
+  stops when you open another chat.
+- The read-aloud button no longer stays on "Loading voices…" on a device without
+  voices.
+- A page's opening paragraph is no longer lost when it is short and has a full
+  date in it, such as "The ferry began running on 14 March 1987."
+- Reading a page waits longer while the page is still loading more content. It
+  could not see the page's requests before. A single slow request can still be
+  missed.
+- A page no longer keeps scrolling after its reading has hit the time limit. It
+  goes back to where you were.
+- With the selection toolbar off, selecting text no longer wakes the extension
+  again and again.
+- The selection toolbar and its result panel show the whole focus outline. Its top
+  and bottom were cut off.
+- Code blocks in answers have space above and below them.
+- LM Studio: loaded models are listed, and Unload works.
+- When LM Studio cannot load a model, the chat says so instead of blaming an
+  image or another part of your message.
+- The setup window no longer cuts off its buttons in a wide panel or tab.
+- Editing a message and pressing Send failed with "The original sources are
+  unavailable or have changed". The edited message now gets an answer and keeps
+  its files and images.
+- Selected text sent to the chat goes to one chat when both the side panel and a
+  chat tab are open.
+- Importing chats that carry no id no longer skips one that only looks like
+  another.
+- The chat follows a new question and its answer again. In a chat longer than the
+  panel, both could land below what you see.
+- A page source shows the tab's full title instead of part of it, such as only
+  the site's name, and its passages start on a whole word. "Show passage"
+  refused to open pages whose title had been cut.
+- "Show passage" works on a page edited since the answer, as long as one longer
+  line of the passage is still there. It gave up when the first one was gone.
+- A page sent with a message is no longer scrolled and read a second time when the
+  model asks for that tab.
+- Firefox no longer writes model answers, web searches and connector results to
+  its disk cache.
+- Firefox: the toolbar button opens and closes the sidebar, and the keyboard
+  shortcut works. On a Mac it is Ctrl+Shift+O.
+- "Results to use" and the presets that set it now change how many passages an
+  answer uses.
+- A question about a long attached file is answered from the passages that match
+  it. Models that can call tools got only the first pages.
+- A question sent right after attaching a file waits until the file is indexed.
+  It used to search only the part that was ready.
+- While pages, files and memory are searched, the chat shows that step instead of
+  "Loading model into memory".
+- An unrelated question no longer fills the prompt with whole files.
+- Memory no longer repeats messages from the chat you are already in.
+- Reading a saved file no longer scans every stored passage.
+
 ## [0.15.5]
 
 ### Added

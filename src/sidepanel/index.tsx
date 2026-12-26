@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Chat } from "@/features/chat/components/chat"
+import { useClearAnswerBadge } from "@/features/chat/hooks/use-clear-answer-badge"
 import { useEmbeddingMigration } from "@/features/chat/hooks/use-embedding-migration"
 import { useInterruptedTurnRecovery } from "@/features/chat/hooks/use-interrupted-turn-recovery"
 import { NativeEmbeddingAnnouncementDialog } from "@/features/model/components/native-embedding-announcement-dialog"
@@ -64,6 +65,7 @@ const IndexSidePanel = () => {
   useEmbeddingMigration()
   useProviderStorageMigration()
   useInterruptedTurnRecovery()
+  useClearAnswerBadge()
 
   useEffect(() => {
     const listener = createSidepanelRuntimeMessageListener()

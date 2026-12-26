@@ -1,11 +1,15 @@
 import { EmbeddingService } from "@/application/embeddings/embedding-service"
+import { anySignal } from "@/lib/any-signal"
 import {
   DEFAULT_EMBEDDING_MODEL,
   normalizeEmbeddingModelName
 } from "@/lib/constants"
 import { keywordIndexManager } from "@/lib/embeddings/keyword-index"
 import { createAppError } from "@/lib/error-utils"
+import { createLimiter } from "@/lib/limiter"
 import { logger } from "@/lib/logger"
+import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
+import { estimateTokens } from "./chunker"
 import { getEmbeddingConfig } from "./config"
 import { vectorDb } from "./db"
 import { normalizeVector } from "./math"
@@ -15,6 +19,7 @@ import {
   messageChunkIdentity
 } from "./message-revisions"
 import { BUNDLED_MODEL } from "./native/constants"
+import { bundledConcurrency } from "./native/pool-size"
 import { readNativeIndexState } from "./native/state"
 import type { VectorDocument } from "./types"
 import { matchesVectorType } from "./types"
@@ -245,6 +250,11 @@ export const storeVector = async (
   embedding: number[],
   metadata: VectorDocument["metadata"]
 ): Promise<number> => {
+  if (
+    isTemporaryChatId(metadata.sessionId) ||
+    isTemporaryRowId(metadata.messageId)
+  )
+    return 0
   let added = false
   try {
     const id = await insertVector(content, embedding, metadata, () => {
@@ -269,8 +279,11 @@ export const deleteVectors = async (filters: {
   fileId?: string
   url?: string
   messageId?: number
+  /** The caller indexes these messages again, so they are not "cleared". */
+  rebuilding?: boolean
 }): Promise<number> => {
   const { type, source, sessionId, fileId, url, messageId } = filters
+  const allChatsReason = filters.rebuilding ? "rebuilding" : "cleared"
 
   // Start from an indexed scope before materializing rows for deletion/fencing.
   let query = fileId
@@ -308,7 +321,7 @@ export const deleteVectors = async (filters: {
     const states = await vectorDb.messageState.toArray()
     await fenceMessageVectors(
       states.map((state) => state.messageId),
-      "cleared"
+      allChatsReason
     )
   }
   if (sessionId && type === "chat") await fenceSessionVectors(sessionId)
@@ -322,7 +335,7 @@ export const deleteVectors = async (filters: {
     await fenceMessageVectors(
       [...new Set(messageIds)],
       type === "chat" && !sessionId && messageId === undefined
-        ? "cleared"
+        ? allChatsReason
         : "deleted"
     )
   const ids = matches
@@ -496,6 +509,15 @@ export const clearAllVectors = async (
 }
 
 /**
+ * Makes room for a rebuild. File passages stay: they are the only copy of an
+ * uploaded file's text, and each file replaces its own when it is re-embedded.
+ */
+export const clearVectorsForRebuild = async (): Promise<void> => {
+  await deleteVectors({ type: "chat", rebuilding: true })
+  await deleteVectors({ type: "webpage" })
+}
+
+/**
  * Removes duplicate vectors from the database
  * Keeps the oldest version of each duplicate
  */
@@ -541,34 +563,88 @@ export const removeDuplicateVectors = async (): Promise<{
 }
 
 /**
- * Retrieves all vector documents from the database
+ * Read stored passages in document order, stopping at `maxTokens` or `limit`.
+ *
+ * One file is read through its index. This used to walk every stored vector,
+ * embeddings included, once per file, and to ignore the token limit.
  */
 export const getAllDocuments = async (params: {
   fileId?: string
   type: string
   maxTokens?: number
+  /** Most passages to read. */
+  limit?: number
 }): Promise<{ documents: VectorDocument[]; tokenCount: number }> => {
-  const { fileId, type } = params
-  const collection = vectorDb.vectors.orderBy("metadata.timestamp")
-
-  // Apply filtering manually since we need compound query support
-  // or use Dexie's collection filtering
-  const documents = await collection
-    .filter((doc) => {
-      if (!matchesVectorType(doc.metadata.type, type)) return false
-      if (fileId && doc.metadata.fileId !== fileId) return false
-      return true
+  const { fileId, type, maxTokens = Infinity, limit = Infinity } = params
+  const rows = fileId
+    ? vectorDb.vectors.where("metadata.fileId").equals(fileId)
+    : vectorDb.vectors.orderBy("metadata.timestamp")
+  const documents: VectorDocument[] = []
+  let tokenCount = 0
+  await rows
+    .until(() => tokenCount >= maxTokens || documents.length >= limit)
+    .each((doc) => {
+      if (!matchesVectorType(doc.metadata.type, type)) return
+      documents.push(doc)
+      tokenCount += estimateTokens(doc.content)
     })
-    .toArray()
+  return { documents, tokenCount }
+}
 
-  // Calculate token count (approx)
-  const tokenCount = documents.reduce((acc, doc) => {
-    return acc + Math.ceil(doc.content.length / 4)
-  }, 0)
+/** Shared by every file being indexed, so many at once stay under the busy limit. */
+const bundledIndexingSlots = createLimiter(bundledConcurrency)
 
-  return {
-    documents,
-    tokenCount
+/**
+ * Pairs each document with its embedding, in order. With the bundled model the
+ * next few are embedded while the caller stores one; a server the user runs
+ * still gets one request at a time, after the previous vector was stored.
+ * Leaving the loop early cancels what is still running.
+ */
+function* embedInOrder<T extends { pageContent: string }>(
+  documents: T[],
+  bundled: boolean,
+  signal?: AbortSignal
+) {
+  const stop = new AbortController()
+  const running = signal ? anySignal([signal, stop.signal]) : stop.signal
+  /**
+   * The bundled model is named, so texts already in line never reach a server
+   * when the user switches models midway. Storing them then fails, as before.
+   */
+  const embed = ({ pageContent }: T) =>
+    bundled
+      ? bundledIndexingSlots(
+          () =>
+            EmbeddingService.generate(pageContent, BUNDLED_MODEL, undefined, {
+              signal: running,
+              background: true
+            }),
+          running
+        )
+      : EmbeddingService.generate(
+          pageContent,
+          undefined,
+          undefined,
+          signal ? { signal } : {}
+        )
+  const window = () => (bundled ? bundledConcurrency() : 1)
+  const ahead: { doc: T; embedding: ReturnType<typeof embed> }[] = []
+  let started = 0
+  try {
+    while (started < documents.length || ahead.length) {
+      signal?.throwIfAborted()
+      while (started < documents.length && ahead.length < window()) {
+        const doc = documents[started++]
+        const embedding = embed(doc)
+        /** Reported on its turn, which never comes after an earlier failure. */
+        embedding.catch(() => undefined)
+        ahead.push({ doc, embedding })
+      }
+      const next = ahead.shift()
+      if (next) yield next
+    }
+  } finally {
+    stop.abort()
   }
 }
 
@@ -592,17 +668,17 @@ export const fromDocuments = async (
 ): Promise<number[]> => {
   const ids: number[] = []
 
-  // Process sequentially to ensure storage limits are respected incrementally
+  const bundled = (await readNativeIndexState()).mode === "bundled"
+
+  // Store sequentially to ensure storage limits are respected incrementally
   // and to avoid overwhelming the DB/Index
-  for (const doc of documents) {
+  for (const { doc, embedding } of embedInOrder(
+    documents,
+    bundled,
+    options.signal
+  )) {
     try {
-      options.signal?.throwIfAborted()
-      const embeddingResult = await EmbeddingService.generate(
-        doc.pageContent,
-        undefined,
-        undefined,
-        options.signal ? { signal: options.signal } : {}
-      )
+      const embeddingResult = await embedding
       options.signal?.throwIfAborted()
 
       if ("error" in embeddingResult) {
@@ -671,7 +747,7 @@ export const storeChatMessage = async (
       content,
       undefined,
       undefined,
-      signal ? { signal } : {}
+      { background: true, ...(signal ? { signal } : {}) }
     )
 
     if ("error" in embeddingResult) {

@@ -3,6 +3,8 @@ export const SELECTION_OVERLAY_READY_EVENT =
   "ollama-client:selection-overlay-ready:v1"
 export const SELECTION_OVERLAY_REQUEST_ID_GLOBAL =
   "__ollamaClientSelectionOverlayRequestIdV1"
+/** The worker's answer when settings keep the toolbar off this page. */
+export const SELECTION_ACTIONS_OFF_STATUS = 403
 
 export interface SelectionOverlayReadyDetail {
   requestId: string

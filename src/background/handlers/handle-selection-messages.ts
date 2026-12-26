@@ -1,6 +1,6 @@
 import type { Runtime } from "webextension-polyfill"
 import { selectionActionsEnabledForUrl } from "@/application/selection-actions/site-policy"
-import { openSidePanelDuringGesture } from "@/background/handlers/handle-context-menu"
+import { openChatSurface } from "@/background/lib/open-chat-surface"
 import { safeSendResponse } from "@/background/lib/runtime-delivery"
 import { postSelectionToSidePanels } from "@/background/lib/selection-bridge"
 import { stageSelectionContext } from "@/background/lib/selection-context-handoff"
@@ -20,6 +20,7 @@ import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import {
   isSelectionOverlayLoadRequest,
+  SELECTION_ACTIONS_OFF_STATUS,
   SELECTION_OVERLAY_REQUEST_ID_GLOBAL,
   type SelectionOverlayLoadResult
 } from "@/protocol/content-messages"
@@ -128,7 +129,10 @@ export const handleLoadSelectionOverlay = (
       safeSendResponse(sendResponse, {
         success: false,
         error: {
-          status: 0,
+          status:
+            error instanceof SelectionActionsDisabledError
+              ? SELECTION_ACTIONS_OFF_STATUS
+              : 0,
           message: error instanceof Error ? error.message : String(error)
         }
       })
@@ -240,7 +244,7 @@ export const handleSelectionMessage = (
    * so there is nothing to roll back, and the panel decides what to do with it.
    */
   if (typeof request !== "string" && request.destination === "context") {
-    openSidePanelDuringGesture(tab)
+    openChatSurface(tab)
     checkSite()
       .then(() => stageSelectionContext(request.text, tab))
       .then((handoff) => {
@@ -299,7 +303,7 @@ export const handleSelectionMessage = (
     return handoff
   }
 
-  openSidePanelDuringGesture(tab)
+  openChatSurface(tab)
 
   stageSelection()
     .then((selectionText) => {

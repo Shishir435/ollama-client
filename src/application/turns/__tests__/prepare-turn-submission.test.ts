@@ -99,6 +99,22 @@ describe("prepareTurnSubmission", () => {
     })
   })
 
+  it("names the message an edited one came from", () => {
+    const edited = (editedFromMessageId?: number) =>
+      prepareTurnSubmission({
+        ...policy,
+        mode: "fork",
+        contextMessages: [{ id: 9, role: "user", content: "edited" }],
+        editedFromMessageId
+      })?.submission.request.context
+    expect(edited(3)).toMatchObject({
+      rawInput: "edited",
+      replayOfUserMessageId: 9,
+      editedFromMessageId: 3
+    })
+    expect(edited()).not.toHaveProperty("editedFromMessageId")
+  })
+
   it("rebuilds a permission-blocked turn with its captured context", () => {
     const userMessage: ChatMessage = {
       id: 3,

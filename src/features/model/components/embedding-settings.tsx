@@ -41,7 +41,8 @@ export const EmbeddingSettings = ({
   const { updateConfig } = settings
   const rebuild = useEmbeddingRebuildWorkflow({
     memoryEnabled: settings.memoryEnabled,
-    applyModelChange: settings.applyModelChange
+    applyModelChange: settings.applyModelChange,
+    commitModelChange: settings.commitModelChange
   })
 
   const handleToggleShowAdvanced = useCallback(
@@ -65,6 +66,18 @@ export const EmbeddingSettings = ({
           icon={AlertTriangle}
           title={t("settings.context.embedding_health.error")}
           description={rebuild.error}
+        />
+      )}
+      {rebuild.failedFiles > 0 && (
+        <StatusAlert
+          variant="warning"
+          icon={AlertTriangle}
+          title={t("settings.context.embedding_health.files_failed", {
+            count: rebuild.failedFiles
+          })}
+          description={t(
+            "settings.context.embedding_health.files_failed_description"
+          )}
         />
       )}
       {rebuild.complete && (
