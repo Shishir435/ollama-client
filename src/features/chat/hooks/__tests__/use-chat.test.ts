@@ -1,9 +1,15 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
+import { SETTINGS } from "@/lib/storage/settings"
 import { useChat } from "../use-chat"
 
 const toastMock = vi.hoisted(() => vi.fn())
+const primed = vi.hoisted(() => ({
+  composer: {} as Record<string, unknown>,
+  tabAccess: true,
+  usePromptPriming: vi.fn()
+}))
 
 // Mock dependencies
 vi.mock("@plasmohq/storage/hook", () => ({
@@ -34,8 +40,15 @@ vi.mock("@/hooks/use-setting", () => ({
         { isLoading: false }
       ]
     }
+    if (descriptor.key === SETTINGS.TABS_ACCESS.key) {
+      return [primed.tabAccess, vi.fn(), { isLoading: false }]
+    }
     return [descriptor.defaultValue, vi.fn(), { isLoading: false }]
   })
+}))
+
+vi.mock("@/features/chat/hooks/use-prompt-priming", () => ({
+  usePromptPriming: primed.usePromptPriming
 }))
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -168,7 +181,8 @@ vi.mock("@/features/chat/stores/chat-input-store", () => ({
   chatInputStore: {
     getState: () => ({ takeAgentFollowUpRunId: () => undefined })
   },
-  useChatInputStore: (select: (state: object) => unknown) => select({})
+  useChatInputStore: (select: (state: object) => unknown) =>
+    select(primed.composer)
 }))
 
 vi.mock("@/features/chat/stores/load-stream-store", () => ({
@@ -250,6 +264,30 @@ describe("useChat", () => {
     expect(typeof result.current.sendMessage).toBe("function")
     expect(typeof result.current.stopGeneration).toBe("function")
   })
+
+  it.each([true, false])(
+    "reads a staged page early only while the chat may use pages (%s)",
+    (allowed) => {
+      primed.tabAccess = allowed
+      primed.composer = {
+        stagedSummaryPage: {
+          id: "9",
+          title: "Report",
+          url: "https://example.com/report",
+          content: "private text"
+        }
+      }
+      renderHook(() => useChat())
+      const request = JSON.stringify(
+        primed.usePromptPriming.mock.calls.at(-1)?.[1]
+      )
+      primed.tabAccess = true
+      primed.composer = {}
+
+      expect(request).toContain("messageIds")
+      expect(request.includes("private text")).toBe(allowed)
+    }
+  )
 
   it("should not send empty message", async () => {
     const { useChatStream } =

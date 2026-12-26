@@ -268,6 +268,77 @@ test("@critical a send from the panel and the tab at once keeps one line of chat
   }
 })
 
+test("@critical no second answer starts while one goes on without its panel", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    reply: (chat) =>
+      JSON.stringify(chat.messages?.at(-1)).includes("hello")
+        ? SHORT_REPLY
+        : LONG_REPLY,
+    wordDelayMs: 120
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    await ask(panel, "hello")
+    await expect(answers(panel)).toContainText(SHORT_REPLY)
+    await expect(stopButton(panel)).toHaveCount(0)
+    const tab = await openChatTab(extension, panel)
+    await expect(answers(tab)).toHaveCount(1)
+
+    /**
+     * The tab asks as soon as the next answer shows, before it can follow it.
+     * The panel then closes and lets go of the chat while the tab waits for it.
+     */
+    await composer(tab).fill("and another")
+    const asked = tab.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const observer = new MutationObserver(() => {
+            const shown = document.querySelectorAll(
+              '[data-message-body="assistant"]'
+            )
+            if (shown.length < 2) return
+            observer.disconnect()
+            document.querySelector("#chat-input-textarea")?.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "Enter",
+                bubbles: true,
+                cancelable: true
+              })
+            )
+            resolve()
+          })
+          observer.observe(document.body, { childList: true, subtree: true })
+        })
+    )
+    await ask(panel, "count for me")
+    await asked
+    await panel.close()
+    await expect(
+      tab.getByText("This chat is in use in another window").first()
+    ).toBeVisible()
+    await expect(composer(tab)).toHaveValue("and another")
+
+    /** The first answer ends whole, and then the question goes out with it. */
+    await expect(answers(tab).last()).toContainText(LONG_REPLY, {
+      timeout: 30_000
+    })
+    await expect(stopButton(tab)).toHaveCount(0)
+    expect(server.chats).toHaveLength(2)
+    await composer(tab).press("Enter")
+    await expect.poll(() => server.chats.length).toBe(3)
+    expect(JSON.stringify(server.chats[2].messages)).toContain(LONG_REPLY)
+  } finally {
+    await server.close()
+  }
+})
+
 test("@critical in a chat tab the current page is the last web page, never the chat", async ({
   extension
 }) => {

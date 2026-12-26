@@ -434,6 +434,23 @@ export const getActiveTurnId = async (
     : null
 }
 
+/**
+ * Whether the background still writes an answer in this chat, with or without
+ * a surface showing it. A stopped turn does not count, nor one whose answer is
+ * complete and only has its own record left to close.
+ */
+export const isChatAnswering = async (sessionId: string): Promise<boolean> => {
+  const rows = await query(
+    `SELECT turn.id FROM turn_runs turn
+       LEFT JOIN messages answer ON answer.id = turn.assistantMessageId
+      WHERE turn.sessionId = ? AND turn.status IN (${RESUMABLE_STATUS_LIST})
+        AND (turn.assistantMessageId IS NULL OR answer.done = 0)
+      LIMIT 1`,
+    [sessionId]
+  )
+  return rows.length > 0
+}
+
 export const getIncompleteTurnRuns = async (): Promise<DurableTurnRun[]> => {
   const rows = await query(
     `SELECT id, sessionId, mode, model, providerId, status, request,

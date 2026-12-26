@@ -1,9 +1,15 @@
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { getSession } from "@/lib/repositories/chat-history"
+import { isChatAnswering } from "@/lib/repositories/turn-runs"
+import type { ChatMessage } from "@/types"
 
 /** Long enough for a surface whose answer just ended to let go. */
 const WAIT_MS = 500
+
+/** Long enough for an answer this surface saw end to be saved. */
+const SETTLE_MS = 2000
+const SETTLE_CHECK_MS = 50
 
 /**
  * Take one chat for this page. Every surface asks the same lock manager, and a
@@ -63,4 +69,37 @@ export const isShownBranchCurrent = async (
     .getState()
     .sessions.find(({ id }) => id === sessionId)?.messages
   return String(shown?.at(-1)?.id) === String(shownLeafId)
+}
+
+/**
+ * True when no answer is being written in the chat, and `last` is the finished
+ * text. The background goes on answering after the panel that asked has closed
+ * and let go of the lock; a question sent meanwhile would run beside that
+ * answer and carry half of it as history.
+ */
+export const isAnswerSettled = async (
+  sessionId: string,
+  last: ChatMessage | undefined
+): Promise<boolean> => {
+  const shownUnfinished = last?.role === "assistant" && last.done === false
+  try {
+    const deadline = Date.now() + (shownUnfinished ? 0 : SETTLE_MS)
+    while (await isChatAnswering(sessionId)) {
+      if (Date.now() >= deadline) return false
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_CHECK_MS))
+    }
+    if (!shownUnfinished) return true
+    /** It may have ended since it was read here. One nobody finishes stays as it is. */
+    await chatSessionStore
+      .getState()
+      .loadSessionMessages(sessionId, { refresh: true })
+    const now = chatSessionStore
+      .getState()
+      .sessions.find(({ id }) => id === sessionId)
+      ?.messages?.at(-1)
+    return now !== undefined && now.id === last.id && now.done === false
+  } catch (error) {
+    logger.warn("Could not check for a running answer", "ChatLock", { error })
+    return true
+  }
 }

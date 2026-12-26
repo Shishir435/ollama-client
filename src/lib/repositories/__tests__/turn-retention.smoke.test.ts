@@ -413,4 +413,38 @@ describe("durable turn retention", () => {
     },
     TIMEOUT
   )
+
+  it(
+    "knows a chat is answering until the answer is complete or stopped",
+    async () => {
+      const { turns, db } = await bootFreshContext()
+      const answering = () => turns.isChatAnswering("s-turns")
+      const generate = async (id: string, assistantMessageId: number) => {
+        await submitTurn(turns, id)
+        await expect(answering()).resolves.toBe(true)
+        await turns.updateTurnRun(id, { status: "building_context" })
+        await turns.updateTurnRun(id, {
+          status: "generating",
+          assistantMessageId
+        })
+        await db.run(
+          "INSERT INTO messages (id, sessionId, role, content, done, timestamp) VALUES (?, 's-turns', 'assistant', '', 0, 1)",
+          [assistantMessageId]
+        )
+        await expect(answering()).resolves.toBe(true)
+      }
+      await expect(answering()).resolves.toBe(false)
+
+      await generate("t-one", 901)
+      await expect(turns.isChatAnswering("s-other")).resolves.toBe(false)
+      await db.run("UPDATE messages SET done = 1 WHERE id = 901")
+      await expect(answering()).resolves.toBe(false)
+      await turns.updateTurnRun("t-one", { status: "completed" })
+
+      await generate("t-two", 902)
+      await turns.markTurnCancelling("t-two")
+      await expect(answering()).resolves.toBe(false)
+    },
+    TIMEOUT
+  )
 })

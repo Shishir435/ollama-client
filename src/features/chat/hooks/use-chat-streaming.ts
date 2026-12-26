@@ -46,6 +46,8 @@ export const useChatStreaming = ({
   const dbUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const livenessIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const backgroundOwnsPersistenceRef = useRef(false)
+  /** The answer on screen was asked for in another surface. */
+  const followingRef = useRef(false)
 
   const { embedMessages } = useAutoEmbedMessages()
 
@@ -188,6 +190,7 @@ export const useChatStreaming = ({
     setIsStreaming,
     onSuccessfulResponse: async (message) => {
       if (!message.content.trim()) return
+      const askedHere = !followingRef.current
       try {
         await completeOnboardingAfterFirstResponse(
           currentStreamingSessionIdRef.current
@@ -197,6 +200,8 @@ export const useChatStreaming = ({
           error
         })
       }
+      /** Every surface showing the answer sees it end; the one that asked counts it. */
+      if (!askedHere) return
       await countAnswerForRating(currentStreamingSessionIdRef.current).catch(
         (error: unknown) =>
           logger.debug("Failed to count the answer", "useChatStreaming", {
@@ -232,7 +237,8 @@ export const useChatStreaming = ({
     const previousOwner = backgroundOwnsPersistenceRef.current
     backgroundOwnsPersistenceRef.current = Boolean(options.durableTurn)
     const started = baseStartStream(options, claim)
-    if (!started) backgroundOwnsPersistenceRef.current = previousOwner
+    if (started) followingRef.current = false
+    else backgroundOwnsPersistenceRef.current = previousOwner
     return started
   }
 
@@ -241,6 +247,7 @@ export const useChatStreaming = ({
     const messageId = options.generatedMessage.id
     if (typeof messageId !== "number") return false
     if (!baseFollowStream(turnId, options)) return false
+    followingRef.current = true
     backgroundOwnsPersistenceRef.current = true
     currentStreamingMessageIdRef.current = messageId
     currentStreamingSessionIdRef.current = options.sessionId ?? null
