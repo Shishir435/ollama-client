@@ -265,7 +265,7 @@ describe("how much of the page is read", () => {
     const result = read(`${PARAGRAPH}${STORIES.join("")}`, PARAGRAPH)
     expect(result.selectedExtractor).toBe("defuddle")
     expect(result.readableText).not.toContain("Headline")
-    expect(result.read?.whole).toBe(false)
+    expect(result.read).toMatchObject({ whole: false, article: true })
     expect(result.read?.percent).toBeGreaterThan(5)
     expect(result.read?.percent).toBeLessThan(60)
   })

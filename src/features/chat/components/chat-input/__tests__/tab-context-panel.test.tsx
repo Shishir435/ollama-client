@@ -183,6 +183,16 @@ describe("TabContextPanel page share", () => {
     })
     expect(screen.getAllByText("tabs.read.main")).toHaveLength(1)
   })
+
+  it("calls an article an article", () => {
+    const read = { percent: 23, whole: false, article: true }
+    renderPanel({
+      selectedTabIds: ["1"],
+      tabContents: { 1: { html: "text", read } }
+    })
+    expect(screen.getByText("tabs.read.article")).toBeInTheDocument()
+    expect(screen.queryByText("tabs.read.main")).toBeNull()
+  })
 })
 
 describe("TabContextPanel compare", () => {

@@ -107,6 +107,8 @@ export interface PageRead {
   percent: number
   /** The whole page was taken, not only its main text. */
   whole: boolean
+  /** The main text is an article, so what was left out is other stories. */
+  article?: boolean
 }
 
 export interface ChromeResponse {

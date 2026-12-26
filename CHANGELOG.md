@@ -36,7 +36,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   on your device only. Finding by meaning works in English for now; in other
   languages it finds passages that share your words. PDFs are not covered.
 - See what was read from a page. Each page above the message box opens the text
-  that will be sent, and shows a percentage when part of the page was left out.
+  that will be sent, and shows "Article only" or a percentage when part of the
+  page was left out.
   You can switch between the whole page and its main text.
 - Choose how many workers the built-in embedding model uses, from 2 to 4, in
   Settings. Each one uses more memory.

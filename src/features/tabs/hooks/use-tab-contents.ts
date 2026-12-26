@@ -176,7 +176,8 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         /** The page can grow around text that stays the same. */
         const sameRead =
           previous.read?.percent === read?.percent &&
-          previous.read?.whole === read?.whole
+          previous.read?.whole === read?.whole &&
+          previous.read?.article === read?.article
         set((s) => ({
           loadingIds: { ...s.loadingIds, [tabId]: false },
           issues: withIssue(s.issues, tabId, response?.issue),

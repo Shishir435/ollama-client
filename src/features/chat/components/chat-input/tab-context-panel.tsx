@@ -17,7 +17,7 @@ import { ListRow, ListRowTitleButton } from "@/components/layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { isPartlyRead } from "@/features/chat/components/page-read"
+import { isPartlyRead, pageReadKey } from "@/features/chat/components/page-read"
 import { SourceMark } from "@/features/chat/components/source-mark"
 import type { TabListEmptyReason } from "@/features/chat/hooks/use-context-tab-options"
 import type { VideoSource } from "@/features/chat/lib/video-reader"
@@ -110,7 +110,7 @@ const TabOptionRow = ({
           )}
           {content && isPartlyRead(read) && (
             <span className="px-1.5 text-2xs text-muted-foreground">
-              {t("tabs.read.main", { percent: read.percent })}
+              {t(pageReadKey(read), { percent: read.percent })}
             </span>
           )}
           {option.videoUrl && openVideo && (

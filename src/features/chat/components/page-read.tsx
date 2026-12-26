@@ -14,6 +14,14 @@ const NEARLY_ALL = 95
 export const isPartlyRead = (read: PageRead | undefined): read is PageRead =>
   read !== undefined && !read.whole && read.percent < NEARLY_ALL
 
+/** The share alone would make a complete article look cut short. */
+export const pageReadKey = (read: PageRead) =>
+  read.whole
+    ? "tabs.read.whole"
+    : read.article
+      ? "tabs.read.article"
+      : "tabs.read.main"
+
 /** Says how much of a page was read, with the way to the rest of it. */
 export const PageReadNote = ({
   read,
@@ -27,11 +35,7 @@ export const PageReadNote = ({
   const { t } = useTranslation()
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-      <output>
-        {read.whole
-          ? t("tabs.read.whole")
-          : t("tabs.read.main", { percent: read.percent })}
-      </output>
+      <output>{t(pageReadKey(read), { percent: read.percent })}</output>
       <Button
         type="button"
         variant="link"
@@ -44,7 +48,7 @@ export const PageReadNote = ({
   )
 }
 
-/** Opens the text that will be sent. Names the share when part was left out. */
+/** Opens the text that will be sent. Says so when part was left out. */
 export const PageReadButton = ({
   title,
   text,
@@ -74,13 +78,15 @@ export const PageReadButton = ({
         label={t("tabs.select.view_content_named", { title })}
         tooltip={
           partly
-            ? t("tabs.read.main", { percent: read.percent })
+            ? t(pageReadKey(read), { percent: read.percent })
             : t("tabs.select.view_content")
         }
         onClick={() => setOpen(true)}
         icon={
           partly ? (
-            <span className="text-2xs tabular-nums">{read.percent}%</span>
+            <span className="text-2xs tabular-nums">
+              {read.article ? t("tabs.read.article_only") : `${read.percent}%`}
+            </span>
           ) : (
             <Eye className="icon-xs" />
           )

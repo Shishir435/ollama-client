@@ -322,6 +322,47 @@ ${HEADLINES.map((title, index) => `<div class="card"><h3><a href="/s/${index}">$
 <div style="display:none">Unseen offer from a hidden panel</div>
 </main><footer>Legal notice of the harbour site</footer></body></html>`
 
+/** A story with other stories under it. */
+const STORY = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:type" content="article"><title>Breakwater approved</title></head>
+<body><main><article><h1>Breakwater approved</h1>${["council", "harbour master", "fishing fleet", "ferry company"].map((who) => `<p>${`The ${who} spoke for the new breakwater on Tuesday evening and asked for work to begin before the winter storms arrive. `.repeat(3)}</p>`).join("\n")}</article>
+<section>${HEADLINES.map((title, index) => `<div class="card"><h3><a href="/s/${index}">${title}</a></h3><span>${index + 2} hours ago</span></div>`).join("\n")}</section></main></body></html>`
+
+test("@critical an article is called one, and the rest of its page is a click away", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/story": STORY }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/story`)
+    await panel.bringToFront()
+    await panel.setViewportSize({ width: 320, height: 720 })
+    await toggleTab(panel, "Breakwater approved")
+
+    const chips = panel.getByRole("list", { name: "Tabs for the next message" })
+    await expect(chips.getByText("Article only")).toBeVisible()
+    await chips
+      .getByRole("button", { name: "View content of Breakwater approved" })
+      .click()
+    const sheet = panel.getByRole("dialog")
+    await expect(sheet.getByText(/^The article only: \d+%/)).toBeVisible()
+    await expect(sheet).not.toContainText(HEADLINES[13])
+    await sheet.getByRole("button", { name: "Read the whole page" }).click()
+    await expect(sheet).toContainText(HEADLINES[13])
+    await panel.keyboard.press("Escape")
+    await expect(chips.getByText("Article only")).toBeHidden()
+  } finally {
+    await server.close()
+  }
+})
+
 test("@critical a front page is sent whole, and the user can see and change what is sent", async ({
   extension
 }) => {

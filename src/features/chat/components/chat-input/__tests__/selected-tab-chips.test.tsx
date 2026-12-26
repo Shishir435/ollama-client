@@ -100,6 +100,31 @@ describe("SelectedTabChips", () => {
     expect(rereadTab).toHaveBeenCalledWith("1", true)
   })
 
+  it("names an article instead of a share that makes it look cut short", () => {
+    state.selected = ["1"]
+    state.status = {
+      "1": {
+        data: {
+          html: "The story",
+          read: { percent: 23, whole: false, article: true }
+        }
+      }
+    }
+    render(<SelectedTabChips />)
+    expect(screen.getByText("tabs.read.article_only")).toBeInTheDocument()
+    expect(screen.queryByText(/%$/)).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "tabs.select.view_content_named:Herons"
+      })
+    )
+    expect(screen.getByText("tabs.read.article:23")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "tabs.read.take_whole" })
+    ).toBeInTheDocument()
+  })
+
   it("says why a tab could not be read", () => {
     state.selected = ["1"]
     state.status = { "1": { error: "failed", issue: "pdf_file_access" } }

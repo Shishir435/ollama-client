@@ -1165,6 +1165,8 @@
     "read": {
       "whole": "整个页面，不含菜单和页脚。",
       "main": "仅正文：占此页面文字的 {{percent}}%。",
+      "article": "仅文章：占此页面文字的 {{percent}}%。",
+      "article_only": "仅文章",
       "take_whole": "读取整个页面",
       "take_main": "仅读取正文"
     },

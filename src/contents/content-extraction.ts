@@ -242,17 +242,18 @@ const applyWholePage = (
 ): ReadableContent | null => {
   if (!shown || !current) return current
   const share = shareOf(shown, current.readableText)
+  const article = isArticle(doc, current.readableText)
   const takeWhole =
     whole ??
     (scraper === "auto" &&
       share < MIN_PAGE_SHARE &&
       shown.length > current.readableText.length * MIN_WHOLE_LENGTH &&
-      !isArticle(doc, current.readableText))
+      !article)
   if (!takeWhole) {
     const percent = Math.floor(share * 100)
     /** An article behind a paywall is not on show, so no share describes it. */
     if (percent === 0 && whole === undefined) return current
-    return { ...current, read: { percent, whole: false } }
+    return { ...current, read: { percent, whole: false, article } }
   }
   return {
     readableText: shown,

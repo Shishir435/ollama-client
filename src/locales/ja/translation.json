@@ -1165,6 +1165,8 @@
     "read": {
       "whole": "メニューとフッターを除くページ全体。",
       "main": "本文のみ：このページの語の{{percent}}%。",
+      "article": "記事のみ：このページの語の{{percent}}%。",
+      "article_only": "記事のみ",
       "take_whole": "ページ全体を読む",
       "take_main": "本文のみを読む"
     },

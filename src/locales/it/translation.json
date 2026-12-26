@@ -1165,6 +1165,8 @@
     "read": {
       "whole": "Tutta la pagina, senza menu e piè di pagina.",
       "main": "Solo il testo principale: {{percent}}% delle parole di questa pagina.",
+      "article": "Solo l'articolo: {{percent}}% delle parole di questa pagina.",
+      "article_only": "Solo articolo",
       "take_whole": "Leggi tutta la pagina",
       "take_main": "Leggi solo il testo principale"
     },
