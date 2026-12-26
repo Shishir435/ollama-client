@@ -22,14 +22,21 @@ import {
   type PermissionResumeResult,
   resumePermissionTurn
 } from "@/features/chat/lib/resume-permission-turn"
-import { usePendingChatSend } from "@/features/chat/stores/chat-input-store"
+import {
+  isOpeningChat,
+  newChatOpened,
+  usePendingChatSend
+} from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { useFindPageRequest } from "@/features/find-by-meaning/use-find-page-request"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { keepTemporaryChat } from "@/features/sessions/lib/keep-temporary-chat"
 import { countMessageDescendants } from "@/features/sessions/stores/chat-session-message-actions"
-import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
+import {
+  chatSessionStore,
+  useChatSessions
+} from "@/features/sessions/stores/chat-session-store"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { isChatTab } from "@/lib/chat-tab"
 import { logger } from "@/lib/logger"
@@ -275,12 +282,27 @@ const ChatContent = () => {
     await afterDeletes()
     return turns.current.sessionId === startedIn
   }, [afterDeletes])
+  /**
+   * False when the send must be dropped. One made while a new chat opens waits
+   * until that chat is drawn, so it takes nothing of the chat being left.
+   */
+  const afterNewChatOpens = useCallback(async () => {
+    if (!isOpeningChat()) return true
+    if (!(await newChatOpened())) return false
+    for (let check = 0; check < 50; check++) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      const { currentSessionId: opened } = chatSessionStore.getState()
+      if (turns.current.sessionId === opened) return true
+    }
+    return false
+  }, [])
   const sendAfterDeletes = useCallback(
     async (...args: Parameters<typeof sendMessage>) => {
+      if (!(await afterNewChatOpens())) return false
       if (!(await afterDeletesInSameChat())) return false
       return turns.current.sendMessage(...args)
     },
-    [afterDeletesInSameChat]
+    [afterNewChatOpens, afterDeletesInSameChat]
   )
   const handleRegenerate = async (
     message: (typeof messages)[number],

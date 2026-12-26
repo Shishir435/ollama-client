@@ -1,7 +1,8 @@
 import { create } from "zustand"
 import {
   discardComposerDraft,
-  selectComposerDraft
+  selectComposerDraft,
+  whileOpeningChat
 } from "@/features/chat/stores/chat-input-store"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSessionState } from "@/types"
@@ -10,6 +11,18 @@ import { createChatSessionMessageActions } from "./chat-session-message-actions"
 import { announceWrites } from "./session-sync"
 import { releaseTemporaryChat } from "./temporary-chat"
 
+const createListActions = (
+  ...store: Parameters<typeof createChatSessionListActions>
+) => {
+  const actions = createChatSessionListActions(...store)
+  return {
+    ...actions,
+    createSession: () => whileOpeningChat(actions.createSession),
+    createTemporarySession: () =>
+      whileOpeningChat(actions.createTemporarySession)
+  }
+}
+
 export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   sessions: [],
   currentSessionId: null,
@@ -17,7 +30,7 @@ export const chatSessionStore = create<ChatSessionState>((set, get) => ({
   hydrated: false,
   highlightedMessage: null,
   hasMoreMessages: false,
-  ...announceWrites(createChatSessionListActions(set, get)),
+  ...announceWrites(createListActions(set, get)),
   ...announceWrites(createChatSessionMessageActions(set, get))
 }))
 
@@ -28,12 +41,9 @@ export const useChatSessionStore = chatSessionStore
 chatSessionStore.subscribe((state, previous) => {
   if (state.currentSessionId !== previous.currentSessionId) {
     const id = state.currentSessionId
-    selectComposerDraft(
-      id,
-      id !== null &&
-        !isTemporaryChatId(id) &&
-        !previous.sessions.some((session) => session.id === id)
-    )
+    const isNew =
+      id !== null && !previous.sessions.some((session) => session.id === id)
+    selectComposerDraft(id, isNew && !isTemporaryChatId(id), isNew)
   }
   if (state.sessions.length < previous.sessions.length) {
     const remaining = new Set(state.sessions.map((session) => session.id))

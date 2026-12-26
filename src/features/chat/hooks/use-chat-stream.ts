@@ -6,7 +6,11 @@ import {
   type ChatStreamSessionCallbacks,
   type ChatStreamStartOptions
 } from "@/application/turns/chat-stream-session"
-import { isShownBranchCurrent, lockChat } from "@/features/chat/lib/chat-lock"
+import {
+  isAnswerSettled,
+  isShownBranchCurrent,
+  lockChat
+} from "@/features/chat/lib/chat-lock"
 import { useToast } from "@/hooks/use-toast"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
@@ -254,7 +258,8 @@ export const useChatStream = ({
 
   /**
    * Make sure no other surface answers in this chat before anything is saved
-   * for a new turn, and that `shown` is still where the chat ends. Two surfaces
+   * for a new turn, that no answer is still being written there, and that
+   * `shown` is still where the chat ends. Two surfaces
    * sending together would otherwise each branch off the same old message.
    */
   const claimChat = async (
@@ -265,6 +270,7 @@ export const useChatStream = ({
     if (isTemporaryChatId(sessionId)) return true
     if (
       (await session.lockChat(claim, sessionId)) &&
+      (await isAnswerSettled(sessionId, shown.at(-1))) &&
       (await isShownBranchCurrent(sessionId, shown.at(-1)?.id))
     )
       return true

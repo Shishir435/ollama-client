@@ -180,11 +180,12 @@ export const useChat = () => {
         (profile) => profile.enabled && profile.localOnly
       ),
       pages: attachedPages(
-        stagedPage,
+        tabAccess ? stagedPage : undefined,
         pages.selectedTabIds.length ? pages.tabDocuments : [],
         pages.contextText
       )
-    })
+    }),
+    stagedPage?.url
   )
 
   const { pendingActivityEvents, sendMessage } = useChatTurnController({

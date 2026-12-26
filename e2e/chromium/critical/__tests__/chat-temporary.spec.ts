@@ -8,6 +8,11 @@ import {
   startFakeChatServer
 } from "../../fixtures/fake-chat-server"
 import {
+  holdDatabase,
+  makeDatabaseHoldable,
+  releaseDatabase
+} from "../../fixtures/held-database"
+import {
   findInExtensionStorage,
   findInProfile
 } from "../../fixtures/storage-scan"
@@ -91,42 +96,8 @@ const recordLeases = (page: Page) =>
       return connect(info)
     }) as typeof chrome.runtime.connect
   })
-/** Lets a test keep an opened chat's messages from arriving until it says so. */
-const holdableReads = (page: Page) =>
-  page.addInitScript(() => {
-    let held: (() => void)[] | undefined
-    Object.assign(window, {
-      __holdReads: () => {
-        held = []
-      },
-      __releaseReads: () => {
-        const waiting = held ?? []
-        held = undefined
-        for (const post of waiting) post()
-      }
-    })
-    if (!globalThis.chrome?.runtime?.connect) return
-    const connect = chrome.runtime.connect.bind(chrome.runtime)
-    chrome.runtime.connect = ((info: { name?: string }) => {
-      const port = connect(info)
-      if (!info?.name?.startsWith("persistence-data")) return port
-      const post = port.postMessage.bind(port)
-      port.postMessage = (message: unknown) => {
-        if (held && JSON.stringify(message).includes("AS hidden FROM messages"))
-          held.push(() => post(message))
-        else post(message)
-      }
-      return port
-    }) as typeof chrome.runtime.connect
-  })
-const holdReads = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __holdReads: () => void }).__holdReads()
-  )
-const releaseReads = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __releaseReads: () => void }).__releaseReads()
-  )
+/** Keeps an opened chat's messages from arriving. */
+const holdReads = (page: Page) => holdDatabase(page, "AS hidden FROM messages")
 const openChatId = async (page: Page): Promise<string> =>
   (await page.evaluate(() =>
     (window as unknown as { __leases: string[] }).__leases.at(-1)
@@ -238,7 +209,7 @@ test("@critical a question sent before an opened chat has loaded follows its las
   const server = await startServer()
   try {
     const panel = await openPanel(extension, server)
-    await holdableReads(panel)
+    await makeDatabaseHoldable(panel)
     await panel.reload()
     await composer(panel).waitFor()
     const kept = "marker-early-6e20"
@@ -246,7 +217,7 @@ test("@critical a question sent before an opened chat has loaded follows its las
       await ask(panel, text)
       /** Long enough for a send that does not wait to be saved. */
       await panel.waitForTimeout(1_000)
-      await releaseReads(panel)
+      await releaseDatabase(panel)
       await expect(panel.getByText(answerTo(text))).toBeVisible({
         timeout: 30_000
       })
@@ -286,6 +257,43 @@ test("@critical a question sent before an opened chat has loaded follows its las
     await expect(history).toHaveCount(0)
     await sendWhileHeld(`${kept} three`)
     await expectWholeChat(["one", "two", "three"])
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a question sent while a new chat opens goes to that chat", async ({
+  extension
+}) => {
+  const server = await startServer()
+  try {
+    const panel = await openPanel(extension, server)
+    await makeDatabaseHoldable(panel)
+    await panel.reload()
+    await composer(panel).waitFor()
+    await askAndRead(panel, "marker-left-behind")
+
+    for (const [name, text] of [
+      ["New chat", "marker-first-new"],
+      ["New temporary chat", "marker-second-new"]
+    ]) {
+      const before = server.chats.length
+      await holdDatabase(panel, "INSERT INTO sessions")
+      await button(panel, name).click()
+      await ask(panel, text)
+      await panel.waitForTimeout(500)
+      expect(server.chats).toHaveLength(before)
+      await releaseDatabase(panel)
+      await expect(panel.getByText(answerTo(text))).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(button(panel, "Stop generation")).toHaveCount(0)
+      expect(JSON.stringify(server.chats.at(-1)?.messages)).not.toContain(
+        "marker-left-behind"
+      )
+      await expect(panel.getByText("marker-left-behind")).toHaveCount(0)
+    }
+    await expect(banner(panel)).toBeVisible()
   } finally {
     await server.close()
   }

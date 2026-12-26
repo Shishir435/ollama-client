@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { call } = vi.hoisted(() => ({ call: vi.fn() }))
+const { call, summaryPageIssue } = vi.hoisted(() => ({
+  call: vi.fn(),
+  summaryPageIssue: vi.fn()
+}))
+vi.mock("@/features/chat/lib/summary-page", () => ({ summaryPageIssue }))
 vi.mock("@/protocol/extension-client", () => ({ extensionRpcClient: { call } }))
 vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
   contextSwitchesSaved: () => Promise.resolve()
@@ -29,6 +33,7 @@ describe("usePromptPriming", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     call.mockReset().mockResolvedValue({ primed: true })
+    summaryPageIssue.mockReset().mockResolvedValue(undefined)
   })
   afterEach(() => vi.useRealTimers())
 
@@ -41,6 +46,30 @@ describe("usePromptPriming", () => {
     await wait(300)
     expect(call).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(call.mock.calls)).not.toContain("secret")
+  })
+
+  it("reads a staged page only when a send would take it", async () => {
+    const withPage = {
+      ...request,
+      sessionId: "s1",
+      page: {
+        documents: [{ id: "9", title: "Report", content: "private" }],
+        text: "private",
+        maxTabContextChars: 100,
+        maxRagContextChars: 100
+      }
+    }
+    const url = "https://example.com/report"
+    summaryPageIssue.mockResolvedValueOnce("chat_off")
+    const refused = renderHook(() => usePromptPriming("hello", withPage, url))
+    await wait(700)
+    expect(summaryPageIssue).toHaveBeenCalledWith("s1", url)
+    expect(call).not.toHaveBeenCalled()
+    refused.unmount()
+
+    renderHook(() => usePromptPriming("hello", withPage, url))
+    await wait(700)
+    expect(call).toHaveBeenCalledTimes(1)
   })
 
   it("reads once while the user keeps typing", async () => {

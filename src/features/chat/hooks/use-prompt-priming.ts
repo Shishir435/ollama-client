@@ -2,6 +2,7 @@ import type { ModelsPrimePromptRequest } from "@ollama-client/contracts/model-rp
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { useEffect, useRef, useState } from "react"
 import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
+import { summaryPageIssue } from "@/features/chat/lib/summary-page"
 import { logger } from "@/lib/logger"
 import { PRIMED_FOR_MS } from "@/lib/prompt-priming"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -16,11 +17,13 @@ const PAUSE_MS = 600
  * draft is read for again once the server may have forgotten, but only while
  * the user is typing: one left open must not keep a model in memory.
  *
- * `request` is null while there is nothing to read ahead for.
+ * `request` is null while there is nothing to read ahead for. `stagedPageUrl`
+ * is the page put in the draft, which is checked as a send would check it.
  */
 export const usePromptPriming = (
   input: string,
-  request: ModelsPrimePromptRequest | null
+  request: ModelsPrimePromptRequest | null,
+  stagedPageUrl?: string
 ) => {
   /** Counts the reads this draft has asked for; zero until the first pause. */
   const [round, setRound] = useState(0)
@@ -55,11 +58,18 @@ export const usePromptPriming = (
       /** The worker reads the chat's saved switches, which decide its tools. */
       await contextSwitchesSaved()
       if (controller.signal.aborted) return
-      await extensionRpcClient.call(
-        RpcMethod.ModelsPrimePrompt,
-        JSON.parse(wanted) as ModelsPrimePromptRequest,
-        { signal: controller.signal }
+      const reading = JSON.parse(wanted) as ModelsPrimePromptRequest
+      /** A send would refuse this page, so none of it may reach the model now. */
+      if (
+        reading.page &&
+        stagedPageUrl &&
+        (await summaryPageIssue(reading.sessionId ?? null, stagedPageUrl))
       )
+        return
+      if (controller.signal.aborted) return
+      await extensionRpcClient.call(RpcMethod.ModelsPrimePrompt, reading, {
+        signal: controller.signal
+      })
     })()
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -71,5 +81,5 @@ export const usePromptPriming = (
         if (!controller.signal.aborted) finishedAt.current = Date.now()
       })
     return () => controller.abort()
-  }, [wanted, round])
+  }, [wanted, round, stagedPageUrl])
 }
