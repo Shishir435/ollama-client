@@ -1,14 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   access: vi.fn(),
+  tab: vi.fn(),
   tabsOn: true
 }))
 
 vi.mock("@/lib/tools/internal/tab-utils", () => ({
   requestPageContentWithRecovery: mocks.request
 }))
+vi.mock("@/lib/browser-api", async (original) => {
+  const actual = await original<typeof import("@/lib/browser-api")>()
+  return {
+    ...actual,
+    browser: {
+      ...actual.browser,
+      tabs: { ...actual.browser.tabs, get: mocks.tab }
+    }
+  }
+})
 vi.mock("@/lib/browser-tab-access", async (original) => ({
   ...(await original<typeof import("@/lib/browser-tab-access")>()),
   classifyTabAccess: mocks.access
@@ -41,12 +52,15 @@ beforeEach(() => {
   mocks.tabsOn = true
   mocks.access.mockReset().mockResolvedValue("ok")
   mocks.request.mockReset().mockResolvedValue(WHOLE)
+  mocks.tab.mockReset().mockResolvedValue({ url: PAGE.url, incognito: false })
   chatInputStore.setState({
     stagedSummaryPage: PAGE,
     pageReadRequest: undefined,
     summaryPageFeedback: undefined
   })
 })
+
+afterEach(() => vi.useRealTimers())
 
 describe("rereadSummaryPage", () => {
   it("replaces the staged text, from that page only and without scrolling it", async () => {
@@ -78,6 +92,41 @@ describe("rereadSummaryPage", () => {
       "tabs.read_issue.tab_reload"
     )
     expect(state.pageReadRequest).toBeUndefined()
+  })
+
+  it("lets a send go on when the page never answers", async () => {
+    vi.useFakeTimers()
+    mocks.request.mockReturnValue(new Promise(() => undefined))
+    const reread = rereadSummaryPage(true)
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(chatInputStore.getState().pageReadRequest).toBeDefined()
+    await vi.advanceTimersByTimeAsync(1_000)
+    await reread
+    const state = chatInputStore.getState()
+    expect(state.pageReadRequest).toBeUndefined()
+    expect(state.stagedSummaryPage).toBe(PAGE)
+    expect(mocks.request.mock.calls[0][2].signal.aborted).toBe(true)
+  })
+
+  it("does not put another page's text under this page's name", async () => {
+    mocks.tab.mockResolvedValue({ url: `${PAGE.url}next`, incognito: false })
+    await rereadSummaryPage(true)
+    const state = chatInputStore.getState()
+    expect(state.stagedSummaryPage).toBe(PAGE)
+    expect(state.summaryPageFeedback?.messageKey).toBe(
+      "tabs.read_issue.tab_reload"
+    )
+  })
+
+  it("drops the new text when the site was excluded while it was read", async () => {
+    mocks.access.mockResolvedValueOnce("ok").mockResolvedValue("excluded")
+    await rereadSummaryPage(true)
+    const state = chatInputStore.getState()
+    expect(mocks.request).toHaveBeenCalledOnce()
+    expect(state.stagedSummaryPage).toBe(PAGE)
+    expect(state.summaryPageFeedback?.messageKey).toBe(
+      "welcome.prompts.summarize.excluded"
+    )
   })
 
   it("does not bring back a page removed while it was read", async () => {

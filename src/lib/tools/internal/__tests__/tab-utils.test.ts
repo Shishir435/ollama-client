@@ -249,6 +249,19 @@ describe("embedded frames", () => {
     ])
   })
 
+  it("reads the frames in the way chosen for the page", async () => {
+    sendMessage.mockResolvedValue(pageFor(1))
+    executeScript.mockResolvedValue([{ frameId: 0 }, { frameId: 13 }] as any)
+    for (const wholePage of [true, false]) {
+      sendMessage.mockClear()
+      await requestPageContentWithRecovery(1, "read", { wholePage })
+      expect(sendMessage.mock.calls.map(([, message]) => message)).toEqual([
+        expect.objectContaining({ wholePage }),
+        expect.objectContaining({ wholePage })
+      ])
+    }
+  })
+
   it("pins the top read to frame 0 and appends each child frame", async () => {
     executeScript.mockResolvedValue([{ frameId: 0 }, { frameId: 13 }] as any)
     sendMessage.mockImplementation(

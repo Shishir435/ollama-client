@@ -228,8 +228,9 @@ const readChildFrames = async (
   tabId: number,
   {
     alreadyScrolled,
-    allLinks
-  }: { alreadyScrolled?: boolean; allLinks?: boolean }
+    allLinks,
+    wholePage
+  }: { alreadyScrolled?: boolean; allLinks?: boolean; wholePage?: boolean }
 ): Promise<{ text: string; hasContent: boolean }> => {
   let injected: Array<{ frameId?: number }> = []
   try {
@@ -255,7 +256,8 @@ const readChildFrames = async (
       try {
         const frame = await requestPageContent(tabId, frameId, {
           alreadyScrolled,
-          allLinks
+          allLinks,
+          wholePage
         })
         const text = frame.html?.trim()
         if (!text) return ""
@@ -419,7 +421,7 @@ export const requestPageContentWithRecovery = async (
   const children =
     embeddedFrames === "name"
       ? { text: await nameChildFrames(tabId), hasContent: false }
-      : await readChildFrames(tabId, { alreadyScrolled, allLinks })
+      : await readChildFrames(tabId, { alreadyScrolled, allLinks, wholePage })
   if (!children.text) return top
   const html = `${top.html ?? ""}\n\n${children.text}`
   // A failed top document turns into a read only when a frame gave real text;

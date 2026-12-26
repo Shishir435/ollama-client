@@ -41,6 +41,14 @@ describe("shownCopy", () => {
     expect(text).not.toContain("Closed menu")
   })
 
+  it("keeps folded answers, as the article readers do", () => {
+    expect(
+      shown(
+        "<details><summary>Dogs?</summary><p>They travel free.</p></details>"
+      )
+    ).toContain("They travel free.")
+  })
+
   it("reads text inside components", () => {
     document.body.innerHTML = "<story-card>Fallback</story-card>"
     const card = document.querySelector("story-card") as HTMLElement

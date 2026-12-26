@@ -44,6 +44,27 @@ const RETRYABLE_READ_ISSUES = new Set<TabReadIssue>([
 const BROWSER_ACCESS_DENIED =
   /missing host permission|cannot access contents of|cannot access a chrome(?:-extension)?:\/\/ url|cannot be scripted/i
 
+/** Settles within the time limit, even when the page itself never answers. */
+const readWithinLimit = async (
+  tabId: number,
+  options: NonNullable<Parameters<typeof requestPageContentWithRecovery>[2]>
+) => {
+  const abort = new AbortController()
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    requestPageContentWithRecovery(tabId, "read", {
+      ...options,
+      signal: abort.signal
+    }),
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        abort.abort()
+        reject(new Error("Page read timed out"))
+      }, PAGE_READ_TIMEOUT_MS)
+    })
+  ]).finally(() => clearTimeout(timeout))
+}
+
 /** Read the same device permission and per-chat override as the Page switch. */
 const pageSwitchIssue = async (sessionId: string | null) => {
   await contextSwitchesSaved()
@@ -131,20 +152,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (access === "excluded") return report(excluded)
     if (access === "restricted") return report(restricted)
 
-    const abort = new AbortController()
-    let timeout: ReturnType<typeof setTimeout> | undefined
-    const response = await Promise.race([
-      requestPageContentWithRecovery(tab.id, "read", {
-        signal: abort.signal,
-        expectedUrl: tab.url
-      }),
-      new Promise<never>((_, reject) => {
-        timeout = setTimeout(() => {
-          abort.abort()
-          reject(new Error("Page read timed out"))
-        }, PAGE_READ_TIMEOUT_MS)
-      })
-    ]).finally(() => clearTimeout(timeout))
+    const response = await readWithinLimit(tab.id, { expectedUrl: tab.url })
     if (!isCurrent()) return
     if (response?.success === false) {
       if (response.reason === "disabled") return reportPolicyIssue(deviceOff)
@@ -211,19 +219,24 @@ export const rereadSummaryPage = async (wholePage: boolean) => {
     const issue = await summaryPageIssue(sessionId, page.url)
     if (!isCurrent()) return
     if (issue) return report(issue, policyRecovery(issue))
-    const response = await requestPageContentWithRecovery(
-      Number(page.id),
-      "read",
-      {
-        signal: AbortSignal.timeout(PAGE_READ_TIMEOUT_MS),
-        expectedUrl: page.url,
-        alreadyScrolled: true,
-        wholePage
-      }
-    )
+    const tabId = Number(page.id)
+    const response = await readWithinLimit(tabId, {
+      expectedUrl: page.url,
+      alreadyScrolled: true,
+      wholePage
+    })
     if (!isCurrent()) return
     if (response.success === false || !response.html?.trim())
       return report(unreadable)
+
+    /** The tab may have moved on, or access gone, while the page was read. */
+    const liveTab = await browser.tabs.get(tabId)
+    if (!isCurrent()) return
+    if (liveTab.incognito || liveTab.url !== page.url) return report(unreadable)
+    const finalIssue = await summaryPageIssue(sessionId, page.url)
+    if (!isCurrent()) return
+    if (finalIssue) return report(finalIssue, policyRecovery(finalIssue))
+
     chatInputStore.setState({
       stagedSummaryPage: {
         ...page,

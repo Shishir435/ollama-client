@@ -52,7 +52,9 @@ const copyInto = (
 /**
  * A copy of what the page shows, without its menus, footer and dialogs. It is
  * made in a document that runs nothing, so copying a custom element or a
- * picture neither calls the page's code nor loads anything.
+ * picture neither calls the page's code nor loads anything. Folded answers in
+ * `<details>` stay in: the article readers keep them too, and a whole page
+ * should not hold less than its main text.
  */
 export const shownCopy = (doc: Document): HTMLElement => {
   const inert = document.implementation.createHTMLDocument("")
