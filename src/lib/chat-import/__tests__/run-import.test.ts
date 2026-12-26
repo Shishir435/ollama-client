@@ -134,6 +134,40 @@ describe("scanChatExport", () => {
     })
   })
 
+  it("tells chats without ids apart by title and creation date only", async () => {
+    const chat = (
+      title: string,
+      created_at: number,
+      more = {},
+      leaf = "b"
+    ) => ({
+      title,
+      created_at,
+      ...more,
+      chat: {
+        history: {
+          currentId: leaf,
+          messages: {
+            a: { id: "a", role: "user", content: "Hi" },
+            b: { id: "b", parentId: "a", role: "assistant", content: "One" },
+            c: { id: "c", parentId: "a", role: "assistant", content: "Two" }
+          }
+        }
+      }
+    })
+    const file = [
+      chat("Plan", 1_700_000_000),
+      chat("Clone of Plan", 1_700_000_000),
+      chat("Plan", 1_700_000_500),
+      /** The first chat again, exported after use with another branch open. */
+      chat("Plan", 1_700_000_000, { updated_at: 1_700_009_000 }, "c")
+    ]
+    expect(await scanChatExport(await partsOf(file), options())).toMatchObject({
+      chats: 3,
+      duplicates: 1
+    })
+  })
+
   it("does not mix up equal ids of the two apps", async () => {
     const both = [row("same"), { ...chatgpt[1], conversation_id: "same" }]
     expect(await scanChatExport(await partsOf(both), options())).toMatchObject({
