@@ -8,8 +8,13 @@ import { promisify } from "node:util"
 const execute = promisify(execFile)
 
 /** Commands never run through a shell or print potentially private environment data. */
-export async function command(file: string, args: string[]): Promise<string> {
+export async function command(
+  file: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv
+): Promise<string> {
   const result = await execute(file, args, {
+    ...(env ? { env } : {}),
     encoding: "utf8",
     timeout: 5000,
     maxBuffer: 4 * 1024 * 1024,
@@ -26,16 +31,28 @@ export interface Listener {
   uid: number
 }
 
-/** Capture executable, owner, and birth time so a recycled PID is never signalled. */
+const identityArguments = (pid: number): string[] => [
+  "-p",
+  String(pid),
+  "-o",
+  "uid=,lstart=,comm="
+]
+
+/**
+ * Capture executable, owner, and birth time so a recycled PID is never signalled.
+ *
+ * `lstart` follows the caller's locale and time zone: British English prints
+ * "25 Dec" where American English prints "Dec 25". Both are pinned so the text
+ * can be parsed, and matches what another shell recorded for the same process.
+ */
 export async function processIdentity(
   pid: number
 ): Promise<Omit<Listener, "host">> {
-  const identity = await command("ps", [
-    "-p",
-    String(pid),
-    "-o",
-    "uid=,lstart=,comm="
-  ])
+  const identity = await command("ps", identityArguments(pid), {
+    ...process.env,
+    LC_ALL: "C",
+    TZ: "UTC"
+  })
   const match = identity.match(
     /^\s*(\d+)\s+\S+\s+\S+\s+\d+\s+[\d:]+\s+\d+\s+(.+)$/
   )
@@ -50,6 +67,10 @@ export async function processIdentity(
     executable: match[2] as string
   }
 }
+
+/** The identity as olc recorded it before the locale and time zone were pinned. */
+export const callerLocaleIdentity = (pid: number): Promise<string> =>
+  command("ps", identityArguments(pid))
 
 /** lsof supplies both process and actual bind address; HTTP alone cannot prove LAN. */
 export async function listeners(port: number): Promise<Listener[]> {

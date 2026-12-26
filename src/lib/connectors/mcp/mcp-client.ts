@@ -356,6 +356,7 @@ export class McpClient {
       try {
         response = await this.fetchImpl(this.options.url, {
           method: "POST",
+          cache: "no-store",
           headers,
           body,
           signal: controller.signal

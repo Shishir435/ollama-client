@@ -23,6 +23,13 @@ export interface RuntimeMessageMap {
     request: { type: typeof MESSAGE_KEYS.PROVIDER.GET_MODELS }
     response: RuntimeResponse<{ data?: { models: ProviderModel[] } }>
   }
+  [MESSAGE_KEYS.PROVIDER.STOP_GENERATION]: {
+    request: {
+      type: typeof MESSAGE_KEYS.PROVIDER.STOP_GENERATION
+      payload: { requestId: string }
+    }
+    response: RuntimeResponse
+  }
   [MESSAGE_KEYS.BROWSER.OPEN_TAB]: {
     request: { type: typeof MESSAGE_KEYS.BROWSER.OPEN_TAB }
     response: RuntimeResponse<{ tabs?: Tabs.Tab[] }>

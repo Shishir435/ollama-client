@@ -9,9 +9,10 @@ import {
   statSync,
   writeFileSync
 } from "node:fs"
+import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { parseArgs } from "../cli-options.js"
 import {
   type GithubDependencies,
@@ -331,6 +332,21 @@ describe("installing over a working olc", () => {
     expect(
       readdirSync(parent).filter((name) => name.startsWith(".olc-"))
     ).toEqual([])
+  })
+
+  it("leaves file modes alone on Windows, which has no executable bit", async () => {
+    vi.spyOn(process, "platform", "get").mockReturnValue("win32")
+    const chmod = vi.spyOn(fs, "chmod")
+    try {
+      const { root, deps } = scenario()
+      await installRelease({ root }, release("0.15.0"), deps)
+      expect(readFileSync(path.join(root, "dist", "olc.mjs"), "utf8")).toBe(
+        CONTENT
+      )
+      expect(chmod).not.toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+    }
   })
 
   it("installs nothing when the download does not match its published checksum", async () => {

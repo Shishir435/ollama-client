@@ -120,24 +120,31 @@ describe("ChatMessageFooter", () => {
     expect(onNavigate).toHaveBeenCalledWith(1)
   })
 
-  it("lists overflow actions with their names, not icons alone", async () => {
+  it("names every action, with the export formats in a second menu", async () => {
+    const onExport = vi.fn()
     render(
       <ChatMessageFooter
         msg={{ role: "assistant", content: "answer", timestamp: 1, done: true }}
         isUser={false}
-        onExport={vi.fn()}
+        onExport={onExport}
         onDelete={vi.fn()}
       />
     )
 
     fireEvent.click(screen.getByRole("button", { name: /More/i }))
     expect(
+      await screen.findByRole("menuitem", { name: "Delete Message" })
+    ).toHaveTextContent("common.actions.delete")
+    expect(
+      screen.queryByRole("menuitem", { name: "sessions.export.format_pdf" })
+    ).toBeNull()
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Export" }))
+    fireEvent.click(
       await screen.findByRole("menuitem", {
         name: "sessions.export.format_pdf"
       })
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole("menuitem", { name: "Delete Message" })
-    ).toBeInTheDocument()
+    )
+    expect(onExport).toHaveBeenCalledWith("pdf")
   })
 })

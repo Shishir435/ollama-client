@@ -19,6 +19,7 @@
       "tooltip": "拡張機能の設定"
     },
     "actions": {
+      "delete": "削除",
       "retry": "再試行",
       "refresh": "更新",
       "back": "戻る"
@@ -51,13 +52,15 @@
     "loading": "読み込み中…"
   },
   "extension": {
-    "name": "Ollama Client - Ollama、LM Studio、llama.cpp のローカル AI チャット",
+    "name": "Ollama Client - どのページでも使えるローカル AI サイドバー",
     "short_name": "Ollama Client",
-    "description": "Ollama、LM Studio、llama.cpp によるプライベートな LLM チャット。ローカル RAG、ウェブ検索、ページコンテキストに対応。",
+    "description": "見ているページについて、選んだモデルに質問できます。Ollama、LM Studio、llama.cpp、または自分の API キーに対応。無料のオープンソース。",
     "action_default_title": "Ollama Client を開く",
     "ask_selection_menu": "これについて Ollama Client に質問",
     "tool_limit_reached": "回答の準備が整う前にツール呼び出しの上限に達したため停止しました。範囲を絞って、もう一度質問してください。",
     "add_selection_context_menu": "選択範囲をコンテキストとして Ollama Client のチャットに追加",
+    "open_in_tab_menu": "チャットをタブで開く",
+    "find_page_menu": "このページ内を検索",
     "knowledge_maintenance_title": "ナレッジのメンテナンスが完了しました",
     "knowledge_maintenance_body": "ローカルのナレッジから削除した重複項目: {{count}}",
     "embedding_model_ready_title": "埋め込みモデルの準備ができました",
@@ -167,7 +170,7 @@
     "status": {
       "connection_failed": {
         "title": "{{provider}} に接続できません",
-        "message": "起動してから「再試行」を選択してください。",
+        "message": "起動してから「再確認」を選択してください。",
         "download": "未インストールですか？Ollama をダウンロード"
       },
       "no_models": {
@@ -276,8 +279,6 @@
       "more": "もっと見る",
       "delete": "メッセージを削除",
       "export": "エクスポート",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "前のバージョン",
       "next_version": "次のバージョン",
       "version_position": "バージョン {{current}} / {{total}}",
@@ -355,6 +356,7 @@
         "searching_memory": "メモリを検索中",
         "searching_context": "コンテキストを検索中",
         "no_matching_page_chunks": "一致するページの箇所はありません",
+        "indexing_files": "ファイルの索引を作成中",
         "no_matching_file_chunks": "一致するファイルの箇所はありません",
         "recalled_past_conversation": "過去の会話コンテキストを呼び出しました",
         "no_matching_memory": "一致するメモリはありません",
@@ -374,40 +376,29 @@
       "not_helpful_tooltip": "役に立たなかった"
     },
     "sources": {
+      "title": "ソース",
+      "citation": "ソース: {{title}}",
+      "cited_group": "引用",
+      "more_group": "その他",
+      "unused_group": "見つかったが未使用 ({{count}})",
+      "memory": "以前のチャット",
+      "kind_tab": "開いているタブ",
+      "kind_file": "ファイル",
+      "kind_memory": "チャットの記憶",
+      "kind_web": "ウェブページ",
+      "show_passages": "{{title}} の該当箇所",
+      "passages_one": "{{count}} か所",
+      "passages_other": "{{count}} か所",
+      "unified_aria_one": "{{count}} 件のソースを表示",
+      "unified_aria_other": "{{count}} 件のソースを表示",
       "was_this_helpful": "役に立ちましたか？",
       "helpful_aria": "役に立った",
       "not_helpful_aria": "役に立たなかった",
-      "rag_source_one": "{{count}}件のファイルソース",
-      "rag_source_other": "{{count}}件のファイルソース",
-      "view_retrieved_one": "{{count}}件の取得ソースを表示",
-      "view_retrieved_other": "{{count}}件の取得ソースを表示",
-      "retrieved_title": "取得ソース ({{count}})",
-      "source_default": "ソース",
-      "used_context_tooltip": "使用されたコンテキスト",
-      "used_context_aria": "使用されたコンテキスト ({{count}})",
-      "used_context_title": "使用されたコンテキスト ({{count}})",
-      "tab_context_label": "タブコンテキスト ({{count}})",
       "tab_context": "選択したタブのコンテキスト",
-      "rag_context_label": "ファイルから ({{count}})",
-      "char_counts": "ページ文字数: {{tab}} | ファイル文字数: {{rag}}",
-      "trimmed": "切り詰め済み",
-      "web_engine": "{{engine}} 経由",
       "web_published": "公開日: {{date}}",
-      "web_score": "スコア {{score}}",
       "web_unused_hint": "設定でウェブ検索の結果件数を増やすと、より多くの結果をモデルに渡せます。",
-      "web_unused_label": "見つかったが未送信 ({{count}})",
-      "unified_tooltip": "{{count}} 件のソース",
-      "unified_aria": "{{count}} 件のソースを表示",
-      "unified_title": "ソース ({{count}})",
       "page_number": "{{page}} ページ",
       "copy_citation": "「{{title}}」の引用をコピー",
-      "unified_page": "ページとタブ ({{count}})",
-      "unified_knowledge": "ナレッジ ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "すべて",
-      "filter_web": "ウェブ",
-      "filter_knowledge": "ナレッジ",
-      "filter_local": "ローカル",
       "show_more": "他に{{count}}件を表示",
       "open_all_tabs": "すべてタブで開く",
       "partial": "コンテキスト上限により一部のみ含まれています"
@@ -532,6 +523,8 @@
       "no_model_selected_description": "メッセージを送信する前に、モデルメニューでモデルを選択してください。",
       "chat_create_failed_title": "チャットを開始できませんでした",
       "chat_create_failed_description": "チャットの作成に失敗しました。もう一度お試しください。",
+      "chat_in_use_title": "このチャットは別のウィンドウで使用中です",
+      "chat_in_use_description": "新しいメッセージがあるかもしれません。確認してから、もう一度お試しください。",
       "message_save_failed_title": "メッセージを送信できませんでした",
       "message_save_failed_description": "メッセージの保存に失敗しました。もう一度お試しください。",
       "tools_omitted_title": "ツールなしで回答しています",
@@ -556,6 +549,7 @@
       "provider_server_error": "{{provider}} で {{model}} の実行中に内部エラーが発生しました。再試行し、繰り返す場合はサーバーログを確認してください。",
       "out_of_memory": "{{model}} には、このマシンの空きメモリより多くのメモリが必要です。他のアプリを閉じるか、より小さいモデルを選んでください。",
       "model_crashed": "{{model}} が読み込み中にクラッシュしました。再試行し、繰り返す場合は {{provider}} のログを確認してください。",
+      "model_load_failed": "{{provider}} が {{model}} を読み込めませんでした。{{provider}} を開いて原因を確認するか、別のモデルを選んでください。",
       "ollama_cloud_signin": "{{model}} は Ollama のクラウドで動作します。`ollama signin` でサインインするか、ローカルモデルを選んでください。",
       "ollama_cloud_unreachable": "{{model}} 用の Ollama に接続できません。Ollama を起動してください。すでに起動している場合、このクラウドモデルには `ollama signin` が必要です。",
       "provider_forbidden": "{{provider}} がこのリクエストを拒否しました。プロバイダー設定の API キー、または前段にあるプロキシのアクセスルールを確認してください。",
@@ -597,7 +591,11 @@
       "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
       "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
       "trimmed_action": "コンテキストサイズの設定",
-      "per_chat_note": "ページ、ファイル検索、ウェブ検索はこのチャットだけに適用されます。新しいチャットは設定の内容から始まります。"
+      "per_chat_note": "新しいチャットは設定の内容で始まります。",
+      "chat_group": "このチャットで使えるもの",
+      "all_group": "すべてのチャット",
+      "tabs_group": "開いているタブ",
+      "chosen_tabs": "次のメッセージで使うタブ"
     },
     "artifacts": {
       "empty": "アーティファクトの内容がありません"
@@ -667,10 +665,6 @@
       "label": "選択したページのテキスト",
       "remove": "選択したテキストを削除: {{text}}"
     },
-    "connector_picker": {
-      "title": "コネクタ",
-      "description": "このチャットで使えるコネクタを選択します。次のメッセージから反映されます。"
-    },
     "live": {
       "generating": "返信を生成中",
       "finished": "返信が完了しました",
@@ -688,7 +682,9 @@
     "attachment": {
       "load_failed": "内容の読み込みに失敗しました。もう一度お試しください。",
       "processed_at": "処理日時 {{date}}"
-    }
+    },
+    "open_in_tab": "タブで開く",
+    "current_page": "「このページ」：{{title}}"
   },
   "file_upload": {
     "button": {
@@ -727,6 +723,8 @@
     "settings": {
       "max_file_size_label": "最大ファイルサイズ (MB)",
       "max_file_size_description": "個々のファイルの最大許容サイズ。大きなファイルは処理に時間がかかる場合があります。",
+      "auto_embed_label": "添付ファイルを検索用に準備する",
+      "auto_embed_description": "オフにすると、添付ファイルは埋め込まれず、収まる分のテキストが質問と一緒に送信されます。「ドキュメント」に追加したファイルは引き続き準備されます。",
       "max_image_size_label": "最大画像サイズ (MB)",
       "max_image_size_description": "ビジョンモデル向けにメッセージへ添付する各画像の最大サイズ。"
     },
@@ -886,8 +884,8 @@
       "rag_settings_description": "取得されたコンテキストを使用して、ファイルに関する質問に答える方法を設定します",
       "rag_enable_label": "アップロードしたファイルを検索する",
       "rag_enable_description": "ファイルに関する質問に、ファイル内の該当箇所を使って答えます",
-      "reranking_label": "関連度の再スコアリング",
-      "reranking_description": "見つかった箇所を質問との一致度で並べ替えます。ほとんど負荷なしで順序が改善されます。",
+      "reranking_label": "関連の薄い箇所を除外",
+      "reranking_description": "質問とほとんど関係のない箇所を除きます。",
       "embedding_source_label": "エンベディングの生成元",
       "embedding_source_description": "埋め込みはローカルプロバイダー（既定はOllama）で生成されます",
       "embedding_source_default_provider": "既定のプロバイダー（Ollama）",
@@ -1104,7 +1102,6 @@
     },
     "actions": {
       "more": "{{title}} のその他のアクション",
-      "more_default": "チャットセッションのアクション",
       "tooltip": "その他のアクション",
       "pin": "チャットをピン留め",
       "unpin": "ピン留めを解除",
@@ -1139,7 +1136,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "開いているタブを選択",
       "search_placeholder": "タブを検索...",
       "ready": "選択したタブ {{selected}} 件中 {{ready}} 件の準備が完了",
       "unreadable": "読み取り失敗 {{count}} 件",
@@ -1165,6 +1161,14 @@
       "reliable": "{{percent}}% 信頼性",
       "low_reliability": "抽出の信頼性が低いです。試すこと: スクレイパーを変更、スクロール深度を調整、または手動選択コンテキストを使用。",
       "no_content": "(抽出されたコンテンツはまだありません)"
+    },
+    "read": {
+      "whole": "メニューとフッターを除くページ全体。",
+      "main": "本文のみ：このページの語の{{percent}}%。",
+      "article": "記事のみ：このページの語の{{percent}}%。",
+      "article_only": "記事のみ",
+      "take_whole": "ページ全体を読む",
+      "take_main": "本文のみを読む"
     },
     "read_issue": {
       "restricted": "ブラウザは拡張機能によるこのページの読み取りを許可していません。",
@@ -1568,13 +1572,15 @@
       "embedding_health": {
         "title": "保存済みナレッジの再構築が必要です",
         "description": "一部の保存済みナレッジは別のエンベディングモデル（{{dimensions}} 次元）でインデックスされています。再構築するまで、検索とメモリが失敗することがあります。",
-        "note": "再構築するとすべての Embedding が削除され、チャット履歴が再度 Embedding 化されます。知識を復元するにはファイルを再アップロードする必要があります。",
+        "note": "再構築すると、チャット履歴とアップロード済みファイルが現在のモデルで再度 Embedding 化されます。",
         "memory_disabled": "メモリがオフのため、チャット Embedding は再構築されませんでした。",
         "action": "Embedding を再構築",
         "action_rebuilding": "再構築中...",
         "confirm": "Embedding を再構築しますか？",
-        "progress": "チャット Embedding を再構築中（{{current}}/{{total}}）",
+        "progress": "Embedding を再構築中（{{current}}/{{total}}）",
         "success": "Embedding を正常に再構築しました。",
+        "files_failed": "再構築できなかったファイル: {{count}}",
+        "files_failed_description": "以前のインデックスはそのまま残ります。エンベディングモデルに接続できるか確認して、もう一度再構築してください。",
         "error": "エンベディングを再構築できませんでした。エンベディングモデルに接続できるか確認して、もう一度お試しください。"
       },
       "sections": {
@@ -2024,6 +2030,9 @@
         "mode_bundled": "内蔵",
         "mode_external": "プロバイダーの埋め込み",
         "mode_bundled_help": "MiniLMが拡張機能内で動作します。サーバーは不要です。",
+        "workers": "ワーカー数",
+        "workers_help": "ワーカーを増やすと、ファイルやページを速く読み取れます。動作中は1つにつき約300 MBのメモリを使います。",
+        "workers_auto": "自動",
         "mode_external_help": "Ollama、LM Studio、llama.cpp、またはローカル・ホスト型プロバイダーを使用します。",
         "switch_builtin": "内蔵モードに切り替える",
         "switch_server": "プロバイダーの埋め込みに切り替える",
@@ -2260,7 +2269,10 @@
         "url_use_suggestion": "{{url}} を使う",
         "url_invalid": "有効なアドレスではありません。",
         "url_protocol": "http:// と https:// のアドレスのみ使えます。",
-        "local_network_notice": "ローカルネットワークのサーバー：プロンプトはインターネットではなく、同じネットワーク内の別の機器に送られます。"
+        "local_network_notice": "ローカルネットワークのサーバー：プロンプトはインターネットではなく、同じネットワーク内の別の機器に送られます。",
+        "key_title": "{{provider}} に接続",
+        "key_description": "{{provider}} の API キーを貼り付けてください。このブラウザーにのみ保存されます。",
+        "connect": "接続"
       },
       "models": {
         "title": "モデル ID",
@@ -2341,9 +2353,9 @@
         "success_title": "バックアップをエクスポートしました"
       },
       "import": {
-        "label": "バックアップをインポート",
-        "description": "現在または旧形式のZIPバックアップを安全な許可リスト経由で復元します。認証情報と内部状態は復元されません。復元したチャットは既定のワークスペースに入るため、ローカル専用のチャットは後で割り当て直してください。",
-        "button": "バックアップをインポート"
+        "label": "バックアップまたはチャットをインポート",
+        "description": "この拡張機能のバックアップ（ZIP）、Open WebUIのチャットエクスポート（JSON）、ChatGPTのエクスポート（ZIPまたはconversations.json）を選択してください。バックアップはデータを置き換えます。他のアプリのチャットは追加されるだけです。認証情報は復元されません。チャットは既定のワークスペースに入るため、ローカル専用のチャットは後で割り当て直してください。",
+        "button": "ファイルをインポート"
       },
       "import_confirm": {
         "title": "このバックアップでデータを置き換えますか？",
@@ -2378,6 +2390,68 @@
       "unknown_error": "不明なエラー",
       "read_failed": "バックアップファイルを読み込めませんでした。この拡張機能からエクスポートしたものか確認してください。"
     },
+    "chat_import": {
+      "untitled": "インポートしたチャット",
+      "confirm": "チャットをインポート",
+      "stop": "停止",
+      "title": {
+        "reading": "ファイルを読み込んでいます",
+        "review": "{{source}}からチャットをインポートしますか？",
+        "nothing": "新しくインポートするものはありません",
+        "importing": "チャットをインポートしています",
+        "finished": "インポートが完了しました",
+        "cancelled": "インポートを停止しました",
+        "failed": "インポートは完了しませんでした",
+        "error": "このファイルはインポートできません"
+      },
+      "description": {
+        "reading": "まだ何も保存されていません。",
+        "review": "これらのチャットを履歴に追加します。既存のデータは変更も削除もされず、モデルと設定もそのままです。",
+        "nothing": "このファイルには追加できるチャットがありません。",
+        "importing": "いつでも停止できます。追加済みのチャットは残ります。",
+        "finished": "チャットは元の日付で履歴に入っています。キーワード検索で見つけられます。",
+        "cancelled": "ここまでに追加したチャットは履歴に残ります。残りを追加するには、同じファイルをもう一度インポートしてください。",
+        "failed": "一部のチャットを保存できませんでした。追加済みのチャットは履歴に残ります。ディスクの空き容量を確認してから、同じファイルをもう一度インポートしてください。"
+      },
+      "error": {
+        "unrecognized": "この拡張機能のバックアップでも、Open WebUIまたはChatGPTのチャットエクスポートでもありません。",
+        "unreadable": "ファイルを読み込めませんでした。破損しているか、選択後に変更された可能性があります。",
+        "too_large": "上限（ZIPは{{zipMb}} MB、JSONは{{jsonMb}} MB）を超えています。大きなChatGPTのエクスポートは展開し、conversationsファイルを1つずつインポートしてください。"
+      },
+      "count": {
+        "chats": "チャット",
+        "messages": "メッセージ",
+        "duplicates": "すでに履歴にあるもの",
+        "skipped": "インポートできないもの",
+        "left_out": "省略（チャットに注記を残します）"
+      },
+      "skipped": {
+        "broken": "破損または途中で切れている",
+        "empty": "読めるメッセージがない",
+        "too_large": "大きすぎる（{{chatMb}} MBまたは{{messages}}件超）",
+        "not_chat": "チャットではない",
+        "not_saved": "保存できなかった"
+      },
+      "left_out": {
+        "image": "画像",
+        "file": "ファイルと音声",
+        "tool": "ツール呼び出し",
+        "gpt": "カスタムGPTの設定",
+        "other": "その他の内容"
+      },
+      "memory": {
+        "label": "メモリにも追加",
+        "description": "インポートしたすべてのメッセージをバックグラウンドで索引化し、回答で使えるようにします。チャットが多いと数時間かかることがあります。"
+      },
+      "placeholder": {
+        "image": "[画像はインポートされていません]",
+        "file": "[ファイルはインポートされていません]",
+        "file_named": "[ファイルはインポートされていません: {{name}}]",
+        "tool": "[ツール呼び出しはインポートされていません]",
+        "gpt": "[カスタムGPTの設定はインポートされていません]",
+        "other": "[この内容はインポートされていません]"
+      }
+    },
     "saved": "保存済み",
     "presets": {
       "error_title": "プリセットを適用できませんでした",
@@ -2399,7 +2473,6 @@
         "chunk_size": "テキストを分割するときの1つあたりのトークン数",
         "chunking_strategy": "検索のためのドキュメントの分割方法",
         "enhanced_chunking": "構造を考慮した、よりスマートなテキスト分割",
-        "global_auto_embed": "すべてのチャットでコンテンツを自動埋め込み",
         "grounded_only": "回答を現在のページのみに限定する",
         "max_rag_chars": "プロンプト内の検索コンテキストの文字数バジェット",
         "max_tab_chars": "プロンプト内のタブコンテキストの文字数バジェット",
@@ -2407,7 +2480,7 @@
         "min_rerank": "結果を保持するために超える必要のある最小スコア",
         "search_limit": "1回の回答に使う結果の数",
         "tab_access": "モデルが他の開いているタブを読み取ることを許可する",
-        "use_reranking": "関連性を高めるために検索結果を再スコアリングする",
+        "use_reranking": "質問とほとんど関係のない結果を除外する",
         "web_search": "ツール対応モデルがライブのウェブを検索できるようにする",
         "web_search_label": "ウェブ検索"
       },
@@ -2419,7 +2492,7 @@
       "preview_hint": "次の設定が変更されます:",
       "preview_title": "{{name}} を適用",
       "privacy_strict": {
-        "description": "ページアクセスなし、回答は開いているページに限定、自動埋め込みなし、ウェブ検索オフ。",
+        "description": "ページアクセスなし、メモリなし、添付ファイルの埋め込みなし、ウェブ検索オフ。",
         "label": "プライバシー厳格"
       },
       "title": "プリセット"
@@ -2958,16 +3031,6 @@
   },
   "onboarding": {
     "step": "{{total}} ステップ中 {{current}}",
-    "continue": "続ける",
-    "privacy": {
-      "title": "デフォルトでプライベート",
-      "description": "会話を処理する場所を選びます。Ollama Client には製品テレメトリーがありません。",
-      "local_storage": "チャットと設定はこのブラウザープロファイルに保存されます。",
-      "no_telemetry": "プロンプト、応答、エラーは Ollama Client のサーバーにアップロードされません。",
-      "remote_policy": "リモートプロバイダーはリクエストを直接受け取り、各社のデータポリシーが適用されます。",
-      "permissions_jit": "任意のブラウザーアクセスは、関連する機能を使うときにだけ要求されます。",
-      "host_access": "ページアクセスにより、依頼したサイトを拡張機能が読み取れます。リモートプロバイダーを設定しない限り、外部には送信されません。"
-    },
     "permissions": {
       "title": "Ollama Client へようこそ",
       "privacy": "ローカルプロバイダーでは、チャットはこのデバイス内に保持されます。リモートプロバイダーには送信を選んだ内容だけが渡ります。",
@@ -2995,8 +3058,8 @@
       "skip": "テストをスキップ"
     },
     "provider": {
-      "choose_title": "プロバイダーを選択",
-      "choose_description": "ローカルプロバイダーはデバイス上で処理します。リモートプロバイダーは送信した内容を受け取ります。",
+      "choose_title": "AI をどこで動かしますか？",
+      "choose_description": "このコンピューターで動かす場合、チャットは外部に出ません。API キーを使う場合、そのプロバイダーが受け取るのは送信した内容だけです。私たちには何も送信されません。",
       "local": "ローカルプロバイダー",
       "remote": "リモートプロバイダー",
       "key_configured": "API キー設定済み",
@@ -3044,7 +3107,11 @@
       "remote_host": {
         "lead": "そのコンピューターの Ollama はおそらく起動していますが、自分自身にしか応答していません。Ollama を実行しているコンピューターで次を実行し、Ollama を終了して開き直してください:",
         "after": "まだ応答がありませんか?そのコンピューターのファイアウォールでポート 11434 を許可し、両方のコンピューターが同じネットワークにあることを確認してください。"
-      }
+      },
+      "on_this_computer": "このコンピューター",
+      "elsewhere": "API キーまたは別のサーバー",
+      "looking": "このコンピューターで Ollama を探しています…",
+      "auto_connect": "{{provider}} が起動すると自動的に接続します。"
     },
     "auto": {
       "title": "{{provider}} の準備ができました",
@@ -3207,5 +3274,48 @@
     "removeNamed": "{{name}}を削除",
     "reindexOutdated_one": "古い {{count}} 件を再インデックス",
     "reindexOutdated_other": "古い {{count}} 件を再インデックス"
+  },
+  "temporary_chat": {
+    "start": "新しい一時チャット",
+    "label": "一時チャット",
+    "notice": "このチャットはこの拡張機能に保存されません。このパネルを閉じるか別のチャットを開くと終了します。メッセージはモデルサーバーには送信されます。",
+    "not_saved": "この拡張機能には保存されません",
+    "keep": "このチャットを残す",
+    "kept": "チャットを保存しました",
+    "keep_failed": "このチャットを保存できませんでした。まだここで開いています。",
+    "leave_title": "この一時チャットを離れますか？",
+    "leave_description": "メッセージは保存されておらず、元に戻せません。保存するには、先に「このチャットを残す」を選んでください。",
+    "leave_confirm": "チャットを離れる",
+    "files_off": "ファイルを添付するとこの拡張機能に保存されるため、一時チャットでは使えません。代わりにテキストを貼り付けてください。",
+    "pdf_off": "PDFとして保存するとチャットが一時的に保存されるため、一時チャットでは使えません。代わりにJSONでエクスポートしてください。"
+  },
+  "rating": {
+    "title": "Ollama Client は役に立っていますか？",
+    "message": "短いレビューが、ほかの人が見つける助けになります。",
+    "review": "レビューを書く",
+    "dismiss": "今はしない"
+  },
+  "find_page": {
+    "title": "このページ内を検索",
+    "no_model_needed": "チャットモデルがなくても使えます。",
+    "placeholder": "何を探していますか？",
+    "intro": "自分の言葉で入力してください。使われている言葉が違っても、意味の近い箇所が見つかります。ページはこのデバイス上でのみ読み取られます。",
+    "previous": "前の結果",
+    "next": "次の結果",
+    "position": "{{current}} / {{total}}",
+    "move_hint": "↑↓ で移動",
+    "reading": "{{total}} 箇所中 {{read}} 箇所を読み取り済み",
+    "nothing": "このページに近い内容はありません。別の言葉で試してください。",
+    "no_words": "このページにその言葉を含む箇所はありません。",
+    "same_words": "同じ言葉",
+    "same_meaning": "近い意味",
+    "words_only_language": "意味による検索は、現在は英語のみ対応しています。入力した言葉を含む箇所を表示しています。",
+    "words_only_model": "意味で検索するモデルを起動できませんでした。入力した言葉を含む箇所を表示しています。",
+    "opening": "ページを開いています…",
+    "off": "設定でページの読み取りがオフになっています。",
+    "private": "プライベートウィンドウのページは読み取りません。",
+    "restricted": "ブラウザーの制限により、拡張機能はこのページを読み取れません。",
+    "pdf": "これは PDF です。ここで検索できるのはウェブページだけです。内容について質問するには、チャットに添付してください。",
+    "failed": "このページを読み取れませんでした。再読み込みしてもう一度お試しください。"
   }
 }

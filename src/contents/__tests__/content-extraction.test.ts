@@ -72,7 +72,7 @@ describe("extractReadableContent", () => {
    */
   it("drops a Defuddle result that brought back hidden text", () => {
     const hidden = "Account status: Active since March"
-    setDefuddle({ contentMarkdown: `Open dialog ${hidden}`, title: "T" })
+    setDefuddle({ content: `Open dialog ${hidden}`, title: "T" })
     const result = extractReadableContent(
       makeDoc(
         `<button>Open dialog</button><div hidden="until-found">${hidden}</div>`
@@ -83,10 +83,11 @@ describe("extractReadableContent", () => {
     expect(result.readableText).not.toContain(hidden)
   })
 
-  /** Defuddle writes Markdown, which splits a hidden element's raw text. */
-  it("drops a Defuddle result that formatted hidden text as Markdown", () => {
+  /** Formatting splits a hidden element's raw text. */
+  it("drops a Defuddle result that formatted hidden text", () => {
     setDefuddle({
-      contentMarkdown: "Open dialog\n\n**Status:** Active\n\n[Close](#)",
+      content:
+        "<p>Open dialog</p><ul><li><b>Status:</b> Active</li></ul><a href='#'>Close</a>",
       title: "T"
     })
     const result = extractReadableContent(
@@ -101,7 +102,7 @@ describe("extractReadableContent", () => {
   /** Defuddle may keep part of a hidden sentence, not all of it. */
   it("drops a Defuddle result carrying part of a hidden sentence", () => {
     setDefuddle({
-      contentMarkdown: "Open dialog Account status: Active",
+      content: "Open dialog Account status: Active",
       title: "T"
     })
     const result = extractReadableContent(
@@ -115,7 +116,7 @@ describe("extractReadableContent", () => {
 
   it("keeps a Defuddle result whose text the page also shows", () => {
     const text = "word ".repeat(60).trim()
-    setDefuddle({ contentMarkdown: text, title: "T" })
+    setDefuddle({ content: text, title: "T" })
     const result = extractReadableContent(
       makeDoc(`<p>${text}</p><dialog><p>word</p></dialog>`),
       "auto"
@@ -140,32 +141,21 @@ describe("extractReadableContent", () => {
     readabilityConstructorCalls = 0
   })
 
-  it("uses Defuddle when scraper is 'auto' and it returns rich markdown", () => {
+  it("uses Defuddle when scraper is 'auto' and it returns enough text", () => {
     setDefuddle({
-      contentMarkdown: "word ".repeat(60).trim(),
+      content: "word ".repeat(60).trim(),
       title: "Defuddle Title"
     })
 
     const result = extractReadableContent(makeDoc(""), "auto")
     expect(result.selectedExtractor).toBe("defuddle")
-    expect(result.selectedReason).toBe("defuddle-markdown")
+    expect(result.selectedReason).toBe("defuddle-html")
     expect(result.pageTitle).toBe("Defuddle Title")
     expect(result.readableText.length).toBeGreaterThan(50)
   })
 
-  it("reports defuddle-html when only HTML content is returned", () => {
-    setDefuddle({
-      content: `<p>${"word ".repeat(60).trim()}</p>`,
-      title: "HTML-only Title"
-    })
-
-    const result = extractReadableContent(makeDoc(""), "auto")
-    expect(result.selectedExtractor).toBe("defuddle")
-    expect(result.selectedReason).toBe("defuddle-html")
-  })
-
   it("falls back to Readability when Defuddle returns short content under 'auto'", () => {
-    setDefuddle({ contentMarkdown: "tiny", title: "From Defuddle" })
+    setDefuddle({ content: "tiny", title: "From Defuddle" })
     setReadability({
       textContent: "word ".repeat(80).trim(),
       title: "From Readability"
@@ -220,7 +210,7 @@ describe("extractReadableContent", () => {
   })
 
   it("preserves Defuddle's title even when Readability replaces the body", () => {
-    setDefuddle({ contentMarkdown: "tiny", title: "Original Defuddle" })
+    setDefuddle({ content: "tiny", title: "Original Defuddle" })
     setReadability({
       textContent: "word ".repeat(80).trim(),
       title: ""
@@ -232,17 +222,114 @@ describe("extractReadableContent", () => {
   })
 })
 
+describe("how much of the page is read", () => {
+  const STORIES = Array.from(
+    { length: 12 },
+    (_, index) =>
+      `<article><h3>Headline ${index} about harbour ${index}</h3><p>Summary ${index} of what happened there</p></article>`
+  )
+  const PARAGRAPH =
+    "<p>" + "The ferry crossed the strait today. ".repeat(8) + "</p>"
+
+  beforeEach(() => {
+    readabilityResult = null
+    document.head.innerHTML = ""
+    window.history.replaceState({}, "", "/page")
+  })
+
+  const read = (
+    body: string,
+    kept: string,
+    scraper: "auto" | "defuddle" = "auto",
+    whole?: boolean
+  ) => {
+    document.body.innerHTML = body
+    setDefuddle({ content: kept, title: "T" })
+    return extractReadableContent(document, scraper, "shortened", whole)
+  }
+
+  it("sends the whole page when the extractor kept a piece of it", () => {
+    const result = read(
+      `<nav>Menu</nav>${STORIES.join("")}<p style="display:none">Hidden offer</p>`,
+      STORIES.slice(0, 3).join("")
+    )
+    expect(result.read).toEqual({ percent: 100, whole: true })
+    expect(result.selectedReason).toBe("whole-page")
+    expect(result.pageTitle).toBe("T")
+    expect(result.readableText).toContain("Headline 11 about harbour 11")
+    expect(result.readableText).not.toMatch(/Menu|Hidden offer/)
+  })
+
+  it("keeps an article apart from the stories around it, and says so", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const result = read(`${PARAGRAPH}${STORIES.join("")}`, PARAGRAPH)
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.readableText).not.toContain("Headline")
+    expect(result.read).toMatchObject({ whole: false, article: true })
+    expect(result.read?.percent).toBeGreaterThan(5)
+    expect(result.read?.percent).toBeLessThan(60)
+  })
+
+  it("gives no share for an article the page keeps out of sight", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const body = `<p>You have read your last free story this month</p><div style="display:none">${PARAGRAPH}</div>`
+    const result = read(body, PARAGRAPH)
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read).toBeUndefined()
+  })
+
+  it("keeps text that covers nearly all of the page", () => {
+    const result = read(STORIES.join(""), STORIES.slice(0, 11).join(""))
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read?.percent).toBeGreaterThan(80)
+  })
+
+  it("does not trade a long text for a page that has yet to show itself", () => {
+    const result = read(
+      "<p>Loading the latest harbour stories for you</p>",
+      STORIES.join("")
+    )
+    expect(result.selectedExtractor).toBe("defuddle")
+  })
+
+  it("respects an extractor the user picked", () => {
+    const kept = STORIES.slice(0, 3).join("")
+    const result = read(STORIES.join(""), kept, "defuddle")
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read?.whole).toBe(false)
+  })
+
+  it("follows the user's choice either way", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const article = `${PARAGRAPH}${STORIES.join("")}`
+    expect(read(article, PARAGRAPH, "defuddle", true).readableText).toContain(
+      "Headline 11"
+    )
+    document.head.innerHTML = ""
+    const part = STORIES.slice(0, 3).join("")
+    expect(
+      read(STORIES.join(""), part, "auto", false).readableText
+    ).not.toContain("Headline 11")
+  })
+})
+
 describe("resolvePageTitle", () => {
   beforeEach(() => {
     document.head.innerHTML = ""
     document.title = ""
   })
 
-  it("returns the extractor-provided title, with suffix cleanup", () => {
-    const doc = makeDoc("", "doc-title")
-    expect(resolvePageTitle(doc, "Real Article - Site Name")).toBe(
-      "Real Article"
-    )
+  it("uses the tab's own title, whatever the extractor kept of it", () => {
+    const title = "acme/tide-4-tables · Acme Hub"
+    expect(resolvePageTitle(makeDoc("", title), "Acme Hub")).toBe(title)
+  })
+
+  it("leaves out an unread count", () => {
+    expect(resolvePageTitle(makeDoc("", "(3) Inbox"), "")).toBe("Inbox")
+  })
+
+  it("uses the extractor's title when the page has none", () => {
+    expect(resolvePageTitle(makeDoc(""), "Real Article")).toBe("Real Article")
   })
 
   it("falls back to og:title when the extractor returned nothing", () => {
@@ -260,19 +347,14 @@ describe("resolvePageTitle", () => {
     expect(resolvePageTitle(document, "")).toBe("Plain Meta Title")
   })
 
-  it("strips ' | SiteName' and ' : Category' suffixes", () => {
-    const doc = makeDoc("", "")
-    expect(resolvePageTitle(doc, "Story | The Site")).toBe("Story")
-    expect(resolvePageTitle(doc, "Story : Category")).toBe("Story")
-  })
-
   it("returns 'Untitled' as a final fallback", () => {
     const doc = makeDoc("", "")
     expect(resolvePageTitle(doc, "")).toBe("Untitled")
   })
 
-  it("falls back to document.title when the extractor title contains 'untitled'", () => {
-    const doc = makeDoc("", "Doc Title")
-    expect(resolvePageTitle(doc, "Untitled - Page")).toBe("Doc Title")
+  it("prefers any real title over an untitled document", () => {
+    const doc = makeDoc("", "Untitled document")
+    expect(resolvePageTitle(doc, "Budget")).toBe("Budget")
+    expect(resolvePageTitle(doc, "")).toBe("Untitled document")
   })
 })

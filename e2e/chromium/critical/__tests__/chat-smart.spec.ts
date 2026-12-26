@@ -1,8 +1,10 @@
 import { expect, test } from "../../fixtures/extension"
 import {
+  ask,
   lastPromptText,
   openConfiguredPanel,
-  startFakeChatServer
+  startFakeChatServer,
+  toggleTab
 } from "../../fixtures/fake-chat-server"
 
 test("@critical context ring warns over capacity and compaction starts an editable draft", async ({
@@ -279,6 +281,53 @@ test("@critical hide metadata-only chat attachments until a document has saved t
     await expect(library.getByText(/floating island/)).toBeVisible()
     await expect(library.getByRole("listitem")).toHaveCount(1)
     expect(server.chats).toHaveLength(0)
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a page keeps its title, headings and table, and Show passage finds it", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const title = "acme/tide-4-tables · Acme Hub"
+  const server = await startFakeChatServer({
+    model,
+    reply: "Noted.",
+    pages: {
+      "/tides": `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+        <meta property="og:site_name" content="Acme Hub"></head><body><main><article>
+        <h1>Tide tables</h1><p>The harbour office measures both gates every morning.</p>
+        <h2>Heights</h2><table><thead><tr><th>Gate</th><th>High</th><th>Low</th></tr></thead>
+        <tbody><tr><td>North</td><td>4.2 m</td><td>0.6 m</td></tr><tr><td>South</td><td>3.9 m</td><td>0.8 m</td></tr></tbody></table>
+        </article></main></body></html>`
+    }
+  })
+  try {
+    const page = await extension.context.newPage()
+    await page.goto(`${server.origin}/tides`)
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model
+    })
+    await toggleTab(panel, title)
+    await ask(panel, server, "How high is the north gate?")
+    const prompt = lastPromptText(server.chats)
+    expect(prompt).toContain("## Heights")
+    expect(prompt).toContain("| Gate | High | Low |")
+    expect(prompt).toContain("| North | 4.2 m | 0.6 m |")
+
+    await panel.getByRole("button", { name: /View \d+ source/ }).click()
+    await panel
+      .getByRole("dialog")
+      .getByRole("button", { name: title })
+      .first()
+      .click()
+    await panel.getByRole("button", { name: "Show passage" }).click()
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+      .toContain("harbour office measures")
   } finally {
     await server.close()
   }

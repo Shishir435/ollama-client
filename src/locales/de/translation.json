@@ -19,6 +19,7 @@
       "tooltip": "Erweiterungseinstellungen"
     },
     "actions": {
+      "delete": "Löschen",
       "retry": "Wiederholen",
       "refresh": "Aktualisieren",
       "back": "Zurück"
@@ -51,13 +52,15 @@
     "loading": "Wird geladen…"
   },
   "extension": {
-    "name": "Ollama Client - Lokaler KI-Chat mit Ollama, LM Studio, llama.cpp",
+    "name": "Ollama Client - Lokale KI-Seitenleiste für jede Webseite",
     "short_name": "Ollama Client",
-    "description": "Lokale Erweiterung für private LLM-Chats mit Ollama, LM Studio und llama.cpp, mit lokalem RAG, Websuche und Seitenkontext.",
+    "description": "Fragen zu jeder Seite mit dem Modell deiner Wahl: Ollama, LM Studio, llama.cpp oder eigener API-Schlüssel. Gratis und Open Source.",
     "action_default_title": "Ollama Client öffnen",
     "ask_selection_menu": "Ollama Client dazu fragen",
     "tool_limit_reached": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",
     "add_selection_context_menu": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
+    "open_in_tab_menu": "Chat in einem Tab öffnen",
+    "find_page_menu": "Auf dieser Seite finden",
     "knowledge_maintenance_title": "Wissenspflege abgeschlossen",
     "knowledge_maintenance_body": "Doppelte Einträge aus deinem lokalen Wissen entfernt: {{count}}",
     "embedding_model_ready_title": "Embedding-Modell bereit",
@@ -167,7 +170,7 @@
     "status": {
       "connection_failed": {
         "title": "{{provider}} nicht erreichbar",
-        "message": "Starten Sie ihn und wählen Sie dann „Erneut versuchen“.",
+        "message": "Starten Sie ihn und wählen Sie dann „Erneut prüfen“.",
         "download": "Nicht installiert? Ollama herunterladen"
       },
       "no_models": {
@@ -276,8 +279,6 @@
       "more": "Mehr",
       "delete": "Nachricht löschen",
       "export": "Exportieren",
-      "export_format_json": "JSON",
-      "export_format_pdf": "PDF",
       "previous_version": "Vorherige Version",
       "next_version": "Nächste Version",
       "version_position": "Version {{current}} von {{total}}",
@@ -355,6 +356,7 @@
         "searching_memory": "Gedächtnis durchsuchen",
         "searching_context": "Kontext durchsuchen",
         "no_matching_page_chunks": "Keine passenden Seitenabschnitte",
+        "indexing_files": "Datei wird indiziert",
         "no_matching_file_chunks": "Keine passenden Dateiabschnitte",
         "recalled_past_conversation": "Kontext aus früheren Unterhaltungen abgerufen",
         "no_matching_memory": "Keine passende Erinnerung",
@@ -374,40 +376,29 @@
       "not_helpful_tooltip": "Das war nicht hilfreich"
     },
     "sources": {
+      "title": "Quellen",
+      "citation": "Quelle: {{title}}",
+      "cited_group": "Zitate",
+      "more_group": "Weitere",
+      "unused_group": "Gefunden, nicht verwendet ({{count}})",
+      "memory": "Frühere Chats",
+      "kind_tab": "Offener Tab",
+      "kind_file": "Datei",
+      "kind_memory": "Chat-Gedächtnis",
+      "kind_web": "Webseite",
+      "show_passages": "Textstellen aus {{title}}",
+      "passages_one": "{{count}} Textstelle",
+      "passages_other": "{{count}} Textstellen",
+      "unified_aria_one": "{{count}} Quelle anzeigen",
+      "unified_aria_other": "{{count}} Quellen anzeigen",
       "was_this_helpful": "War das hilfreich?",
       "helpful_aria": "Hilfreich",
       "not_helpful_aria": "Nicht hilfreich",
-      "rag_source_one": "{{count}} Dateiquelle",
-      "rag_source_other": "{{count}} Dateiquellen",
-      "view_retrieved_one": "{{count}} abgerufene Quelle anzeigen",
-      "view_retrieved_other": "{{count}} abgerufene Quellen anzeigen",
-      "retrieved_title": "Abgerufene Quellen ({{count}})",
-      "source_default": "Quelle",
-      "used_context_tooltip": "Verwendeter Kontext",
-      "used_context_aria": "Verwendeter Kontext ({{count}})",
-      "used_context_title": "Verwendeter Kontext ({{count}})",
-      "tab_context_label": "Tab-Kontext ({{count}})",
       "tab_context": "Kontext des ausgewählten Tabs",
-      "rag_context_label": "Aus Ihren Dateien ({{count}})",
-      "char_counts": "Seitenzeichen: {{tab}} | Dateizeichen: {{rag}}",
-      "trimmed": "gekürzt",
-      "web_engine": "über {{engine}}",
       "web_published": "Veröffentlicht: {{date}}",
-      "web_score": "Bewertung {{score}}",
       "web_unused_hint": "Erhöhe die Anzahl der Web-Suchergebnisse in den Einstellungen, um dem Modell mehr davon bereitzustellen.",
-      "web_unused_label": "Ebenfalls gefunden – nicht gesendet ({{count}})",
-      "unified_tooltip": "{{count}} Quellen",
-      "unified_aria": "{{count}} Quellen anzeigen",
-      "unified_title": "Quellen ({{count}})",
       "page_number": "Seite {{page}}",
       "copy_citation": "Quellenangabe für „{{title}}“ kopieren",
-      "unified_page": "Seite & Tabs ({{count}})",
-      "unified_knowledge": "Wissen ({{count}})",
-      "unified_web": "Web ({{count}})",
-      "filter_all": "Alle",
-      "filter_web": "Web",
-      "filter_knowledge": "Wissen",
-      "filter_local": "Lokal",
       "show_more": "{{count}} weitere anzeigen",
       "open_all_tabs": "Alle in Tabs öffnen",
       "partial": "Wegen des Kontextlimits nur teilweise enthalten"
@@ -532,6 +523,8 @@
       "no_model_selected_description": "Wähle im Modellmenü ein Modell, bevor du eine Nachricht sendest.",
       "chat_create_failed_title": "Chat konnte nicht gestartet werden",
       "chat_create_failed_description": "Das Erstellen des Chats ist fehlgeschlagen. Bitte versuche es erneut.",
+      "chat_in_use_title": "Dieser Chat wird in einem anderen Fenster verwendet",
+      "chat_in_use_description": "Vielleicht gibt es eine neue Nachricht. Sieh nach und versuche es dann erneut.",
       "message_save_failed_title": "Nachricht konnte nicht gesendet werden",
       "message_save_failed_description": "Das Speichern der Nachricht ist fehlgeschlagen. Bitte versuche es erneut.",
       "tools_omitted_title": "Antwort ohne Werkzeuge",
@@ -556,6 +549,7 @@
       "provider_server_error": "{{provider}} hatte beim Ausführen von {{model}} einen internen Fehler. Versuche es erneut; tritt er wieder auf, prüfe das Serverprotokoll.",
       "out_of_memory": "{{model}} braucht mehr Arbeitsspeicher, als auf diesem Gerät frei ist. Schließe andere Apps oder wähle ein kleineres Modell.",
       "model_crashed": "{{model}} ist beim Laden abgestürzt. Versuche es erneut; tritt es wieder auf, prüfe das Protokoll von {{provider}}.",
+      "model_load_failed": "{{provider}} konnte {{model}} nicht laden. Öffne {{provider}}, um den Grund zu sehen, oder wähle ein anderes Modell.",
       "ollama_cloud_signin": "{{model}} läuft in der Cloud von Ollama. Melde dich mit `ollama signin` an oder wähle ein lokales Modell.",
       "ollama_cloud_unreachable": "Ollama ist für {{model}} nicht erreichbar. Starte Ollama. Falls es schon läuft, braucht dieses Cloud-Modell `ollama signin`.",
       "provider_forbidden": "{{provider}} hat diese Anfrage abgelehnt. Prüfen Sie den API-Schlüssel in den Anbietereinstellungen oder die Zugriffsregeln eines vorgeschalteten Proxys.",
@@ -597,7 +591,11 @@
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
       "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
       "trimmed_action": "Einstellung Kontextgröße",
-      "per_chat_note": "Seite, Dateisuche und Websuche gelten nur für diesen Chat. Neue Chats starten mit deinen Einstellungen."
+      "per_chat_note": "Neue Chats beginnen mit deinen Einstellungen.",
+      "chat_group": "Dieser Chat darf nutzen",
+      "all_group": "Alle Chats",
+      "tabs_group": "Offene Tabs",
+      "chosen_tabs": "Tabs für die nächste Nachricht"
     },
     "artifacts": {
       "empty": "Kein Artefakt-Inhalt"
@@ -667,10 +665,6 @@
       "label": "Ausgewählter Seitentext",
       "remove": "Ausgewählten Text entfernen: {{text}}"
     },
-    "connector_picker": {
-      "title": "Konnektoren",
-      "description": "Wähle, welche Konnektoren dieser Chat nutzen darf. Gilt ab deiner nächsten Nachricht."
-    },
     "live": {
       "generating": "Antwort wird erzeugt",
       "finished": "Antwort fertig",
@@ -688,7 +682,9 @@
     "attachment": {
       "load_failed": "Inhalt konnte nicht geladen werden. Bitte erneut versuchen.",
       "processed_at": "Verarbeitet {{date}}"
-    }
+    },
+    "open_in_tab": "In Tab öffnen",
+    "current_page": "„Diese Seite“: {{title}}"
   },
   "file_upload": {
     "button": {
@@ -727,6 +723,8 @@
     "settings": {
       "max_file_size_label": "Maximale Dateigröße (MB)",
       "max_file_size_description": "Maximal zulässige Größe für einzelne Dateien. Größere Dateien benötigen möglicherweise länger zur Verarbeitung.",
+      "auto_embed_label": "Angehängte Dateien für die Suche vorbereiten",
+      "auto_embed_description": "Wenn deaktiviert, werden angehängte Dateien nicht eingebettet: So viel Text wie möglich wird mit deiner Frage gesendet. Dateien, die du unter „Dokumente“ hinzufügst, werden weiterhin vorbereitet.",
       "max_image_size_label": "Maximale Bildgröße (MB)",
       "max_image_size_description": "Maximal zulässige Größe für jedes an eine Nachricht angehängte Bild für Vision-Modelle."
     },
@@ -886,8 +884,8 @@
       "rag_settings_description": "Konfigurieren Sie, wie Dateien verwendet werden, um Fragen mit abgerufenem Kontext zu beantworten",
       "rag_enable_label": "Meine hochgeladenen Dateien durchsuchen",
       "rag_enable_description": "Nutzt passende Textstellen aus Ihren Dateien, um Fragen dazu zu beantworten",
-      "reranking_label": "Relevanz-Neubewertung",
-      "reranking_description": "Ordnet gefundene Textstellen danach neu, wie gut sie zu Ihrer Frage passen. Verbessert die Reihenfolge praktisch ohne Mehraufwand.",
+      "reranking_label": "Schwache Treffer auslassen",
+      "reranking_description": "Lässt Textstellen weg, die wenig mit Ihrer Frage zu tun haben.",
       "embedding_source_label": "Quelle für Embeddings",
       "embedding_source_description": "Einbettungen werden über Ihren lokalen Provider erzeugt (Ollama standardmäßig)",
       "embedding_source_default_provider": "Standard-Provider (Ollama)",
@@ -1104,7 +1102,6 @@
     },
     "actions": {
       "more": "Weitere Aktionen für {{title}}",
-      "more_default": "Chat-Sitzungsaktionen",
       "tooltip": "Weitere Aktionen",
       "pin": "Chat anheften",
       "unpin": "Chat lösen",
@@ -1139,7 +1136,6 @@
   },
   "tabs": {
     "select": {
-      "placeholder": "Offene Tabs auswählen",
       "search_placeholder": "Tabs suchen",
       "ready": "{{ready}}/{{selected}} ausgewählte Tabs bereit",
       "unreadable": "{{count}} nicht lesbar",
@@ -1165,6 +1161,14 @@
       "reliable": "{{percent}}% zuverlässig",
       "low_reliability": "Niedrige Extraktionszuverlässigkeit. Versuchen Sie: Scraper wechseln, Scrolltiefe anpassen oder manuelle Auswahlkontext verwenden.",
       "no_content": "(Noch kein extrahierter Inhalt)"
+    },
+    "read": {
+      "whole": "Die ganze Seite, ohne Menüs und Fußzeile.",
+      "main": "Nur der Haupttext: {{percent}} % der Wörter auf dieser Seite.",
+      "article": "Nur der Artikel: {{percent}} % der Wörter auf dieser Seite.",
+      "article_only": "Nur Artikel",
+      "take_whole": "Ganze Seite lesen",
+      "take_main": "Nur den Haupttext lesen"
     },
     "read_issue": {
       "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
@@ -1568,13 +1572,15 @@
       "embedding_health": {
         "title": "Gespeichertes Wissen muss neu aufgebaut werden",
         "description": "Ein Teil des gespeicherten Wissens wurde mit einem anderen Embedding-Modell indiziert ({{dimensions}} Dimensionen). Suche und Gedächtnis können fehlschlagen, bis Sie es neu aufbauen.",
-        "note": "Beim Neuaufbau werden alle Embeddings gelöscht und der Chatverlauf neu eingebettet. Datei-Uploads müssen erneut hochgeladen werden, um Wissen wiederherzustellen.",
+        "note": "Beim Neuaufbau werden Chatverlauf und hochgeladene Dateien mit dem aktuellen Modell neu eingebettet.",
         "memory_disabled": "Gedächtnis ist deaktiviert, daher wurden Chat-Embeddings nicht neu aufgebaut.",
         "action": "Embeddings neu aufbauen",
         "action_rebuilding": "Wird neu aufgebaut...",
         "confirm": "Embeddings neu aufbauen?",
-        "progress": "Chat-Embeddings werden neu aufgebaut ({{current}}/{{total}})",
+        "progress": "Embeddings werden neu aufgebaut ({{current}}/{{total}})",
         "success": "Embeddings erfolgreich neu aufgebaut.",
+        "files_failed": "Nicht neu aufgebaute Dateien: {{count}}",
+        "files_failed_description": "Sie behalten ihren alten Index. Prüfen Sie, ob das Embedding-Modell erreichbar ist, und starten Sie den Neuaufbau erneut.",
         "error": "Embeddings konnten nicht neu aufgebaut werden. Prüfen Sie, ob das Embedding-Modell erreichbar ist, und versuchen Sie es erneut."
       },
       "sections": {
@@ -2024,6 +2030,9 @@
         "mode_bundled": "Integriert",
         "mode_external": "Anbieter-Embeddings",
         "mode_bundled_help": "MiniLM läuft in der Erweiterung. Kein Server nötig.",
+        "workers": "Worker",
+        "workers_help": "Mehr Worker lesen Dateien und Seiten schneller. Jeder belegt beim Arbeiten etwa 300 MB Arbeitsspeicher.",
+        "workers_auto": "Automatisch",
         "mode_external_help": "Nutzen Sie Ollama, LM Studio, llama.cpp oder einen lokalen oder gehosteten Anbieter.",
         "switch_builtin": "Zum integrierten Modus wechseln",
         "switch_server": "Zu Anbieter-Embeddings wechseln",
@@ -2260,7 +2269,10 @@
         "url_use_suggestion": "{{url}} verwenden",
         "url_invalid": "Das ist keine gültige Adresse.",
         "url_protocol": "Nur Adressen mit http:// und https:// werden unterstützt.",
-        "local_network_notice": "Server im lokalen Netzwerk: Prompts gehen an ein anderes Gerät in Ihrem Netzwerk, nicht ins Internet."
+        "local_network_notice": "Server im lokalen Netzwerk: Prompts gehen an ein anderes Gerät in Ihrem Netzwerk, nicht ins Internet.",
+        "key_title": "{{provider}} verbinden",
+        "key_description": "Füge deinen {{provider}}-API-Schlüssel ein. Er wird nur in diesem Browser gespeichert.",
+        "connect": "Verbinden"
       },
       "models": {
         "title": "Modell-IDs",
@@ -2341,9 +2353,9 @@
         "success_title": "Backup exportiert"
       },
       "import": {
-        "label": "Backup importieren",
-        "description": "Stellen Sie ein aktuelles oder älteres ZIP-Backup über die datenschutzsichere Positivliste wieder her. Zugangsdaten und interner Zustand werden nie wiederhergestellt. Wiederhergestellte Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
-        "button": "Backup importieren"
+        "label": "Backup oder Chats importieren",
+        "description": "Wählen Sie ein Backup dieser Erweiterung (ZIP), einen Chat-Export aus Open WebUI (JSON) oder einen ChatGPT-Export (ZIP oder conversations.json). Ein Backup ersetzt Ihre Daten; Chats aus anderen Apps werden nur hinzugefügt. Zugangsdaten werden nie wiederhergestellt. Chats landen im Standard-Workspace; ordnen Sie rein lokale Chats danach neu zu.",
+        "button": "Datei importieren"
       },
       "import_confirm": {
         "title": "Ihre Daten durch dieses Backup ersetzen?",
@@ -2378,6 +2390,68 @@
       "unknown_error": "Unbekannter Fehler",
       "read_failed": "Die Backup-Datei konnte nicht gelesen werden. Prüfe, ob sie aus dieser Erweiterung exportiert wurde."
     },
+    "chat_import": {
+      "untitled": "Importierter Chat",
+      "confirm": "Chats importieren",
+      "stop": "Stoppen",
+      "title": {
+        "reading": "Datei wird gelesen",
+        "review": "Chats aus {{source}} importieren?",
+        "nothing": "Nichts Neues zu importieren",
+        "importing": "Chats werden importiert",
+        "finished": "Import abgeschlossen",
+        "cancelled": "Import gestoppt",
+        "failed": "Import nicht abgeschlossen",
+        "error": "Diese Datei lässt sich nicht importieren"
+      },
+      "description": {
+        "reading": "Es wird noch nichts gespeichert.",
+        "review": "Diese Chats werden Ihrem Verlauf hinzugefügt. Vorhandenes wird weder geändert noch gelöscht, und Modell und Einstellungen bleiben unverändert.",
+        "nothing": "Diese Datei enthält keine Chats, die hinzugefügt werden können.",
+        "importing": "Sie können jederzeit stoppen. Bereits hinzugefügte Chats bleiben erhalten.",
+        "finished": "Die Chats stehen mit ihrem ursprünglichen Datum im Verlauf. Die Stichwortsuche findet sie.",
+        "cancelled": "Die bisher hinzugefügten Chats bleiben im Verlauf. Importieren Sie dieselbe Datei erneut, um den Rest hinzuzufügen.",
+        "failed": "Einige Chats konnten nicht gespeichert werden. Die hinzugefügten bleiben im Verlauf. Prüfen Sie den freien Speicherplatz und importieren Sie dieselbe Datei erneut."
+      },
+      "error": {
+        "unrecognized": "Sie ist weder ein Backup dieser Erweiterung noch ein Chat-Export aus Open WebUI oder ChatGPT.",
+        "unreadable": "Die Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt oder wurde seit der Auswahl geändert.",
+        "too_large": "Sie überschreitet die Grenze von {{zipMb}} MB für ZIP- oder {{jsonMb}} MB für JSON-Dateien. Entpacken Sie einen großen ChatGPT-Export und importieren Sie die conversations-Dateien einzeln."
+      },
+      "count": {
+        "chats": "Chats",
+        "messages": "Nachrichten",
+        "duplicates": "Bereits im Verlauf",
+        "skipped": "Nicht importierbar",
+        "left_out": "Ausgelassen, mit Hinweis im Chat"
+      },
+      "skipped": {
+        "broken": "Beschädigt oder abgeschnitten",
+        "empty": "Keine lesbaren Nachrichten",
+        "too_large": "Zu groß (über {{chatMb}} MB oder {{messages}} Nachrichten)",
+        "not_chat": "Kein Chat",
+        "not_saved": "Konnte nicht gespeichert werden"
+      },
+      "left_out": {
+        "image": "Bilder",
+        "file": "Dateien und Audio",
+        "tool": "Tool-Aufrufe",
+        "gpt": "Eigene GPT-Konfigurationen",
+        "other": "Andere Inhalte"
+      },
+      "memory": {
+        "label": "Auch zum Gedächtnis hinzufügen",
+        "description": "Indexiert jede importierte Nachricht im Hintergrund, damit Antworten darauf zurückgreifen können. Bei vielen Chats kann das Stunden dauern."
+      },
+      "placeholder": {
+        "image": "[Bild nicht importiert]",
+        "file": "[Datei nicht importiert]",
+        "file_named": "[Datei nicht importiert: {{name}}]",
+        "tool": "[Tool-Aufruf nicht importiert]",
+        "gpt": "[GPT-Konfiguration nicht importiert]",
+        "other": "[Inhalt nicht importiert]"
+      }
+    },
     "saved": "Gespeichert",
     "presets": {
       "error_title": "Voreinstellung konnte nicht angewendet werden",
@@ -2399,7 +2473,6 @@
         "chunk_size": "Tokens pro Abschnitt beim Teilen von Text",
         "chunking_strategy": "Wie Dokumente für den Abruf aufgeteilt werden",
         "enhanced_chunking": "Intelligentere, strukturbewusste Textaufteilung",
-        "global_auto_embed": "Inhalte automatisch über alle Chats hinweg einbetten",
         "grounded_only": "Antworten nur auf die aktuelle Seite beschränken",
         "max_rag_chars": "Zeichenbudget für abgerufenen Kontext im Prompt",
         "max_tab_chars": "Zeichenbudget für Tab-Kontext im Prompt",
@@ -2407,7 +2480,7 @@
         "min_rerank": "Mindestbewertung, die ein Ergebnis übertreffen muss, um behalten zu werden",
         "search_limit": "Wie viele Ergebnisse in eine Antwort einfließen",
         "tab_access": "Modellen erlauben, deine anderen geöffneten Tabs zu lesen",
-        "use_reranking": "Abgerufene Ergebnisse für bessere Relevanz neu bewerten",
+        "use_reranking": "Ergebnisse weglassen, die wenig mit der Frage zu tun haben",
         "web_search": "Tool-fähigen Modellen erlauben, das Live-Web zu durchsuchen",
         "web_search_label": "Web-Suche"
       },
@@ -2419,7 +2492,7 @@
       "preview_hint": "Diese Einstellungen werden geändert:",
       "preview_title": "{{name}} anwenden",
       "privacy_strict": {
-        "description": "Kein Seitenzugriff, Antworten auf die geöffnete Seite verankert, kein automatisches Einbetten, Web-Suche aus.",
+        "description": "Kein Seitenzugriff, kein Gedächtnis, angehängte Dateien werden nicht eingebettet, Web-Suche aus.",
         "label": "Strenger Datenschutz"
       },
       "title": "Voreinstellungen"
@@ -2958,16 +3031,6 @@
   },
   "onboarding": {
     "step": "Schritt {{current}} von {{total}}",
-    "continue": "Weiter",
-    "privacy": {
-      "title": "Standardmäßig privat",
-      "description": "Wähle, wo deine Unterhaltungen verarbeitet werden. Ollama Client hat keine Produkt-Telemetrie.",
-      "local_storage": "Chats und Einstellungen werden in diesem Browserprofil gespeichert.",
-      "no_telemetry": "Prompts, Antworten und Fehler werden nicht an einen Ollama-Client-Server hochgeladen.",
-      "remote_policy": "Remote-Anbieter erhalten Anfragen direkt und wenden ihre eigenen Datenrichtlinien an.",
-      "permissions_jit": "Optionaler Browserzugriff wird erst angefragt, wenn du eine zugehörige Funktion nutzt.",
-      "host_access": "Der Seitenzugriff erlaubt der Erweiterung, von dir angefragte Websites zu lesen. Nichts wird gesendet, außer du konfigurierst einen Remote-Anbieter."
-    },
     "permissions": {
       "title": "Willkommen bei Ollama Client",
       "privacy": "Mit einem lokalen Anbieter bleiben Chats auf diesem Gerät. Ein Remote-Anbieter erhält nur, was du ihm sendest.",
@@ -2995,8 +3058,8 @@
       "skip": "Test überspringen"
     },
     "provider": {
-      "choose_title": "Anbieter auswählen",
-      "choose_description": "Lokale Anbieter verarbeiten alles auf deinem Gerät. Remote-Anbieter erhalten die Inhalte, die du sendest.",
+      "choose_title": "Wo soll deine KI laufen?",
+      "choose_description": "Läuft sie auf diesem Computer, bleiben deine Chats hier. Mit einem API-Schlüssel erhält der Anbieter nur, was du sendest. An uns geht nichts.",
       "local": "Lokaler Anbieter",
       "remote": "Remote-Anbieter",
       "key_configured": "API-Schlüssel konfiguriert",
@@ -3044,7 +3107,11 @@
       "remote_host": {
         "lead": "Ollama auf diesem Computer läuft wahrscheinlich, antwortet aber nur sich selbst. Führe auf dem Computer mit Ollama Folgendes aus und beende und öffne Ollama dann neu:",
         "after": "Immer noch keine Antwort? Erlaube Port 11434 in der Firewall dieses Computers und prüfe, ob beide Computer im selben Netzwerk sind."
-      }
+      },
+      "on_this_computer": "Auf diesem Computer",
+      "elsewhere": "Mit API-Schlüssel oder einem anderen Server",
+      "looking": "Ollama wird auf diesem Computer gesucht…",
+      "auto_connect": "Die Verbindung wird automatisch hergestellt, sobald {{provider}} läuft."
     },
     "auto": {
       "title": "{{provider}} ist bereit",
@@ -3207,5 +3274,48 @@
     "removeNamed": "{{name}} entfernen",
     "reindexOutdated_one": "{{count}} veraltetes neu indexieren",
     "reindexOutdated_other": "{{count}} veraltete neu indexieren"
+  },
+  "temporary_chat": {
+    "start": "Neuer temporärer Chat",
+    "label": "Temporärer Chat",
+    "notice": "Dieser Chat wird nicht in dieser Erweiterung gespeichert. Er endet, wenn du dieses Panel schließt oder einen anderen Chat öffnest. Dein Modellserver erhält deine Nachrichten trotzdem.",
+    "not_saved": "Nicht in dieser Erweiterung gespeichert",
+    "keep": "Chat behalten",
+    "kept": "Chat gespeichert",
+    "keep_failed": "Dieser Chat konnte nicht gespeichert werden. Er ist hier noch geöffnet.",
+    "leave_title": "Diesen temporären Chat verlassen?",
+    "leave_description": "Seine Nachrichten sind nicht gespeichert und lassen sich nicht wiederherstellen. Wähle zuerst „Chat behalten“, um sie zu speichern.",
+    "leave_confirm": "Chat verlassen",
+    "files_off": "Angehängte Dateien werden in dieser Erweiterung gespeichert, deshalb geht das in temporären Chats nicht. Füge stattdessen den Text ein.",
+    "pdf_off": "Beim Speichern als PDF wird der Chat kurz zwischengespeichert, deshalb geht das in temporären Chats nicht. Exportiere ihn stattdessen als JSON."
+  },
+  "rating": {
+    "title": "Ist Ollama Client nützlich für dich?",
+    "message": "Eine kurze Bewertung hilft anderen, die Erweiterung zu finden.",
+    "review": "Bewertung schreiben",
+    "dismiss": "Nein danke"
+  },
+  "find_page": {
+    "title": "Auf dieser Seite finden",
+    "no_model_needed": "Funktioniert ohne Chat-Modell.",
+    "placeholder": "Wonach suchst du?",
+    "intro": "Beschreibe es in eigenen Worten. Textstellen mit ähnlicher Bedeutung werden auch gefunden, wenn dort andere Wörter stehen. Die Seite wird nur auf diesem Gerät gelesen.",
+    "previous": "Vorheriger Treffer",
+    "next": "Nächster Treffer",
+    "position": "{{current}} von {{total}}",
+    "move_hint": "↑↓ zum Wechseln",
+    "reading": "{{read}} von {{total}} Textstellen gelesen",
+    "nothing": "Auf dieser Seite passt nichts dazu. Versuche es mit anderen Wörtern.",
+    "no_words": "Keine Textstelle auf dieser Seite enthält diese Wörter.",
+    "same_words": "Gleiche Wörter",
+    "same_meaning": "Ähnliche Bedeutung",
+    "words_only_language": "Die Suche nach Bedeutung funktioniert vorerst nur auf Englisch. Diese Textstellen enthalten deine Wörter.",
+    "words_only_model": "Das Modell für die Suche nach Bedeutung konnte nicht starten. Diese Textstellen enthalten deine Wörter.",
+    "opening": "Seite wird geöffnet…",
+    "off": "Das Lesen von Seiten ist in den Einstellungen deaktiviert.",
+    "private": "Seiten in privaten Fenstern werden nie gelesen.",
+    "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
+    "pdf": "Das ist ein PDF. Hier lassen sich nur Webseiten durchsuchen. Hänge es an einen Chat an, um Fragen dazu zu stellen.",
+    "failed": "Die Seite konnte nicht gelesen werden. Lade sie neu und versuche es erneut."
   }
 }

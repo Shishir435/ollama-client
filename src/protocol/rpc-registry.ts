@@ -50,6 +50,8 @@ import {
   ModelsDeleteResultSchema,
   ModelsUnloadRequestSchema,
   ModelsUnloadResultSchema,
+  ModelsPrimePromptRequestSchema,
+  ModelsPrimePromptResultSchema,
   ModelsWarmupRequestSchema,
   ModelsWarmupResultSchema
 } from "@ollama-client/contracts/model-rpc"
@@ -248,6 +250,14 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
      * the user would see on their first message.
      */
     timeoutMs: 120_000,
+    operation: "command"
+  },
+  [RpcMethod.ModelsPrimePrompt]: {
+    request: ModelsPrimePromptRequestSchema,
+    response: ModelsPrimePromptResultSchema,
+    allowedSources: extensionPagesOnly,
+    /** Includes loading the model, and reading a long chat on a slow computer. */
+    timeoutMs: 300_000,
     operation: "command"
   },
   [RpcMethod.ModelsSearchLibrary]: {

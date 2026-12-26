@@ -78,7 +78,7 @@ const mockProviderState = (
     setSelectedId,
     activeConfig: baseProvider,
     cspCompatibilityHint: null,
-    isLocalProvider: true,
+    apiKeyField: "none",
     isRemoteEndpoint: false,
     testingConnection: false,
     connectionStatus: null,
@@ -142,7 +142,7 @@ describe("ProviderSettings", () => {
     mockProviderState({
       selectedId: remoteProvider.id,
       activeConfig: remoteProvider,
-      isLocalProvider: false
+      apiKeyField: "plain"
     })
     render(<ProviderSettings route={{ providerId: remoteProvider.id }} />)
     expect(screen.getByDisplayValue(remoteProvider.baseUrl)).toBeVisible()
@@ -277,7 +277,7 @@ describe("ProviderSettings", () => {
       selectedId: customProvider.id,
       activeConfig: customProvider,
       isCustomProvider: true,
-      isLocalProvider: false,
+      apiKeyField: "plain",
       isRemoteEndpoint: true
     })
 
@@ -299,7 +299,7 @@ describe("ProviderSettings", () => {
       selectedId: customProvider.id,
       activeConfig: customProvider,
       isCustomProvider: true,
-      isLocalProvider: false,
+      apiKeyField: "plain",
       isRemoteEndpoint: true
     })
 
@@ -331,7 +331,7 @@ describe("ProviderSettings", () => {
     const actions = mockProviderState({
       selectedId: remoteProvider.id,
       activeConfig: remoteProvider,
-      isLocalProvider: false,
+      apiKeyField: "plain",
       isRemoteEndpoint: true,
       cspCompatibilityHint: "CSP hint",
       headerStatus: { dot: "bg-status-success", label: "connected" }

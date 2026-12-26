@@ -235,7 +235,17 @@ describe("LMStudioProvider.modelLifecycle", () => {
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
       json: async () => ({
-        data: [{ id: "qwen3-8b", arch: "qwen3", quantization: "Q4_K_M" }]
+        models: [
+          {
+            key: "qwen3-8b",
+            architecture: "qwen3",
+            quantization: { name: "Q4_K_M", bits_per_weight: 4 },
+            size_bytes: 5_000_000_000,
+            params_string: "8B",
+            loaded_instances: [{ id: "qwen3-8b" }, { id: "qwen3-8b:2" }]
+          },
+          { key: "on-disk-only", quantization: null, loaded_instances: [] }
+        ]
       })
     } as Response)
 
@@ -244,9 +254,16 @@ describe("LMStudioProvider.modelLifecycle", () => {
     ).resolves.toEqual([
       {
         name: "qwen3-8b",
-        sizeBytes: 0,
+        sizeBytes: 5_000_000_000,
         family: "qwen3",
-        parameterSize: "",
+        parameterSize: "8B",
+        quantizationLevel: "Q4_K_M"
+      },
+      {
+        name: "qwen3-8b:2",
+        sizeBytes: 5_000_000_000,
+        family: "qwen3",
+        parameterSize: "8B",
         quantizationLevel: "Q4_K_M"
       }
     ])
@@ -265,9 +282,36 @@ describe("LMStudioProvider.modelLifecycle", () => {
       "http://localhost:1234/api/v1/models/unload",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ model: "qwen3-8b" })
+        body: JSON.stringify({ instance_id: "qwen3-8b" })
       })
     )
+  })
+
+  it("sends the API key to every LM Studio route, and none when unset", async () => {
+    const authorizations = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(
+          ([, init]) =>
+            (init?.headers as Record<string, string> | undefined)?.Authorization
+        )
+    const useAll = async (provider: LMStudioProvider) => {
+      vi.mocked(fetch).mockReset()
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ id: "qwen3-8b" }], models: [] })
+      } as Response)
+      await provider.getModels()
+      await provider.modelLifecycle.listLoadedModels()
+      await provider.modelLifecycle.unloadModel("qwen3-8b")
+    }
+
+    await useAll(
+      new LMStudioProvider({ ...config, apiKey: " lm-key " } as never)
+    )
+    expect(authorizations()).toEqual(Array(4).fill("Bearer lm-key"))
+    await useAll(makeProvider())
+    expect(authorizations()).toEqual(Array(4).fill(undefined))
   })
 
   it("classifies lifecycle request failures inside the adapter", async () => {

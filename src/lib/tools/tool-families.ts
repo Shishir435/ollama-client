@@ -1,3 +1,4 @@
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ToolCategory, ToolDefinition } from "./types"
 
 /**
@@ -58,6 +59,19 @@ export const PAGE_ACCESS_TOOL_NAMES: ReadonlySet<string> = new Set([
   "capture_screenshot",
   "selected_text"
 ])
+
+/** Tools that keep what the model wrote: a stored reminder, a saved file. */
+const STORING_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "schedule_reminder",
+  "save_artifact"
+])
+
+/** A temporary chat is offered no tool that stores its words, and may call none. */
+export const chatAllowsTool = (
+  sessionId: string | undefined,
+  definition: ToolDefinition
+): boolean =>
+  !isTemporaryChatId(sessionId) || !STORING_TOOL_NAMES.has(definition.name)
 
 /**
  * Fallback family by `category`, for tools not in the explicit map (e.g. future

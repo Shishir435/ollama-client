@@ -9,6 +9,7 @@ import type { ChromeResponse } from "@/types/messaging"
 describe("selection button bootstrap", () => {
   let invalidate: (() => void) | undefined
   let reply: ((response?: ChromeResponse) => void) | undefined
+  const storageListeners = new Set<(changes: object) => void>()
   const sendMessage = vi.fn(
     (
       _message: unknown,
@@ -24,6 +25,16 @@ describe("selection button bootstrap", () => {
       toString: () => "selected text"
     } as Selection)
     Object.assign(chrome.runtime, { sendMessage })
+    vi.stubGlobal("chrome", {
+      ...chrome,
+      storage: {
+        onChanged: {
+          addListener: (listener: () => void) => storageListeners.add(listener),
+          removeListener: (listener: () => void) =>
+            storageListeners.delete(listener)
+        }
+      }
+    })
 
     const definition = selectionButton as unknown as {
       main: (ctx: { onInvalidated: (callback: () => void) => void }) => void
@@ -37,7 +48,10 @@ describe("selection button bootstrap", () => {
 
   afterEach(() => {
     invalidate?.()
+    expect(storageListeners.size).toBe(0)
     Reflect.deleteProperty(chrome.runtime, "lastError")
+    window.history.replaceState(null, "", "/")
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -86,6 +100,33 @@ describe("selection button bootstrap", () => {
     selectText()
 
     expect(sendMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it("stops asking while the toolbar is turned off for the page", () => {
+    const turnedOff = {
+      success: false,
+      error: { status: 403, message: "Selection actions are turned off" }
+    }
+    selectText()
+    reply?.(turnedOff)
+    selectText()
+    selectText()
+    expect(sendMessage).toHaveBeenCalledTimes(1)
+
+    for (const listener of storageListeners) listener({ theme: {} })
+    selectText()
+    expect(sendMessage).toHaveBeenCalledTimes(1)
+
+    for (const listener of storageListeners)
+      listener({ "content-extraction-config": {} })
+    selectText()
+    expect(sendMessage).toHaveBeenCalledTimes(2)
+
+    /** A page that changes its address without a load gets a fresh answer. */
+    reply?.(turnedOff)
+    window.history.replaceState(null, "", "/another-page")
+    selectText()
+    expect(sendMessage).toHaveBeenCalledTimes(3)
   })
 
   it("retries after a runtime messaging failure", () => {

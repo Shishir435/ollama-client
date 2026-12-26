@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { setChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { selectionContextStore } from "@/features/chat/stores/selection-context-store"
+import { useFindPageStore } from "@/features/find-by-meaning/stores/find-page-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import type { ChatSession } from "@/types"
 import { ChatEmptyState } from "../chat-empty-state"
@@ -86,6 +87,11 @@ const providerModels = vi.hoisted(() => ({
     string,
     unknown
   >
+}))
+const chatTab = vi.hoisted(() => ({ isChatTab: vi.fn(() => false) }))
+vi.mock("@/lib/chat-tab", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/chat-tab")>()),
+  isChatTab: chatTab.isChatTab
 }))
 vi.mock("@/features/model/hooks/use-provider-models", () => ({
   useProviderModels: () => providerModels.value
@@ -164,7 +170,10 @@ describe("ChatEmptyState", () => {
 
   it("keeps a draft when choosing a starter prompt", () => {
     chatInputStore.getState().setInput("My draft")
+    chatTab.isChatTab.mockReturnValue(true)
     renderEmptyChat()
+    /** Beside no page there is nothing to search, so ideas take that place. */
+    expect(screen.queryByRole("button", { name: "find_page.title" })).toBeNull()
     fireEvent.click(
       screen.getByRole("button", { name: "welcome.prompts.brainstorm.label" })
     )
@@ -206,6 +215,23 @@ describe("ChatEmptyState", () => {
     expect(screen.getByText("onboarding.provider.recheck")).toBeTruthy()
     expect(screen.getByText("onboarding.provider.open_setup")).toBeTruthy()
     expect(screen.getByText(/welcome.setup_guide.full_guide_link/)).toBeTruthy()
+  })
+
+  it("offers finding on the page whether or not a model can answer", () => {
+    const button = () =>
+      screen.queryByRole("button", { name: "find_page.title" })
+    const { rerender } = renderEmptyChat()
+    fireEvent.click(button() as HTMLElement)
+    expect(useFindPageStore.getState().isOpen).toBe(true)
+    useFindPageStore.setState({ isOpen: false })
+    expect(screen.queryByText("find_page.no_model_needed")).toBeNull()
+    providerModels.value = { ...providerModels.value, status: "error" }
+    rerender()
+    providerModels.value = { ...providerModels.value, status: "loading" }
+    rerender()
+    fireEvent.click(button() as HTMLElement)
+    expect(useFindPageStore.getState().isOpen).toBe(true)
+    useFindPageStore.setState({ isOpen: false })
   })
 
   it("reads on click, stages the titled page and drafts a prompt without sending", async () => {

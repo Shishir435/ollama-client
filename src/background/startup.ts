@@ -2,12 +2,16 @@ import { resumeIncompleteTurnRuns } from "@/background/durable-turn-runtime"
 import { initializeContextMenu } from "@/background/handlers/handle-context-menu"
 import { updateDNRRules } from "@/background/lib/dnr"
 import { registerOmniboxQuickAsk } from "@/background/lib/omnibox"
+import {
+  openChatSurface,
+  toggleChatSurface
+} from "@/background/lib/open-chat-surface"
 import { reinjectSelectionLoader } from "@/background/lib/reinject-content-scripts"
 import { registerReminderAlarms } from "@/background/lib/reminders"
 import { clearModelToolCapabilityCache } from "@/background/lib/resolve-model-tools"
 import { registerScheduledJobs } from "@/background/lib/scheduled-jobs"
 import { resumePendingAppLifecycle } from "@/lib/app-reset"
-import { browser, isChromiumBased } from "@/lib/browser-api"
+import { action, browser, isChromiumBased } from "@/lib/browser-api"
 import { EXTERNAL_URLS, STORAGE_KEYS } from "@/lib/constants"
 import { recordDiagnosticEvent } from "@/lib/diagnostics/diagnostic-recorder"
 import { resumeNativeMigration } from "@/lib/embeddings/native/migration"
@@ -28,6 +32,7 @@ import {
 } from "@/lib/settings-history/settings-history"
 import { recoverBackupImport } from "@/lib/storage/backup-import-transaction"
 import { overflowKey } from "@/lib/storage/portable-overflow"
+import { settlePrivacyStrictEmbedding } from "@/lib/storage/privacy-strict-embedding"
 import { migrateLegacyProviderStorage } from "@/lib/storage/provider-migration"
 import { removeRetiredStorageKeys } from "@/lib/storage/retired-keys"
 import { settleLegacySelectionActionsDefault } from "@/lib/storage/selection-actions-default"
@@ -35,51 +40,7 @@ import { getToolRegistry } from "@/lib/tools/build-tool-registry"
 import { settleLegacyWebSearchDefault } from "@/lib/tools/web-search/config"
 import type { ChromeSidePanel } from "@/types"
 
-const openClientWindow = () => {
-  browser.windows.create({
-    url: browser.runtime.getURL("sidepanel.html"),
-    type: "popup",
-    width: 420,
-    height: 640
-  })
-}
-
-/**
- * Open the chat surface for a tab: the native side panel on Chromium, a popup
- * window on Firefox (or when no window context is available). Used by the
- * toolbar action's `onClicked` (the keyboard hotkey uses the reserved
- * `_execute_action` command, which toggles the panel natively).
- */
-const openPanelForTab = (tab?: { id?: number; windowId?: number }) => {
-  if (isChromiumBased() && "sidePanel" in browser) {
-    const windowId = tab?.windowId
-    if (!windowId) {
-      openClientWindow()
-      return
-    }
-
-    const sidePanel = (browser as unknown as { sidePanel: ChromeSidePanel })
-      .sidePanel
-    sidePanel.open({ windowId, tabId: tab?.id }).catch((error) => {
-      logger.warn(
-        "Failed to open side panel, falling back to popup",
-        "BackgroundSW",
-        { error }
-      )
-      openClientWindow()
-    })
-    return
-  }
-
-  openClientWindow()
-}
-
 const registerActionHandler = () => {
-  const actionAPI =
-    browser.action ||
-    (browser as unknown as { browserAction?: typeof browser.action })
-      .browserAction
-
   if (isChromiumBased() && "sidePanel" in browser) {
     const sidePanel = (
       browser as unknown as {
@@ -93,17 +54,11 @@ const registerActionHandler = () => {
         logger.error("SidePanel error", "BackgroundSW", { error })
       )
 
-    if (actionAPI) {
-      actionAPI.onClicked.addListener((tab) => openPanelForTab(tab))
-    }
+    action?.onClicked.addListener((tab) => openChatSurface(tab))
     return
   }
 
-  if (actionAPI) {
-    actionAPI.onClicked.addListener(() => {
-      openClientWindow()
-    })
-  }
+  action?.onClicked.addListener((tab) => toggleChatSurface(tab))
 }
 
 const registerInstallHandlers = () => {
@@ -267,6 +222,8 @@ interface StartupTask {
   id: string
   name: string
   run: (signal: AbortSignal) => Promise<unknown>
+  /** Runs until it is done, however long that takes. */
+  unlimited?: true
 }
 
 /**
@@ -283,6 +240,11 @@ const SCHEMA_STARTUP_TASKS: StartupTask[] = [
     id: "backup-import",
     name: "interrupted settings import",
     run: (signal) => recoverBackupImport(signal)
+  },
+  {
+    id: "privacy-strict-embedding",
+    name: "Privacy strict settings",
+    run: (signal) => settlePrivacyStrictEmbedding(signal)
   },
   {
     id: "provider-migration",
@@ -312,10 +274,17 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
     name: "stale tool-loop checkpoints",
     run: (signal) => pruneStaleToolLoopRuns(undefined, signal)
   },
+  /**
+   * An answer has no time limit when it is first asked, so it has none here.
+   * Cutting it off left half an answer that looked finished, and asked the
+   * model all over again on the next start. Stop still ends it, and the other
+   * worker keeps going through the rest of this list.
+   */
   {
     id: "durable-turns",
     name: "durable turns",
-    run: (signal) => resumeIncompleteTurnRuns(signal)
+    unlimited: true,
+    run: () => resumeIncompleteTurnRuns()
   },
   // Ordered after turn recovery in the same list rather than before it: the
   // prune only touches settled rows, so it cannot race resumption, and a boot
@@ -381,7 +350,8 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
 const WORKFLOW_STARTUP_CONCURRENCY = 2
 
 /**
- * Nothing at startup may block the boot forever.
+ * Nothing at startup may block the boot forever. Resumed answers are exempt:
+ * they hold one of the two workflow workers and nothing waits for them.
  *
  * Data-shape recovery runs in series because each step rewrites what the next
  * one reads, which also means a step that never settles takes every later step
@@ -482,7 +452,8 @@ const withStartupDeadline = async (task: StartupTask): Promise<void> => {
 
 const runStartupTask = async (task: StartupTask): Promise<void> => {
   try {
-    await withStartupDeadline(task)
+    if (task.unlimited) await task.run(new AbortController().signal)
+    else await withStartupDeadline(task)
   } catch (error) {
     if (error instanceof StartupTaskTimeoutError) {
       logger.warn(
@@ -582,7 +553,7 @@ export const initializeBackgroundStartup = (
   registerToolRegistryInvalidation()
   initializePortableSettingsHistory()
   registerSettingsHistory()
-  registerOmniboxQuickAsk(openPanelForTab)
+  registerOmniboxQuickAsk(openChatSurface)
   registerScheduledJobs()
   registerReminderAlarms()
   registerAlarmPermissionReactivation()

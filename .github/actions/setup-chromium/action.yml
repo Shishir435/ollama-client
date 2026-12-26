@@ -1,0 +1,39 @@
+name: Set up Chromium
+description: Install the Chromium that matches the Playwright version. Run after setup.
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: playwright
+      shell: bash
+      run: |
+        echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    # Keyed on the Playwright version, so a browser download happens only when
+    # that dependency actually changes.
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+    # The runner image ships Google's Chrome apt source, and Playwright's
+    # dependency install runs `apt-get update` across every source. That
+    # mirror serves a stale index often enough to fail the whole gate for a
+    # repository nothing here reads, so it is dropped first.
+    - name: Install Chromium
+      # `--with-deps` is apt, which is most of this step even when the
+      # browser cache hit and nothing is downloaded. The runner image
+      # already ships Chromium's shared libraries, so only a cold cache
+      # needs them. A launch failing on a missing shared object means this
+      # branch was wrong: run `--with-deps` unconditionally again.
+      shell: bash
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/google-chrome*.list \
+          /etc/apt/sources.list.d/google*.list
+        if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+          pnpm exec playwright install chromium
+        else
+          pnpm exec playwright install --with-deps chromium
+        fi

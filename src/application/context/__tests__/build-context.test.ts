@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // Every external dep is mocked at the module boundary so we can drive
 // the orchestration logic deterministically without booting the real
@@ -43,6 +43,29 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   }
 }))
 
+vi.mock("@/lib/repositories/ingestion-runs", () => ({
+  listIncompleteIngestionRuns: vi.fn(async () => [])
+}))
+
+/** Every file has passages, unless a test names it as never embedded. */
+const neverEmbedded = vi.hoisted(() => new Set<string>())
+vi.mock("@/lib/embeddings/db", () => ({
+  vectorDb: {
+    vectors: {
+      where: () => ({
+        equals: (fileId: string) => ({
+          count: async () => (neverEmbedded.has(fileId) ? 0 : 1)
+        })
+      })
+    }
+  }
+}))
+
+vi.mock("../chat-pages", () => ({
+  findChatPages: vi.fn(),
+  pagesStillAllowed: vi.fn()
+}))
+
 vi.mock("@/lib/providers/factory", () => ({
   ProviderFactory: {
     getProviderForModel: vi.fn()
@@ -59,6 +82,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import {
   getActiveKnowledgeSet,
   getKnowledgeSet,
@@ -66,12 +90,14 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { getPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { ProviderFactory } from "@/lib/providers/factory"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import {
   resetModelPreferences,
   seedModelPreferences
 } from "@/test/model-preferences-fake"
 import type { ChatMessage } from "@/types"
 import { type BuildRagContextOptions, buildRagContext } from "../build-context"
+import { findChatPages, pagesStillAllowed } from "../chat-pages"
 
 const mockedClassify = vi.mocked(classifyQuery)
 const mockedRetrieve = vi.mocked(retrieveContext)
@@ -112,6 +138,7 @@ const ragsetOn = () =>
     confidence: 0.9,
     shouldUseRAG: true,
     suggestedTopK: 5,
+    suggestedMaxTokens: 1600,
     suggestedMode: "hybrid"
   } as never)
 
@@ -221,9 +248,8 @@ describe("selected page and attached files", () => {
       )
 
       expect(mockedRetrieve).not.toHaveBeenCalled()
-      expect(result.contentWithRAG).toContain(
-        `Compare these notes\n\n---\n\n${pageFact}`
-      )
+      expect(result.contentWithRAG).toContain(pageFact)
+      expect(result.contentWithRAG).toMatch(/\n\n---\n\nCompare these notes$/)
       expect(result.promptContextStats.tabContextTruncated).toBe(true)
       expect(
         result.promptContextStats.tabContextLength +
@@ -459,6 +485,32 @@ describe("page (tab) context", () => {
   })
 })
 
+describe("how many passages an answer may use", () => {
+  const topKFor = async (chosen?: number) => {
+    ragsetOn()
+    mockedGetKnowledgeSetFileIds.mockResolvedValue(["f1"])
+    mockedGetActiveKnowledgeSet.mockResolvedValue({ id: "ks-1" } as never)
+    vi.spyOn(knowledgeConfig, "getChosenTopK").mockResolvedValue(chosen)
+    mockedRetrieve.mockResolvedValueOnce({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+    await buildRagContext(defaults({ rawInput: "Q" }))
+    return mockedRetrieve.mock.calls[0]?.[2]
+  }
+
+  it("follows the kind of question while the setting is untouched", async () => {
+    expect(await topKFor()).toMatchObject({ topK: 5, passageTokens: 1600 })
+  })
+
+  it("uses the number the person chose, without a second limit", async () => {
+    const options = await topKFor(15)
+    expect(options).toMatchObject({ topK: 15 })
+    expect(options).not.toHaveProperty("passageTokens")
+  })
+})
+
 describe("knowledge set overrides", () => {
   it("uses the knowledge set's custom ragPrompt + retrieval overrides", async () => {
     ragsetOn()
@@ -582,6 +634,36 @@ describe("knowledge set overrides", () => {
     expect(mockedRetrieve.mock.calls[0]?.[1]).toEqual(["ks-file"])
   })
 
+  it("sends attached files whole only when each fits its share", async () => {
+    ragsetOn()
+    const file = (fileId: string) =>
+      ({
+        metadata: {
+          fileId,
+          fileName: `${fileId}.txt`,
+          fileType: "text",
+          fileSize: 1,
+          processedAt: 0
+        },
+        text: "abc"
+      }) as never
+    await buildRagContext(
+      defaults({ files: [file("f1"), file("f2")], maxRagContextChars: 4000 })
+    )
+
+    const fits = mockedRetrieve.mock.calls[0]?.[2]?.fits
+    const source = (fileId: string, length: number) => ({
+      id: fileId,
+      fileId,
+      title: fileId,
+      content: "x".repeat(length),
+      score: 0
+    })
+    expect(fits?.([source("f1", 1000), source("f2", 1000)])).toBe(true)
+    expect(fits?.([source("f1", 100), source("f2", 2500)])).toBe(false)
+    expect(fits?.([source("f1", 100), source("other", 3900)])).toBe(false)
+  })
+
   it("explicit files in the request scope the search to those file ids", async () => {
     ragsetOn()
     await buildRagContext(
@@ -638,6 +720,28 @@ describe("fallbacks", () => {
 
     expect(result.ragSources?.sources[0].title).toBe("doc.txt")
     expect(result.contentWithRAG).toContain("FULL FILE TEXT")
+  })
+
+  it("sends the text of a file that was never embedded, without a search", async () => {
+    ragsetOn()
+    neverEmbedded.add("private")
+    try {
+      const out = await buildRagContext(
+        defaults({
+          rawInput: "What does it say?",
+          files: [
+            {
+              text: "PRIVATE FILE TEXT",
+              metadata: { fileName: "a.txt", fileId: "private" }
+            }
+          ] as never
+        })
+      )
+      expect(mockedRetrieve).not.toHaveBeenCalled()
+      expect(out.contentWithRAG).toContain("PRIVATE FILE TEXT")
+    } finally {
+      neverEmbedded.clear()
+    }
   })
 
   it("file fallback truncates content over 10000 chars and marks it", async () => {
@@ -1120,18 +1224,366 @@ describe("conversation-memory recall (file-independent)", () => {
   })
 })
 
+describe("a file that is still being indexed", () => {
+  const indexing = vi.mocked(listIncompleteIngestionRuns)
+  const attached = () =>
+    defaults({
+      rawInput: "what is on page 40?",
+      files: [
+        {
+          text: "THE FIRST PAGE",
+          metadata: { fileName: "a.pdf", fileId: "f1" }
+        } as never
+      ]
+    })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    ragsetOn()
+    mockedRetrieve.mockResolvedValue({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    indexing.mockReset().mockResolvedValue([])
+  })
+
+  it("is searched once its indexing ends", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const onActivityEvent = vi.fn()
+    const built = buildRagContext({ ...attached(), onActivityEvent })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(onActivityEvent.mock.lastCall?.[0]).toMatchObject([
+      { labelKey: "chat.reasoning.trace.indexing_files", status: "running" }
+    ])
+
+    indexing.mockResolvedValue([{ fileId: "another" }] as never)
+    await vi.advanceTimersByTimeAsync(250)
+    await built
+    expect(mockedRetrieve).toHaveBeenCalledOnce()
+  })
+
+  it("is searched as it stands when indexing never ends", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const built = buildRagContext(attached())
+    await vi.advanceTimersByTimeAsync(121_000)
+    await built
+    expect(mockedRetrieve).toHaveBeenCalledOnce()
+  })
+
+  it("stops waiting when the turn is stopped", async () => {
+    indexing.mockResolvedValue([{ fileId: "f1" }] as never)
+    const controller = new AbortController()
+    const built = buildRagContext({ ...attached(), signal: controller.signal })
+    const stopped = expect(built).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(1000)
+    controller.abort()
+    await stopped
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+  })
+})
+
+describe("a follow-up about a file attached earlier", () => {
+  const followUp = (rawInput: string) =>
+    defaults({
+      rawInput,
+      retrievalToolsActive: true,
+      retrievalPolicy: {
+        memoryEnabled: false,
+        ragEnabled: true,
+        groundedOnlyMode: false,
+        fileIds: ["f1"]
+      }
+    })
+  beforeEach(() => {
+    ragsetOn()
+    mockedStorageGet.mockResolvedValue(true as never)
+    mockedRetrieve.mockResolvedValue({
+      documents: [{ id: "c9" }],
+      formattedContext: "THE ANSWER",
+      sources: [
+        {
+          id: "c9",
+          fileId: "f1",
+          title: "a.pdf",
+          content: "THE ANSWER",
+          score: 0.9
+        }
+      ]
+    } as never)
+  })
+
+  it("gets its passages without forbidding other answers", async () => {
+    const { contentWithRAG } = await buildRagContext(
+      followUp("and on page 41?")
+    )
+    expect(mockedRetrieve.mock.lastCall?.[1]).toEqual(["f1"])
+    expect(contentWithRAG).toContain("THE ANSWER")
+    expect(contentWithRAG).toContain("Otherwise ignore them.")
+    expect(contentWithRAG).not.toContain("Use context.")
+  })
+
+  it("never sends the whole file to summarize an answer", async () => {
+    mockedClassify.mockReturnValue({
+      intent: "summarization",
+      shouldUseRAG: true,
+      suggestedTopK: 8,
+      suggestedMaxTokens: 2600,
+      suggestedMode: "full"
+    } as never)
+    await buildRagContext(followUp("summarize that in one line"))
+    expect(mockedRetrieve.mock.lastCall?.[2]).toMatchObject({
+      mode: "similarity"
+    })
+  })
+})
+
+describe("a follow-up about a page used earlier", () => {
+  const PAGE = {
+    id: "7",
+    title: "Krill",
+    content: "THE WHOLE PAGE",
+    page: { address: "hash-a", view: "hash-v" }
+  }
+  const OTHER = { id: "8", title: "Cod", content: "ANOTHER WHOLE PAGE" }
+  const policy = {
+    sessionId: "chat-1",
+    memoryEnabled: false,
+    ragEnabled: true,
+    groundedOnlyMode: false,
+    fileIds: [] as string[]
+  }
+  const followUp = (overrides: Partial<BuildRagContextOptions> = {}) =>
+    defaults({
+      rawInput: "how large is the population?",
+      memoryEnabled: false,
+      retrievalPolicy: policy,
+      ...overrides
+    })
+  const passage = (fileId: string, content: string) => ({
+    documents: [{ id: `c${fileId}` }],
+    formattedContext: content,
+    sources: [{ id: `c${fileId}`, fileId, title: "Krill", content, score: 0.9 }]
+  })
+  const read = vi.fn()
+
+  beforeEach(() => {
+    ragsetOn()
+    read.mockResolvedValue([PAGE, OTHER])
+    vi.mocked(findChatPages).mockResolvedValue(read)
+    vi.mocked(pagesStillAllowed).mockImplementation(async (pages) => pages)
+    mockedRetrieveFromSources.mockResolvedValue(
+      passage("7", "379 million tonnes") as never
+    )
+  })
+
+  it.each([true, false])(
+    "quotes the matching passages when the model has tools: %s",
+    async (retrievalToolsActive) => {
+      const result = await buildRagContext(followUp({ retrievalToolsActive }))
+      expect(mockedRetrieveFromSources).toHaveBeenCalledExactlyOnceWith(
+        "how large is the population?",
+        [PAGE, OTHER],
+        expect.objectContaining({
+          matchesOnly: true,
+          topK: 5,
+          passageTokens: 1600
+        })
+      )
+      expect(result.contentWithRAG).toContain("379 million tonnes")
+      expect(result.contentWithRAG).not.toContain("WHOLE PAGE")
+      expect(result.contentWithRAG).toContain("pages used earlier in this chat")
+      expect(result.contentWithRAG).toContain("Otherwise ignore them.")
+      expect(result.contentWithRAG).not.toContain("Use context.")
+      expect(result.ragSources?.sources[0]).toMatchObject({
+        fileId: "7",
+        title: "Krill"
+      })
+      expect(result.promptContextStats.usedContextChunks[0].source).toBe("tab")
+    }
+  )
+
+  it("records only the quoted page, for the next question and a regenerate", async () => {
+    const { promptContextStats } = await buildRagContext(followUp())
+    expect(promptContextStats.selection).toMatchObject({
+      hasTabContext: false,
+      tabs: [{ id: "7", page: PAGE.page }]
+    })
+    expect(promptContextStats.selection?.tabs).toHaveLength(1)
+  })
+
+  it("sends the question alone when nothing on the page matches", async () => {
+    mockedRetrieveFromSources.mockResolvedValue({
+      documents: [],
+      formattedContext: "",
+      sources: []
+    } as never)
+    const result = await buildRagContext(
+      followUp({ rawInput: "translate your last answer" })
+    )
+    expect(result.contentWithRAG).toBe("translate your last answer")
+    expect(result.promptContextStats.selection?.tabs).toEqual([])
+  })
+
+  it("leaves out a page unticked while it was searched", async () => {
+    mockedRetrieveFromSources.mockResolvedValue({
+      documents: [{ id: "c7" }, { id: "c8" }],
+      formattedContext: "379 million tonnes and cod",
+      sources: [
+        ...passage("7", "379 million tonnes").sources,
+        ...passage("8", "cod").sources
+      ]
+    } as never)
+    vi.mocked(pagesStillAllowed).mockResolvedValue([OTHER])
+    const result = await buildRagContext(followUp())
+    expect(pagesStillAllowed).toHaveBeenCalledWith([PAGE, OTHER], "chat-1")
+    expect(JSON.stringify(result)).not.toContain("379 million")
+    expect(result.contentWithRAG).toContain("cod")
+
+    vi.mocked(pagesStillAllowed).mockResolvedValue([])
+    const none = await buildRagContext(followUp())
+    expect(none.contentWithRAG).toBe("how large is the population?")
+    expect(none.promptContextStats.selection?.tabs).toEqual([])
+  })
+
+  it("still reads them when only file search is off", async () => {
+    const off = { ...policy, ragEnabled: false }
+    const result = await buildRagContext(
+      followUp({ retrievalPolicy: off, memoryEnabled: true })
+    )
+    expect(result.contentWithRAG).toContain("379 million tonnes")
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
+
+    vi.mocked(findChatPages).mockClear()
+    const attached = await buildRagContext(
+      followUp({
+        retrievalPolicy: off,
+        hasTabContext: true,
+        contextText: "NEW PAGE",
+        tabDocuments: [{ id: "9", title: "New", content: "NEW PAGE" }]
+      })
+    )
+    expect(findChatPages).not.toHaveBeenCalled()
+    expect(attached.contentWithRAG).toContain("NEW PAGE")
+  })
+
+  it("does not open a page for small talk", async () => {
+    mockedClassify.mockReturnValue({ shouldUseRAG: false } as never)
+    await buildRagContext(followUp({ rawInput: "thanks!" }))
+    expect(findChatPages).not.toHaveBeenCalled()
+  })
+
+  it("shows no reading step when no used page is open", async () => {
+    vi.mocked(findChatPages).mockResolvedValue(undefined)
+    const result = await buildRagContext(followUp())
+    expect(result.promptContextStats.activityEvents).toEqual([])
+    expect(result.contentWithRAG).toBe("how large is the population?")
+  })
+
+  it("uses the page this message brings instead", async () => {
+    await buildRagContext(
+      followUp({
+        hasTabContext: true,
+        contextText: "NEW PAGE",
+        tabDocuments: [{ id: "9", title: "New", content: "NEW PAGE" }]
+      })
+    )
+    expect(findChatPages).not.toHaveBeenCalled()
+    expect(mockedRetrieveFromSources.mock.lastCall?.[2]).toMatchObject({
+      matchesOnly: false
+    })
+  })
+
+  it("shares the prompt with the chat's files and names both", async () => {
+    mockedRetrieve.mockResolvedValue(passage("f1", "FROM THE FILE") as never)
+    mockedRetrieveFromSources.mockResolvedValue(
+      passage("7", "x".repeat(9000)) as never
+    )
+    const result = await buildRagContext(
+      followUp({
+        retrievalPolicy: { ...policy, sessionId: undefined, fileIds: ["f1"] }
+      })
+    )
+    expect(result.contentWithRAG).toContain(
+      "files and pages used earlier in this chat"
+    )
+    expect(result.contentWithRAG).toContain("FROM THE FILE")
+    expect(result.promptContextStats.tabContextLength).toBeLessThanOrEqual(2000)
+  })
+
+  it("stays strict when only the page may be used", async () => {
+    const result = await buildRagContext(followUp({ groundedOnlyMode: true }))
+    expect(result.promptContextStats.insufficientContext).toBe(false)
+    expect(result.contentWithRAG).toContain("379 million tonnes")
+    expect(result.contentWithRAG).not.toContain("Otherwise ignore them.")
+  })
+
+  it("looks for them again on a replay, and does without those gone", async () => {
+    const replay = followUp({ replayOfUserMessageId: 4 })
+    await buildRagContext(replay)
+    expect(vi.mocked(findChatPages).mock.lastCall?.[0].messages).toEqual(
+      replay.messages
+    )
+    expect(mockedRetrieveFromSources.mock.lastCall?.slice(1)).toMatchObject([
+      [PAGE, OTHER],
+      { matchesOnly: true }
+    ])
+    mockedRetrieveFromSources.mockClear()
+    vi.mocked(findChatPages).mockResolvedValue(undefined)
+    const result = await buildRagContext(replay)
+    expect(mockedRetrieveFromSources).not.toHaveBeenCalled()
+    expect(result.contentWithRAG).toBe("how large is the population?")
+  })
+})
+
 describe("retrieval-tool gating", () => {
-  it("skips file and memory auto-injection when the model has retrieval tools", async () => {
+  it("leaves saved files and memory to the model when it has retrieval tools", async () => {
     ragsetOn()
     mockedGetKnowledgeSetFileIds.mockResolvedValue(["f1"])
+    mockedGetActiveKnowledgeSet.mockResolvedValue({
+      id: "ks-1",
+      name: "K"
+    } as never)
 
     await buildRagContext(
       defaults({
         rawInput: "who is shishir?",
+        memoryEnabled: true,
+        retrievalToolsActive: true
+      })
+    )
+
+    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
+  })
+
+  it("searches an attached file even when the model has retrieval tools", async () => {
+    ragsetOn()
+    mockedRetrieve.mockResolvedValue({
+      documents: [{ id: "c9" }],
+      formattedContext: "THE ANSWER",
+      sources: [
+        {
+          id: "c9",
+          fileId: "f1",
+          title: "a.pdf",
+          content: "THE ANSWER",
+          score: 0.9
+        }
+      ]
+    } as never)
+
+    const result = await buildRagContext(
+      defaults({
+        rawInput: "what is on page 40?",
         files: [
           {
-            text: "doc",
-            metadata: { fileName: "a.txt", fileId: "f1" }
+            text: "THE FIRST PAGE",
+            metadata: { fileName: "a.pdf", fileId: "f1" }
           } as never
         ],
         memoryEnabled: true,
@@ -1139,8 +1591,8 @@ describe("retrieval-tool gating", () => {
       })
     )
 
-    // The model pulls these itself via rag_search / file_search — no pre-inject.
-    expect(mockedRetrieve).not.toHaveBeenCalled()
+    expect(result.contentWithRAG).toContain("THE ANSWER")
+    expect(result.contentWithRAG).not.toContain("THE FIRST PAGE")
     expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
   })
 

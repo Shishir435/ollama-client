@@ -71,6 +71,15 @@ describe("useVoices", () => {
     expect(result.current.isLoading).toBe(false)
   })
 
+  it("stops loading on a system without any voice", async () => {
+    const { result } = renderHook(() => useVoices())
+    await act(async () => {
+      vi.advanceTimersByTime(2_000)
+    })
+    expect(result.current.voices).toHaveLength(0)
+    expect(result.current.isLoading).toBe(false)
+  })
+
   it("registers voiceschanged event listener on mount", () => {
     renderHook(() => useVoices())
     expect(mockSpeechSynthesis.addEventListener).toHaveBeenCalledWith(

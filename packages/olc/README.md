@@ -526,7 +526,7 @@ missing `API_KEY` unless nothing untrusted can reach the port.
 | `OPENCODE_AGENT` | `--agent` | `OPENCODE_PROXY_AGENT` | OpenCode's default |
 | `PROJECT_DIR` | `--project-dir` | `OPENCODE_PROXY_PROJECT_DIR` | temporary workspace |
 | `ALLOW_OPENCODE_TOOLS` | `--allow-opencode-tools` | `OPENCODE_PROXY_ALLOW_OPENCODE_TOOLS` | none |
-| `PLUGIN_DIR` | `--plugin-dir` | `OPENCODE_PROXY_PLUGIN_DIR` | under the system temp dir |
+| `PLUGIN_DIR` | `--plugin-dir` | `OPENCODE_PROXY_PLUGIN_DIR` | under the system temp dir; olc adds its own files to a directory you name and removes only those |
 | `AUTO_APPROVE_PERMISSIONS` | — | `OPENCODE_PROXY_AUTO_APPROVE_PERMISSIONS` | `true` |
 | `USE_ISOLATED_HOME` | — | `OPENCODE_USE_ISOLATED_HOME` | `false` |
 | `EVENT_FIRST_DELTA_TIMEOUT_MS`, `EVENT_IDLE_TIMEOUT_MS`, `POLL_TIMEOUT_RETRIES` | — | `OPENCODE_PROXY_*` | `6000`, `12000`, `2` |

@@ -19,6 +19,11 @@ const sessions = [
   { id: "b", systemPrompt: "Answer in German" }
 ]
 
+const openField = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: /^chat\.system_prompt\.title/ })
+  )
+
 describe("SessionInstructionsField", () => {
   beforeEach(() => {
     useChatSessionsMock.mockReturnValue({
@@ -36,6 +41,7 @@ describe("SessionInstructionsField", () => {
       setSessionSystemPrompt
     })
     render(<SessionInstructionsField />)
+    openField()
 
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Answer in Hindi" }
@@ -72,6 +78,7 @@ describe("SessionInstructionsField", () => {
       setSessionSystemPrompt
     })
     const view = render(<SessionInstructionsField />)
+    openField()
 
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Answer in Hindi" }
@@ -94,5 +101,21 @@ describe("SessionInstructionsField", () => {
     )
     expect(setSessionSystemPrompt).toHaveBeenCalledTimes(1)
     expect(setSessionSystemPrompt).toHaveBeenCalledWith("a", "Answer in Hindi")
+  })
+
+  it("shows saved instructions while folded and keeps a draft when folded again", () => {
+    render(<SessionInstructionsField />)
+
+    expect(screen.getByRole("button")).toHaveTextContent("Answer in French")
+    expect(screen.queryByRole("textbox")).toBeNull()
+
+    openField()
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Answer in Hindi" }
+    })
+    openField()
+    expect(screen.queryByRole("textbox")).toBeNull()
+    openField()
+    expect(screen.getByRole("textbox")).toHaveValue("Answer in Hindi")
   })
 })

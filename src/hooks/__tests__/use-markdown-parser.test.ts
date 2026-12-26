@@ -27,7 +27,7 @@ const renderParser = (initial: string) => {
   const seen: string[] = []
   const view = renderHook(
     ({ markdown }) => {
-      const html = useMarkdownParser(markdown)
+      const html = useMarkdownParser(markdown).join("")
       if (seen[seen.length - 1] !== html) seen.push(html)
       return html
     },

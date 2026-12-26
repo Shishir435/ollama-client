@@ -219,6 +219,38 @@ describe("providerErrorUserMessage", () => {
     })
   })
 
+  it("says LM Studio could not load the model, not that the request was bad", () => {
+    const refusal = (cause: string) =>
+      JSON.stringify({
+        error: {
+          message: `Failed to load model "qwen3-0.6b". Error: ${cause}`,
+          type: "invalid_request_error",
+          param: "model",
+          code: null
+        }
+      })
+    expect(
+      classifyProviderError(
+        400,
+        refusal("No LM Runtime found for model format 'gguf'!")
+      )
+    ).toEqual({
+      code: "OLC-PROVIDER-HTTP",
+      reason:
+        "The provider couldn't load this model. Open the provider to see why, or pick another model.",
+      recoveryAction: "choose-model",
+      messageKey: "chat.errors.model_load_failed"
+    })
+    expect(
+      classifyProviderError(
+        400,
+        refusal(
+          "Model loading was stopped due to insufficient system resources."
+        )
+      ).code
+    ).toBe("OLC-OUT-OF-MEMORY")
+  })
+
   it("names a free-tier refusal instead of blaming the proxy", () => {
     const refusal =
       "Error from provider (Console): OpenCode's free tier can only be used from within OpenCode"
@@ -1105,6 +1137,24 @@ describe("missing API keys", () => {
     ).rejects.toMatchObject({ messageParams: { provider: "OpenRouter" } })
     await expect(openRouter().verifyCredentials()).rejects.toMatchObject({
       messageParams: { provider: "OpenRouter" }
+    })
+  })
+
+  it("names the model in those params when a test chat is refused", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        '{"error":{"message":"Failed to load model \\"m\\". Error: No LM Runtime found"}}',
+        { status: 400 }
+      )
+    )
+    await expect(
+      openRouter("sk-or-good").streamChat(
+        { model: "m", messages: [] },
+        () => {}
+      )
+    ).rejects.toMatchObject({
+      messageKey: "chat.errors.model_load_failed",
+      messageParams: { provider: "OpenRouter", model: "m" }
     })
   })
 

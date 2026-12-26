@@ -9,9 +9,11 @@ export function PanelMarkdown({ content }: { content: string }) {
   const [html, setHtml] = useState(() => md.render(content))
   const markdownNodes = useMemo(
     () =>
-      sanitizedHtmlToReactNodes(html, undefined, (key, attributes) => (
-        <MarkdownImage key={key} attributes={attributes} />
-      )),
+      sanitizedHtmlToReactNodes(html, {
+        image: (key, attributes) => (
+          <MarkdownImage key={key} attributes={attributes} />
+        )
+      }),
     [html]
   )
   const rafRef = useRef<number | null>(null)

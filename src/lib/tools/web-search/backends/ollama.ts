@@ -40,6 +40,7 @@ export const ollamaBackend: WebSearchBackend = {
     }
     const count = clampSearchCount(q.count ?? config.count)
     const response = await fetch(OLLAMA_SEARCH_ENDPOINT, {
+      cache: "no-store",
       method: "POST",
       signal,
       credentials: "omit",

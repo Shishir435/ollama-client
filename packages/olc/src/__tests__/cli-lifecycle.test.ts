@@ -108,16 +108,27 @@ function launch(args: string[], executable?: string) {
   }
 }
 
-/** Reserve a temporary test port rather than ever binding the user's proxy port. */
-async function unusedPort(): Promise<number> {
+const canListen = async (port: number): Promise<boolean> => {
   const server = createServer()
-  server.listen(0, "127.0.0.1")
-  await once(server, "listening")
-  const address = server.address()
-  if (!address || typeof address === "string")
-    throw new Error("Missing test port")
-  await new Promise<void>((resolve) => server.close(() => resolve()))
-  return address.port
+  const free = await new Promise<boolean>((resolve) => {
+    server.once("error", () => resolve(false))
+    server.listen(port, "127.0.0.1", () => resolve(true))
+  })
+  if (free) await new Promise<void>((resolve) => server.close(() => resolve()))
+  return free
+}
+
+/**
+ * Find a test port rather than ever binding the user's proxy port. It lies
+ * below the range the system hands out for port 0, where another test could be
+ * given the same one before the CLI starts.
+ */
+async function unusedPort(): Promise<number> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const port = 20_000 + Math.floor(Math.random() * 10_000)
+    if (await canListen(port)) return port
+  }
+  throw new Error("Missing test port")
 }
 
 describe.skipIf(process.platform === "win32")(

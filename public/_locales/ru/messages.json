@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - локальный AI-чат с Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - локальная боковая панель AI для любой страницы",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Приватный чат с LLM через Ollama, LM Studio и llama.cpp: локальный RAG, веб-поиск и контекст страницы.",
+    "message": "Вопросы о любой странице вашей модели: Ollama, LM Studio, llama.cpp или свой ключ API. Бесплатно, с открытым кодом.",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {
@@ -22,6 +22,14 @@
   "addSelectionContextMenu": {
     "message": "Добавить выделенное в чат Ollama Client как контекст",
     "description": "Context menu item that adds selected text to the open chat as context"
+  },
+  "openInTabMenu": {
+    "message": "Открыть чат во вкладке",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
+  "findPageMenu": {
+    "message": "Найти на этой странице",
+    "description": "Web page context menu item that opens the page search in the panel"
   },
   "toolLimitReached": {
     "message": "Достигнут лимит вызовов инструментов до того, как ответ был готов. Задайте вопрос снова, сузив запрос.",

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "0b6c1f0e-1111-4aaa-8bbb-000000000001",
+    "user_id": "u-1",
+    "title": "Growing basil indoors",
+    "created_at": 1717236000,
+    "updated_at": 1717236300,
+    "pinned": false,
+    "archived": false,
+    "share_id": null,
+    "folder_id": null,
+    "meta": {
+      "tags": ["garden"]
+    },
+    "chat": {
+      "id": "",
+      "title": "Growing basil indoors",
+      "models": ["gardener:8b"],
+      "params": {},
+      "timestamp": 1717236000000,
+      "history": {
+        "currentId": "a2b",
+        "messages": {
+          "q1": {
+            "id": "q1",
+            "parentId": null,
+            "childrenIds": ["a1"],
+            "role": "user",
+            "content": "How much light does basil need?",
+            "timestamp": 1717236000,
+            "files": [
+              {
+                "type": "file",
+                "name": "window-plan.pdf"
+              }
+            ]
+          },
+          "a1": {
+            "id": "a1",
+            "parentId": "q1",
+            "childrenIds": ["q2a", "q2b"],
+            "role": "assistant",
+            "content": "<details type=\"reasoning\" done=\"true\" duration=\"3\">\n<summary>Thought for 3 seconds</summary>\n&gt; Basil is a sun plant.\n</details>\nAbout **six hours** of sun a day.",
+            "timestamp": 1717236010,
+            "model": "gardener:8b",
+            "done": true
+          },
+          "q2a": {
+            "id": "q2a",
+            "parentId": "a1",
+            "childrenIds": ["a2a"],
+            "role": "user",
+            "content": "And water?",
+            "timestamp": 1717236100
+          },
+          "a2a": {
+            "id": "a2a",
+            "parentId": "q2a",
+            "childrenIds": [],
+            "role": "assistant",
+            "content": "Water when the top of the soil is dry.",
+            "timestamp": 1717236110,
+            "model": "gardener:8b"
+          },
+          "q2b": {
+            "id": "q2b",
+            "parentId": "a1",
+            "childrenIds": ["a2b"],
+            "role": "user",
+            "content": "And how much water in winter?",
+            "timestamp": 1717236200
+          },
+          "a2b": {
+            "id": "a2b",
+            "parentId": "q2b",
+            "childrenIds": [],
+            "role": "assistant",
+            "content": "Half as much as in summer.",
+            "timestamp": 1717236210,
+            "model": "gardener:8b"
+          }
+        }
+      },
+      "messages": []
+    }
+  },
+  {
+    "id": "0b6c1f0e-1111-4aaa-8bbb-000000000002",
+    "title": "Knots for a hammock",
+    "created_at": 1717322400,
+    "updated_at": 1717322460,
+    "chat": {
+      "title": "Knots for a hammock",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Which knot holds a hammock?",
+          "timestamp": 1717322400
+        },
+        {
+          "role": "assistant",
+          "content": "A bowline at the tree end.",
+          "timestamp": 1717322410
+        }
+      ]
+    }
+  },
+  {
+    "id": "0b6c1f0e-1111-4aaa-8bbb-000000000003",
+    "title": "Damaged row",
+    "chat": {
+      "title": "Damaged row",
+      "history": "lost"
+    }
+  }
+]

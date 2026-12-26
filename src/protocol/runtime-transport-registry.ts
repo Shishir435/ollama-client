@@ -66,6 +66,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     allowedSources: extensionPage
   },
   {
+    type: MESSAGE_KEYS.PROVIDER.STOP_GENERATION,
+    transport: "message",
+    operation: "command",
+    allowedSources: extensionPage
+  },
+  {
     type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM,
     transport: "port-message",
     operation: "command",
@@ -189,6 +195,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     type: MESSAGE_KEYS.APP.REOPEN_DEXIE,
     transport: "message",
     operation: "command",
+    allowedSources: extensionPage
+  },
+  {
+    type: MESSAGE_KEYS.APP.CHATS_IMPORTED,
+    transport: "message",
+    operation: "event",
     allowedSources: extensionPage
   },
   {

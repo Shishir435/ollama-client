@@ -202,14 +202,12 @@ describe("File Processors - Infrastructure", () => {
       expect(result.metadata?.fileType).toBe("text/plain")
     })
 
-    it("should handle processor errors gracefully", async () => {
+    it("passes a processor's failure on to the caller", async () => {
       const file = new File(["content"], "test.txt", { type: "text/plain" })
+      const failure = new Error("unreadable file")
+      vi.mocked(getProcessor(file)!.process).mockRejectedValueOnce(failure)
 
-      // Processor should handle errors internally
-      const result = await processFile(file)
-
-      // Should either succeed or return structured error
-      expect(result).toBeDefined()
+      await expect(processFile(file)).rejects.toBe(failure)
     })
   })
 

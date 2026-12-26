@@ -1,7 +1,14 @@
 import { Brain } from "lucide-react"
 import { type ReactNode, useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { SettingsSection } from "@/components/settings"
+import { SettingsSection, SettingsSelectField } from "@/components/settings"
+import { SelectItem } from "@/components/ui/select"
+import { useSetting } from "@/hooks/use-setting"
+import {
+  BUNDLED_WORKER_CHOICES,
+  type BundledWorkers
+} from "@/lib/embeddings/native/pool-size"
+import { SETTINGS } from "@/lib/storage/settings"
 import type { useNativeEmbeddings } from "../hooks/use-native-embeddings"
 import { NativeEmbeddingFields } from "./native-embedding-fields"
 
@@ -15,6 +22,7 @@ export const NativeEmbeddingSection = ({
 }) => {
   const { t } = useTranslation()
   const group = useId()
+  const [workers, setWorkers] = useSetting(SETTINGS.BUNDLED_EMBEDDING_WORKERS)
   const [fieldset, setFieldset] = useState<HTMLFieldSetElement | null>(null)
   const [choice, setChoice] = useState<"bundled" | "external">()
   const rebuilding = native.state?.migration === "building"
@@ -78,6 +86,23 @@ export const NativeEmbeddingSection = ({
             ))}
           </fieldset>
           {selected === "external" && children}
+          {selected === "bundled" && (
+            <SettingsSelectField
+              id="bundled-workers"
+              focusId="bundled-workers"
+              label={t("settings.embeddings.bundled.workers")}
+              description={t("settings.embeddings.bundled.workers_help")}
+              value={String(workers)}
+              onValueChange={(value) =>
+                void setWorkers(Number(value) as BundledWorkers)
+              }>
+              {BUNDLED_WORKER_CHOICES.map((count) => (
+                <SelectItem key={count} value={String(count)}>
+                  {count || t("settings.embeddings.bundled.workers_auto")}
+                </SelectItem>
+              ))}
+            </SettingsSelectField>
+          )}
         </fieldset>
       </NativeEmbeddingFields>
     </SettingsSection>

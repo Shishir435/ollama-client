@@ -12,6 +12,8 @@ import {
   registerSelectionBridgePort,
   unregisterSelectionBridgePort
 } from "@/background/lib/selection-bridge"
+import { clearSessionGrants } from "@/background/lib/tool-session-grants"
+import { forgetTabNotes } from "@/background/lib/turn-tab-notes"
 import {
   isRuntimePortAllowed,
   isRuntimePortMessageAllowed
@@ -19,6 +21,9 @@ import {
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
+import { leasedChatId } from "@/lib/persistence/temporary-chat-lease"
+import { isTemporaryTurnId } from "@/lib/temporary-chat"
+import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 import { getMessageType } from "@/protocol/message-type"
 import {
   type ChatStreamClientEvent,
@@ -84,6 +89,13 @@ export const registerPortRouter = () => {
       return
     }
 
+    const leased = leasedChatId(port.name)
+    if (leased)
+      port.onDisconnect.addListener(() => {
+        void forgetTabNotes(leased)
+        void clearSessionGrants(leased)
+      })
+
     /*
      * Other extension-page ports belong to their own listeners.
      */
@@ -100,6 +112,9 @@ export const registerPortRouter = () => {
       isPortClosed = true
       if (isSelectionBridgePort) unregisterSelectionBridgePort(port)
       if (currentAbortKey && abortCurrentOnDisconnect) {
+        /** Recorded first: a turn between phases checks the row, not the signal. */
+        if (isTemporaryTurnId(currentAbortKey))
+          void requestDurableTurnStop(currentAbortKey)
         abortAndClearController(currentAbortKey)
       }
       if (port.abortScopeKey) abortAndClearController(port.abortScopeKey)
@@ -116,12 +131,13 @@ export const registerPortRouter = () => {
           return
         case MESSAGE_KEYS.PROVIDER.START_TURN:
           currentAbortKey = msg.payload.start.submission.id
-          abortCurrentOnDisconnect = false
+          /** Nobody can come back for a temporary chat's answer. */
+          abortCurrentOnDisconnect = isTemporaryTurnId(currentAbortKey)
           await handleStartTurn(msg, port, getPortStatus)
           return
         case MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM:
           currentAbortKey = msg.payload.requestId
-          abortCurrentOnDisconnect = false
+          abortCurrentOnDisconnect = isTemporaryTurnId(currentAbortKey)
           await reconnectDurableTurn(
             msg.payload.requestId,
             msg.payload.afterSeq,
@@ -184,7 +200,12 @@ export const registerPortRouter = () => {
         return
       }
 
-      await dispatchMessage(parsed.data)
+      const allowSleep = keepWorkerAwake()
+      try {
+        await dispatchMessage(parsed.data)
+      } finally {
+        allowSleep()
+      }
     })
   })
 }

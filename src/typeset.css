@@ -70,6 +70,7 @@
       ul,
       ol,
       pre,
+      [data-code-block-shell],
       blockquote,
       table,
       hr,
@@ -91,6 +92,7 @@
       ul,
       ol,
       pre,
+      [data-code-block-shell],
       blockquote,
       table,
       hr,
@@ -109,7 +111,18 @@
   }
 
   .typeset
-    :where(p, ul, ol, pre, blockquote, table, dl, figure, details)
+    :where(
+      p,
+      ul,
+      ol,
+      pre,
+      [data-code-block-shell],
+      blockquote,
+      table,
+      dl,
+      figure,
+      details
+    )
     + :where(h1, h2, h3, h4, h5, h6) {
     margin-block-start: var(--typeset-heading-flow);
   }

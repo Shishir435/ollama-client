@@ -11,7 +11,8 @@ or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
 
 ## 1. Start your provider
 
-Choose the provider you already use.
+Choose the provider you already use. If you have an API key for OpenAI, Anthropic
+or OpenRouter instead, skip to step 2.
 
 ### Ollama
 
@@ -43,10 +44,16 @@ For another provider, see [Provider Setup](/guides/provider-setup/).
 
 ## 2. Connect the extension
 
-Click the Ollama Client icon to open the side panel. If setup detects a running
+Click the Ollama Client icon to open the side panel (the sidebar in Firefox). If setup detects a running
 Ollama with a chat model, choose **Start with** the suggested model to get a test
-reply. To use a different provider, choose it in setup or open
-**Settings → Providers & models** and test the connection.
+reply. Otherwise setup asks where your AI should run:
+
+- **On this computer**: choose Ollama, LM Studio or llama.cpp. If it is not
+  running yet, setup connects by itself once you start it.
+- **With an API key**: choose OpenAI, Anthropic or OpenRouter and paste your key.
+  The key is tested before it is saved.
+
+You can change this later under **Settings → Providers & models**.
 
 If the connection fails, follow [Ollama CORS troubleshooting](/guides/troubleshooting/ollama-cors-error/)
 or the relevant section in [Provider Setup](/guides/provider-setup/).
@@ -55,6 +62,13 @@ or the relevant section in [Provider Setup](/guides/provider-setup/).
 
 Choose an installed chat model from the model menu, then send a message. The
 answer appears in the side panel, and the chat is stored in your browser.
+
+For more room, press **Open in tab** at the top of the panel, or right-click the
+toolbar icon and choose **Open chat in tab**. The tab and the panel share the same
+chats, and an answer that is still being written shows in both. In a tab, “this
+page” means the web page you last looked at in that window; its name is shown
+above the message box. If your browser cannot open the side panel, the chat opens
+in a tab.
 
 ## Ask about a webpage
 

@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { useTabContents } from "../use-tab-contents"
+import { useTabContents, useTabFetchingStore } from "../use-tab-contents"
 
 // Mock dependencies
 /** Tab access is per chat; these tests keep reading the device setting. */
@@ -40,7 +40,8 @@ import { browser } from "@/lib/browser-api"
 
 describe("useTabContents", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
+    useTabFetchingStore.setState(useTabFetchingStore.getInitialState(), true)
 
     // Default mocks
     vi.mocked(useOpenTabs).mockReturnValue({

@@ -1,5 +1,6 @@
 import { extractContentWithLoading } from "@/lib/content-extractor"
 import { logger } from "@/lib/logger"
+import { withoutScrollPosition } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
@@ -12,7 +13,11 @@ import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { getYouTubeVideoId } from "@/lib/youtube-url"
 import { resolveActiveConfig } from "./content-config"
 import { contentDebugLog } from "./content-debug"
-import { extractReadableContent, resolvePageTitle } from "./content-extraction"
+import {
+  extractReadableContent,
+  otherPageLinks,
+  resolvePageTitle
+} from "./content-extraction"
 import {
   buildExtractionDebug,
   sendTranscriptOnlyResponse
@@ -133,6 +138,15 @@ const pageText = (doc: Document, readableText: string): string => {
 /** A page with nothing extractable: no text at all, as in a blank or ad frame. */
 export class EmptyPageContentError extends Error {}
 
+/**
+ * The user's choice for this page. It lives with the page, so every later read
+ * of it, whoever asks, gives the same text.
+ */
+let chosen: { page: string; whole: boolean } | undefined
+
+/** A jump to a heading stays on the page. */
+const pageAddress = (url: string): string => withoutScrollPosition(url) ?? url
+
 /** Why a read returned no content, so callers need not parse the message. */
 export type PageContentFailureReason =
   | "disabled"
@@ -144,7 +158,10 @@ export type PageContentFailureReason =
 
 export const handleGetPageContent = async (
   sendResponse: (response: unknown) => void,
-  transcriptUrl?: string
+  transcriptUrl?: string,
+  alreadyScrolled = false,
+  allLinks = false,
+  wholePage?: boolean
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -174,6 +191,9 @@ export const handleGetPageContent = async (
     })
     return
   }
+
+  if (wholePage !== undefined)
+    chosen = { page: pageAddress(currentUrl), whole: wholePage }
 
   if (transcriptUrl !== undefined) {
     let chapters: VideoChapter[] = []
@@ -232,7 +252,17 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
-    const metadata = extractYouTubeMetadata(currentUrl, pageTitle)
+    /** The video's own links, without those of every recommended video. */
+    const links = allLinks
+      ? otherPageLinks(
+          document,
+          "",
+          document.querySelector("ytd-watch-metadata") ?? document
+        )
+      : ""
+    const metadata = [links, extractYouTubeMetadata(currentUrl, pageTitle)]
+      .filter(Boolean)
+      .join("\n\n")
 
     if (!transcript?.trim()) {
       logger.warn("YouTube transcript extraction failed", "ContentScript", {
@@ -274,13 +304,16 @@ export const handleGetPageContent = async (
     )
     const pageTitle = resolvePageTitle(document, "")
     const transcript = await getTranscript()
+    /** Before the transcript, whose length would push them past a size limit. */
+    const links = allLinks ? otherPageLinks(document, "") : ""
     const sent = sendTranscriptOnlyResponse({
       sendResponse,
       currentUrl,
       pageTitle,
       transcript,
       platform: "udemy",
-      missingMessage: "No transcript found for this Udemy lecture."
+      missingMessage: "No transcript found for this Udemy lecture.",
+      ...(links ? { metadata: `${links}\n\nTranscript:` } : {})
     })
 
     if (sent) return
@@ -295,15 +328,19 @@ export const handleGetPageContent = async (
   let extractionResult: Awaited<
     ReturnType<typeof extractContentWithLoading>
   > | null = null
-  if (effectiveConfig.enabled) {
+  if (effectiveConfig.enabled && !alreadyScrolled) {
     contentDebugLog("[Content Script] Starting enhanced content extraction...")
+    const limit = new AbortController()
+    const timer = setTimeout(
+      () => limit.abort(new Error("Extraction timeout")),
+      effectiveConfig.maxWaitTime
+    )
     try {
       extractionResult = await Promise.race([
-        extractContentWithLoading(effectiveConfig),
+        extractContentWithLoading(effectiveConfig, limit.signal),
         new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("Extraction timeout")),
-            effectiveConfig.maxWaitTime
+          limit.signal.addEventListener("abort", () =>
+            reject(limit.signal.reason)
           )
         )
       ])
@@ -313,13 +350,20 @@ export const handleGetPageContent = async (
         "ContentScript",
         { error }
       )
+    } finally {
+      clearTimeout(timer)
     }
   }
 
   const scraper = effectiveConfig.contentScraper || "auto"
   contentDebugLog(`[Content Script] Using scraper: ${scraper}`)
 
-  const readable = extractReadableContent(document, scraper)
+  const readable = extractReadableContent(
+    document,
+    scraper,
+    allLinks ? "all" : "shortened",
+    chosen?.page === pageAddress(currentUrl) ? chosen.whole : undefined
+  )
   const pageTitle = resolvePageTitle(document, readable.pageTitle)
 
   contentDebugLog(`[Content Script] Extracted title: "${pageTitle}"`)
@@ -333,9 +377,12 @@ export const handleGetPageContent = async (
     `[Content Script] Transcript extraction completed. Result: ${transcript ? `${transcript.length} chars` : "null"}`
   )
 
-  const finalContent =
-    (transcript ? `\n\n Transcript:\n${transcript}` : "") +
-    pageText(document, readable.readableText)
+  const text = pageText(document, readable.readableText)
+  const pageContent =
+    (transcript ? `\n\n Transcript:\n${transcript}` : "") + text
+  /** Last, so a size limit cuts these before it cuts the page. */
+  const otherLinks = allLinks ? otherPageLinks(document, pageContent) : ""
+  const finalContent = [pageContent, otherLinks].filter(Boolean).join("\n\n")
 
   if (!finalContent.trim()) {
     logger.error(
@@ -366,6 +413,10 @@ export const handleGetPageContent = async (
     success: true,
     html: finalContent,
     title: pageTitle,
+    /** The fallback for a short page is all of its text. */
+    ...(readable.read && text === readable.readableText
+      ? { read: readable.read }
+      : {}),
     extractionDebug
   })
 }

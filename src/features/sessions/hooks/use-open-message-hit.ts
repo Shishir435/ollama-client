@@ -31,7 +31,11 @@ export const useOpenMessageHit = () => {
 
   return async (hit: MessageHitTarget) => {
     const request = ++openRequest.current
-    if (hit.sessionId !== currentSessionId) setCurrentSessionId(hit.sessionId)
+    if (hit.sessionId !== currentSessionId) {
+      await setCurrentSessionId(hit.sessionId)
+      /** The user chose to stay in a temporary chat. */
+      if (chatSessionStore.getState().currentSessionId !== hit.sessionId) return
+    }
     await ensureMessageLoaded(hit.sessionId, hit.timestamp, hit.messageId)
     /**
      * Paging loads the open chat, so it stops once the user moves on or opens

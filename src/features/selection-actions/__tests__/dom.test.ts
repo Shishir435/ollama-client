@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   focusSelectionAnchor,
   getRangeRect,
@@ -28,6 +28,44 @@ describe("selection action DOM helpers", () => {
     expect(textarea.selectionStart).toBe(11)
     expect(inputListener).toHaveBeenCalledOnce()
     expect(changeListener).toHaveBeenCalledOnce()
+  })
+
+  describe("when the browser can type the text itself", () => {
+    const originalExecCommand = document.execCommand
+    afterEach(() => {
+      document.execCommand = originalExecCommand
+    })
+
+    const editWith = (type: (target: HTMLTextAreaElement) => boolean) => {
+      const textarea = document.createElement("textarea")
+      textarea.value = "hello rough world"
+      textarea.setSelectionRange(6, 11)
+      const inputListener = vi.fn()
+      textarea.addEventListener("input", inputListener)
+      const execCommand = vi.fn(() => type(textarea))
+      document.execCommand = execCommand
+      const replaced = replaceEditableSelection(textarea, "clean")
+      return { textarea, inputListener, execCommand, replaced }
+    }
+
+    it("leaves the edit to it, so the page's own undo keeps working", () => {
+      const { textarea, inputListener, execCommand, replaced } = editWith(
+        (target) => {
+          target.setRangeText("clean", 6, 11, "end")
+          return true
+        }
+      )
+      expect(replaced).toBe(true)
+      expect(execCommand).toHaveBeenCalledWith("insertText", false, "clean")
+      expect(textarea.value).toBe("hello clean world")
+      expect(inputListener).not.toHaveBeenCalled()
+    })
+
+    it("writes the text when it claims success but changed nothing", () => {
+      const { textarea, inputListener } = editWith(() => true)
+      expect(textarea.value).toBe("hello clean world")
+      expect(inputListener).toHaveBeenCalledOnce()
+    })
   })
 
   it("replaceEditableSelection returns false when selection start equals end", () => {

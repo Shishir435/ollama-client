@@ -1,7 +1,7 @@
 {
-  "name": "Ollama Client - Local AI Chat in Your Browser",
+  "name": "Ollama Client - Local AI Sidebar for Any Page",
   "short_name": "Ollama Client",
-  "description": "Chat with local AI models directly in your browser. Fast, private, and open-source.",
+  "description": "Ask about any web page with a local AI model or your own API key. Free and open source.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

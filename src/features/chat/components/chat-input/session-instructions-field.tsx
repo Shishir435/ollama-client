@@ -1,16 +1,20 @@
-import { ScrollText } from "lucide-react"
-import { useState } from "react"
+import { ChevronDown, ScrollText } from "lucide-react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ListRowButton, ListRowTitle } from "@/components/layout"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
+import { cn } from "@/lib/class-names"
 
 export const SessionInstructionsField = () => {
   const { t } = useTranslation()
   const { currentSessionId, sessions, setSessionSystemPrompt } =
     useChatSessions(false)
   const [saving, setSaving] = useState(false)
+  const [open, setOpen] = useState(false)
+  const bodyId = useId()
 
   const saved =
     sessions.find((s) => s.id === currentSessionId)?.systemPrompt ?? ""
@@ -48,46 +52,59 @@ export const SessionInstructionsField = () => {
   }
 
   return (
-    <section className="space-y-1 px-2.5" aria-labelledby="chat-instructions">
-      {/*
-        The actions ride on the heading rather than under the field: two short
-        words were spending a whole row of a dense sheet, and a heading line
-        already reserves the space beside its own text.
-      */}
-      <div className="flex min-w-0 items-center gap-2">
-        <h3
-          id="chat-instructions"
-          className="flex min-w-0 items-center gap-2 font-medium text-xs">
-          <ScrollText className="icon-sm shrink-0 text-muted-foreground" />
-          <span className="truncate">{t("chat.system_prompt.title")}</span>
-        </h3>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+    <section>
+      <ListRowButton
+        aria-expanded={open}
+        aria-controls={bodyId}
+        leading={<ScrollText className="icon-sm text-muted-foreground" />}
+        trailing={
+          <>
+            {!open && hasPrompt && (
+              <span className="max-w-32 truncate text-muted-foreground">
+                {saved}
+              </span>
+            )}
+            <ChevronDown
+              className={cn(
+                "icon-sm text-muted-foreground transition-transform",
+                open && "rotate-180"
+              )}
+            />
+          </>
+        }
+        onClick={() => setOpen(!open)}>
+        <ListRowTitle className="font-normal text-foreground">
+          {t("chat.system_prompt.title")}
+        </ListRowTitle>
+      </ListRowButton>
+      {/** Hidden, not removed, so folding it keeps what was typed. */}
+      <div id={bodyId} hidden={!open} className="space-y-1.5 px-2.5 pt-1 pb-2">
+        <Textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          rows={3}
+          aria-label={t("chat.system_prompt.title")}
+          placeholder={t("chat.system_prompt.placeholder")}
+        />
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-2xs text-muted-foreground">
+            {t("chat.system_prompt.description")}
+          </p>
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-2xs"
             onClick={() => write("")}
             disabled={saving || (!hasPrompt && draft.trim().length === 0)}>
             {t("chat.system_prompt.clear")}
           </Button>
           <Button
             size="sm"
-            className="h-6 px-2 text-2xs"
             disabled={saving || !dirty}
             onClick={() => write(draft)}>
             {t("chat.system_prompt.save")}
           </Button>
         </div>
       </div>
-      <p className="text-2xs text-muted-foreground">
-        {t("chat.system_prompt.description")}
-      </p>
-      <Textarea
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        rows={2}
-        placeholder={t("chat.system_prompt.placeholder")}
-      />
     </section>
   )
 }

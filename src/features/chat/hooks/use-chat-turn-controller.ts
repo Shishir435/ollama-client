@@ -15,6 +15,7 @@ import {
 import type { useChatConfig } from "@/features/chat/hooks/use-chat-config"
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
+import { attachedPages, markPages } from "@/features/chat/lib/page-documents"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
 import {
   type StagedSummaryPage,
@@ -28,6 +29,7 @@ import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { capturedTabUrl } from "@/features/tabs/hooks/use-tab-contents"
 import { useWorkspace, useWorkspaceStore } from "@/features/workspaces/store"
 import { browser } from "@/lib/browser-api"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import type { ProcessedFile } from "@/lib/file-processors/types"
 import { logger } from "@/lib/logger"
 import {
@@ -35,6 +37,7 @@ import {
   getMatchingPerSiteProfile
 } from "@/lib/per-site-profiles"
 import { ProviderFactory } from "@/lib/providers/factory"
+import { createTurnId } from "@/lib/temporary-chat"
 import { isLocalModel } from "@/lib/workspaces/policy"
 import type { ActivityEvent, ChatMessage, ImageAttachment } from "@/types"
 
@@ -73,6 +76,11 @@ interface UseChatTurnControllerOptions {
     }
   ) => Promise<boolean>
   claimResponseStream: () => ChatStreamClaim | null
+  claimChat: (
+    claim: ChatStreamClaim,
+    sessionId: string,
+    shown: ChatMessage[]
+  ) => Promise<boolean>
   releaseResponseStreamClaim: (claim: ChatStreamClaim) => void
   toast: ToastFn
 }
@@ -90,13 +98,10 @@ const preparingActivity = (
   inputPreview: rawInput || files?.[0]?.metadata.fileName
 })
 
-/** Resolve the active tab in this panel’s window before handing the turn to the worker. */
+/** Resolve the page this chat is about before handing the turn to the worker. */
 const panelTabId = async (): Promise<number | undefined> => {
   try {
-    const [tab] = await browser.tabs.query({
-      active: true,
-      currentWindow: true
-    })
+    const tab = await queryCurrentPageTab()
     return typeof tab?.id === "number" ? tab.id : undefined
   } catch {
     return undefined
@@ -118,6 +123,7 @@ export const useChatTurnController = ({
   addMessage,
   generateResponse,
   claimResponseStream,
+  claimChat,
   releaseResponseStreamClaim,
   toast
 }: UseChatTurnControllerOptions) => {
@@ -456,50 +462,37 @@ export const useChatTurnController = ({
       return false
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false
+    /**
+     * An open chat is claimed before the busy state shows: a send that waits
+     * for the panel to be idle would otherwise retry itself on every refusal.
+     */
+    const openSessionId = chatSessionStore.getState().currentSessionId
+    if (
+      openSessionId &&
+      !(await claimChat(streamClaim, openSessionId, messages))
+    ) {
+      releaseResponseStreamClaim(streamClaim)
+      return false
+    }
 
     setIsLoading(true)
     setPendingActivityEvents([preparingActivity(rawInput, files)])
     const sessionId = await createSession(streamClaim)
     if (!sessionId) return false
+    if (
+      sessionId !== openSessionId &&
+      !(await claimChat(streamClaim, sessionId, []))
+    ) {
+      releasePreparation(streamClaim)
+      return false
+    }
 
     const userContent = rawInput || ""
-    /**
-     * A summarized page that is also a selected tab goes in once. Its tab is
-     * dropped from the documents, and the page text is rebuilt from the tabs
-     * left, so a second copy does not spend the shared page budget.
-     */
-    const otherTabs = stagedPage
-      ? tabDocuments.filter((tab) => tab.id !== stagedPage.id)
-      : tabDocuments
-    const selectedTabsText =
-      otherTabs.length === tabDocuments.length
-        ? contextText
-        : otherTabs
-            .map(
-              (tab, index) =>
-                `Context-${index + 1}\nTitle: ${tab.title}\nContent:\n${tab.content}`
-            )
-            .join("\n\n---\n\n")
-    const pageContext = stagedPage
-      ? [
-          `Title: ${stagedPage.title}
-Content:
-${stagedPage.content}`,
-          selectedTabsText
-        ]
-          .filter(Boolean)
-          .join("\n\n---\n\n")
-      : contextText || ""
-    const pageDocuments = stagedPage
-      ? [
-          {
-            id: stagedPage.id,
-            title: stagedPage.title,
-            content: stagedPage.content
-          },
-          ...otherTabs
-        ]
-      : tabDocuments
+    const { documents: pageDocuments, text: pageContext } = attachedPages(
+      stagedPage,
+      tabDocuments,
+      contextText
+    )
     const hasTabContext =
       Boolean(stagedPage || selectedTabIds.length) &&
       Boolean(pageContext.trim()) &&
@@ -535,9 +528,7 @@ ${stagedPage.content}`,
       typedInput || rawInput || files?.[0]?.metadata.fileName || ""
     )
 
-    const turnId =
-      globalThis.crypto?.randomUUID?.() ??
-      `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const turnId = createTurnId(sessionId)
     const browserTabId = await panelTabId()
     const durableTurn = prepareTurnSubmission({
       id: turnId,
@@ -565,7 +556,9 @@ ${stagedPage.content}`,
       })),
       hasTabContext,
       contextText: pageContext,
-      tabDocuments: pageDocuments,
+      tabDocuments: hasTabContext
+        ? await markPages(sessionId, pageDocuments, stagedPage)
+        : pageDocuments,
       groundedOnlyMode: config.groundedOnlyMode,
       ...(browserTabId !== undefined ? { browserTabId } : {})
     })

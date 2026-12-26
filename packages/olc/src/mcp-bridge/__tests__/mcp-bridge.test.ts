@@ -2,7 +2,7 @@
 import http from "node:http"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { OLC_VERSION } from "../../version.js"
 import { createMcpBridge, type McpBridge } from "../bridge.js"
 import { StdioChild, taskkillArgs } from "../child.js"
@@ -289,10 +289,12 @@ describe("resolveLaunch", () => {
 describe("mcp bridge", () => {
   let bridge: McpBridge | undefined
   let base = ""
-  const logs: string[] = []
+  let logs: string[] = []
 
   const start = async (requestTimeoutMs?: number, debug = false) => {
-    logs.length = 0
+    /** A new array: a child from the last test can still log its exit to the old one. */
+    const lines: string[] = []
+    logs = lines
     bridge = createMcpBridge(
       {
         port: 0,
@@ -316,13 +318,14 @@ describe("mcp bridge", () => {
           }
         }
       },
-      { token: TOKEN, debug, log: (line) => logs.push(line), requestTimeoutMs }
+      { token: TOKEN, debug, log: (line) => lines.push(line), requestTimeoutMs }
     )
     const { port } = await bridge.listen()
     base = `http://127.0.0.1:${port}`
   }
 
   afterEach(async () => {
+    vi.useRealTimers()
     await bridge?.close()
     bridge = undefined
   })
@@ -569,8 +572,13 @@ describe("mcp bridge", () => {
     })
 
     it("answers 504 when the child never replies", async () => {
-      await start(100)
-      const response = await call(await open(), rpc(1, "never"))
+      await start(60_000)
+      /** A real limit short enough to wait for can also expire while the child starts. */
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      const pending = call(await open(), rpc(1, "never"))
+      await vi.waitFor(() => expect(logs).toContain("[fake] got never"), 5000)
+      vi.advanceTimersByTime(60_000)
+      const response = await pending
       expect(response.status).toBe(504)
       expect(await response.json()).toMatchObject({
         id: 1,

@@ -1,6 +1,6 @@
 # Ollama Client
 
-A browser side panel for chatting with local and self-hosted LLMs. Your chats, files and embeddings stay on your machine.
+A local AI sidebar for any web page. Ask about what you are reading with Ollama, LM Studio, llama.cpp or your own API key. Your chats, files and embeddings are stored on your machine.
 
 <p>
   <a href="https://chromewebstore.google.com/detail/ollama-client/bfaoaaogfcgomkjfbmfepbiijmciinjl">
@@ -18,14 +18,15 @@ A browser side panel for chatting with local and self-hosted LLMs. Your chats, f
 
 1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/ollama-client/bfaoaaogfcgomkjfbmfepbiijmciinjl) (Chrome, Edge, Brave) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/ollama-client/).
 2. Start a model server — Ollama, LM Studio or llama.cpp. For Ollama, [`olc`](#olc-cli-optional) does the setup for you.
-3. Open the side panel, pick a model, chat.
+3. Open the side panel, pick a model, chat. No local server? Choose OpenAI, Anthropic or OpenRouter in setup and paste your API key.
 
 ## Features
 
-- **Streaming chat** in the side panel, with stop, edit-in-place, branching, tags, export, print and backup.
+- **Streaming chat** in the side panel, the Firefox sidebar or a full tab, with stop, edit-in-place, branching, tags, export, print and backup.
 - **Providers:** Ollama, LM Studio and llama.cpp built in; vLLM, LocalAI, KoboldCPP or any OpenAI-compatible server, and Anthropic, as custom providers.
 - **Local RAG** over your files: hybrid keyword + vector search, with offline embeddings bundled in the extension.
 - **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves.
+- **Find on this page** by meaning, with a model that runs in the extension. No chat model needed.
 - **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
 - **Vision** for models that support images.
 - **Selection button:** send highlighted text on any page straight to chat.

@@ -435,6 +435,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   if (harness) {
+    /** An aborted `fetch` leaves an idle connection `close` waits four seconds for. */
+    harness.server.closeAllConnections()
     await new Promise<void>((resolve) => harness?.server.close(() => resolve()))
     harness = null
   }

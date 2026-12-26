@@ -19,12 +19,58 @@ export interface ChunkDocument {
   metadata: Record<string, unknown>
 }
 
+const LATIN_CHARS_PER_TOKEN = 4
+const OTHER_CHARS_PER_TOKEN = 2
+/** Han, kana and Hangul carry about a token each. */
+const CJK =
+  /[\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/g
+/** Letters outside Latin and CJK: Cyrillic, Greek, Arabic, Devanagari and so on. */
+const OTHER_SCRIPT = /[\u0370-\u10ff\u1200-\u1dff]/g
+
+const countMatches = (text: string, pattern: RegExp): number =>
+  text.match(pattern)?.length ?? 0
+
+/**
+ * Estimate tokens from the script, not only the length. Four characters per
+ * token holds for English; the same rule let a Hindi passage reach 1,900 model
+ * tokens where 500 were asked for, which blurred its embedding.
+ */
 export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / 4)
+  const cjk = countMatches(text, CJK)
+  const other = countMatches(text, OTHER_SCRIPT)
+  return Math.ceil(
+    (text.length - cjk - other) / LATIN_CHARS_PER_TOKEN +
+      other / OTHER_CHARS_PER_TOKEN +
+      cjk
+  )
 }
 
-function tokensToChars(tokens: number): number {
-  return tokens * 4
+/** Characters that make up this many tokens in text written like `sample`. */
+function tokensToChars(tokens: number, sample: string): number {
+  const estimated = estimateTokens(sample)
+  const charsPerToken = estimated
+    ? Math.min(LATIN_CHARS_PER_TOKEN, sample.length / estimated)
+    : LATIN_CHARS_PER_TOKEN
+  return Math.max(tokens > 0 ? 1 : 0, Math.floor(tokens * charsPerToken))
+}
+
+/** Longer than most words; past this the text has no spaces to cut at. */
+const MAX_WORD_CHARS = 40
+
+/**
+ * The last `length` characters, less a word cut in half at the start. Text
+ * without spaces, such as Chinese, is cut where it falls.
+ */
+const tail = (text: string, length: number): string => {
+  /** `slice(-0)` returns the whole string, so zero needs its own case. */
+  if (length <= 0) return ""
+  if (length >= text.length) return text
+  const cut = text.slice(-length)
+  if (/\s/.test(text[text.length - length - 1])) return cut
+  const space = cut.search(/\s/)
+  return space >= 0 && space < MAX_WORD_CHARS
+    ? cut.slice(space).trimStart()
+    : cut.replace(/^[\udc00-\udfff]/, "")
 }
 
 function fixedSizeChunking(
@@ -32,8 +78,8 @@ function fixedSizeChunking(
   chunkSize: number,
   chunkOverlap: number
 ): TextChunk[] {
-  const charSize = tokensToChars(chunkSize)
-  const charOverlap = tokensToChars(chunkOverlap)
+  const charSize = tokensToChars(chunkSize, text)
+  const charOverlap = tokensToChars(chunkOverlap, text)
   const chunks: TextChunk[] = []
 
   let start = 0
@@ -63,7 +109,7 @@ function semanticChunking(
   chunkSize: number,
   chunkOverlap: number
 ): TextChunk[] {
-  const charOverlap = tokensToChars(chunkOverlap)
+  const charOverlap = tokensToChars(chunkOverlap, text)
   const chunks: TextChunk[] = []
   const paragraphs = text.split(/\n\n+/).filter((p) => p.trim().length > 0)
 
@@ -85,9 +131,9 @@ function semanticChunking(
         endPos
       })
 
-      const overlapText = currentChunk.slice(-charOverlap)
+      const overlapText = tail(currentChunk, charOverlap)
       currentChunk = overlapText ? `${overlapText}\n\n${paragraph}` : paragraph
-      currentStartPos = endPos - charOverlap
+      currentStartPos = endPos - overlapText.length
       index++
     } else {
       currentChunk = potentialChunk
@@ -106,11 +152,34 @@ function semanticChunking(
   return chunks
 }
 
+/**
+ * Split after sentence punctuation, keeping it and the space that follows so
+ * the pieces join back into the original text. Chinese and Japanese put no
+ * space after a full stop; Hindi ends sentences with a danda.
+ */
 const splitSentences = (paragraph: string): string[] =>
   paragraph
-    .replace(/([.!?]+)(\s+)/g, "$1|SPLIT|$2")
-    .split("|SPLIT|")
+    .split(/(?<=[.!?।॥])(?=\s)|(?<=[。！？])(?![。！？])/u)
     .filter((sentence) => sentence.trim())
+
+/** Cut text that has no sentence break, such as a log or a table row, at spaces. */
+const splitLongSentence = (sentence: string, chunkSize: number): string[] => {
+  if (estimateTokens(sentence) <= chunkSize) return [sentence]
+  const size = tokensToChars(chunkSize, sentence)
+  const pieces: string[] = []
+  let start = 0
+  while (start < sentence.length) {
+    let end = Math.min(start + size, sentence.length)
+    if (end < sentence.length) {
+      const space = sentence.lastIndexOf(" ", end)
+      if (space > start + size / 2) end = space
+      else if (/[\ud800-\udbff]/.test(sentence[end - 1])) end += 1
+    }
+    pieces.push(sentence.slice(start, end))
+    start = end
+  }
+  return pieces
+}
 
 const appendOversizedParagraph = ({
   paragraph,
@@ -131,10 +200,11 @@ const appendOversizedParagraph = ({
   let sentenceStartPos = startPos
   let nextIndex = index
 
-  for (const sentence of splitSentences(paragraph)) {
-    const potentialChunk = sentenceChunk
-      ? `${sentenceChunk}. ${sentence}`
-      : sentence
+  const sentences = splitSentences(paragraph).flatMap((sentence) =>
+    splitLongSentence(sentence, chunkSize)
+  )
+  for (const sentence of sentences) {
+    const potentialChunk = `${sentenceChunk}${sentence}`
 
     if (estimateTokens(potentialChunk) > chunkSize && sentenceChunk) {
       const endPos = sentenceStartPos + sentenceChunk.length
@@ -144,9 +214,9 @@ const appendOversizedParagraph = ({
         startPos: sentenceStartPos,
         endPos
       })
-      const overlapText = sentenceChunk.slice(-charOverlap)
-      sentenceChunk = overlapText ? `${overlapText}. ${sentence}` : sentence
-      sentenceStartPos = endPos - charOverlap
+      const overlapText = tail(sentenceChunk, charOverlap)
+      sentenceChunk = `${overlapText}${sentence}`.trimStart()
+      sentenceStartPos = endPos - overlapText.length
       nextIndex++
     } else {
       sentenceChunk = potentialChunk
@@ -170,7 +240,7 @@ function hybridChunking(
   chunkSize: number,
   chunkOverlap: number
 ): TextChunk[] {
-  const charOverlap = tokensToChars(chunkOverlap)
+  const charOverlap = tokensToChars(chunkOverlap, text)
   const chunks: TextChunk[] = []
   const paragraphs = text.split(/\n\n+/).filter((p) => p.trim().length > 0)
 
@@ -218,9 +288,9 @@ function hybridChunking(
         endPos
       })
 
-      const overlapText = currentChunk.slice(-charOverlap)
+      const overlapText = tail(currentChunk, charOverlap)
       currentChunk = overlapText ? `${overlapText}\n\n${paragraph}` : paragraph
-      currentStartPos = endPos - charOverlap
+      currentStartPos = endPos - overlapText.length
       index++
     } else {
       currentChunk = potentialChunk
@@ -244,7 +314,7 @@ function markdownChunking(
   chunkSize: number,
   chunkOverlap: number
 ): TextChunk[] {
-  const charOverlap = tokensToChars(chunkOverlap)
+  const charOverlap = tokensToChars(chunkOverlap, text)
   const chunks: TextChunk[] = []
   const codeBlocks: string[] = []
   const textWithPlaceholders = text.replace(/```[\s\S]*?```/g, (match) => {
@@ -302,7 +372,7 @@ function markdownChunking(
         endPos: currentStartPos + currentChunk.length
       })
 
-      const overlapText = currentChunk.slice(-charOverlap)
+      const overlapText = tail(currentChunk, charOverlap)
       currentChunk = overlapText ? `${overlapText}\n${section}` : section
       currentStartPos +=
         chunks[chunks.length - 1].text.length - overlapText.length

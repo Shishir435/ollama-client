@@ -9,6 +9,8 @@ Ollama Client runs a browser extension that sends model requests directly to the
 
 WXT builds the side panel, settings page, background worker and content scripts from `src/entrypoints/`. Ordinary pages load a small selection detector. The extension injects the selection UI or page extractor on demand to keep their dependencies off page startup.
 
+The chat in a full tab is the side panel page at `sidepanel.html?view=tab`, with the open chat in the address. Every open chat page tells the others when it writes to the history, and follows an answer another one started through the same reconnect path a restarted worker uses.
+
 ## Data flow
 
 The side panel opens a stream through the background worker. The worker resolves the model's configured provider, builds the requested context and streams the response back. The worker owns turn durability, including cancellation and reconnect. When a model calls tools, the worker applies approval policy and checkpoints the loop before waiting for the user.
@@ -27,7 +29,7 @@ The database owner may select a legacy storage backend during migration recovery
 
 ## Retrieval and tools
 
-Local retrieval combines keyword and vector matches, with optional cosine re-scoring. The context builder can include browser and file context the user selects. Provider capabilities, per-chat configuration and approval policy determine which tools are available. Keyless web search adapters parse HTML in the service worker without DOM APIs. See [context and tools](/guides/context-and-tools/) and [privacy](/concepts/privacy/) for data boundaries.
+Local retrieval combines keyword and vector matches, then leaves out passages with little relation to the question. The context builder can include browser and file context the user selects. Provider capabilities, per-chat configuration and approval policy determine which tools are available. Keyless web search adapters parse HTML in the service worker without DOM APIs. See [context and tools](/guides/context-and-tools/) and [privacy](/concepts/privacy/) for data boundaries.
 
 ## Tradeoffs
 

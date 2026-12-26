@@ -12,6 +12,32 @@ const plan = (maxRagContextChars = 100) =>
   })
 
 describe("ContextAssembly", () => {
+  it("puts sources before the question, so a reworded one keeps their bytes", () => {
+    const promptFor = (rawInput: string) => {
+      const assembly = new ContextAssembly(
+        createContextPlan({
+          rawInput,
+          maxRagContextChars: 1000,
+          groundedOnlyMode: false
+        }),
+        false,
+        undefined,
+        "Use the page."
+      )
+      assembly.appendPageContext(
+        [{ id: "p", title: "Page", content: "Page text", score: 1 }],
+        rawInput,
+        1000
+      )
+      return assembly.finish().contentWithRAG
+    }
+    const first = promptFor("What is this?")
+    const block = first.slice(0, -"What is this?".length)
+    expect(block).toMatch(/^Use the page\.[\s\S]*Page text[\s\S]*---\n\n$/)
+    expect(promptFor("Who wrote it?")).toBe(`${block}Who wrote it?`)
+    expect(promptFor("")).toBe(block.replace(/\n\n---\n\n$/, ""))
+  })
+
   it("shares one budget across stored context sources", () => {
     const assembly = new ContextAssembly(plan(145), false)
     assembly.appendStoredContext(
@@ -44,6 +70,25 @@ describe("ContextAssembly", () => {
     expect(result.contentWithRAG).toContain(
       result.ragSources!.sources[1].content
     )
+  })
+
+  it("counts everything around the text when asked if sources fit", () => {
+    const sources = ["first", "last"].map((content, id) => ({
+      id,
+      title: "Page",
+      content,
+      score: 0
+    }))
+    const assemble = (max = 1000) =>
+      new ContextAssembly(plan(max), false, undefined, "Use this.")
+    const sent = assemble()
+    sent.appendPageContext(sources, "query", 1000)
+    const size = 1000 - sent.remainingRagBudget
+
+    expect(assemble().fits(sources, size)).toBe(true)
+    expect(assemble().fits(sources, size - 1)).toBe(false)
+    expect(assemble(size).fits(sources)).toBe(true)
+    expect(assemble(size - 1).fits(sources)).toBe(false)
   })
 
   it("lists no source once the remaining budget is zero", () => {

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { ContextFileInputSchema } from "./context-file"
+import { PageDocumentSchema } from "./context-page"
 
 /**
  * What a turn *did*, as opposed to what it said.
@@ -172,13 +173,7 @@ export const PermissionResumeSnapshotSchema = z.object({
     files: z.array(ContextFileInputSchema).optional(),
     hasTabContext: z.boolean(),
     contextText: z.string(),
-    tabDocuments: z.array(
-      z.object({
-        id: z.string(),
-        title: z.string(),
-        content: z.string()
-      })
-    ),
+    tabDocuments: z.array(PageDocumentSchema),
     memoryEnabled: z.boolean(),
     maxTabContextChars: z.number(),
     maxRagContextChars: z.number(),

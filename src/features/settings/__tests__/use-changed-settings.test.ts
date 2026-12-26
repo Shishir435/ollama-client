@@ -130,6 +130,7 @@ describe("useChangedSettings", () => {
       [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.networkIdleTimeout`]:
         "network-timeout",
       [`${BROWSER.CONTENT_EXTRACTION_CONFIG}.maxWaitTime`]: "max-wait",
+      [`${FILE_UPLOAD.CONFIG}.autoEmbedFiles`]: "auto-embed-files",
       [`${FILE_UPLOAD.CONFIG}.maxFileSize`]: "max-file-size-mb",
       [`${WEB_SEARCH.CONFIG}.enabled`]: "web-search-enabled",
       [`${WEB_SEARCH.CONFIG}.count`]: "web-search-result-count",

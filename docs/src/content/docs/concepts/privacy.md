@@ -63,6 +63,17 @@ Ollama Client can read current-page or tab context only when the related setting
 and browser access allow it. Excluded and unreadable URLs are filtered before
 content is used for chat or model-callable tools.
 
+Once you use a page in a chat, later questions in that chat can read it again
+while the tab still shows it. To recognize the page, the chat keeps a hash of
+its address and title, never the address itself. Unticking a tab stops the
+chat from reading its pages again until you use them again; the chat remembers
+that with the same kind of hash. Turning off the chat's **Page & tab context**
+switch stops all of this.
+
+**Find on this page** follows the same access setting and excluded sites, also
+for pages embedded in the page. It reads the page with a model inside the
+extension. Neither the page nor your search is saved or sent anywhere.
+
 ## Uploaded files and local RAG
 
 Uploaded files are processed locally for retrieval. The extension can store

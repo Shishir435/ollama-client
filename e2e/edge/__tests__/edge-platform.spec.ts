@@ -57,7 +57,12 @@ test("Edge opens the side panel, keeps chat history and strips Origin", async ({
     await reopened.goto(
       `chrome-extension://${extension.extensionId}/sidepanel.html`
     )
-    await expect(reopened.getByText("Remember the harbour.")).toBeVisible()
+    /** The chat title repeats this text, so look only among the messages. */
+    await expect(
+      reopened
+        .getByTestId("virtuoso-item-list")
+        .getByText("Remember the harbour.")
+    ).toBeVisible()
   } finally {
     await server.close()
   }

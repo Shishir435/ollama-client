@@ -18,6 +18,7 @@ export const getSession = sqliteRepo.getSession
 export const getDisabledConnectorIds = sqliteRepo.getDisabledConnectorIds
 export const getContextOverrides = sqliteRepo.getContextOverrides
 export const setContextSwitch = sqliteRepo.setContextSwitch
+export const setPagesStopped = sqliteRepo.setPagesStopped
 export const getLatestSession = sqliteRepo.getLatestSession
 export const addSession = sqliteRepo.addSession
 export const bulkPutSessions = sqliteRepo.bulkPutSessions
@@ -54,6 +55,7 @@ export const deleteMessageSubtree = sqliteRepo.deleteMessageSubtree
 export const getFilesByMessageIds = sqliteRepo.getFilesByMessageIds
 export const getFileMetadataByMessageIds =
   sqliteRepo.getFileMetadataByMessageIds
+export const getAttachedFileIds = sqliteRepo.getAttachedFileIds
 export const getFileDataByRowIds = sqliteRepo.getFileDataByRowIds
 export const bulkAddFiles = sqliteRepo.bulkAddFiles
 export const deleteFilesBySession = sqliteRepo.deleteFilesBySession

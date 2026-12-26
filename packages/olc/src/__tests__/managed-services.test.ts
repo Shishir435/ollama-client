@@ -15,10 +15,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const dockerMock = vi.hoisted(() => vi.fn())
 const listenersMock = vi.hoisted(() => vi.fn())
 const processIdentityMock = vi.hoisted(() => vi.fn())
+const callerLocaleIdentityMock = vi.hoisted(() => vi.fn())
 
 vi.mock("../ollama/process.js", () => ({
   listeners: listenersMock,
-  processIdentity: processIdentityMock
+  processIdentity: processIdentityMock,
+  callerLocaleIdentity: callerLocaleIdentityMock
 }))
 
 vi.mock("node:child_process", () => {
@@ -218,6 +220,7 @@ beforeEach(async () => {
   volumes.clear()
   listenersMock.mockReset()
   processIdentityMock.mockReset()
+  callerLocaleIdentityMock.mockReset().mockResolvedValue("not-recorded")
   listenersMock.mockResolvedValue([
     {
       pid: process.pid,

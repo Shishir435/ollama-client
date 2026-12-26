@@ -44,6 +44,7 @@ import type {
   SurveyResult
 } from "./protocol"
 import { PersistenceOpSchema } from "./protocol"
+import { createTemporaryDb, namesTemporaryChat } from "./temporary-db"
 
 /**
  * The chat-history database engine. One instance exists per browser session,
@@ -61,6 +62,10 @@ import { PersistenceOpSchema } from "./protocol"
  *              as one image (see legacy-blob-db.ts). Only reached by a profile
  *              whose migration has not completed, or one pinned there by the
  *              operator override.
+ *
+ * Beside either one sits an in-memory database for temporary chats, which holds
+ * every statement that names one (see temporary-db.ts). It is not a backend: it
+ * is never flushed, exported, counted or migrated.
  *
  * Concurrency model: ops execute strictly serially. A transaction lease
  * (txBegin/txCommit/txRollback with a client token) parks every op that does
@@ -113,6 +118,9 @@ export const createChatDbEngine = (
   let legacyIntegrityHint: IntegrityReport | undefined
 
   let activeTx: string | null = null
+  // The database the open transaction runs on, and whether it changed the disk.
+  let txDb: Database | null = null
+  let txWroteDisk = false
   let txLeaseTimer: ReturnType<typeof setTimeout> | null = null
   // A legacy-backed transaction defers its save until commit, the same way the
   // per-statement path defers behind the debounce.
@@ -442,6 +450,8 @@ export const createChatDbEngine = (
 
   const clearTxLease = (): void => {
     activeTx = null
+    txDb = null
+    txWroteDisk = false
     if (txLeaseTimer) {
       clearTimeout(txLeaseTimer)
       txLeaseTimer = null
@@ -450,10 +460,11 @@ export const createChatDbEngine = (
 
   const startTxLease = (token: string, db: Database): void => {
     activeTx = token
+    txDb = db
     txLeaseTimer = setTimeout(() => {
       reportError("transaction lease expired; rolling back")
       try {
-        db.exec("ROLLBACK")
+        txDb?.exec("ROLLBACK")
       } catch {
         // no open transaction left to roll back
       }
@@ -461,6 +472,41 @@ export const createChatDbEngine = (
       clearTxLease()
       void pump()
     }, TX_LEASE_TIMEOUT_MS)
+  }
+
+  // -------------------------------------------------------------------------
+  // Temporary chats
+  // -------------------------------------------------------------------------
+
+  const temporary = createTemporaryDb(async () => {
+    const sqlite3 = await loadSqlite3()
+    const db = new sqlite3.oo1.DB(":memory:")
+    initializeSchema(db)
+    return db
+  })
+
+  /**
+   * The database a statement belongs to.
+   *
+   * A transaction opens on disk before anything says which chat it is about.
+   * The first statement that names a temporary chat moves the whole transaction
+   * to memory, so later statements in it that bind only text land there too. One
+   * that already changed the disk is refused rather than split.
+   */
+  const databaseFor = async (
+    context: Context,
+    request: Extract<PersistenceOp, { op: "query" | "run" }>
+  ): Promise<Database> => {
+    if (txDb && txDb !== context.db) return txDb
+    if (!namesTemporaryChat(request.bind)) return context.db
+    const db = await temporary.open()
+    if (!txDb) return db
+    if (txWroteDisk)
+      throw new Error("A temporary chat cannot share a transaction with disk")
+    txDb.exec("ROLLBACK")
+    txDb = db
+    db.exec("BEGIN IMMEDIATE")
+    return db
   }
 
   /**
@@ -494,12 +540,18 @@ export const createChatDbEngine = (
     return null
   }
 
-  const executeRun = (
+  const executeRun = async (
     context: Context,
     request: Extract<PersistenceOp, { op: "run" }>
   ) => {
+    const db = await databaseFor(context, request)
+    if (db !== context.db) {
+      temporary.assertLive(request.bind)
+      return runStatement(db, request.sql, request.bind)
+    }
     assertWritable(context)
-    const result = runStatement(context.db, request.sql, request.bind)
+    if (activeTx) txWroteDisk = true
+    const result = runStatement(db, request.sql, request.bind)
     if (context.backend === "legacy") {
       if (activeTx) legacyDirtyInTx = true
       else context.legacy.markDirty()
@@ -520,7 +572,7 @@ export const createChatDbEngine = (
 
   const commitTransaction = (context: Context): null => {
     try {
-      context.db.exec("COMMIT")
+      txDb?.exec("COMMIT")
       if (context.backend === "legacy" && legacyDirtyInTx)
         context.legacy.markDirty()
     } finally {
@@ -530,9 +582,9 @@ export const createChatDbEngine = (
     return null
   }
 
-  const rollbackTransaction = (context: Context): null => {
+  const rollbackTransaction = (): null => {
     try {
-      context.db.exec("ROLLBACK")
+      txDb?.exec("ROLLBACK")
     } finally {
       legacyDirtyInTx = false
       clearTxLease()
@@ -678,6 +730,7 @@ export const createChatDbEngine = (
     context: Context,
     preserveSettings = false
   ): Promise<null> => {
+    temporary.clear()
     if (preserveSettings) {
       if (context.backend === "legacy" && context.legacy.readOnlyReason) {
         return recoverLegacySettings(context)
@@ -722,12 +775,20 @@ export const createChatDbEngine = (
       throw new Error("Transaction is no longer active")
     }
     if (request.op === "setBackend") return switchBackend(request)
+    if (request.op === "endTemporaryChat") {
+      temporary.end(request.chatId)
+      return null
+    }
     const context = await openContext()
     switch (request.op) {
       case "ping":
         return { ok: true }
       case "query":
-        return runQuery(context.db, request.sql, request.bind)
+        return runQuery(
+          await databaseFor(context, request),
+          request.sql,
+          request.bind
+        )
       case "run":
         return executeRun(context, request)
       case "txBegin":
@@ -735,7 +796,7 @@ export const createChatDbEngine = (
       case "txCommit":
         return commitTransaction(context)
       case "txRollback":
-        return rollbackTransaction(context)
+        return rollbackTransaction()
       case "counts":
         return counts(context.db)
       case "flush":

@@ -21,7 +21,8 @@ import {
 import {
   ContextReceiptSchema,
   PersistedTurnRequestSchema,
-  TurnModeSchema
+  TurnModeSchema,
+  TurnStatusSchema
 } from "@ollama-client/contracts/turns"
 import { z } from "zod"
 import type { PersistedTurnRequest } from "@/application/turns/turn-contract"
@@ -256,14 +257,7 @@ export const ChatStreamServerEventSchema = z.discriminatedUnion("type", [
     requestId: z.string().min(1),
     seq: z.number().int().min(-1),
     sequenceReset: z.boolean(),
-    status: z.enum([
-      "submitted",
-      "building_context",
-      "generating",
-      "completed",
-      "failed",
-      "cancelled"
-    ]),
+    status: TurnStatusSchema,
     assistant: RuntimeChatMessageSchema.optional(),
     thinkingState: z
       .object({

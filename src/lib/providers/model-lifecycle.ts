@@ -37,20 +37,30 @@ export const normalizeOllamaLoadedModel = (
 })
 
 interface LmStudioModel {
-  id?: string
-  arch?: string
-  quantization?: string
+  architecture?: string | null
+  quantization?: { name?: string | null } | null
+  size_bytes?: number
+  params_string?: string | null
+  loaded_instances?: Array<{ id?: string }>
 }
 
-export const normalizeLmStudioLoadedModel = (
+/** LM Studio lists every model it has; the loaded ones carry instances. */
+export const normalizeLmStudioLoadedModels = (
   model: LmStudioModel
-): LoadedModel => ({
-  name: model.id ?? "",
-  sizeBytes: 0,
-  family: model.arch ?? "",
-  parameterSize: "",
-  quantizationLevel: model.quantization ?? ""
-})
+): LoadedModel[] =>
+  (model.loaded_instances ?? []).flatMap(({ id }) =>
+    id
+      ? [
+          {
+            name: id,
+            sizeBytes: model.size_bytes ?? 0,
+            family: model.architecture ?? "",
+            parameterSize: model.params_string ?? "",
+            quantizationLevel: model.quantization?.name ?? ""
+          }
+        ]
+      : []
+  )
 
 export const lmStudioApiRoot = (baseUrl: string): string =>
   baseUrl.replace(/\/v1\/?$/, "")

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Ollama Client - Lokaler KI-Chat mit Ollama, LM Studio, llama.cpp",
+    "message": "Ollama Client - Lokale KI-Seitenleiste für jede Webseite",
     "description": "Extension name shown by Chrome and Chrome Web Store"
   },
   "extShortName": {
@@ -8,7 +8,7 @@
     "description": "Short extension name"
   },
   "extDescription": {
-    "message": "Lokale Erweiterung für private LLM-Chats mit Ollama, LM Studio und llama.cpp, mit lokalem RAG, Websuche und Seitenkontext.",
+    "message": "Fragen zu jeder Seite mit dem Modell deiner Wahl: Ollama, LM Studio, llama.cpp oder eigener API-Schlüssel. Gratis und Open Source.",
     "description": "Extension description shown by Chrome and Chrome Web Store"
   },
   "actionDefaultTitle": {
@@ -22,6 +22,14 @@
   "addSelectionContextMenu": {
     "message": "Auswahl als Kontext zum Ollama-Client-Chat hinzufügen",
     "description": "Context menu item that adds selected text to the open chat as context"
+  },
+  "openInTabMenu": {
+    "message": "Chat in einem Tab öffnen",
+    "description": "Toolbar button menu item that opens the chat in a full tab"
+  },
+  "findPageMenu": {
+    "message": "Auf dieser Seite finden",
+    "description": "Web page context menu item that opens the page search in the panel"
   },
   "toolLimitReached": {
     "message": "Beim Limit für Tool-Aufrufe gestoppt, bevor eine Antwort fertig war. Fragen Sie erneut mit einer enger gefassten Anfrage.",

@@ -1,3 +1,4 @@
+import type { PageIdentity } from "@ollama-client/contracts/context"
 import { logger } from "@/lib/logger"
 import { getContextOverrides } from "@/lib/repositories/chat-history"
 import { readSetting } from "@/lib/storage/setting-access"
@@ -10,6 +11,12 @@ const DEVICE_DEFAULT = {
   knowledge: SETTINGS.USE_RAG,
   web: SETTINGS.WEB_SEARCH_ACTIVE
 } as const
+
+/** Pages the user unticked in this chat, which a follow-up may not read again. */
+export const readStoppedPages = async (
+  sessionId: string
+): Promise<PageIdentity[]> =>
+  (await getContextOverrides(sessionId)).stoppedPages ?? []
 
 /**
  * One context switch as a chat has it: the chat's own choice when it made

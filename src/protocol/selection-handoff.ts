@@ -29,9 +29,20 @@ export const SelectionChatRequestSchema = z.union([
     .strict()
 ])
 
-/** The background owns the new session id and scopes delivery to the source window. */
+/**
+ * The background owns the ids and scopes delivery to the source window. A plain
+ * string is a quote that could not be stored, so only open chats receive it.
+ */
 export const SelectionChatHandoffSchema = z.union([
   z.string().trim().min(1),
+  z
+    .object({
+      kind: z.literal("quote"),
+      id: z.uuid(),
+      text: z.string().trim().min(1),
+      windowId: z.number().int().optional()
+    })
+    .strict(),
   z
     .object({
       text: z.string().min(1),

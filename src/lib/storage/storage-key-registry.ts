@@ -259,6 +259,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Onboarding progress and provider detection are per-device."
       : ""
   },
+  [STORAGE_KEYS.RATING_REQUEST]: {
+    key: STORAGE_KEYS.RATING_REQUEST,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Counts answers on this device to ask for a review once."
+      : ""
+  },
   [STORAGE_KEYS.DIAGNOSTICS.EVENTS]: {
     key: STORAGE_KEYS.DIAGNOSTICS.EVENTS,
     scope: "device-local",
@@ -299,11 +306,25 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Ephemeral cross-surface handoff; should not sync to another device."
       : ""
   },
+  [STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS]: {
+    key: STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Tells this browser's open chats which selections are used up."
+      : ""
+  },
   [STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY]: {
     key: STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY,
     scope: "device-local",
     reason: DEVELOPMENT
       ? "Ephemeral omnibox-to-chat handoff; should not sync to another device."
+      : ""
+  },
+  [STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE]: {
+    key: STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Ephemeral page-menu-to-panel request; should not sync to another device."
       : ""
   },
   [STORAGE_KEYS.BROWSER.MAX_RESTORE_SESSIONS]: {
@@ -338,6 +359,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     scope: "device-local",
     reason: DEVELOPMENT
       ? "Acknowledgement of the bundled embedding migration offer on this device."
+      : ""
+  },
+  [STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS]: {
+    key: STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "How many copies of the built-in model run at once depends on this device's memory."
       : ""
   },
   [STORAGE_KEYS.EMBEDDINGS.VECTOR_FORMAT_MIGRATED]: {

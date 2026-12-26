@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   extractContentWithLoading: vi.fn(),
   extractReadableContent: vi.fn(),
+  otherPageLinks: vi.fn(),
   getTranscript: vi.fn(),
   getYouTubeTranscriptIssue: vi.fn(),
   getYouTubeVideoId: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("../content-config", () => ({
 
 vi.mock("../content-extraction", () => ({
   extractReadableContent: mocks.extractReadableContent,
+  otherPageLinks: mocks.otherPageLinks,
   resolvePageTitle: mocks.resolvePageTitle
 }))
 
@@ -173,6 +175,20 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).not.toHaveBeenCalled()
   })
 
+  it("puts a video's links before its transcript when they are asked for", async () => {
+    mocks.isYouTubeVideoPage.mockReturnValue(true)
+    mocks.getTranscript.mockResolvedValue("Spoken words")
+    mocks.otherPageLinks.mockReturnValue(
+      "Other links on this page:\n- Shop <https://shop.example/>"
+    )
+    const sendResponse = vi.fn()
+    await handleGetPageContent(sendResponse, undefined, true, true)
+    expect(sendResponse.mock.calls[0]?.[0].html).toMatch(
+      /shop\.example[\s\S]*Transcript:\s+Spoken words$/
+    )
+    mocks.isYouTubeVideoPage.mockReturnValue(false)
+  })
+
   it("says a YouTube video has no captions, to the model and to the user", async () => {
     mocks.isYouTubeVideoPage.mockReturnValueOnce(true)
     mocks.getYouTubeVideoId.mockReturnValueOnce("video-404")
@@ -284,6 +300,17 @@ describe("handleGetPageContent", () => {
     )
   })
 
+  it("reads a page as it stands when an earlier read scrolled it", async () => {
+    const sendResponse = vi.fn()
+
+    await handleGetPageContent(sendResponse, undefined, true)
+
+    expect(mocks.extractContentWithLoading).not.toHaveBeenCalled()
+    expect(sendResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ success: true })
+    )
+  })
+
   it("skips enhanced extraction when it is disabled by configuration", async () => {
     mocks.resolveActiveConfig.mockResolvedValueOnce({
       effectiveConfig: { ...extractionConfig, enabled: false },
@@ -294,10 +321,107 @@ describe("handleGetPageContent", () => {
     await handleGetPageContent(sendResponse)
 
     expect(mocks.extractContentWithLoading).not.toHaveBeenCalled()
-    expect(mocks.extractReadableContent).toHaveBeenCalledWith(document, "auto")
+    expect(mocks.extractReadableContent).toHaveBeenCalledWith(
+      document,
+      "auto",
+      "shortened",
+      undefined
+    )
     expect(sendResponse).toHaveBeenCalledWith(
       expect.objectContaining({ success: true })
     )
+  })
+
+  it("puts the page's other links last, and only when every link is asked for", async () => {
+    mocks.otherPageLinks.mockReturnValue("Other links on this page:\n- Menu")
+    const read = async (allLinks: boolean) => {
+      const sendResponse = vi.fn()
+      await handleGetPageContent(sendResponse, undefined, true, allLinks)
+      return sendResponse.mock.calls[0]?.[0].html as string
+    }
+
+    expect(await read(false)).not.toContain("Other links")
+    expect(mocks.otherPageLinks).not.toHaveBeenCalled()
+    expect(await read(true)).toMatch(
+      /text\. \n\nOther links on this page:\n- Menu$/
+    )
+    expect(mocks.extractReadableContent).toHaveBeenLastCalledWith(
+      document,
+      "auto",
+      "all",
+      undefined
+    )
+  })
+
+  it("keeps the user's choice of the whole page until the page is left", async () => {
+    const choice = async (wholePage?: boolean) => {
+      await handleGetPageContent(vi.fn(), undefined, true, false, wholePage)
+      return mocks.extractReadableContent.mock.lastCall?.[3]
+    }
+    window.history.replaceState({}, "", "/chosen")
+    expect(await choice()).toBeUndefined()
+    expect(await choice(true)).toBe(true)
+    window.history.replaceState({}, "", "/chosen#details")
+    expect(await choice()).toBe(true)
+    window.history.replaceState({}, "", "/another")
+    expect(await choice()).toBeUndefined()
+    window.history.replaceState({}, "", "/chosen")
+    expect(await choice(false)).toBe(false)
+  })
+
+  it("says how much of the page was read, unless all of its text was used instead", async () => {
+    const read = { percent: 62, whole: false }
+    const readable = {
+      pageTitle: "",
+      selectedExtractor: "defuddle",
+      selectedReason: "defuddle-html",
+      read
+    }
+    const answer = async (readableText: string) => {
+      mocks.extractReadableContent.mockReturnValueOnce({
+        ...readable,
+        readableText
+      })
+      const sendResponse = vi.fn()
+      await handleGetPageContent(sendResponse)
+      return sendResponse.mock.calls[0]?.[0]
+    }
+    expect((await answer("Article text. ".repeat(10))).read).toEqual(read)
+    document.body.innerHTML = "<p>Status: Pending review</p>"
+    expect(await answer("Status")).not.toHaveProperty("read")
+  })
+
+  it("stops the scrolling at the time limit, and reads what is there", async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.extractContentWithLoading.mockReturnValueOnce(new Promise(() => {}))
+      const sendResponse = vi.fn()
+      const reading = handleGetPageContent(sendResponse)
+      await vi.advanceTimersByTimeAsync(999)
+      const signal: AbortSignal =
+        mocks.extractContentWithLoading.mock.calls[0]?.[1]
+      expect(signal.aborted).toBe(false)
+      expect(sendResponse).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await reading
+      expect(signal.aborted).toBe(true)
+      expect(sendResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ success: true })
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("leaves no time limit running after a read that finished", async () => {
+    vi.useFakeTimers()
+    try {
+      await handleGetPageContent(vi.fn())
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("falls back to readable extraction when enhanced extraction fails", async () => {
@@ -309,7 +433,12 @@ describe("handleGetPageContent", () => {
 
     await handleGetPageContent(sendResponse)
 
-    expect(mocks.extractReadableContent).toHaveBeenCalledWith(document, "auto")
+    expect(mocks.extractReadableContent).toHaveBeenCalledWith(
+      document,
+      "auto",
+      "shortened",
+      undefined
+    )
     expect(sendResponse).toHaveBeenCalledOnce()
     const response = sendResponse.mock.calls[0]?.[0] as {
       extractionDebug: Record<string, unknown>

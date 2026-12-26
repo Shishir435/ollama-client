@@ -1,4 +1,5 @@
 import { Storage } from "@plasmohq/storage"
+import { STORAGE_KEYS } from "@/lib/constants"
 import {
   overflowKey,
   portableOverflowKeys,
@@ -50,6 +51,21 @@ class GuardedSyncStorage extends Storage {
 export const plasmoSyncStorage: Storage = new GuardedSyncStorage()
 export const plasmoDeviceStorage = new Storage({ area: "local" })
 
+/**
+ * Text on its way from a page or the address bar to the chat. It may be headed
+ * for a temporary chat, so it waits in memory: the session area never reaches
+ * disk. Firefox before 115 has no such area and keeps using the local one.
+ */
+const HANDOFF_KEYS = new Set<string>([
+  STORAGE_KEYS.BROWSER.PENDING_SELECTION_TEXT,
+  STORAGE_KEYS.BROWSER.TAKEN_SELECTIONS,
+  STORAGE_KEYS.BROWSER.PENDING_OMNIBOX_QUERY,
+  STORAGE_KEYS.BROWSER.PENDING_FIND_PAGE
+])
+const plasmoHandoffStorage = globalThis.chrome?.storage?.session
+  ? new Storage({ area: "session" })
+  : plasmoDeviceStorage
+
 const EXTRA_DEVICE_LOCAL_KEYS = new Set([
   "embeddings.migration.embedding_dim.v1.completed",
   "embeddings.migration.embedding_dim.v1.progress"
@@ -60,6 +76,7 @@ export const isDeviceLocalStorageKey = (key: string) =>
   EXTRA_DEVICE_LOCAL_KEYS.has(key)
 
 export const getPlasmoStorageForKey = (key: string) => {
+  if (HANDOFF_KEYS.has(key)) return plasmoHandoffStorage
   return isDeviceLocalStorageKey(key) ? plasmoDeviceStorage : plasmoSyncStorage
 }
 

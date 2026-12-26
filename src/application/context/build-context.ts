@@ -1,4 +1,7 @@
-import type { ContextFileInput } from "@ollama-client/contracts/context"
+import type {
+  ContextFileInput,
+  PageDocument
+} from "@ollama-client/contracts/context"
 import type { TurnToast } from "@ollama-client/contracts/turns"
 import {
   ACTIVITY_LABELS,
@@ -14,6 +17,8 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "@/application/context/rag/rag-pipeline"
+import { abortableDelay } from "@/lib/abortable-delay"
+import { knowledgeConfig } from "@/lib/config/knowledge-config"
 import { isAbortError } from "@/lib/error-utils"
 import {
   DEFAULT_KNOWLEDGE_SET_ID,
@@ -27,6 +32,7 @@ import { resolveEffectiveContext } from "@/lib/model-context"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
+import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
 import type {
   ActivityEvent,
@@ -34,8 +40,12 @@ import type {
   RagSources,
   UsedContextChunk
 } from "@/types"
+import { findChatPages, pagesStillAllowed } from "./chat-pages"
 import { ContextAssembly, type PromptContextStats } from "./context-assembly"
-import type { DurableContextOptions } from "./context-contract"
+import {
+  type DurableContextOptions,
+  PageSearchNeededError
+} from "./context-contract"
 import { createContextPlan } from "./context-plan"
 import { captureContextSelection } from "./context-replay"
 import {
@@ -88,11 +98,17 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    * window from the same hint the chat request does.
    */
   contextLengthHint?: number
+  /**
+   * Throw `PageSearchNeededError` instead of searching a page that does not go
+   * in whole. A search embeds the page, and the provider for that can be a
+   * remote one: a page must not reach it before the user has sent anything.
+   */
+  wholePagesOnly?: boolean
 }
 
 export interface BuildRagContextResult {
   retrievalPolicy?: import("@ollama-client/contracts/context").RetrievalPolicy
-  /** User content with appended RAG / tab-context blocks. */
+  /** Tab-context and RAG blocks, then the user content. */
   contentWithRAG: string
   /** Sources to attach to the assistant message metrics, if any. */
   ragSources: RagSources | null
@@ -308,6 +324,9 @@ const maybeRewriteQuery = async ({
 
 const appendPageRetrieval = async ({
   options,
+  pages,
+  fromEarlier,
+  instruction,
   queryForRag,
   classification,
   retrievalOverrides,
@@ -315,56 +334,152 @@ const appendPageRetrieval = async ({
   maxPageChars
 }: {
   options: BuildRagContextOptions
+  pages: () => Promise<PageDocument[]>
+  /** Pages of earlier messages add what matches the question, or nothing. */
+  fromEarlier: boolean
+  /** Replaces the strict default once a page has something to add. */
+  instruction?: string
   queryForRag: string
   classification: QueryClassification
   maxPageChars: number
   retrievalOverrides?: KnowledgeSetRecord["retrieval"]
   assembly: ContextAssembly
-}): Promise<void> => {
-  if (!options.hasTabContext) return
-
+}): Promise<PageDocument[]> => {
   const pageEvent = assembly.startActivity(
     "page-context",
     "reading_page",
     ACTIVITY_LABELS.readingPageContext,
     preview(queryForRag)
   )
-  const pageContext = await retrieveContextFromSources(
-    queryForRag,
-    options.tabDocuments,
-    {
-      topK: Math.min(
-        Math.max(
-          options.tabDocuments.length,
-          Math.min(classification.suggestedTopK, 4)
-        ),
-        retrievalOverrides?.topK ?? Infinity
+  const documents = await pages()
+  const pageContext = await retrieveContextFromSources(queryForRag, documents, {
+    topK: Math.min(
+      Math.max(
+        fromEarlier ? 0 : documents.length,
+        Math.min(classification.suggestedTopK, 8)
       ),
-      maxTokens: options.maxTabContextChars,
-      minSimilarity: retrievalOverrides?.minSimilarity,
-      ...(options.signal ? { signal: options.signal } : {})
-    }
-  )
+      retrievalOverrides?.topK ?? Infinity
+    ),
+    maxTokens: options.maxTabContextChars,
+    ...(retrievalOverrides?.topK
+      ? {}
+      : { passageTokens: classification.suggestedMaxTokens }),
+    minSimilarity: retrievalOverrides?.minSimilarity,
+    matchesOnly: fromEarlier,
+    wholeOnly: options.wholePagesOnly,
+    fits: (sources) => assembly.fits(sources, maxPageChars),
+    ...(options.signal ? { signal: options.signal } : {})
+  })
+  options.signal?.throwIfAborted()
 
-  if (pageContext.documents.length > 0) {
-    assembly.appendPageContext(
-      pageContext.sources,
+  const allowed = fromEarlier
+    ? new Set(
+        (
+          await pagesStillAllowed(documents, options.retrievalPolicy?.sessionId)
+        ).map((page) => page.id)
+      )
+    : undefined
+  const sources = allowed
+    ? pageContext.sources.filter(
+        ({ fileId }) => fileId !== undefined && allowed.has(fileId)
+      )
+    : pageContext.sources
+  const used = new Set<string | undefined>()
+  if (sources.length > 0) {
+    if (instruction) assembly.setRagInstruction(instruction)
+    for (const source of assembly.appendPageContext(
+      sources,
       options.rawInput || "summary",
       maxPageChars
-    )
+    ))
+      used.add(source.fileId)
   }
   assembly.finishActivity(pageEvent, {
-    resultCount: pageContext.documents.length,
-    sourceTitles: pageContext.sources.slice(0, 3).map((source) => source.title),
+    resultCount: sources.length,
+    sourceTitles: sources.slice(0, 3).map((source) => source.title),
     outputPreview:
-      pageContext.documents.length > 0
-        ? preview(pageContext.formattedContext)
+      sources.length > 0
+        ? preview(
+            sources.length === pageContext.sources.length
+              ? pageContext.formattedContext
+              : sources.map((source) => source.content).join("\n\n")
+          )
         : {
             text: ACTIVITY_TEXTS.noMatchingPageChunks.text,
             textKey: ACTIVITY_TEXTS.noMatchingPageChunks.key
           }
   })
+  return documents.filter((page) => used.has(page.id))
 }
+
+/** Attached files share the prompt equally, so each must fit its own share. */
+const filesFit = (
+  sources: RagSource[],
+  files: ContextFileInput[] | undefined,
+  assembly: ContextAssembly
+): boolean =>
+  assembly.fits(sources) &&
+  (files ?? []).every((file, _, { length }) =>
+    assembly.fits(
+      sources.filter((source) => source.fileId === file.metadata.fileId),
+      Math.floor(assembly.remainingRagBudget / length)
+    )
+  )
+
+const INDEXING_WAIT_MS = 120_000
+const INDEXING_POLL_MS = 250
+
+/**
+ * A file can be sent once its text is read, while its passages are still being
+ * indexed. Searching then finds only the first few and takes them for the whole
+ * file, so the search waits, up to a limit, for indexing to end.
+ */
+const waitForIndexing = async (
+  fileIds: string[],
+  assembly: ContextAssembly,
+  signal?: AbortSignal
+): Promise<void> => {
+  const nextIndexing = async () =>
+    (await listIncompleteIngestionRuns()).find((run) =>
+      fileIds.includes(run.fileId)
+    )
+  let run = await nextIndexing()
+  if (!run) return
+  const event = assembly.startActivity(
+    "file-indexing",
+    "searching_files",
+    ACTIVITY_LABELS.indexingFiles,
+    run.fileName
+  )
+  const deadline = Date.now() + INDEXING_WAIT_MS
+  while (run && Date.now() < deadline) {
+    await abortableDelay(INDEXING_POLL_MS, signal)
+    run = await nextIndexing()
+  }
+  if (run) logger.warn("Searching files before indexing finished", "useChat")
+  assembly.finishActivity(event)
+}
+
+/**
+ * Files and pages from earlier in the chat are offered, not imposed: a follow-up
+ * may be about the last answer instead, which the strict default would refuse.
+ */
+const earlierSourcesPrompt = (
+  sources: "files" | "pages" | "files and pages"
+): string => {
+  const origin = {
+    files: "files attached",
+    pages: "pages used",
+    "files and pages": "files and pages used"
+  }[sources]
+  return `The <doc> blocks are passages from ${origin} earlier in this chat. If the message is about those ${sources}, answer from the passages and say so when they lack the answer. Otherwise ignore them.`
+}
+
+/** Whether the file scope comes from earlier messages, not this one or a set. */
+const usesChatFiles = (options: BuildRagContextOptions): boolean =>
+  !options.files?.length &&
+  !options.retrievalPolicy?.knowledgeSetId &&
+  Boolean(options.retrievalPolicy?.fileIds.length)
 
 const retrieveFiles = async ({
   options,
@@ -396,6 +511,8 @@ const retrieveFiles = async ({
     return []
   }
 
+  await waitForIndexing(fileIds, assembly, options.signal)
+
   const retrievalOverrides = activeKnowledgeSet?.retrieval
   const searchEvent = assembly.startActivity(
     "file-search",
@@ -409,12 +526,21 @@ const retrieveFiles = async ({
     suggestedMode: classification.suggestedMode
   })
 
+  const chosenTopK =
+    retrievalOverrides?.topK ?? (await knowledgeConfig.getChosenTopK())
   const context = await retrieveContext(queryForRag, fileIds, {
-    mode: classification.suggestedMode,
-    topK: retrievalOverrides?.topK ?? classification.suggestedTopK,
+    /** "Summarize that" after an answer must not send every file whole. */
+    mode: usesChatFiles(options) ? "similarity" : classification.suggestedMode,
+    ...(chosenTopK
+      ? { topK: chosenTopK }
+      : {
+          topK: classification.suggestedTopK,
+          passageTokens: classification.suggestedMaxTokens
+        }),
     minSimilarity: retrievalOverrides?.minSimilarity,
     minRerankScore: retrievalOverrides?.minRerankScore,
     includeMemory: false,
+    fits: (sources) => filesFit(sources, options.files, assembly),
     ...(options.signal ? { signal: options.signal } : {})
   })
 
@@ -491,6 +617,8 @@ const appendMemoryRetrieval = async ({
   const memoryResults = await retrieveContextEnhanced(queryForRag, {
     type: "chat",
     topK: 4,
+    // This chat is already in the prompt; memory is for the other ones.
+    excludeSessionId: policy?.sessionId,
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()
@@ -524,7 +652,15 @@ const runRagPipeline = async (
   assembly: ContextAssembly,
   plan: ReturnType<typeof createContextPlan>,
   maxPageChars: number
-): Promise<{ query: string; files: RagSource[] } | undefined> => {
+): Promise<
+  | {
+      query: string
+      files: RagSource[]
+      /** Pages of earlier messages that this prompt quotes. */
+      chatPages: PageDocument[]
+    }
+  | undefined
+> => {
   const recentHistory = boundedReformulationHistory(options.messages)
   const classification = classifyQuery(options.rawInput || "", recentHistory)
   logger.verbose("Query classified", "useChat", {
@@ -541,7 +677,10 @@ const runRagPipeline = async (
     ? await getKnowledgeSet(options.retrievalPolicy.knowledgeSetId)
     : undefined
   const ragPrompt = activeKnowledgeSet?.ragPrompt?.trim()
+  const withChatFiles = usesChatFiles(options)
   if (ragPrompt) assembly.setRagInstruction(ragPrompt)
+  else if (withChatFiles && !options.hasTabContext)
+    assembly.setRagInstruction(earlierSourcesPrompt("files"))
 
   const queryForRag = await maybeRewriteQuery({
     rawInput: options.rawInput,
@@ -551,25 +690,59 @@ const runRagPipeline = async (
     initialQuery: plan.initialRetrievalQuery,
     invokeModel: createModelInvoker(options)
   })
-  await appendPageRetrieval({
+  const page = {
     options,
     queryForRag,
     classification,
     retrievalOverrides: activeKnowledgeSet?.retrieval,
-    assembly,
-    maxPageChars
-  })
+    assembly
+  }
+  let chatPages: PageDocument[] = []
+  if (options.hasTabContext) {
+    await appendPageRetrieval({
+      ...page,
+      pages: async () => options.tabDocuments,
+      fromEarlier: false,
+      maxPageChars
+    })
+  } else {
+    const pages = await findChatPages(options)
+    if (pages)
+      chatPages = await appendPageRetrieval({
+        ...page,
+        pages,
+        fromEarlier: true,
+        /** "Only from the page" is a rule the user set, so it stays strict. */
+        ...(options.groundedOnlyMode
+          ? {}
+          : {
+              instruction: earlierSourcesPrompt(
+                withChatFiles ? "files and pages" : "pages"
+              )
+            }),
+        maxPageChars: withChatFiles
+          ? Math.floor(maxPageChars / 2)
+          : maxPageChars
+      })
+  }
   return {
     query: queryForRag,
-    files: plan.injectStoredContext
-      ? await retrieveFiles({
-          options,
-          queryForRag,
-          classification,
-          activeKnowledgeSet,
-          assembly
-        })
-      : []
+    chatPages,
+    /**
+     * The chat's own files are searched even when the model can search for
+     * itself. Attached ones go into the prompt anyway, and unsearched they sent
+     * their first pages; for earlier ones, small models never ask.
+     */
+    files:
+      plan.injectStoredContext || options.files?.length || withChatFiles
+        ? await retrieveFiles({
+            options,
+            queryForRag,
+            classification,
+            activeKnowledgeSet,
+            assembly
+          })
+        : []
   }
 }
 
@@ -595,7 +768,8 @@ export const buildRagContext = async (
 
   options.signal?.throwIfAborted()
   const reportRetrievalError = (error: unknown) => {
-    if (isAbortError(error)) throw error
+    if (isAbortError(error) || error instanceof PageSearchNeededError)
+      throw error
     logger.error("RAG error", "useChat", { error })
     assembly.recordError(error)
     options.toast?.({
@@ -616,7 +790,16 @@ export const buildRagContext = async (
     Math.floor(plan.ragBudget / (attachmentCount + 1))
   )
   let retrieval: Awaited<ReturnType<typeof runRagPipeline>>
-  if (retrievalPolicy.ragEnabled) {
+  /**
+   * Switching off file search leaves pages to their own switch. A page or file
+   * this message brings is then added whole below.
+   */
+  const pagesOnly =
+    !retrievalPolicy.ragEnabled &&
+    Boolean(retrievalPolicy.sessionId) &&
+    !options.hasTabContext &&
+    !options.files?.length
+  if (retrievalPolicy.ragEnabled || pagesOnly) {
     try {
       retrieval = await runRagPipeline(options, assembly, plan, maxPageChars)
     } catch (error) {
@@ -643,7 +826,8 @@ export const buildRagContext = async (
   const result = assembly.finish()
   result.promptContextStats.selection = await captureContextSelection(
     options,
-    retrievalPolicy
+    retrievalPolicy,
+    options.hasTabContext ? undefined : retrieval?.chatPages
   )
   return { ...result, retrievalPolicy }
 }

@@ -9,6 +9,7 @@ import {
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
+import { isTemporaryId } from "@/lib/temporary-chat"
 
 const MAX_EVENTS = 200
 const MAX_SERIALIZED_CHARS = 128 * 1024
@@ -177,6 +178,7 @@ const scheduleFlush = () => {
 export const recordDiagnosticEvent = async (
   input: DiagnosticInput
 ): Promise<void> => {
+  if (isTemporaryId(input.sessionId) || isTemporaryId(input.requestId)) return
   const event = DiagnosticEventSchema.parse({
     ...input,
     id: crypto.randomUUID(),

@@ -3,11 +3,20 @@ import { isCustomProviderId, ProviderId } from "@/lib/providers/types"
 import type { ProviderDraft } from "../types/provider-draft"
 import type { ProviderConnectionStatus } from "./provider-draft-reducer"
 
-const LOCAL_PROVIDER_IDS = [
-  ProviderId.OLLAMA,
+/** Ollama has no key of its own, and the browser's model has no server. */
+const KEYLESS_PROVIDER_IDS: string[] = [ProviderId.OLLAMA, ProviderId.BROWSER]
+/** Local servers that ask for a key only when the user turned that on. */
+const OPTIONAL_KEY_PROVIDER_IDS: string[] = [
   ProviderId.LM_STUDIO,
   ProviderId.LLAMA_CPP
 ]
+
+const apiKeyField = (id: string): ApiKeyField =>
+  KEYLESS_PROVIDER_IDS.includes(id)
+    ? "none"
+    : OPTIONAL_KEY_PROVIDER_IDS.includes(id)
+      ? "optional"
+      : "plain"
 
 const getCspCompatibilityHint = (baseUrl?: string) => {
   const trimmedUrl = baseUrl?.trim()
@@ -22,6 +31,8 @@ const getCspCompatibilityHint = (baseUrl?: string) => {
     return null
   }
 }
+
+export type ApiKeyField = "none" | "optional" | "plain"
 
 interface ProviderHealthState {
   success: boolean
@@ -91,9 +102,7 @@ export const deriveProviderSettingsView = (input: {
     isCustomProvider: activeConfig
       ? isCustomProviderId(String(activeConfig.id))
       : false,
-    isLocalProvider: LOCAL_PROVIDER_IDS.includes(
-      activeConfig?.id as ProviderId
-    ),
+    apiKeyField: apiKeyField(String(activeConfig?.id)),
     isRemoteEndpoint:
       Boolean(activeConfig?.baseUrl?.trim()) &&
       classifyEndpointScope(activeConfig?.baseUrl ?? "") === "remote",

@@ -12,9 +12,14 @@ const access = vi.hoisted(() => ({
 
 vi.mock("@/lib/storage/setting-access", () => access)
 
+/** Registered once, when the module loads, so read it before any reset. */
+const storageListener = vi.mocked(chrome.storage.onChanged.addListener).mock
+  .calls[0]?.[0] as (changes: Record<string, unknown>) => void
+
 describe("vector storage notice", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    access.readSetting.mockReset()
+    access.writeSetting.mockReset()
     resetVectorStorageNoticeMemory()
   })
 
@@ -74,13 +79,11 @@ describe("vector storage notice", () => {
   })
 
   it("reads the marker again after another context changed it", async () => {
-    const listener = vi.mocked(chrome.storage.onChanged.addListener).mock
-      .calls[0]?.[0] as ((changes: Record<string, unknown>) => void) | undefined
     await noteVectorStorageFull(100)
     access.writeSetting.mockClear()
     access.readSetting.mockResolvedValue({ limitMB: 100, at: 1 })
 
-    listener?.({ "embeddings-storage-full": {} })
+    storageListener({ "embeddings-storage-full": {} })
     await noteVectorStorageFull(100)
 
     expect(access.readSetting).toHaveBeenCalled()

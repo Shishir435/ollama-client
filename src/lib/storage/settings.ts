@@ -21,6 +21,10 @@ import {
   STORAGE_KEYS
 } from "@/lib/constants"
 import {
+  BUNDLED_WORKER_CHOICES,
+  type BundledWorkers
+} from "@/lib/embeddings/native/pool-size"
+import {
   ModelConfigMapSchema,
   type StoredModelConfigMap
 } from "@/lib/model-config-utils"
@@ -127,6 +131,10 @@ export const SETTINGS = {
     STORAGE_KEYS.EMBEDDINGS.BUNDLED_NOTICE_DISMISSED,
     { defaultValue: false, parser: z.boolean() }
   ),
+  BUNDLED_EMBEDDING_WORKERS: defineSetting<BundledWorkers>(
+    STORAGE_KEYS.EMBEDDINGS.BUNDLED_WORKERS,
+    { defaultValue: 0, parser: z.literal(BUNDLED_WORKER_CHOICES) }
+  ),
   VECTOR_STORAGE_FULL: defineSetting<{ limitMB: number; at: number } | null>(
     STORAGE_KEYS.EMBEDDINGS.STORAGE_FULL,
     {
@@ -203,6 +211,16 @@ export const SETTINGS = {
     {
       defaultValue: "basic",
       parser: z.enum(["basic", "power", "advanced"])
+    }
+  ),
+  RATING_REQUEST: defineSetting<{ answers: number; closed: boolean }>(
+    STORAGE_KEYS.RATING_REQUEST,
+    {
+      defaultValue: { answers: 0, closed: false },
+      parser: z.object({
+        answers: z.number().int().nonnegative(),
+        closed: z.boolean()
+      })
     }
   ),
   WEB_SEARCH_ACTIVE: defineSetting<boolean>(STORAGE_KEYS.WEB_SEARCH.ACTIVE, {

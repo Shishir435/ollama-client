@@ -5,6 +5,7 @@ import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
+import { useTabChoice } from "@/features/chat/hooks/use-tab-choice"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
 import { useToolTokenEstimate } from "@/features/model/hooks/use-tool-token-estimate"
 import {
@@ -38,6 +39,7 @@ import {
   textTokens
 } from "@/lib/prompt-budget"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage, ImageAttachment } from "@/types"
 import { compactBranch } from "../../lib/compact-conversation"
 import { withSelectionContext } from "../../lib/selection-context"
@@ -109,7 +111,8 @@ function CapacityPanel({
   const [configs] = useSetting(SETTINGS.MODEL_CONFIGS)
   const { input, stagedSummaryPage: page } = useChatInput()
   const { items, remove } = useSelectionContext()
-  const { selectedTabIds, setSelectedTabIds } = useSelectedTabs()
+  const { selectedTabIds } = useSelectedTabs()
+  const chooseTabs = useTabChoice()
   const sessionId = useChatSessionStore((s) => s.currentSessionId)
   const systemPrompt = useChatSessionStore(
     (s) => s.sessions.find((row) => row.id === s.currentSessionId)?.systemPrompt
@@ -157,15 +160,16 @@ function CapacityPanel({
     parsePerSiteProfileSettings(perSiteProfiles).profiles ?? [],
     Boolean(groundedSetting)
   )
-  const stagedFileIds = useMemo(
-    () =>
-      files
-        .flatMap((file) =>
-          file.result ? [file.result.metadata.fileId ?? ""] : []
-        )
-        .slice(0, 100),
-    [files]
-  )
+  /** With nothing staged, a send searches the files already in the chat. */
+  const scopedFileIds = useMemo(() => {
+    const staged = files.flatMap((file) =>
+      file.result ? [file.result.metadata.fileId ?? ""] : []
+    )
+    const inChat = messages.flatMap((message) =>
+      (message.attachments ?? []).map((file) => file.fileId)
+    )
+    return (staged.length ? staged : [...new Set(inChat)]).slice(0, 100)
+  }, [files, messages])
   const toolEstimate = useToolTokenEstimate(
     modelRef?.modelId,
     modelRef?.providerId,
@@ -182,7 +186,7 @@ function CapacityPanel({
       knowledgeOn,
       memoryEnabled
     ]),
-    { files: stagedFileIds, groundedOnlyMode }
+    { files: scopedFileIds, groundedOnlyMode }
   )
   const reserve =
     toolEstimate?.outputReserve ?? outputReserve(capacity, config.num_predict)
@@ -245,8 +249,7 @@ function CapacityPanel({
         id: "tab-" + id,
         name: tabs[Number(id)]?.title || t("smart.tabs"),
         text: tabs[Number(id)]?.html ?? "",
-        drop: () =>
-          setSelectedTabIds(selectedTabIds.filter((key) => key !== id))
+        drop: () => chooseTabs(selectedTabIds.filter((key) => key !== id))
       })),
       ...files.map((f) => ({
         id:
@@ -274,7 +277,7 @@ function CapacityPanel({
       removeFile,
       removeImage,
       selectedTabIds,
-      setSelectedTabIds,
+      chooseTabs,
       t,
       tabs
     ]
@@ -365,7 +368,13 @@ function CapacityPanel({
       return
     setBusy(true)
     try {
-      const id = await chatSessionStore.getState().createSession()
+      /** A summary is as private as the chat it was made from. */
+      const { createSession, createTemporarySession } =
+        chatSessionStore.getState()
+      const id = await (isTemporaryChatId(sessionId)
+        ? createTemporarySession()
+        : createSession())
+      if (id === sessionId) return
       if (id !== chatSessionStore.getState().currentSessionId) return
       selectComposerDraft(id, true)
       chatInputStore

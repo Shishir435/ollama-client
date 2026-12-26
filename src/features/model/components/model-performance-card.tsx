@@ -1,5 +1,5 @@
 import { Zap } from "lucide-react"
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { FormGrid } from "@/components/layout"
 import {
@@ -9,8 +9,9 @@ import {
 } from "@/components/settings"
 import { Input } from "@/components/ui/input"
 import type { ProviderModelConfig } from "@/features/model/hooks/use-model-config"
-import { useDebounce } from "@/hooks/use-debounce"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
+
+const SAVE_DELAY_MS = 500
 
 export interface ModelPerformanceCardProps {
   config: ProviderModelConfig
@@ -40,34 +41,36 @@ export const ModelPerformanceCard = ({
     JSON.stringify(config.keep_alive),
     initialKeepAliveInput
   )
-  const debouncedKeepAlive = useDebounce(keepAliveInput, 500)
-  const keepAliveInputRef = useRef(keepAliveInput)
+  /**
+   * Only what the user typed is ever saved. The stored value arrives after the
+   * first render, so saving whatever the field held wrote the empty field over
+   * it. The edit keeps the `updateConfig` of the model it was typed for.
+   */
+  const unsaved = useRef<{
+    value: string
+    updateConfig: ModelPerformanceCardProps["updateConfig"]
+    timer: ReturnType<typeof setTimeout>
+  } | null>(null)
 
-  const saveKeepAlive = useCallback(
-    (value: string) => {
-      const parsed = parseKeepAlive(value)
-      if (parsed !== config.keep_alive) {
-        updateConfig({ keep_alive: parsed })
-      }
-    },
-    [config.keep_alive, updateConfig]
-  )
-  const saveKeepAliveRef = useRef(saveKeepAlive)
-  useLayoutEffect(() => {
-    keepAliveInputRef.current = keepAliveInput
-    saveKeepAliveRef.current = saveKeepAlive
-  }, [keepAliveInput, saveKeepAlive])
+  const saveKeepAlive = useCallback(() => {
+    const edit = unsaved.current
+    if (!edit) return
+    unsaved.current = null
+    clearTimeout(edit.timer)
+    edit.updateConfig({ keep_alive: parseKeepAlive(edit.value) })
+  }, [])
 
-  useEffect(() => {
-    saveKeepAlive(debouncedKeepAlive)
-  }, [debouncedKeepAlive, saveKeepAlive])
+  const editKeepAlive = (value: string) => {
+    setKeepAliveInput(value)
+    if (unsaved.current) clearTimeout(unsaved.current.timer)
+    unsaved.current = {
+      value,
+      updateConfig,
+      timer: setTimeout(saveKeepAlive, SAVE_DELAY_MS)
+    }
+  }
 
-  useEffect(
-    () => () => {
-      saveKeepAliveRef.current(keepAliveInputRef.current)
-    },
-    []
-  )
+  useEffect(() => saveKeepAlive, [saveKeepAlive])
 
   return (
     <SettingsCard
@@ -83,8 +86,8 @@ export const ModelPerformanceCard = ({
         <Input
           id="keep-alive"
           value={keepAliveInput}
-          onChange={(e) => setKeepAliveInput(e.target.value)}
-          onBlur={() => saveKeepAlive(keepAliveInput)}
+          onChange={(e) => editKeepAlive(e.target.value)}
+          onBlur={saveKeepAlive}
           placeholder={t("settings.model.runtime.keep_alive_placeholder")}
         />
       </SettingsFormField>

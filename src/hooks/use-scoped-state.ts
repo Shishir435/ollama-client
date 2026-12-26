@@ -9,7 +9,8 @@ export const DRAFT_SCOPE = "__draft__"
  * Staged attachments belong to the chat they were added in: leaving a chat
  * hides them, coming back shows them again. Whatever was staged before any
  * chat existed is adopted by the chat created from it (`adoptDraft`), so a
- * send that creates the chat does not strand it. Opening an existing chat
+ * send that creates the chat does not strand it. A temporary chat that is kept
+ * hands its own over the same way. Opening an existing chat
  * adopts nothing. Work still running in the draft lands where the draft went.
  *
  * The setter takes the whole map because async work finishes after the
@@ -25,12 +26,12 @@ export const useScopedState = <V>(scope: string, adoptDraft = false) => {
   if (seenScope !== scope) {
     setSeenScope(scope)
     if (scope === DRAFT_SCOPE) setAdoptedInto(null)
-    else if (seenScope === DRAFT_SCOPE && adoptDraft) {
-      setAdoptedInto(scope)
-      const parked = byScope.get(DRAFT_SCOPE)
+    else if (adoptDraft) {
+      if (seenScope === DRAFT_SCOPE) setAdoptedInto(scope)
+      const parked = byScope.get(seenScope)
       if (parked !== undefined && !byScope.has(scope)) {
         const next = new Map(byScope)
-        next.delete(DRAFT_SCOPE)
+        next.delete(seenScope)
         next.set(scope, parked)
         visible = next
         setByScope(next)

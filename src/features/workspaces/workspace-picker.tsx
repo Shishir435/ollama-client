@@ -20,12 +20,14 @@ import {
   chatSessionStore,
   useChatSessions
 } from "@/features/sessions/stores/chat-session-store"
+import { confirmLeavingTemporaryChat } from "@/features/sessions/stores/temporary-chat"
 import { useSelectedTabsStore } from "@/features/tabs/stores/selected-tabs-store"
-import { browser } from "@/lib/browser-api"
+import { queryCurrentPageTab } from "@/lib/current-page"
 import {
   createKnowledgeSet,
   deleteKnowledgeSet
 } from "@/lib/knowledge/knowledge-sets"
+import { isTemporaryChatId } from "@/lib/temporary-chat"
 import {
   isPageLink,
   isWorkspaceUnavailable,
@@ -91,6 +93,7 @@ export default function WorkspacePicker({
     move = false
   ) => {
     const chat = chatSessionStore.getState()
+    if (active !== key && !(await confirmLeavingTemporaryChat(chat))) return
     if (
       !chat.currentSessionId &&
       active !== key &&
@@ -241,7 +244,7 @@ export default function WorkspacePicker({
               )}
             </>
           )}
-          {sessionId && (
+          {sessionId && !isTemporaryChatId(sessionId) && (
             <Button
               size="sm"
               variant="ghost"
@@ -305,9 +308,7 @@ export default function WorkspacePicker({
               <Button
                 disabled={busy}
                 onClick={async () => {
-                  const [tab] = await browser.tabs
-                    .query({ active: true, currentWindow: true })
-                    .catch(() => [])
+                  const tab = await queryCurrentPageTab().catch(() => undefined)
                   if (!tab?.url || tab.incognito || !isPageLink(tab.url)) {
                     setError(t("smart.readError"))
                     return

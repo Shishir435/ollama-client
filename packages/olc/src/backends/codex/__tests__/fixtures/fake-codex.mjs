@@ -2,6 +2,12 @@
 import { appendFileSync } from "node:fs"
 import readline from "node:readline"
 
+/**
+ * `olc` asks for a version before it starts the runtime. Left unanswered, each
+ * launch waits out that check's five-second timeout.
+ */
+if (process.argv.includes("--version")) process.exit(1)
+
 const lines = readline.createInterface({ input: process.stdin })
 const send = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
 const imageThreads = new Set()

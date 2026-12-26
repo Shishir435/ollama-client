@@ -20,7 +20,8 @@ export { attachDurableTurnObserver } from "@/background/turns/turn-observers"
 export { reconnectDurableTurn } from "@/background/turns/turn-reconnect"
 export {
   requestDurableTurnStop,
-  resumeIncompleteTurnRuns
+  resumeIncompleteTurnRuns,
+  stopDurableTurn
 } from "@/background/turns/turn-recovery"
 
 /**

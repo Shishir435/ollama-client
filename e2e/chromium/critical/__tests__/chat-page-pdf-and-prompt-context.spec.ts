@@ -75,7 +75,8 @@ test("@critical Summarize this page stages the article for a tool-less model", a
     const panel = await extension.context.newPage()
     await openConfiguredPanel(panel, extension.extensionId, {
       origin: server.origin,
-      model: MODEL
+      model: MODEL,
+      defaultPageWaits: true
     })
     const composer = panel.locator("#chat-input-textarea")
     await composer.fill("How many pelicans were there?")
@@ -91,6 +92,11 @@ test("@critical Summarize this page stages the article for a tool-less model", a
       panel.getByTitle("Pelican field notes", { exact: true })
     ).toBeVisible()
     await expect(composer).toHaveValue("How many pelicans were there?")
+    /** The model may read the page ahead, never the question being typed. */
+    await expect
+      .poll(() => JSON.stringify(server.earlyReads.at(-1)))
+      .toContain("forty strong")
+    expect(JSON.stringify(server.earlyReads)).not.toContain("How many")
     expect(server.chats).toHaveLength(0)
     await panel.bringToFront()
     await composer.press("Enter")
@@ -203,7 +209,7 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
     ).toBeVisible({ timeout: 30_000 })
     await panel.keyboard.press("Escape")
     await composer.press("Enter")
-    const citationName = "[doc-4] Report (1).pdf · Page 2"
+    const citationName = "Source: Report (1).pdf"
     await expect(panel.getByText(/The revised report identifies/)).toBeVisible({
       timeout: 30_000
     })
@@ -227,8 +233,8 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
     )
     await expect(restored.getByText(/Unknown \[doc-99\]/)).toBeVisible()
     await expect(
-      restored.getByRole("button", { name: /^\[doc-99\]/ })
-    ).toHaveCount(0)
+      restored.getByRole("button", { name: /^Source:/ })
+    ).toHaveCount(1)
     await expect(
       restored.locator("code").filter({ hasText: "[doc-4]" })
     ).toBeVisible()
@@ -236,7 +242,8 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
       restored.getByRole("link", { name: "Reference" })
     ).toHaveAttribute("href", "https://example.test/notes")
     await restored.getByRole("button", { name: citationName }).click()
-    const preview = restored.getByRole("dialog", { name: "Report (1).pdf" })
+    const sources = restored.getByRole("dialog", { name: "Sources" })
+    const preview = sources.locator("[data-target-passage]")
     await expect(preview).toContainText("Page 2")
     await expect(preview).toContainText(
       "Second page mentions the cobalt protocol"
@@ -245,13 +252,9 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
     await restored.keyboard.press("Escape")
 
     await restored.getByRole("button", { name: /^View \d+ sources$/ }).click()
-    const sources = restored.getByRole("dialog", { name: /^Sources \(/ })
-    await expect(
-      sources.getByText("Report (1).pdf", { exact: true }).first()
-    ).toBeVisible()
-    await expect(
-      sources.getByText("Page 2", { exact: true }).first()
-    ).toBeVisible()
+    for (const name of ["Report (1).pdf", "Report.pdf"])
+      await expect(sources.getByText(name, { exact: true })).toBeVisible()
+    await expect(preview).toHaveCount(0)
     expect(server.chats).toHaveLength(1)
   } finally {
     await server.close()

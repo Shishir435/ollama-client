@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 
+/** Some systems have no voices at all, and then nothing ever reports them loaded. */
+const NO_VOICES_AFTER_MS = 2_000
+
 export const useVoices = () => {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -41,6 +44,11 @@ export const useVoices = () => {
       loadVoices()
     }, 100)
 
+    const noVoicesTimer = setTimeout(
+      () => setIsLoading(false),
+      NO_VOICES_AFTER_MS
+    )
+
     const handleVoicesChanged = () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
@@ -54,6 +62,7 @@ export const useVoices = () => {
     )
 
     return () => {
+      clearTimeout(noVoicesTimer)
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }

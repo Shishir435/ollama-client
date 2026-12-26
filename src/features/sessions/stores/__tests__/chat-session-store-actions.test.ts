@@ -356,6 +356,76 @@ describe("loadSessionMessages", () => {
   })
 })
 
+describe("refreshing the open chat", () => {
+  const stored = {
+    id: 1,
+    role: "user" as const,
+    content: "Old",
+    sessionId: SESSION_ID,
+    timestamp: 1
+  }
+  const open = () => {
+    chatSessionStore.setState({
+      sessions: [
+        {
+          id: SESSION_ID,
+          title: "T",
+          createdAt: 1,
+          updatedAt: 1,
+          messages: [stored],
+          currentLeafId: 1
+        }
+      ],
+      currentSessionId: SESSION_ID
+    })
+    setupLoadSessionMessagesMocks([stored], {
+      id: SESSION_ID,
+      title: "T",
+      currentLeafId: 1
+    })
+  }
+  const shown = () => {
+    const [session] = chatSessionStore.getState().sessions
+    return [session.messages?.map(({ id }) => id), session.currentLeafId]
+  }
+
+  it("keeps a message sent while it was reading", async () => {
+    open()
+    const readRows = mockRepo.getMessagesByIds.getMockImplementation()
+    mockRepo.appendMessage.mockResolvedValue(2)
+    mockRepo.getMessagesByIds.mockImplementationOnce(async (ids) => {
+      await chatSessionStore
+        .getState()
+        .addMessage(SESSION_ID, { role: "user", content: "New" })
+      return readRows?.(ids) ?? []
+    })
+    await chatSessionStore
+      .getState()
+      .loadSessionMessages(SESSION_ID, { refresh: true })
+    expect(shown()).toEqual([[1, 2], 2])
+  })
+
+  it("does not show a message twice when it read the new row first", async () => {
+    open()
+    mockRepo.appendMessage.mockImplementation(async () => {
+      const sent = { ...stored, id: 2, parentId: 1, timestamp: 2 }
+      setupLoadSessionMessagesMocks([stored, sent], {
+        id: SESSION_ID,
+        title: "T",
+        currentLeafId: 2
+      })
+      await chatSessionStore
+        .getState()
+        .loadSessionMessages(SESSION_ID, { refresh: true })
+      return 2
+    })
+    await chatSessionStore
+      .getState()
+      .addMessage(SESSION_ID, { role: "user", content: "New" })
+    expect(shown()).toEqual([[1, 2], 2])
+  })
+})
+
 describe("loadMoreMessages", () => {
   it("does not publish pagination state after the active session changes", async () => {
     let resolveParent: (value: unknown) => void = () => undefined
@@ -925,7 +995,7 @@ describe("forkMessage", () => {
     expect(mockRepo.getMessage).toHaveBeenCalledWith(20)
   })
 
-  it("atomically appends the fork with the original parent and role", async () => {
+  it("atomically appends the fork with the original parent, role and files", async () => {
     mockRepo.getMessage.mockResolvedValue({
       id: 20,
       role: "user",
@@ -936,6 +1006,10 @@ describe("forkMessage", () => {
     } as any)
     mockRepo.appendMessage.mockResolvedValue(21)
     setupLoadSessionMessagesMocks()
+    const files = [{ id: 5, fileId: "doc", fileName: "a.pdf" }] as any
+    mockRepo.getFileMetadataByMessageIds.mockImplementation(async (ids) =>
+      ids[0] === 20 ? files : []
+    )
 
     chatSessionStore.setState({
       sessions: [
@@ -960,7 +1034,7 @@ describe("forkMessage", () => {
         parentId: 10,
         sessionId: SESSION_ID
       }),
-      [],
+      files,
       expect.objectContaining({ id: SESSION_ID })
     )
   })

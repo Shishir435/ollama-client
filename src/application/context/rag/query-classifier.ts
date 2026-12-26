@@ -19,8 +19,17 @@ export interface ClassifiedQuery {
   entities: string[]
   shouldUseRAG: boolean
   suggestedTopK: number
+  /**
+   * Prompt space those passages may take. Files indexed before passages got
+   * shorter would otherwise fill the prompt with the higher count.
+   */
+  suggestedMaxTokens: number
   suggestedMode: "similarity" | "full"
 }
+
+const NARROW = { suggestedTopK: 5, suggestedMaxTokens: 1600 }
+const NORMAL = { suggestedTopK: 8, suggestedMaxTokens: 2600 }
+const BROAD = { suggestedTopK: 10, suggestedMaxTokens: 5200 }
 
 /**
  * Extract potential entities (nouns, technical terms) from query
@@ -77,6 +86,7 @@ export function classifyQuery(
       entities,
       shouldUseRAG: false,
       suggestedTopK: 0,
+      suggestedMaxTokens: 0,
       suggestedMode: "similarity"
     }
   }
@@ -94,14 +104,15 @@ export function classifyQuery(
     [QueryIntent, RegExp]
   >) {
     if (pattern.test(lower)) {
-      const topK = intent === "comparison" ? 10 : intent === "factual" ? 3 : 5
+      const scope =
+        intent === "comparison" ? BROAD : intent === "factual" ? NARROW : NORMAL
 
       return {
         intent,
         confidence: 0.8,
         entities,
         shouldUseRAG: true,
-        suggestedTopK: topK,
+        ...scope,
         suggestedMode: intent === "summarization" ? "full" : "similarity"
       }
     }
@@ -122,7 +133,7 @@ export function classifyQuery(
       confidence: 0.6,
       entities,
       shouldUseRAG: hasRecentContext, // Only use RAG if there's context
-      suggestedTopK: 3,
+      ...NARROW,
       suggestedMode: "similarity"
     }
   }
@@ -133,7 +144,7 @@ export function classifyQuery(
     confidence: 0.5,
     entities,
     shouldUseRAG: true,
-    suggestedTopK: 5,
+    ...NORMAL,
     suggestedMode: "similarity"
   }
 }

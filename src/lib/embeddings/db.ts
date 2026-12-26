@@ -9,6 +9,17 @@ import {
   type VectorStorageStats
 } from "./vector-storage-stats"
 
+/**
+ * Why a message has no vectors. `cleared` is the user's own wish and holds
+ * until they ask for a rebuild; `rebuilding` is a rebuild that has not reached
+ * the message yet, so indexing may pick it up at any time.
+ */
+export type MessageFenceReason =
+  | "deleted"
+  | "editing"
+  | "cleared"
+  | "rebuilding"
+
 class VectorDatabase extends Dexie {
   deletedSessions!: Table<{ sessionId: string }, string>
   messageState!: Table<
@@ -17,7 +28,7 @@ class VectorDatabase extends Dexie {
       revision: string
       deleted: boolean
       token: string
-      reason?: "deleted" | "editing" | "cleared"
+      reason?: MessageFenceReason
     },
     number
   >

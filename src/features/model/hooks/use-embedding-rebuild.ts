@@ -3,7 +3,11 @@ import { clearEmbeddingCache } from "@/application/embeddings/embedding-service"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { getEmbeddableMessagesBySession } from "@/features/chat/utils/embedding-backfill"
 import { rebuildEmbeddings } from "@/features/context/lib/embedding-rebuild"
-import { clearAllVectors } from "@/lib/embeddings/vector-store"
+import { clearVectorsForRebuild } from "@/lib/embeddings/vector-store"
+import {
+  documentChunkCounts,
+  reindexDocument
+} from "@/lib/knowledge/document-library"
 import { logger } from "@/lib/logger"
 
 export interface RebuildProgress {
@@ -23,6 +27,8 @@ export interface UseEmbeddingRebuildResult {
   progress: RebuildProgress | null
   error: string | null
   complete: boolean
+  /** Files the last rebuild left on their old passages. */
+  failedFiles: number
   rebuild: () => Promise<void>
   /** Drop the success state — useful when the user dismisses the success banner. */
   resetComplete: () => void
@@ -33,9 +39,12 @@ export interface UseEmbeddingRebuildResult {
  *
  * Steps:
  *   1. Clear the in-memory embedding cache.
- *   2. Wipe every vector in the store.
+ *   2. Clear chat vectors. File passages stay, because they hold the only
+ *      copy of an uploaded file's text.
  *   3. (When `memoryEnabled`) iterate every session's embeddable
  *      messages and re-embed them in batches, reporting progress.
+ *   4. Re-embed each file from its saved passages. A file that fails keeps the
+ *      ones it had and is counted in `failedFiles`.
  *
  * Errors from any step are caught and surfaced via `error`; the hook
  * never throws. `onStoreChanged` fires after the clear and after the
@@ -49,6 +58,7 @@ export const useEmbeddingRebuild = ({
   const [progress, setProgress] = useState<RebuildProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [complete, setComplete] = useState(false)
+  const [failedFiles, setFailedFiles] = useState(0)
 
   const { embedMessages } = useAutoEmbedMessages()
 
@@ -56,20 +66,29 @@ export const useEmbeddingRebuild = ({
     setIsRebuilding(true)
     setError(null)
     setComplete(false)
+    setFailedFiles(0)
     setProgress(null)
 
     try {
-      await rebuildEmbeddings({
+      const result = await rebuildEmbeddings({
         memoryEnabled,
         clearEmbeddingCache,
-        clearAllVectors,
+        clearVectors: clearVectorsForRebuild,
         getEmbeddableMessagesBySession,
         embedMessages,
+        countFilePassages: documentChunkCounts,
+        reembedFile: reindexDocument,
         onProgress: setProgress,
-        onVectorsCleared: onStoreChanged
+        onVectorsCleared: onStoreChanged,
+        onFileError: (fileId, fileError) =>
+          logger.warn("Failed to re-embed a file", "useEmbeddingRebuild", {
+            fileId,
+            error: fileError
+          })
       })
 
-      setComplete(true)
+      setFailedFiles(result.failedFiles)
+      setComplete(result.failedFiles === 0)
       await onStoreChanged?.()
     } catch (e) {
       const message =
@@ -90,6 +109,7 @@ export const useEmbeddingRebuild = ({
     progress,
     error,
     complete,
+    failedFiles,
     rebuild,
     resetComplete
   }

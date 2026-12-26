@@ -3,7 +3,7 @@ import type {
   ModelsEstimateToolTokensResult
 } from "@ollama-client/contracts/model-rpc"
 import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
-import { getSessionDisabledConnectorIds } from "@/background/handlers/handle-chat-with-model"
+import { getSessionDisabledConnectorIds } from "@/background/lib/chat-prompt"
 import { logger } from "@/lib/logger"
 import { matchesToolPermissionIntent } from "@/lib/optional-permission-intent"
 import { textTokens } from "@/lib/prompt-budget"

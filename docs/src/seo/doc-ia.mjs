@@ -26,6 +26,7 @@ export const DOC_SECTIONS = [
     label: "Guides",
     items: [
       { label: "Quick Start", slug: "guides/quick-start" },
+      { label: "AI Sidebar for Any Page", slug: "guides/ai-sidebar" },
       { label: "Chat with a PDF", slug: "guides/chat-with-pdf" },
       { label: "Provider Setup", slug: "guides/provider-setup" },
       { label: "Ollama Cloud models", slug: "guides/ollama-cloud" },

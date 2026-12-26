@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 import { workspaceAllowsTool } from "@/lib/workspaces/policy"
 import { isHiddenByConnectorScope } from "./connector-scope"
+import { chatAllowsTool } from "./tool-families"
 import type {
   RegisteredTool,
   ToolCall,
@@ -98,6 +99,8 @@ export class ToolRegistry {
       return { content: `Unknown tool: ${name}`, isError: true }
     }
     const source = this.sources.find((s) => s.id === entry.sourceId)
+    if (!chatAllowsTool(ctx.sessionId, entry.definition))
+      return { content: "Tool unavailable in a temporary chat", isError: true }
     if (!source) {
       return { content: `Tool source unavailable: ${name}`, isError: true }
     }

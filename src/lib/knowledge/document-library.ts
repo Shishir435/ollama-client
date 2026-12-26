@@ -18,7 +18,6 @@ import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { query } from "@/lib/sqlite/db"
 import { generateEmbedding } from "@/protocol/embedding-client"
 import {
-  knowledgeDb,
   markKnowledgeFileEmbedded,
   removeKnowledgeFile
 } from "./knowledge-sets"
@@ -179,8 +178,7 @@ export async function reindexDocument(
 ) {
   await assertIdleFile(id)
   const previous = await chunksFor(id).toArray()
-  if (!previous.length || !(await knowledgeDb.knowledgeFiles.get(id)))
-    throw new Error("Missing document")
+  if (!previous.length) throw new Error("Missing document")
   const config = await getEmbeddingConfig()
   const replacement: StoredVectorDocument[] = []
   onProgress(0, previous.length)

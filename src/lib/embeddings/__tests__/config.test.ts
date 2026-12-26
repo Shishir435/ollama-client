@@ -13,30 +13,20 @@ beforeEach(() => {
 })
 
 describe("getEmbeddingConfig", () => {
-  it("normalizes legacy backend values and drops removed ANN settings", async () => {
+  it("drops settings that no longer exist and keeps the ones that do", async () => {
     vi.mocked(getPlasmoStoredValue).mockResolvedValueOnce({
       annBackend: "wasm-hnsw",
-      useHNSW: true,
       rerankerBackend: "transformers-js",
-      useReranking: true
+      keywordWeight: 0.9,
+      useReranking: false
     } as unknown)
 
     const config = await getEmbeddingConfig()
 
     expect(config).not.toHaveProperty("annBackend")
-    expect(config).not.toHaveProperty("useHNSW")
-    expect(config.rerankerBackend).toBe("cosine")
-  })
-
-  it("forces cosine when reranking is enabled", async () => {
-    vi.mocked(getPlasmoStoredValue).mockResolvedValueOnce({
-      rerankerBackend: "none",
-      useReranking: true
-    } as unknown)
-
-    const config = await getEmbeddingConfig()
-
-    expect(config.rerankerBackend).toBe("cosine")
+    expect(config).not.toHaveProperty("rerankerBackend")
+    expect(config).not.toHaveProperty("keywordWeight")
+    expect(config.useReranking).toBe(false)
   })
 })
 
