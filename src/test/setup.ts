@@ -45,6 +45,29 @@ Object.defineProperty(globalThis.navigator, "locks", {
   value: { request: requestTestWebLock }
 })
 
+/**
+ * happy-dom holds an observer's callback only by a `WeakRef`, so the observer
+ * goes quiet at the first garbage collection and a test fails or passes by when
+ * that runs. Browsers keep it until `disconnect`; hold it as long as the
+ * observer lives.
+ */
+if (typeof MutationObserver !== "undefined") {
+  type Listener = { callback: WeakRef<object> }
+  const held = new WeakMap<MutationObserver, Set<unknown>>()
+  const observe = MutationObserver.prototype.observe
+  MutationObserver.prototype.observe = function (target, options) {
+    observe.call(this, target, options)
+    const key = Object.getOwnPropertySymbols(target).find(
+      (symbol) => symbol.description === "mutationListeners"
+    )
+    if (!key) return
+    const callbacks = held.get(this) ?? new Set()
+    held.set(this, callbacks)
+    const listeners = (target as unknown as Record<symbol, Listener[]>)[key]
+    for (const { callback } of listeners) callbacks.add(callback.deref())
+  }
+}
+
 /** Shared Chrome extension API mock for unit tests. */
 global.chrome = {
   runtime: {

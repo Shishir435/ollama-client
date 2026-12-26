@@ -1,9 +1,11 @@
 import { Loader2, TriangleAlert, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
+import { PageReadButton } from "@/features/chat/components/page-read"
 import { SourceMark } from "@/features/chat/components/source-mark"
 import { useTabChoice } from "@/features/chat/hooks/use-tab-choice"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
+import { rereadTab } from "@/features/tabs/hooks/use-tab-contents"
 import { useTabStatusMap } from "@/features/tabs/hooks/use-tab-status-map"
 import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
@@ -42,7 +44,7 @@ export const SelectedTabChips = ({
       aria-label={t("chat.context.chosen_tabs")}
       className="flex max-h-[min(6rem,18dvh)] flex-wrap gap-1 overflow-y-auto overscroll-contain pt-2 pr-14 pl-2">
       {shown.map(({ id, url, title }) => {
-        const { loading, error, issue } = getTabStatus(id)
+        const { loading, error, issue, data } = getTabStatus(id)
         return (
           <li
             key={id}
@@ -62,6 +64,15 @@ export const SelectedTabChips = ({
               <SourceMark source={{ kind: "tab", title, url, fileId: id }} />
             )}
             <span className="min-w-0 truncate">{title}</span>
+            {data?.html.trim() && !error && (
+              <PageReadButton
+                title={title}
+                text={data.html.trim()}
+                read={data.read}
+                busy={loading}
+                onChange={(wholePage) => void rereadTab(id, wholePage)}
+              />
+            )}
             <TooltipActionButton
               variant="ghost"
               size="icon-sm"

@@ -8,7 +8,7 @@ export const stableTitle = (title: string | undefined) =>
 /** `#/inbox`, `#!about` and `#tab=2` choose what an app shows; `#pricing` scrolls. */
 const SCROLL_POSITION = /^#[\p{L}\p{M}\p{N}_.:%-]*$/u
 
-const withoutScrollPosition = (address: string): string | undefined => {
+export const withoutScrollPosition = (address: string): string | undefined => {
   const at = address.indexOf("#")
   if (at < 0) return address
   return SCROLL_POSITION.test(address.slice(at))

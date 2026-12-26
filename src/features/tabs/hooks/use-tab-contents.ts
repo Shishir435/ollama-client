@@ -18,7 +18,7 @@ import { PERMANENT_ISSUES } from "@/lib/pdf-tab/pdf-tab-client"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
-import type { ChromeResponse } from "@/types"
+import type { ChromeResponse, PageRead } from "@/types"
 
 interface TabFetchingState {
   tabContents: Record<
@@ -27,6 +27,8 @@ interface TabFetchingState {
       title: string
       url?: string
       html: string
+      /** How much of the page `html` covers. */
+      read?: PageRead
       extractionDebug?: ChromeResponse["extractionDebug"]
     }
   >
@@ -46,7 +48,9 @@ interface TabFetchingState {
     setErrors: (
       updater: (prev: Record<number, string>) => Record<number, string>
     ) => void,
-    force?: boolean
+    force?: boolean,
+    /** The user's choice between the whole page and its main text. */
+    wholePage?: boolean
   ) => Promise<void>
   clearUpdatedFlag: (tabId: number) => void
   cleanupRemovedTabs: (
@@ -82,7 +86,8 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
     fallbackTitle,
     tabUrl,
     setErrors,
-    force = false
+    force = false,
+    wholePage
   ) => {
     const state = get()
     // An in-flight extraction is not a cache, so `force` does not override it:
@@ -117,7 +122,9 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
       // Recovers from "Receiving end does not exist" (stale tab from before the
       // extension loaded) by injecting the content script and retrying once.
       const response = await requestPageContentWithRecovery(tabId, "read", {
-        force
+        force,
+        /** The page was read just before, so its text is there already. */
+        ...(wholePage === undefined ? {} : { wholePage, alreadyScrolled: true })
       })
 
       /** Failed reads may include a model-facing explanation in place of page text. */
@@ -165,9 +172,23 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         previous.url === tabUrl &&
         previous.title === title
       ) {
+        const { read } = response
+        /** The page can grow around text that stays the same. */
+        const sameRead =
+          previous.read?.percent === read?.percent &&
+          previous.read?.whole === read?.whole &&
+          previous.read?.article === read?.article
         set((s) => ({
           loadingIds: { ...s.loadingIds, [tabId]: false },
-          issues: withIssue(s.issues, tabId, response?.issue)
+          issues: withIssue(s.issues, tabId, response?.issue),
+          ...(sameRead
+            ? {}
+            : {
+                tabContents: {
+                  ...s.tabContents,
+                  [tabId]: { ...previous, read }
+                }
+              })
         }))
         return
       }
@@ -180,6 +201,7 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
             html,
             title,
             url: tabUrl,
+            read: response?.read,
             extractionDebug: response?.extractionDebug
           }
         },
@@ -361,6 +383,21 @@ const subscribeAutoRefresh = (): (() => void) => {
       )
     }
   }
+}
+
+/** Read a chosen tab again as the whole page, or as its main text only. */
+export const rereadTab = (id: string, wholePage: boolean): Promise<void> => {
+  const tabId = Number(id)
+  const { tabContents, fetchTabContent } = useTabFetchingStore.getState()
+  const known = knownTabs[tabId] ?? tabContents[tabId]
+  return fetchTabContent(
+    tabId,
+    known?.title || "",
+    known?.url,
+    useSelectedTabsStore.getState().setErrors,
+    true,
+    wholePage
+  )
 }
 
 export const capturedTabUrl = (id: string) =>

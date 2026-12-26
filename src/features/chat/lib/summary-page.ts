@@ -9,12 +9,15 @@ import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import { tabReadIssueMessageKey, type TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
+import type { PageRead } from "@/types"
 
 export interface StagedSummaryPage {
   id: string
   title: string
   url: string
   content: string
+  /** How much of the page `content` covers. */
+  read?: PageRead
   /** When the page was read, in epoch milliseconds. */
   capturedAt?: number
 }
@@ -40,6 +43,27 @@ const RETRYABLE_READ_ISSUES = new Set<TabReadIssue>([
 /** Browser injection refusals can also come from site permissions or browser policy. */
 const BROWSER_ACCESS_DENIED =
   /missing host permission|cannot access contents of|cannot access a chrome(?:-extension)?:\/\/ url|cannot be scripted/i
+
+/** Settles within the time limit, even when the page itself never answers. */
+const readWithinLimit = async (
+  tabId: number,
+  options: NonNullable<Parameters<typeof requestPageContentWithRecovery>[2]>
+) => {
+  const abort = new AbortController()
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  return Promise.race([
+    requestPageContentWithRecovery(tabId, "read", {
+      ...options,
+      signal: abort.signal
+    }),
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        abort.abort()
+        reject(new Error("Page read timed out"))
+      }, PAGE_READ_TIMEOUT_MS)
+    })
+  ]).finally(() => clearTimeout(timeout))
+}
 
 /** Read the same device permission and per-chat override as the Page switch. */
 const pageSwitchIssue = async (sessionId: string | null) => {
@@ -128,20 +152,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (access === "excluded") return report(excluded)
     if (access === "restricted") return report(restricted)
 
-    const abort = new AbortController()
-    let timeout: ReturnType<typeof setTimeout> | undefined
-    const response = await Promise.race([
-      requestPageContentWithRecovery(tab.id, "read", {
-        signal: abort.signal,
-        expectedUrl: tab.url
-      }),
-      new Promise<never>((_, reject) => {
-        timeout = setTimeout(() => {
-          abort.abort()
-          reject(new Error("Page read timed out"))
-        }, PAGE_READ_TIMEOUT_MS)
-      })
-    ]).finally(() => clearTimeout(timeout))
+    const response = await readWithinLimit(tab.id, { expectedUrl: tab.url })
     if (!isCurrent()) return
     if (response?.success === false) {
       if (response.reason === "disabled") return reportPolicyIssue(deviceOff)
@@ -167,6 +178,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
         title: response.title?.trim() || tab.title?.trim() || untitled,
         url: tab.url,
         content: response.html,
+        read: response.read,
         capturedAt: response.extractionDebug?.capturedAt ?? Date.now()
       },
       input: composer.input.trim() ? composer.input : prompt
@@ -177,6 +189,64 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (BROWSER_ACCESS_DENIED.test(getDisplayErrorMessage(error)))
       report(restricted)
     else report(unreadable, "retry")
+  } finally {
+    if (chatInputStore.getState().pageReadRequest === request)
+      chatInputStore.setState({ pageReadRequest: undefined })
+  }
+}
+
+/**
+ * Read the staged page again as the whole page, or as its main text only. The
+ * text already staged stays when that fails. A send waits for the new text.
+ */
+export const rereadSummaryPage = async (wholePage: boolean) => {
+  const { stagedSummaryPage: page, pageReadRequest } = chatInputStore.getState()
+  if (!page || pageReadRequest) return
+  const request = Symbol()
+  const sessionId = chatSessionStore.getState().currentSessionId
+  const isCurrent = () => {
+    const state = chatInputStore.getState()
+    return state.pageReadRequest === request && state.stagedSummaryPage === page
+  }
+  const report = (messageKey: string, recovery?: "settings" | "context") =>
+    chatInputStore.setState({ summaryPageFeedback: { messageKey, recovery } })
+
+  chatInputStore.setState({
+    pageReadRequest: request,
+    summaryPageFeedback: undefined
+  })
+  try {
+    const issue = await summaryPageIssue(sessionId, page.url)
+    if (!isCurrent()) return
+    if (issue) return report(issue, policyRecovery(issue))
+    const tabId = Number(page.id)
+    const response = await readWithinLimit(tabId, {
+      expectedUrl: page.url,
+      alreadyScrolled: true,
+      wholePage
+    })
+    if (!isCurrent()) return
+    if (response.success === false || !response.html?.trim())
+      return report(unreadable)
+
+    /** The tab may have moved on, or access gone, while the page was read. */
+    const liveTab = await browser.tabs.get(tabId)
+    if (!isCurrent()) return
+    if (liveTab.incognito || liveTab.url !== page.url) return report(unreadable)
+    const finalIssue = await summaryPageIssue(sessionId, page.url)
+    if (!isCurrent()) return
+    if (finalIssue) return report(finalIssue, policyRecovery(finalIssue))
+
+    chatInputStore.setState({
+      stagedSummaryPage: {
+        ...page,
+        content: response.html,
+        read: response.read,
+        capturedAt: response.extractionDebug?.capturedAt ?? Date.now()
+      }
+    })
+  } catch {
+    if (isCurrent()) report(unreadable)
   } finally {
     if (chatInputStore.getState().pageReadRequest === request)
       chatInputStore.setState({ pageReadRequest: undefined })

@@ -324,7 +324,8 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).toHaveBeenCalledWith(
       document,
       "auto",
-      "shortened"
+      "shortened",
+      undefined
     )
     expect(sendResponse).toHaveBeenCalledWith(
       expect.objectContaining({ success: true })
@@ -347,8 +348,47 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).toHaveBeenLastCalledWith(
       document,
       "auto",
-      "all"
+      "all",
+      undefined
     )
+  })
+
+  it("keeps the user's choice of the whole page until the page is left", async () => {
+    const choice = async (wholePage?: boolean) => {
+      await handleGetPageContent(vi.fn(), undefined, true, false, wholePage)
+      return mocks.extractReadableContent.mock.lastCall?.[3]
+    }
+    window.history.replaceState({}, "", "/chosen")
+    expect(await choice()).toBeUndefined()
+    expect(await choice(true)).toBe(true)
+    window.history.replaceState({}, "", "/chosen#details")
+    expect(await choice()).toBe(true)
+    window.history.replaceState({}, "", "/another")
+    expect(await choice()).toBeUndefined()
+    window.history.replaceState({}, "", "/chosen")
+    expect(await choice(false)).toBe(false)
+  })
+
+  it("says how much of the page was read, unless all of its text was used instead", async () => {
+    const read = { percent: 62, whole: false }
+    const readable = {
+      pageTitle: "",
+      selectedExtractor: "defuddle",
+      selectedReason: "defuddle-html",
+      read
+    }
+    const answer = async (readableText: string) => {
+      mocks.extractReadableContent.mockReturnValueOnce({
+        ...readable,
+        readableText
+      })
+      const sendResponse = vi.fn()
+      await handleGetPageContent(sendResponse)
+      return sendResponse.mock.calls[0]?.[0]
+    }
+    expect((await answer("Article text. ".repeat(10))).read).toEqual(read)
+    document.body.innerHTML = "<p>Status: Pending review</p>"
+    expect(await answer("Status")).not.toHaveProperty("read")
   })
 
   it("stops the scrolling at the time limit, and reads what is there", async () => {
@@ -396,7 +436,8 @@ describe("handleGetPageContent", () => {
     expect(mocks.extractReadableContent).toHaveBeenCalledWith(
       document,
       "auto",
-      "shortened"
+      "shortened",
+      undefined
     )
     expect(sendResponse).toHaveBeenCalledOnce()
     const response = sendResponse.mock.calls[0]?.[0] as {

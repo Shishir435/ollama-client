@@ -222,6 +222,97 @@ describe("extractReadableContent", () => {
   })
 })
 
+describe("how much of the page is read", () => {
+  const STORIES = Array.from(
+    { length: 12 },
+    (_, index) =>
+      `<article><h3>Headline ${index} about harbour ${index}</h3><p>Summary ${index} of what happened there</p></article>`
+  )
+  const PARAGRAPH =
+    "<p>" + "The ferry crossed the strait today. ".repeat(8) + "</p>"
+
+  beforeEach(() => {
+    readabilityResult = null
+    document.head.innerHTML = ""
+    window.history.replaceState({}, "", "/page")
+  })
+
+  const read = (
+    body: string,
+    kept: string,
+    scraper: "auto" | "defuddle" = "auto",
+    whole?: boolean
+  ) => {
+    document.body.innerHTML = body
+    setDefuddle({ content: kept, title: "T" })
+    return extractReadableContent(document, scraper, "shortened", whole)
+  }
+
+  it("sends the whole page when the extractor kept a piece of it", () => {
+    const result = read(
+      `<nav>Menu</nav>${STORIES.join("")}<p style="display:none">Hidden offer</p>`,
+      STORIES.slice(0, 3).join("")
+    )
+    expect(result.read).toEqual({ percent: 100, whole: true })
+    expect(result.selectedReason).toBe("whole-page")
+    expect(result.pageTitle).toBe("T")
+    expect(result.readableText).toContain("Headline 11 about harbour 11")
+    expect(result.readableText).not.toMatch(/Menu|Hidden offer/)
+  })
+
+  it("keeps an article apart from the stories around it, and says so", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const result = read(`${PARAGRAPH}${STORIES.join("")}`, PARAGRAPH)
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.readableText).not.toContain("Headline")
+    expect(result.read).toMatchObject({ whole: false, article: true })
+    expect(result.read?.percent).toBeGreaterThan(5)
+    expect(result.read?.percent).toBeLessThan(60)
+  })
+
+  it("gives no share for an article the page keeps out of sight", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const body = `<p>You have read your last free story this month</p><div style="display:none">${PARAGRAPH}</div>`
+    const result = read(body, PARAGRAPH)
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read).toBeUndefined()
+  })
+
+  it("keeps text that covers nearly all of the page", () => {
+    const result = read(STORIES.join(""), STORIES.slice(0, 11).join(""))
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read?.percent).toBeGreaterThan(80)
+  })
+
+  it("does not trade a long text for a page that has yet to show itself", () => {
+    const result = read(
+      "<p>Loading the latest harbour stories for you</p>",
+      STORIES.join("")
+    )
+    expect(result.selectedExtractor).toBe("defuddle")
+  })
+
+  it("respects an extractor the user picked", () => {
+    const kept = STORIES.slice(0, 3).join("")
+    const result = read(STORIES.join(""), kept, "defuddle")
+    expect(result.selectedExtractor).toBe("defuddle")
+    expect(result.read?.whole).toBe(false)
+  })
+
+  it("follows the user's choice either way", () => {
+    document.head.innerHTML = '<meta property="og:type" content="article">'
+    const article = `${PARAGRAPH}${STORIES.join("")}`
+    expect(read(article, PARAGRAPH, "defuddle", true).readableText).toContain(
+      "Headline 11"
+    )
+    document.head.innerHTML = ""
+    const part = STORIES.slice(0, 3).join("")
+    expect(
+      read(STORIES.join(""), part, "auto", false).readableText
+    ).not.toContain("Headline 11")
+  })
+})
+
 describe("resolvePageTitle", () => {
   beforeEach(() => {
     document.head.innerHTML = ""

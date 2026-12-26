@@ -72,6 +72,39 @@ describe("StagedAttachmentChips", () => {
     expect(onRemoveFile).toHaveBeenCalledWith(ready)
   })
 
+  it("opens the staged page's text, and reads its main text again on request", () => {
+    const onReadPage = vi.fn()
+    const page = {
+      id: "7",
+      title: "Harbour news",
+      url: "https://harbour.example/",
+      content: "Every headline"
+    }
+    const chips = (extra: { readingPage?: boolean } = {}) => (
+      <StagedAttachmentChips
+        states={[]}
+        page={{ ...page, read: { percent: 100, whole: true } }}
+        onReadPage={onReadPage}
+        onRemoveFile={noop}
+        onRetryFile={noop}
+        onRemoveImage={noop}
+        {...extra}
+      />
+    )
+    const { rerender } = render(chips())
+    fireEvent.click(
+      screen.getByRole("button", { name: "tabs.select.view_content_named" })
+    )
+    expect(screen.getByText("Every headline")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "tabs.read.take_main" }))
+    expect(onReadPage).toHaveBeenCalledWith(false)
+
+    rerender(chips({ readingPage: true }))
+    expect(
+      screen.getByRole("button", { name: "tabs.read.take_main" })
+    ).toBeDisabled()
+  })
+
   it("shows ready images as removable chips", () => {
     const onRemoveImage = vi.fn()
     render(

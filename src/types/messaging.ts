@@ -31,6 +31,8 @@ export interface ChromeMessage {
   alreadyScrolled?: boolean
   /** Give the address of every link, not only of those shown cut short. */
   allLinks?: boolean
+  /** Take the whole page, or its main text only, until it is left. */
+  wholePage?: boolean
   type: string
   version?: number
   payload?: unknown
@@ -99,6 +101,16 @@ export interface ChromeSidePanel {
   }) => Promise<void>
 }
 
+/** How much of a page its text covers, menus and footer left out. */
+export interface PageRead {
+  /** Share of the page's words, from 0 to 100. */
+  percent: number
+  /** The whole page was taken, not only its main text. */
+  whole: boolean
+  /** The main text is an article, so what was left out is other stories. */
+  article?: boolean
+}
+
 export interface ChromeResponse {
   success: boolean
   data?: unknown
@@ -106,6 +118,7 @@ export interface ChromeResponse {
   tabs?: browser.Tabs.Tab[]
   html?: string
   title?: string
+  read?: PageRead
   /** Provider a model-scoped handler actually resolved the model to. */
   providerId?: string
   /** Whether that resolved provider can self-report model details. */

@@ -307,3 +307,108 @@ test("@critical a temporary chat reads its page again, also after it is kept", a
     await server.close()
   }
 })
+
+const HEADLINES = Array.from(
+  { length: 14 },
+  (_, index) => `Harbour story number ${index + 1} from the northern quay`
+)
+/** A front page: extractors keep the one story that looks like an article. */
+const FRONT_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Harbour news</title></head>
+<body><nav><a href="/">Site menu entry</a></nav><main>
+<article><h2>Editor's choice</h2><p>${"The harbour council met again on Tuesday to weigh the new breakwater. ".repeat(4)}</p></article>
+${HEADLINES.map((title, index) => `<div class="card"><h3><a href="/s/${index}">${title}</a></h3><span>${index + 2} hours ago</span></div>`).join("\n")}
+<harbour-weather></harbour-weather>
+<script>window.made = 0; customElements.define("harbour-weather", class extends HTMLElement { constructor() { super(); window.made++; this.attachShadow({ mode: "open" }).innerHTML = "<p>Wind from the east, 12 knots</p>" } })</script>
+<div style="display:none">Unseen offer from a hidden panel</div>
+</main><footer>Legal notice of the harbour site</footer></body></html>`
+
+/** A story with other stories under it. */
+const STORY = `<!doctype html><html><head><meta charset="utf-8"><meta property="og:type" content="article"><title>Breakwater approved</title></head>
+<body><main><article><h1>Breakwater approved</h1>${["council", "harbour master", "fishing fleet", "ferry company"].map((who) => `<p>${`The ${who} spoke for the new breakwater on Tuesday evening and asked for work to begin before the winter storms arrive. `.repeat(3)}</p>`).join("\n")}</article>
+<section>${HEADLINES.map((title, index) => `<div class="card"><h3><a href="/s/${index}">${title}</a></h3><span>${index + 2} hours ago</span></div>`).join("\n")}</section></main></body></html>`
+
+test("@critical an article is called one, and the rest of its page is a click away", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/story": STORY }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/story`)
+    await panel.bringToFront()
+    await panel.setViewportSize({ width: 320, height: 720 })
+    await toggleTab(panel, "Breakwater approved")
+
+    const chips = panel.getByRole("list", { name: "Tabs for the next message" })
+    await expect(chips.getByText("Article only")).toBeVisible()
+    await chips
+      .getByRole("button", { name: "View content of Breakwater approved" })
+      .click()
+    const sheet = panel.getByRole("dialog")
+    await expect(sheet.getByText(/^The article only: \d+%/)).toBeVisible()
+    await expect(sheet).not.toContainText(HEADLINES[13])
+    await sheet.getByRole("button", { name: "Read the whole page" }).click()
+    await expect(sheet).toContainText(HEADLINES[13])
+    await panel.keyboard.press("Escape")
+    await expect(chips.getByText("Article only")).toBeHidden()
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a front page is sent whole, and the user can see and change what is sent", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    pages: { "/news": FRONT_PAGE, "/pelicans": PELICANS }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/news`)
+    await panel.bringToFront()
+    await toggleTab(panel, "Harbour news")
+
+    await panel
+      .getByRole("list", { name: "Tabs for the next message" })
+      .getByRole("button", { name: "View content of Harbour news" })
+      .click()
+    const sheet = panel.getByRole("dialog")
+    await expect(
+      sheet.getByText("The whole page, without menus and footer.")
+    ).toBeVisible()
+    await expect(sheet).toContainText(HEADLINES[13])
+    /** Drawn by a component, whose code reading the page must not run again. */
+    await expect(sheet).toContainText("Wind from the east, 12 knots")
+    expect(await tab.evaluate("window.made")).toBe(1)
+    await expect(sheet).not.toContainText("Site menu entry")
+    await expect(sheet).not.toContainText("Unseen offer")
+
+    await sheet.getByRole("button", { name: "Read the main text only" }).click()
+    await expect(sheet.getByText(/^Main text only: \d+%/)).toBeVisible()
+    await sheet.getByRole("button", { name: "Read the whole page" }).click()
+    await expect(
+      sheet.getByText("The whole page, without menus and footer.")
+    ).toBeVisible()
+    await panel.keyboard.press("Escape")
+
+    await ask(panel, server, "Which stories are on this page?")
+    const prompt = lastPromptText(server.chats)
+    for (const headline of HEADLINES) expect(prompt).toContain(headline)
+    expect(prompt).not.toContain("Unseen offer")
+  } finally {
+    await server.close()
+  }
+})

@@ -26,6 +26,12 @@ export const normalizeWhitespaceForLLM = (text: string): string => {
     .trim()
 }
 
+/** Length in Latin letters: other scripts say more with each character. */
+export const textWeight = (text: string): number =>
+  text.length +
+  (text.match(/[\u0370-\u2fff]/g)?.length ?? 0) +
+  3 * (text.match(/[\u3000-\u9fff\uac00-\ud7af]/g)?.length ?? 0)
+
 export const markdownToSpeechText = (markdown: string): string => {
   return markdown
     .replace(/\[(.*?)\]\((.*?)\)/g, "$1")

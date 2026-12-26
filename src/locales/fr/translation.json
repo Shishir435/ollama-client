@@ -1162,6 +1162,14 @@
       "low_reliability": "Faible fiabilité d'extraction. Essayez: changer de scraper, ajuster la profondeur de défilement ou utiliser un contexte de sélection manuel.",
       "no_content": "(Aucun contenu extrait pour le moment)"
     },
+    "read": {
+      "whole": "Toute la page, sans les menus ni le pied de page.",
+      "main": "Texte principal seulement : {{percent}} % des mots de cette page.",
+      "article": "L’article seulement : {{percent}} % des mots de cette page.",
+      "article_only": "Article seul",
+      "take_whole": "Lire toute la page",
+      "take_main": "Lire seulement le texte principal"
+    },
     "read_issue": {
       "restricted": "Le navigateur n'autorise pas les extensions à lire cette page.",
       "tab_reload": "Impossible de lire cet onglet pour le moment. Rechargez-le, puis actualisez.",

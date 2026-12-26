@@ -1162,6 +1162,14 @@
       "low_reliability": "Baja fiabilidad de extracción. Prueba: cambiar scraper, ajustar profundidad de desplazamiento o usar contexto de selección manual.",
       "no_content": "(Aún no hay contenido extraído)"
     },
+    "read": {
+      "whole": "Toda la página, sin menús ni pie de página.",
+      "main": "Solo el texto principal: {{percent}} % de las palabras de esta página.",
+      "article": "Solo el artículo: {{percent}} % de las palabras de esta página.",
+      "article_only": "Solo artículo",
+      "take_whole": "Leer toda la página",
+      "take_main": "Leer solo el texto principal"
+    },
     "read_issue": {
       "restricted": "El navegador no permite que las extensiones lean esta página.",
       "tab_reload": "No se puede leer esta pestaña ahora. Recárgala y luego actualiza.",
