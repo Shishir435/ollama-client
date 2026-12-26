@@ -57,7 +57,8 @@ When you only need to find a passage, you don't need a chat model:
    to go through them.
 
 Passages that contain exactly what you typed are all listed, from the top of the
-page to the bottom. Passages with a similar meaning follow, best match first.
+page to the bottom, then any in embedded frames. Passages with a similar meaning
+follow, best match first.
 
 It finds passages that mean the same even when they use other words. The page is
 read on your device and nothing about it is saved. Finding by meaning works in
