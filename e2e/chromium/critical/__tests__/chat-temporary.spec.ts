@@ -91,6 +91,42 @@ const recordLeases = (page: Page) =>
       return connect(info)
     }) as typeof chrome.runtime.connect
   })
+/** Lets a test keep an opened chat's messages from arriving until it says so. */
+const holdableReads = (page: Page) =>
+  page.addInitScript(() => {
+    let held: (() => void)[] | undefined
+    Object.assign(window, {
+      __holdReads: () => {
+        held = []
+      },
+      __releaseReads: () => {
+        const waiting = held ?? []
+        held = undefined
+        for (const post of waiting) post()
+      }
+    })
+    if (!globalThis.chrome?.runtime?.connect) return
+    const connect = chrome.runtime.connect.bind(chrome.runtime)
+    chrome.runtime.connect = ((info: { name?: string }) => {
+      const port = connect(info)
+      if (!info?.name?.startsWith("persistence-data")) return port
+      const post = port.postMessage.bind(port)
+      port.postMessage = (message: unknown) => {
+        if (held && JSON.stringify(message).includes("AS hidden FROM messages"))
+          held.push(() => post(message))
+        else post(message)
+      }
+      return port
+    }) as typeof chrome.runtime.connect
+  })
+const holdReads = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __holdReads: () => void }).__holdReads()
+  )
+const releaseReads = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __releaseReads: () => void }).__releaseReads()
+  )
 const openChatId = async (page: Page): Promise<string> =>
   (await page.evaluate(() =>
     (window as unknown as { __leases: string[] }).__leases.at(-1)
@@ -191,6 +227,65 @@ test("@critical a temporary chat leaves nothing in storage until it is kept", as
     await extension.context.close()
     expect(findInProfile(extension.userDataDir, secret)).toEqual([])
     expect(findInProfile(extension.userDataDir, kept)).not.toEqual([])
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a question sent before an opened chat has loaded follows its last message", async ({
+  extension
+}) => {
+  const server = await startServer()
+  try {
+    const panel = await openPanel(extension, server)
+    await holdableReads(panel)
+    await panel.reload()
+    await composer(panel).waitFor()
+    const kept = "marker-early-6e20"
+    const sendWhileHeld = async (text: string) => {
+      await ask(panel, text)
+      /** Long enough for a send that does not wait to be saved. */
+      await panel.waitForTimeout(1_000)
+      await releaseReads(panel)
+      await expect(panel.getByText(answerTo(text))).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(button(panel, "Stop generation")).toHaveCount(0)
+    }
+    /** What the model was given, and what is left on screen after a reload. */
+    const expectWholeChat = async (words: string[]) => {
+      const sent = JSON.stringify(server.chats.at(-1)?.messages)
+      for (const word of words) expect(sent).toContain(`${kept} ${word}`)
+      await panel.reload()
+      await composer(panel).waitFor()
+      for (const word of words) {
+        await expect(
+          panel.getByText(`${kept} ${word}`, { exact: true }).last()
+        ).toBeVisible()
+        await expect(panel.getByText(answerTo(`${kept} ${word}`))).toBeVisible()
+      }
+      await expect(panel.getByText("2 / 2")).toHaveCount(0)
+    }
+
+    await startTemporaryChat(panel)
+    await askAndRead(panel, `${kept} one`)
+    await holdReads(panel)
+    await button(panel, "Keep this chat").click()
+    await expect(banner(panel)).toHaveCount(0)
+    await sendWhileHeld(`${kept} two`)
+    await expectWholeChat(["one", "two"])
+
+    /** The same for a saved chat picked from the list. */
+    await button(panel, "New chat").click()
+    await expect(panel.getByText(answerTo(`${kept} two`))).toHaveCount(0)
+    await askAndRead(panel, "marker-other-1b9d")
+    await button(panel, "Chat Sessions").click()
+    const history = panel.getByRole("dialog", { name: "Chat Sessions" })
+    await holdReads(panel)
+    await history.getByText(`${kept} one`).first().click()
+    await expect(history).toHaveCount(0)
+    await sendWhileHeld(`${kept} three`)
+    await expectWholeChat(["one", "two", "three"])
   } finally {
     await server.close()
   }

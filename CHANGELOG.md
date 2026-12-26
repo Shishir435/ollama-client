@@ -115,6 +115,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- A question sent right after opening a chat, or after "Keep this chat", waits for
+  the chat's messages. It could start a second branch that hid the earlier
+  messages, and the model answered without them.
 - Stopping an answer while the chat is still searching no longer leaves "Turn
   failed before completion".
 - With a chat open in both the side panel and a tab, stopping an answer in one

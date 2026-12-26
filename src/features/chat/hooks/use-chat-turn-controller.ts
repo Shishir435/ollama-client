@@ -17,6 +17,7 @@ import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { findOptionalPermissionNotice } from "@/features/chat/lib/optional-permission-notice"
 import { attachedPages, markPages } from "@/features/chat/lib/page-documents"
 import { withSelectionContext } from "@/features/chat/lib/selection-context"
+import { readShownMessages } from "@/features/chat/lib/shown-messages"
 import {
   type StagedSummaryPage,
   summaryPageIssue
@@ -317,9 +318,6 @@ export const useChatTurnController = ({
       customInput === undefined ? selectionContextStore.getState().items : []
     const typedInput = customInput?.trim() ?? input.trim()
     const rawInput = withSelectionContext(typedInput, stagedSelections)
-    const visibleMessages = messages.filter(
-      (message) => !message.metrics?.permissionNotice
-    )
     const resolvedModel = resolveTurnModel(
       customModel,
       config.selectedModelRef,
@@ -402,8 +400,15 @@ export const useChatTurnController = ({
 
     // Opening a chat reads image references, not bytes; the history a turn
     // carries has to hold the pictures themselves.
+    let shownMessages = messages
     let conversationMessages: ChatMessage[]
     try {
+      const openChat = chatSessionStore.getState().currentSessionId
+      if (openChat && messages.length === 0)
+        shownMessages = await readShownMessages(openChat)
+      const visibleMessages = shownMessages.filter(
+        (message) => !message.metrics?.permissionNotice
+      )
       const omitted = composer.omittedImages
       conversationMessages = await hydrateMessageImages(
         omitted?.length
@@ -420,7 +425,7 @@ export const useChatTurnController = ({
           : visibleMessages
       )
     } catch (error) {
-      logger.error("Failed to read stored images for a turn", "useChat", {
+      logger.error("Failed to read the chat for a turn", "useChat", {
         error
       })
       showTurnToast({
@@ -469,7 +474,7 @@ export const useChatTurnController = ({
     const openSessionId = chatSessionStore.getState().currentSessionId
     if (
       openSessionId &&
-      !(await claimChat(streamClaim, openSessionId, messages))
+      !(await claimChat(streamClaim, openSessionId, shownMessages))
     ) {
       releaseResponseStreamClaim(streamClaim)
       return false
