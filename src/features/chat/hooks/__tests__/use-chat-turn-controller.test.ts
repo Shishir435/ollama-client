@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { buildRagContext } from "@/application/context/build-context"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
@@ -19,6 +19,9 @@ const permissionMocks = vi.hoisted(() => ({
 vi.mock("@/features/chat/lib/optional-permission-notice", () => ({
   findOptionalPermissionNotice: permissionMocks.findOptionalPermissionNotice
 }))
+
+const { readShownMessages } = vi.hoisted(() => ({ readShownMessages: vi.fn() }))
+vi.mock("@/features/chat/lib/shown-messages", () => ({ readShownMessages }))
 
 vi.mock("@/features/chat/lib/summary-page", () => ({
   summaryPageIssue: permissionMocks.summaryPageIssue
@@ -41,6 +44,7 @@ describe("useChatTurnController", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    readShownMessages.mockReset().mockResolvedValue([])
     permissionMocks.findOptionalPermissionNotice.mockResolvedValue(undefined)
     loadStreamStore.setState({ isLoading: false, isStreaming: false })
     selectionContextStore.getState().clear()
@@ -892,6 +896,78 @@ describe("useChatTurnController", () => {
     expect(setIsLoading).not.toHaveBeenCalled()
     expect(releaseResponseStreamClaim).toHaveBeenCalledOnce()
     chatSessionStore.setState({ currentSessionId: null })
+  })
+
+  describe("a chat opened before its messages arrived", () => {
+    const earlier: ChatMessage[] = [
+      { id: 1, role: "user", content: "Earlier question" },
+      { id: 2, role: "assistant", content: "Earlier answer" }
+    ]
+    const send = async () => {
+      const addMessage = vi.fn().mockResolvedValue(3)
+      const clearSentDraft = vi.fn()
+      const generateResponse = vi.fn().mockResolvedValue(true)
+      const toast = vi.fn()
+      const { result } = renderHook(() =>
+        useChatTurnController({
+          config: baseConfig as any,
+          input: "Follow-up",
+          clearSentDraft,
+          selectedTabIds: [],
+          contextText: "",
+          tabDocuments: [],
+          messages: [],
+          setIsLoading: vi.fn(),
+          setIsStreaming: vi.fn(),
+          ensureSessionId: vi.fn().mockResolvedValue("session-1"),
+          autoRenameSession: vi.fn().mockResolvedValue(undefined),
+          addMessage,
+          generateResponse,
+          claimResponseStream,
+          claimChat,
+          releaseResponseStreamClaim,
+          toast
+        })
+      )
+      let accepted = false
+      await act(async () => {
+        accepted = await result.current.sendMessage()
+      })
+      return { accepted, addMessage, clearSentDraft, generateResponse, toast }
+    }
+    beforeEach(() => {
+      chatSessionStore.setState({ currentSessionId: "session-1" })
+    })
+    afterEach(() => {
+      chatSessionStore.setState({ currentSessionId: null })
+    })
+
+    it("sends the earlier messages with the question", async () => {
+      readShownMessages.mockResolvedValueOnce(earlier)
+      const { accepted, generateResponse } = await send()
+
+      expect(accepted).toBe(true)
+      expect(claimChat).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Symbol),
+        "session-1",
+        earlier
+      )
+      expect(
+        generateResponse.mock.calls[0][2].map(
+          ({ content }: ChatMessage) => content
+        )
+      ).toEqual(["Earlier question", "Earlier answer", "Follow-up"])
+    })
+
+    it("saves nothing and keeps the draft when they cannot be read", async () => {
+      readShownMessages.mockRejectedValueOnce(new Error("did not load"))
+      const { accepted, addMessage, clearSentDraft, toast } = await send()
+
+      expect(accepted).toBe(false)
+      expect(addMessage).not.toHaveBeenCalled()
+      expect(clearSentDraft).not.toHaveBeenCalled()
+      expect(toast).toHaveBeenCalledOnce()
+    })
   })
 
   it("does not report success when response submission is rejected", async () => {

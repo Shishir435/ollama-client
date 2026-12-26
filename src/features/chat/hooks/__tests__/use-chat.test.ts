@@ -42,6 +42,10 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock })
 }))
 
+vi.mock("@/features/chat/lib/shown-messages", () => ({
+  readShownMessages: vi.fn().mockResolvedValue([])
+}))
+
 vi.mock("@/protocol/embedding-client", () => ({
   generateEmbedding: vi.fn()
 }))
