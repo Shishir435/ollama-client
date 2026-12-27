@@ -589,8 +589,9 @@
       },
       "button_label": "Mehr: {{count}}",
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
-      "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
-      "trimmed_action": "Einstellung Kontextgröße",
+      "trimmed": "Nur ein Teil der Seite wurde gelesen: Sie ist länger als das Limit für Seitentext.",
+      "trimmed_action": "Limit ändern",
+      "will_trim": "Die Dateisuche ist aus, daher liest eine Frage nur die ersten {{percent}} % dieser Seite.",
       "per_chat_note": "Neue Chats beginnen mit deinen Einstellungen.",
       "chat_group": "Dieser Chat darf nutzen",
       "all_group": "Alle Chats",
@@ -684,7 +685,12 @@
       "processed_at": "Verarbeitet {{date}}"
     },
     "open_in_tab": "In Tab öffnen",
-    "current_page": "„Diese Seite“: {{title}}"
+    "current_page": "„Diese Seite“: {{title}}",
+    "page_summary": {
+      "reading": "Teil {{part}} von {{parts}} wird gelesen…",
+      "finishing": "Überblick wird geschrieben…",
+      "stopped": "Nach Teil {{done}} von {{parts}} gestoppt."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1174,10 @@
       "article": "Nur der Artikel: {{percent}} % der Wörter auf dieser Seite.",
       "article_only": "Nur Artikel",
       "take_whole": "Ganze Seite lesen",
-      "take_main": "Nur den Haupttext lesen"
+      "take_main": "Nur den Haupttext lesen",
+      "words": "{{number}} Wörter",
+      "minutes": "{{count}} Min.",
+      "long_page": "Eine Zusammenfassung umfasst alles, bei Bedarf Teil für Teil. Eine Frage nutzt die passenden Abschnitte."
     },
     "read_issue": {
       "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
@@ -1246,7 +1255,7 @@
     },
     "prompt_context_limits": {
       "title": "Kontextlimits für Prompts",
-      "description": "Legen Sie fest, wie viel Seiten-, Datei- und Werkzeugtext mit jeder Nachricht an das Modell geht. Weniger ist schneller, mehr behält mehr Details.",
+      "description": "Legen Sie fest, wie viel Seiten-, Datei- und Werkzeugtext mit jeder Nachricht an das Modell geht. Weniger ist schneller, mehr behält mehr Details. Eine Zusammenfassung der ganzen Seite liest immer alles.",
       "max_tab_context_chars": "Wie viel jeder Seite das Modell liest (Zeichen)",
       "max_rag_context_chars": "Wie viel Text aus Ihren Dateien das Modell liest (Zeichen)",
       "auto_refresh_label": "Ausgewählten Tab-Kontext automatisch aktualisieren",

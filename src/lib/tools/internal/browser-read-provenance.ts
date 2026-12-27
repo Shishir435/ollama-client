@@ -1,3 +1,4 @@
+import { withJoinedCaptions } from "@/lib/transcripts/caption-blocks"
 import type { ToolResult, ToolResultSource } from "../types"
 
 /**
@@ -24,7 +25,19 @@ export const browserReadResult = (
     observationTime: "unavailable"
   }
   return {
-    content: `Source reference: ${JSON.stringify(reference)}\nThis is a retained page-tool read, not proof of current document state.\n\n${content}`,
+    content: `Source reference: ${JSON.stringify(reference)}\nThis is a retained page-tool read, not proof of current document state.\n\n${withJoinedCaptions(content)}`,
     sources: [{ ...source, id }]
   }
+}
+
+/** The note above a page's text, and the text. Undefined for other results. */
+export const splitBrowserRead = (
+  toolName: string,
+  content: string
+): { note: string; text: string } | undefined => {
+  if (toolName !== "current_tab" && toolName !== "read_tab") return undefined
+  const end = content.indexOf("\n\n")
+  return content.startsWith("Source reference: ") && end > 0
+    ? { note: content.slice(0, end), text: content.slice(end + 2) }
+    : undefined
 }

@@ -589,8 +589,9 @@
       },
       "button_label": "Plus : {{count}}",
       "button_tooltip": "Plus d'options : onglets, fichiers, recherche web et plus",
-      "trimmed": "Page tronquée pour tenir dans le contexte du modèle.",
-      "trimmed_action": "Réglage de la taille du contexte",
+      "trimmed": "Seule une partie de la page a été lue : elle dépasse la limite de texte de page.",
+      "trimmed_action": "Modifier la limite",
+      "will_trim": "La recherche dans les fichiers est désactivée : une question ne lit que les premiers {{percent}} % de cette page.",
       "per_chat_note": "Les nouvelles discussions partent de vos paramètres.",
       "chat_group": "Cette discussion peut utiliser",
       "all_group": "Toutes les discussions",
@@ -684,7 +685,12 @@
       "processed_at": "Traité le {{date}}"
     },
     "open_in_tab": "Ouvrir dans un onglet",
-    "current_page": "« Cette page » : {{title}}"
+    "current_page": "« Cette page » : {{title}}",
+    "page_summary": {
+      "reading": "Lecture de la partie {{part}} sur {{parts}}…",
+      "finishing": "Rédaction de l’aperçu…",
+      "stopped": "Arrêté après la partie {{done}} sur {{parts}}."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1174,10 @@
       "article": "L’article seulement : {{percent}} % des mots de cette page.",
       "article_only": "Article seul",
       "take_whole": "Lire toute la page",
-      "take_main": "Lire seulement le texte principal"
+      "take_main": "Lire seulement le texte principal",
+      "words": "{{number}} mots",
+      "minutes": "{{count}} min",
+      "long_page": "Un résumé la couvre en entier, partie par partie si le modèle en a besoin. Une question utilise les passages correspondants."
     },
     "read_issue": {
       "restricted": "Le navigateur n'autorise pas les extensions à lire cette page.",
@@ -1246,7 +1255,7 @@
     },
     "prompt_context_limits": {
       "title": "Limites de contexte du prompt",
-      "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé.",
+      "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé. Le résumé d’une page entière la lit toujours en totalité.",
       "max_tab_context_chars": "Quantité de chaque page lue par le modèle (caractères)",
       "max_rag_context_chars": "Quantité de texte de vos fichiers lue par le modèle (caractères)",
       "auto_refresh_label": "Actualiser automatiquement le contexte d'onglet sélectionné",

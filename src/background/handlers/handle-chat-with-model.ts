@@ -36,6 +36,7 @@ import {
   withNonNativeToolPrompt
 } from "@/background/lib/stream-chat-with-non-native-tools"
 import { streamChatWithTools } from "@/background/lib/stream-chat-with-tools"
+import { streamPageSummary } from "@/background/lib/stream-page-summary"
 import { buildToolContext } from "@/background/lib/tool-turn-context"
 import { rememberTabNote } from "@/background/lib/turn-tab-notes"
 import { createAppError, isAbortError } from "@/lib/error-utils"
@@ -284,6 +285,42 @@ const answerChat = withErrorContext(
         userMessage:
           "This provider cannot generate images. Disable the image-output override or choose another provider."
       })
+    }
+
+    const { pageSummary } = msg.payload
+    if (pageSummary && !imageOnly) {
+      try {
+        const contextWindowTokens = await resolveProviderNumCtx(
+          provider,
+          model,
+          modelParams.num_ctx,
+          { signal: ac.signal, hint: contextLengthHint(capabilities) }
+        )
+        await streamPageSummary({
+          provider,
+          request: buildChatRequest(
+            model,
+            [],
+            modelParams,
+            contextWindowTokens,
+            null
+          ),
+          systemPrompt,
+          contextWindowTokens,
+          plan: pageSummary,
+          onChunk: createChunkHandler(port, isPortClosed),
+          onSources: (sources) =>
+            safePostChatStreamEvent(port, {
+              version: 1,
+              type: CHAT_STREAM_EVENT_TYPES.RAG_SOURCES,
+              payload: { sources, query: pageSummary.request }
+            }),
+          signal: ac.signal
+        })
+      } finally {
+        clearAbortController(abortKey)
+      }
+      return
     }
 
     const disabledConnectorIds = await getSessionDisabledConnectorIds(

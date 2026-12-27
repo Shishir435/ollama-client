@@ -10,6 +10,11 @@ import {
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
+const limits = vi.hoisted(() => ({ tab: 0, rag: 0 }))
+vi.mock("@/lib/storage/setting-access", () => ({
+  readSetting: async ({ key }: { key: string }) =>
+    key.includes("tab") ? limits.tab : limits.rag
+}))
 vi.mock("@/lib/browser-api", () => ({
   openOptionsInTab: vi.fn(),
   runtime: { getURL: (path: string) => `chrome-extension://test/${path}` }
@@ -31,7 +36,12 @@ describe("page-trimmed notice", () => {
     )
   })
 
-  it("links to the context size setting", () => {
+  it.each([
+    [12_000, 16_000, "max-tab-context-chars"],
+    [24_000, 16_000, "max-rag-context-chars"]
+  ])("links to the limit that cut the page", async (tab, rag, focus) => {
+    limits.tab = tab
+    limits.rag = rag
     render(<ContextTrimmedNotice />)
 
     expect(screen.getByText("chat.context.trimmed")).toBeInTheDocument()
@@ -39,8 +49,10 @@ describe("page-trimmed notice", () => {
       screen.getByRole("button", { name: "chat.context.trimmed_action" })
     )
 
-    expect(openOptionsInTab).toHaveBeenCalledWith(
-      "chrome-extension://test/options.html?tab=models&focus=num-ctx"
+    await vi.waitFor(() =>
+      expect(openOptionsInTab).toHaveBeenLastCalledWith(
+        `chrome-extension://test/options.html?tab=knowledge&focus=${focus}`
+      )
     )
   })
 })

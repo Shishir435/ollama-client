@@ -11,7 +11,7 @@ import { persistTurnFailure } from "@/background/turns/turn-generation"
 import { cleanupTurnRuntimeState } from "@/background/turns/turn-observers"
 import {
   createTurnService,
-  withRetrievalToolState
+  prepareTurnContext
 } from "@/background/turns/turn-service-factory"
 import { logger } from "@/lib/logger"
 import { updateMessage } from "@/lib/repositories/chat-history"
@@ -36,7 +36,7 @@ const resumeTurn = async (
     const service = createTurnService()
     await service.resume(
       turn,
-      (options) => withRetrievalToolState(turn, options),
+      (options) => prepareTurnContext(turn, options),
       signal
     )
   } finally {

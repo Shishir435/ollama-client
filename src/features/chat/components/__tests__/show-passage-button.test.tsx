@@ -5,6 +5,7 @@ import { ShowPassageButton } from "../show-passage-button"
 const mocks = vi.hoisted(() => ({
   highlightPassage: vi.fn(),
   pagePassage: vi.fn(),
+  seekPageVideo: vi.fn(async () => undefined),
   toast: vi.fn()
 }))
 
@@ -19,6 +20,11 @@ vi.mock("@/hooks/use-toast", () => ({
 vi.mock("../../lib/citation-passage", () => ({
   pagePassage: mocks.pagePassage,
   highlightPassage: mocks.highlightPassage
+}))
+
+vi.mock("../../lib/seek-video", () => ({
+  VideoError: class extends Error {},
+  seekPageVideo: mocks.seekPageVideo
 }))
 
 const source = { title: "Page", content: "text" }
@@ -38,6 +44,20 @@ describe("ShowPassageButton", () => {
     mocks.pagePassage.mockReturnValue(undefined)
     const { container } = render(<ShowPassageButton source={source} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it("plays the video a caption is from instead of looking for its text", () => {
+    mocks.pagePassage.mockReturnValue({ tabId: 7, title: "Talk", texts: ["x"] })
+    render(
+      <ShowPassageButton
+        source={{ title: "Talk", content: "12:30 spoken words", fileId: "7" }}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "media.seek" }))
+    expect(mocks.seekPageVideo).toHaveBeenCalledWith(
+      { tabId: 7, title: "Talk" },
+      750
+    )
   })
 
   it("stays quiet when the passage was highlighted", async () => {

@@ -141,7 +141,8 @@ Tool and image data are not sent anywhere until a chat turn is sent to a provide
 
 - With a local provider, context stays on your machine or local network.
 - With a remote provider, prompts, extracted context, tool results, files snippets, and images included in that turn are sent to that endpoint.
-- Tool results are trimmed before being returned to the model so a long page or transcript does not dominate the prompt.
+- Tool results are trimmed before being returned to the model so a long page or transcript does not dominate the prompt. From a page that is too long, the model gets the passages that match your question.
+- A summary is not held to the page limit: a long page is read in several requests, one for each part. A cloud model gets the page in one request when it fits.
 - Web search provider config is device-local. API keys are masked in settings and should not appear in logs.
 - Browser tab access can be disabled from settings or the composer context tray.
 - Chat-memory indexing is off on new profiles until you explicitly enable it.

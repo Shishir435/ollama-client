@@ -589,8 +589,9 @@
       },
       "button_label": "Más: {{count}}",
       "button_tooltip": "Más opciones: pestañas, archivos, búsqueda web y más",
-      "trimmed": "Página recortada para ajustarse al contexto del modelo.",
-      "trimmed_action": "Ajuste de tamaño de contexto",
+      "trimmed": "Solo se leyó parte de la página: supera el límite de texto de página.",
+      "trimmed_action": "Cambiar el límite",
+      "will_trim": "La búsqueda en archivos está desactivada, así que una pregunta lee solo el primer {{percent}} % de esta página.",
       "per_chat_note": "Los chats nuevos parten de tus ajustes.",
       "chat_group": "Este chat puede usar",
       "all_group": "Todos los chats",
@@ -684,7 +685,12 @@
       "processed_at": "Procesado {{date}}"
     },
     "open_in_tab": "Abrir en una pestaña",
-    "current_page": "«Esta página»: {{title}}"
+    "current_page": "«Esta página»: {{title}}",
+    "page_summary": {
+      "reading": "Leyendo la parte {{part}} de {{parts}}…",
+      "finishing": "Escribiendo el resumen general…",
+      "stopped": "Detenido tras la parte {{done}} de {{parts}}."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1174,10 @@
       "article": "Solo el artículo: {{percent}} % de las palabras de esta página.",
       "article_only": "Solo artículo",
       "take_whole": "Leer toda la página",
-      "take_main": "Leer solo el texto principal"
+      "take_main": "Leer solo el texto principal",
+      "words": "{{number}} palabras",
+      "minutes": "{{count}} min",
+      "long_page": "Un resumen la cubre entera, por partes si el modelo lo necesita. Una pregunta usa los pasajes que coinciden."
     },
     "read_issue": {
       "restricted": "El navegador no permite que las extensiones lean esta página.",
@@ -1246,7 +1255,7 @@
     },
     "prompt_context_limits": {
       "title": "Límites de contexto del prompt",
-      "description": "Controla cuánto texto de páginas, archivos y herramientas se envía al modelo con cada mensaje. Menos es más rápido; más conserva más detalle.",
+      "description": "Controla cuánto texto de páginas, archivos y herramientas se envía al modelo con cada mensaje. Menos es más rápido; más conserva más detalle. El resumen de una página entera siempre la lee completa.",
       "max_tab_context_chars": "Cuánto de cada página lee el modelo (caracteres)",
       "max_rag_context_chars": "Cuánto texto de tus archivos lee el modelo (caracteres)",
       "auto_refresh_label": "Auto-actualizar contexto de pestaña seleccionada",

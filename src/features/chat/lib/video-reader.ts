@@ -4,13 +4,18 @@ import { useWorkspaceStore } from "@/features/workspaces/store"
 import { anySignal } from "@/lib/any-signal"
 import { browser } from "@/lib/browser-api"
 import { isAppError } from "@/lib/error-utils"
-import { readVideoNotesPrompt } from "@/lib/storage/video-notes-prompt"
+import {
+  DEFAULT_VIDEO_NOTES_PROMPT,
+  readVideoNotesPrompt
+} from "@/lib/storage/video-notes-prompt"
 import { tabReadIssueMessageKey } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
 import type { VideoChapter } from "@/lib/transcripts/youtube-chapters"
 import { streamDirect } from "./direct-stream"
+import { seekInTab, VideoError } from "./seek-video"
 import { summaryPageIssue } from "./summary-page"
 import {
+  createOverviewPrompt,
   createVideoPrompt,
   parseTranscript,
   type Cue
@@ -22,7 +27,7 @@ type VideoContext = VideoSource & {
   workspaceId: string
   localOnly: boolean
 }
-export class VideoError extends Error {}
+export { VideoError }
 
 const READ_TIMEOUT_MS = 30_000
 
@@ -83,33 +88,7 @@ export async function readVideo(source: VideoContext, signal: AbortSignal) {
 
 export async function seekVideo(source: VideoContext, seconds: number) {
   await checkSource(source)
-  const [result] = await browser.scripting.executeScript({
-    target: { tabId: source.id },
-    args: [source.url, seconds],
-    func: (url: string, time: number) => {
-      if (location.href !== url || !Number.isFinite(time) || time < 0)
-        return "failed"
-      if (document.querySelector(".html5-video-player.ad-showing")) return "ad"
-      const videos = Array.from(document.querySelectorAll("video"))
-      const video =
-        document.querySelector<HTMLVideoElement>(
-          "video.html5-main-video, .html5-video-player:not(.ad-showing) video"
-        ) ??
-        videos.find((v) => !v.paused) ??
-        videos.find((v) => v.clientWidth > 0) ??
-        videos[0]
-      if (!video || time > video.duration) return "failed"
-      video.currentTime = time
-      return "ok"
-    }
-  })
-  if (result?.result === "ad") throw new VideoError("media.adPlaying")
-  if (result?.result !== "ok") throw new VideoError("media.seekError")
-  const tab = await browser.tabs.update(source.id, { active: true })
-  if (tab?.windowId !== undefined)
-    await browser.windows
-      ?.update?.(tab.windowId, { focused: true })
-      .catch(() => undefined)
+  await seekInTab(source.id, source.url, seconds)
 }
 
 /** A long lecture can exceed the model window. Split summaries at cue
@@ -130,6 +109,7 @@ export async function generateNotes(
     : await readVideoNotesPrompt().catch(() => undefined)
   const promptFor = createVideoPrompt(cues, question, chapters, summaryPrompt)
   let answer = ""
+  let parts = 0
   async function section(part: Cue[], depth: number) {
     signal.throwIfAborted()
     await checkSource(source)
@@ -150,6 +130,7 @@ export async function generateNotes(
       )
       signal.throwIfAborted()
       if (!received) throw new VideoError("smart.sendError")
+      parts++
     } catch (error) {
       if (
         received ||
@@ -165,5 +146,30 @@ export async function generateNotes(
     }
   }
   await section(cues, 0)
+  /** A prompt the user wrote decides for itself whether it wants a summary. */
+  const builtIn =
+    summaryPrompt === undefined || summaryPrompt === DEFAULT_VIDEO_NOTES_PROMPT
+  if (question || !builtIn || parts < 2) return answer
+  let overview = ""
+  try {
+    await checkSource(source)
+    await streamDirect(
+      target,
+      createOverviewPrompt(answer),
+      signal,
+      (delta) => {
+        overview += delta
+      },
+      source.localOnly
+    )
+  } catch {
+    /** The notes themselves are complete. */
+    overview = ""
+  }
+  signal.throwIfAborted()
+  if (overview.trim()) {
+    answer = `**Summary**: ${overview.trim().replace(/^\*\*[^*]+\*\*:?\s*/, "")}\n\n${answer}`
+    update(answer)
+  }
   return answer
 }

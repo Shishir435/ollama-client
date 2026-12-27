@@ -204,7 +204,9 @@ const getTraceContext = (
   const hasThinking = Boolean(message.thinking?.trim())
   const hasFileContext =
     Boolean(message.metrics?.ragContextLength) ||
-    ragSources.some((source) => source.type !== "webpage") ||
+    ragSources.some(
+      ({ type, source }) => type !== "webpage" && source !== "tab"
+    ) ||
     Boolean(message.attachments?.length)
   const hasPageContext =
     Boolean(message.metrics?.tabContextLength) ||

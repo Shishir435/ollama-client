@@ -11,7 +11,7 @@ import {
 } from "@/background/turns/turn-observers"
 import {
   createTurnService,
-  withRetrievalToolState
+  prepareTurnContext
 } from "@/background/turns/turn-service-factory"
 import { CHAT_STREAM_EVENT_TYPES } from "@/protocol/streams"
 import type { ActivityEvent } from "@/types"
@@ -75,7 +75,7 @@ export const startDurableTurn = async (
       userMessageId,
       assistantMessageId,
       prepareContextOptions: (options) =>
-        withRetrievalToolState(submission, options),
+        prepareTurnContext(submission, options),
       createdAt: submission.createdAt
     })
   } catch (error) {

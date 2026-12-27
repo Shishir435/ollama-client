@@ -1,9 +1,15 @@
 import { Eye } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/class-names"
+import { longPageLength } from "@/lib/page-summary/page-length"
 import type { PageRead } from "@/types"
 import { CopyButton } from "./copy-button"
 import { PreviewSheet, PreviewTextBlock } from "./preview-sheet"
@@ -45,6 +51,35 @@ export const PageReadNote = ({
         {t(read.whole ? "tabs.read.take_main" : "tabs.read.take_whole")}
       </Button>
     </div>
+  )
+}
+
+/** How long a long page is, and what becomes of it. Nothing for others. */
+export const PageLengthNote = ({ text }: { text: string }) => {
+  const { t, i18n } = useTranslation()
+  const length = useMemo(() => longPageLength(text), [text])
+  if (!length) return null
+  const { minutes, words } = length
+  const label =
+    minutes === undefined
+      ? t("tabs.read.words", {
+          number: Number(words.toPrecision(2)).toLocaleString(i18n.language)
+        })
+      : t("tabs.read.minutes", { count: minutes })
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            className="shrink-0 rounded-control px-1 text-2xs whitespace-nowrap tabular-nums"
+          />
+        }>
+        {label}
+      </TooltipTrigger>
+      <TooltipContent>{t("tabs.read.long_page")}</TooltipContent>
+    </Tooltip>
   )
 }
 

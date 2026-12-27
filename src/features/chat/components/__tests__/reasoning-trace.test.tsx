@@ -75,6 +75,22 @@ const message: ChatMessage = {
 }
 
 describe("ReasoningTrace", () => {
+  it("does not call a page a file", () => {
+    render(
+      <ReasoningTrace
+        message={{
+          ...message,
+          metrics: {
+            ragSources: [
+              { id: 7, title: "Page", content: "text", score: 1, source: "tab" }
+            ]
+          }
+        }}
+      />
+    )
+    expect(screen.queryByText("Searching files")).not.toBeInTheDocument()
+  })
+
   it("shows product trace and keeps thinking details collapsed", () => {
     render(<ReasoningTrace message={message} />)
 
