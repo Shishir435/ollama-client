@@ -26,12 +26,16 @@ vi.mock("@/components/ui/select", () => ({
   )
 }))
 
+vi.mock("@/features/model/components/model-pull-inline", () => ({
+  ModelPullInline: ({ model }: { model: string }) => <p>pull {model}</p>
+}))
+
 describe("embedding provider identity", () => {
   it("keeps same-named recommended models distinct and passes the selected provider to confirmation", () => {
     const selected = vi.fn()
     render(
       <EmbeddingModelSelector
-        selectedModel="all-minilm:latest"
+        selectedModel="bge-m3:latest"
         config={{
           ...DEFAULT_EMBEDDING_CONFIG,
           sharedEmbeddingProviderId: "custom:first"
@@ -39,12 +43,12 @@ describe("embedding provider identity", () => {
         embeddingModels={
           [
             {
-              name: "all-minilm:latest",
+              name: "bge-m3:latest",
               providerId: "custom:first",
               providerName: "First"
             },
             {
-              name: "all-minilm:latest",
+              name: "bge-m3:latest",
               providerId: "custom:second",
               providerName: "Second"
             }
@@ -53,19 +57,21 @@ describe("embedding provider identity", () => {
         hasAdvancedModels={false}
         isRebuilding={false}
         rebuildProgress={null}
+        modelsLoaded
+        onModelPulled={vi.fn()}
         onModelSelected={selected}
         onToggleShowAdvanced={vi.fn()}
       />
     )
     const second = screen.getByRole("option", {
-      name: "all-minilm:latest (Second)"
+      name: "bge-m3:latest (Second)"
     }) as HTMLOptionElement
     fireEvent.change(screen.getByRole("combobox"), {
       target: { value: second.value }
     })
-    expect(selected).toHaveBeenCalledWith("all-minilm:latest", "custom:second")
+    expect(selected).toHaveBeenCalledWith("bge-m3:latest", "custom:second")
     expect(
-      screen.getByRole("option", { name: "all-minilm:latest (First)" })
+      screen.getByRole("option", { name: "bge-m3:latest (First)" })
     ).toBeInTheDocument()
   })
 })
@@ -82,6 +88,8 @@ it.each([true, false])(
         isRebuilding
         showRebuildNotice={showRebuildNotice}
         rebuildProgress={null}
+        modelsLoaded
+        onModelPulled={vi.fn()}
         onModelSelected={vi.fn()}
         onToggleShowAdvanced={vi.fn()}
       />
@@ -94,3 +102,98 @@ it.each([true, false])(
     else expect(notice).toBeNull()
   }
 )
+
+describe("a server model that is not installed", () => {
+  const show = (props: object) =>
+    render(
+      <EmbeddingModelSelector
+        selectedModel="embeddinggemma:latest"
+        config={{
+          ...DEFAULT_EMBEDDING_CONFIG,
+          sharedEmbeddingProviderId: "ollama"
+        }}
+        embeddingModels={[]}
+        hasAdvancedModels={false}
+        isRebuilding={false}
+        rebuildProgress={null}
+        modelsLoaded
+        onModelPulled={vi.fn()}
+        onModelSelected={vi.fn()}
+        onToggleShowAdvanced={vi.fn()}
+        {...props}
+      />
+    )
+
+  it("offers a multilingual model and its download", () => {
+    show({})
+    expect(
+      screen.getAllByRole("option", { name: "embeddinggemma:latest (Ollama)" })
+    ).toHaveLength(1)
+    expect(screen.getByText("pull embeddinggemma:latest")).toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      "the installed one",
+      [{ name: "bge-m3:latest", providerId: "ollama" }],
+      "bge-m3:latest"
+    ],
+    ["the recommended one", [], "embeddinggemma:latest"]
+  ])(
+    "starts on %s when none was chosen, once",
+    (_name, embeddingModels, best) => {
+      const onModelSelected = vi.fn()
+      const props = {
+        suggest: true,
+        selectedModel: "all-minilm:latest",
+        embeddingModels,
+        onModelSelected
+      }
+      show(props).unmount()
+      expect(onModelSelected).toHaveBeenCalledExactlyOnceWith(best, "ollama")
+    }
+  )
+
+  it.each([
+    ["the lists are loading", { modelsLoaded: false }],
+    ["an index is being rebuilt for the chosen one", { isRebuilding: true }]
+  ])("does not start on one while %s", (_name, props) => {
+    const onModelSelected = vi.fn()
+    show({ suggest: true, onModelSelected, ...props })
+    expect(onModelSelected).not.toHaveBeenCalled()
+  })
+
+  it("lists it once when it is installed under another tag", () => {
+    show({
+      selectedModel: "embeddinggemma:300m",
+      embeddingModels: [{ name: "embeddinggemma:300m", providerId: "ollama" }]
+    })
+    expect(
+      screen.getAllByRole("option", { name: /embeddinggemma/ })
+    ).toHaveLength(1)
+  })
+
+  it.each([
+    [
+      "it is installed",
+      {
+        embeddingModels: [
+          { name: "embeddinggemma:latest", providerId: "ollama" }
+        ]
+      }
+    ],
+    ["the lists are still loading", { modelsLoaded: false }],
+    [
+      "another server holds it",
+      {
+        config: {
+          ...DEFAULT_EMBEDDING_CONFIG,
+          sharedEmbeddingProviderId: "lm-studio"
+        }
+      }
+    ]
+  ])("offers no download when %s", (_name, props) => {
+    show(props)
+    expect(screen.queryByText(/^pull /)).toBeNull()
+  })
+})

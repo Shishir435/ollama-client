@@ -661,6 +661,12 @@
       "action": "Aumenta il limite",
       "dismiss": "Chiudi"
     },
+    "search_language": {
+      "title": "Risposte migliori in {{language}}",
+      "description": "Questa pagina o questo file è in un’altra lingua e il tuo modello di ricerca capisce meglio l’inglese. Un modello multilingue di Ollama o LM Studio trova i passaggi giusti molto più spesso.",
+      "action": "Scegli un modello",
+      "dismiss": "Ignora"
+    },
     "connection": {
       "provider": "Modelli di chat",
       "embeddings": "Embedding"
@@ -2024,7 +2030,7 @@
         "label": "Modello di embedding",
         "placeholder": "Seleziona un modello",
         "description": "Scegli un modello per generare embeddings. Potrebbe essere necessario scaricarlo prima.",
-        "recommended_group": "Modelli consigliati",
+        "recommended_group": "Consigliati, per molte lingue",
         "all_models_group": "Tutti i modelli",
         "show_advanced_label": "Mostra tutti i modelli del provider",
         "show_advanced_description": "Abilita la selezione avanzata per qualsiasi modello di embedding esposto dai tuoi provider. I modelli consigliati offrono la qualità di ricerca più coerente.",

@@ -3,6 +3,8 @@ import {
   getPlasmoStoredValue,
   setPlasmoStoredValue
 } from "@/lib/plasmo-global-storage"
+import { readSetting } from "@/lib/storage/setting-access"
+import { SETTINGS } from "@/lib/storage/settings"
 import { vectorDb } from "../../db"
 import { storeVector } from "../../storage"
 import { BUNDLED_MODEL } from "../constants"
@@ -91,6 +93,12 @@ describe("bundled embedding migration", () => {
     await vectorDb.vectors.clear()
     await initializeBundledInstall()
     expect((await nativeEmbeddingStatus()).mode).toBe("bundled")
+  })
+  it("stops advising about languages once someone picks a server model", async () => {
+    await nativeEmbeddingCommand("external")
+    expect(await readSetting(SETTINGS.SEARCH_LANGUAGE_HINT)).toEqual({
+      language: null
+    })
   })
   it("keeps originals active through batches, then commits files, pages and chats together", async () => {
     await vectorDb.vectors.bulkAdd(

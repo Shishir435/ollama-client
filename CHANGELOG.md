@@ -9,13 +9,34 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Ask in Hindi, German or Chinese about an English page and the extension offers,
+  once, a search model that reads many languages. The built-in one mostly reads
+  English: it found the right passage for 30% of Hindi questions about English
+  pages, EmbeddingGemma in Ollama for 98%. Settings recommends it and can
+  download it for you.
+
 ### Changed
 
+- With EmbeddingGemma, BGE-M3 and other multilingual search models, questions in
+  German, Spanish and similar languages rely more on meaning than on shared
+  words, and find the right passage of an English page more often.
+- Follow-up questions about a page are searched much faster with a search model
+  from Ollama or LM Studio. The extension paused after every five passages, even
+  ones it had already read.
 - Questions about long pages, videos and files find the right passage more often.
   After a search, the model that ships with the extension compares the 20 best
   passages with your question word by word and puts the closest ones first. It
   runs on your device and takes about a second. This applies to questions in
   English; others are searched as before.
+
+### Fixed
+
+- Hindi and other non-Latin files and pages are searched by their words when the
+  search model only reads English, whichever it is. With `mxbai-embed-large` or
+  `nomic-embed-text`, the right passage was missed for about one Hindi question
+  in four.
 
 ## [0.16.1]
 

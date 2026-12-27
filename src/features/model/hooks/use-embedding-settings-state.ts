@@ -5,10 +5,8 @@ import {
   DEFAULT_PROVIDER_ID,
   type EmbeddingConfig
 } from "@/lib/constants"
-import {
-  isLikelyEmbeddingModelName,
-  recommendedEmbeddingBaseSet
-} from "@/lib/embeddings/model-name-filter"
+import { isLikelyEmbeddingModelName } from "@/lib/embeddings/model-name-filter"
+import { isMultilingualModel } from "@/lib/embeddings/rank-fusion"
 import { writeSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import { useEmbeddingModelCheck } from "./use-embedding-model-check"
@@ -42,13 +40,7 @@ export const useEmbeddingSettingsState = () => {
     [models]
   )
   const hasAdvancedModels = useMemo(
-    () =>
-      embeddingModels.some(
-        (model) =>
-          !recommendedEmbeddingBaseSet.has(
-            model.name.toLowerCase().split(":")[0]
-          )
-      ),
+    () => embeddingModels.some(({ name }) => !isMultilingualModel(name)),
     [embeddingModels]
   )
 

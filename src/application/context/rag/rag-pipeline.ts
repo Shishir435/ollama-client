@@ -9,6 +9,7 @@ import { fusionWeights } from "@/lib/embeddings/rank-fusion"
 import { searchHybrid } from "@/lib/embeddings/search"
 import type { VectorDocument } from "@/lib/embeddings/types"
 import { logger } from "@/lib/logger"
+import { noteLanguageApart } from "./language-hint"
 import { rerank } from "./rerank"
 
 /**
@@ -359,6 +360,11 @@ export async function retrieveContextEnhanced(
     logger.info("No candidates found in hybrid search", "RAGPipeline")
     return []
   }
+  void noteLanguageApart(
+    query,
+    candidates.map(({ document }) => document.content),
+    embedding.model
+  )
   logger.info(
     `Stage 1 complete: ${candidates.length} candidates`,
     "RAGPipeline"

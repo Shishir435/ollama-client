@@ -30,7 +30,11 @@ export const DEFAULT_OPENAI_COMPATIBLE_BASE_URL = "http://localhost:11434/v1"
 /** Default provider model catalog: Ollama's public library. */
 export const DEFAULT_MODEL_LIBRARY_BASE_URL = "https://ollama.com"
 
-export const RECOMMENDED_EMBEDDING_MODELS = [DEFAULT_EMBEDDING_MODEL] as const
+/**
+ * Someone who leaves the bundled English model wants other languages. This one
+ * put the right passage first most often, ahead of `qwen3-embedding:0.6b`.
+ */
+export const RECOMMENDED_EMBEDDING_MODELS = ["embeddinggemma:latest"] as const
 
 export const LEGACY_CONTEXT_MENU_ID = "add-to-ollama-client"
 /** The page menu entry that opens "Find on this page" in the panel. */

@@ -24,6 +24,7 @@ import {
 } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
 import { PageSearchNeededError } from "../context-contract"
+import { noteLanguageApart } from "./language-hint"
 import {
   type EnhancedSearchResult,
   formatEnhancedResults,
@@ -546,6 +547,8 @@ export async function retrieveContextFromSources(
     return buildKeywordFallbackContext(query, worded, options, timestamp)
   }
 
+  if (!options.matchesOnly)
+    void noteLanguageApart(query, texts, queryEmbedding.model)
   const wordedTexts = new Set(worded.map((chunk) => chunk.pageContent))
   const understood = understandsQuery(query, queryEmbedding.model)
   /**

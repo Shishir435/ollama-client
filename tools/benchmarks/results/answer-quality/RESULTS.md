@@ -104,6 +104,41 @@ A second model that reads the question and the passage together
 The last three rows come from the simulation, on the half of the questions that
 was not used to choose the settings.
 
+## Questions in other languages, after 0.16.1
+
+XQuAD has the same questions and articles in several languages. 300 questions
+each about pages of 40 paragraphs. "Right passage in the prompt / read first",
+with the built-in model and with EmbeddingGemma (300M, from Ollama):
+
+| Question → page | Built-in | EmbeddingGemma |
+| --- | --- | --- |
+| Hindi → English | 30.3% / 14.7% | **97.7% / 83.3%** |
+| Chinese → English | 36.0% / 16.7% | **97.3% / 84.0%** |
+| Hindi → Chinese | 21.0% / 9.0% | **93.7% / 73.3%** |
+| German → English | 80.7% / 53.3% | **94.3% / 75.3%** |
+| Spanish → English | 83.7% / 51.0% | **92.0% / 76.0%** |
+| Hindi → Hindi | 95.0% / 68.7% | 97.0% / 77.0% |
+| German → German | 97.0% / 81.0% | 98.7% / 87.3% |
+| Hinglish → English (46) | 95.7% / 71.7% | 97.8% / 71.7% |
+
+- `qwen3-embedding:0.6b` came close (Hindi → English 97.0% / 77.0%) but put the
+  right passage first less often. The prompts both models' makers suggest for
+  questions gained nothing and are not sent.
+- Weight on meaning went from 0.4 to 0.8 for questions in Latin-script languages
+  with a multilingual model. Chosen on German, where English pages went from
+  90.0% / 65.0% to 94.3% / 75.3%; Spanish, not used for the choice, went from
+  89.7% / 68.7% to 92.0% / 76.0%. Chinese lost first places (84.0% to 80.3%,
+  p=0.07), so other scripts keep 0.4.
+- `mxbai-embed-large` and `nomic-embed-text` read English too, but were trusted
+  with Hindi: 75.0% and 79.3% on Hindi pages. Treated like the built-in model,
+  95.3% and 95.0%.
+- Reordering with the built-in model also helps EmbeddingGemma on English
+  questions: read first 82.7% → 85.7% on pages, 82.0% → 84.7% in files.
+- In the production Chrome build, 20 Hindi questions about an English page: 2
+  right passages before switching, 19 after.
+
+Run it with `--versions=worktree,worktree@embeddinggemma:300m --kinds=hi,hi-en`.
+
 ## What was tried for better search
 
 Measured on 300 real questions about US government pages (MultiDoc2Dial), 165

@@ -63,6 +63,7 @@ import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
 const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
+const SearchLanguageNotice = lazy(() => import("./search-language-notice"))
 
 /** Memoized: the chat above it redraws while an answer streams in. */
 export const ChatInputBox = memo(function ChatInputBox({
@@ -194,6 +195,7 @@ export const ChatInputBox = memo(function ChatInputBox({
   )
   const { resolveTemplatePrompt } = usePromptTemplateResolution(variableContext)
   const slash = findSlashQuery(input, selectionRange.start)
+  const [languageHint] = useSetting(SETTINGS.SEARCH_LANGUAGE_HINT)
   const [slashDismissedAt, setSlashDismissedAt] = useState<number | null>(null)
   const [slashCursor, setSlashCursor] = useState({ key: "", index: 0 })
   const slashQuery = slash?.query ?? null
@@ -543,6 +545,11 @@ export const ChatInputBox = memo(function ChatInputBox({
       )}
 
       <StorageFullNotice />
+      {languageHint?.language && (
+        <Suspense fallback={null}>
+          <SearchLanguageNotice />
+        </Suspense>
+      )}
 
       <ComposerShell
         isFocused={focused}

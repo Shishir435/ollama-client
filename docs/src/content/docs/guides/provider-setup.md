@@ -172,9 +172,20 @@ For tool calling and image input, choose a model that actually supports those ca
 New installs use a bundled MiniLM embedding model for local file search. You do
 not need to download an embedding model to start chatting or use basic file
 search. Existing profiles may keep their configured provider embedding model.
-You can change the embedding model under **Settings → Knowledge & web**. MiniLM
-works best with English; choose a multilingual provider model if your documents
-use other languages.
+
+MiniLM works best with English. If you ask in one language about pages or files
+in another, use a multilingual model instead:
+
+1. Run `ollama pull embeddinggemma` (622 MB), or load a multilingual embedding
+   model such as EmbeddingGemma or BGE-M3 in LM Studio.
+2. Open **Settings → Files & memory → Search index and storage** and choose
+   **Provider embeddings**.
+3. Pick the model, then **Switch to provider embeddings**. Your saved files and
+   chats are indexed again; the old index stays in use until that is done.
+
+EmbeddingGemma needs about 700 MB of memory while it runs, next to your chat
+model. `all-minilm`, `mxbai-embed-large` and `nomic-embed-text` read mostly
+English and do not help with other languages.
 
 :::note[Optional Bash helper]
 From a repository clone, `tools/setup/ollama-env.sh` automates the same manual
