@@ -38,6 +38,8 @@ const runWorker = (
       fetches += 1
       if (!${successful}) throw new Error("Unexpected model read")
       reads.push(url.href)
+      if (url.href.includes("reranker"))
+        self.onmessage({ data: { id: "late", cancel: true } })
       return { ok: true,
         json: async () => url.pathname.endsWith("tokenizer.json") ? definition : config,
         arrayBuffer: async () => model
@@ -200,5 +202,15 @@ describe("bundled embedding worker emission", () => {
     expect(runWorker(minifyEmbeddingWorker(source), true, messages)).toEqual(
       original
     )
+  })
+  it("does not score a passage cancelled while the model loads", () => {
+    const { replies, runs } = runWorker(source, true, [
+      { id: "late", query: "why", text: "because" }
+    ])
+    expect(replies.at(-1)).toEqual({
+      id: "late",
+      error: "Bundled model failed"
+    })
+    expect(runs).toEqual([])
   })
 })

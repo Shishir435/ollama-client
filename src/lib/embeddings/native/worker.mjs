@@ -108,11 +108,13 @@ async function embed(text, id) {
 const PAIR_TOKENS = 512
 const QUESTION_TOKENS = 128
 /** How well a passage answers a question, read together. Higher is better. */
-async function score(query, passage) {
+async function score(query, passage, id) {
   const [tokenizer, session] = await Promise.all([
     getTokenizer(),
     getSession("reranker_quantized")
   ])
+  /** Time can run out while the model loads. */
+  if (cancelled.has(id)) throw new Error("Cancelled")
   const [start, ...rest] = tokenizer.encode(query, {
     add_special_tokens: true
   }).ids
@@ -152,7 +154,7 @@ self.onmessage = ({ data }) => {
       if (cancelled.has(data.id)) throw new Error("Cancelled")
       self.postMessage(
         ranking
-          ? { id: data.id, score: await score(data.query, data.text) }
+          ? { id: data.id, score: await score(data.query, data.text, data.id) }
           : { id: data.id, vector: await embed(data.text, data.id) }
       )
     } catch {
