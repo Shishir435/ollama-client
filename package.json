@@ -1,7 +1,7 @@
 {
   "name": "ollama-client",
   "displayName": "Ollama Client - Local AI Sidebar for Any Page",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "AI sidebar for any web page, with the model you choose: Ollama, LM Studio, llama.cpp, or your own API key. Chats are stored in your browser.",
   "author": "Shishir Chaurasiya",
   "keywords": [
@@ -50,7 +50,7 @@
     "benchmark:persistence": "tsx tools/benchmarks/benchmark-sqlite-persistence.ts",
     "benchmark:performance": "tsx tools/benchmarks/benchmark-performance.ts",
     "benchmark:performance:check": "tsx tools/benchmarks/benchmark-performance.ts --check",
-    "test:performance-budget": "node --import tsx --test tools/benchmarks/__tests__/performance-budget.test.mjs tools/benchmarks/__tests__/extension-performance-baseline.test.mjs",
+    "test:performance-budget": "node --import tsx --test tools/benchmarks/__tests__/performance-budget.test.mjs tools/benchmarks/__tests__/extension-performance-baseline.test.mjs tools/benchmarks/__tests__/answer-score.test.mjs",
     "benchmark:build": "pnpm generate:resources && WXT_BENCHMARK=1 WXT_OUTPUT_DIR=build/chrome-mv3-benchmark wxt build",
     "benchmark:build:firefox": "pnpm generate:resources && WXT_BENCHMARK=1 WXT_OUTPUT_DIR=build/firefox-mv2-benchmark wxt build -b firefox --mv2 --mode production",
     "bundle:report": "tsx tools/checks/check-bundle-size.ts",
@@ -126,6 +126,7 @@
     "proxy:pack": "pnpm --dir packages/olc pack",
     "olc": "tsx packages/olc/src/cli.ts",
     "benchmark:extension:performance:baseline": "tsx tools/benchmarks/build-extension-performance-baseline.ts",
+    "benchmark:answers": "node --import tsx tools/benchmarks/benchmark-answers.ts",
     "benchmark:retrieval": "node --import tsx tools/benchmarks/benchmark-retrieval.ts",
     "benchmark:retrieval:quality": "node --import tsx tools/benchmarks/benchmark-retrieval.ts --quality --output=artifacts/retrieval/quality.json"
   },

@@ -457,6 +457,45 @@ describe("durable turn runtime", () => {
     )
   })
 
+  it("sends the panel a page that was read without a search", async () => {
+    const built = await mocks.contextBuild()
+    mocks.contextBuild.mockResolvedValueOnce({
+      ...built,
+      result: {
+        ...contextResult,
+        promptContextStats: {
+          ...contextResult.promptContextStats,
+          usedContextChunks: [
+            {
+              id: "7",
+              fileId: "7",
+              title: "Talk",
+              excerpt: "0:30 Hi",
+              score: 1
+            }
+          ]
+        }
+      }
+    })
+    const port = { postMessage: vi.fn() } as any
+
+    await startDurableTurn(submission, 1, 2, {
+      port,
+      isPortClosed: () => false
+    })
+
+    expect(port.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "rag_sources",
+        payload: expect.objectContaining({
+          sources: [
+            expect.objectContaining({ fileId: "7", content: "0:30 Hi" })
+          ]
+        })
+      })
+    )
+  })
+
   it("shows the panel a warning raised while answering", async () => {
     const warning = {
       version: 1,

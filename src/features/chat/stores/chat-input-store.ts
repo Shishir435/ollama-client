@@ -13,6 +13,8 @@ interface ComposerState extends ChatInput {
   draftSessionId: string | null
   stagedSummaryPage?: StagedSummaryPage
   pageReadRequest?: symbol
+  /** Whether the page being read is a video, whose captions take longer. */
+  readingVideo?: boolean
   summaryPageFeedback?: SummaryPageFeedback
   /**
    * The chat created out of the no-chat composer, which inherits what was
@@ -204,8 +206,11 @@ export const clearSentDraft = (
     inactiveDrafts.delete(sessionId)
 }
 
-export const useReadingSummaryPage = () =>
-  useChatInputStore((state) => Boolean(state.pageReadRequest))
+/** What a click on Summarize is reading at the moment. */
+export const useReadingSummaryPage = (): "page" | "video" | undefined =>
+  useChatInputStore((state) =>
+    state.pageReadRequest ? (state.readingVideo ? "video" : "page") : undefined
+  )
 
 export const useChatInput = () => {
   return useChatInputStore(

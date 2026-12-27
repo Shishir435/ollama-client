@@ -9,6 +9,7 @@ import { TurnService } from "@/application/turns/turn-service"
 import { resolveRetrievalToolsActive } from "@/background/handlers/handle-build-context"
 import { setAbortController } from "@/background/lib/abort-controller-registry"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
+import { withPageSummary } from "@/background/turns/page-summary-context"
 import { makeGenerationOwner } from "@/background/turns/turn-generation"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { createTurnRun, updateTurnRun } from "@/lib/repositories/turn-runs"
@@ -28,6 +29,13 @@ export const createTurnService = (): TurnService =>
     new ContextService(),
     makeGenerationOwner()
   )
+
+/** Everything a turn's context build needs that only the background knows. */
+export const prepareTurnContext = async (
+  submission: TurnSubmission & { contextReceipt?: ContextReceipt },
+  options: BuildRagContextOptions
+): Promise<BuildRagContextOptions> =>
+  withPageSummary(submission, await withRetrievalToolState(submission, options))
 
 /**
  * Decide whether retrieval tools are live for this turn's model.

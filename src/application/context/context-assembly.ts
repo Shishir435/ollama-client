@@ -4,6 +4,8 @@ import {
   type ActivityLabel,
   CONTEXT_CHUNK_LABELS
 } from "@/application/context/activity-labels"
+import type { SummaryDocument } from "@/lib/page-summary/page-sections"
+import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
 import type {
   ActivityEvent,
   RagSource,
@@ -97,6 +99,7 @@ export class ContextAssembly {
   private pageContextAdded = false
   private ragInstructionAdded = false
   private citationCount = 0
+  private pageNote = ""
 
   constructor(
     private readonly plan: ContextPlan,
@@ -143,6 +146,48 @@ export class ContextAssembly {
 
   setRagInstruction(instruction: string): void {
     this.ragInstruction = instruction
+  }
+
+  /** Said once, after the instruction and before the pages it explains. */
+  setPageNote(note: string): void {
+    this.pageNote = note
+  }
+
+  /**
+   * Records pages that are summed up part by part. Each part gets a prompt of
+   * its own, so none of their text joins this one.
+   */
+  addSummaryPages(
+    documents: SummaryDocument[],
+    { sections }: PageSummaryPlan
+  ): void {
+    const event = this.startActivity(
+      "page-context",
+      "reading_page",
+      ACTIVITY_LABELS.readingPageContext
+    )
+    for (const { id, title, content } of documents) {
+      const first = sections.find(({ page }) => page.id === id)?.blocks[0]
+      this.tabContextLength += content.length
+      this.usedContextChunks.push({
+        id,
+        fileId: id,
+        title,
+        excerpt: first
+          ? `${first.seconds === undefined ? "" : `${first.label} `}${first.text}`.slice(
+              0,
+              220
+            )
+          : content.slice(0, 220),
+        score: 1,
+        sectionPath: "webpage",
+        source: "tab"
+      })
+    }
+    this.pageContextAdded = documents.length > 0
+    this.finishActivity(event, {
+      sourceTitles: documents.map(({ title }) => title)
+    })
   }
 
   startActivity(
@@ -226,7 +271,12 @@ export class ContextAssembly {
     }
   }
 
-  appendTabFallback(contextText: string, maxChars: number): void {
+  /** `page` names the text when all of it is from one page. */
+  appendTabFallback(
+    contextText: string,
+    maxChars: number,
+    page?: { id: string; title: string }
+  ): void {
     if (this.pageContextAdded) return
     const available = Math.max(
       0,
@@ -240,8 +290,12 @@ export class ContextAssembly {
     this.pageContextAdded = true
     this.usedContextChunks.push({
       id: "tab-fallback",
-      title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
-      titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key,
+      ...(page
+        ? { title: page.title, fileId: page.id }
+        : {
+            title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
+            titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key
+          }),
       excerpt: text.slice(0, 220),
       partial: text.length < contextText.length,
       score: 0.5,
@@ -358,9 +412,10 @@ export class ContextAssembly {
   }
 
   private get pendingRagInstruction(): string {
-    return !this.ragInstructionAdded && this.ragInstruction
-      ? `${this.ragInstruction}\n\n`
-      : ""
+    const instruction = this.ragInstructionAdded
+      ? ""
+      : [this.ragInstruction, this.pageNote].filter(Boolean).join("\n")
+    return instruction && `${instruction}\n\n`
   }
 
   private appendSources(

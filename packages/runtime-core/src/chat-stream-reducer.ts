@@ -14,12 +14,21 @@ export interface StreamWebCitation {
   title?: string
 }
 
+/** How far a page read part by part has come; the reducer only carries it. */
+export interface StreamSummaryProgress {
+  done: number
+  parts: number
+  range?: string
+  missed?: number[]
+}
+
 /** Metrics fields the reducer reads or writes; callers may carry more fields. */
 export interface StreamAssistantMetrics {
   toolRuns?: unknown[]
   webCitations?: StreamWebCitation[]
   ragQuery?: string
   ragSources?: unknown[]
+  summaryProgress?: StreamSummaryProgress
   eval_count?: number
   thinkingOnlyResponse?: boolean
   emptyResponse?: boolean
@@ -63,6 +72,10 @@ export interface StreamMessage {
     query?: string
   }
   delta?: string
+  /** Text that belongs above everything written so far. */
+  prepend?: string
+  /** How far a long page has been read. */
+  summaryProgress?: StreamSummaryProgress
   thinkingDelta?: string
   generatedImages?: Array<{ imageId?: string }>
   replayArtifact?: unknown
@@ -273,6 +286,14 @@ const applyStreamPayload = <TMessage extends StreamAssistantMessage>(
       ...metrics,
       webCitations: mergeWebCitations(metrics?.webCitations, msg.webCitations)
     }
+    changed = true
+  }
+  if (msg.summaryProgress) {
+    metrics = { ...metrics, summaryProgress: msg.summaryProgress }
+    changed = true
+  }
+  if (msg.prepend) {
+    content = `${msg.prepend}${content}`
     changed = true
   }
   if (msg.replayArtifact) {

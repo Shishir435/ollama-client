@@ -1,7 +1,10 @@
 import { Loader2, TriangleAlert, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
-import { PageReadButton } from "@/features/chat/components/page-read"
+import {
+  PageLengthNote,
+  PageReadButton
+} from "@/features/chat/components/page-read"
 import { SourceMark } from "@/features/chat/components/source-mark"
 import { useTabChoice } from "@/features/chat/hooks/use-tab-choice"
 import { useOpenTabs } from "@/features/tabs/hooks/use-open-tab"
@@ -64,6 +67,9 @@ export const SelectedTabChips = ({
               <SourceMark source={{ kind: "tab", title, url, fileId: id }} />
             )}
             <span className="min-w-0 truncate">{title}</span>
+            {data?.html.trim() && !error && !loading && (
+              <PageLengthNote text={data.html} />
+            )}
             {data?.html.trim() && !error && (
               <PageReadButton
                 title={title}

@@ -8,7 +8,7 @@ const composer = vi.hoisted(() => ({
   input: "what does the PDF say?",
   setInput: vi.fn(),
   setState: vi.fn(),
-  stagedSummaryPage: undefined as { title: string } | undefined
+  stagedSummaryPage: undefined as { title: string; content: string } | undefined
 }))
 
 const attachments = vi.hoisted(() => ({
@@ -200,7 +200,7 @@ describe("ChatInputBox attachments on send", () => {
   })
 
   it("shows the staged page title and offers to remove the source", () => {
-    composer.stagedSummaryPage = { title: "Annual report" }
+    composer.stagedSummaryPage = { title: "Annual report", content: "Text" }
     const onSend = vi.fn()
     render(<ChatInputBox onSend={onSend} stopGeneration={vi.fn()} />)
     expect(screen.getByText("Annual report")).toBeTruthy()

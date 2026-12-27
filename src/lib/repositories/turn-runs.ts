@@ -5,6 +5,7 @@ import {
 import {
   type ContextSelection,
   ContextSelectionSchema,
+  type PageDocument,
   type PageIdentity,
   PageIdentitySchema
 } from "@ollama-client/contracts/context"
@@ -154,6 +155,27 @@ export const createTurnRun = async (
       submission.createdAt,
       submission.createdAt
     ]
+  )
+  await flushSave()
+}
+
+/**
+ * Keep a page the background read for a running turn. A turn that resumes in a
+ * new worker then answers from it, not from what the tab shows by that time.
+ */
+export const saveTurnPage = async (
+  id: string,
+  page: PageDocument
+): Promise<void> => {
+  await run(
+    `UPDATE turn_runs
+        SET request = json_set(request,
+              '$.context.hasTabContext', json('true'),
+              '$.context.contextText', ?,
+              '$.context.tabDocuments', json(?)),
+            updatedAt = ?
+      WHERE id = ? AND status IN (${RESUMABLE_STATUS_LIST})`,
+    [page.content, JSON.stringify([page]), Date.now(), id]
   )
   await flushSave()
 }

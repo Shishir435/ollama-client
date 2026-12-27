@@ -21,6 +21,11 @@ const t = (key: string, values: Record<string, unknown> = {}) =>
     String(values[name])
   )
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t }) }))
+const highlightPassage = vi.hoisted(() => vi.fn())
+vi.mock("@/features/chat/lib/citation-passage", async (original) => ({
+  ...(await original<object>()),
+  highlightPassage
+}))
 
 const file = (citationId: number, name: string, content: string, page = 1) => ({
   id: citationId,
@@ -42,10 +47,12 @@ const web = (index: number, used = true) => ({
 
 const Answer = ({
   text,
-  metrics
+  metrics,
+  onePage
 }: {
   text: string
   metrics: ChatMessage["metrics"]
+  onePage?: boolean
 }) => {
   const [target, setTarget] = useState<SourceTarget>()
   const [open, setOpen] = useState(false)
@@ -58,7 +65,7 @@ const Answer = ({
     <>
       <MarkdownRenderer
         content={text}
-        citations={{ sources: sources.sources, onOpen }}
+        citations={{ sources: sources.sources, onOpen, onePage }}
       />
       <SourcesButton sources={sources} onClick={() => onOpen()} />
       <SourcesSheet
@@ -115,6 +122,30 @@ describe("sources of an answer", () => {
       "aria-expanded",
       "false"
     )
+  })
+
+  it("leads from a point of a page's summary to its place on the page", async () => {
+    highlightPassage.mockResolvedValueOnce("ok").mockResolvedValue("closed")
+    render(
+      <Answer
+        text="A point. [doc-1]"
+        metrics={{ ragSources: [file(1, "7", "The passage it is from")] }}
+        onePage
+      />
+    )
+    const mark = await screen.findByRole("button", { name: "Source: 7" })
+    expect(mark).toHaveTextContent(/^$/)
+    fireEvent.click(mark)
+    await vi.waitFor(() =>
+      expect(highlightPassage).toHaveBeenCalledWith({
+        tabId: 7,
+        title: "7",
+        texts: ["The passage it is from"]
+      })
+    )
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(mark)
+    expect(await screen.findByRole("dialog")).toBeVisible()
   })
 
   it("copies a passage with its citation, title and page", async () => {

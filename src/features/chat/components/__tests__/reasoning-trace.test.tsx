@@ -40,6 +40,8 @@ const CATALOG: Record<string, string> = {
   "chat.reasoning.trace.trimmed": "result trimmed",
   "chat.reasoning.trace.change_limit": "Change limit",
   "chat.reasoning.trace.answering": "Answering",
+  "chat.reasoning.trace.model_reading": "Model is reading",
+  "chat.reasoning.loading_model": "Loading model",
   "chat.reasoning.trace.rewriting_query": "Rewriting query",
   "chat.reasoning.trace.searching_memory": "Searching memory",
   "chat.reasoning.trace.recalled_past_conversation": "Past chat recalled",
@@ -75,6 +77,22 @@ const message: ChatMessage = {
 }
 
 describe("ReasoningTrace", () => {
+  it("does not call a page a file", () => {
+    render(
+      <ReasoningTrace
+        message={{
+          ...message,
+          metrics: {
+            ragSources: [
+              { id: 7, title: "Page", content: "text", score: 1, source: "tab" }
+            ]
+          }
+        }}
+      />
+    )
+    expect(screen.queryByText("Searching files")).not.toBeInTheDocument()
+  })
+
   it("shows product trace and keeps thinking details collapsed", () => {
     render(<ReasoningTrace message={message} />)
 
@@ -452,6 +470,28 @@ describe("ReasoningTrace", () => {
 
     expect(screen.getAllByText("Preparing context").length).toBeGreaterThan(0)
     expect(screen.queryByText("Answering")).not.toBeInTheDocument()
+  })
+
+  it("says the model is reading while a page is with it", () => {
+    const waiting = (metrics: ChatMessage["metrics"]) => {
+      const { container, unmount } = render(
+        <ReasoningTrace
+          message={{ ...message, content: "", thinking: undefined, metrics }}
+          isLoading
+          isStreaming
+          loadingModel
+        />
+      )
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(waiting({ tabContextLength: 900 })).toContain("Model is reading")
+    expect(waiting({ tabContextLength: 900 })).not.toContain("Loading model")
+    expect(waiting({})).toContain("Loading model")
+    expect(
+      waiting({ tabContextLength: 900, summaryProgress: { done: 0, parts: 3 } })
+    ).not.toContain("Model is reading")
   })
 
   it("shows answering while visible text is streaming", () => {

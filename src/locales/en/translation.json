@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Summarize this page",
         "text": "Summarize this page.",
+        "reading_page": "Reading the page…",
+        "reading_video": "Reading the video's captions…",
         "chat_off": "Page access is off for this chat. Turn it on in Context to summarize the page.",
         "excluded": "This page is excluded by your page-reading settings.",
         "empty": "No readable text was found on this page.",
@@ -380,6 +382,7 @@
         "change_limit": "Change limit",
         "documents": "Searching files",
         "answering": "Answering",
+        "model_reading": "Waiting for the model to read the text",
         "tabGroup": "Reading tab group",
         "tabGroups": "Listing tab groups",
         "schedule_reminder": "Scheduling reminder",
@@ -622,8 +625,9 @@
       },
       "button_label": "More: {{count}}",
       "button_tooltip": "More options: tabs, files, web search and more",
-      "trimmed": "Page trimmed to fit the model's context.",
-      "trimmed_action": "Context size setting",
+      "trimmed": "Only part of the page was read: it is longer than the page text limit.",
+      "trimmed_action": "Change the limit",
+      "will_trim": "File search is off, so a question reads only the first {{percent}}% of this page.",
       "per_chat_note": "New chats start from your settings.",
       "chat_group": "This chat can use",
       "all_group": "All chats",
@@ -684,7 +688,13 @@
       "processed_at": "Processed {{date}}"
     },
     "open_in_tab": "Open in tab",
-    "current_page": "“This page”: {{title}}"
+    "current_page": "“This page”: {{title}}",
+    "page_summary": {
+      "reading": "Reading part {{part}} of {{parts}}…",
+      "finishing": "Writing the overview…",
+      "stopped": "Stopped after part {{done}} of {{parts}}.",
+      "missed": "Nothing was written for part {{list}} of {{parts}}. Try again to include it."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1178,10 @@
       "article": "The article only: {{percent}}% of the words on this page.",
       "article_only": "Article only",
       "take_whole": "Read the whole page",
-      "take_main": "Read the main text only"
+      "take_main": "Read the main text only",
+      "words": "{{number}} words",
+      "minutes": "{{count}} min",
+      "long_page": "A summary covers all of it, part by part if the model needs that. A question uses the passages that match it."
     },
     "read_issue": {
       "restricted": "The browser doesn't let extensions read this page.",
@@ -1246,7 +1259,7 @@
     },
     "prompt_context_limits": {
       "title": "Prompt context limits",
-      "description": "Control how much page, file and tool text is sent to the model with each message. Smaller is faster; larger keeps more detail.",
+      "description": "Control how much page, file and tool text is sent to the model with each message. Smaller is faster; larger keeps more detail. A summary of a whole page always reads all of it.",
       "max_tab_context_chars": "How much of each page the model reads (characters)",
       "max_rag_context_chars": "How much text from your files the model reads (characters)",
       "max_tool_result_chars": "How much of each tool result the model reads (characters)",

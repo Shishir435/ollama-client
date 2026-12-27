@@ -6,6 +6,7 @@ import {
   MAX_WEB_CITATIONS,
   ProviderReplayArtifactSchema,
   RagSourceSchema,
+  SummaryProgressSchema,
   ToolRunSchema,
   UsedContextChunkSchema,
   WebCitationSchema
@@ -170,6 +171,8 @@ const ChatChunkSchema = z
     type: z.literal(CHAT_STREAM_EVENT_TYPES.CHUNK),
     seq: z.number().int().nonnegative().optional(),
     delta: z.string().optional(),
+    prepend: z.string().optional(),
+    summaryProgress: SummaryProgressSchema.optional(),
     thinkingDelta: z.string().optional(),
     generatedImages: z.array(ImageAttachmentSchema).min(1).max(8).optional(),
     replayArtifact: ProviderReplayArtifactSchema.transform(
@@ -200,6 +203,8 @@ const ChatChunkSchema = z
   .refine(
     (event) =>
       event.delta !== undefined ||
+      event.prepend !== undefined ||
+      event.summaryProgress !== undefined ||
       event.thinkingDelta !== undefined ||
       event.generatedImages !== undefined ||
       event.replayArtifact !== undefined ||

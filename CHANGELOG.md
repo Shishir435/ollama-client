@@ -9,6 +9,38 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.1]
+
+### Added
+
+- Summaries of long pages and videos cover all of them. A long article or an
+  hour of video is read part by part, and each part's main points appear as soon
+  as they are written, with a short overview on top at the end. This works with
+  small models too. Before, only a few passages of a long page reached the
+  model.
+- In a video summary, click a time to play the video from there. In an article
+  summary, click the arrow after a point to go to its place on the page.
+- Asking to "summarize this page" or "summarize this video" reads the page
+  beside the sidebar, without attaching it first and with any model.
+- A long page shows its length, in words or minutes, before you send. If part of
+  it will be left out, a notice says how much and opens the setting to change.
+- Summarizing shows what is happening: reading the page or the video's captions,
+  which part of how many is being read and its place in the video, then writing
+  the overview. A part that got no summary is named at the end.
+
+### Changed
+
+- When a model reads a page too long for it with a tool, it gets the passages
+  that match your question instead of the start of the page.
+- When earlier messages or page text were left out of an answer, the notice
+  opens the setting that caused it.
+
+### Fixed
+
+- Follow-up questions in a workspace or with your own knowledge set are searched
+  for what you asked. With a small model the search often ran on the model's
+  "Here are a few ways to rephrase…" instead, and found the wrong passages.
+
 ## [0.16.0]
 
 ### Added

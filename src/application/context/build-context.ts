@@ -29,11 +29,13 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { logger } from "@/lib/logger"
 import { resolveEffectiveContext } from "@/lib/model-context"
+import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
+import { withJoinedCaptions } from "@/lib/transcripts/caption-blocks"
 import type {
   ActivityEvent,
   RagSource,
@@ -104,6 +106,12 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    * remote one: a page must not reach it before the user has sent anything.
    */
   wholePagesOnly?: boolean
+  /**
+   * Set when the message asks for the pages it brings to be summed up: whole,
+   * past the character limits meant for passages, or in the parts planned.
+   * Runtime-only, decided by the background, which knows the model.
+   */
+  pageSummary?: PageSummaryPlan | "whole"
 }
 
 export interface BuildRagContextResult {
@@ -116,6 +124,8 @@ export interface BuildRagContextResult {
   promptContextStats: PromptContextStats
   /** True if a page-context block was added (suppresses the tab fallback). */
   pageContextAdded: boolean
+  /** The parts generation is to sum up one by one, instead of one prompt. */
+  pageSummary?: PageSummaryPlan
 }
 
 const resolveFileRagScope = async (
@@ -314,13 +324,22 @@ const maybeRewriteQuery = async ({
   assembly.finishActivity(rewriteEvent, {
     outputPreview: preview(reformulated || rawInput || "summary")
   })
-  if (!reformulated) return initialQuery
+  if (!reformulated || reformulated === rawInput) return initialQuery
 
   logger.info("Reformulated query for RAG", "useChat", {
     queryLength: reformulated.length
   })
-  return reformulated
+  /**
+   * The user's own words stay in the search. A small model often drops the one
+   * that mattered, and searching for its version alone found less than searching
+   * for the question as typed.
+   */
+  return `${reformulated}\n${initialQuery}`
 }
+
+/** Times in an answer become links to that moment, once they are written so. */
+const TRANSCRIPT_NOTE =
+  "Lines that start with a time are a video transcript. After a point taken from one, give that time in brackets, like [12:30]."
 
 const appendPageRetrieval = async ({
   options,
@@ -352,7 +371,14 @@ const appendPageRetrieval = async ({
     preview(queryForRag)
   )
   const documents = await pages()
-  const pageContext = await retrieveContextFromSources(queryForRag, documents, {
+  const readable = documents.map((page) => ({
+    ...page,
+    content: withJoinedCaptions(page.content)
+  }))
+  if (readable.some(({ content }, i) => content !== documents[i].content))
+    assembly.setPageNote(TRANSCRIPT_NOTE)
+  const whole = options.pageSummary === "whole"
+  const pageContext = await retrieveContextFromSources(queryForRag, readable, {
     topK: Math.min(
       Math.max(
         fromEarlier ? 0 : documents.length,
@@ -360,11 +386,15 @@ const appendPageRetrieval = async ({
       ),
       retrievalOverrides?.topK ?? Infinity
     ),
-    maxTokens: options.maxTabContextChars,
-    ...(retrievalOverrides?.topK
-      ? {}
-      : { passageTokens: classification.suggestedMaxTokens }),
-    minSimilarity: retrievalOverrides?.minSimilarity,
+    maxTokens: whole ? maxPageChars : options.maxTabContextChars,
+    ...(whole
+      ? { passageTokens: Infinity }
+      : {
+          ...(retrievalOverrides?.topK
+            ? {}
+            : { passageTokens: classification.suggestedMaxTokens }),
+          minSimilarity: retrievalOverrides?.minSimilarity
+        }),
     matchesOnly: fromEarlier,
     wholeOnly: options.wholePagesOnly,
     fits: (sources) => assembly.fits(sources, maxPageChars),
@@ -753,9 +783,18 @@ export const buildRagContext = async (
   const retrievalPolicy =
     options.retrievalPolicy ?? (await resolveRetrievalPolicy(options))
   options = { ...options, retrievalPolicy }
+  const { pageSummary } = options
+  /** What the pages take whole, with the markup around their passages. */
+  const wholePageChars =
+    pageSummary === "whole"
+      ? options.tabDocuments.reduce(
+          (sum, { content }) => sum + Math.ceil(content.length * 1.5) + 2000,
+          0
+        )
+      : 0
   const plan = createContextPlan({
     rawInput: options.rawInput,
-    maxRagContextChars: options.maxRagContextChars,
+    maxRagContextChars: Math.max(options.maxRagContextChars, wholePageChars),
     groundedOnlyMode: options.groundedOnlyMode,
     retrievalToolsActive: options.retrievalToolsActive
   })
@@ -767,6 +806,15 @@ export const buildRagContext = async (
   )
 
   options.signal?.throwIfAborted()
+  if (pageSummary && pageSummary !== "whole") {
+    assembly.addSummaryPages(options.tabDocuments, pageSummary)
+    const result = assembly.finish()
+    result.promptContextStats.selection = await captureContextSelection(
+      options,
+      retrievalPolicy
+    )
+    return { ...result, retrievalPolicy, pageSummary }
+  }
   const reportRetrievalError = (error: unknown) => {
     if (isAbortError(error) || error instanceof PageSearchNeededError)
       throw error
@@ -786,7 +834,7 @@ export const buildRagContext = async (
         (file) => file.text || file.pages?.length || file.metadata.fileId
       ).length ?? 0)
   const maxPageChars = Math.min(
-    options.maxTabContextChars,
+    Math.max(options.maxTabContextChars, wholePageChars),
     Math.floor(plan.ragBudget / (attachmentCount + 1))
   )
   let retrieval: Awaited<ReturnType<typeof runRagPipeline>>
@@ -808,7 +856,11 @@ export const buildRagContext = async (
   }
 
   if (options.hasTabContext) {
-    assembly.appendTabFallback(options.contextText, maxPageChars)
+    assembly.appendTabFallback(
+      withJoinedCaptions(options.contextText),
+      maxPageChars,
+      options.tabDocuments.length === 1 ? options.tabDocuments[0] : undefined
+    )
   }
   assembly.appendFileContext(options.files, retrieval?.files, retrieval?.query)
   if (retrieval && plan.injectStoredContext) {

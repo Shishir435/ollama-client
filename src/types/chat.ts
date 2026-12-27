@@ -50,6 +50,16 @@ export interface ImageAttachment {
   messageId?: number
 }
 
+/** How many parts of a long page are summed up, of how many. */
+export interface SummaryProgress {
+  done: number
+  parts: number
+  /** The stretch of the video being read, as "10:00–18:30". */
+  range?: string
+  /** Parts the model wrote nothing for, by number. */
+  missed?: number[]
+}
+
 export interface RagSource {
   partial?: boolean
   citationId?: number
@@ -216,6 +226,8 @@ export interface ChatMessage {
     webCitations?: WebCitation[]
     groundedOnlyMode?: boolean
     insufficientContext?: boolean
+    /** Set when a long page was summed up part by part. */
+    summaryProgress?: SummaryProgress
     promptInputLength?: number
     promptAugmentedLength?: number
     tabContextLength?: number
@@ -371,6 +383,9 @@ export interface ChatStreamMessage {
    */
   seq?: number
   delta?: string
+  /** Text that belongs above everything written so far. */
+  prepend?: string
+  summaryProgress?: SummaryProgress
   thinkingDelta?: string
   /** Final provider-generated images normalized by the provider adapter. */
   generatedImages?: ImageAttachment[]
@@ -447,6 +462,8 @@ export interface ChatWithModelMessage {
     browserTabId?: number
     /** Durable turns only: pages just read for this message. */
     pages?: import("@ollama-client/contracts/context").PageDocument[]
+    /** Durable turns only: a long page to sum up part by part. */
+    pageSummary?: import("@/lib/page-summary/summary-plan").PageSummaryPlan
   }
 }
 

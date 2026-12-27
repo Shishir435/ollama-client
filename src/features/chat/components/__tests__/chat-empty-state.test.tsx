@@ -536,7 +536,11 @@ describe("ChatEmptyState", () => {
         screen.getByRole("button", { name: "common.actions.retry" })
       )
       expect(screen.queryByRole("alert")).toBeNull()
-      expect(summarize()).toBeDisabled()
+      expect(
+        screen.getByRole("button", {
+          name: "welcome.prompts.summarize.reading_page"
+        })
+      ).toBeDisabled()
       await waitFor(() =>
         expect(chatInputStore.getState().stagedSummaryPage).toMatchObject({
           url: article.url,
@@ -548,6 +552,29 @@ describe("ChatEmptyState", () => {
       expect(chatInputStore.getState().pendingChatSend).toBeUndefined()
     }
   )
+
+  it("says when it is a video's captions that are being read", async () => {
+    const video = {
+      id: 9,
+      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: "Talk"
+    }
+    page.query.mockResolvedValue([video])
+    page.get.mockResolvedValue(video)
+    let finish: (page: unknown) => void = () => {}
+    page.read.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    )
+    renderEmptyChat()
+    fireEvent.click(summarize())
+    expect(
+      await screen.findByText("welcome.prompts.summarize.reading_video")
+    ).toBeVisible()
+    finish({ success: true, html: "0:00 Hello" })
+    await waitFor(() => expect(summarize()).toBeEnabled())
+  })
 
   it("rechecks site policy on Retry and preserves a previously staged snapshot", async () => {
     renderEmptyChat()

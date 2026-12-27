@@ -7,6 +7,11 @@ import { readSetting } from "@/lib/storage/setting-access"
 
 const MIN_LINE_CHARS = 30
 const MAX_PASSAGE_CHARS = 100
+/** With any footnote marks after it. The point in "3.5" ends nothing. */
+const SENTENCE_END =
+  /(?<=\D[.!?]["”’)]?)(?:\d{1,3}(?:\s+\d{1,3})*)?\s+|(?<=[。！？।])/
+/** Each is one search of the page. */
+const MAX_TEXTS = 20
 
 /** A line as the page shows it, without the marks and link addresses we add. */
 const shownText = (line: string): string => {
@@ -49,7 +54,16 @@ const passageTexts = (excerpt: string): string[] => {
           text.length > longest.length ? text : longest
         )
       ]
-  return [...new Set(chosen.map(clipped))].filter(Boolean)
+  /**
+   * A footnote mark reads "[90]" on the page and "90" in the excerpt, so the
+   * start of a line may not be found where a later sentence of it is.
+   */
+  const sentences = distinctive
+    .flatMap((line) => line.split(SENTENCE_END))
+    .filter((text) => text.length >= MIN_LINE_CHARS)
+  return [...new Set([...chosen, ...sentences].map(clipped))]
+    .filter(Boolean)
+    .slice(0, MAX_TEXTS)
 }
 
 export const passageText = (excerpt: string): string =>

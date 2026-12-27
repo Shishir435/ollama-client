@@ -449,7 +449,10 @@ describe("page (tab) context", () => {
       defaults({
         hasTabContext: true,
         contextText: "Raw extracted page body that is long enough to matter",
-        tabDocuments: [{ id: "1", title: "x", content: "y" }]
+        tabDocuments: [
+          { id: "1", title: "x", content: "y" },
+          { id: "2", title: "z", content: "w" }
+        ]
       })
     )
 
@@ -567,9 +570,9 @@ describe("knowledge set overrides", () => {
     )
 
     expect(mockedReformulate).toHaveBeenCalledTimes(1)
-    // The reformulated query is what gets sent to retrieveContext.
+    /** Both are searched: a small model's version can lose the word that mattered. */
     expect(mockedRetrieve).toHaveBeenCalled()
-    expect(mockedRetrieve.mock.calls[0]?.[0]).toBe("REFORMULATED")
+    expect(mockedRetrieve.mock.calls[0]?.[0]).toMatch(/^REFORMULATED\n./)
     expect(activitySnapshots).toEqual(
       expect.arrayContaining([
         expect.arrayContaining([
@@ -908,8 +911,7 @@ describe("query reformulation provider call", () => {
       expect.any(Function),
       expect.any(AbortSignal)
     )
-    // The reformulated value ("pong") should be the query sent to retrieve.
-    expect(mockedRetrieve.mock.calls[0]?.[0]).toBe("pong")
+    expect(mockedRetrieve.mock.calls[0]?.[0]).toMatch(/^pong\n./)
   })
 
   it("preserves legacy bare runtime config during query reformulation", async () => {
@@ -1752,4 +1754,97 @@ describe("cancellation", () => {
     ).rejects.toBeDefined()
     expect(toastSpy).not.toHaveBeenCalled()
   })
+})
+
+describe("a page the message asks to have summed up", () => {
+  const document = {
+    id: "7",
+    title: "Talk",
+    content: "A long page. ".repeat(2000)
+  }
+
+  it("plans its parts without a search or a character limit", async () => {
+    const block = { label: "0:30", text: "First words", seconds: 30 }
+    const pageSummary = {
+      style: "outline" as const,
+      request: "Summarize",
+      sections: [
+        { page: { id: "7", title: "Talk" }, timed: true, blocks: [block] }
+      ]
+    }
+    const result = await buildRagContext(
+      defaults({
+        rawInput: "Summarize",
+        hasTabContext: true,
+        contextText: document.content,
+        tabDocuments: [document],
+        pageSummary
+      })
+    )
+    expect(mockedRetrieveFromSources).not.toHaveBeenCalled()
+    expect(result.pageSummary).toBe(pageSummary)
+    expect(result.contentWithRAG).toBe("Summarize")
+    expect(result.promptContextStats).toMatchObject({
+      tabContextLength: document.content.length,
+      tabContextTruncated: false,
+      insufficientContext: false,
+      usedContextChunks: [
+        { fileId: "7", title: "Talk", excerpt: "0:30 First words" }
+      ]
+    })
+    expect(result.promptContextStats.selection?.tabs).toHaveLength(1)
+  })
+
+  it("asks for all of a page that is sent whole", async () => {
+    ragsetOn()
+    await buildRagContext(
+      defaults({
+        rawInput: "Summarize",
+        hasTabContext: true,
+        contextText: document.content,
+        tabDocuments: [document],
+        pageSummary: "whole"
+      })
+    )
+    const [, , options] = mockedRetrieveFromSources.mock.calls[0]
+    expect(options?.passageTokens).toBe(Infinity)
+    expect(options?.maxTokens).toBeGreaterThan(document.content.length)
+  })
+
+  it("sends it whole with file search off too", async () => {
+    mockedStorageGet.mockResolvedValue(false as never)
+    const result = await buildRagContext(
+      defaults({
+        rawInput: "Summarize",
+        hasTabContext: true,
+        contextText: document.content,
+        tabDocuments: [document],
+        pageSummary: "whole"
+      })
+    )
+    expect(result.contentWithRAG).toContain(document.content.trim())
+    expect(result.promptContextStats.tabContextTruncated).toBe(false)
+  })
+})
+
+it("searches a transcript in half-minute lines and says what they are", async () => {
+  ragsetOn()
+  const captions = Array.from({ length: 12 }, (_, i) => `0:${10 + i} w${i}`)
+  mockedRetrieveFromSources.mockResolvedValue({
+    documents: [],
+    formattedContext: "",
+    sources: [{ id: 1, title: "Talk", content: "0:10 w0 w1", score: 1 }]
+  } as never)
+  const result = await buildRagContext(
+    defaults({
+      rawInput: "What is w1?",
+      hasTabContext: true,
+      contextText: captions.join("\n"),
+      tabDocuments: [{ id: "7", title: "Talk", content: captions.join("\n") }]
+    })
+  )
+  expect(mockedRetrieveFromSources.mock.calls[0][1][0].content).toBe(
+    `0:10 ${captions.map((_, i) => `w${i}`).join(" ")}`
+  )
+  expect(result.contentWithRAG).toContain("give that time in brackets")
 })

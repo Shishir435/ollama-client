@@ -10,6 +10,8 @@
  * that is intentionally left to each caller.
  */
 
+import { logger } from "@/lib/logger"
+import { pageSummaryStyle } from "@/lib/page-summary/summary-request"
 import type {
   ToolCall,
   ToolContext,
@@ -25,6 +27,7 @@ import {
   effectiveRisk
 } from "@/lib/tools/approval/approval-policy"
 import { isHiddenByConnectorScope } from "@/lib/tools/connector-scope"
+import { splitBrowserRead } from "@/lib/tools/internal/browser-read-provenance"
 import type { ChatMessage, ImageAttachment, ToolRun } from "@/types"
 import { awaitToolConfirmation } from "./tool-confirmation-registry"
 import { hasSessionGrant } from "./tool-session-grants"
@@ -135,6 +138,66 @@ const trimToolResult = (
   if (content.length <= maxChars) return { content, truncated: false }
   const note = `\n\n[Tool result trimmed to ${maxChars} characters to keep responses fast. The user can change this limit in Settings → Context.]`
   return { content: content.slice(0, maxChars) + note, truncated: true }
+}
+
+/** A passage of the page search is up to about this long. */
+const PASSAGE_CHARS = 900
+const GAP = "\n\n[…]\n\n"
+
+/**
+ * The first pages of a long read rarely hold what was asked. When the question
+ * is known, its passages go to the model instead, in the order of the page.
+ */
+const matchingPassages = async (
+  toolName: string,
+  result: ToolResult,
+  maxChars: number,
+  { question, signal }: ToolContext
+): Promise<string | undefined> => {
+  const page = splitBrowserRead(toolName, result.content)
+  /** A summary has no passages of its own. */
+  if (!page || !question || result.isError || pageSummaryStyle(question, true))
+    return undefined
+  const intro = `${page.note}\n\n[The page is longer than one result may be. These are its passages closest to the question, in page order; the rest was left out.]\n\n`
+  const room = maxChars - intro.length
+  const topK = Math.floor(room / PASSAGE_CHARS)
+  if (topK < 2) return undefined
+  try {
+    const { retrieveContextFromSources } =
+      await import("@/application/context/rag")
+    const { sources } = await retrieveContextFromSources(
+      question,
+      [
+        {
+          id: "page",
+          title: result.sources?.[0]?.title ?? "",
+          content: page.text
+        }
+      ],
+      { topK, maxTokens: room, ...(signal ? { signal } : {}) }
+    )
+    const passages: typeof sources = []
+    let used = 0
+    for (const source of sources) {
+      const size = source.content.length + GAP.length
+      if (used + size > room) continue
+      used += size
+      passages.push(source)
+    }
+    return passages.length
+      ? intro +
+          passages
+            .sort((a, b) => (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0))
+            .map(({ content }) => content)
+            .join(GAP)
+      : undefined
+  } catch (error) {
+    signal?.throwIfAborted()
+    logger.debug("Searching a long page read failed", "toolExecution", {
+      error
+    })
+    return undefined
+  }
 }
 
 /** Decoded byte size of a base64 string (no decoding), accounting for padding. */
@@ -360,10 +423,14 @@ export const runPreparedToolCall = async (
     provenance: rawResult.provenance ?? prepared.resultProvenance
   }
 
-  const { content, truncated } = trimToolResult(
-    result.content,
-    policy.maxResultChars
-  )
+  const passages =
+    result.content.length > policy.maxResultChars
+      ? await matchingPassages(call.name, result, policy.maxResultChars, runCtx)
+      : undefined
+  const { content, truncated } =
+    passages === undefined
+      ? trimToolResult(result.content, policy.maxResultChars)
+      : { content: passages, truncated: true }
 
   run.status = result.isError ? "error" : "done"
   run.completedAt = Date.now()

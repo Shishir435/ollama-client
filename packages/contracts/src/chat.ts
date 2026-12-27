@@ -16,6 +16,7 @@ export {
   type PermissionResumeSnapshot,
   PermissionResumeSnapshotSchema,
   RagSourceSchema,
+  SummaryProgressSchema,
   ToolCallSchema,
   ToolRunSchema,
   UsedContextChunkSchema,

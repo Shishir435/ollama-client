@@ -74,6 +74,21 @@ describe("reduceStreamEvent", () => {
     expect(r.state.assistant.metrics?.ragSources).toHaveLength(1)
   })
 
+  it("puts prepended text first and keeps the latest progress", () => {
+    const { state } = apply(start(), [
+      { summaryProgress: { done: 0, parts: 2 } },
+      { delta: "Parts" },
+      { summaryProgress: { done: 2, parts: 2 } },
+      { prepend: "Overview\n\n" },
+      { done: true, metrics: { eval_count: 3 } }
+    ])
+    expect(state.assistant.content).toBe("Overview\n\nParts")
+    expect(state.assistant.metrics).toMatchObject({
+      summaryProgress: { done: 2, parts: 2 },
+      eval_count: 3
+    })
+  })
+
   it("splits inline <think> tags across chunk boundaries into thinking", () => {
     // The open tag is split across two deltas; the parser state must carry the
     // pending prefix so nothing leaks into visible content.
