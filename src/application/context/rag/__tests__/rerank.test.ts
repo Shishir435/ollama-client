@@ -50,6 +50,7 @@ describe("rerank", () => {
   it.each([
     ["everything found is sent anyway", "Who won?", found(5)],
     ["the question is in another script", "कौन जीता?", found(8)],
+    ["the question is in Hinglish", "match kisne jeeta?", found(8)],
     ["the passages are in another script", "Who won?", found(8, "मैच किसने जीता")]
   ])("leaves the order alone when %s", async (_name, query, results) => {
     expect(await rerank(query, results, 5)).toBe(results)

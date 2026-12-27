@@ -113,7 +113,7 @@ const main = async () => {
       budgetMs: 10_000
     })
     const rankColdMs = performance.now() - rankStarted
-    assert.ok(scores && scores[0] < -10 && scores[1] > 7)
+    assert.ok(scores && scores[1] > scores[0] + 0.2)
     await call(RpcMethod.EmbeddingsNativeCommand, { action: "external" })
     status = await call(RpcMethod.EmbeddingsNativeCommand, { action: "start" })
     for (

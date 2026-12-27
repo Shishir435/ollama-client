@@ -1,5 +1,10 @@
 import { rankWithBundledModel } from "@/lib/embeddings/native/client"
-import { fuseRankings, isMostlyNonLatin } from "@/lib/embeddings/rank-fusion"
+import { BUNDLED_MODEL } from "@/lib/embeddings/native/constants"
+import {
+  fuseRankings,
+  isMostlyNonLatin,
+  understandsQuery
+} from "@/lib/embeddings/rank-fusion"
 import { logger } from "@/lib/logger"
 import type { EnhancedSearchResult } from "./rag-pipeline"
 
@@ -16,12 +21,14 @@ const MODEL_WEIGHT = 0.7
 const RANK_SOFTENING = 10
 
 /**
- * Puts the passages that answer the question first. Search compares a question
- * and a passage from the outside; this model reads them together, which is too
- * slow for a whole page but not for the best candidates.
+ * Puts the passages that answer the question first. Search has one vector for
+ * a whole passage, which blurs its details; here the bundled model compares
+ * word by word, which is too slow for a whole page but not for the best
+ * candidates.
  *
- * The order stays as it was when there is nothing to choose, when the model
- * cannot read the script (it made Hindi results much worse), and when it fails.
+ * The order stays as it was when there is nothing to choose, when the question
+ * or the passages are not in English (Hindi and Hinglish results got worse),
+ * and when the model fails.
  */
 export const rerank = async (
   query: string,
@@ -33,7 +40,10 @@ export const rerank = async (
   const passages = results
     .slice(0, PASSAGES_READ)
     .map(({ document }) => document.content)
-  if (isMostlyNonLatin(query) || isMostlyNonLatin(passages.join("\n")))
+  if (
+    !understandsQuery(query, BUNDLED_MODEL) ||
+    isMostlyNonLatin(passages.join("\n"))
+  )
     return results
   let scores: number[]
   try {

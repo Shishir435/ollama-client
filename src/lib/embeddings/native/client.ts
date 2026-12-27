@@ -42,9 +42,9 @@ export const generateBundledEmbedding = async (
 }
 
 /**
- * How well each passage answers the question, from a small model that reads the
- * two together. It ships with the extension, so nothing leaves the device
- * whichever embedding model is in use. Returns fewer scores when time runs out.
+ * How well each passage covers the question, word by word, from the bundled
+ * model. It ships with the extension, so nothing leaves the device whichever
+ * embedding model is in use. Returns fewer scores when time runs out.
  */
 export const rankWithBundledModel = async (
   query: string,

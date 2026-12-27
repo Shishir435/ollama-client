@@ -156,8 +156,8 @@ const budgets: Budget[] = [
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 110_000 },
   { metric: "background", field: "gzipBytes", max: 292_000 },
-  { metric: "total", field: "bytes", max: 80_000_000 },
-  { metric: "zip", field: "bytes", max: 45_000_000 }
+  { metric: "total", field: "bytes", max: 56_000_000 },
+  { metric: "zip", field: "bytes", max: 27_000_000 }
 ]
 
 console.log(

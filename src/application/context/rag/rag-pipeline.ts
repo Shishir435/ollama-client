@@ -17,7 +17,7 @@ import { rerank } from "./rerank"
  * 2. The relevance filter drops candidates far from the question. It never
  *    reorders: ranking by embedding similarity alone threw away the keyword
  *    evidence and lost about one right answer in ten.
- * 3. A small model reads the best of them with the question and reorders them.
+ * 3. The best are compared with the question word by word and reordered.
  * 4. MMR removes near-duplicates.
  */
 
