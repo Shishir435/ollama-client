@@ -25,6 +25,11 @@ vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), verbose: vi.fn(), warn: vi.fn() }
 }))
 
+const { rank } = vi.hoisted(() => ({ rank: vi.fn() }))
+vi.mock("@/lib/embeddings/native/client", () => ({
+  rankWithBundledModel: rank
+}))
+
 vi.mock("@/lib/embeddings/feedback-service", () => ({
   feedbackService: { getFeedbackScore: vi.fn(async () => null) }
 }))
@@ -36,6 +41,8 @@ import { searchHybrid } from "@/lib/embeddings/search"
 
 beforeEach(() => {
   vi.resetAllMocks()
+  /** No scores: the order search gave stays. */
+  rank.mockResolvedValue([])
 })
 
 const makeDoc = (id: number, content: string): VectorDocument => ({
@@ -518,4 +525,30 @@ it("does not query embeddings or the corpus for an empty allowed scope", async (
     retrieveContextEnhanced("query", { fileId: [] })
   ).resolves.toEqual([])
   expect(generateEmbedding).not.toHaveBeenCalled()
+})
+
+describe("retrieveContextEnhanced — reading the best passages again", () => {
+  it("sends what the reranker prefers, even from outside the first places", async () => {
+    vi.mocked(getEmbeddingConfig).mockResolvedValue({
+      useReranking: false,
+      feedbackEnabled: false
+    } as never)
+    vi.mocked(generateEmbedding).mockResolvedValue({
+      embedding: [0.5, 0.5],
+      model: "test-model",
+      providerId: "ollama"
+    })
+    vi.mocked(searchHybrid).mockResolvedValue(
+      Array.from({ length: 6 }, (_, id) => ({
+        document: makeDoc(id, `Passage ${id}`),
+        similarity: 1 - id / 10
+      })) as never
+    )
+    rank.mockResolvedValue([-9, 3, 2, 1, 9, 0])
+    const results = await retrieveContextEnhanced("Who won?", {
+      topK: 2,
+      diversityEnabled: false
+    })
+    expect(results.map(({ document }) => document.id)).toEqual([4, 1])
+  })
 })

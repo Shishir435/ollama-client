@@ -8,7 +8,11 @@ const source = readFileSync(
   resolve("src/lib/embeddings/native/worker.mjs"),
   "utf8"
 )
-const runWorker = (code: string, successful = false) => {
+const runWorker = (
+  code: string,
+  successful = false,
+  messages: object[] = [{ id: "success", text: "hello" }]
+) => {
   const harness = `
     import { readFileSync } from "node:fs"
     import { createContext, SourceTextModule, SyntheticModule } from "node:vm"
@@ -65,6 +69,9 @@ const runWorker = (code: string, successful = false) => {
                 runs.push(Object.fromEntries(Object.entries(feeds).map(([key, value]) =>
                   [key, { type: value.type, dims: value.dims, data: Array.from(value.data, Number) }])))
                 const length = feeds.input_ids.dims[1]
+                const logits = new Tensor("float32", Float32Array.from([2.5]), [1, 1])
+                if (${JSON.stringify(messages)}.some(({ query }) => query)) return { logits }
+                tensors.pop()
                 const hidden = new Tensor("float32",
                   Float32Array.from({ length: length * 384 }, (_, i) => i % 384 === 0 ? 3 : i % 384 === 1 ? 4 : 0),
                   [1, length, 384])
@@ -77,7 +84,7 @@ const runWorker = (code: string, successful = false) => {
     self.onmessage({ data: { id: "invalid", text: null } })
     self.onmessage({ data: { id: "cancelled", text: "hello" } })
     self.onmessage({ data: { id: "cancelled", cancel: true } })
-    if (${successful}) self.onmessage({ data: { id: "success", text: "hello" } })
+    if (${successful}) for (const data of ${JSON.stringify(messages)}) self.onmessage({ data })
     await new Promise(setImmediate)
     process.stdout.write(JSON.stringify({ replies, fetches, reads, runs, initialization, env,
       cleanup: tensors.map(({ type, dims, disposed }) => ({ type, dims, disposed })) }))
@@ -147,12 +154,12 @@ describe("bundled embedding worker emission", () => {
     ).toBe(true)
     expect(original.initialization).toEqual([
       {
-        definition: { model: { type: "WordPiece" } },
-        config: { model_max_length: 256 }
-      },
-      {
         bytes: [1, 2, 3],
         options: { executionProviders: ["wasm"], graphOptimizationLevel: "all" }
+      },
+      {
+        definition: { model: { type: "WordPiece" } },
+        config: { model_max_length: 256 }
       },
       { text: "hello", options: { add_special_tokens: true } }
     ])
@@ -162,5 +169,36 @@ describe("bundled embedding worker emission", () => {
       wasmPaths: "https://extension.invalid/assets/embeddings/runtime/"
     })
     expect(runWorker(minifyEmbeddingWorker(source), true)).toEqual(original)
+  })
+  it("scores a question and a passage as one sequence, loading each file once", () => {
+    const messages = [
+      { id: "a", query: "why", text: "because" },
+      { id: "b", query: "why", text: "because" },
+      { id: "bad", query: 5, text: "because" }
+    ]
+    const original = runWorker(source, true, messages)
+    expect(original.replies.slice(2)).toEqual([
+      { id: "a", score: 2.5 },
+      { id: "b", score: 2.5 },
+      { id: "bad", error: "Bundled model failed" }
+    ])
+    expect(original.reads).toEqual([
+      "https://extension.invalid/assets/embeddings/model/tokenizer.json",
+      "https://extension.invalid/assets/embeddings/model/tokenizer_config.json",
+      "https://extension.invalid/assets/embeddings/model/onnx/reranker_quantized.onnx"
+    ])
+    /** Both texts are 260 tokens here: 128 of the question, then what fits. */
+    const [{ input_ids: ids, token_type_ids: types }] = original.runs
+    expect(ids.dims).toEqual([1, 391])
+    expect([ids.data[0], ids.data[129], ids.data[390]]).toEqual([101, 102, 102])
+    expect(types.data.indexOf(1)).toBe(130)
+    expect(
+      original.cleanup.every(
+        (tensor: { disposed: number }) => tensor.disposed === 1
+      )
+    ).toBe(true)
+    expect(runWorker(minifyEmbeddingWorker(source), true, messages)).toEqual(
+      original
+    )
   })
 })

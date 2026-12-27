@@ -92,6 +92,37 @@ const main = async () => {
       cosine(first.embedding, related.embedding) >
         cosine(first.embedding, unrelated.embedding) + 0.2
     )
+    /** Reference scores come from the model's own page: 8.7 and -11.2. */
+    const ranking = {
+      query: "How many people live in Berlin?",
+      passages: [
+        "New York City is famous for the Metropolitan Museum of Art.",
+        "Berlin has a population of 3,520,031 registered inhabitants in an area of 891.82 square kilometers."
+      ],
+      budgetMs: 10_000
+    }
+    const rankStarted = performance.now()
+    const { scores } = await call(RpcMethod.EmbeddingsNativeRank, ranking)
+    const rankColdMs = performance.now() - rankStarted
+    assert.ok(scores[0] < -10 && scores[1] > 7, JSON.stringify(scores))
+    const passages = Array.from(
+      { length: 20 },
+      (_, index) => `${index} ${"The cat sits by the open window. ".repeat(20)}`
+    )
+    const fullStarted = performance.now()
+    const full = await call(RpcMethod.EmbeddingsNativeRank, {
+      ...ranking,
+      passages
+    })
+    const rank20Ms = performance.now() - fullStarted
+    assert.equal(full.scores.length, 20)
+    /** A slow computer returns what it managed, not a late answer. */
+    const hurried = await call(RpcMethod.EmbeddingsNativeRank, {
+      ...ranking,
+      passages,
+      budgetMs: 200
+    })
+    assert.ok(hurried.scores.length < 20)
     const long = await call(RpcMethod.EmbeddingsGenerate, {
       text:
         "The cat sits by the window. ".repeat(100) +
@@ -263,14 +294,15 @@ const main = async () => {
       .waitFor()
     assert.equal((await call(RpcMethod.EmbeddingsNativeStatus)).mode, "bundled")
     const migrated = (await readVectors()) as {
-      embedding: number[]
+      /** Stored rows hold the unit vector only. */
+      normalizedEmbedding: ArrayLike<number>
       metadata: { embeddingProviderId: string }
     }[]
     assert.equal(migrated.length, originals.length)
     assert.ok(
       migrated.every(
         (row) =>
-          row.embedding.length === 384 &&
+          row.normalizedEmbedding.length === 384 &&
           row.metadata.embeddingProviderId === "bundled"
       )
     )
@@ -454,6 +486,8 @@ const main = async () => {
       longModelLabel: "fits narrow menu",
       browser: context.browser()?.version(),
       coldMs,
+      rankColdMs,
+      rank20Ms,
       model: first.model,
       dimension: first.embedding.length,
       related: cosine(first.embedding, related.embedding),

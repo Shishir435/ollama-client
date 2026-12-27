@@ -22,6 +22,7 @@ The report is written to `.cache/answer-quality/report.md`.
   video's automatic captions (no capitals or punctuation), or as an attached
   file. 46 of the questions were also written in Hinglish.
 - **Passage in the prompt**: the answer and the words around it reach the model.
+- **Passage read first**: that passage is the first one in the prompt.
 - **Right answer**: the model's reply names one of the accepted answers.
 - **Summary coverage**: a page is cut into ten parts. A part counts when the
   summary names something people asked about that is said only in that part.
@@ -53,6 +54,43 @@ Each `p` compares with the version to its left. 0.16.0 made search better, and
 than in 0.16.0, 2 worse and 3 the same (sign test, p=0.002). Its summaries are
 also about a third longer, which explains part of the gain.
 
+## Reranking, after 0.16.1
+
+A 23 MB model (ms-marco-MiniLM-L6) reads the 20 best passages together with the
+question and reorders them. 300 questions each, 46 in Hinglish:
+
+| Question about | Passage in the prompt | Passage read first |
+| --- | --- | --- |
+| A long page | 96.7% → 97.7% (p=0.25) | 76.3% → **83.7%** (p<0.001) |
+| A long video | 95.0% → 97.7% (p=0.039) | 69.3% → **80.0%** (p<0.001) |
+| An attached file | 94.0% → **97.3%** (p=0.006) | 76.7% → **83.7%** (p=0.002) |
+| A long page, in Hinglish | 95.7% → 97.8% (p=1) | 76.1% → 73.9% (p=1) |
+
+Right answers from Gemma 4 E2B, which this did **not** clearly improve:
+
+| Question about | 0.16.1 | With reranking |
+| --- | --- | --- |
+| A long page (300) | 81.7% | 83.0% (p=0.45) |
+| A long video (300) | 72.3% | 74.0% (p=0.47) |
+| A long page, in Hinglish (46) | 69.6% | 71.7% (p=1) |
+
+Together 31 questions were gained and 21 lost (p=0.21). An effect this small
+needs about 3,000 questions to confirm. These articles leave little room: the
+passage was already in 95% of prompts.
+
+On about 600 harder questions about US government pages, outside the extension,
+the passage was sent for 87.3% instead of 82.8% on one page, and 57.8% instead
+of 51.4% across all files. Finance questions (FiQA) stayed at 76.0%.
+
+- **Speed**: 20 passages take 0.8 s in Chrome 148 and Firefox 162 with two
+  workers and 0.45 s with four (Apple M4 Pro). It stops after 2 s and uses the
+  scores it has. Playwright's own Firefox build is 14 times slower; do not time
+  with it.
+- **Languages**: German did not change. Hindi in Devanagari got much worse (right
+  passage first on one page: 69% → 42%), so other scripts are left alone.
+- **Rejected**: the 16 MB L2 model gained half as much and made FiQA worse.
+  Reading 40 passages instead of 20 gained about one point for twice the time.
+
 ## What was tried for better search
 
 Measured on 300 real questions about US government pages (MultiDoc2Dial), 165
@@ -64,7 +102,7 @@ questions whose passage is among the eight sent to the model.
 | Contextual retrieval, contexts written by Gemma E2B | 86.1% → 86.1% | 70.9% → 72.1% | No: 0.74 s a passage for no clear gain |
 | Title and headings added to each passage | within 2 points | within 2 points | No |
 | Larger embedding models (arctic, bge, gte) | 82.8% → 82.8–83.5% | 51.4% → 53.1–54.8% | No: twice the time, and everything embedded again |
-| Reranker (ms-marco-MiniLM-L6, 23 MB) | 81.2% → 86.0% | 46.8% → 51.6% | Best next step; no gain on FiQA, and its speed in the browser is unknown |
+| Reranker (ms-marco-MiniLM-L6, 23 MB) | 81.2% → 86.0% | 46.8% → 51.6% | Yes, see above |
 | Hinglish questions translated first | – | – | No: the passage was already in the top 8 for all 46 |
 
 ## Follow-up questions

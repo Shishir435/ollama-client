@@ -58,6 +58,20 @@ vi.mock("@/application/embeddings/embedding-service", async () => {
       a.reduce((sum, value, index) => sum + value * b[index], 0)
   }
 })
+/** Older versions have no such export, and never ask for it. */
+vi.mock("@/lib/embeddings/native/client", async () => {
+  // @ts-expect-error Plain JavaScript, so that Node can run it as it is.
+  const { embed, score } = await import("./embedder.mjs")
+  return {
+    generateBundledEmbedding: embed,
+    loadBundledWorkers: async () => 0,
+    rankWithBundledModel: async (query: string, passages: string[]) => {
+      const scores: number[] = []
+      for (const passage of passages) scores.push(await score(query, passage))
+      return scores
+    }
+  }
+})
 vi.mock("@/lib/repositories/ingestion-runs", () => ({
   listIncompleteIngestionRuns: async () => []
 }))
@@ -101,6 +115,8 @@ interface Job {
 interface Result {
   id: string
   found: boolean
+  /** The passage is the first one the model reads. */
+  first?: boolean
   tokens: number
   correct?: boolean
   reply?: string
@@ -264,11 +280,12 @@ const answerQuestions = async () => {
           80
         )
       : undefined
+    const holds = (text: string) =>
+      squash(text.replace(CAPTION_TIME, "")).includes(question.passage)
     results.push({
       id: question.id,
-      found: squash(prompt.replace(CAPTION_TIME, "")).includes(
-        question.passage
-      ),
+      found: holds(prompt),
+      first: holds(prompt.slice(0, prompt.indexOf("</doc>"))),
       tokens: Math.round(prompt.length / 4),
       ...(reply === undefined
         ? {}

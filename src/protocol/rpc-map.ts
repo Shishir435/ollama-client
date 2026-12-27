@@ -48,6 +48,8 @@ import type {
   EmbeddingsNativeCommandResultSchema,
   EmbeddingsNativeGenerateRequestSchema,
   EmbeddingsNativeGenerateResultSchema,
+  EmbeddingsNativeRankRequestSchema,
+  EmbeddingsNativeRankResultSchema,
   EmbeddingsNativeStatusRequestSchema,
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequest,
@@ -115,6 +117,10 @@ export interface RpcMap {
   [RpcMethod.EmbeddingsNativeGenerate]: RpcDefinition<
     z.input<typeof EmbeddingsNativeGenerateRequestSchema>,
     z.infer<typeof EmbeddingsNativeGenerateResultSchema>
+  >
+  [RpcMethod.EmbeddingsNativeRank]: RpcDefinition<
+    z.input<typeof EmbeddingsNativeRankRequestSchema>,
+    z.infer<typeof EmbeddingsNativeRankResultSchema>
   >
   [RpcMethod.EmbeddingsNativeStatus]: RpcDefinition<
     z.input<typeof EmbeddingsNativeStatusRequestSchema>,

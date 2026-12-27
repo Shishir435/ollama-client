@@ -6,7 +6,7 @@ vi.mock("@/lib/browser-api", () => ({
   }
 }))
 
-type Request = { id: string; text?: string; cancel?: true }
+type Request = { id: string; text?: string; query?: string; cancel?: true }
 
 /** Answers a cancel like the real worker does; vectors are sent by the test. */
 class FakeWorker {
@@ -29,6 +29,9 @@ class FakeWorker {
   answer() {
     const id = this.current?.id
     this.onmessage?.({ data: { id, vector: Array(384).fill(0.5) } })
+  }
+  rate(score: number) {
+    this.onmessage?.({ data: { id: this.current?.id, score } })
   }
   fail() {
     this.onmessage?.({ data: { id: this.current?.id, error: "failed" } })
@@ -272,5 +275,76 @@ describe("native worker pool", () => {
       FakeWorker.all[0].answer()
     }
     expect(running()).toEqual([FakeWorker.all[0]])
+  })
+})
+
+describe("ranking passages", () => {
+  const passages = Array.from({ length: 6 }, (_, i) => `${i}`)
+  const rank = async (options: { signal?: AbortSignal; budgetMs?: number }) => {
+    const { rankInNativeWorker } = await import("../worker-client")
+    const result = rankInNativeWorker("why", passages, {
+      budgetMs: 2_000,
+      ...options
+    })
+    result.catch(() => undefined)
+    await flush()
+    /** Wrapped, or awaiting this would wait for the scores. */
+    return { result }
+  }
+  /** Each passage is scored by its own number. */
+  const rateAll = () => {
+    for (const worker of running())
+      if (worker.current) {
+        const { text } = worker.current
+        worker.rate(Number(text))
+      }
+  }
+
+  it("shares the passages out and returns the scores in their order", async () => {
+    machine(2)
+    const { result } = await rank({})
+    for (let i = 0; i < 6; i++) {
+      await flush()
+      rateAll()
+    }
+    expect(await result).toEqual([0, 1, 2, 3, 4, 5])
+    expect(FakeWorker.all).toHaveLength(2)
+    expect(FakeWorker.all[0].postMessage).toHaveBeenCalledWith({
+      id: expect.any(String),
+      query: "why",
+      text: "0"
+    })
+  })
+
+  it("returns the first scores without gaps when time runs out", async () => {
+    machine(2)
+    const { result } = await rank({ budgetMs: 500 })
+    await flush()
+    const [slow, fast] = FakeWorker.all
+    slow.rate(0)
+    await flush()
+    /** The second worker never answers "1", so later scores are of no use. */
+    slow.rate(2)
+    await flush()
+    expect(fast.texts).toEqual(["1"])
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await result).toEqual([0])
+  })
+
+  it("fails without dropping the worker when the model cannot score", async () => {
+    machine(2)
+    const { result } = await rank({})
+    await flush()
+    FakeWorker.all[0].fail()
+    await expect(result).rejects.toThrow("Please retry")
+    expect(running()).toHaveLength(2)
+  })
+
+  it("stops when the turn is cancelled", async () => {
+    const controller = new AbortController()
+    const { result } = await rank({ signal: controller.signal })
+    await flush()
+    controller.abort()
+    await expect(result).rejects.toMatchObject({ name: "AbortError" })
   })
 })

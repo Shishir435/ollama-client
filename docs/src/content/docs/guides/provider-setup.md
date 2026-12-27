@@ -176,6 +176,11 @@ You can change the embedding model under **Settings → Knowledge & web**. MiniL
 works best with English; choose a multilingual provider model if your documents
 use other languages.
 
+A second bundled model reads the best passages of each search together with your
+question and puts the ones that answer it first. It runs on your device whichever
+embedding model you choose, and is skipped for questions in scripts it cannot
+read, such as Hindi or Chinese.
+
 :::note[Optional Bash helper]
 From a repository clone, `tools/setup/ollama-env.sh` automates the same manual
 environment setup for existing Bash workflows. You can use it without installing

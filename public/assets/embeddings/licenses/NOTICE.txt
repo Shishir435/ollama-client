@@ -14,3 +14,10 @@ https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b
 Based on sentence-transformers/all-MiniLM-L6-v2.
 Apache License 2.0; see Apache-2.0.txt and ../model/README.md.
 Weights are unmodified. This extension pools and normalizes token-window embeddings for long inputs.
+
+Xenova/ms-marco-MiniLM-L-6-v2 (quantized ONNX conversion, shipped as reranker_quantized.onnx)
+Revision a09144355adeed5f58c8ed011d209bf8ee5a1fec
+https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/tree/a09144355adeed5f58c8ed011d209bf8ee5a1fec
+Based on cross-encoder/ms-marco-MiniLM-L6-v2.
+Apache License 2.0; see Apache-2.0.txt.
+Weights are unmodified. This extension uses them to order search results.

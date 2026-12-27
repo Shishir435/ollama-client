@@ -32,6 +32,8 @@ import {
   EmbeddingsNativeCommandResultSchema,
   EmbeddingsNativeGenerateRequestSchema,
   EmbeddingsNativeGenerateResultSchema,
+  EmbeddingsNativeRankRequestSchema,
+  EmbeddingsNativeRankResultSchema,
   EmbeddingsNativeStatusRequestSchema,
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequestSchema,
@@ -120,6 +122,13 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
     response: EmbeddingsNativeGenerateResultSchema,
     allowedSources: extensionPagesOnly,
     timeoutMs: 65000,
+    operation: "query"
+  },
+  [RpcMethod.EmbeddingsNativeRank]: {
+    request: EmbeddingsNativeRankRequestSchema,
+    response: EmbeddingsNativeRankResultSchema,
+    allowedSources: extensionPagesOnly,
+    timeoutMs: 15000,
     operation: "query"
   },
   [RpcMethod.EmbeddingsNativeStatus]: {

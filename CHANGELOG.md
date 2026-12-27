@@ -9,6 +9,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Questions about long pages, videos and files find the right passage more often.
+  After a search, a second small model that ships with the extension reads the 20
+  best passages together with your question and puts the ones that answer it
+  first. It runs on your device and takes about a second. English questions gain;
+  questions in other scripts, such as Hindi, are searched as before. The download
+  grows by about 17 MB.
+
 ## [0.16.1]
 
 ### Added

@@ -1,11 +1,13 @@
 import { z } from "zod"
+import { anySignal } from "@/lib/any-signal"
 import { browser } from "@/lib/browser-api"
-import { bundledPoolSize } from "./pool-size"
+import { bundledConcurrency, bundledPoolSize } from "./pool-size"
 
 const replySchema = z
   .object({
     id: z.string(),
     vector: z.array(z.number().finite()).length(384).optional(),
+    score: z.number().finite().optional(),
     error: z.string().optional()
   })
   .strict()
@@ -16,13 +18,16 @@ export interface NativeEmbeddingOptions {
   background?: boolean
 }
 
+/** What a worker computes: a text's vector, or how well it answers a question. */
+type Task = { text: string } | { text: string; query: string }
+
 interface Job {
   id: string
-  text: string
+  task: Task
   background: boolean
   queuedAt: number
   retried: boolean
-  resolve: (vector: number[]) => void
+  resolve: (reply: z.infer<typeof replySchema>) => void
   reject: (error: Error) => void
 }
 
@@ -95,10 +100,12 @@ const receive = (member: PoolWorker, data: unknown): void => {
   const { job } = member
   if (!job || job.id !== reply.data.id) return
   const failure = "Bundled embedding generation failed. Please retry."
+  const ranking = "query" in job.task
   if (reply.data.vector) {
     member.proven = true
-    job.resolve(reply.data.vector)
-  } else if (unfinished.has(job) && !member.proven) {
+    job.resolve(reply.data)
+  } else if (ranking && reply.data.score !== undefined) job.resolve(reply.data)
+  else if (unfinished.has(job) && !member.proven && !ranking) {
     /** Probably the model did not load. Kept, it would fail every text it took. */
     lose(member, failure)
     return
@@ -144,7 +151,7 @@ const run = (member: PoolWorker, job: Job): void => {
     remove(member)
     dispatch()
   }, INFERENCE_TIMEOUT_MS)
-  member.worker.postMessage({ id: job.id, text: job.text })
+  member.worker.postMessage({ id: job.id, ...job.task })
 }
 
 const dispatch = (): void => {
@@ -184,14 +191,14 @@ const cancel = (job: Job): void => {
 }
 
 /**
- * Embeds one text in a small pool of workers, one text at a time in each. One
- * worker serves single texts; more start only when texts queue up. No model
- * code runs in the UI thread.
+ * Runs one task in a small pool of workers, one at a time in each. One worker
+ * serves single texts; more start only when texts queue up. No model code runs
+ * in the UI thread.
  */
-export const generateInNativeWorker = async (
-  text: string,
-  { signal, background = false }: NativeEmbeddingOptions = {}
-): Promise<number[]> => {
+const runInPool = async (
+  task: Task,
+  { signal, background = false }: NativeEmbeddingOptions
+): Promise<z.infer<typeof replySchema>> => {
   signal?.throwIfAborted()
   const sameKind = [...unfinished].filter(
     (job) => job.background === background
@@ -200,13 +207,13 @@ export const generateInNativeWorker = async (
     throw new Error("Bundled embeddings are busy. Please retry.")
   let resolve!: Job["resolve"]
   let reject!: Job["reject"]
-  const vector = new Promise<number[]>((onVector, onError) => {
-    resolve = onVector
+  const reply = new Promise<z.infer<typeof replySchema>>((onReply, onError) => {
+    resolve = onReply
     reject = onError
   })
   const job: Job = {
     id: crypto.randomUUID(),
-    text,
+    task,
     background,
     queuedAt: Date.now(),
     retried: false,
@@ -219,10 +226,58 @@ export const generateInNativeWorker = async (
   signal?.addEventListener("abort", abort, { once: true })
   try {
     dispatch()
-    return await vector
+    return await reply
   } finally {
     unfinished.delete(job)
     signal?.removeEventListener("abort", abort)
     signal?.throwIfAborted()
   }
+}
+
+export const generateInNativeWorker = async (
+  text: string,
+  options: NativeEmbeddingOptions = {}
+): Promise<number[]> => {
+  const { vector } = await runInPool({ text }, options)
+  if (!vector) throw new Error("Bundled embedding generation failed.")
+  return vector
+}
+
+/**
+ * Scores how well each passage answers the question, best candidates first in.
+ * Stops at `budgetMs`, so a slow computer returns fewer scores, not a late
+ * answer: the scores belong to the first passages, without gaps.
+ */
+export const rankInNativeWorker = async (
+  query: string,
+  passages: string[],
+  { signal, budgetMs }: { signal?: AbortSignal; budgetMs: number }
+): Promise<number[]> => {
+  signal?.throwIfAborted()
+  const late = new AbortController()
+  const timer = setTimeout(() => late.abort(), budgetMs)
+  const stop = signal ? anySignal([signal, late.signal]) : late.signal
+  const scores: Array<number | undefined> = passages.map(() => undefined)
+  let next = 0
+  const lane = async () => {
+    while (next < passages.length && !stop.aborted) {
+      const index = next++
+      const { score } = await runInPool(
+        { query, text: passages[index] },
+        { signal: stop }
+      )
+      scores[index] = score
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: bundledConcurrency() }, lane))
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (!late.signal.aborted) throw error
+  } finally {
+    clearTimeout(timer)
+    late.abort()
+  }
+  const missing = scores.indexOf(undefined)
+  return scores.slice(0, missing === -1 ? undefined : missing) as number[]
 }

@@ -4,17 +4,39 @@ import { resolve } from "node:path"
 import { gunzipSync } from "node:zlib"
 
 /** Only build time downloads; a release always contains verified model bytes. */
-const revision = "751bff37182d3f1213fa05d7196b954e230abad9"
-const files = {
-  "onnx/model_quantized.onnx":
-    "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
-  "tokenizer.json":
-    "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0",
-  "tokenizer_config.json":
-    "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3",
-  "README.md":
-    "63ea99bf681a2e9eda4f6a537d5ed8fda95d1677111656da37e9cfd080c3af02"
-}
+const EMBEDDER =
+  "Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9"
+/** Same vocabulary as the embedder, so it uses that tokenizer. */
+const RERANKER =
+  "Xenova/ms-marco-MiniLM-L-6-v2/resolve/a09144355adeed5f58c8ed011d209bf8ee5a1fec"
+const files = [
+  {
+    file: "onnx/model_quantized.onnx",
+    source: EMBEDDER,
+    expected: "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1"
+  },
+  {
+    file: "tokenizer.json",
+    source: EMBEDDER,
+    expected: "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+  },
+  {
+    file: "tokenizer_config.json",
+    source: EMBEDDER,
+    expected: "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+  },
+  {
+    file: "README.md",
+    source: EMBEDDER,
+    expected: "63ea99bf681a2e9eda4f6a537d5ed8fda95d1677111656da37e9cfd080c3af02"
+  },
+  {
+    file: "onnx/reranker_quantized.onnx",
+    source: RERANKER,
+    remote: "onnx/model_quantized.onnx",
+    expected: "e9d8ebf845c413e981c175bfe49a3bfa9b3dcce2a3ba54875ee5df5a58639fbe"
+  }
+]
 /**
  * Hugging Face occasionally answers a CI download with a transient error.
  * Retry with a short backoff; the checksum still decides what is accepted.
@@ -49,10 +71,10 @@ export async function prepareBundledEmbeddings() {
     throw new Error(
       "Update the pinned ONNX notices when upgrading onnxruntime-web"
     )
-  const assets = Object.entries(files).map(([file, expected]) => ({
+  const assets = files.map(({ file, source, remote = file, expected }) => ({
     file,
     expected,
-    url: `https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/${revision}/${file}`,
+    url: `https://huggingface.co/${source}/${remote}`,
     relativeDest: `assets/embeddings/model/${file}`
   }))
   const notice = gunzipSync(
