@@ -46,11 +46,12 @@ export const chanceOfNoGain = (before: boolean[], after: boolean[]): number => {
     if (!hit && before[index]) lost++
   })
   const total = gained + lost
-  let term = 0.5 ** total
+  /** As a logarithm: 0.5 ** total is stored as zero past 1,074 questions. */
+  let term = total * Math.log(0.5)
   let tail = 0
   for (let count = 0; count <= Math.min(gained, lost); count++) {
-    tail += term
-    term *= (total - count) / (count + 1)
+    tail += Math.exp(term)
+    term += Math.log((total - count) / (count + 1))
   }
   return Math.min(1, 2 * tail)
 }

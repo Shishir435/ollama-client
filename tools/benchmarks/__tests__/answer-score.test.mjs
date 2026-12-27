@@ -28,7 +28,23 @@ test("gives the range a share most likely lies in", () => {
 test("calls a gap real only when enough questions changed sides", () => {
   const all = (value, count) => Array.from({ length: count }, () => value)
   assert.equal(chanceOfNoGain(all(true, 9), all(true, 9)), 1)
-  assert.equal(chanceOfNoGain(all(false, 3), all(true, 3)), 0.25)
+  const three = chanceOfNoGain(all(false, 3), all(true, 3))
+  assert.ok(Math.abs(three - 0.25) < 1e-12)
   assert.ok(chanceOfNoGain(all(false, 12), all(true, 12)) < 0.001)
   assert.equal(chanceOfNoGain([true, false], [false, true]), 1)
+})
+
+test("weighs thousands of changed answers", () => {
+  const trade = (gained, lost) => {
+    const after = Array.from({ length: gained + lost }, (_, at) => at < gained)
+    return chanceOfNoGain(
+      after.map((hit) => !hit),
+      after
+    )
+  }
+  assert.equal(trade(600, 600), 1)
+  assert.equal(trade(5000, 5000), 1)
+  /** 40 more than even is 1.13 standard deviations: about one in four. */
+  assert.ok(Math.abs(trade(640, 600) - 0.268) < 0.005)
+  assert.ok(trade(800, 600) < 1e-6)
 })
