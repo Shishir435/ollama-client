@@ -303,7 +303,22 @@ describe("Embedding Client", () => {
       expect(progress).toEqual(texts.map((_, i) => i + 1))
     })
 
-    it("still paces a server the user runs", async () => {
+    it("does not pause for a server on this computer", async () => {
+      /** The clock never moves here either. */
+      expect(await generateEmbeddingsBatch(texts)).toHaveLength(12)
+      expect(mockEmbed).toHaveBeenCalledTimes(12)
+    })
+
+    it("does not pause for passages it already knows", async () => {
+      route.baseUrl = "https://embeddings.example.com"
+      for (const text of texts) await generateEmbedding(text)
+      mockEmbed.mockClear()
+      expect(await generateEmbeddingsBatch(texts)).toHaveLength(12)
+      expect(mockEmbed).not.toHaveBeenCalled()
+    })
+
+    it("paces a server elsewhere", async () => {
+      route.baseUrl = "https://embeddings.example.com"
       const batch = generateEmbeddingsBatch(texts)
       for (const [pause, calls] of [
         [0, 5],

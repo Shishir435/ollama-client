@@ -11,6 +11,7 @@ import { SettingsLevelGate } from "@/components/settings/settings-disclosure"
 import { FeedbackSettings } from "@/features/knowledge/components/feedback-settings"
 import { useEmbeddingRebuildWorkflow } from "@/features/model/hooks/use-embedding-rebuild-workflow"
 import { useEmbeddingSettingsState } from "@/features/model/hooks/use-embedding-settings-state"
+import { DEFAULT_EMBEDDING_MODEL } from "@/lib/constants"
 import { useNativeEmbeddings } from "../hooks/use-native-embeddings"
 import { EmbeddingGenerationConfig } from "./embedding-config/embedding-generation-config"
 import { EmbeddingHealthAlert } from "./embedding-config/embedding-health-alert"
@@ -111,6 +112,12 @@ export const EmbeddingSettings = ({
                     }
                     showRebuildNotice={rebuild.isRebuilding}
                     rebuildProgress={rebuild.progress}
+                    modelsLoaded={!settings.isLoading}
+                    suggest={
+                      native.state.mode === "bundled" &&
+                      settings.selectedModel === DEFAULT_EMBEDDING_MODEL
+                    }
+                    onModelPulled={() => void settings.refresh()}
                     onModelSelected={
                       native.state.mode === "bundled"
                         ? (model, providerId) =>

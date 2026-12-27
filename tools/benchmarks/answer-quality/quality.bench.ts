@@ -45,8 +45,8 @@ vi.mock("@/application/embeddings/embedding-service", async () => {
   const { embed } = await import("./embedder.mjs")
   const generateEmbedding = async (text: string) => ({
     embedding: await embed(text),
-    model: BUNDLED_MODEL,
-    providerId: BUNDLED_PROVIDER
+    model: process.env.QUALITY_EMBEDDER || BUNDLED_MODEL,
+    providerId: process.env.QUALITY_EMBEDDER ? "ollama" : BUNDLED_PROVIDER
   })
   return {
     generateEmbedding,
@@ -103,7 +103,8 @@ interface Question {
   passage: string
 }
 interface Job {
-  kind: "page" | "video" | "file" | "hinglish" | "summary"
+  /** Any other kind asks about a page, in the languages its name says. */
+  kind: "page" | "video" | "file" | "summary" | (string & {})
   articles: Article[]
   questions: Question[]
   /** Set to have a local model answer from each prompt. */
@@ -229,8 +230,10 @@ const saveFile = async (article: Article): Promise<void> => {
           type: "file",
           timestamp: 1,
           fileId: article.id,
-          embeddingModel: BUNDLED_MODEL,
-          embeddingProviderId: BUNDLED_PROVIDER,
+          embeddingModel: process.env.QUALITY_EMBEDDER || BUNDLED_MODEL,
+          embeddingProviderId: process.env.QUALITY_EMBEDDER
+            ? "ollama"
+            : BUNDLED_PROVIDER,
           embeddingDim: embedding.length
         }
       }) as never

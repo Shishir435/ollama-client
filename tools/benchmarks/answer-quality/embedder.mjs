@@ -87,7 +87,28 @@ const windowsOf = (ids) => {
   return windows
 }
 
+/** Set to embed with an Ollama model instead, as someone who switched would. */
+const server = process.env.QUALITY_EMBEDDER
+
+const embedOnServer = async (text) => {
+  const key = createHash("sha1").update(`${server}\n${text}`).digest("hex")
+  const known = cache.get(key)
+  if (known) return known
+  const response = await fetch(`${process.env.QUALITY_OLLAMA}/api/embed`, {
+    method: "POST",
+    body: JSON.stringify({ model: server, input: text })
+  })
+  if (!response.ok) throw new Error(await response.text())
+  const vector = unit((await response.json()).embeddings[0])
+  remember(
+    key,
+    vector.map((value) => +value.toFixed(6))
+  )
+  return vector
+}
+
 export const embed = async (text) => {
+  if (server) return embedOnServer(text)
   const key = createHash("sha1").update(text).digest("hex")
   const known = cache.get(key)
   if (known) return known

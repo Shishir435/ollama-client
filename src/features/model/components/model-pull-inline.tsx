@@ -21,6 +21,8 @@ export interface ModelPullInlineProps {
    * on a different server than the one the user is looking at.
    */
   providerId?: string
+  /** Prefilled instead of the suggested first chat model. */
+  model?: string
   /**
    * Called once when a download finishes, with the provider it went to, so the
    * caller can re-list that provider's models.
@@ -43,6 +45,7 @@ export interface ModelPullInlineProps {
  */
 export const ModelPullInline = ({
   providerId = ProviderId.OLLAMA,
+  model,
   onPulled,
   collapsible = false,
   showCommand = true
@@ -50,7 +53,7 @@ export const ModelPullInline = ({
   const { t } = useTranslation()
   const { pullingModel, progress, pullModel, cancelPull, observedJob } =
     useModelPull()
-  const [name, setName] = useState(SUGGESTED_FIRST_MODEL)
+  const [name, setName] = useState(model ?? SUGGESTED_FIRST_MODEL)
   const [expanded, setExpanded] = useState(!collapsible)
   const lastPhase = useRef(progress?.phase)
   const requested = useRef({ model: name, providerId })
@@ -126,12 +129,14 @@ export const ModelPullInline = ({
           </Button>
         )}
       </form>
-      <p className="text-micro text-muted-foreground">
-        {t("model.pull.suggestion", {
-          model: SUGGESTED_FIRST_MODEL,
-          size: SUGGESTED_FIRST_MODEL_GB
-        })}
-      </p>
+      {!model && (
+        <p className="text-micro text-muted-foreground">
+          {t("model.pull.suggestion", {
+            model: SUGGESTED_FIRST_MODEL,
+            size: SUGGESTED_FIRST_MODEL_GB
+          })}
+        </p>
+      )}
       {label && (
         <output className="block space-y-1.5" aria-live="polite">
           {downloading && (

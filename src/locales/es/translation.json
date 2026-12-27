@@ -661,6 +661,12 @@
       "action": "Subir el límite",
       "dismiss": "Descartar"
     },
+    "search_language": {
+      "title": "Mejores respuestas en {{language}}",
+      "description": "Esta página o archivo está en otro idioma y tu modelo de búsqueda entiende mejor el inglés. Un modelo multilingüe de Ollama o LM Studio encuentra los pasajes correctos mucho más a menudo.",
+      "action": "Elegir un modelo",
+      "dismiss": "Descartar"
+    },
     "connection": {
       "provider": "Modelos de chat",
       "embeddings": "Embeddings"
@@ -2024,7 +2030,7 @@
         "label": "Modelo de embeddings",
         "placeholder": "Seleccionar un modelo",
         "description": "Elige un modelo para generar incrustaciones. Puede que necesites descargarlo primero.",
-        "recommended_group": "Modelos recomendados",
+        "recommended_group": "Recomendados, para muchos idiomas",
         "all_models_group": "Todos los modelos",
         "show_advanced_label": "Mostrar todos los modelos del proveedor",
         "show_advanced_description": "Habilita la selección avanzada de cualquier modelo de embeddings expuesto por tus proveedores. Los modelos recomendados ofrecen la calidad de búsqueda más consistente.",

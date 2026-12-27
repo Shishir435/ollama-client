@@ -661,6 +661,12 @@
       "action": "上限を引き上げる",
       "dismiss": "閉じる"
     },
+    "search_language": {
+      "title": "{{language}}でより良い回答を得る",
+      "description": "このページまたはファイルは別の言語で書かれており、現在の検索モデルは英語が最も得意です。Ollama や LM Studio の多言語モデルなら、該当箇所をはるかに高い確率で見つけられます。",
+      "action": "モデルを選ぶ",
+      "dismiss": "閉じる"
+    },
     "connection": {
       "provider": "チャットモデル",
       "embeddings": "埋め込み"
@@ -2024,7 +2030,7 @@
         "label": "エンベディングモデル",
         "placeholder": "モデルを選択",
         "description": "エンベディングを生成するモデルを選択します。最初にダウンロードする必要がある場合があります。",
-        "recommended_group": "推奨モデル",
+        "recommended_group": "おすすめ（多言語対応）",
         "all_models_group": "すべてのモデル",
         "show_advanced_label": "すべてのプロバイダーモデルを表示",
         "show_advanced_description": "プロバイダーが提供する任意の埋め込みモデルの詳細な選択を有効にします。推奨モデルは最も一貫した検索品質を提供します。",

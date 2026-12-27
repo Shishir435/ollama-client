@@ -389,6 +389,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Whether this device's vector store is at its limit; it describes local data."
       : ""
   },
+  [STORAGE_KEYS.EMBEDDINGS.LANGUAGE_HINT]: {
+    key: STORAGE_KEYS.EMBEDDINGS.LANGUAGE_HINT,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Whether a multilingual search model was offered on this device."
+      : ""
+  },
   [STORAGE_KEYS.EMBEDDINGS.SELECTED_MODEL]: {
     key: STORAGE_KEYS.EMBEDDINGS.SELECTED_MODEL,
     scope: "sync-safe",

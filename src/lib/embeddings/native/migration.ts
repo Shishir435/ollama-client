@@ -384,6 +384,9 @@ const runCommand = async (
   }
   if (action === "keep" || action === "external")
     await writeSetting(SETTINGS.BUNDLED_EMBEDDING_NOTICE_DISMISSED, true)
+  /** Someone who picks their own model needs no more advice about it. */
+  if (action === "external")
+    await writeSetting(SETTINGS.SEARCH_LANGUAGE_HINT, { language: null })
   if (action !== "step") return resetMigration(action, state, signal)
   if (state.migration !== "building") return nativeEmbeddingStatus()
   const plan = await externalMigrationPlan(state)

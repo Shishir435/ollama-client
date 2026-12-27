@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react"
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import {
   SettingsFormField,
@@ -16,13 +16,14 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
+import { ModelPullInline } from "@/features/model/components/model-pull-inline"
 import type { RebuildProgress } from "@/features/model/hooks/use-embedding-rebuild"
 import {
   DEFAULT_PROVIDER_ID,
   type EmbeddingConfig,
   RECOMMENDED_EMBEDDING_MODELS
 } from "@/lib/constants"
-import { recommendedEmbeddingBaseSet } from "@/lib/embeddings/model-name-filter"
+import { isMultilingualModel } from "@/lib/embeddings/rank-fusion"
 import { getProviderDisplayName } from "@/lib/providers/registry"
 import type { ProviderModel } from "@/types"
 
@@ -34,6 +35,12 @@ export interface EmbeddingModelSelectorProps {
   isRebuilding: boolean
   showRebuildNotice?: boolean
   rebuildProgress: RebuildProgress | null
+  /** The model lists are in, so a model missing from them is not installed. */
+  modelsLoaded: boolean
+  /** No server model was chosen yet, so start on one worth switching to. */
+  suggest?: boolean
+  /** A model was downloaded: read the lists again. */
+  onModelPulled: () => void
   onModelSelected: (model: string, providerId: string) => void
   onToggleShowAdvanced: (checked: boolean) => void
 }
@@ -47,6 +54,9 @@ export const EmbeddingModelSelector = ({
   isRebuilding,
   showRebuildNotice = isRebuilding,
   rebuildProgress,
+  modelsLoaded,
+  suggest = false,
+  onModelPulled,
   onModelSelected,
   onToggleShowAdvanced
 }: EmbeddingModelSelectorProps) => {
@@ -68,14 +78,18 @@ export const EmbeddingModelSelector = ({
         model: model.name,
         providerId,
         label: `${model.name} (${model.providerName || getProviderDisplayName(providerId)})`,
-        recommended: recommendedEmbeddingBaseSet.has(
-          model.name.toLowerCase().split(":")[0]
-        )
+        recommended: isMultilingualModel(model.name)
       })
     }
     for (const model of RECOMMENDED_EMBEDDING_MODELS) {
       const key = JSON.stringify([DEFAULT_PROVIDER_ID, model])
-      if (!rows.has(key))
+      /** Installed under another tag, it needs no second row to download. */
+      const family = `${model.split(":")[0]}:`
+      const installed = [...rows.values()].some(
+        (row) =>
+          row.providerId === DEFAULT_PROVIDER_ID && row.model.startsWith(family)
+      )
+      if (!installed)
         rows.set(key, {
           model,
           providerId: DEFAULT_PROVIDER_ID,
@@ -92,6 +106,26 @@ export const EmbeddingModelSelector = ({
       })
     return rows
   }, [embeddingModels, selectedModel, selectedProvider, selectedValue])
+
+  /** Once, so a different choice made here stays. */
+  const suggested = useRef(false)
+  useEffect(() => {
+    if (!suggest || !modelsLoaded || suggested.current) return
+    suggested.current = true
+    const [best] = [...options.values()].filter(
+      ({ recommended }) => recommended
+    )
+    if (best) onModelSelected(best.model, best.providerId)
+  }, [suggest, modelsLoaded, options, onModelSelected])
+
+  const missing =
+    modelsLoaded &&
+    selectedProvider === DEFAULT_PROVIDER_ID &&
+    !embeddingModels.some(
+      ({ name, providerId }) =>
+        name === selectedModel &&
+        (providerId || DEFAULT_PROVIDER_ID) === selectedProvider
+    )
 
   const rebuildPercentage =
     rebuildProgress && rebuildProgress.total > 0
@@ -195,6 +229,14 @@ export const EmbeddingModelSelector = ({
             </SelectContent>
           </Select>
         </SettingsFormField>
+
+        {missing && (
+          <ModelPullInline
+            key={selectedModel}
+            model={selectedModel}
+            onPulled={onModelPulled}
+          />
+        )}
 
         {hasAdvancedModels && (
           <SettingsSwitch

@@ -661,6 +661,12 @@
       "action": "Raise the limit",
       "dismiss": "Dismiss"
     },
+    "search_language": {
+      "title": "Get better answers in {{language}}",
+      "description": "This page or file is in another language, and your search model reads English best. A multilingual model from Ollama or LM Studio finds the right passages far more often.",
+      "action": "Choose a model",
+      "dismiss": "Dismiss"
+    },
     "connection": {
       "provider": "Chat models",
       "embeddings": "Embeddings"
@@ -2232,7 +2238,7 @@
         "label": "Embedding model",
         "placeholder": "Select a model",
         "description": "Choose a model to generate embeddings. You may need to download it first.",
-        "recommended_group": "Recommended models",
+        "recommended_group": "Recommended, for many languages",
         "all_models_group": "All models",
         "show_advanced_label": "Show all provider models",
         "show_advanced_description": "Enable advanced selection for any embedding model exposed by your providers. Recommended models give the most consistent search quality.",

@@ -22,8 +22,20 @@ export const fuseRankings = <T>(
   )
 }
 
-/** Learned from English text: weaker elsewhere, near noise outside Latin script. */
-const ENGLISH_ONLY_MODEL = /all-minilm/i
+/**
+ * Learned from English text: weaker elsewhere, near noise outside Latin script.
+ * Names as Ollama and LM Studio write them. Trusted with Hindi pages, two of
+ * them sent the right passage for 75 and 79% of questions, wording for 95%.
+ */
+const ENGLISH_ONLY_MODEL =
+  /all-minilm|all-mpnet|all-distilroberta|mxbai-embed|nomic-embed-text(?!-v2)|arctic-embed(?!2|-[a-z]+-v2)|bge-(small|base|large)(?!-zh)|(?<!multilingual-)e5-(small|base|large)|gte-(small|base|large)(?!-zh)|granite-embedding[:-]30m/i
+
+/** Learned from many languages at once, so a question can be in another one. */
+const MULTILINGUAL_MODEL =
+  /embeddinggemma|qwen3-embedding|bge-m3|multilingual|nomic-embed-text-v2|arctic-embed(2|-[a-z]+-v2)|jina-embeddings-v[3-9]|granite-embedding[:-]278m/i
+
+export const isMultilingualModel = (embeddingModel: string): boolean =>
+  MULTILINGUAL_MODEL.test(embeddingModel)
 
 /** Everyday English words that other Latin-script languages do not share. */
 const ENGLISH_WORD =
@@ -49,6 +61,10 @@ export const understandsQuery = (
  * The bundled model only knows English. Weighing its guesses as usual buried
  * the exact matches: the right passage reached the top three for 40% of Hindi
  * questions, and for 94% once wording led.
+ *
+ * A multilingual model leads instead for the other Latin-script languages:
+ * they share short words with English that mean something else, which put the
+ * right passage of an English page first for 65% of German questions, not 75%.
  */
 export const fusionWeights = (
   query: string,
@@ -59,6 +75,11 @@ export const fusionWeights = (
       return { keywordWeight: 0.95, semanticWeight: 0.05 }
     if (!ENGLISH_WORD.test(query))
       return { keywordWeight: 0.8, semanticWeight: 0.2 }
-  }
+  } else if (
+    isMultilingualModel(embeddingModel) &&
+    !isMostlyNonLatin(query) &&
+    !ENGLISH_WORD.test(query)
+  )
+    return { keywordWeight: 0.2, semanticWeight: 0.8 }
   return { keywordWeight: 0.6, semanticWeight: 0.4 }
 }
