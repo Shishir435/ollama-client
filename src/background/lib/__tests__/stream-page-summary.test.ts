@@ -92,6 +92,9 @@ describe("a page summed up part by part", () => {
     expect(
       chunks.flatMap(({ summaryProgress }) => summaryProgress?.done ?? [])
     ).toEqual([0, 1, 2])
+    expect(
+      chunks.flatMap(({ summaryProgress }) => summaryProgress?.range ?? [])
+    ).toEqual(["0:00–1:00", "10:00–11:00"])
     expect(chunks.at(-1)).toMatchObject({
       done: true,
       metrics: { eval_count: 30 }
@@ -147,6 +150,40 @@ describe("a page summed up part by part", () => {
     expect(requests[1].num_predict).toBeUndefined()
     expect(text).toContain("- [0:00] One.")
     expect(text).not.toContain("so much")
+  })
+
+  it("shortens the notes of every part when the window cannot hold them", async () => {
+    const parts = Array.from({ length: 30 }, (_, index) => video(index * 10))
+    const point = "A long point about what was said. ".repeat(6)
+    const { text, error, requests } = await run(
+      parts,
+      [
+        ...parts.map(
+          (_, index) =>
+            `### Topic ${index}\n- ${point}first\n- ${point}second\n- ${point}third`
+        ),
+        "All of it."
+      ],
+      { style: "directed", request: "Summarize this in one sentence" }
+    )
+    expect(error).toBeUndefined()
+    expect(text).toBe("All of it.")
+    const final = requests[parts.length].messages[1].content
+    expect(final).toContain("### Topic 0\n")
+    expect(final).toContain("### Topic 29\n")
+    expect(final).not.toContain("third")
+  })
+
+  it("does not count a part nothing was written for as read", async () => {
+    const { chunks, requests } = await run(
+      [video(0), video(10)],
+      ["### A\n- One.", "", "", "One sentence."],
+      { style: "directed", request: "Summarize this in one sentence" }
+    )
+    expect(
+      chunks.flatMap(({ summaryProgress }) => summaryProgress ?? []).at(-1)
+    ).toEqual({ done: 2, parts: 2, missed: [2] })
+    expect(requests[3].messages[1].content).not.toContain("cover all of it")
   })
 
   it("keeps the parts when only the overview fails", async () => {

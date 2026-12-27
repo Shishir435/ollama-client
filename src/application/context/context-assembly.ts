@@ -271,7 +271,12 @@ export class ContextAssembly {
     }
   }
 
-  appendTabFallback(contextText: string, maxChars: number): void {
+  /** `page` names the text when all of it is from one page. */
+  appendTabFallback(
+    contextText: string,
+    maxChars: number,
+    page?: { id: string; title: string }
+  ): void {
     if (this.pageContextAdded) return
     const available = Math.max(
       0,
@@ -285,8 +290,12 @@ export class ContextAssembly {
     this.pageContextAdded = true
     this.usedContextChunks.push({
       id: "tab-fallback",
-      title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
-      titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key,
+      ...(page
+        ? { title: page.title, fileId: page.id }
+        : {
+            title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
+            titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key
+          }),
       excerpt: text.slice(0, 220),
       partial: text.length < contextText.length,
       score: 0.5,

@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Riassumi questa pagina",
         "text": "Riassumi questa pagina.",
+        "reading_page": "Lettura della pagina…",
+        "reading_video": "Lettura dei sottotitoli del video…",
         "chat_off": "L’accesso alle pagine è disattivato per questa chat. Attivalo in Contesto per riassumere la pagina.",
         "excluded": "Le tue impostazioni di lettura escludono questa pagina.",
         "empty": "Non è stato trovato testo leggibile in questa pagina.",
@@ -344,6 +346,7 @@
         "change_limit": "Modifica limite",
         "documents": "Ricerca file",
         "answering": "Risposta",
+        "model_reading": "Il modello sta leggendo il testo",
         "preparing": "Preparazione del contesto",
         "tabGroup": "Lettura gruppo di schede",
         "tabGroups": "Elenco gruppi di schede",
@@ -689,7 +692,8 @@
     "page_summary": {
       "reading": "Lettura della parte {{part}} di {{parts}}…",
       "finishing": "Scrittura della panoramica…",
-      "stopped": "Interrotto dopo la parte {{done}} di {{parts}}."
+      "stopped": "Interrotto dopo la parte {{done}} di {{parts}}.",
+      "missed": "Non è stato scritto nulla per la parte {{list}} di {{parts}}. Riprova per includerla."
     }
   },
   "file_upload": {

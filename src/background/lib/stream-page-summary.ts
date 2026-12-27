@@ -3,11 +3,13 @@ import {
   makeThinkingParserState,
   splitThinkingDelta
 } from "@ollama-client/runtime-core/thinking-stream"
+import { isAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import type { PageBlock, PageSection } from "@/lib/page-summary/page-sections"
 import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
 import {
   directedPrompt,
+  notesToFit,
   overviewPrompt,
   SUMMARY_POINTS,
   sectionPrompt
@@ -38,6 +40,9 @@ const SECTION_TEMPERATURE = 0.2
 
 /** The provider reported a failure or a stop, and the turn has been told. */
 class SummaryStopped extends Error {}
+
+const isTooLarge = (error: unknown): boolean =>
+  isAppError(error) && error.code === "OLC-CONTEXT-TOO-LARGE"
 
 type Metrics = Record<string, unknown>
 
@@ -70,6 +75,9 @@ const blockAt = (
   if (seconds === null || seconds > last + 60) return undefined
   return blocks.filter((block) => (block.seconds ?? 0) <= seconds).at(-1)
 }
+
+const timeRange = ({ blocks }: PageSection): string =>
+  [...new Set([blocks[0]?.label, blocks.at(-1)?.label])].join("–")
 
 /** Turns what a small model writes for one part into the same form every time. */
 export const sectionWriter = (
@@ -151,8 +159,36 @@ export const streamPageSummary = async ({
   const sources: RagSource[] = []
   const titles: string[] = []
 
+  /** The first of `prompts` that the window has room for. */
+  const pack = (
+    prompts: string[],
+    settings: Partial<ChatRequest>
+  ): ChatRequest => {
+    let refusal: unknown
+    for (const content of prompts)
+      try {
+        return packProviderRequest(
+          provider,
+          {
+            ...request,
+            ...settings,
+            tools: undefined,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content }
+            ]
+          },
+          contextWindowTokens
+        )
+      } catch (error) {
+        if (!isTooLarge(error)) throw error
+        refusal = error
+      }
+    throw refusal
+  }
+
   const ask = async (
-    content: string,
+    prompts: string[],
     settings: Partial<ChatRequest>,
     onText: (text: string) => void
   ): Promise<void> => {
@@ -174,23 +210,7 @@ export const streamPageSummary = async ({
       const { visible } = splitThinkingDelta(chunk.delta ?? "", thinking)
       if (visible) onText(visible)
     }
-    await provider.streamChat(
-      packProviderRequest(
-        provider,
-        {
-          ...request,
-          ...settings,
-          tools: undefined,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content }
-          ]
-        },
-        contextWindowTokens
-      ),
-      receive,
-      signal
-    )
+    await provider.streamChat(pack(prompts, settings), receive, signal)
     if (stopped) throw new SummaryStopped()
     signal.throwIfAborted()
     const { visible } = flushThinkingDelta(thinking)
@@ -239,7 +259,7 @@ export const streamPageSummary = async ({
       line = lines.pop() ?? ""
       for (const complete of lines) add(write(complete))
     }
-    const prompt = sectionPrompt(section, asked, style, titles)
+    const prompt = [sectionPrompt(section, asked, style, titles)]
     await ask(prompt, short(SECTION_OUTPUT_TOKENS), read)
     add(write(line))
     if (!text) {
@@ -252,11 +272,14 @@ export const streamPageSummary = async ({
     return text
   }
 
-  const writeOverview = async (notes: string): Promise<void> => {
+  const writeOverview = async (
+    notes: string[],
+    complete: boolean
+  ): Promise<void> => {
     let overview = ""
     try {
       await ask(
-        overviewPrompt(notes, timed, asked),
+        notes.map((text) => overviewPrompt(text, timed, asked, complete)),
         short(OVERVIEW_OUTPUT_TOKENS),
         (text) => {
           overview += text
@@ -282,25 +305,41 @@ export const streamPageSummary = async ({
 
   try {
     const notes: string[] = []
+    const missed: number[] = []
+    const report = (done: number) =>
+      onChunk({
+        summaryProgress: {
+          done,
+          parts,
+          ...(sections[done]?.timed
+            ? { range: timeRange(sections[done]) }
+            : {}),
+          ...(missed.length ? { missed } : {})
+        }
+      })
     let page = ""
     const pages = new Set(sections.map((section) => section.page.id)).size
     for (const [done, section] of sections.entries()) {
-      onChunk({ summaryProgress: { done, parts } })
+      report(done)
       if (pages > 1 && section.page.id !== page) {
         page = section.page.id
         const heading = `## ${section.page.title}\n\n`
         notes.push(heading.trim())
         if (style === "outline") onChunk({ delta: heading })
       }
-      notes.push((await writeSection(section)).trim())
+      const note = (await writeSection(section)).trim()
+      if (note) notes.push(note)
+      else missed.push(done + 1)
     }
-    onChunk({ summaryProgress: { done: parts, parts } })
-    const written = notes.filter(Boolean).join("\n\n")
-    if (written) {
-      if (style === "outline") await writeOverview(written)
+    report(parts)
+    if (missed.length < parts) {
+      const written = notesToFit(notes)
+      if (style === "outline") await writeOverview(written, !missed.length)
       else
         await ask(
-          directedPrompt(written, timed, asked),
+          written.map((text) =>
+            directedPrompt(text, timed, asked, !missed.length)
+          ),
           { think: request.think, reasoningEffort: request.reasoningEffort },
           (delta) => onChunk({ delta })
         )

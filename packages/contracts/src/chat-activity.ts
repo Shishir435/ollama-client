@@ -151,10 +151,16 @@ export const ActivityEventSchema = z.object({
   error: z.string().optional()
 })
 
-/** How many parts of a long page are summed up, of how many. */
+/**
+ * How many parts of a long page are summed up, of how many. `range` is the
+ * stretch of the video being read, and `missed` numbers the parts the model
+ * wrote nothing for.
+ */
 export const SummaryProgressSchema = z.object({
   done: z.number().int().nonnegative(),
-  parts: z.number().int().positive()
+  parts: z.number().int().positive(),
+  range: z.string().optional(),
+  missed: z.array(z.number().int().positive()).optional()
 })
 
 /** Provider-neutral model-requested tool call. */

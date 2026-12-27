@@ -35,14 +35,36 @@ export const sectionPrompt = (
   ].join(RULE)
 }
 
+/**
+ * The notes to write from, longest first: all of them, then fewer points for
+ * each part, and at last the titles alone. Every part stays in, so a small
+ * window makes the notes coarser and does not cut the end off.
+ */
+export const notesToFit = (notes: string[]): string[] => {
+  const withPoints = (points: number) =>
+    notes
+      .map((note) => {
+        let seen = 0
+        return note
+          .split("\n")
+          .filter((line) => !line.startsWith("- ") || seen++ < points)
+          .join("\n")
+          .trim()
+      })
+      .filter(Boolean)
+      .join("\n\n")
+  return [...new Set([Number.POSITIVE_INFINITY, 4, 3, 2, 1, 0].map(withPoints))]
+}
+
 export const overviewPrompt = (
   notes: string,
   timed: boolean,
-  request: string
+  request: string,
+  complete: boolean
 ): string => {
   const what = timed ? "video" : "page"
   return [
-    `Notes from a full ${what}, in order:\n\n${notes}`,
+    `Notes from a ${complete ? "full " : ""}${what}, in order:\n\n${notes}`,
     `In three sentences, say what this whole ${what} is about, from its start to its end. No timestamps, no title.\n${inLanguageOf(request)}`
   ].join(RULE)
 }
@@ -50,9 +72,11 @@ export const overviewPrompt = (
 export const directedPrompt = (
   notes: string,
   timed: boolean,
-  request: string
+  request: string,
+  /** Whether each part has its notes. */
+  complete: boolean
 ): string =>
   [
-    `Notes from a full ${timed ? "video" : "page"}, in order:\n\n${notes}`,
-    `${timed ? "When you mention a moment, keep its [timestamp].\n" : ""}Using these notes, which cover all of it: ${request.trim()}`
+    `Notes from a ${complete ? "full " : ""}${timed ? "video" : "page"}, in order:\n\n${notes}`,
+    `${timed ? "When you mention a moment, keep its [timestamp].\n" : ""}Using these notes${complete ? ", which cover all of it" : ""}: ${request.trim()}`
   ].join(RULE)

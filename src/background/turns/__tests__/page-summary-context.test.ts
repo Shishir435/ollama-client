@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   access: vi.fn(),
   pageSwitch: vi.fn(),
+  save: vi.fn(),
   local: true,
   window: 16_384
 }))
@@ -27,6 +28,7 @@ vi.mock("@/lib/providers/effective-context", () => ({
 vi.mock("@/lib/repositories/model-configs", () => ({
   getResolvedModelConfig: async () => ({ system: "Be kind." })
 }))
+vi.mock("@/lib/repositories/turn-runs", () => ({ saveTurnPage: mocks.save }))
 vi.mock("@/background/lib/chat-prompt", () => ({
   resolveSystemPrompt: async () => "Be kind."
 }))
@@ -55,6 +57,7 @@ const plan = (
   } as unknown as BuildRagContextOptions
   return withPageSummary(
     {
+      id: "turn",
       sessionId: "s",
       request: {
         context: { selectedModel: "m", browserTabId: 7 },
@@ -93,13 +96,21 @@ describe("planning a page summary", () => {
   })
 
   it("reads the page in front of the reader when the message names it", async () => {
-    const options = await plan({ rawInput: "summarize this page" })
+    const onActivityEvent = vi.fn()
+    const options = await plan({
+      rawInput: "summarize this page",
+      onActivityEvent
+    })
+    expect(onActivityEvent.mock.calls[0][0]).toMatchObject([
+      { kind: "reading_page", status: "running", inputPreview: "Page" }
+    ])
     expect(options).toMatchObject({
       hasTabContext: true,
       tabDocuments: [{ id: "7", title: "Page", content: long }]
     })
     expect(options.tabDocuments[0].page?.address).toBeTruthy()
     expect(options.pageSummary).toHaveProperty("sections")
+    expect(mocks.save).toHaveBeenCalledWith("turn", options.tabDocuments[0])
   })
 
   it("does not read a page the message does not point at", async () => {

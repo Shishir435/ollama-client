@@ -853,7 +853,8 @@ export const buildRagContext = async (
   if (options.hasTabContext) {
     assembly.appendTabFallback(
       withJoinedCaptions(options.contextText),
-      maxPageChars
+      maxPageChars,
+      options.tabDocuments.length === 1 ? options.tabDocuments[0] : undefined
     )
   }
   assembly.appendFileContext(options.files, retrieval?.files, retrieval?.query)

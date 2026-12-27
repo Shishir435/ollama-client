@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Seite zusammenfassen",
         "text": "Fasse diese Seite zusammen.",
+        "reading_page": "Seite wird gelesen…",
+        "reading_video": "Untertitel des Videos werden gelesen…",
         "chat_off": "Der Seitenzugriff ist für diesen Chat deaktiviert. Aktiviere ihn unter „Kontext“, um die Seite zusammenzufassen.",
         "excluded": "Diese Seite ist in deinen Einstellungen vom Lesen ausgeschlossen.",
         "empty": "Auf dieser Seite wurde kein lesbarer Text gefunden.",
@@ -344,6 +346,7 @@
         "change_limit": "Limit ändern",
         "documents": "Dateien durchsuchen",
         "answering": "Antworten",
+        "model_reading": "Das Modell liest den Text",
         "preparing": "Kontext vorbereiten",
         "tabGroup": "Tabgruppe lesen",
         "tabGroups": "Tabgruppen auflisten",
@@ -689,7 +692,8 @@
     "page_summary": {
       "reading": "Teil {{part}} von {{parts}} wird gelesen…",
       "finishing": "Überblick wird geschrieben…",
-      "stopped": "Nach Teil {{done}} von {{parts}} gestoppt."
+      "stopped": "Nach Teil {{done}} von {{parts}} gestoppt.",
+      "missed": "Für Teil {{list}} von {{parts}} wurde nichts geschrieben. Versuche es erneut, um ihn aufzunehmen."
     }
   },
   "file_upload": {

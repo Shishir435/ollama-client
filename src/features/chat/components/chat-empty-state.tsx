@@ -2,6 +2,8 @@ import {
   FilePlus2,
   Layers,
   Lightbulb,
+  Loader2,
+  type LucideIcon,
   Quote,
   ScrollText,
   TextSearch
@@ -81,11 +83,18 @@ export const ChatEmptyState = ({
     )
   }
 
-  const actions = [
+  const actions: {
+    label: string
+    icon: LucideIcon
+    run: () => void
+    /** What it is doing, while it runs. */
+    busy?: string
+  }[] = [
     {
       label: t("welcome.prompts.summarize.label"),
       icon: ScrollText,
-      run: summarizePage
+      run: summarizePage,
+      busy: readingPage && t(`welcome.prompts.summarize.reading_${readingPage}`)
     },
     /** A chat in a full tab has no page beside it to show matches in. */
     isChatTab()
@@ -163,19 +172,29 @@ export const ChatEmptyState = ({
           {status === "ready" && (
             <fieldset className="grid w-full min-w-0 grid-cols-1 gap-1.5 border-0 p-0 @xs:grid-cols-2">
               <legend className="sr-only">{t("welcome.prompts.label")}</legend>
-              {actions.map(({ label, icon: Icon, run }) => (
+              {actions.map(({ label, icon: Icon, run, busy }) => (
                 <Button
                   key={label}
                   type="button"
                   variant="outline"
                   className="h-auto min-h-10 justify-start gap-2 whitespace-normal border-border bg-transparent px-2 py-2 text-left @sm:px-3"
-                  disabled={run === summarizePage && readingPage}
+                  disabled={Boolean(busy)}
                   aria-describedby={
                     run === summarizePage && feedback ? feedbackId : undefined
                   }
                   onClick={run}>
-                  <Icon aria-hidden className="icon-sm text-muted-foreground" />
-                  {label}
+                  {busy ? (
+                    <Loader2
+                      aria-hidden
+                      className="icon-sm text-muted-foreground motion-safe:animate-spin"
+                    />
+                  ) : (
+                    <Icon
+                      aria-hidden
+                      className="icon-sm text-muted-foreground"
+                    />
+                  )}
+                  {busy ? <output>{busy}</output> : label}
                 </Button>
               ))}
             </fieldset>

@@ -32,7 +32,7 @@ import {
 } from "../../lib/answer-times"
 import { PageCutNotice } from "../chat-input/page-cut-notice"
 import { PageLengthNote } from "../page-read"
-import { SummaryProgress } from "../summary-progress"
+import SummaryProgress from "../summary-progress"
 import { VideoTime } from "../video-time-button"
 
 const page = (content: string, fileId = "7") => ({
@@ -56,6 +56,7 @@ describe("times in an answer", () => {
       ["1:05", 65],
       [" Starts at 10:30 ", undefined],
       ["2:00", 120],
+      [" - ", undefined],
       ["1:02:03", 3723],
       [" end", undefined]
     ])
@@ -89,20 +90,39 @@ describe("summary progress", () => {
   const show = (done: number, busy: boolean, failed = false) =>
     render(
       <SummaryProgress
-        progress={{ done, parts: 6 }}
+        progress={{ done, parts: 6, range: "10:00–18:30" }}
         busy={busy}
         failed={failed}
       />
     ).container.textContent
 
   it("counts parts, then says where a stopped summary ended", () => {
-    expect(show(2, true)).toBe('chat.page_summary.reading {"part":3,"parts":6}')
-    expect(show(6, true)).toBe("chat.page_summary.finishing")
+    expect(show(2, true)).toContain(
+      'chat.page_summary.reading {"part":3,"parts":6}10:00–18:30'
+    )
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "2"
+    )
+    expect(show(6, true)).toContain("chat.page_summary.finishing")
     expect(show(2, false)).toBe(
       'chat.page_summary.stopped {"done":2,"parts":6}'
     )
     expect(show(6, false)).toBe("")
     expect(show(2, false, true)).toBe("")
+  })
+
+  it("names the parts nothing was written for", () => {
+    const { container } = render(
+      <SummaryProgress
+        progress={{ done: 6, parts: 6, missed: [2, 5] }}
+        busy={false}
+        failed={false}
+      />
+    )
+    expect(container.textContent).toBe(
+      'chat.page_summary.missed {"list":"2, 5","parts":6}'
+    )
   })
 })
 

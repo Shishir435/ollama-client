@@ -54,6 +54,10 @@ export interface ImageAttachment {
 export interface SummaryProgress {
   done: number
   parts: number
+  /** The stretch of the video being read, as "10:00–18:30". */
+  range?: string
+  /** Parts the model wrote nothing for, by number. */
+  missed?: number[]
 }
 
 export interface RagSource {

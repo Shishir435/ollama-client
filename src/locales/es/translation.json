@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Resumir esta página",
         "text": "Resume esta página.",
+        "reading_page": "Leyendo la página…",
+        "reading_video": "Leyendo los subtítulos del vídeo…",
         "chat_off": "El acceso a páginas está desactivado en este chat. Actívalo en Contexto para resumir la página.",
         "excluded": "Tu configuración de lectura excluye esta página.",
         "empty": "No se encontró texto legible en esta página.",
@@ -344,6 +346,7 @@
         "change_limit": "Cambiar límite",
         "documents": "Buscando archivos",
         "answering": "Respondiendo",
+        "model_reading": "Esperando a que el modelo lea el texto",
         "preparing": "Preparando contexto",
         "tabGroup": "Leyendo grupo de pestañas",
         "tabGroups": "Listando grupos de pestañas",
@@ -689,7 +692,8 @@
     "page_summary": {
       "reading": "Leyendo la parte {{part}} de {{parts}}…",
       "finishing": "Escribiendo el resumen general…",
-      "stopped": "Detenido tras la parte {{done}} de {{parts}}."
+      "stopped": "Detenido tras la parte {{done}} de {{parts}}.",
+      "missed": "No se escribió nada para la parte {{list}} de {{parts}}. Inténtalo de nuevo para incluirla."
     }
   },
   "file_upload": {

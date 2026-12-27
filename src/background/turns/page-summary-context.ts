@@ -1,4 +1,5 @@
 import type { PageDocument } from "@ollama-client/contracts/context"
+import { ACTIVITY_LABELS } from "@/application/context/activity-labels"
 import type { BuildRagContextOptions } from "@/application/context/build-context"
 import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import type { TurnSubmission } from "@/application/turns/turn-contract"
@@ -16,6 +17,7 @@ import {
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
+import { saveTurnPage } from "@/lib/repositories/turn-runs"
 import { readTabContent } from "@/lib/tools/internal/tab-utils"
 import { workspaceFor } from "@/lib/workspaces/catalog"
 import { isLocalModel } from "@/lib/workspaces/policy"
@@ -27,7 +29,7 @@ import { isLocalModel } from "@/lib/workspaces/policy"
  */
 const readCurrentPage = async (
   submission: TurnSubmission,
-  signal?: AbortSignal
+  { signal, onActivityEvent }: BuildRagContextOptions
 ): Promise<PageDocument | undefined> => {
   const tabId = submission.request.context.browserTabId
   if (
@@ -39,6 +41,17 @@ const readCurrentPage = async (
     const tab = await browser.tabs.get(tabId)
     if (!tab.url || tab.incognito) return undefined
     if ((await classifyTabAccess(tab.url)) !== "ok") return undefined
+    onActivityEvent?.([
+      {
+        id: "page-context",
+        kind: "reading_page",
+        label: ACTIVITY_LABELS.readingPage.text,
+        labelKey: ACTIVITY_LABELS.readingPage.key,
+        status: "running",
+        startedAt: Date.now(),
+        inputPreview: tab.title
+      }
+    ])
     const response = await readTabContent(tabId, { signal })
     signal?.throwIfAborted()
     const content = response.html?.trim()
@@ -85,8 +98,9 @@ export const withPageSummary = async (
       !asksForCurrentPage(rawInput, emptyChat)
     )
       return options
-    const page = await readCurrentPage(submission, signal)
+    const page = await readCurrentPage(submission, options)
     if (!page) return options
+    await saveTurnPage(submission.id, page)
     options = {
       ...options,
       hasTabContext: true,

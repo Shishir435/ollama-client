@@ -201,6 +201,8 @@
       "summarize": {
         "label": "总结此页面",
         "text": "请总结这个页面。",
+        "reading_page": "正在读取页面…",
+        "reading_video": "正在读取视频字幕…",
         "chat_off": "此聊天的页面访问已关闭。请在「上下文」中开启后再总结页面。",
         "excluded": "你的页面读取设置排除了此页面。",
         "empty": "此页面上未找到可读取的文本。",
@@ -344,6 +346,7 @@
         "change_limit": "更改限制",
         "documents": "搜索文件",
         "answering": "回答中",
+        "model_reading": "模型正在阅读文本",
         "preparing": "正在准备上下文",
         "tabGroup": "读取标签页组",
         "tabGroups": "列出标签页组",
@@ -689,7 +692,8 @@
     "page_summary": {
       "reading": "正在读取第 {{part}} 部分，共 {{parts}} 部分…",
       "finishing": "正在撰写概述…",
-      "stopped": "已在第 {{done}} 部分后停止，共 {{parts}} 部分。"
+      "stopped": "已在第 {{done}} 部分后停止，共 {{parts}} 部分。",
+      "missed": "第 {{list}} 部分（共 {{parts}} 部分）没有写出内容。请重试以包含该部分。"
     }
   },
   "file_upload": {

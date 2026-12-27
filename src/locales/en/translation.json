@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Summarize this page",
         "text": "Summarize this page.",
+        "reading_page": "Reading the page…",
+        "reading_video": "Reading the video's captions…",
         "chat_off": "Page access is off for this chat. Turn it on in Context to summarize the page.",
         "excluded": "This page is excluded by your page-reading settings.",
         "empty": "No readable text was found on this page.",
@@ -380,6 +382,7 @@
         "change_limit": "Change limit",
         "documents": "Searching files",
         "answering": "Answering",
+        "model_reading": "Waiting for the model to read the text",
         "tabGroup": "Reading tab group",
         "tabGroups": "Listing tab groups",
         "schedule_reminder": "Scheduling reminder",
@@ -689,7 +692,8 @@
     "page_summary": {
       "reading": "Reading part {{part}} of {{parts}}…",
       "finishing": "Writing the overview…",
-      "stopped": "Stopped after part {{done}} of {{parts}}."
+      "stopped": "Stopped after part {{done}} of {{parts}}.",
+      "missed": "Nothing was written for part {{list}} of {{parts}}. Try again to include it."
     }
   },
   "file_upload": {

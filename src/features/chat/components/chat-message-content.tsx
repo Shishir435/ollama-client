@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { lazy, Suspense, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { LazyMarkdownRenderer as MarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { useDelayedFlag } from "@/features/chat/hooks/use-delayed-flag"
@@ -20,8 +20,9 @@ import type { AnswerCitations } from "./citation-chip"
 import { FileAttachmentDisplay } from "./file-attachment-display"
 import { MessageImageDisplay } from "./message-image-display"
 import { ReasoningTrace, shouldShowReasoningTrace } from "./reasoning-trace"
-import { SummaryProgress } from "./summary-progress"
 import { VideoTime } from "./video-time-button"
+
+const SummaryProgress = lazy(() => import("./summary-progress"))
 
 export const ChatMessageContent = ({
   msg,
@@ -120,11 +121,13 @@ export const ChatMessageContent = ({
         )}
       </div>
       {progress && (
-        <SummaryProgress
-          progress={progress}
-          busy={isLoading || isStreaming}
-          failed={Boolean(msg.error)}
-        />
+        <Suspense>
+          <SummaryProgress
+            progress={progress}
+            busy={isLoading || isStreaming}
+            failed={Boolean(msg.error)}
+          />
+        </Suspense>
       )}
       {!isUser && msg.metrics?.interrupted && !isLoading && !isStreaming && (
         <p className="mt-1 text-xs text-muted-foreground italic">

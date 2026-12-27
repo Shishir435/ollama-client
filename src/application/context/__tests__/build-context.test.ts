@@ -449,7 +449,10 @@ describe("page (tab) context", () => {
       defaults({
         hasTabContext: true,
         contextText: "Raw extracted page body that is long enough to matter",
-        tabDocuments: [{ id: "1", title: "x", content: "y" }]
+        tabDocuments: [
+          { id: "1", title: "x", content: "y" },
+          { id: "2", title: "z", content: "w" }
+        ]
       })
     )
 

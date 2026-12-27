@@ -68,12 +68,20 @@ export const splitAnswerTimes = (text: string): AnswerTextPart[] => {
   for (const match of text.matchAll(BRACKETED)) {
     if (match.index > offset)
       parts.push({ text: text.slice(offset, match.index), at: offset })
-    for (const time of match[0].matchAll(new RegExp(TIME, "g")))
+    let end: number | undefined
+    for (const time of match[0].matchAll(new RegExp(TIME, "g"))) {
+      if (end !== undefined)
+        parts.push({
+          text: match[0].slice(end, time.index),
+          at: match.index + end
+        })
       parts.push({
         text: time[0],
         at: match.index + time.index,
         seconds: parseTranscriptTimestamp(time[0]) ?? undefined
       })
+      end = time.index + time[0].length
+    }
     offset = match.index + match[0].length
   }
   if (offset < text.length) parts.push({ text: text.slice(offset), at: offset })

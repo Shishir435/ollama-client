@@ -22,6 +22,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   beside the sidebar, without attaching it first and with any model.
 - A long page shows its length, in words or minutes, before you send. If part of
   it will be left out, a notice says how much and opens the setting to change.
+- Summarizing shows what is happening: reading the page or the video's captions,
+  which part of how many is being read and its place in the video, then writing
+  the overview. A part that got no summary is named at the end.
 
 ### Changed
 
