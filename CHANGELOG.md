@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Questions about long pages, videos and files find the right passage more often.
+  After a search, the model that ships with the extension compares the 20 best
+  passages with your question word by word and puts the closest ones first. It
+  runs on your device and takes about a second. This applies to questions in
+  English; others are searched as before.
+
 ## [0.16.1]
 
 ### Added

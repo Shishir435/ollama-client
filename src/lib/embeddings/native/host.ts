@@ -1,6 +1,8 @@
 import {
   EmbeddingsNativeGenerateRequestSchema,
-  EmbeddingsNativeGenerateResultSchema
+  EmbeddingsNativeGenerateResultSchema,
+  EmbeddingsNativeRankRequestSchema,
+  EmbeddingsNativeRankResultSchema
 } from "@ollama-client/contracts/model-rpc"
 import {
   RPC_PROTOCOL_VERSION,
@@ -11,10 +13,45 @@ import {
   RpcRequestEnvelopeSchema
 } from "@ollama-client/contracts/rpc"
 import { isTrustedPersistenceSender } from "@/lib/persistence/host-authorization"
+import { BUNDLED_MODEL_METHODS } from "./constants"
 import { chooseBundledWorkers } from "./pool-size"
-import { generateInNativeWorker } from "./worker-client"
+import { generateInNativeWorker, rankInNativeWorker } from "./worker-client"
 
-/** The sole offscreen RPC method. Content scripts cannot invoke inference. */
+/** Checks a request, then returns the work that answers it. */
+const prepare = (
+  method: string,
+  request: unknown
+): ((signal: AbortSignal) => Promise<unknown>) | undefined => {
+  if (method === RpcMethod.EmbeddingsNativeRank) {
+    const { data } = EmbeddingsNativeRankRequestSchema.safeParse(request)
+    return (
+      data &&
+      (async (signal) => {
+        chooseBundledWorkers(data.workers ?? 0)
+        const { query, passages, budgetMs } = data
+        return EmbeddingsNativeRankResultSchema.parse({
+          scores: await rankInNativeWorker(query, passages, {
+            signal,
+            budgetMs
+          })
+        })
+      })
+    )
+  }
+  const { data } = EmbeddingsNativeGenerateRequestSchema.safeParse(request)
+  return (
+    data &&
+    (async (signal) => {
+      chooseBundledWorkers(data.workers ?? 0)
+      const { text, background } = data
+      return EmbeddingsNativeGenerateResultSchema.parse({
+        embedding: await generateInNativeWorker(text, { signal, background })
+      })
+    })
+  )
+}
+
+/** The offscreen RPC methods. Content scripts cannot invoke inference. */
 export const registerNativeEmbeddingHost = () => {
   const active = new Map<string, AbortController>()
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -32,19 +69,16 @@ export const registerNativeEmbeddingHost = () => {
       return false
     }
     const envelope = RpcRequestEnvelopeSchema.safeParse(message)
-    if (
-      !envelope.success ||
-      envelope.data.method !== RpcMethod.EmbeddingsNativeGenerate
-    )
+    if (!envelope.success || !BUNDLED_MODEL_METHODS.has(envelope.data.method))
       return false
-    const { requestId, request } = envelope.data
-    const parsed = EmbeddingsNativeGenerateRequestSchema.safeParse(request)
+    const { requestId, request, method } = envelope.data
+    const work = prepare(method, request)
     const base = {
       type: RPC_RESPONSE_MESSAGE_TYPE,
       version: RPC_PROTOCOL_VERSION,
       requestId
     }
-    if (!parsed.success || active.has(requestId)) {
+    if (!work || active.has(requestId)) {
       respond({
         ...base,
         ok: false,
@@ -60,18 +94,8 @@ export const registerNativeEmbeddingHost = () => {
     }
     const controller = new AbortController()
     active.set(requestId, controller)
-    chooseBundledWorkers(parsed.data.workers ?? 0)
-    void generateInNativeWorker(parsed.data.text, {
-      signal: controller.signal,
-      background: parsed.data.background
-    })
-      .then((embedding) => {
-        respond({
-          ...base,
-          ok: true,
-          result: EmbeddingsNativeGenerateResultSchema.parse({ embedding })
-        })
-      })
+    void work(controller.signal)
+      .then((result) => respond({ ...base, ok: true, result }))
       .catch(() => {
         respond({
           ...base,

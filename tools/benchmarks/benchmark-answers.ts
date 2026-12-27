@@ -100,6 +100,7 @@ const sourceOf = (version: string): string => {
 interface Result {
   id: string
   found: boolean
+  first?: boolean
   tokens: number
   correct?: boolean
 }
@@ -257,6 +258,10 @@ const main = async () => {
       kind === "summary" ? label : `${label}: passage in the prompt`,
       (rows) => rows.map(({ found }) => found)
     )
+    if (kind !== "summary")
+      report(kind, `${label}: passage read first`, (rows) =>
+        rows.map(({ first }) => first === true)
+      )
     if (model && kind !== "summary")
       report(kind, `${label}: right answer`, (rows) =>
         rows.map(({ correct }) => correct === true)

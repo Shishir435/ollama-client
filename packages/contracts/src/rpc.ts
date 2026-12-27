@@ -30,6 +30,7 @@ export enum RpcMethod {
   EmbeddingsCheckModel = "embeddings.checkModel",
   EmbeddingsPrepareModel = "embeddings.prepareModel",
   EmbeddingsNativeGenerate = "embeddings.nativeGenerate",
+  EmbeddingsNativeRank = "embeddings.nativeRank",
   EmbeddingsNativeStatus = "embeddings.nativeStatus",
   EmbeddingsNativeCommand = "embeddings.nativeCommand",
   EmbeddingsGenerate = "embeddings.generate",

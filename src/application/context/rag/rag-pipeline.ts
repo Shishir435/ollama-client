@@ -9,6 +9,7 @@ import { fusionWeights } from "@/lib/embeddings/rank-fusion"
 import { searchHybrid } from "@/lib/embeddings/search"
 import type { VectorDocument } from "@/lib/embeddings/types"
 import { logger } from "@/lib/logger"
+import { rerank } from "./rerank"
 
 /**
  * Retrieval stages:
@@ -16,7 +17,8 @@ import { logger } from "@/lib/logger"
  * 2. The relevance filter drops candidates far from the question. It never
  *    reorders: ranking by embedding similarity alone threw away the keyword
  *    evidence and lost about one right answer in ten.
- * 3. MMR removes near-duplicates.
+ * 3. The best are compared with the question word by word and reordered.
+ * 4. MMR removes near-duplicates.
  */
 
 export interface RetrievalOptions {
@@ -370,14 +372,15 @@ export async function retrieveContextEnhanced(
     originalSimilarity: result.score,
     relevance: relevanceTo(embedding.embedding, result.document)
   })
-  const ranked = [
-    ...filterByRelevance(
-      candidates.map(({ document, similarity }) =>
-        withRelevance({ document, score: similarity })
-      ),
-      resolved,
-      embeddingConfig
+  const relevant = filterByRelevance(
+    candidates.map(({ document, similarity }) =>
+      withRelevance({ document, score: similarity })
     ),
+    resolved,
+    embeddingConfig
+  )
+  const ranked = [
+    ...(await rerank(query, relevant, resolved.topK, resolved.signal)),
     ...filterByRelevance(
       memoryCandidates.map((memory) =>
         withRelevance({ ...memory, score: memory.score * 0.9 })

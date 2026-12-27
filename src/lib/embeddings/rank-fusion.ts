@@ -6,12 +6,13 @@ const RRF_K = 60
  * never have to share a scale. The best entry scores 1.
  */
 export const fuseRankings = <T>(
-  lists: Array<{ ranked: T[]; weight: number }>
+  lists: Array<{ ranked: T[]; weight: number }>,
+  softening = RRF_K
 ): Map<T, number> => {
   const scores = new Map<T, number>()
   for (const { ranked, weight } of lists)
     ranked.forEach((id, rank) => {
-      scores.set(id, (scores.get(id) ?? 0) + weight / (RRF_K + rank + 1))
+      scores.set(id, (scores.get(id) ?? 0) + weight / (softening + rank + 1))
     })
   const best = Math.max(...scores.values(), Number.EPSILON)
   return new Map(
@@ -28,7 +29,7 @@ const ENGLISH_ONLY_MODEL = /all-minilm/i
 const ENGLISH_WORD =
   /\b(the|what|how|who|which|when|where|why|is|are|does|did|do|of|and|to|for|with|that|this|can|should)\b/i
 
-const isMostlyNonLatin = (text: string): boolean => {
+export const isMostlyNonLatin = (text: string): boolean => {
   const letters = text.match(/\p{L}/gu) ?? []
   const latin = text.match(/\p{Script=Latin}/gu) ?? []
   return latin.length * 2 < letters.length

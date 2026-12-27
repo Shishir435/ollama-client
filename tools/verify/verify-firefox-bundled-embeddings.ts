@@ -77,6 +77,7 @@ const main = async () => {
           migration?: string
           ok?: boolean
           embedding?: number[]
+          scores?: number[]
           providerId?: string
         }
       }
@@ -102,6 +103,17 @@ const main = async () => {
     assert.equal(result.embedding?.length, 384)
     assert.ok(result.embedding?.every(Number.isFinite))
     const coldMs = performance.now() - start
+    const rankStarted = performance.now()
+    const { scores } = await call(RpcMethod.EmbeddingsNativeRank, {
+      query: "How many people live in Berlin?",
+      passages: [
+        "New York City is famous for the Metropolitan Museum of Art.",
+        "Berlin has a population of 3,520,031 registered inhabitants in an area of 891.82 square kilometers."
+      ],
+      budgetMs: 10_000
+    })
+    const rankColdMs = performance.now() - rankStarted
+    assert.ok(scores && scores[1] > scores[0] + 0.2)
     await call(RpcMethod.EmbeddingsNativeCommand, { action: "external" })
     status = await call(RpcMethod.EmbeddingsNativeCommand, { action: "start" })
     for (
@@ -119,6 +131,7 @@ const main = async () => {
     const report = {
       browser: (await driver.getCapabilities()).get("browserVersion"),
       coldMs,
+      rankColdMs,
       dimensions: result.embedding?.length,
       migration: "passed"
     }

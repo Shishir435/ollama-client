@@ -29,6 +29,7 @@ import {
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "./rag-pipeline"
+import { rerank } from "./rerank"
 
 /**
  * High-level result of a context retrieval operation.
@@ -559,10 +560,11 @@ export async function retrieveContextFromSources(
     )
   }
 
+  const candidates = options.matchesOnly ? results.filter(matches) : results
   return formatEnhancedResults(
     compressResults(
       rankPages(
-        options.matchesOnly ? results.filter(matches) : results,
+        await rerank(query, candidates, topK, options.signal),
         topK,
         (hit) => hit.document.metadata.fileId
       ),

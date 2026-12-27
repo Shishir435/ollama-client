@@ -30,7 +30,10 @@ import {
 } from "@/lib/embeddings/native/migration"
 import { chooseBundledWorkers } from "@/lib/embeddings/native/pool-size"
 import { readNativeIndexState } from "@/lib/embeddings/native/state"
-import { generateInNativeWorker } from "@/lib/embeddings/native/worker-client"
+import {
+  generateInNativeWorker,
+  rankInNativeWorker
+} from "@/lib/embeddings/native/worker-client"
 import { isAppError } from "@/lib/error-utils"
 import { IngestionService } from "@/lib/ingestion/ingestion-service"
 import { logger } from "@/lib/logger"
@@ -87,6 +90,15 @@ const handlers = {
       embedding: await generateInNativeWorker(request.text, {
         signal,
         background: request.background
+      })
+    }
+  },
+  [RpcMethod.EmbeddingsNativeRank]: async (request, signal) => {
+    chooseBundledWorkers(request.workers ?? 0)
+    return {
+      scores: await rankInNativeWorker(request.query, request.passages, {
+        signal,
+        budgetMs: request.budgetMs
       })
     }
   },
