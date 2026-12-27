@@ -79,6 +79,19 @@ describe("noteLanguageApart", () => {
     expect(write).not.toHaveBeenCalled()
   })
 
+  it("offers it between two languages that both use other letters", async () => {
+    speaks("hi", "zh")
+    await noteLanguageApart(HINDI, ["黑豹队的防守只丢了308分。"], BUNDLED_MODEL)
+    expect(write).toHaveBeenCalledOnce()
+  })
+
+  it("keeps an answer given while it was still looking", async () => {
+    read.mockResolvedValueOnce(null).mockResolvedValueOnce({ language: null })
+    speaks("hi", "en")
+    await noteLanguageApart(HINDI, PAGE, BUNDLED_MODEL)
+    expect(write).not.toHaveBeenCalled()
+  })
+
   it("does not mistake a neighbouring language for a gap", async () => {
     speaks("mr", "hi")
     await noteLanguageApart(HINDI, [HINDI], BUNDLED_MODEL)

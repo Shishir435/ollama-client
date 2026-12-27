@@ -154,9 +154,12 @@ describe("a server model that is not installed", () => {
     }
   )
 
-  it("waits for the lists before it starts on one", () => {
+  it.each([
+    ["the lists are loading", { modelsLoaded: false }],
+    ["an index is being rebuilt for the chosen one", { isRebuilding: true }]
+  ])("does not start on one while %s", (_name, props) => {
     const onModelSelected = vi.fn()
-    show({ suggest: true, modelsLoaded: false, onModelSelected })
+    show({ suggest: true, onModelSelected, ...props })
     expect(onModelSelected).not.toHaveBeenCalled()
   })
 

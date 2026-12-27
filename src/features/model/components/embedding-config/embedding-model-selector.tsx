@@ -110,13 +110,14 @@ export const EmbeddingModelSelector = ({
   /** Once, so a different choice made here stays. */
   const suggested = useRef(false)
   useEffect(() => {
-    if (!suggest || !modelsLoaded || suggested.current) return
+    /** A rebuild stops when the model it is for changes. */
+    if (!suggest || !modelsLoaded || isRebuilding || suggested.current) return
     suggested.current = true
     const [best] = [...options.values()].filter(
       ({ recommended }) => recommended
     )
     if (best) onModelSelected(best.model, best.providerId)
-  }, [suggest, modelsLoaded, options, onModelSelected])
+  }, [suggest, modelsLoaded, isRebuilding, options, onModelSelected])
 
   const missing =
     modelsLoaded &&

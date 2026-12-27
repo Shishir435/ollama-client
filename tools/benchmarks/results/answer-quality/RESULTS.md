@@ -114,6 +114,7 @@ with the built-in model and with EmbeddingGemma (300M, from Ollama):
 | --- | --- | --- |
 | Hindi → English | 30.3% / 14.7% | **97.7% / 83.3%** |
 | Chinese → English | 36.0% / 16.7% | **97.3% / 84.0%** |
+| Hindi → Chinese | 21.0% / 9.0% | **93.7% / 73.3%** |
 | German → English | 80.7% / 53.3% | **94.3% / 75.3%** |
 | Spanish → English | 83.7% / 51.0% | **92.0% / 76.0%** |
 | Hindi → Hindi | 95.0% / 68.7% | 97.0% / 77.0% |
