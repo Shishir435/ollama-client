@@ -26,11 +26,13 @@ vi.mock("@/lib/repositories/ingestion-runs", () => ({
   listIncompleteIngestionRuns: mocks.incomplete
 }))
 
+import { OLD_QUESTION_PROMPT } from "@/lib/storage/knowledge-settings"
 import {
   addFileToKnowledgeSet,
   createKnowledgeSet,
   DEFAULT_KNOWLEDGE_SET_ID,
   DEFAULT_KNOWLEDGE_SET_NAME,
+  DEFAULT_QUESTION_PROMPT,
   DEFAULT_RAG_PROMPT,
   deleteKnowledgeSet,
   ensureDefaultKnowledgeSet,
@@ -58,6 +60,24 @@ beforeEach(async () => {
   mockedStorage.get.mockResolvedValue(undefined)
   mockedStorage.set.mockResolvedValue(undefined)
   mockedStorage.remove.mockResolvedValue(undefined)
+})
+
+describe("a saved follow-up prompt", () => {
+  it("is replaced when it is the old default, and kept when it was edited", async () => {
+    const old = await createKnowledgeSet({ name: "Old" })
+    const edited = await createKnowledgeSet({ name: "Edited" })
+    await updateKnowledgeSet(old.id, { questionPrompt: OLD_QUESTION_PROMPT })
+    await updateKnowledgeSet(edited.id, { questionPrompt: "Mine: {question}" })
+    const prompts = async () =>
+      new Map(
+        (await listKnowledgeSets()).map((set) => [set.id, set.questionPrompt])
+      )
+    expect((await getKnowledgeSet(old.id))?.questionPrompt).toBe(
+      DEFAULT_QUESTION_PROMPT
+    )
+    expect((await prompts()).get(old.id)).toBe(DEFAULT_QUESTION_PROMPT)
+    expect((await prompts()).get(edited.id)).toBe("Mine: {question}")
+  })
 })
 
 describe("ensureDefaultKnowledgeSet", () => {

@@ -324,12 +324,17 @@ const maybeRewriteQuery = async ({
   assembly.finishActivity(rewriteEvent, {
     outputPreview: preview(reformulated || rawInput || "summary")
   })
-  if (!reformulated) return initialQuery
+  if (!reformulated || reformulated === rawInput) return initialQuery
 
   logger.info("Reformulated query for RAG", "useChat", {
     queryLength: reformulated.length
   })
-  return reformulated
+  /**
+   * The user's own words stay in the search. A small model often drops the one
+   * that mattered, and searching for its version alone found less than searching
+   * for the question as typed.
+   */
+  return `${reformulated}\n${initialQuery}`
 }
 
 /** Times in an answer become links to that moment, once they are written so. */

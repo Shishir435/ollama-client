@@ -29,6 +29,7 @@
         "src/entrypoints/**/*.{ts,tsx}",
         "config/**/*.ts",
         "tools/{checks,ci,generate,benchmarks,experiments,verify}/*.{ts,mjs}",
+        "tools/benchmarks/answer-quality/{quality.bench,vitest.config}.ts",
         "wxt.config.ts",
         "vitest.config.ts"
       ],

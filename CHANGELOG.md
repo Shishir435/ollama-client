@@ -9,6 +9,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.1]
+
 ### Added
 
 - Summaries of long pages and videos cover all of them. A long article or an
@@ -28,12 +30,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- Questions about a video find the right moment more often, because captions are
-  searched in half-minute passages instead of single lines.
 - When a model reads a page too long for it with a tool, it gets the passages
   that match your question instead of the start of the page.
 - When earlier messages or page text were left out of an answer, the notice
   opens the setting that caused it.
+
+### Fixed
+
+- Follow-up questions in a workspace or with your own knowledge set are searched
+  for what you asked. With a small model the search often ran on the model's
+  "Here are a few ways to rephrase…" instead, and found the wrong passages.
 
 ## [0.16.0]
 

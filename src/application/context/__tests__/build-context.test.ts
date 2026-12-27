@@ -570,9 +570,9 @@ describe("knowledge set overrides", () => {
     )
 
     expect(mockedReformulate).toHaveBeenCalledTimes(1)
-    // The reformulated query is what gets sent to retrieveContext.
+    /** Both are searched: a small model's version can lose the word that mattered. */
     expect(mockedRetrieve).toHaveBeenCalled()
-    expect(mockedRetrieve.mock.calls[0]?.[0]).toBe("REFORMULATED")
+    expect(mockedRetrieve.mock.calls[0]?.[0]).toMatch(/^REFORMULATED\n./)
     expect(activitySnapshots).toEqual(
       expect.arrayContaining([
         expect.arrayContaining([
@@ -911,8 +911,7 @@ describe("query reformulation provider call", () => {
       expect.any(Function),
       expect.any(AbortSignal)
     )
-    // The reformulated value ("pong") should be the query sent to retrieve.
-    expect(mockedRetrieve.mock.calls[0]?.[0]).toBe("pong")
+    expect(mockedRetrieve.mock.calls[0]?.[0]).toMatch(/^pong\n./)
   })
 
   it("preserves legacy bare runtime config during query reformulation", async () => {

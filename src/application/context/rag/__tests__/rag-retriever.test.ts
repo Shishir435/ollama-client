@@ -625,6 +625,28 @@ describe("reformulateQuestion", () => {
     expect(result).toBe("What does it do?")
   })
 
+  it.each([
+    "Here are a few ways to rephrase the follow-up question:",
+    "**Standalone question:**"
+  ])(
+    "keeps the question when the model only announces one: %s",
+    async (reply) => {
+      expect(
+        await reformulateQuestion(
+          "What does it do?",
+          chatHistory,
+          async () => reply
+        )
+      ).toBe("What does it do?")
+    }
+  )
+
+  it("puts the question in as it was typed", async () => {
+    const invoke = vi.fn().mockResolvedValue("")
+    await reformulateQuestion("Why $& and $1?", chatHistory, invoke)
+    expect(invoke.mock.calls[0][0]).toContain("Question: Why $& and $1?")
+  })
+
   it("uses questionPromptOverride instead of config when provided", async () => {
     const { knowledgeConfig } = await import("@/lib/config/knowledge-config")
     const modelInvokeFn = vi.fn().mockResolvedValue("Reformulated question")

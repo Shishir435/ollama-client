@@ -640,6 +640,9 @@ const buildKeywordFallbackContext = async (
   )
 }
 
+/** "Here are a few options:" is all that arrives when a model offers several. */
+const isPreamble = (reply: string): boolean => /[:：]\s*\**\s*$/.test(reply)
+
 /**
  * Reformulates a follow-up question to be standalone
  * Uses LLM to understand conversation context and create standalone query
@@ -664,13 +667,13 @@ export async function reformulateQuestion(
 
   // Build prompt for question reformulation
   const prompt = questionPromptTemplate
-    .replace("{chat_history}", formattedHistory)
-    .replace("{question}", question)
+    .replace("{chat_history}", () => formattedHistory)
+    .replace("{question}", () => question)
 
   // Get reformulated question from LLM
   const reformulated = await modelInvokeFn(prompt)
 
-  if (!reformulated) {
+  if (!reformulated || isPreamble(reformulated)) {
     logger.info(
       "[RAG Retriever] Question reformulation returned no result; using the original query",
       "RAGRetriever"
