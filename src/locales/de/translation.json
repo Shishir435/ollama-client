@@ -695,6 +695,7 @@
     },
     "open_in_tab": "In Tab öffnen",
     "current_page": "„Diese Seite“: {{title}}",
+    "current_page_stop": "In diesem Chat keine Seiten lesen",
     "page_summary": {
       "reading": "Teil {{part}} von {{parts}} wird gelesen…",
       "finishing": "Überblick wird geschrieben…",

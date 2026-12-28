@@ -222,7 +222,10 @@ interface StartupTask {
   id: string
   name: string
   run: (signal: AbortSignal) => Promise<unknown>
-  /** Runs until it is done, however long that takes. */
+  /**
+   * Runs until it is done, however long that takes, beside the other tasks and
+   * never in the way of them.
+   */
   unlimited?: true
 }
 
@@ -277,8 +280,7 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
   /**
    * An answer has no time limit when it is first asked, so it has none here.
    * Cutting it off left half an answer that looked finished, and asked the
-   * model all over again on the next start. Stop still ends it, and the other
-   * worker keeps going through the rest of this list.
+   * model all over again on the next start. Stop still ends it.
    */
   {
     id: "durable-turns",
@@ -294,9 +296,11 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
     name: "expired turn receipts",
     run: (signal) => pruneTerminalTurnRuns(undefined, signal)
   },
+  /** A long file cut off here began all over again on the next start. */
   {
     id: "durable-ingestion",
     name: "durable ingestion",
+    unlimited: true,
     run: (signal) => IngestionService.resumeIncomplete(signal)
   },
   {
@@ -307,6 +311,7 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
   {
     id: "durable-model-pulls",
     name: "durable model pulls",
+    unlimited: true,
     run: (signal) =>
       import("@/background/model-pull-runtime").then(({ ModelPullService }) =>
         ModelPullService.resumeIncomplete(signal)
@@ -350,8 +355,8 @@ const WORKFLOW_STARTUP_TASKS: StartupTask[] = [
 const WORKFLOW_STARTUP_CONCURRENCY = 2
 
 /**
- * Nothing at startup may block the boot forever. Resumed answers are exempt:
- * they hold one of the two workflow workers and nothing waits for them.
+ * Nothing at startup may block the boot forever. Resumed answers, file indexing
+ * and model downloads are exempt: they hold up no other task.
  *
  * Data-shape recovery runs in series because each step rewrites what the next
  * one reads, which also means a step that never settles takes every later step
@@ -482,18 +487,22 @@ const runStartupTasks = async (
   tasks: StartupTask[],
   concurrency: number
 ): Promise<void> => {
+  const limited = tasks.filter((task) => !task.unlimited)
   let next = 0
   const workers = Array.from(
-    { length: Math.min(concurrency, tasks.length) },
+    { length: Math.min(concurrency, limited.length) },
     async () => {
-      while (next < tasks.length) {
-        const task = tasks[next]
+      while (next < limited.length) {
+        const task = limited[next]
         next += 1
         await runStartupTask(task)
       }
     }
   )
-  await Promise.all(workers)
+  await Promise.all([
+    ...tasks.filter((task) => task.unlimited).map(runStartupTask),
+    ...workers
+  ])
 }
 
 /**

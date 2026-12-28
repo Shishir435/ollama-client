@@ -38,6 +38,14 @@ export interface ContextAssemblyResult {
 const SEPARATOR = "\n\n---\n\n"
 const CITATION_INSTRUCTION = "Cite document evidence as [doc-N].\n\n"
 
+/**
+ * Memory is found by likeness and is often about something else. Under the
+ * rule for documents, which refuses what they do not answer, a model turned
+ * down ordinary questions as soon as a few old chats existed.
+ */
+const MEMORY_INSTRUCTION =
+  "The <memory> blocks are from the user's earlier chats. Use them only if the message is about them. Otherwise ignore them"
+
 /** Pack structured evidence first; the receipt describes exactly these accepted bytes. */
 const packSources = (
   sources: RagSource[],
@@ -271,6 +279,20 @@ export class ContextAssembly {
     }
   }
 
+  /** Passages of other chats, under a rule of their own. */
+  appendMemory(sources: RagSource[], query: string): void {
+    const packed = this.appendSources(
+      sources,
+      this.remainingRagBudget,
+      "stored",
+      `${MEMORY_INSTRUCTION}${this.context ? "." : " and answer normally."}\n\n`
+    )
+    if (packed.length) {
+      this.mergeSources(packed, query)
+      this.addUsedChunks(packed, () => "memory")
+    }
+  }
+
   /** `page` names the text when all of it is from one page. */
   appendTabFallback(
     contextText: string,
@@ -421,10 +443,12 @@ export class ContextAssembly {
   private appendSources(
     sources: RagSource[],
     budget: number,
-    kind: "tab" | "stored"
+    kind: "tab" | "stored",
+    /** Said in place of the rule for documents, which stays pending. */
+    ownInstruction?: string
   ): RagSource[] {
     if (!sources.some((source) => source.content)) return []
-    const instruction = this.pendingRagInstruction
+    const instruction = ownInstruction ?? this.pendingRagInstruction
     const { separatorSize } = this
     const packed = packSources(
       sources,
@@ -436,7 +460,7 @@ export class ContextAssembly {
     const block = instruction + packed.text
     if (kind === "tab") this.tabContextLength += block.length + separatorSize
     else this.ragContextLength += block.length + separatorSize
-    this.ragInstructionAdded = true
+    if (ownInstruction === undefined) this.ragInstructionAdded = true
     this.appendPlainContext(block)
     return packed.sources
   }

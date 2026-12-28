@@ -695,6 +695,7 @@
     },
     "open_in_tab": "Abrir en una pestaña",
     "current_page": "«Esta página»: {{title}}",
+    "current_page_stop": "No leer páginas en este chat",
     "page_summary": {
       "reading": "Leyendo la parte {{part}} de {{parts}}…",
       "finishing": "Escribiendo el resumen general…",

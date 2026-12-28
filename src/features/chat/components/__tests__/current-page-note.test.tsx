@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => {
@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => {
     queryCurrentPageTab: vi.fn(),
     classify: vi.fn(),
     pageAccess: true,
+    setPageAccess: vi.fn(async () => undefined),
+    reads: false,
+    selectedTabIds: [] as string[],
     onActivated: event(),
     onUpdated: event(),
     onRemoved: event()
@@ -43,7 +46,13 @@ vi.mock("@/lib/browser-tab-access", () => ({
   classifyTabAccess: mocks.classify
 }))
 vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
-  useChatContextSwitch: () => [mocks.pageAccess]
+  useChatContextSwitch: () => [mocks.pageAccess, mocks.setPageAccess]
+}))
+vi.mock("@/features/chat/hooks/use-reads-open-page", () => ({
+  useReadsOpenPage: () => mocks.reads
+}))
+vi.mock("@/features/tabs/stores/selected-tabs-store", () => ({
+  useSelectedTabs: () => ({ selectedTabIds: mocks.selectedTabIds })
 }))
 
 import { CurrentPageNote } from "../current-page-note"
@@ -52,6 +61,8 @@ const showAt = (path: string) => window.history.replaceState(null, "", path)
 
 beforeEach(() => {
   mocks.pageAccess = true
+  mocks.reads = false
+  mocks.selectedTabIds = []
   mocks.classify.mockResolvedValue("ok")
   mocks.queryCurrentPageTab.mockResolvedValue({
     url: "https://a.example/",
@@ -87,7 +98,7 @@ it.each(["restricted", "excluded"])(
   }
 )
 
-it("says nothing in the side panel, or while page access is off", () => {
+it("says nothing beside a page the model can read by itself, or while page access is off", () => {
   mocks.queryCurrentPageTab.mockClear()
   mocks.pageAccess = false
   const off = render(<CurrentPageNote />)
@@ -99,4 +110,19 @@ it("says nothing in the side panel, or while page access is off", () => {
   const panel = render(<CurrentPageNote />)
   expect(panel.container).toBeEmptyDOMElement()
   expect(mocks.queryCurrentPageTab).not.toHaveBeenCalled()
+})
+
+it("names the page sent to a model that cannot ask for it, and lets it go", async () => {
+  mocks.reads = true
+  showAt("/sidepanel.html")
+  const { container, rerender } = render(<CurrentPageNote />)
+  expect(
+    await screen.findByText("chat.current_page:Quarterly report")
+  ).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button"))
+  expect(mocks.setPageAccess).toHaveBeenCalledExactlyOnceWith(false)
+
+  mocks.selectedTabIds = ["7"]
+  rerender(<CurrentPageNote />)
+  expect(container).toBeEmptyDOMElement()
 })

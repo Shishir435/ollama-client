@@ -1,7 +1,11 @@
-import { FileText } from "lucide-react"
+import { FileText, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { TooltipActionButton } from "@/components/actions"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
+import { useReadsOpenPage } from "@/features/chat/hooks/use-reads-open-page"
+import { useChatInputStore } from "@/features/chat/stores/chat-input-store"
+import { useSelectedTabs } from "@/features/tabs/stores/selected-tabs-store"
 import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
 import { isChatTab } from "@/lib/chat-tab"
@@ -40,7 +44,7 @@ const useCurrentPageTitle = () => {
   return title
 }
 
-const PageTitle = () => {
+const PageTitle = ({ onStop }: { onStop: () => void }) => {
   const { t } = useTranslation()
   const title = useCurrentPageTitle()
   if (!title) return null
@@ -50,8 +54,34 @@ const PageTitle = () => {
       <span className="truncate" title={title}>
         {t("chat.current_page", { title })}
       </span>
+      <TooltipActionButton
+        variant="ghost"
+        size="icon-sm"
+        type="button"
+        className="size-6 shrink-0 rounded-control text-muted-foreground hover:text-foreground"
+        label={t("chat.current_page_stop")}
+        onClick={onStop}
+        icon={X}
+        iconClassName="icon-xs"
+      />
     </p>
   )
+}
+
+/**
+ * Beside a page, only a model that cannot ask for the page gets it with every
+ * question, so there it is named, with the way to keep it out. A page, file or
+ * picture brought by hand goes in its place.
+ */
+const OfferedPage = ({ onStop }: { onStop: () => void }) => {
+  const reads = useReadsOpenPage()
+  const { selectedTabIds } = useSelectedTabs()
+  const brought = useChatInputStore((state) =>
+    Boolean(state.stagedSummaryPage || state.hasStagedAttachments)
+  )
+  return reads && !brought && selectedTabIds.length === 0 ? (
+    <PageTitle onStop={onStop} />
+  ) : null
 }
 
 /**
@@ -59,6 +89,8 @@ const PageTitle = () => {
  * the page that would be read is named before anything is sent.
  */
 export const CurrentPageNote = () => {
-  const [pageAccess] = useChatContextSwitch("tabs")
-  return isChatTab() && pageAccess ? <PageTitle /> : null
+  const [pageAccess, setPageAccess] = useChatContextSwitch("tabs")
+  if (!pageAccess) return null
+  const Note = isChatTab() ? PageTitle : OfferedPage
+  return <Note onStop={() => void setPageAccess(false)} />
 }

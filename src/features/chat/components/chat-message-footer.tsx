@@ -20,7 +20,7 @@ import { cn } from "@/lib/class-names"
 import { BROWSER_MODEL_ID } from "@/lib/providers/browser-built-in/constants"
 import { resolveModelBrand } from "@/lib/providers/provider-brand"
 import { ProviderId } from "@/lib/providers/types"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 import { CopyButton } from "./copy-button"
 import { RegenerateButton } from "./regenerate-button"
 import { RunDetails } from "./run-details"
@@ -42,7 +42,7 @@ export const ChatMessageFooter = ({
   isUser: boolean
   isLoading?: boolean
   sources?: ReactNode
-  onRegenerate?: (model?: string) => void
+  onRegenerate?: (model?: SelectedModelRef) => void
   canRetry?: boolean
   onEdit?: () => void
   onDelete?: () => void
@@ -167,7 +167,7 @@ export const ChatMessageFooter = ({
             {msg.model && !canRetry && (
               <RegenerateButton
                 model={msg.model}
-                onSelectModel={(model) => onRegenerate(model)}
+                onSelectModel={onRegenerate}
               />
             )}
           </>

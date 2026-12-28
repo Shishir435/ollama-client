@@ -695,6 +695,7 @@
     },
     "open_in_tab": "在标签页中打开",
     "current_page": "“此页面”：{{title}}",
+    "current_page_stop": "在此对话中不读取页面",
     "page_summary": {
       "reading": "正在读取第 {{part}} 部分，共 {{parts}} 部分…",
       "finishing": "正在撰写概述…",

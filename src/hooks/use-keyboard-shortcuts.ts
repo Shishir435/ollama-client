@@ -70,6 +70,9 @@ export const useKeyboardShortcuts = (
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      /** Already used by a menu or field, or typed into an unfinished word. */
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229)
+        return
       const isInput = isTypingTarget(event.target)
       const isMac = navigator.platform.toUpperCase().includes("MAC")
 

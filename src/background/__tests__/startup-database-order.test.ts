@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 let started: string[] = []
 let finished: string[] = []
 let inFlight = 0
-let peakInFlight = 0
 
 /** A task that records when it ran and does not settle until released. */
 const deferredTask = (name: string) => {
@@ -22,7 +21,6 @@ const deferredTask = (name: string) => {
     receivedSignal = signal
     started.push(name)
     inFlight += 1
-    peakInFlight = Math.max(peakInFlight, inFlight)
     await gate
     inFlight -= 1
     finished.push(name)
@@ -189,7 +187,6 @@ beforeEach(() => {
   finished = []
   settledPrivacyAfter.length = 0
   inFlight = 0
-  peakInFlight = 0
   tasks = Object.fromEntries(
     TASK_NAMES.map((name) => [name, deferredTask(name)])
   ) as Record<TaskName, DeferredTask>
@@ -243,18 +240,13 @@ describe("background database startup", () => {
     tasks["embedding-migration"].release()
     await settle()
 
-    // Two workflows at a time, and only once the migrations are done.
-    expect(started.slice(3)).toHaveLength(2)
-    expect(started.slice(3)).toEqual(
-      expect.arrayContaining(["prune-tool-loops", "resume-turns"])
-    )
-    expect(peakInFlight).toBe(2)
+    // Only once the migrations are done, and the long ones hold up nothing.
+    expect(started.slice(3).sort()).toEqual(TASK_NAMES.slice(3).sort())
 
     releaseAll()
     await settle()
 
     expect(finished).toHaveLength(TASK_NAMES.length)
-    expect(peakInFlight).toBe(2)
   })
 
   it("aborts a timed-out schema task and waits for acknowledgment before its successor", async () => {
@@ -348,7 +340,8 @@ describe("background database startup", () => {
     }
   })
 
-  it("lets a resumed answer run past the deadline while other recovery goes on", async () => {
+  it("lets resumed answers, indexing and downloads run past the deadline, in the way of nothing", async () => {
+    const LONG = ["resume-turns", "resume-ingestion", "resume-pulls"] as const
     vi.useFakeTimers()
     try {
       const { initializeBackgroundStartup } = await loadStartup()
@@ -364,24 +357,26 @@ describe("background database startup", () => {
       await settle()
       tasks["prune-tool-loops"].release()
       await settle()
-      expect(started).toEqual(
-        expect.arrayContaining(["resume-turns", "resume-ingestion"])
-      )
+      expect(started).toEqual(expect.arrayContaining([...LONG]))
 
       await vi.advanceTimersByTimeAsync(600_000)
       await settle()
 
-      expect(tasks["resume-turns"].signal()?.aborted ?? false).toBe(false)
-      expect(finished).not.toContain("resume-turns")
-      expect(tasks["resume-ingestion"].signal()?.aborted).toBe(true)
-      expect(loggerWarn).not.toHaveBeenCalledWith(
-        "Startup recovery timed out: durable turns",
-        expect.anything(),
-        expect.anything()
-      )
-
-      tasks["resume-ingestion"].release()
-      await vi.waitFor(() => expect(started).toContain("resume-pulls"))
+      for (const name of LONG) {
+        expect(tasks[name].signal()?.aborted ?? false).toBe(false)
+        expect(finished).not.toContain(name)
+      }
+      for (const name of [
+        "durable turns",
+        "durable ingestion",
+        "durable model pulls"
+      ])
+        expect(loggerWarn).not.toHaveBeenCalledWith(
+          `Startup recovery timed out: ${name}`,
+          expect.anything(),
+          expect.anything()
+        )
+      expect(started).toHaveLength(TASK_NAMES.length)
 
       releaseAll()
       await vi.runAllTimersAsync()

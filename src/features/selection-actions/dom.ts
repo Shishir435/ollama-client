@@ -214,9 +214,12 @@ export const getSelectionCapture = (
 
 export const toSelectionPayload = (
   capture: SelectionCapture,
-  doc: Document = document
+  doc: Document = document,
+  /** Set for the action whose answer depends on it. */
+  surroundingText?: string
 ): SelectionPayload => ({
   selectedText: capture.text,
+  ...(surroundingText ? { surroundingText } : {}),
   pageUrl: pageUrlForSelectionAction(doc.location.href),
   pageTitle: doc.title,
   selectionType: capture.selectionType,

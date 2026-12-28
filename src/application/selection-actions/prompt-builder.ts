@@ -11,6 +11,10 @@ import type {
 const SYSTEM_PROMPT =
   "You are a private local AI assistant running inside the user's browser. Follow the requested text operation and any configured language or tone instructions. Return only the final transformed text unless the user explicitly asks for explanation. Never claim facts that are not present in the selected text."
 
+/** "Cliff" in a text about share options is not a steep rock face. */
+const EXPLAIN_IN_PLACE =
+  "Explain in simple language what the selected text means where it stands on this page. The text around it tells you which meaning is used. Do not add facts that are in neither."
+
 /** Bind a text operation or refinement to the original selection and configured language rules. */
 export const buildSelectionActionPrompt = (
   request: SelectionActionRequest,
@@ -24,11 +28,17 @@ export const buildSelectionActionPrompt = (
   const customInstruction =
     request.actionId === "custom" ? request.customInstruction?.trim() : ""
   const targetLanguage = options.targetLanguage?.trim() || "English"
+  const surroundingText =
+    request.actionId === "explain"
+      ? request.selection.surroundingText?.trim()
+      : undefined
   const instruction =
     customInstruction ||
     (request.actionId === "translate-english"
       ? `Translate the selected text into ${targetLanguage}. Preserve formatting meaning, names, and numbers.`
-      : action.instruction)
+      : surroundingText
+        ? EXPLAIN_IN_PLACE
+        : action.instruction)
   const pageUrl = PAGE_AWARE_SELECTION_ACTION_IDS.includes(request.actionId)
     ? pageUrlForSelectionAction(request.selection.pageUrl)
     : ""
@@ -57,11 +67,16 @@ export const buildSelectionActionPrompt = (
           "Selected text:",
           request.selection.selectedText,
           "",
+          ...(surroundingText
+            ? ["Text around it, for its meaning only:", surroundingText, ""]
+            : []),
           "Requirements:",
           "- Keep the result focused on the selected text.",
           "- Return plain text only.",
           "- Do not mention that you are an AI.",
-          "- Do not invent facts not present in the selected text.",
+          surroundingText
+            ? "- Do not invent facts, and do not give another meaning of the word."
+            : "- Do not invent facts not present in the selected text.",
           `- ${languageRequirement}`
         ].join("\n")
       },

@@ -695,6 +695,7 @@
     },
     "open_in_tab": "タブで開く",
     "current_page": "「このページ」：{{title}}",
+    "current_page_stop": "このチャットではページを読まない",
     "page_summary": {
       "reading": "{{parts}}個中{{part}}個目の部分を読んでいます…",
       "finishing": "概要を書いています…",

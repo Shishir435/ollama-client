@@ -695,6 +695,7 @@
     },
     "open_in_tab": "Open in tab",
     "current_page": "“This page”: {{title}}",
+    "current_page_stop": "Don't read pages in this chat",
     "page_summary": {
       "reading": "Reading part {{part}} of {{parts}}…",
       "finishing": "Writing the overview…",

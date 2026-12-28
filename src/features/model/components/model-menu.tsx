@@ -58,6 +58,7 @@ import { getProviderDisplayName } from "@/lib/providers/registry"
 import { SETTINGS } from "@/lib/storage/settings"
 import { STATUS_STYLES } from "@/lib/ui-status"
 import { extensionRpcClient } from "@/protocol/extension-client"
+import type { SelectedModelRef } from "@/types"
 import {
   formatFileSize,
   formatParameterSize,
@@ -125,7 +126,7 @@ const ModelRowIcon = ({
 export interface ModelMenuProps {
   trigger?: React.ReactNode
   triggerRef?: React.Ref<HTMLButtonElement>
-  onSelectModel?: (model: string) => void
+  onSelectModel?: (model: SelectedModelRef) => void
   tooltipTextContent: string
   showStatusPopup?: boolean
   /**
@@ -418,7 +419,10 @@ export const ModelMenu = ({
     const previousModel = selectedModel
     const previousProviderId = selectedModelRef?.providerId
     if (_onSelectModel) {
-      _onSelectModel(modelName)
+      _onSelectModel({
+        modelId: modelName,
+        providerId: providerId || DEFAULT_PROVIDER_ID
+      })
     } else {
       await setSelectedModel(modelName, providerId)
       if (selectionConflictModel) {

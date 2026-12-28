@@ -113,6 +113,44 @@ for (const capabilities of [["completion"], ["completion", "tools"]]) {
   })
 }
 
+test("@critical a model without tools gets the open page until it is kept out", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({
+    model: MODEL,
+    capabilities: ["completion"],
+    pages: { "/pelicans": PELICANS }
+  })
+  try {
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: server.origin,
+      model: MODEL
+    })
+    /** The panel stays behind, so the page is the active tab as beside a panel. */
+    const tab = await extension.context.newPage()
+    await tab.goto(`${server.origin}/pelicans`)
+    await tab.bringToFront()
+    const note = panel.getByText("Pelican field notes")
+    await expect(note).toBeVisible()
+
+    await ask(panel, server, "Who founded the ringing station?")
+    const prompt = lastUserContent(server.chats)
+    expect(prompt).toContain("the web page open beside this chat")
+    expect(prompt).toContain("Marta Oyelaran")
+    expect(prompt).toContain("Otherwise ignore them and answer normally.")
+
+    await panel
+      .getByRole("button", { name: "Don't read pages in this chat" })
+      .dispatchEvent("click")
+    await expect(note).toBeHidden()
+    await ask(panel, server, "What do they eat?")
+    expect(lastUserContent(server.chats)).toBe("What do they eat?")
+  } finally {
+    await server.close()
+  }
+})
+
 test("@critical a page sent with the message is not read again for the model", async ({
   extension
 }) => {

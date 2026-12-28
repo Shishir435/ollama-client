@@ -522,12 +522,15 @@ export const readTabContent = async (
     force = false,
     embeddedFrames = "read",
     allLinks = false,
+    asShown = false,
     signal,
     turn
   }: {
     force?: boolean
     embeddedFrames?: EmbeddedFrames
     allLinks?: boolean
+    /** Do not scroll the page to load the rest. Such a read is not kept. */
+    asShown?: boolean
     signal?: AbortSignal
     /** The turn asking, whose own copy of the page is used when it has one. */
     turn?: Pick<ToolContext, "pages" | "sessionId">
@@ -571,6 +574,7 @@ export const readTabContent = async (
   }
 
   const cacheAndReturn = (response: PageContentResponse) => {
+    if (asShown) return response
     // Don't cache disabled/excluded/parse-failure placeholders — they carry an
     // explanatory string in `html` with `success: false`, and caching them
     // would pin that non-content message for the tab's lifetime.
@@ -602,6 +606,7 @@ export const readTabContent = async (
       await requestPageContentWithRecovery(tabId, embeddedFrames, {
         signal,
         force,
+        ...(asShown ? { alreadyScrolled: true } : {}),
         ...(allLinks ? { allLinks } : {})
       })
     )

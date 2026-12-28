@@ -1162,6 +1162,11 @@ describe("conversation-memory recall (file-independent)", () => {
     expect(mockedRetrieve).not.toHaveBeenCalled()
     expect(result.contentWithRAG).toContain("Shishir is the maintainer")
     expect(result.ragSources?.sources).toHaveLength(1)
+    /** Old chats must not turn down a question they do not answer. */
+    expect(result.contentWithRAG).toContain(
+      "Otherwise ignore them and answer normally."
+    )
+    expect(result.contentWithRAG).not.toContain("say you don't know")
   })
 
   it("does not recall memory when memory is disabled", async () => {
@@ -1539,6 +1544,72 @@ describe("a follow-up about a page used earlier", () => {
     const result = await buildRagContext(replay)
     expect(mockedRetrieveFromSources).not.toHaveBeenCalled()
     expect(result.contentWithRAG).toBe("how large is the population?")
+  })
+})
+
+describe("the page open beside a model that cannot ask for it", () => {
+  const openPage = { id: "9", title: "Battery", content: "LASTS TEN HOURS" }
+  const ask = (overrides: Partial<BuildRagContextOptions> = {}) =>
+    buildRagContext(
+      defaults({
+        rawInput: "how long?",
+        memoryEnabled: false,
+        openPage,
+        ...overrides
+      })
+    )
+
+  beforeEach(() => {
+    ragsetOn()
+    vi.mocked(findChatPages).mockResolvedValue(undefined)
+    vi.mocked(pagesStillAllowed).mockImplementation(async (pages) => pages)
+    mockedRetrieveFromSources.mockResolvedValue({
+      documents: [{ id: "c9" }],
+      formattedContext: "LASTS TEN HOURS",
+      sources: [
+        {
+          id: "c9",
+          fileId: "9",
+          title: "Battery",
+          content: "LASTS TEN HOURS",
+          score: 0.9
+        }
+      ]
+    } as never)
+  })
+
+  it("is offered, and any other question may still be answered", async () => {
+    const result = await ask()
+    expect(result.contentWithRAG).toContain("LASTS TEN HOURS")
+    expect(result.contentWithRAG).toContain(
+      "Otherwise ignore them and answer normally."
+    )
+    expect(result.contentWithRAG).not.toContain("Use context.")
+    expect(result.ragSources?.sources[0]).toMatchObject({ title: "Battery" })
+  })
+
+  it("is not recorded as used, so no later message brings it along", async () => {
+    const { promptContextStats } = await ask()
+    expect(promptContextStats.selection?.tabs).toEqual([])
+    expect(promptContextStats.selection?.hasTabContext).toBe(false)
+  })
+
+  it("comes along when the question looks like small talk, and nothing else does", async () => {
+    mockedClassify.mockReturnValue({ shouldUseRAG: false } as never)
+    const result = await ask({ memoryEnabled: true })
+    expect(result.contentWithRAG).toContain("LASTS TEN HOURS")
+    expect(mockedRetrieveEnhanced).not.toHaveBeenCalled()
+  })
+
+  it("is left out once the user keeps it out", async () => {
+    vi.mocked(pagesStillAllowed).mockResolvedValue([])
+    expect((await ask()).contentWithRAG).toBe("how long?")
+  })
+
+  it("stays strict when only the page may be used", async () => {
+    const result = await ask({ groundedOnlyMode: true })
+    expect(result.contentWithRAG).toContain("LASTS TEN HOURS")
+    expect(result.contentWithRAG).not.toContain("Otherwise ignore them")
   })
 })
 

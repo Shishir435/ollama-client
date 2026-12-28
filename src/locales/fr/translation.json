@@ -695,6 +695,7 @@
     },
     "open_in_tab": "Ouvrir dans un onglet",
     "current_page": "« Cette page » : {{title}}",
+    "current_page_stop": "Ne pas lire de pages dans cette discussion",
     "page_summary": {
       "reading": "Lecture de la partie {{part}} sur {{parts}}…",
       "finishing": "Rédaction de l’aperçu…",

@@ -183,8 +183,10 @@ export const findChatPages = async (
     policy.knowledgeSetId
   )
     return undefined
+  const used = await getUsedPages(sessionId, leafId)
   return pagesStillOpen(
-    await getUsedPages(sessionId, leafId),
+    /** The page now open comes along by itself, and need not come twice. */
+    used.filter(({ id }) => id !== options.openPage?.id),
     sessionId,
     options.signal,
     MAX_PAGES

@@ -29,7 +29,7 @@ export const SelectionActionRequestSchema = z.object({
     ]),
     canReplace: z.boolean(),
     canInsert: z.boolean(),
-    surroundingText: z.string().optional()
+    surroundingText: z.string().max(2000).optional()
   }),
   customInstruction: z.string().optional(),
   refinement: z

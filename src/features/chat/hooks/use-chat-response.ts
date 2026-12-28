@@ -12,7 +12,7 @@ import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
 import { isChatTab } from "@/lib/chat-tab"
 import { queryCurrentPageTab } from "@/lib/current-page"
 import { createTurnId } from "@/lib/temporary-chat"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 
 interface ChatResponseOptions {
   config: ReturnType<typeof useChatConfig>
@@ -42,6 +42,8 @@ type GenerateOptions = {
   durableTurn?: DurableTurnStart
   mode?: Exclude<TurnMode, "new">
   editedFromMessageId?: number
+  /** Answers with this model in place of the chat's. */
+  modelRef?: SelectedModelRef
   streamClaim?: ChatStreamClaim
 }
 
@@ -144,8 +146,19 @@ export const useChatResponse = ({
     const sessionId = sessionIdParam || currentSessionId
     if (!sessionId) return rejectBeforeClaim(options?.streamClaim)
 
+    /** A model's name says nothing without the provider that has it. */
+    const { modelRef } = options ?? {}
+    const requestConfig = modelRef
+      ? {
+          ...config,
+          selectedModel: modelRef.modelId,
+          selectedModelRef: modelRef
+        }
+      : config
     const modelForRequest =
-      customModel || config.selectedModelRef?.modelId || config.selectedModel
+      customModel ||
+      requestConfig.selectedModelRef?.modelId ||
+      requestConfig.selectedModel
     if (!modelForRequest) return rejectBeforeClaim(options?.streamClaim)
 
     const streamClaim = options?.streamClaim ?? claimStream()
@@ -179,14 +192,14 @@ export const useChatResponse = ({
         customModel,
         mode: options?.mode,
         editedFromMessageId: options?.editedFromMessageId,
-        config,
+        config: requestConfig,
         browserTabId: pageTab?.id
       })
 
       const started = startStream(
         {
           model: modelForRequest,
-          providerId: config.selectedModelRef?.providerId,
+          providerId: requestConfig.selectedModelRef?.providerId,
           messages: replayMessages,
           sessionId,
           generatedMessage: { ...assistantMessage, id: assistantId },
