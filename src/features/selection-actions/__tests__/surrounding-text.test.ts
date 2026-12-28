@@ -57,4 +57,24 @@ describe("the text around a selection", () => {
       surroundingTextOf(...select("<p><b>cliff</b></p>", "b"))
     ).toBeUndefined()
   })
+
+  it.each([
+    'contenteditable="true"',
+    'contenteditable="true" class="ProseMirror"',
+    'contenteditable="true" data-lexical-editor="true"',
+    'contenteditable=""',
+    'contenteditable="plaintext-only"',
+    'role="textbox"'
+  ])("never adds the rest of a draft (%s)", (attributes) => {
+    const draft = `<div ${attributes}><p>My private plan is to leave after the <b>cliff</b> and tell nobody before that day comes, not even them.</p></div>`
+    expect(surroundingTextOf(...select(draft, "b"))).toBeUndefined()
+    /** Nor when the selection is on the page beside it. */
+    const beside = surroundingTextOf(
+      ...select(
+        `<div><p><i>Cliff</i> date</p>${draft}<textarea>private too</textarea></div>`,
+        "i"
+      )
+    )
+    expect(beside).toBe("Cliff date")
+  })
 })

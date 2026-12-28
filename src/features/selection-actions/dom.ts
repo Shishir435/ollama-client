@@ -15,7 +15,7 @@ const DISALLOWED_INPUT_TYPES = new Set([
   "submit"
 ])
 
-const RICH_EDITOR_SELECTOR = [
+export const RICH_EDITOR_SELECTOR = [
   "[data-lexical-editor]",
   ".cm-editor",
   ".monaco-editor",

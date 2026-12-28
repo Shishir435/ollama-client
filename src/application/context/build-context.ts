@@ -352,7 +352,7 @@ const appendPageRetrieval = async ({
   options,
   pages,
   fromEarlier,
-  recheck = fromEarlier,
+  unasked = false,
   instruction,
   queryForRag,
   classification,
@@ -364,8 +364,8 @@ const appendPageRetrieval = async ({
   pages: () => Promise<PageDocument[]>
   /** Pages of earlier messages add what matches the question, or nothing. */
   fromEarlier: boolean
-  /** Look once more whether a page nobody attached may still be sent. */
-  recheck?: boolean
+  /** A page nobody attached: its text stays on the user's own machines. */
+  unasked?: boolean
   /** Replaces the strict default once a page has something to add. */
   instruction?: string
   queryForRag: string
@@ -407,18 +407,24 @@ const appendPageRetrieval = async ({
         }),
     matchesOnly: fromEarlier,
     wholeOnly: options.wholePagesOnly,
+    ownNetworkOnly: unasked,
     fits: (sources) => assembly.fits(sources, maxPageChars),
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()
 
-  const allowed = recheck
-    ? new Set(
-        (
-          await pagesStillAllowed(documents, options.retrievalPolicy?.sessionId)
-        ).map((page) => page.id)
-      )
-    : undefined
+  /** Look once more whether a page this message did not bring may be sent. */
+  const allowed =
+    fromEarlier || unasked
+      ? new Set(
+          (
+            await pagesStillAllowed(
+              documents,
+              options.retrievalPolicy?.sessionId
+            )
+          ).map((page) => page.id)
+        )
+      : undefined
   const sources = allowed
     ? pageContext.sources.filter(
         ({ fileId }) => fileId !== undefined && allowed.has(fileId)
@@ -773,7 +779,7 @@ const runRagPipeline = async (
         ...page,
         pages: async () => [openPage],
         fromEarlier: false,
-        recheck: true,
+        unasked: true,
         ...offered(openPagePrompt(chatPages.length > 0)),
         maxPageChars: Math.floor(maxPageChars / share)
       })

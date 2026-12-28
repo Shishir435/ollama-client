@@ -1,3 +1,5 @@
+import { RICH_EDITOR_SELECTOR } from "./dom"
+
 /** A longer selection says enough about itself. */
 const MAX_SELECTION_CHARS = 300
 const MAX_SIDE_CHARS = 500
@@ -8,10 +10,22 @@ const MAX_STEPS_OUT = 3
 const BLOCK =
   "p,li,td,th,dd,dt,blockquote,pre,h1,h2,h3,h4,h5,h6,figcaption,caption,div,section,article"
 const UNREAD = "script,style,noscript,template"
+/** Includes the editors whose text cannot be replaced from here. */
+const DRAFT = `textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"],${RICH_EDITOR_SELECTOR}`
+
+/** What someone is writing is sent only as far as they selected it. */
+const isDraft = (node: Node): boolean => {
+  const element =
+    node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+  return (
+    Boolean(element?.closest(DRAFT)) ||
+    (element as HTMLElement | null)?.isContentEditable === true
+  )
+}
 
 const isShown = (node: Text): boolean => {
   const element = node.parentElement
-  if (!element || element.closest(UNREAD)) return false
+  if (!element || element.closest(UNREAD) || isDraft(node)) return false
   return element.checkVisibility?.() ?? true
 }
 
@@ -82,6 +96,8 @@ export const surroundingTextOf = (
   selected: string
 ): string | undefined => {
   if (selected.length > MAX_SELECTION_CHARS) return undefined
+  if (isDraft(range.startContainer) || isDraft(range.endContainer))
+    return undefined
   const ancestor = range.commonAncestorContainer
   const element =
     ancestor.nodeType === Node.ELEMENT_NODE

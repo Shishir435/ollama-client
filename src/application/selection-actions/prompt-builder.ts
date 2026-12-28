@@ -8,8 +8,8 @@ import type {
   SelectionActionRequest
 } from "@/application/selection-actions/types"
 
-const SYSTEM_PROMPT =
-  "You are a private local AI assistant running inside the user's browser. Follow the requested text operation and any configured language or tone instructions. Return only the final transformed text unless the user explicitly asks for explanation. Never claim facts that are not present in the selected text."
+const systemPrompt = (source: string) =>
+  `You are a private local AI assistant running inside the user's browser. Follow the requested text operation and any configured language or tone instructions. Return only the final transformed text unless the user explicitly asks for explanation. Never claim facts that are not present in ${source}.`
 
 /** "Cliff" in a text about share options is not a steep rock face. */
 const EXPLAIN_IN_PLACE =
@@ -52,7 +52,14 @@ export const buildSelectionActionPrompt = (
     messages: [
       {
         role: "system",
-        content: [configuredSystemPrompt, SYSTEM_PROMPT]
+        content: [
+          configuredSystemPrompt,
+          systemPrompt(
+            surroundingText
+              ? "the selected text or the text around it"
+              : "the selected text"
+          )
+        ]
           .filter(Boolean)
           .join("\n\n")
       },

@@ -53,10 +53,14 @@ describe("selection action prompt builder", () => {
   })
   it("explains a word by the text around it, and only for Explain", () => {
     const near = { ...selection, surroundingText: "Shares vest after a cliff." }
-    const explain = buildSelectionActionPrompt({
+    const { messages } = buildSelectionActionPrompt({
       actionId: "explain",
       selection: near
-    }).messages[1].content
+    })
+    const explain = messages[1].content
+    expect(messages[0].content).toContain(
+      "not present in the selected text or the text around it."
+    )
     expect(explain).toContain("Shares vest after a cliff.")
     expect(explain).toContain("where it stands on this page")
     const summarize = buildSelectionActionPrompt({

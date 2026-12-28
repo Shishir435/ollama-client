@@ -45,10 +45,7 @@ export function startSelectionActionStream({
     selection: toSelectionPayload(
       capture,
       document,
-      /** What the user is writing is sent only as far as it is selected. */
-      state.currentAction === "explain" &&
-        capture.range &&
-        capture.selectionType === "plain-text"
+      state.currentAction === "explain" && capture.range
         ? surroundingTextOf(capture.range, capture.text)
         : undefined
     ),

@@ -12,6 +12,10 @@ import {
   estimateTokens
 } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
+import {
+  onOwnNetwork,
+  resolveEmbeddingPlan
+} from "@/lib/embeddings/embedding-strategy"
 import { matchByWording, rankByKeyword } from "@/lib/embeddings/keyword-index"
 import {
   fuseRankings,
@@ -467,6 +471,12 @@ export async function retrieveContextFromSources(
     matchesOnly?: boolean
     /** Refuse, before anything is embedded, unless the pages go in whole. */
     wholeOnly?: boolean
+    /**
+     * Search with a model on the user's own machines, or by wording when there
+     * is none. The search model can be a remote one the user set up for files,
+     * and these pages were not chosen to be sent anywhere.
+     */
+    ownNetworkOnly?: boolean
     /** Whether the prompt has room for these passages in full. */
     fits?: FitsPrompt
     signal?: AbortSignal
@@ -511,12 +521,15 @@ export async function retrieveContextFromSources(
   const worded = options.matchesOnly
     ? chunks.filter((_, index) => wording[index])
     : chunks
-  const queryEmbedding = await generateEmbedding(
-    query,
-    undefined,
-    undefined,
-    options.signal ? { signal: options.signal } : {}
-  )
+  const plan = options.ownNetworkOnly
+    ? onOwnNetwork(await resolveEmbeddingPlan())
+    : undefined
+  if (plan && !plan.attempts.length)
+    return buildKeywordFallbackContext(query, worded, options, timestamp)
+  const queryEmbedding = await generateEmbedding(query, undefined, undefined, {
+    ...(plan ? { plan } : {}),
+    ...(options.signal ? { signal: options.signal } : {})
+  })
   if ("error" in queryEmbedding) {
     logger.warn(
       "Failed to generate query embedding for in-memory sources, using keyword fallback",
@@ -534,7 +547,8 @@ export async function retrieveContextFromSources(
       texts,
       undefined,
       undefined,
-      options.signal
+      options.signal,
+      plan
     ),
     minSimilarity: options.minSimilarity,
     timestamp

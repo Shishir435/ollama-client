@@ -226,10 +226,12 @@ export const generateEmbeddingsBatch = async (
   texts: string[],
   modelName?: string,
   onProgress?: (current: number, total: number) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** The routes to use in place of those the settings give. */
+  chosenPlan?: EmbeddingPlan
 ): Promise<(EmbeddingResult | EmbeddingError)[]> => {
   const config = await getEmbeddingConfig()
-  const plan = await resolveEmbeddingPlan(modelName)
+  const plan = chosenPlan ?? (await resolveEmbeddingPlan(modelName))
   if (plan.attempts[0]?.route === "bundled") {
     await loadBundledWorkers()
     let done = 0

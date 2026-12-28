@@ -3,6 +3,7 @@ import { ACTIVITY_LABELS } from "@/application/context/activity-labels"
 import type { BuildRagContextOptions } from "@/application/context/build-context"
 import { readChatContextSwitch } from "@/application/context/chat-context-switches"
 import { classifyQuery } from "@/application/context/rag/query-classifier"
+import { hasOwnSources } from "@/application/context/retrieval-policy"
 import type { TurnSubmission } from "@/application/turns/turn-contract"
 import { isImageOnlyModel } from "@/background/lib/image-only-model"
 import { resolveModelCapabilities } from "@/background/lib/resolve-model-tools"
@@ -88,8 +89,7 @@ export const withOpenPage = async (
   if (
     options.hasTabContext ||
     options.files?.length ||
-    retrievalPolicy?.fileIds.length ||
-    retrievalPolicy?.knowledgeSetId ||
+    hasOwnSources(retrievalPolicy) ||
     submission.request.userMessage.images?.length ||
     !rawInput.trim() ||
     classifyQuery(rawInput).suggestedTopK === 0

@@ -482,7 +482,7 @@ const ChatContent = () => {
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
           <Suspense fallback={null}>
-            <CurrentPageNote />
+            <CurrentPageNote messages={messages} />
           </Suspense>
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}

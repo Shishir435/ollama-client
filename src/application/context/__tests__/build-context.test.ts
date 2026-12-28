@@ -1586,6 +1586,10 @@ describe("the page open beside a model that cannot ask for it", () => {
     )
     expect(result.contentWithRAG).not.toContain("Use context.")
     expect(result.ragSources?.sources[0]).toMatchObject({ title: "Battery" })
+    /** Its text must not reach a search model on the internet either. */
+    expect(mockedRetrieveFromSources.mock.lastCall?.[2]).toMatchObject({
+      ownNetworkOnly: true
+    })
   })
 
   it("is not recorded as used, so no later message brings it along", async () => {
