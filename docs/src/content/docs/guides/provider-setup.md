@@ -238,7 +238,7 @@ curl http://localhost:8000/v1/models
 - Chat generation is fully provider-agnostic.
 - Image input is model-dependent. If the selected model is not vision-capable, the composer blocks image attach instead of sending unsupported input.
 - Image output is provider- and model-dependent. It is routed through a shared generated-image stream rather than inferred from the provider's brand.
-- Tool calling is model-dependent. Ollama and LM Studio both expose tool-calling APIs, but the selected model still needs tool-use support. Tool-capable models can inspect browser context through local extension tools; non-tool models keep the old plain chat path.
+- Tool calling is model-dependent. Ollama and LM Studio both expose tool-calling APIs, but the selected model still needs tool-use support. Tool-capable models can inspect browser context through local extension tools; models without it get the open page with the question when they run on your computer or network. llama.cpp tool support is read from the server.
 - Web search is off by default and model-visible only as `web_search`. Backend choice is a user setting, not a model prompt detail.
 - Model-management actions depend on provider capabilities. Ollama has the fullest support; LM Studio adds pull/unload support.
 - Embedding generation uses the configured provider when supported, then falls back through the shared embedding path and Ollama for reliability.

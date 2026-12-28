@@ -695,6 +695,7 @@
     },
     "open_in_tab": "टैब में खोलें",
     "current_page": "“यह पेज”: {{title}}",
+    "current_page_stop": "इस चैट में पेज न पढ़ें",
     "page_summary": {
       "reading": "{{parts}} में से भाग {{part}} पढ़ा जा रहा है…",
       "finishing": "सार लिखा जा रहा है…",

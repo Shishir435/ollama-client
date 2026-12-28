@@ -6,6 +6,7 @@ import type {
   SelectionOverlayState
 } from "./overlay-state"
 import { connectSelectionStream } from "./overlay-stream"
+import { surroundingTextOf } from "./surrounding-text"
 import type { SelectionActionRequest } from "./types"
 
 export function stopSelectionStream(port: chrome.runtime.Port | null) {
@@ -41,7 +42,13 @@ export function startSelectionActionStream({
 
   const request: SelectionActionRequest = {
     actionId: state.currentAction,
-    selection: toSelectionPayload(capture),
+    selection: toSelectionPayload(
+      capture,
+      document,
+      state.currentAction === "explain" && capture.range
+        ? surroundingTextOf(capture.range, capture.text)
+        : undefined
+    ),
     customInstruction: state.customInstruction,
     ...(state.refinement && { refinement: state.refinement }),
     ...(panelModel && { model: panelModel }),

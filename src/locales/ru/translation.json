@@ -709,6 +709,7 @@
     },
     "open_in_tab": "Открыть во вкладке",
     "current_page": "«Эта страница»: {{title}}",
+    "current_page_stop": "Не читать страницы в этом чате",
     "page_summary": {
       "reading": "Чтение части {{part}} из {{parts}}…",
       "finishing": "Составляется общий обзор…",

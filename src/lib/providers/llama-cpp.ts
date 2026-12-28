@@ -1,7 +1,8 @@
-import { createAppError } from "@/lib/error-utils"
+import { createAppError, getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import type { ProviderModel } from "@/types"
 import { resolveProviderBaseUrl } from "./base-url"
+import { CAPABILITY_TAG_TOOL_USE } from "./capabilities"
 import { OpenAICompatibleProvider } from "./openai-compatible"
 import { readOptionalMetadata } from "./optional-metadata"
 import { type EmbeddingSupport, type ProviderConfig, ProviderId } from "./types"
@@ -22,12 +23,17 @@ interface LlamaCppModel {
   }
 }
 
-/** /props reports the server slot window; training metadata does not. */
-const loadedContextLength = (
+/**
+ * What the server says about the model it has loaded: its slot window, which
+ * training metadata does not give, and whether the chat template can carry
+ * tools. The server answers the second by rendering a whole exchange, tool call
+ * and tool reply included, so a template that rejects the reply fails it.
+ */
+const loadedModelHints = (
   baseUrl: string,
   headers: Record<string, string>,
   signal?: AbortSignal
-): Promise<number | undefined> =>
+): Promise<ProviderModel["capabilityHints"]> =>
   readOptionalMetadata(
     async (bounded) => {
       const response = await fetch(`${baseUrl.replace(/\/v1\/?$/, "")}/props`, {
@@ -35,13 +41,27 @@ const loadedContextLength = (
         signal: bounded
       })
       if (!response.ok) return undefined
-      const size = (await response.json())?.default_generation_settings?.n_ctx
-      return typeof size === "number" && Number.isSafeInteger(size) && size > 0
-        ? size
-        : undefined
+      const props = await response.json()
+      const size = props?.default_generation_settings?.n_ctx
+      const template = props?.chat_template_caps
+      const hints = {
+        ...(typeof size === "number" && Number.isSafeInteger(size) && size > 0
+          ? { contextLength: size }
+          : {}),
+        ...(template?.supports_tools === true &&
+        template.supports_tool_calls === true
+          ? { capabilityTags: [CAPABILITY_TAG_TOOL_USE] }
+          : {})
+      }
+      return Object.keys(hints).length ? hints : undefined
     },
     undefined,
     signal
+  )
+
+const refusesTools = (error: unknown): boolean =>
+  /requires --jinja/i.test(
+    `${(error as { debug?: unknown })?.debug ?? ""} ${getErrorMessage(error)}`
   )
 
 export class LlamaCppProvider extends OpenAICompatibleProvider {
@@ -55,11 +75,31 @@ export class LlamaCppProvider extends OpenAICompatibleProvider {
       modelUnload: false,
       modelDelete: false,
       providerVersion: false,
-      // llama.cpp exposes OpenAI tool transport, but support ultimately depends
-      // on the loaded model's chat template. Some templates can emit a tool
-      // call yet reject the required follow-up `tool` role with HTTP 500, so
-      // native tools must be enabled only by model evidence or user override.
+      /**
+       * llama.cpp exposes OpenAI tool transport, but support depends on the
+       * loaded model's chat template. Some can emit a tool call yet reject the
+       * follow-up `tool` role with HTTP 500, so native tools need evidence
+       * about the model: what the server reports, a probe or the user's word.
+       */
       toolCalling: false
+    }
+  }
+
+  /**
+   * A server started with `--no-jinja` reports what its template could do and
+   * then refuses every request that has tools. The question is asked without.
+   */
+  override async streamChat(
+    ...[request, onChunk, signal]: Parameters<
+      OpenAICompatibleProvider["streamChat"]
+    >
+  ): Promise<void> {
+    try {
+      await super.streamChat(request, onChunk, signal)
+    } catch (error) {
+      if (!request.tools?.length || !refusesTools(error)) throw error
+      logger.info("The server takes no tools; asking without them", "LlamaCpp")
+      await super.streamChat({ ...request, tools: undefined }, onChunk, signal)
     }
   }
 
@@ -132,11 +172,11 @@ export class LlamaCppProvider extends OpenAICompatibleProvider {
           : []
       /**
        * An unqualified /props describes one model. A router serving several
-       * cannot say whose window it reported, so the hint stays unknown.
+       * cannot say whose window it reported, so the hints stay unknown.
        */
-      const contextLength =
+      const capabilityHints =
         list.length === 1
-          ? await loadedContextLength(cleanBase, this.authHeaders(), signal)
+          ? await loadedModelHints(cleanBase, this.authHeaders(), signal)
           : undefined
 
       return list.map((item: LlamaCppModel) => {
@@ -175,9 +215,7 @@ export class LlamaCppProvider extends OpenAICompatibleProvider {
             parameter_size: paramSize,
             quantization_level: ""
           },
-          ...(contextLength && {
-            capabilityHints: { contextLength }
-          })
+          ...(capabilityHints && { capabilityHints })
         }
       })
     } catch (e) {

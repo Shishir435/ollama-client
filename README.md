@@ -12,6 +12,8 @@ A local AI sidebar for any web page. Ask about what you are reading with Ollama,
   <img alt="License" src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" />
 </p>
 
+<img alt="A question about the open article, answered in the side panel by a local model" src=".github/screenshots/ask-the-page.png" width="800" />
+
 [Docs](https://www.ollamaclient.in/) · [Provider setup](https://www.ollamaclient.in/guides/provider-setup/) · [Privacy](https://www.ollamaclient.in/legal/privacy-policy/) · [Issues](https://github.com/Shishir435/ollama-client/issues)
 
 ## Get started
@@ -25,7 +27,8 @@ A local AI sidebar for any web page. Ask about what you are reading with Ollama,
 - **Streaming chat** in the side panel, the Firefox sidebar or a full tab, with stop, edit-in-place, branching, tags, export, print and backup.
 - **Providers:** Ollama, LM Studio and llama.cpp built in; vLLM, LocalAI, KoboldCPP or any OpenAI-compatible server, and Anthropic, as custom providers.
 - **Local RAG** over your files: hybrid keyword + vector search, with offline embeddings bundled in the extension.
-- **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves.
+- **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves. A local model without tool support gets the page you are on with your question.
+- **Summaries** of long articles and videos, read part by part from start to end.
 - **Find on this page** by meaning, with a model that runs in the extension. No chat model needed.
 - **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
 - **Vision** for models that support images.

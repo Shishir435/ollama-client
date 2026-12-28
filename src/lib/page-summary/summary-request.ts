@@ -66,6 +66,10 @@ export const pageSummaryStyle = (
 const CURRENT_PAGE =
   /\b(?:(?:this|the|current|open) (?:web ?)?(?:page|site|website|article|video|clip|post|blog|paper|pdf|tab|talk|podcast|interview|lecture|lesson|episode|story|essay)|diese\w* (?:seite|artikel|video)|(?:est[ea]|del|de la) (?:página|artículo|v[ií]deo)|cette (?:page|vidéo)|cet article|quest[ao] (?:pagina|articolo|video)|(?:is|ye|yeh) (?:page|video|article))(?![\p{L}\p{M}])|(?:эт\p{L}+ (?:страниц|стать|видео)|इस (?:पेज|पृष्ठ|लेख|वीडियो|विडियो)|この(?:ページ|記事|動画|ビデオ)|[这這][个個篇]?(?:页面|頁面|网页|網頁|文章|视频|視頻|影片))/iu
 
+/** Whether the message says "this page", "this video" or the like. */
+export const namesCurrentPage = (message: string): boolean =>
+  CURRENT_PAGE.test(message)
+
 /** Longer than this and a message without the page's name is about something. */
 const MAX_BARE_CHARS = 40
 
@@ -81,7 +85,7 @@ export const asksForCurrentPage = (
   return (
     message.trim() !== "" &&
     style !== undefined &&
-    (CURRENT_PAGE.test(message) ||
+    (namesCurrentPage(message) ||
       (emptyChat && message.trim().length <= MAX_BARE_CHARS))
   )
 }

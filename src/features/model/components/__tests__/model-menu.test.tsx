@@ -378,6 +378,39 @@ describe("ModelMenu", () => {
     expect(names).not.toContain("vector-b")
   })
 
+  it("hands over the provider with the model, as two can share a name", async () => {
+    const onSelectModel = vi.fn()
+    const row = (providerId: string) => ({
+      name: "same",
+      model: "same",
+      size: 0,
+      providerId,
+      providerName: providerId,
+      details: { family: "" }
+    })
+    useProviderModelsMock.mockReturnValue({
+      ...useProviderModelsMock(),
+      models: [row("ollama"), row("lm-studio")]
+    })
+    render(
+      <ModelMenu tooltipTextContent="Again" onSelectModel={onSelectModel} />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /^Again/ }))
+    fireEvent.click(
+      await screen.findByRole("button", { name: "model.menu.models_label" })
+    )
+    const row2 = screen
+      .getAllByRole("option")
+      .find((option) => option.id.includes("lm-studio")) as HTMLElement
+    fireEvent.click(row2.querySelector("button") ?? row2)
+    await waitFor(() =>
+      expect(onSelectModel).toHaveBeenCalledExactlyOnceWith({
+        modelId: "same",
+        providerId: "lm-studio"
+      })
+    )
+  })
+
   it("breaks identical-name ties by provider consistently in both directions", async () => {
     useProviderModelsMock.mockReturnValue({
       ...useProviderModelsMock(),

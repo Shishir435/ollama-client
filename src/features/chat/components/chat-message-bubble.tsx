@@ -10,7 +10,7 @@ import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-
 import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
 import { hasConsequentialToolEffects } from "@/features/chat/lib/retry-safety"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 import { ChatErrorReportAction } from "./chat-error-report-action"
 import { ChatMessageContainer } from "./chat-message-container"
 import { ChatMessageContent } from "./chat-message-content"
@@ -104,7 +104,7 @@ export const ChatMessageBubble = memo(
   }: {
     msg: ChatMessage
     sessionId?: string
-    onRegenerate?: (model?: string) => void
+    onRegenerate?: (model?: SelectedModelRef) => void
     isBusy?: boolean
     isLoading?: boolean
     isStreaming?: boolean

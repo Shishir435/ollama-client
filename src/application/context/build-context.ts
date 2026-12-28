@@ -101,6 +101,13 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    */
   contextLengthHint?: number
   /**
+   * The page open beside the chat, for a model that cannot ask to read it.
+   * Nobody attached it, so it is offered: the message may be about something
+   * else. Runtime-only, and left out of the receipt's pages, so that a later
+   * message to another model never brings it along.
+   */
+  openPage?: PageDocument
+  /**
    * Throw `PageSearchNeededError` instead of searching a page that does not go
    * in whole. A search embeds the page, and the provider for that can be a
    * remote one: a page must not reach it before the user has sent anything.
@@ -345,6 +352,7 @@ const appendPageRetrieval = async ({
   options,
   pages,
   fromEarlier,
+  unasked = false,
   instruction,
   queryForRag,
   classification,
@@ -356,6 +364,8 @@ const appendPageRetrieval = async ({
   pages: () => Promise<PageDocument[]>
   /** Pages of earlier messages add what matches the question, or nothing. */
   fromEarlier: boolean
+  /** A page nobody attached: its text stays on the user's own machines. */
+  unasked?: boolean
   /** Replaces the strict default once a page has something to add. */
   instruction?: string
   queryForRag: string
@@ -397,18 +407,24 @@ const appendPageRetrieval = async ({
         }),
     matchesOnly: fromEarlier,
     wholeOnly: options.wholePagesOnly,
+    ownNetworkOnly: unasked,
     fits: (sources) => assembly.fits(sources, maxPageChars),
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()
 
-  const allowed = fromEarlier
-    ? new Set(
-        (
-          await pagesStillAllowed(documents, options.retrievalPolicy?.sessionId)
-        ).map((page) => page.id)
-      )
-    : undefined
+  /** Look once more whether a page this message did not bring may be sent. */
+  const allowed =
+    fromEarlier || unasked
+      ? new Set(
+          (
+            await pagesStillAllowed(
+              documents,
+              options.retrievalPolicy?.sessionId
+            )
+          ).map((page) => page.id)
+        )
+      : undefined
   const sources = allowed
     ? pageContext.sources.filter(
         ({ fileId }) => fileId !== undefined && allowed.has(fileId)
@@ -504,6 +520,10 @@ const earlierSourcesPrompt = (
   }[sources]
   return `The <doc> blocks are passages from ${origin} earlier in this chat. If the message is about those ${sources}, answer from the passages and say so when they lack the answer. Otherwise ignore them.`
 }
+
+/** The same for the page open beside the chat, which nobody attached. */
+const openPagePrompt = (withEarlierPages: boolean): string =>
+  `The <doc> blocks are from the web page open beside this chat${withEarlierPages ? " and from pages used earlier in it" : ""}. If the message is about ${withEarlierPages ? "those pages" : "that page"}, answer from them and say so when they lack the answer. Otherwise ignore them and answer normally.`
 
 /** Whether the file scope comes from earlier messages, not this one or a set. */
 const usesChatFiles = (options: BuildRagContextOptions): boolean =>
@@ -659,7 +679,7 @@ const appendMemoryRetrieval = async ({
   }
   if (memoryResults.length > 0 && assembly.remainingRagBudget > 0) {
     const { sources } = formatEnhancedResults(memoryResults)
-    assembly.appendStoredContext(sources, queryForRag, () => "memory")
+    assembly.appendMemory(sources, queryForRag)
   }
   assembly.finishActivity(memoryEvent, {
     resultCount: memoryResults.length,
@@ -698,7 +718,8 @@ const runRagPipeline = async (
     confidence: classification.confidence,
     shouldUseRAG: classification.shouldUseRAG
   })
-  if (!classification.shouldUseRAG) {
+  const { openPage } = options
+  if (!classification.shouldUseRAG && !openPage) {
     logger.info("Skipping RAG for conversational query", "useChat")
     return
   }
@@ -737,23 +758,32 @@ const runRagPipeline = async (
     })
   } else {
     const pages = await findChatPages(options)
+    /** "Only from the page" is a rule the user set, so it stays strict. */
+    const offered = (instruction: string) =>
+      options.groundedOnlyMode ? {} : { instruction }
+    const share = withChatFiles || (pages && openPage) ? 2 : 1
     if (pages)
       chatPages = await appendPageRetrieval({
         ...page,
         pages,
         fromEarlier: true,
-        /** "Only from the page" is a rule the user set, so it stays strict. */
-        ...(options.groundedOnlyMode
-          ? {}
-          : {
-              instruction: earlierSourcesPrompt(
-                withChatFiles ? "files and pages" : "pages"
-              )
-            }),
-        maxPageChars: withChatFiles
-          ? Math.floor(maxPageChars / 2)
-          : maxPageChars
+        ...offered(
+          openPage
+            ? openPagePrompt(true)
+            : earlierSourcesPrompt(withChatFiles ? "files and pages" : "pages")
+        ),
+        maxPageChars: Math.floor(maxPageChars / share)
       })
+    if (openPage)
+      await appendPageRetrieval({
+        ...page,
+        pages: async () => [openPage],
+        fromEarlier: false,
+        unasked: true,
+        ...offered(openPagePrompt(chatPages.length > 0)),
+        maxPageChars: Math.floor(maxPageChars / share)
+      })
+    if (!classification.shouldUseRAG) return
   }
   return {
     query: queryForRag,

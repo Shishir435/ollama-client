@@ -5,13 +5,21 @@ import { getToolFamily } from "@/lib/tools/tool-families"
 import type { ToolDefinition } from "@/lib/tools/types"
 import type { Workspace } from "./catalog"
 
+const isCloudModel = (model: string) =>
+  isOllamaCloudModel(model) || /(?:-cloud|:cloud)(?::|$)/i.test(model.trim())
+
 export const isLocalModel = (
   provider: Pick<ProviderConfig, "id" | "baseUrl">,
   model: string
+) => providerEndpointScope(provider) === "loopback" && !isCloudModel(model)
+
+/** A model on this computer or on another one in the user's own network. */
+export const isOwnNetworkModel = (
+  provider: Pick<ProviderConfig, "id" | "baseUrl">,
+  model: string
 ) =>
-  providerEndpointScope(provider) === "loopback" &&
-  !isOllamaCloudModel(model) &&
-  !/(?:-cloud|:cloud)(?::|$)/i.test(model.trim())
+  ["loopback", "local-network"].includes(providerEndpointScope(provider)) &&
+  !isCloudModel(model)
 
 export const workspaceAllowsTool = (
   workspace: Workspace | undefined,

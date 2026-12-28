@@ -14,7 +14,8 @@ vi.mock("@/lib/tools/internal/tab-utils", () => ({
   readTabContent: mocks.read
 }))
 vi.mock("@/lib/browser-tab-access", () => ({
-  classifyTabAccess: mocks.access
+  classifyTabAccess: mocks.access,
+  queryActiveTab: vi.fn()
 }))
 vi.mock("@/application/context/chat-context-switches", () => ({
   readChatContextSwitch: mocks.pageSwitch
@@ -34,7 +35,8 @@ vi.mock("@/background/lib/chat-prompt", () => ({
 }))
 vi.mock("@/lib/workspaces/catalog", () => ({ workspaceFor: async () => null }))
 vi.mock("@/lib/workspaces/policy", () => ({
-  isLocalModel: () => mocks.local
+  isLocalModel: () => mocks.local,
+  isOwnNetworkModel: () => mocks.local
 }))
 
 import type { BuildRagContextOptions } from "@/application/context/build-context"

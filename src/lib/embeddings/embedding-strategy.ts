@@ -18,6 +18,7 @@ import { ProviderManager } from "@/lib/providers/manager"
 import type { LLMProvider } from "@/lib/providers/types"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
+import { isOwnNetworkModel } from "@/lib/workspaces/policy"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import { getEmbeddingConfig } from "./config"
 import { generateBundledEmbedding } from "./native/client"
@@ -508,6 +509,37 @@ const buildAttempts = async (
   }
 }
 
+const withFingerprints = (
+  attempts: EmbedAttempt[]
+): Pick<EmbeddingPlan, "attempts" | "fingerprint" | "cacheFingerprint"> => {
+  const primary = attempts.find(
+    (attempt) => attempt.route === "bundled" || attempt.provider?.embed
+  )
+  return {
+    attempts,
+    fingerprint: planFingerprint(attempts),
+    ...(primary ? { cacheFingerprint: attemptFingerprint(primary) } : {})
+  }
+}
+
+/**
+ * The same plan without the routes that leave the user's own machines, for text
+ * nobody chose to send. It may have no route left.
+ */
+export const onOwnNetwork = ({
+  attempts,
+  maxChars
+}: EmbeddingPlan): EmbeddingPlan => ({
+  ...withFingerprints(
+    attempts.filter(
+      ({ route, provider, model }) =>
+        route === "bundled" ||
+        (provider && isOwnNetworkModel(provider.config, model))
+    )
+  ),
+  maxChars
+})
+
 /**
  * Resolves the full route plan once.
  *
@@ -524,17 +556,9 @@ export const resolveEmbeddingPlan = async (
     requestedModel,
     externalOnly
   )
-  const primaryAttempt = attempts.find(
-    (attempt) => attempt.route === "bundled" || attempt.provider?.embed
-  )
-
   return {
-    attempts,
+    ...withFingerprints(attempts),
     sharedAttempt,
-    fingerprint: planFingerprint(attempts),
-    ...(primaryAttempt
-      ? { cacheFingerprint: attemptFingerprint(primaryAttempt) }
-      : {}),
     /**
      * Rows indexed at an earlier, larger chunk size are embedded again when the
      * model changes, so the limit never drops below the size they were cut to.

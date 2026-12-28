@@ -51,6 +51,24 @@ describe("selection action prompt builder", () => {
     expect(prompt.messages[3].content).toContain("Make it shorter")
     expect(prompt.messages[3].content).toContain("Output in English")
   })
+  it("explains a word by the text around it, and only for Explain", () => {
+    const near = { ...selection, surroundingText: "Shares vest after a cliff." }
+    const { messages } = buildSelectionActionPrompt({
+      actionId: "explain",
+      selection: near
+    })
+    const explain = messages[1].content
+    expect(messages[0].content).toContain(
+      "not present in the selected text or the text around it."
+    )
+    expect(explain).toContain("Shares vest after a cliff.")
+    expect(explain).toContain("where it stands on this page")
+    const summarize = buildSelectionActionPrompt({
+      actionId: "summarize",
+      selection: near
+    }).messages[1].content
+    expect(summarize).not.toContain("Shares vest after a cliff.")
+  })
   it("registers expected v1 actions", () => {
     expect(SELECTION_ACTIONS.map((action) => action.id)).toEqual([
       "summarize",
