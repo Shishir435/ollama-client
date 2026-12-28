@@ -17,6 +17,14 @@ vi.mock("@/features/workspaces/store", () => ({
 }))
 vi.mock("@/hooks/use-setting", () => ({ useSetting: () => ["default"] }))
 
+const vectors = vi.hoisted(() => ({ changed: () => {} }))
+vi.mock("@/lib/embeddings/vector-change-signal", () => ({
+  onVectorChangeElsewhere: (listener: () => void) => {
+    vectors.changed = listener
+    return () => undefined
+  }
+}))
+
 import type { ChatMessage } from "@/types"
 import { useHasOwnSources } from "../use-has-own-sources"
 
@@ -54,4 +62,15 @@ it("never carries the answer over to another chat", async () => {
   rerender()
   expect(result.current).toBeUndefined()
   await waitFor(() => expect(result.current).toBe(true))
+})
+
+it("notices a file removed in the library, once for many changes", async () => {
+  mocks.policy.mockResolvedValue({ fileIds: ["f"] })
+  const { result } = renderHook(() => useHasOwnSources([]))
+  await waitFor(() => expect(result.current).toBe(true))
+  mocks.policy.mockResolvedValue({ fileIds: [] })
+  vectors.changed()
+  vectors.changed()
+  await waitFor(() => expect(result.current).toBe(false))
+  expect(mocks.policy).toHaveBeenCalledTimes(2)
 })

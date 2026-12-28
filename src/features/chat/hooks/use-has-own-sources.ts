@@ -8,9 +8,12 @@ import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-swi
 import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useWorkspace } from "@/features/workspaces/store"
 import { useSetting } from "@/hooks/use-setting"
+import { onVectorChangeElsewhere } from "@/lib/embeddings/vector-change-signal"
 import { logger } from "@/lib/logger"
 import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
 import type { ChatMessage } from "@/types"
+
+const RELOAD_DELAY_MS = 250
 
 /**
  * Whether questions in this chat are answered from its files or a knowledge
@@ -39,27 +42,37 @@ export const useHasOwnSources = (
   const [read, setRead] = useState<{ scope: string; own: boolean }>()
 
   useEffect(() => {
-    let active = true
-    void resolveRetrievalPolicy({
-      ...(currentSessionId ? { sessionId: currentSessionId } : {}),
-      memoryEnabled: false,
-      groundedOnlyMode: false,
-      messages: latest.current
+    let request = 0
+    const load = () => {
+      const id = ++request
+      void resolveRetrievalPolicy({
+        ...(currentSessionId ? { sessionId: currentSessionId } : {}),
+        memoryEnabled: false,
+        groundedOnlyMode: false,
+        messages: latest.current
+      })
+        .then((policy) => {
+          if (id === request) setRead({ scope, own: hasOwnSources(policy) })
+        })
+        .catch((error) => {
+          logger.warn(
+            "The chat's sources could not be read",
+            "useHasOwnSources",
+            { error }
+          )
+        })
+    }
+    load()
+    /** A file removed in the library is no longer searched. Indexing reports often. */
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const unsubscribe = onVectorChangeElsewhere(() => {
+      clearTimeout(timer)
+      timer = setTimeout(load, RELOAD_DELAY_MS)
     })
-      .then((policy) => {
-        if (active) setRead({ scope, own: hasOwnSources(policy) })
-      })
-      .catch((error) => {
-        logger.warn(
-          "The chat's sources could not be read",
-          "useHasOwnSources",
-          {
-            error
-          }
-        )
-      })
     return () => {
-      active = false
+      request = -1
+      clearTimeout(timer)
+      unsubscribe()
     }
   }, [scope, leafId, currentSessionId])
 
