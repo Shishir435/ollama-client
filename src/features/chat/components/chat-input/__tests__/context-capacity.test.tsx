@@ -55,9 +55,6 @@ vi.mock("@/features/workspaces/store", () => ({
 }))
 vi.mock("@/hooks/use-setting", () => ({ useSetting: () => [{}] }))
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
-vi.mock("../../../stores/load-stream-store", () => ({
-  useLoadStream: () => ({ isLoading: false, isStreaming: false })
-}))
 vi.mock("../../../stores/selection-context-store", () => ({
   useSelectionContext: () => ({ items: [], remove: vi.fn() })
 }))

@@ -528,6 +528,8 @@
       "chat_create_failed_description": "Creazione della chat non riuscita. Riprova.",
       "chat_in_use_title": "Questa chat è in uso in un'altra finestra",
       "chat_in_use_description": "Potrebbe esserci un nuovo messaggio. Controlla, poi riprova.",
+      "answering_elsewhere_title": "Un'altra chat sta ancora rispondendo",
+      "answering_elsewhere_description": "Attendi la fine di quella risposta oppure apri quella chat e interrompila.",
       "message_save_failed_title": "Impossibile inviare il messaggio",
       "message_save_failed_description": "Salvataggio del messaggio non riuscito. Riprova.",
       "tools_omitted_title": "Risposta senza strumenti",

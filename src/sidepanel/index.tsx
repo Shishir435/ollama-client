@@ -10,7 +10,6 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Chat } from "@/features/chat/components/chat"
 import { useClearAnswerBadge } from "@/features/chat/hooks/use-clear-answer-badge"
-import { useEmbeddingMigration } from "@/features/chat/hooks/use-embedding-migration"
 import { useInterruptedTurnRecovery } from "@/features/chat/hooks/use-interrupted-turn-recovery"
 import { NativeEmbeddingAnnouncementDialog } from "@/features/model/components/native-embedding-announcement-dialog"
 import { useAppearance } from "@/hooks/use-appearance"
@@ -62,7 +61,6 @@ const IndexSidePanel = () => {
   useThemeWatcher()
   useAppearance()
   useLanguageSync()
-  useEmbeddingMigration()
   useProviderStorageMigration()
   useInterruptedTurnRecovery()
   useClearAnswerBadge()

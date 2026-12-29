@@ -528,6 +528,8 @@
       "chat_create_failed_description": "La création de la discussion a échoué. Réessaie, s'il te plaît.",
       "chat_in_use_title": "Cette discussion est utilisée dans une autre fenêtre",
       "chat_in_use_description": "Il y a peut-être un nouveau message. Vérifiez, puis réessayez.",
+      "answering_elsewhere_title": "Une autre discussion est en train de répondre",
+      "answering_elsewhere_description": "Attendez la fin de cette réponse, ou ouvrez cette discussion et arrêtez-la.",
       "message_save_failed_title": "Impossible d'envoyer le message",
       "message_save_failed_description": "L'enregistrement du message a échoué. Réessaie, s'il te plaît.",
       "tools_omitted_title": "Réponse sans les outils",

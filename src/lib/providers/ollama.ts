@@ -43,6 +43,7 @@ import {
   type ReasoningEffortSupport
 } from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
+import { createToolCallId } from "./tool-call-id"
 import {
   type ChatRequest,
   type EmbeddingSupport,
@@ -248,14 +249,11 @@ interface OllamaToolCall {
 }
 
 /** Ollama tool call → normalized {@link ToolCall}. Arguments arrive as an object. */
-const normalizeOllamaToolCall = (
-  raw: OllamaToolCall,
-  index: number
-): ToolCall => {
+const normalizeOllamaToolCall = (raw: OllamaToolCall): ToolCall => {
   const name = raw.function?.name ?? ""
   const args = raw.function?.arguments
   return {
-    id: raw.id || `${name || "tool"}_${index}`,
+    id: raw.id || createToolCallId(),
     name,
     arguments:
       args && typeof args === "object" ? (args as Record<string, unknown>) : {}

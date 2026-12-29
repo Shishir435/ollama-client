@@ -42,17 +42,6 @@ export const messageRevision = async (message: {
 const onlyDerived = (reason?: MessageFenceReason): boolean =>
   reason === "cleared" || reason === "rebuilding"
 
-/** Leave out messages whose memory the user cleared. */
-export const withoutClearedMessages = async (
-  messageIds: number[]
-): Promise<number[]> => {
-  const states = await vectorDb.messageState.bulkGet(messageIds)
-  return messageIds.filter(
-    (_, index) =>
-      !(states[index]?.deleted && states[index].reason === "cleared")
-  )
-}
-
 /** The user asked for everything back, so cleared messages may be indexed again. */
 export const reopenClearedMessages = async (): Promise<void> => {
   await vectorDb.messageState

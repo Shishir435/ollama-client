@@ -7,7 +7,6 @@ const COVERAGE_SHARD = process.env.VITEST_COVERAGE_SHARD === "true"
 const COVERAGE_TEST_TIMEOUT_MS = 30_000
 
 const THREAD_TEST_PATTERNS = [
-  "src/features/chat/hooks/__tests__/use-embedding-migration.test.ts",
   "src/lib/__tests__/backup-service.test.ts",
   "src/lib/persistence/**/__tests__/*.{test,spec}.{ts,tsx}",
   "src/lib/repositories/__tests__/{chat-history-facade,sqlite-chat-history}.test.ts",

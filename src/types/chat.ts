@@ -537,8 +537,11 @@ export interface ChatInput {
 export interface LoadStreamState {
   isLoading: boolean
   isStreaming: boolean
+  /** The chat the answer belongs to; null while a new chat is being created. */
+  answeringSessionId: string | null
   setIsLoading: (loading: boolean) => void
   setIsStreaming: (streaming: boolean) => void
+  setAnsweringSession: (sessionId: string | null) => void
 }
 
 export interface ChatSessionState {

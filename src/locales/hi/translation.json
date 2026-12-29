@@ -528,6 +528,8 @@
       "chat_create_failed_description": "चैट बनाना विफल रहा। कृपया दोबारा कोशिश करें।",
       "chat_in_use_title": "यह चैट किसी दूसरी विंडो में इस्तेमाल हो रही है",
       "chat_in_use_description": "शायद कोई नया संदेश आया हो। देखें, फिर दोबारा कोशिश करें।",
+      "answering_elsewhere_title": "किसी दूसरी चैट में अभी जवाब आ रहा है",
+      "answering_elsewhere_description": "उस जवाब के पूरा होने का इंतज़ार करें, या वह चैट खोलकर उसे रोकें।",
       "message_save_failed_title": "संदेश भेजा नहीं जा सका",
       "message_save_failed_description": "संदेश सहेजना विफल रहा। कृपया दोबारा कोशिश करें।",
       "tools_omitted_title": "टूल के बिना जवाब दिया जा रहा है",

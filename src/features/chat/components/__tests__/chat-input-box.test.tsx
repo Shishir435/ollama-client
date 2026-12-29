@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ChatInputBox } from "@/features/chat/components/chat-input-box"
+import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 
 const composer = vi.hoisted(() => ({
   focusRequest: 0,
@@ -19,6 +20,8 @@ vi.mock("@/features/chat/hooks/use-selection-handoff", () => ({
  * client and the test logs an unhandled rejection it never asked for.
  */
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
+  chatSessionStore: { getState: () => ({ currentSessionId: "open" }) },
+  useChatSessionStore: () => "open",
   useChatSessions: () => ({
     currentSessionId: undefined,
     sessions: [],
@@ -81,10 +84,6 @@ vi.mock("@/features/chat/stores/chat-input-store", () => ({
       setFocused
     }
   }
-}))
-
-vi.mock("@/features/chat/stores/load-stream-store", () => ({
-  useLoadStream: () => ({ isLoading: false })
 }))
 
 vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
@@ -213,6 +212,22 @@ describe("ChatInputBox", () => {
     rerender(<ChatInputBox onSend={vi.fn()} stopGeneration={vi.fn()} />)
 
     expect(document.activeElement).toBe(field)
+  })
+
+  it("does not send, and stops nothing, while another chat is answering", () => {
+    loadStreamStore.setState({ isStreaming: true, answeringSessionId: "other" })
+    const onSend = vi.fn()
+    const stopGeneration = vi.fn()
+    render(<ChatInputBox onSend={onSend} stopGeneration={stopGeneration} />)
+
+    fireEvent.keyDown(
+      screen.getByPlaceholderText("Type a message or ctrl + /"),
+      { key: "Enter" }
+    )
+
+    expect(onSend).not.toHaveBeenCalled()
+    expect(stopGeneration).not.toHaveBeenCalled()
+    loadStreamStore.setState({ isStreaming: false, answeringSessionId: null })
   })
 
   it("does not send on the Enter that commits an IME candidate", () => {

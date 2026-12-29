@@ -13,6 +13,7 @@ import {
 import {
   focusSelectionAnchor,
   getSelectionCapture,
+  isSameSelection,
   pickReturnFocusTarget,
   type SelectionCapture
 } from "@/features/selection-actions/dom"
@@ -257,6 +258,8 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
           hide()
           return
         }
+        const shown = overlayOpen ? captureRef.current : null
+        if (shown && isSameSelection(shown, capture)) return
         captureRef.current = {
           ...capture,
           range: capture.range?.cloneRange()
@@ -271,8 +274,15 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
         renderApp()
       }
 
-      const queueSelectionCheck = () =>
-        window.setTimeout(handleSelectionChange, 80)
+      /**
+       * One check, once the selection rests. A drag reports every character it
+       * passes, and each check draws a new toolbar on the page.
+       */
+      let selectionCheck: number | undefined
+      const queueSelectionCheck = () => {
+        window.clearTimeout(selectionCheck)
+        selectionCheck = window.setTimeout(handleSelectionChange, 80)
+      }
 
       const handleEscape = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
@@ -389,6 +399,7 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       queueSelectionCheck()
 
       ctx.onInvalidated(() => {
+        window.clearTimeout(selectionCheck)
         document.removeEventListener(
           "selectionchange",
           queueSelectionCheck,

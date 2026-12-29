@@ -44,6 +44,7 @@ const pool = Array.from({ length: 21 }, (_, i) => message(i + 1))
 const range = (from: number, to: number) => pool.slice(from - 1, to)
 
 const props = {
+  isBusy: false,
   isLoading: false,
   isStreaming: false,
   onRegenerate: vi.fn(),

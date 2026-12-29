@@ -528,6 +528,8 @@
       "chat_create_failed_description": "チャットの作成に失敗しました。もう一度お試しください。",
       "chat_in_use_title": "このチャットは別のウィンドウで使用中です",
       "chat_in_use_description": "新しいメッセージがあるかもしれません。確認してから、もう一度お試しください。",
+      "answering_elsewhere_title": "別のチャットがまだ回答中です",
+      "answering_elsewhere_description": "その回答が終わるまで待つか、そのチャットを開いて停止してください。",
       "message_save_failed_title": "メッセージを送信できませんでした",
       "message_save_failed_description": "メッセージの保存に失敗しました。もう一度お試しください。",
       "tools_omitted_title": "ツールなしで回答しています",

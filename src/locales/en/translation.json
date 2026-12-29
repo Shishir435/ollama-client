@@ -561,6 +561,8 @@
       "chat_create_failed_description": "Creating the chat failed. Please try again.",
       "chat_in_use_title": "This chat is in use in another window",
       "chat_in_use_description": "It may have a new message. Check it, then try again.",
+      "answering_elsewhere_title": "Another chat is still answering",
+      "answering_elsewhere_description": "Wait for that answer to finish, or open that chat and stop it.",
       "message_save_failed_title": "Couldn't send message",
       "message_save_failed_description": "Saving the message failed. Please try again.",
       "tools_omitted_title": "Answering without tools",

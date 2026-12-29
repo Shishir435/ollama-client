@@ -8,6 +8,7 @@ import {
   findLatestLeafDescendant,
   findNewestStructuralLeaf,
   groupFilesByMessageId,
+  pathLimitKeepingShown,
   traversePathFromLeaf,
   traversePathFromLeafWithFetcher
 } from "../message-tree"
@@ -83,6 +84,26 @@ describe("traversePathFromLeaf", () => {
       path: [],
       hasMore: true
     })
+  })
+})
+
+describe("pathLimitKeepingShown", () => {
+  const chain = Array.from({ length: 10 }, (_, i) =>
+    msg({ id: i + 1, parentId: i || undefined, timestamp: i })
+  )
+
+  it("reads back to the oldest message shown", () => {
+    expect(pathLimitKeepingShown(chain, 10, 3, 4)).toBe(8)
+  })
+
+  it("reads one page when less is shown, or nothing yet", () => {
+    expect(pathLimitKeepingShown(chain, 10, 9, 4)).toBe(4)
+    expect(pathLimitKeepingShown(chain, 10, undefined, 4)).toBe(4)
+  })
+
+  it("reads one page when the oldest shown is on another branch", () => {
+    const branch = msg({ id: 11, parentId: 2, timestamp: 11 })
+    expect(pathLimitKeepingShown([...chain, branch], 11, 5, 4)).toBe(4)
   })
 })
 

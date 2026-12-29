@@ -80,6 +80,7 @@ vi.mock("@/features/chat/components/chat-input/context-capacity", () => ({
 }))
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   chatSessionStore: { getState: () => boundary.sessions },
+  useChatSessionStore: () => null,
   useChatSessions: () => ({
     currentSessionId: undefined,
     sessions: [],
@@ -166,9 +167,6 @@ vi.mock("@/features/chat/hooks/use-chat-input-attachments", () => ({
     clearImages: boundary.clearImages,
     clearAllProcessingStates: boundary.clearFiles
   })
-}))
-vi.mock("@/features/chat/stores/load-stream-store", () => ({
-  useLoadStream: () => ({ isLoading: false })
 }))
 vi.mock("@/features/tabs/hooks/use-tab-contents", () => ({
   useTabContents: () => ({ loadingIds: {} })

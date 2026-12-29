@@ -5,6 +5,7 @@ import {
   findLatestLeafDescendant,
   findNewestStructuralLeaf,
   groupFilesByMessageId,
+  pathLimitKeepingShown,
   traversePathFromLeaf
 } from "@/features/sessions/lib/message-tree"
 import { CHAT_PAGINATION_LIMIT } from "@/lib/constants"
@@ -148,15 +149,20 @@ export const createChatSessionMessageActions = (
     const { path: pathNodes, hasMore } = traversePathFromLeaf(
       treeNodes,
       leafId,
-      CHAT_PAGINATION_LIMIT
+      pathLimitKeepingShown(
+        treeNodes,
+        leafId,
+        shown()?.[0]?.id,
+        CHAT_PAGINATION_LIMIT
+      )
     )
 
     const messageIds = pathNodes
       .map((m) => m.id)
       .filter((id): id is number => typeof id === "number")
 
-    // Whole rows are read only for the <=CHAT_PAGINATION_LIMIT ids on the
-    // resolved path; the rest of the tree never leaves the worker.
+    // Whole rows are read only for the ids on the resolved part of the
+    // path; the rest of the tree never leaves the worker.
     const [pathMessages, files] = await Promise.all([
       messageIds.length > 0 ? repo.getMessagesByIds(messageIds) : [],
       messageIds.length > 0 ? repo.getFileMetadataByMessageIds(messageIds) : []

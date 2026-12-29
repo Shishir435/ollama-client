@@ -13,6 +13,10 @@ import { useTranslation } from "react-i18next"
 import { ComposerShell } from "@/components/layout/composer-shell"
 import { Textarea } from "@/components/ui/textarea"
 import { StorageFullNotice } from "@/features/chat/components/storage-full-notice"
+import {
+  useChatActivity,
+  useRefuseWhileAnsweringElsewhere
+} from "@/features/chat/hooks/use-chat-activity"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useChatInputAttachments } from "@/features/chat/hooks/use-chat-input-attachments"
 import { useSelectionHandoff } from "@/features/chat/hooks/use-selection-handoff"
@@ -23,7 +27,6 @@ import {
   useChatInput,
   useComposerUi
 } from "@/features/chat/stores/chat-input-store"
-import { useLoadStream } from "@/features/chat/stores/load-stream-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { FilePickerInput } from "@/features/file-upload/components/file-upload-button"
 import { PromptSelectorSheet } from "@/features/prompt/components/prompt-selector-sheet"
@@ -93,7 +96,8 @@ export const ChatInputBox = memo(function ChatInputBox({
     setPromptLibraryOpen,
     setFocused
   } = useComposerUi()
-  const { isLoading } = useLoadStream()
+  const { isLoading } = useChatActivity()
+  const refuseWhileAnsweringElsewhere = useRefuseWhileAnsweringElsewhere()
   const { selectedTabIds } = useSelectedTabs()
   const { items: selectionContext } = useSelectionContext()
   const { loadingIds, tabContents } = useTabContents()
@@ -317,6 +321,7 @@ export const ChatInputBox = memo(function ChatInputBox({
      * (capturing a screenshot) against a second Enter triggering a double send.
      */
     if (isLoading || sendingRef.current) return
+    if (refuseWhileAnsweringElsewhere()) return
     sendingRef.current = true
 
     try {

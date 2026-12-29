@@ -53,13 +53,6 @@ vi.mock("@/features/sessions/stores/chat-session-store", () => ({
   useChatSessions: () => ({ currentSessionId: mocks.session.current })
 }))
 
-vi.mock("@/features/chat/stores/load-stream-store", () => ({
-  loadStreamStore: {
-    getState: () => ({ isLoading: false, isStreaming: false })
-  },
-  useLoadStream: () => ({ isLoading: false, isStreaming: false })
-}))
-
 vi.mock("@/features/knowledge/components/document-library", () => ({
   default: () => null
 }))

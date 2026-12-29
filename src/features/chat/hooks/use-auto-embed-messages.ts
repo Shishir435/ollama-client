@@ -32,5 +32,12 @@ export const useAutoEmbedMessages = () => {
       embedMessages([message], sessionId),
     [embedMessages]
   )
-  return { embedMessage, embedMessages, isEnabled }
+  /**
+   * The database queues a message when it is saved or edited. Naming the whole
+   * chat again after each answer would embed every message in it again.
+   */
+  const indexQueuedMessages = useCallback(async (): Promise<void> => {
+    if (isEnabled) await requestMessageIndexing([])
+  }, [isEnabled])
+  return { embedMessage, embedMessages, indexQueuedMessages, isEnabled }
 }

@@ -447,14 +447,6 @@ describe("messages", () => {
     expect(await repo.countMessages()).toBe(7)
   })
 
-  it("getMessagesPaginated passes limit and offset", async () => {
-    mockedQuery.mockResolvedValueOnce([])
-    await repo.getMessagesPaginated(20, 10)
-    const [sql, params] = mockedQuery.mock.calls[0]
-    expect(sql).toBe("SELECT * FROM messages ORDER BY id LIMIT ? OFFSET ?")
-    expect(params).toEqual([10, 20])
-  })
-
   it("getMessagesAfterId pages by the last id, not an offset", async () => {
     mockedQuery.mockResolvedValueOnce([])
     await repo.getMessagesAfterId(40, 25)

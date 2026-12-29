@@ -37,6 +37,11 @@ describe("background message indexing intent", () => {
     )
     expect(requestMessageIndexing).not.toHaveBeenCalled()
   })
+  it("names no message after an answer, so only queued ones are indexed", async () => {
+    const { result } = renderHook(() => useAutoEmbedMessages())
+    await result.current.indexQueuedMessages()
+    expect(requestMessageIndexing).toHaveBeenCalledExactlyOnceWith([])
+  })
   it("honors memory opt-out", async () => {
     vi.mocked(useSetting).mockReturnValue([
       false,
@@ -48,6 +53,7 @@ describe("background message indexing intent", () => {
       { id: 1, role: "user", content: "question" },
       "session"
     )
+    await result.current.indexQueuedMessages()
     expect(requestMessageIndexing).not.toHaveBeenCalled()
   })
 })

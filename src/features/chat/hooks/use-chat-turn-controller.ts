@@ -480,10 +480,12 @@ export const useChatTurnController = ({
       return false
     }
 
+    loadStreamStore.getState().setAnsweringSession(openSessionId)
     setIsLoading(true)
     setPendingActivityEvents([preparingActivity(rawInput, files)])
     const sessionId = await createSession(streamClaim)
     if (!sessionId) return false
+    loadStreamStore.getState().setAnsweringSession(sessionId)
     if (
       sessionId !== openSessionId &&
       !(await claimChat(streamClaim, sessionId, []))

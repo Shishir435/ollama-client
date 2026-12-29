@@ -9,7 +9,14 @@ import {
   RotateCcw,
   SlidersHorizontal
 } from "lucide-react"
-import { useId, useMemo, useRef, useState } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from "react"
 import { useTranslation } from "react-i18next"
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso"
 import { TooltipActionButton } from "@/components/actions"
@@ -129,6 +136,8 @@ export interface ModelMenuProps {
   onSelectModel?: (model: SelectedModelRef) => void
   tooltipTextContent: string
   showStatusPopup?: boolean
+  /** For a menu mounted by the click that asked for it. */
+  openOnMount?: boolean
   /**
    * Chat provider and embedding state, when this picker is the place they are
    * reported (the composer). Without it the picker shows no status at all,
@@ -143,12 +152,16 @@ export const ModelMenu = ({
   onSelectModel: _onSelectModel,
   tooltipTextContent,
   showStatusPopup: _showStatusPopup = true,
+  openOnMount = false,
   health
 }: ModelMenuProps) => {
   const { t } = useTranslation()
-  const [open, setOpenState] = useState(false)
+  const [open, setOpenState] = useState(openOnMount)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const [activeProviderId, setActiveProviderId] = useState<string | null>(null)
+  /** Null lists every provider; one that is not there gives the selected one. */
+  const [activeProviderId, setActiveProviderId] = useState<string | null>(
+    openOnMount ? "" : null
+  )
   const [searchQuery, setSearchQuery] = useState("")
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
   /** The row the arrow keys are on; focus itself stays in the search box. */
@@ -176,6 +189,10 @@ export const ModelMenu = ({
     setOpenState(next)
     if (next) void refreshStale()
   }
+  const refreshOnMount = useEffectEvent(() => void refreshStale())
+  useEffect(() => {
+    if (openOnMount) refreshOnMount()
+  }, [openOnMount])
 
   /**
    * Failures the all-providers notice names. The selected provider's issue is

@@ -9,6 +9,31 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.2]
+
+### Changed
+
+- Long chats scroll and open faster. Each answer kept a full model menu ready in
+  the background; it now loads when you click it.
+- After an answer, only the new messages are added to chat memory. Before, the
+  whole chat was often processed again, which took longer with every message.
+- The toolbar on selected text appears once you finish selecting, instead of
+  being redrawn while you drag.
+
+### Fixed
+
+- Chats imported without "Also add to memory" stay out of memory. Before, they
+  were added a few seconds after the side panel opened. To remove chats that were
+  already added, clear chat memory in Settings.
+- While one chat is answering, other chats no longer look busy, and Stop or
+  Escape there no longer ends the answer. Sending in another chat says what it
+  is waiting for and keeps your text.
+- Older messages you scrolled up to stay in place when you switch tabs and come
+  back, or edit or delete a message.
+- When a model asks to use a tool a second time in one answer, the approval
+  always appears and describes the right action. With servers that send tool
+  requests without an id, it did not appear and the answer waited forever.
+
 ## [0.16.1]
 
 ### Added

@@ -41,6 +41,7 @@ import {
 import { SETTINGS } from "@/lib/storage/settings"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage, ImageAttachment } from "@/types"
+import { useChatActivity } from "../../hooks/use-chat-activity"
 import { compactBranch } from "../../lib/compact-conversation"
 import { pageCharLimit } from "../../lib/page-limit"
 import { withSelectionContext } from "../../lib/selection-context"
@@ -108,6 +109,7 @@ function CapacityPanel({
   const [summary, setSummary] = useState("")
   const [busy, setBusy] = useState(false)
   const { isLoading, isStreaming } = useLoadStream()
+  const here = useChatActivity()
   const { modelRef, capabilities, isResolving } = useSelectedModelCapabilities()
   const [configs] = useSetting(SETTINGS.MODEL_CONFIGS)
   const { input, stagedSummaryPage: page } = useChatInput()
@@ -122,7 +124,7 @@ function CapacityPanel({
    * The answer being written joins the count when it is finished; reading it
    * here would redraw the panel, and recount the chat, with its every word.
    */
-  const answering = isLoading || isStreaming
+  const answering = here.isLoading || here.isStreaming
   const messages = useChatSessionStore(
     useShallow((s) => {
       const loaded =

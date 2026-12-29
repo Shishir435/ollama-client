@@ -25,6 +25,8 @@ vi.mock("@/features/chat/components/chat-input/context-capacity", () => ({
   default: () => null
 }))
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
+  chatSessionStore: { getState: () => ({ currentSessionId: null }) },
+  useChatSessionStore: () => null,
   useChatSessions: () => ({
     currentSessionId: undefined,
     sessions: [],
@@ -77,9 +79,6 @@ vi.mock("@/features/chat/stores/chat-input-store", async () => {
     }
   }
 })
-vi.mock("@/features/chat/stores/load-stream-store", () => ({
-  useLoadStream: () => ({ isLoading: false })
-}))
 vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({
   useFileUpload: () => ({
     processFiles: vi.fn(),
