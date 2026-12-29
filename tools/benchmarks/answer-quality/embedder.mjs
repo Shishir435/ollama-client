@@ -59,7 +59,7 @@ const load = async () => {
   }
 }
 
-/** Every token's vector, one after another. */
+/** Every token's vector, one after another, copied before its memory is freed. */
 const infer = async (session, ids) => {
   const tensor = (values) =>
     new ort.Tensor("int64", BigInt64Array.from(values, BigInt), [1, ids.length])
@@ -69,7 +69,14 @@ const infer = async (session, ids) => {
   }
   if (session.inputNames.includes("token_type_ids"))
     feeds.token_type_ids = tensor(ids.map(() => 0))
-  return (await session.run(feeds)).last_hidden_state.data
+  let outputs = {}
+  try {
+    outputs = await session.run(feeds)
+    return outputs.last_hidden_state.data.slice()
+  } finally {
+    for (const value of Object.values(feeds)) value.dispose()
+    for (const value of Object.values(outputs)) value.dispose()
+  }
 }
 
 const embedWindow = async (session, ids) => {
@@ -149,7 +156,7 @@ const readTokens = async (text) => {
   const { ids, tokens } = tokenizer.encode(text, { add_special_tokens: true })
   const windows = []
   for (const window of windowsOf(ids)) {
-    const rows = Float32Array.from(await infer(session, window))
+    const rows = await infer(session, window)
     for (let start = 0; start < rows.length; start += DIMENSIONS) {
       const row = rows.subarray(start, start + DIMENSIONS)
       const length = Math.hypot(...row) || 1

@@ -79,7 +79,10 @@ const blockAt = (
 const timeRange = ({ blocks }: PageSection): string =>
   [...new Set([blocks[0]?.label, blocks.at(-1)?.label])].join("–")
 
-/** Turns what a small model writes for one part into the same form every time. */
+/**
+ * Turns what a small model writes for one part into the same form every time.
+ * The title waits for the first point: alone it says nothing about the part.
+ */
 export const sectionWriter = (
   section: PageSection,
   points: number,
@@ -88,6 +91,15 @@ export const sectionWriter = (
 ) => {
   const written = new Set<string>()
   let titled = false
+  let title = ""
+  const heading = (): string => {
+    if (!title) return ""
+    const uses = titles.filter((used) => used === title).length
+    titles.push(title)
+    const text = `### ${title}${uses ? ` (${uses + 1})` : ""}\n\n`
+    title = ""
+    return text
+  }
   return (raw: string): string => {
     const line = raw
       .trim()
@@ -100,17 +112,16 @@ export const sectionWriter = (
       .trim()
     if (!body || /^[-*_]{3,}$/.test(line)) return ""
     if (!titled && !bullet) {
-      const title = body
+      const named = body
         .replace(REFERENCE, "")
         .replace(/^(?:title|part \d+)\s*[:.–—-]\s*/i, "")
         .replace(/\*\*/g, "")
         .trim()
       /** "Here is the summary:" is not a title. */
-      if (!title || title.endsWith(":")) return ""
+      if (!named || named.endsWith(":")) return ""
       titled = true
-      const uses = titles.filter((used) => used === title).length
-      titles.push(title)
-      return `### ${title}${uses ? ` (${uses + 1})` : ""}\n\n`
+      title = named
+      return ""
     }
     if (body.endsWith(":") || written.size >= points) return ""
     const references: PageBlock[] = []
@@ -128,10 +139,10 @@ export const sectionWriter = (
     written.add(text)
     const [source] = references
     titled = true
-    if (!source) return `- ${text}\n`
+    if (!source) return `${heading()}- ${text}\n`
     return section.timed
-      ? `- [${source.label}] ${text}\n`
-      : `- ${text} ${cite(source)}\n`
+      ? `${heading()}- [${source.label}] ${text}\n`
+      : `${heading()}- ${text} ${cite(source)}\n`
   }
 }
 
@@ -225,49 +236,51 @@ export const streamPageSummary = async ({
   })
 
   const writeSection = async (section: PageSection): Promise<string> => {
-    const write = sectionWriter(
-      section,
-      SUMMARY_POINTS[style] + 1,
-      (block) => {
-        const id = `${section.page.id}:${block.label}`
-        const known = sources.find((source) => source.id === id)
-        if (known) return `[doc-${known.citationId}]`
-        const citationId = sources.length + 1
-        sources.push({
-          id,
-          citationId,
-          title: section.page.title,
-          content: block.text,
-          score: 1,
-          fileId: section.page.id,
-          type: "webpage"
-        })
-        onSources([...sources])
-        return `[doc-${citationId}]`
-      },
-      titles
-    )
+    const cite = (block: PageBlock): string => {
+      const id = `${section.page.id}:${block.label}`
+      const known = sources.find((source) => source.id === id)
+      if (known) return `[doc-${known.citationId}]`
+      const citationId = sources.length + 1
+      sources.push({
+        id,
+        citationId,
+        title: section.page.title,
+        content: block.text,
+        score: 1,
+        fileId: section.page.id,
+        type: "webpage"
+      })
+      onSources([...sources])
+      return `[doc-${citationId}]`
+    }
     let text = ""
-    let line = ""
     const add = (piece: string) => {
       if (!piece) return
       text += piece
       if (style === "outline") onChunk({ delta: piece })
     }
-    const read = (piece: string) => {
-      const lines = (line + piece).split("\n")
-      line = lines.pop() ?? ""
-      for (const complete of lines) add(write(complete))
-    }
-    const prompt = [sectionPrompt(section, asked, style, titles)]
-    await ask(prompt, short(SECTION_OUTPUT_TOKENS), read)
-    add(write(line))
-    if (!text) {
-      /** A model that cannot help thinking may spend the whole limit on it. */
-      line = ""
-      await ask(prompt, { temperature: SECTION_TEMPERATURE }, read)
+    /** Fewer of the earlier titles when the window cannot hold them all. */
+    const prompts = [titles, titles.slice(-3), []].map((earlier) =>
+      sectionPrompt(section, asked, style, earlier)
+    )
+    const attempt = async (settings: Partial<ChatRequest>): Promise<void> => {
+      const write = sectionWriter(
+        section,
+        SUMMARY_POINTS[style] + 1,
+        cite,
+        titles
+      )
+      let line = ""
+      await ask(prompts, settings, (piece) => {
+        const lines = (line + piece).split("\n")
+        line = lines.pop() ?? ""
+        for (const complete of lines) add(write(complete))
+      })
       add(write(line))
     }
+    await attempt(short(SECTION_OUTPUT_TOKENS))
+    /** A model that cannot help thinking may spend the whole limit on it. */
+    if (!text) await attempt({ temperature: SECTION_TEMPERATURE })
     if (text) add("\n")
     return text
   }

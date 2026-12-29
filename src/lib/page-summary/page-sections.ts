@@ -74,6 +74,26 @@ const splitLong = (paragraph: string): string[] => {
   return parts
 }
 
+/** Halves a text near its middle, at a sentence or a space, until it fits. */
+const splitToFit = (text: string, maxTokens: number): string[] => {
+  if (text.length < 3 || textTokens(text) <= maxTokens) return [text]
+  const middle = Math.floor(text.length / 2)
+  let cut = 0
+  for (const boundary of [/[.!?。！？।]+\s*/g, /\s+/g]) {
+    for (const match of text.matchAll(boundary)) {
+      const end = match.index + match[0].length
+      if (Math.abs(end - middle) < Math.abs(cut - middle)) cut = end
+    }
+    if (Math.abs(cut - middle) < middle / 2) break
+    cut = 0
+  }
+  /** Without either, anywhere but inside a character. */
+  cut ||= /[\udc00-\udfff]/.test(text[middle]) ? middle + 1 : middle
+  return [text.slice(0, cut), text.slice(cut)].flatMap((half) =>
+    splitToFit(half.trim(), maxTokens)
+  )
+}
+
 /** Short lines join their neighbours; a heading opens the text it names. */
 const paragraphs = (text: string): string[] => {
   const joined: string[] = []
@@ -122,7 +142,11 @@ const withoutReferences = (text: string): string => {
 
 type Run = Pick<PageSection, "timed" | "blocks">
 
-const pageRuns = (content: string): Run[] => {
+/** What a block's label adds to its text. */
+const LABEL_TOKENS = 8
+
+const pageRuns = (content: string, maxTokens: number): Run[] => {
+  const fit = (text: string) => splitToFit(text, maxTokens - LABEL_TOKENS)
   const runs = splitCaptions(content)
   let count = 0
   return runs.flatMap((run, index): Run[] => {
@@ -130,11 +154,13 @@ const pageRuns = (content: string): Run[] => {
       return [
         {
           timed: true,
-          blocks: joinCaptions(run.captions).map(({ seconds, text }) => ({
-            label: formatTranscriptTimestamp(seconds * 1000),
-            text,
-            seconds
-          }))
+          blocks: joinCaptions(run.captions).flatMap(({ seconds, text }) =>
+            fit(text).map((text) => ({
+              label: formatTranscriptTimestamp(seconds * 1000),
+              text,
+              seconds
+            }))
+          )
         }
       ]
     /** The title travels with every part; the like count helps nobody. */
@@ -142,10 +168,9 @@ const pageRuns = (content: string): Run[] => {
       return []
     if (runs.length > 1 && run.text.trim().length < MIN_PARAGRAPH_CHARS)
       return []
-    const blocks = paragraphs(withoutReferences(run.text)).map((text) => ({
-      label: String(++count),
-      text
-    }))
+    const blocks = paragraphs(withoutReferences(run.text))
+      .flatMap(fit)
+      .map((text) => ({ label: String(++count), text }))
     return blocks.length ? [{ timed: false, blocks }] : []
   })
 }
@@ -198,7 +223,7 @@ export const splitPages = (
 ): PageSection[] => {
   const pages = documents.map(({ id, title, content }) => ({
     page: { id, title },
-    runs: pageRuns(content)
+    runs: pageRuns(content, maxTokens)
   }))
   const total = pages.reduce(
     (sum, { runs }) =>
