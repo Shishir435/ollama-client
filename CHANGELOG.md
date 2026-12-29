@@ -28,6 +28,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - While one chat is answering, other chats no longer look busy, and Stop or
   Escape there no longer ends the answer. Sending in another chat says what it
   is waiting for and keeps your text.
+- Regenerate works on messages from an imported chat. Before, it always said the
+  original sources were unavailable.
 - Older messages you scrolled up to stay in place when you switch tabs and come
   back, or edit or delete a message.
 - When a model asks to use a tool a second time in one answer, the approval

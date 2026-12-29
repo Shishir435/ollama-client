@@ -7,6 +7,7 @@ import {
   getFileMetadataByMessageIds,
   getMessage
 } from "@/lib/repositories/chat-history"
+import { isImportedMessage } from "@/lib/repositories/imported-chats"
 import { getContextReceiptForMessage } from "@/lib/repositories/turn-runs"
 import {
   readTabContent,
@@ -25,6 +26,9 @@ vi.mock("@/lib/repositories/chat-history", () => ({
   getContextOverrides: vi.fn(async () => ({})),
   getMessage: vi.fn(),
   getFileMetadataByMessageIds: vi.fn(async () => [])
+}))
+vi.mock("@/lib/repositories/imported-chats", () => ({
+  isImportedMessage: vi.fn(async () => false)
 }))
 vi.mock("@/lib/repositories/turn-runs", () => ({
   getContextReceiptForMessage: vi.fn()
@@ -216,6 +220,21 @@ describe("replaying recorded evidence", () => {
     await expect(
       restoreReplayContext({ ...options, replayOfUserMessageId: 1 })
     ).rejects.toThrow(/current context/)
+  })
+  it("replays an imported message, which never had sources here, as text", async () => {
+    vi.mocked(getContextReceiptForMessage).mockResolvedValue(undefined)
+    vi.mocked(getFileMetadataByMessageIds).mockResolvedValue([])
+    vi.mocked(isImportedMessage).mockResolvedValue(true)
+    expect(
+      await restoreReplayContext({ ...options, replayOfUserMessageId: 1 })
+    ).toMatchObject({
+      hasTabContext: false,
+      tabDocuments: [],
+      contextText: "",
+      memoryEnabled: false,
+      retrievalPolicy: { memoryEnabled: false, ragEnabled: false, fileIds: [] }
+    })
+    expect(isImportedMessage).toHaveBeenCalledExactlyOnceWith(1)
   })
   it("refuses a legacy turn whose message carried attachments", async () => {
     vi.mocked(getContextReceiptForMessage).mockResolvedValue(legacyReceipt())

@@ -8,6 +8,26 @@ type Transaction = Pick<SqlExecutor, "query" | "run">
 export const listSessionIds = async (): Promise<Set<string>> =>
   new Set((await query("SELECT id FROM sessions")).map(({ id }) => String(id)))
 
+/**
+ * Whether a message came with an imported chat rather than being written here
+ * later. Only an import gives a chat a version 8 id, and it writes all of the
+ * chat's messages first and without `updatedAt`, which every other insert sets.
+ * A later row without one therefore marks this one too, even when edited since.
+ */
+export const isImportedMessage = async (messageId: number): Promise<boolean> =>
+  (
+    await query(
+      `SELECT 1 FROM messages AS message
+        WHERE message.id = ? AND substr(message.sessionId, 15, 1) = '8'
+          AND EXISTS (
+            SELECT 1 FROM messages
+             WHERE sessionId = message.sessionId
+               AND id >= message.id AND updatedAt IS NULL
+          )`,
+      [messageId]
+    )
+  ).length > 0
+
 const ROWS_PER_STATEMENT = 500
 const CHARS_PER_STATEMENT = 8_000_000
 

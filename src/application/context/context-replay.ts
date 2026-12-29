@@ -14,6 +14,7 @@ import {
   getFileMetadataByMessageIds,
   getMessage
 } from "@/lib/repositories/chat-history"
+import { isImportedMessage } from "@/lib/repositories/imported-chats"
 import { getContextReceiptForMessage } from "@/lib/repositories/turn-runs"
 import { readTabContent } from "@/lib/tools/internal/tab-utils"
 import type { BuildRagContextOptions } from "./build-context"
@@ -69,19 +70,23 @@ const unavailable = (): never => {
 
 /**
  * A turn recorded before selections existed may still be replayed when its
- * receipt proves it used no sources and it carried no attachments. Without a
- * receipt nothing proves that, so the caller must ask instead.
+ * receipt proves it used no sources and it carried no attachments. An imported
+ * message never had sources here. Without a receipt nothing else proves that,
+ * so the caller must ask instead.
  */
 const textOnlyReplay = async (
   options: BuildRagContextOptions,
   receipt: Awaited<ReturnType<typeof getContextReceiptForMessage>>
 ): Promise<BuildRagContextOptions> => {
+  const messageId = options.replayOfUserMessageId!
+  const usedNoSources = receipt
+    ? receipt.sources.length === 0 &&
+      receipt.prompt.tabContextLength === 0 &&
+      receipt.prompt.ragContextLength === 0
+    : await isImportedMessage(messageId)
   if (
-    !receipt ||
-    receipt.sources.length > 0 ||
-    receipt.prompt.tabContextLength > 0 ||
-    receipt.prompt.ragContextLength > 0 ||
-    (await getFileMetadataByMessageIds([options.replayOfUserMessageId!])).length
+    !usedNoSources ||
+    (await getFileMetadataByMessageIds([messageId])).length > 0
   )
     return unavailable()
   return {
