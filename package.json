@@ -1,7 +1,7 @@
 {
   "name": "ollama-client",
   "displayName": "Ollama Client - Local AI Sidebar for Any Page",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "AI sidebar for any web page, with the model you choose: Ollama, LM Studio, llama.cpp, or your own API key. Chats are stored in your browser.",
   "author": "Shishir Chaurasiya",
   "keywords": [
