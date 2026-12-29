@@ -20,7 +20,7 @@ let capturedOnSuccessfulResponse:
   | ((message: ChatMessage) => Promise<void> | void)
   | null = null
 
-const embedMessages = vi.fn(async () => undefined)
+const indexQueuedMessages = vi.fn(async () => undefined)
 const touchMessageActivity = vi.fn(async (_id: number) => undefined)
 const countAnswer = vi.fn(async (_sessionId: string | null) => undefined)
 const completeOnboarding = vi.fn(async (_sessionId: string | null) => true)
@@ -58,7 +58,7 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
 }))
 
 vi.mock("@/features/chat/hooks/use-auto-embed-messages", () => ({
-  useAutoEmbedMessages: vi.fn(() => ({ embedMessages }))
+  useAutoEmbedMessages: vi.fn(() => ({ indexQueuedMessages }))
 }))
 
 import { useChatStreaming } from "../use-chat-streaming"
@@ -85,7 +85,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   capturedSetMessages = null
   capturedOnSuccessfulResponse = null
-  embedMessages.mockClear()
+  indexQueuedMessages.mockClear()
   touchMessageActivity.mockClear()
   completeOnboarding.mockClear()
   countAnswer.mockClear()
@@ -226,11 +226,7 @@ describe("useChatStreaming", () => {
     expect(
       spies.updateMessage.mock.calls.filter((call) => call[2] === false)
     ).toHaveLength(0)
-    expect(embedMessages).toHaveBeenCalledWith(
-      [{ id: 31, content: "complete", done: true }],
-      "s1",
-      false
-    )
+    expect(indexQueuedMessages).toHaveBeenCalledOnce()
   })
 
   it("never lets the durable turn's empty start shell reach SQLite", async () => {
@@ -446,8 +442,7 @@ describe("useChatStreaming", () => {
     )
 
     // Background embed kicked off.
-    expect(embedMessages).toHaveBeenCalledTimes(1)
-    expect(embedMessages).toHaveBeenCalledWith(finalMessages, "s1", false)
+    expect(indexQueuedMessages).toHaveBeenCalledTimes(1)
 
     // The pending debounce should not produce a 4th write even if time
     // advances now.
@@ -463,7 +458,7 @@ describe("useChatStreaming", () => {
     await capturedSetMessages?.([{ id: 1, content: "x", done: true }])
 
     expect(spies.updateMessage).toHaveBeenCalledTimes(2) // UI + DB flush
-    expect(embedMessages).not.toHaveBeenCalled()
+    expect(indexQueuedMessages).not.toHaveBeenCalled()
   })
 
   it("completes onboarding only from explicit successful-response callback", async () => {
@@ -499,7 +494,7 @@ describe("useChatStreaming", () => {
   })
 
   it("an embed failure is logged but does not throw out of setMessages", async () => {
-    embedMessages.mockRejectedValueOnce(new Error("embed offline"))
+    indexQueuedMessages.mockRejectedValueOnce(new Error("embed offline"))
 
     const { options } = mkOptions()
     const { result } = renderHook(() => useChatStreaming(options))

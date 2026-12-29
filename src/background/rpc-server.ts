@@ -109,8 +109,7 @@ const handlers = {
       await import("@/application/embeddings/message-indexer")
     signal.throwIfAborted()
     await enqueueMessageIndexing(request.messageIds ?? [], {
-      rebuild: request.rebuild,
-      removeLegacyVectors: request.removeLegacyVectors
+      rebuild: request.rebuild
     })
     return { queued: true }
   },

@@ -8,7 +8,6 @@ import { extensionRpcClient } from "./extension-client"
 /** Queue canonical message ids; no page-owned embedding bytes are accepted. */
 export interface MessageIndexingOptions {
   rebuild?: boolean
-  removeLegacyVectors?: boolean
 }
 
 export const requestMessageIndexing = async (
@@ -17,8 +16,7 @@ export const requestMessageIndexing = async (
 ): Promise<void> => {
   await extensionRpcClient.call(RpcMethod.EmbeddingsIndexMessages, {
     messageIds,
-    rebuild: options.rebuild ?? false,
-    removeLegacyVectors: options.removeLegacyVectors ?? false
+    rebuild: options.rebuild ?? false
   })
 }
 

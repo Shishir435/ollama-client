@@ -23,6 +23,8 @@ export interface ChatMessageListProps {
   pendingActivityEvents?: ActivityEvent[]
   isLoading: boolean
   isStreaming: boolean
+  /** A new turn has to wait, for this chat's answer or another's. */
+  isBusy: boolean
   highlightedMessage: ChatMessage | null
   onRegenerate: (message: ChatMessage, model?: SelectedModelRef) => void
   onUpdateMessage: (message: ChatMessage, content: string) => void
@@ -55,6 +57,7 @@ export const ChatMessageList = ({
   pendingActivityEvents,
   isLoading,
   isStreaming,
+  isBusy,
   highlightedMessage,
   onRegenerate,
   hasMore,
@@ -285,7 +288,7 @@ export const ChatMessageList = ({
                   msg={msg}
                   sessionId={sessionId}
                   announceError={isLastAssistantMessage}
-                  isBusy={isLoading || isStreaming}
+                  isBusy={isBusy}
                   isLoading={isLoading && isLastAssistantMessage}
                   isStreaming={isStreaming && isLastAssistantMessage}
                   showRetrievedChunks={showRetrievedChunks}

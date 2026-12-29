@@ -528,6 +528,8 @@
       "chat_create_failed_description": "创建对话失败。请重试。",
       "chat_in_use_title": "此对话正在另一个窗口中使用",
       "chat_in_use_description": "可能有新消息。请查看后重试。",
+      "answering_elsewhere_title": "另一个对话仍在回答",
+      "answering_elsewhere_description": "请等待该回答完成，或打开那个对话将其停止。",
       "message_save_failed_title": "无法发送消息",
       "message_save_failed_description": "保存消息失败。请重试。",
       "tools_omitted_title": "正在不使用工具作答",

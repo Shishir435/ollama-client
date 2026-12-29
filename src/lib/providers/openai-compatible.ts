@@ -40,6 +40,7 @@ import {
   getOpenAIServiceCompatibility,
   resolveProviderServiceProfile
 } from "./service-profile"
+import { createToolCallId } from "./tool-call-id"
 import {
   type ChatRequest,
   type EmbeddingSupport,
@@ -406,7 +407,7 @@ class ToolCallAccumulator {
   }
 
   finalize(): ToolCall[] {
-    return [...this.byIndex.entries()].map(([index, entry]) => {
+    return [...this.byIndex.values()].map((entry) => {
       let args: Record<string, unknown> = {}
       if (entry.args) {
         try {
@@ -422,7 +423,7 @@ class ToolCallAccumulator {
         }
       }
       return {
-        id: entry.id || `${entry.name || "tool"}_${index}`,
+        id: entry.id || createToolCallId(),
         name: entry.name || "",
         arguments: args
       }

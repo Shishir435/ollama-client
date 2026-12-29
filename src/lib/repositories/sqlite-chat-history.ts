@@ -836,17 +836,6 @@ export const getAllMessages = async (): Promise<StoredMessage[]> => {
   return rows.map(messageFromRow)
 }
 
-export const getMessagesPaginated = async (
-  offset: number,
-  limit: number
-): Promise<StoredMessage[]> => {
-  const rows = await query(
-    "SELECT * FROM messages ORDER BY id LIMIT ? OFFSET ?",
-    [limit, offset]
-  )
-  return rows.map(messageFromRow)
-}
-
 /**
  * Reads the next page of messages after `afterId`, in id order.
  *

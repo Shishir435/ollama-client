@@ -170,6 +170,15 @@ describe("ModelMenu", () => {
     })
   })
 
+  it("opens at the selected provider when it is mounted open", async () => {
+    const providerModels = useProviderModelsMock()
+    render(<ModelMenu openOnMount tooltipTextContent="Change model" />)
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus())
+    expect(screen.getAllByText("gemma-local")).not.toHaveLength(0)
+    expect(screen.queryByText("remote/model-0")).not.toBeInTheDocument()
+    expect(providerModels.refreshStale).toHaveBeenCalledOnce()
+  })
+
   it("opens the composer picker from the context failure without selecting or retrying", async () => {
     const providerModels = useProviderModelsMock()
     useProviderModelsMock.mockReturnValue({

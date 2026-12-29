@@ -97,6 +97,23 @@ export const traversePathFromLeaf = <T extends MessageTreeNode>(
 }
 
 /**
+ * How many messages to read so that reading a chat again does not take away
+ * older ones the user scrolled up to: back to the oldest one shown, or one
+ * page when that is further or the shown branch was left.
+ */
+export const pathLimitKeepingShown = (
+  messages: MessageTreeNode[],
+  leafId: number | string,
+  oldestShownId: number | string | undefined,
+  pageSize: number
+): number => {
+  if (oldestShownId === undefined) return pageSize
+  const { path } = traversePathFromLeaf(messages, leafId, messages.length)
+  const at = path.findIndex(({ id }) => String(id) === String(oldestShownId))
+  return at === -1 ? pageSize : Math.max(pageSize, path.length - at)
+}
+
+/**
  * Like `traversePathFromLeaf`, but walks one step at a time using a
  * provided fetcher. Used by paginated history loading where each step
  * is a separate DB round-trip.

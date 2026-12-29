@@ -33,6 +33,8 @@ vi.mock("@/features/chat/hooks/use-selection-handoff", () => ({
  * client and the test logs an unhandled rejection it never asked for.
  */
 vi.mock("@/features/sessions/stores/chat-session-store", () => ({
+  chatSessionStore: { getState: () => ({ currentSessionId: null }) },
+  useChatSessionStore: () => null,
   useChatSessions: () => ({
     currentSessionId: undefined,
     sessions: [],
@@ -109,10 +111,6 @@ vi.mock("@/features/chat/stores/chat-input-store", () => ({
       setFocused
     }
   }
-}))
-
-vi.mock("@/features/chat/stores/load-stream-store", () => ({
-  useLoadStream: () => ({ isLoading: false })
 }))
 
 vi.mock("@/features/file-upload/hooks/use-file-upload", () => ({

@@ -24,6 +24,7 @@ import {
 } from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
 import { resolveProviderServiceProfile } from "./service-profile"
+import { createToolCallId } from "./tool-call-id"
 import type {
   ChatRequest,
   EmbeddingSupport,
@@ -524,29 +525,23 @@ export class AnthropicProvider implements LLMProvider {
     const emitDone = () => {
       if (emittedDone) return
       emittedDone = true
-      const toolCalls: ToolCall[] = [...toolBlocks.values()].map(
-        (block, index) => {
-          let args: Record<string, unknown> = {}
-          try {
-            const parsed = block.input ? JSON.parse(block.input) : {}
-            if (
-              parsed &&
-              typeof parsed === "object" &&
-              !Array.isArray(parsed)
-            ) {
-              args = parsed as Record<string, unknown>
-            }
-          } catch {
-            // Malformed model JSON becomes empty args; registry validation
-            // returns a model-visible tool error instead of crashing the turn.
+      const toolCalls: ToolCall[] = [...toolBlocks.values()].map((block) => {
+        let args: Record<string, unknown> = {}
+        try {
+          const parsed = block.input ? JSON.parse(block.input) : {}
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            args = parsed as Record<string, unknown>
           }
-          return {
-            id: block.id || `${block.name || "tool"}_${index}`,
-            name: block.name,
-            arguments: args
-          }
+        } catch {
+          // Malformed model JSON becomes empty args; registry validation
+          // returns a model-visible tool error instead of crashing the turn.
         }
-      )
+        return {
+          id: block.id,
+          name: block.name,
+          arguments: args
+        }
+      })
       for (const [index, tool] of toolBlocks) {
         let input: Record<string, unknown> = {}
         try {
@@ -665,15 +660,16 @@ export class AnthropicProvider implements LLMProvider {
       const block = event.content_block
       if (!block?.type) return
       if (block.type === "tool_use") {
+        const id = block.id || createToolCallId()
         toolBlocks.set(event.index, {
-          id: block.id || "",
+          id,
           name: block.name || "",
           input: ""
         })
         contentBlocks.set(event.index, {
           ...block,
           type: "tool_use",
-          id: block.id || "",
+          id,
           name: block.name || "",
           input: block.input || {}
         })

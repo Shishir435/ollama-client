@@ -3,16 +3,9 @@ import { chunkTextAsync } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import { assessContentQuality } from "@/lib/embeddings/content-quality-filter"
 import { reopenClearedMessages } from "@/lib/embeddings/message-revisions"
-import {
-  deleteVectors,
-  removeLegacyChatVectors,
-  storeVector
-} from "@/lib/embeddings/storage"
+import { deleteVectors, storeVector } from "@/lib/embeddings/storage"
 import { logger } from "@/lib/logger"
-import {
-  getMessage,
-  getMessageForIndexing
-} from "@/lib/repositories/chat-history"
+import { getMessageForIndexing } from "@/lib/repositories/chat-history"
 import {
   acknowledgeMessageIndexJob,
   listAgentResultMessageIds,
@@ -196,7 +189,7 @@ const drive = async (signal?: AbortSignal): Promise<void> => {
 
 export const enqueueMessageIndexing = async (
   messageIds: number[],
-  options: { rebuild?: boolean; removeLegacyVectors?: boolean } = {}
+  options: { rebuild?: boolean } = {}
 ): Promise<void> => {
   /**
    * A temporary chat adds nothing to memory. An empty list is a request of its
@@ -207,26 +200,11 @@ export const enqueueMessageIndexing = async (
   messageIds = saved
   if (options.rebuild) await reopenClearedMessages()
   await queueMessageIndexJobs(messageIds, options.rebuild ?? false)
-  try {
-    if (options.removeLegacyVectors) {
-      for (const messageId of messageIds) {
-        const message = await getMessage(messageId)
-        if (
-          !message?.sessionId ||
-          !message.done ||
-          (message.role !== "user" && message.role !== "assistant")
-        )
-          continue
-        await removeLegacyChatVectors(message.sessionId, message.content)
-      }
-    }
-  } finally {
-    void resumeMessageIndexing().catch((error) =>
-      logger.warn(
-        "Message indexing will resume on the next attempt",
-        "MessageIndexer",
-        { error }
-      )
+  void resumeMessageIndexing().catch((error) =>
+    logger.warn(
+      "Message indexing will resume on the next attempt",
+      "MessageIndexer",
+      { error }
     )
-  }
+  )
 }

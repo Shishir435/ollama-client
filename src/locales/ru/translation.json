@@ -542,6 +542,8 @@
       "chat_create_failed_description": "Не удалось создать чат. Попробуйте снова.",
       "chat_in_use_title": "Этот чат используется в другом окне",
       "chat_in_use_description": "Возможно, там есть новое сообщение. Проверьте и попробуйте снова.",
+      "answering_elsewhere_title": "В другом чате ещё идёт ответ",
+      "answering_elsewhere_description": "Дождитесь его окончания или откройте тот чат и остановите ответ.",
       "message_save_failed_title": "Не удалось отправить сообщение",
       "message_save_failed_description": "Не удалось сохранить сообщение. Попробуйте снова.",
       "tools_omitted_title": "Ответ без инструментов",

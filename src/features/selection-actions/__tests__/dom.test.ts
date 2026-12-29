@@ -7,6 +7,7 @@ import {
   insertAfterContentEditableSelection,
   insertAfterEditableSelection,
   isEditableInput,
+  isSameSelection,
   replaceContentEditableSelection,
   replaceEditableSelection,
   toSelectionPayload
@@ -321,6 +322,31 @@ describe("selection action DOM helpers", () => {
 
     expect(getRangeRect(range)).toBeNull()
     div.remove()
+  })
+})
+
+describe("isSameSelection", () => {
+  const field = (selectionEnd: number) => {
+    const textarea = document.querySelector("textarea")!
+    textarea.setSelectionRange(0, selectionEnd)
+    textarea.focus()
+    return getSelectionCapture()!
+  }
+
+  it("is true until the text or its place changes", () => {
+    document.body.innerHTML = "<textarea>one two one</textarea>"
+    const first = field(3)
+    expect(isSameSelection(first, field(3))).toBe(true)
+    expect(isSameSelection(first, field(7))).toBe(false)
+    expect(
+      isSameSelection(first, {
+        ...first,
+        rect: { ...first.rect, top: first.rect.top + 10 }
+      })
+    ).toBe(false)
+    expect(
+      isSameSelection(first, { ...first, selectionStart: 8, selectionEnd: 11 })
+    ).toBe(false)
   })
 })
 

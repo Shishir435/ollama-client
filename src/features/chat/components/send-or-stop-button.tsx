@@ -2,7 +2,7 @@ import { Loader2, SendHorizontal, Square, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
 import { Button } from "@/components/ui/button"
-import { useLoadStream } from "@/features/chat/stores/load-stream-store"
+import { useChatActivity } from "@/features/chat/hooks/use-chat-activity"
 import { useShortcutStore } from "@/stores/shortcut-store"
 
 /** "Escape" reads as "Esc"; every other key prints as stored. */
@@ -31,7 +31,7 @@ export const SendOrStopButton = ({
   sendBusy?: boolean
 }) => {
   const { t } = useTranslation()
-  const { isLoading, isStreaming } = useLoadStream()
+  const { isLoading, isStreaming } = useChatActivity()
   const stopKey = useShortcutStore((state) => state.shortcuts.stopGeneration)
   const isBusy = isStreaming || isLoading
 

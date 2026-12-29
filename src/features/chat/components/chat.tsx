@@ -11,6 +11,11 @@ import { useTranslation } from "react-i18next"
 import { ConfirmActionDialog } from "@/components/settings/confirm-action-dialog"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChat } from "@/features/chat/hooks/use-chat"
+import {
+  isAnsweringElsewhere,
+  useChatActivity,
+  useRefuseWhileAnsweringElsewhere
+} from "@/features/chat/hooks/use-chat-activity"
 import { useChatKeyboardShortcuts } from "@/features/chat/hooks/use-chat-keyboard-shortcuts"
 import {
   useAfterDeletes,
@@ -92,7 +97,10 @@ const ChatContent = () => {
     hasMore,
     onLoadMore
   } = useChat()
+  /** Any answer of this panel; `here` is only one in the chat on screen. */
   const { isLoading, isStreaming } = useLoadStream()
+  const here = useChatActivity()
+  const refuseWhileAnsweringElsewhere = useRefuseWhileAnsweringElsewhere()
   const { pendingChatSend, clearPendingChatSend } = usePendingChatSend()
   const {
     currentSessionId,
@@ -280,6 +288,7 @@ const ChatContent = () => {
   })
   /** One identity for the composer, so streamed text does not redraw it. */
   const stopCurrent = useCallback(() => {
+    if (isAnsweringElsewhere()) return
     turns.current.stopGeneration()
   }, [])
   /** True when the chat the turn was asked for is still the chat on screen. */
@@ -314,12 +323,14 @@ const ChatContent = () => {
     message: (typeof messages)[number],
     model?: SelectedModelRef
   ) => {
+    if (refuseWhileAnsweringElsewhere()) return
     if (!(await afterDeletesInSameChat())) return
     return turns.current.regenerateNow(message, model)
   }
   const handleResolvePermission = async (
     message: ChatMessage
   ): Promise<PermissionResumeResult> => {
+    if (refuseWhileAnsweringElsewhere()) return "resume-failed"
     if (!(await afterDeletesInSameChat())) return "resume-failed"
     return turns.current.resolvePermissionNow(message)
   }
@@ -433,7 +444,7 @@ const ChatContent = () => {
   /** A new chat, or none yet, shows the empty state until its first turn starts. */
   const showMessages =
     !!currentSessionId &&
-    (visibleMessages.length > 0 || isLoading || isStreaming)
+    (visibleMessages.length > 0 || here.isLoading || here.isStreaming)
 
   const chat = (
     <div
@@ -453,8 +464,9 @@ const ChatContent = () => {
           messages={visibleMessages}
           sessionId={currentSessionId ?? undefined}
           pendingActivityEvents={pendingActivityEvents}
-          isLoading={isLoading}
-          isStreaming={isStreaming}
+          isLoading={here.isLoading}
+          isStreaming={here.isStreaming}
+          isBusy={isLoading || isStreaming}
           highlightedMessage={highlightedMessage}
           onUpdateMessage={handleUpdateMessage}
           onForkMessage={handleForkMessage}
@@ -465,6 +477,7 @@ const ChatContent = () => {
           onLoadMore={onLoadMore}
           onNavigate={handleNavigateBranch}
           onContinue={() => {
+            if (refuseWhileAnsweringElsewhere()) return
             void sendAfterDeletes(t("chat.errors.continue_prompt"))
           }}
         />

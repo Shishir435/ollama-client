@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { useAutoEmbedMessages } from "@/features/chat/hooks/use-auto-embed-messages"
 import { useChatStream } from "@/features/chat/hooks/use-chat-stream"
+import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
 import { logger } from "@/lib/logger"
 import { completeOnboardingAfterFirstResponse } from "@/lib/onboarding/state"
@@ -49,7 +50,7 @@ export const useChatStreaming = ({
   /** The answer on screen was asked for in another surface. */
   const followingRef = useRef(false)
 
-  const { embedMessages } = useAutoEmbedMessages()
+  const { indexQueuedMessages } = useAutoEmbedMessages()
 
   const stopLivenessBeat = () => {
     if (livenessIntervalRef.current) {
@@ -140,8 +141,8 @@ export const useChatStreaming = ({
         stopLivenessBeat()
         if (streamedMsg.done) {
           if (currentSessionId) {
-            embedMessages(newMessages, currentSessionId, false).catch((err) => {
-              logger.error("Failed to embed messages", "useChat", {
+            indexQueuedMessages().catch((err) => {
+              logger.error("Failed to index messages", "useChat", {
                 error: err
               })
             })
@@ -181,8 +182,8 @@ export const useChatStreaming = ({
         false
       )
       if (currentSessionId) {
-        embedMessages(newMessages, currentSessionId, false).catch((err) => {
-          logger.error("Failed to embed messages", "useChat", { error: err })
+        indexQueuedMessages().catch((err) => {
+          logger.error("Failed to index messages", "useChat", { error: err })
         })
       }
     },
@@ -235,10 +236,16 @@ export const useChatStreaming = ({
     )
       return false
     const previousOwner = backgroundOwnsPersistenceRef.current
+    const { answeringSessionId, setAnsweringSession } =
+      loadStreamStore.getState()
     backgroundOwnsPersistenceRef.current = Boolean(options.durableTurn)
+    setAnsweringSession(options.sessionId ?? null)
     const started = baseStartStream(options, claim)
     if (started) followingRef.current = false
-    else backgroundOwnsPersistenceRef.current = previousOwner
+    else {
+      backgroundOwnsPersistenceRef.current = previousOwner
+      setAnsweringSession(answeringSessionId)
+    }
     return started
   }
 
@@ -246,7 +253,13 @@ export const useChatStreaming = ({
   const followStream: typeof baseFollowStream = (turnId, options) => {
     const messageId = options.generatedMessage.id
     if (typeof messageId !== "number") return false
-    if (!baseFollowStream(turnId, options)) return false
+    const { answeringSessionId, setAnsweringSession } =
+      loadStreamStore.getState()
+    setAnsweringSession(options.sessionId ?? null)
+    if (!baseFollowStream(turnId, options)) {
+      setAnsweringSession(answeringSessionId)
+      return false
+    }
     followingRef.current = true
     backgroundOwnsPersistenceRef.current = true
     currentStreamingMessageIdRef.current = messageId

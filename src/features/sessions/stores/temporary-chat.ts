@@ -1,6 +1,9 @@
 import { create } from "zustand"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
-import { loadStreamStore } from "@/features/chat/stores/load-stream-store"
+import {
+  isAnsweringIn,
+  loadStreamStore
+} from "@/features/chat/stores/load-stream-store"
 import { leaseTemporaryChat } from "@/lib/persistence/temporary-chat-lease"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatSessionState } from "@/types"
@@ -47,10 +50,8 @@ export const wouldLoseTemporaryChat = ({
 }: OpenChat): boolean => {
   if (!isTemporaryChatId(currentSessionId)) return false
   if (currentSessionId === agreedToLeave) return false
-  const { isLoading, isStreaming } = loadStreamStore.getState()
   return (
-    isLoading ||
-    isStreaming ||
+    isAnsweringIn(loadStreamStore.getState(), currentSessionId) ||
     chatInputStore.getState().input.trim() !== "" ||
     Boolean(
       sessions.find((session) => session.id === currentSessionId)?.messages

@@ -153,6 +153,36 @@ describe("loadSessionMessages", () => {
     expect(loaded[49].content).toBe("message 120")
   })
 
+  it("keeps older messages the user scrolled up to when it reads again", async () => {
+    const messages = chain(120)
+    setupLoadSessionMessagesMocks(messages, {
+      id: SESSION_ID,
+      title: "T",
+      currentLeafId: 120
+    })
+    chatSessionStore.setState({
+      sessions: [
+        {
+          id: SESSION_ID,
+          title: "T",
+          createdAt: 1,
+          updatedAt: 1,
+          messages: messages.slice(20)
+        }
+      ],
+      currentSessionId: SESSION_ID
+    })
+
+    await chatSessionStore
+      .getState()
+      .loadSessionMessages(SESSION_ID, { refresh: true })
+
+    const state = chatSessionStore.getState()
+    expect(state.sessions[0].messages?.[0].id).toBe(21)
+    expect(state.sessions[0].messages).toHaveLength(100)
+    expect(state.hasMoreMessages).toBe(true)
+  })
+
   /**
    * The projection decoder drops rows it cannot read, and anything that
    * removed messages without repairing `sessions.currentLeafId` leaves the same

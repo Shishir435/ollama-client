@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Marketing + docs site for the Ollama Client extension. Built with Astro for Vercel.",
   "engines": {
-    "node": ">=22.23.4"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "astro dev",

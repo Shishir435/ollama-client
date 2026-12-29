@@ -78,10 +78,18 @@ const boot = async () => {
     content: "my own words",
     timestamp: T
   })
-  const { addImportedChats, listSessionIds } =
+  const { addImportedChats, isImportedMessage, listSessionIds } =
     await import("@/lib/repositories/imported-chats")
   const { query, run } = await import("@/lib/sqlite/db")
-  return { history, addImportedChats, listSessionIds, query, run, ownMessage }
+  return {
+    history,
+    addImportedChats,
+    isImportedMessage,
+    listSessionIds,
+    query,
+    run,
+    ownMessage
+  }
 }
 
 const chat = (id: string, more: Partial<ImportedChat> = {}): ImportedChat => ({
@@ -202,6 +210,37 @@ describe("addImportedChats on the real engine", () => {
 
       await db.addImportedChats([chat("b")], { memory: true })
       expect(await queued()).toHaveLength(before.length + 4)
+    },
+    TIMEOUT
+  )
+
+  it(
+    "tells imported messages from the ones written here",
+    async () => {
+      const db = await boot()
+      const id = "0c5e2a1b-7d3f-8a4c-9b6e-1f2d3c4b5a69"
+      await db.addImportedChats([chat(id)], { memory: false })
+      const later = await db.history.addMessage({
+        sessionId: id,
+        role: "user",
+        content: "written after the import",
+        timestamp: T + 99
+      })
+      const [question] = await db.query(
+        "SELECT MIN(id) AS id FROM messages WHERE sessionId = ?",
+        [id]
+      )
+      const imported = Number(question.id)
+      expect(await db.isImportedMessage(imported)).toBe(true)
+      await db.history.updateMessage(imported, { content: "edited" })
+      expect(await db.isImportedMessage(imported)).toBe(true)
+      expect(await db.isImportedMessage(later)).toBe(false)
+
+      /** Rows from before `updatedAt` existed lack it as well. */
+      await db.run("UPDATE messages SET updatedAt = NULL WHERE id = ?", [
+        db.ownMessage
+      ])
+      expect(await db.isImportedMessage(db.ownMessage)).toBe(false)
     },
     TIMEOUT
   )

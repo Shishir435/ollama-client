@@ -156,7 +156,8 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
 
 vi.mock("@/features/chat/hooks/use-auto-embed-messages", () => ({
   useAutoEmbedMessages: vi.fn(() => ({
-    embedMessages: vi.fn().mockResolvedValue(undefined)
+    embedMessages: vi.fn().mockResolvedValue(undefined),
+    indexQueuedMessages: vi.fn().mockResolvedValue(undefined)
   }))
 }))
 
@@ -194,7 +195,12 @@ vi.mock("@/features/chat/stores/load-stream-store", () => ({
   })),
   // sendMessage reads the live store for its re-entrancy guard.
   loadStreamStore: {
-    getState: vi.fn(() => ({ isLoading: false, isStreaming: false }))
+    getState: vi.fn(() => ({
+      isLoading: false,
+      isStreaming: false,
+      answeringSessionId: null,
+      setAnsweringSession: vi.fn()
+    }))
   }
 }))
 
@@ -826,12 +832,13 @@ describe("useChat", () => {
     const { useChatSessions } =
       await import("@/features/sessions/stores/chat-session-store")
 
-    const embedMessages = vi
+    const indexQueuedMessages = vi
       .fn()
       .mockRejectedValue(new Error("Embedding failed"))
 
     vi.mocked(useAutoEmbedMessages).mockReturnValue({
-      embedMessages,
+      indexQueuedMessages,
+      embedMessages: vi.fn(),
       embedMessage: vi.fn(),
       isEnabled: true
     })
@@ -906,7 +913,7 @@ describe("useChat", () => {
 
     // Should catch error and log it with structured logger format
     expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining("Failed to embed messages"),
+      expect.stringContaining("Failed to index messages"),
       expect.objectContaining({
         error: expect.objectContaining({
           name: "Error",

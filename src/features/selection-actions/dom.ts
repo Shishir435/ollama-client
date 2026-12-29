@@ -212,6 +212,24 @@ export const getSelectionCapture = (
   }
 }
 
+/** Whether two captures are the same text at the same place on screen. */
+export const isSameSelection = (
+  a: SelectionCapture,
+  b: SelectionCapture
+): boolean =>
+  a.text === b.text &&
+  a.editableTarget === b.editableTarget &&
+  a.selectionStart === b.selectionStart &&
+  a.selectionEnd === b.selectionEnd &&
+  a.range?.startContainer === b.range?.startContainer &&
+  a.range?.startOffset === b.range?.startOffset &&
+  a.range?.endContainer === b.range?.endContainer &&
+  a.range?.endOffset === b.range?.endOffset &&
+  a.rect.left === b.rect.left &&
+  a.rect.top === b.rect.top &&
+  a.rect.width === b.rect.width &&
+  a.rect.height === b.rect.height
+
 export const toSelectionPayload = (
   capture: SelectionCapture,
   doc: Document = document,
