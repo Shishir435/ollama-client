@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
+import { DEFAULT_MODEL_CONFIG } from "@/lib/constants"
 import { createAppError } from "@/lib/error-utils"
 import type { PageSection } from "@/lib/page-summary/page-sections"
+import { planPageSummary } from "@/lib/page-summary/summary-plan"
 import type { SummaryStyle } from "@/lib/page-summary/summary-request"
 import type { ChatRequest, LLMProvider } from "@/lib/providers/types"
 import type { ChatStreamMessage, RagSource } from "@/types"
@@ -31,8 +33,16 @@ const run = async (
   {
     style = "outline",
     request = "Summarize",
-    signal = new AbortController().signal
-  }: { style?: SummaryStyle; request?: string; signal?: AbortSignal } = {}
+    signal = new AbortController().signal,
+    window = 8192,
+    systemPrompt = "Be kind."
+  }: {
+    style?: SummaryStyle
+    request?: string
+    signal?: AbortSignal
+    window?: number
+    systemPrompt?: string
+  } = {}
 ) => {
   const requests: ChatRequest[] = []
   const chunks: ChatStreamMessage[] = []
@@ -55,11 +65,11 @@ const run = async (
       model: "m",
       messages: [],
       temperature: 0.9,
-      num_ctx: 8192,
+      num_ctx: window,
       tools: []
     } as ChatRequest,
-    systemPrompt: "Be kind.",
-    contextWindowTokens: 8192,
+    systemPrompt,
+    contextWindowTokens: window,
     plan: { style, request, sections },
     onChunk: (chunk) => {
       chunks.push(chunk)
@@ -150,6 +160,48 @@ describe("a page summed up part by part", () => {
     expect(requests[1].num_predict).toBeUndefined()
     expect(text).toContain("- [0:00] One.")
     expect(text).not.toContain("so much")
+  })
+
+  it("asks again when a part comes back with only a title", async () => {
+    const { text, requests, chunks } = await run(
+      [video(0), video(10)],
+      ["### A", "### A\n- [0:00] One.", "### B\n", "### B", "Overview."]
+    )
+    expect(requests).toHaveLength(5)
+    expect(text).toBe("Overview.\n\n### A\n\n- [0:00] One.\n\n")
+    expect(
+      chunks.flatMap(({ summaryProgress }) => summaryProgress ?? []).at(-1)
+    ).toEqual({ done: 2, parts: 2, missed: [2] })
+  })
+
+  it("reads every part of a long page in a small window", async () => {
+    const systemPrompt = DEFAULT_MODEL_CONFIG.system
+    const plan = planPageSummary({
+      documents: [
+        {
+          id: "7",
+          title: "Page",
+          content: `${"内容".repeat(20)}。`.repeat(300)
+        }
+      ],
+      request: "Summarize",
+      style: "outline",
+      windowTokens: 2048,
+      systemPrompt,
+      local: true
+    })
+    if (plan === "whole") throw new Error("not split")
+    const { error, chunks } = await run(
+      plan.sections,
+      plan.sections.map(
+        (_, index) => `### 第${index}部分的一个比较长的标题在这里\n- 要点。`
+      ),
+      { window: 2048, systemPrompt }
+    )
+    expect(error).toBeUndefined()
+    expect(
+      chunks.flatMap(({ summaryProgress }) => summaryProgress ?? []).at(-1)
+    ).toEqual({ done: plan.sections.length, parts: plan.sections.length })
   })
 
   it("shortens the notes of every part when the window cannot hold them", async () => {

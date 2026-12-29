@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { textTokens } from "@/lib/prompt-budget"
 import { formatTranscriptTimestamp } from "@/lib/transcripts/shared"
 import { splitPages } from "../page-sections"
 import { planPageSummary } from "../summary-plan"
@@ -120,5 +121,39 @@ describe("page summary plan", () => {
     const large = plan(transcript(60))
     if (small === "whole" || large === "whole") throw new Error("not split")
     expect(small.sections.length).toBeGreaterThan(large.sections.length)
+  })
+
+  it("splits a paragraph or caption a small window cannot hold", () => {
+    const chinese = (count: number) =>
+      Array.from({ length: count }, (_, i) => `句${i}${"内容".repeat(20)}。`)
+    const captions = Array.from(
+      { length: 10 },
+      (_, i) =>
+        `${formatTranscriptTimestamp(i * 60_000)} ${chinese(20).join("")}`
+    )
+    for (const content of [
+      chinese(200).join(""),
+      "内容".repeat(4000),
+      captions.join("\n")
+    ]) {
+      const small = plan(content, { windowTokens: 2048 })
+      if (small === "whole") throw new Error("not split")
+      const blocks = small.sections.flatMap((section) => section.blocks)
+      for (const section of small.sections)
+        expect(
+          section.blocks.reduce(
+            (sum, { label, text }) => sum + textTokens(`[${label}] ${text}`),
+            0
+          )
+        ).toBeLessThanOrEqual(600)
+      const text = blocks.map((block) => block.text).join("")
+      expect(text.match(/内容/g)).toHaveLength(
+        content.match(/内容/g)?.length ?? 0
+      )
+      if (!small.sections[0].timed)
+        expect(new Set(blocks.map(({ label }) => label)).size).toBe(
+          blocks.length
+        )
+    }
   })
 })
