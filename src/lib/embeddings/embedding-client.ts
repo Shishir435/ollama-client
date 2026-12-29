@@ -3,6 +3,7 @@ import { abortableDelay } from "@/lib/abortable-delay"
 import type { EmbeddingConfig } from "@/lib/constants"
 import { isAbortError } from "@/lib/error-utils"
 import { createLimiter } from "@/lib/limiter"
+import { isLocalProviderBaseUrl } from "@/lib/providers/provider-errors"
 import { toAppFailure } from "@/protocol/app-failure"
 import { getEmbeddingConfig } from "./config"
 import {
@@ -176,7 +177,11 @@ export const generateEmbedding = async (
   text: string,
   modelName?: string,
   config?: EmbeddingConfig,
-  options: { plan?: EmbeddingPlan } & NativeEmbeddingOptions = {}
+  options: {
+    plan?: EmbeddingPlan
+    /** Called when the text is not cached and goes to the model. */
+    onSend?: () => void
+  } & NativeEmbeddingOptions = {}
 ): Promise<EmbeddingResult | EmbeddingError> => {
   options.signal?.throwIfAborted()
   const resolvedConfig = config ?? (await getEmbeddingConfig())
@@ -190,6 +195,7 @@ export const generateEmbedding = async (
   )
   if (cached) return cached
 
+  options.onSend?.()
   try {
     const resolved = await generateEmbeddingWithStrategy(text, modelName, {
       plan,
@@ -220,10 +226,12 @@ export const generateEmbeddingsBatch = async (
   texts: string[],
   modelName?: string,
   onProgress?: (current: number, total: number) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** The routes to use in place of those the settings give. */
+  chosenPlan?: EmbeddingPlan
 ): Promise<(EmbeddingResult | EmbeddingError)[]> => {
   const config = await getEmbeddingConfig()
-  const plan = await resolveEmbeddingPlan(modelName)
+  const plan = chosenPlan ?? (await resolveEmbeddingPlan(modelName))
   if (plan.attempts[0]?.route === "bundled") {
     await loadBundledWorkers()
     let done = 0
@@ -240,14 +248,23 @@ export const generateEmbeddingsBatch = async (
   }
 
   const batchSize = config.batchSize || 5
+  /** Hosted servers limit requests a minute; one on this computer does not. */
+  const paced = !isLocalProviderBaseUrl(plan.attempts[0]?.baseUrl)
   const results: (EmbeddingResult | EmbeddingError)[] = []
 
   for (let i = 0; i < texts.length; i += batchSize) {
     signal?.throwIfAborted()
     const batch = texts.slice(i, i + batchSize)
+    let sent = false
     const batchResults = await Promise.all(
       batch.map(async (text) => {
-        const opts = { plan, signal }
+        const opts = {
+          plan,
+          signal,
+          onSend: () => {
+            sent = true
+          }
+        }
         let result = await generateEmbedding(text, modelName, config, opts)
         for (let attempt = 1; attempt < 3; attempt++) {
           const failure = (result as EmbeddingError).failure
@@ -264,7 +281,7 @@ export const generateEmbeddingsBatch = async (
     results.push(...batchResults)
 
     onProgress?.(Math.min(i + batchSize, texts.length), texts.length)
-    if (i + batchSize < texts.length) {
+    if (paced && sent && i + batchSize < texts.length) {
       await abortableDelay(100, signal)
     }
   }

@@ -8,7 +8,10 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
-import { PageReadButton } from "@/features/chat/components/page-read"
+import {
+  PageLengthNote,
+  PageReadButton
+} from "@/features/chat/components/page-read"
 import type { StagedSummaryPage } from "@/features/chat/lib/summary-page"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
@@ -66,6 +69,7 @@ export function StagedAttachmentChips({
           <span title={page.title} className="min-w-0 truncate">
             {page.title}
           </span>
+          <PageLengthNote text={page.content} />
           {onReadPage && (
             <PageReadButton
               title={page.title}

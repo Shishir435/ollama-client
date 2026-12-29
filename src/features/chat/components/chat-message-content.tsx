@@ -1,6 +1,11 @@
+import { lazy, Suspense, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { LazyMarkdownRenderer as MarkdownRenderer } from "@/components/lazy-markdown-renderer"
 import { useDelayedFlag } from "@/features/chat/hooks/use-delayed-flag"
+import {
+  type AnswerVideo,
+  splitAnswerTimes
+} from "@/features/chat/lib/answer-times"
 import {
   isAwaitingFirstToken,
   MODEL_LOAD_HINT_DELAY_MS
@@ -15,17 +20,23 @@ import type { AnswerCitations } from "./citation-chip"
 import { FileAttachmentDisplay } from "./file-attachment-display"
 import { MessageImageDisplay } from "./message-image-display"
 import { ReasoningTrace, shouldShowReasoningTrace } from "./reasoning-trace"
+import { VideoTime } from "./video-time-button"
+
+const SummaryProgress = lazy(() => import("./summary-progress"))
 
 export const ChatMessageContent = ({
   msg,
   isUser,
   citations,
+  video,
   isLoading = false,
   isStreaming = false
 }: {
   msg: ChatMessage
   isUser: boolean
   citations?: AnswerCitations
+  /** The video this answer's times belong to. */
+  video?: AnswerVideo
   isLoading?: boolean
   isStreaming?: boolean
 }) => {
@@ -47,6 +58,26 @@ export const ChatMessageContent = ({
     : isStreaming
       ? t("chat.reasoning.loading_typing")
       : t("chat.reasoning.loading_queued")
+  const renderText = useMemo(
+    () =>
+      video
+        ? (text: string, key: string) =>
+            splitAnswerTimes(text).map((part) =>
+              part.seconds === undefined ? (
+                part.text
+              ) : (
+                <VideoTime
+                  key={`${key}.${part.at}`}
+                  video={video}
+                  seconds={part.seconds}
+                  text={part.text}
+                />
+              )
+            )
+        : undefined,
+    [video]
+  )
+  const progress = isUser ? undefined : msg.metrics?.summaryProgress
   const showReasoningTrace =
     !isUser && shouldShowReasoningTrace(msg, isLoading, isStreaming)
 
@@ -79,6 +110,7 @@ export const ChatMessageContent = ({
         <MarkdownRenderer
           content={msg.content}
           citations={citations}
+          renderText={renderText}
           streaming={isStreaming}
         />
         {isLoading && !isUser && !showReasoningTrace && (
@@ -88,6 +120,15 @@ export const ChatMessageContent = ({
           />
         )}
       </div>
+      {progress && (
+        <Suspense>
+          <SummaryProgress
+            progress={progress}
+            busy={isLoading || isStreaming}
+            failed={Boolean(msg.error)}
+          />
+        </Suspense>
+      )}
       {!isUser && msg.metrics?.interrupted && !isLoading && !isStreaming && (
         <p className="mt-1 text-xs text-muted-foreground italic">
           {t("chat.errors.interrupted")}

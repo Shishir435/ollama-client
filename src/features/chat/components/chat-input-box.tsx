@@ -56,12 +56,14 @@ import {
   fileListFromFiles,
   splitDropFiles
 } from "./chat-input/drop-file-policy"
+import { PageCutNotice } from "./chat-input/page-cut-notice"
 import { SelectedTabChips } from "./chat-input/selected-tab-chips"
 import { StagedAttachmentChips } from "./chat-input/staged-attachment-chips"
 import { SelectionContextChips } from "./selection-context-chips"
 import { SendOrStopButton } from "./send-or-stop-button"
 
 const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
+const SearchLanguageNotice = lazy(() => import("./search-language-notice"))
 
 /** Memoized: the chat above it redraws while an answer streams in. */
 export const ChatInputBox = memo(function ChatInputBox({
@@ -193,6 +195,7 @@ export const ChatInputBox = memo(function ChatInputBox({
   )
   const { resolveTemplatePrompt } = usePromptTemplateResolution(variableContext)
   const slash = findSlashQuery(input, selectionRange.start)
+  const [languageHint] = useSetting(SETTINGS.SEARCH_LANGUAGE_HINT)
   const [slashDismissedAt, setSlashDismissedAt] = useState<number | null>(null)
   const [slashCursor, setSlashCursor] = useState({ key: "", index: 0 })
   const slashQuery = slash?.query ?? null
@@ -202,6 +205,17 @@ export const ChatInputBox = memo(function ChatInputBox({
     isLoading: templatesLoading,
     incrementUsageCount
   } = usePromptTemplates({ enabled: slashQuery !== null })
+  const pageTexts = useMemo(
+    () => [
+      ...(stagedSummaryPage ? [stagedSummaryPage.content] : []),
+      ...(tabAccess
+        ? selectedTabIds
+            .filter((id) => id !== stagedSummaryPage?.id)
+            .map((id) => tabContents[Number(id)]?.html ?? "")
+        : [])
+    ],
+    [stagedSummaryPage, selectedTabIds, tabContents, tabAccess]
+  )
   const slashMatches = useMemo(
     () =>
       slashQuery === null ? [] : filterSlashTemplates(templates, slashQuery),
@@ -531,6 +545,11 @@ export const ChatInputBox = memo(function ChatInputBox({
       )}
 
       <StorageFullNotice />
+      {languageHint?.language && (
+        <Suspense fallback={null}>
+          <SearchLanguageNotice />
+        </Suspense>
+      )}
 
       <ComposerShell
         isFocused={focused}
@@ -557,6 +576,7 @@ export const ChatInputBox = memo(function ChatInputBox({
           onRetryFile={retryFile}
           onRemoveImage={removeImage}
         />
+        <PageCutNotice pages={pageTexts} draft={input} />
         <Textarea
           id="chat-input-textarea"
           ref={textareaRef}

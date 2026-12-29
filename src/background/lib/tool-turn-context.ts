@@ -39,6 +39,7 @@ export const buildToolContext = (
     ...(payload.browserTabId !== undefined
       ? { browserTabId: payload.browserTabId }
       : {}),
+    ...(payload.userText?.trim() ? { question: payload.userText } : {}),
     ...(payload.pages?.length ? { pages: payload.pages } : {})
   }
 }

@@ -3,7 +3,10 @@ import { z } from "zod"
 import { KNOWLEDGE_DEFAULTS } from "@/lib/config/knowledge-config"
 import { deleteVectors } from "@/lib/embeddings/storage"
 import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
-import { KNOWLEDGE_SETTINGS } from "@/lib/storage/knowledge-settings"
+import {
+  KNOWLEDGE_SETTINGS,
+  OLD_QUESTION_PROMPT
+} from "@/lib/storage/knowledge-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 
 const storedTimestamp = z.number().finite().nonnegative()
@@ -60,6 +63,12 @@ export const DEFAULT_RAG_PROMPT =
   "Use only the supplied page text and <doc> and <memory> blocks. If the context lacks the answer, say you don't know."
 export const DEFAULT_QUESTION_PROMPT = KNOWLEDGE_DEFAULTS.questionPrompt
 
+/** A set that still holds the old default gets the new one; an edited one stays. */
+const withCurrentPrompt = (set: KnowledgeSetRecord): KnowledgeSetRecord =>
+  set.questionPrompt?.trim() === OLD_QUESTION_PROMPT
+    ? { ...set, questionPrompt: DEFAULT_QUESTION_PROMPT }
+    : set
+
 const createId = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID()
@@ -72,7 +81,7 @@ export const ensureDefaultKnowledgeSet =
     const existing = await knowledgeDb.knowledgeSets.get(
       DEFAULT_KNOWLEDGE_SET_ID
     )
-    if (existing) return existing
+    if (existing) return withCurrentPrompt(existing)
 
     const now = Date.now()
     const record: KnowledgeSetRecord = {
@@ -89,13 +98,14 @@ export const ensureDefaultKnowledgeSet =
 
 export const listKnowledgeSets = async (): Promise<KnowledgeSetRecord[]> => {
   await ensureDefaultKnowledgeSet()
-  return knowledgeDb.knowledgeSets.toArray()
+  return (await knowledgeDb.knowledgeSets.toArray()).map(withCurrentPrompt)
 }
 
 export const getKnowledgeSet = async (
   id: string
 ): Promise<KnowledgeSetRecord | undefined> => {
-  return knowledgeDb.knowledgeSets.get(id)
+  const set = await knowledgeDb.knowledgeSets.get(id)
+  return set && withCurrentPrompt(set)
 }
 
 export const createKnowledgeSet = async (data: {

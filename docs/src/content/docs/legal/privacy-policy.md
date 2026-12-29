@@ -19,7 +19,7 @@ The extension does **not** run first-party analytics, ad trackers, or telemetry 
 - Session metadata (titles, timestamps, branch state).
 - Optional uploaded file content for local retrieval workflows.
 - Optional images attached to chat messages.
-- Optional page content, tab titles/URLs, and selected text when you use browser-context features or when a tool-capable model calls a browser-context tool.
+- Optional page content, tab titles/URLs, and selected text when you use browser-context features or when a tool-capable model calls a browser-context tool. For a model without tool support on your computer or local network, the text of the page beside the panel is added to your question, and the page is named above the message box.
 - Settings and provider configuration values.
 - A bounded local diagnostic event buffer containing technical status codes, request IDs, and timing data, but no prompt or response content.
 

@@ -183,11 +183,19 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
       ))
 
     await persistAssistant(resolvedAssistantId, assistant)
-    if (context.result.ragSources) {
+    const { usedContextChunks } = context.result.promptContextStats
+    /** A page read without a search has no passages, and is a source all the same. */
+    if (context.result.ragSources || usedContextChunks.length) {
       forwardTurn(submission.id, {
         version: 1,
         type: CHAT_STREAM_EVENT_TYPES.RAG_SOURCES,
-        payload: context.result.ragSources
+        payload: context.result.ragSources ?? {
+          sources: usedContextChunks.map(({ excerpt, ...chunk }) => ({
+            ...chunk,
+            content: excerpt
+          })),
+          query: submission.request.userMessage.content
+        }
       })
     }
 
@@ -308,7 +316,10 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         ...(submission.request.context.browserTabId !== undefined
           ? { browserTabId: submission.request.context.browserTabId }
           : {}),
-        pages: pagesJustRead(submission.request.context, submission.createdAt)
+        pages: pagesJustRead(submission.request.context, submission.createdAt),
+        ...(context.result.pageSummary
+          ? { pageSummary: context.result.pageSummary }
+          : {})
       }
     }
 

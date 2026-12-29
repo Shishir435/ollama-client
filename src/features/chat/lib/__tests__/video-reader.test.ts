@@ -121,13 +121,30 @@ describe("video reader", () => {
     fixtures.stream
       .mockRejectedValueOnce(tooLong)
       .mockImplementation(async (_target, messages, _signal, update) => {
-        update(messages[1].content.includes("Intro") ? "Opening" : "Closing")
+        const { content } = messages[1]
+        update(
+          content.startsWith("Notes from a full video")
+            ? "All of it"
+            : content.includes("Intro")
+              ? "Opening"
+              : "Closing"
+        )
       })
-    await expect(summarize()).resolves.toEqual("Opening\n\nClosing")
-    expect(fixtures.stream).toHaveBeenCalledTimes(3)
+    await expect(summarize()).resolves.toEqual(
+      "**Summary**: All of it\n\nOpening\n\nClosing"
+    )
+    expect(fixtures.stream).toHaveBeenCalledTimes(4)
     expect(fixtures.stream.mock.calls[1][1][1].content).not.toContain("End")
     expect(fixtures.stream.mock.calls[2][1][1].content).not.toContain("Intro")
     for (const call of fixtures.stream.mock.calls) expect(call[4]).toBe(true)
+  })
+  it("keeps notes written in parts when their overall summary fails", async () => {
+    fixtures.stream
+      .mockRejectedValueOnce(tooLong)
+      .mockImplementationOnce(async (_t, _m, _s, update) => update("Opening"))
+      .mockImplementationOnce(async (_t, _m, _s, update) => update("Closing"))
+      .mockRejectedValueOnce(new Error("offline"))
+    await expect(summarize()).resolves.toBe("Opening\n\nClosing")
   })
   it("keeps one Hinglish style across sections and follows native chapters", async () => {
     fixtures.stream
@@ -146,7 +163,7 @@ describe("video reader", () => {
       vi.fn(),
       [{ seconds: 0, title: "Intro" }]
     )
-    expect(fixtures.stream).toHaveBeenCalledTimes(3)
+    expect(fixtures.stream).toHaveBeenCalledTimes(4)
     const [, first, next] = fixtures.stream.mock.calls.map(
       (call) => call[1][0].content as string
     )

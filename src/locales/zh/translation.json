@@ -201,6 +201,8 @@
       "summarize": {
         "label": "总结此页面",
         "text": "请总结这个页面。",
+        "reading_page": "正在读取页面…",
+        "reading_video": "正在读取视频字幕…",
         "chat_off": "此聊天的页面访问已关闭。请在「上下文」中开启后再总结页面。",
         "excluded": "你的页面读取设置排除了此页面。",
         "empty": "此页面上未找到可读取的文本。",
@@ -344,6 +346,7 @@
         "change_limit": "更改限制",
         "documents": "搜索文件",
         "answering": "回答中",
+        "model_reading": "模型正在阅读文本",
         "preparing": "正在准备上下文",
         "tabGroup": "读取标签页组",
         "tabGroups": "列出标签页组",
@@ -589,8 +592,9 @@
       },
       "button_label": "更多：{{count}}",
       "button_tooltip": "更多选项：标签页、文件、网页搜索等",
-      "trimmed": "页面已被截短，以适应模型的上下文。",
-      "trimmed_action": "上下文大小设置",
+      "trimmed": "只读取了页面的一部分：它超出了页面文本上限。",
+      "trimmed_action": "更改上限",
+      "will_trim": "文件搜索已关闭，因此提问只会读取此页面的前 {{percent}}%。",
       "per_chat_note": "新对话会沿用你的设置。",
       "chat_group": "此对话可以使用",
       "all_group": "所有对话",
@@ -657,6 +661,12 @@
       "action": "提高上限",
       "dismiss": "关闭"
     },
+    "search_language": {
+      "title": "用{{language}}获得更好的回答",
+      "description": "此页面或文件使用另一种语言，而你的搜索模型最擅长英语。Ollama 或 LM Studio 中的多语言模型能更常找到正确的段落。",
+      "action": "选择模型",
+      "dismiss": "关闭"
+    },
     "connection": {
       "provider": "聊天模型",
       "embeddings": "嵌入"
@@ -684,7 +694,14 @@
       "processed_at": "处理于 {{date}}"
     },
     "open_in_tab": "在标签页中打开",
-    "current_page": "“此页面”：{{title}}"
+    "current_page": "“此页面”：{{title}}",
+    "current_page_stop": "在此对话中不读取页面",
+    "page_summary": {
+      "reading": "正在读取第 {{part}} 部分，共 {{parts}} 部分…",
+      "finishing": "正在撰写概述…",
+      "stopped": "已在第 {{done}} 部分后停止，共 {{parts}} 部分。",
+      "missed": "第 {{list}} 部分（共 {{parts}} 部分）没有写出内容。请重试以包含该部分。"
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1185,10 @@
       "article": "仅文章：占此页面文字的 {{percent}}%。",
       "article_only": "仅文章",
       "take_whole": "读取整个页面",
-      "take_main": "仅读取正文"
+      "take_main": "仅读取正文",
+      "words": "{{number}} 个词",
+      "minutes": "{{count}} 分钟",
+      "long_page": "总结会涵盖全部内容，模型需要时会分部分读取。提问则使用匹配的段落。"
     },
     "read_issue": {
       "restricted": "浏览器不允许扩展程序读取此页面。",
@@ -1246,7 +1266,7 @@
     },
     "prompt_context_limits": {
       "title": "提示词上下文限制",
-      "description": "设置每条消息发送给模型的页面、文件和工具文本量。越少越快，越多保留的细节越多。",
+      "description": "设置每条消息发送给模型的页面、文件和工具文本量。越少越快，越多保留的细节越多。总结整个页面时始终会读取全部内容。",
       "max_tab_context_chars": "模型读取每个页面的字数（字符）",
       "max_rag_context_chars": "模型读取您文件文本的字数（字符）",
       "auto_refresh_label": "自动刷新所选标签页上下文",
@@ -2011,7 +2031,7 @@
         "label": "嵌入模型",
         "placeholder": "选择一个模型",
         "description": "选择一个模型来生成嵌入。您可能需要先下载它。",
-        "recommended_group": "推荐模型",
+        "recommended_group": "推荐（支持多种语言）",
         "all_models_group": "所有模型",
         "show_advanced_label": "显示所有提供方模型",
         "show_advanced_description": "启用高级选择，以使用你的提供方公开的任意嵌入模型。推荐模型能提供最稳定的搜索质量。",

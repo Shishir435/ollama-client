@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
+import {
+  generateEmbedding,
+  generateEmbeddingsBatch
+} from "@/application/embeddings/embedding-service"
 import * as vectorStore from "@/lib/embeddings/vector-store"
 import {
   reformulateQuestion,
@@ -35,6 +39,12 @@ vi.mock("@/lib/embeddings/config", () => ({
     chunkOverlap: 50,
     chunkingStrategy: "markdown"
   })
+}))
+
+const strategy = vi.hoisted(() => ({ own: [] as unknown[] }))
+vi.mock("@/lib/embeddings/embedding-strategy", () => ({
+  resolveEmbeddingPlan: vi.fn(async () => ({ attempts: ["remote"] })),
+  onOwnNetwork: vi.fn(() => ({ attempts: strategy.own }))
 }))
 
 vi.mock("@/lib/embeddings/chunker", () => ({
@@ -625,6 +635,28 @@ describe("reformulateQuestion", () => {
     expect(result).toBe("What does it do?")
   })
 
+  it.each([
+    "Here are a few ways to rephrase the follow-up question:",
+    "**Standalone question:**"
+  ])(
+    "keeps the question when the model only announces one: %s",
+    async (reply) => {
+      expect(
+        await reformulateQuestion(
+          "What does it do?",
+          chatHistory,
+          async () => reply
+        )
+      ).toBe("What does it do?")
+    }
+  )
+
+  it("puts the question in as it was typed", async () => {
+    const invoke = vi.fn().mockResolvedValue("")
+    await reformulateQuestion("Why $& and $1?", chatHistory, invoke)
+    expect(invoke.mock.calls[0][0]).toContain("Question: Why $& and $1?")
+  })
+
   it("uses questionPromptOverride instead of config when provided", async () => {
     const { knowledgeConfig } = await import("@/lib/config/knowledge-config")
     const modelInvokeFn = vi.fn().mockResolvedValue("Reformulated question")
@@ -728,5 +760,31 @@ describe("retrieveContextFromSources with matchesOnly", () => {
     const { formatEnhancedResults } = await import("../rag-pipeline")
     await search("krill", [0.5, 0.5, 0.5], { passageTokens: 120 })
     expect(vi.mocked(formatEnhancedResults).mock.lastCall?.[1]).toBe(120)
+  })
+})
+
+describe("a page nobody chose to send", () => {
+  const search = () =>
+    retrieveContextFromSources(
+      "chunk?",
+      [{ id: "src-1", title: "Test Title", content: "chunk content" }],
+      { matchesOnly: true, ownNetworkOnly: true }
+    )
+
+  it("is searched by its words when the search model is a remote one", async () => {
+    vi.mocked(generateEmbedding).mockClear()
+    vi.mocked(generateEmbeddingsBatch).mockClear()
+    strategy.own = []
+    expect((await search()).sources).toHaveLength(1)
+    expect(generateEmbedding).not.toHaveBeenCalled()
+    expect(generateEmbeddingsBatch).not.toHaveBeenCalled()
+  })
+
+  it("is searched with a model on the user's own machines and no other", async () => {
+    strategy.own = ["local"]
+    await search()
+    const plan = { attempts: ["local"] }
+    expect(vi.mocked(generateEmbedding).mock.lastCall?.[3]).toEqual({ plan })
+    expect(vi.mocked(generateEmbeddingsBatch).mock.lastCall?.[4]).toEqual(plan)
   })
 })

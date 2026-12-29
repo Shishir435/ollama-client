@@ -119,6 +119,10 @@ export const resolveRetrievalPolicy = async (input: {
   }
 }
 
+/** A chat with files or a knowledge set to answer from needs no page beside it. */
+export const hasOwnSources = (policy: RetrievalPolicy | undefined): boolean =>
+  Boolean(policy?.fileIds.length || policy?.knowledgeSetId)
+
 /** Re-check opt-outs and set membership at execution; later settings cannot widen scope. */
 export const currentRetrievalPolicy = async (
   policy: RetrievalPolicy | undefined,

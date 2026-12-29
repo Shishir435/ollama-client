@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Seite zusammenfassen",
         "text": "Fasse diese Seite zusammen.",
+        "reading_page": "Seite wird gelesen…",
+        "reading_video": "Untertitel des Videos werden gelesen…",
         "chat_off": "Der Seitenzugriff ist für diesen Chat deaktiviert. Aktiviere ihn unter „Kontext“, um die Seite zusammenzufassen.",
         "excluded": "Diese Seite ist in deinen Einstellungen vom Lesen ausgeschlossen.",
         "empty": "Auf dieser Seite wurde kein lesbarer Text gefunden.",
@@ -344,6 +346,7 @@
         "change_limit": "Limit ändern",
         "documents": "Dateien durchsuchen",
         "answering": "Antworten",
+        "model_reading": "Das Modell liest den Text",
         "preparing": "Kontext vorbereiten",
         "tabGroup": "Tabgruppe lesen",
         "tabGroups": "Tabgruppen auflisten",
@@ -589,8 +592,9 @@
       },
       "button_label": "Mehr: {{count}}",
       "button_tooltip": "Weitere Optionen: Tabs, Dateien, Websuche und mehr",
-      "trimmed": "Seite gekürzt, damit sie in den Kontext des Modells passt.",
-      "trimmed_action": "Einstellung Kontextgröße",
+      "trimmed": "Nur ein Teil der Seite wurde gelesen: Sie ist länger als das Limit für Seitentext.",
+      "trimmed_action": "Limit ändern",
+      "will_trim": "Die Dateisuche ist aus, daher liest eine Frage nur die ersten {{percent}} % dieser Seite.",
       "per_chat_note": "Neue Chats beginnen mit deinen Einstellungen.",
       "chat_group": "Dieser Chat darf nutzen",
       "all_group": "Alle Chats",
@@ -657,6 +661,12 @@
       "action": "Limit erhöhen",
       "dismiss": "Schließen"
     },
+    "search_language": {
+      "title": "Bessere Antworten auf {{language}}",
+      "description": "Diese Seite oder Datei ist in einer anderen Sprache, und dein Suchmodell versteht Englisch am besten. Ein mehrsprachiges Modell aus Ollama oder LM Studio findet die richtigen Stellen viel öfter.",
+      "action": "Modell auswählen",
+      "dismiss": "Schließen"
+    },
     "connection": {
       "provider": "Chat-Modelle",
       "embeddings": "Embeddings"
@@ -684,7 +694,14 @@
       "processed_at": "Verarbeitet {{date}}"
     },
     "open_in_tab": "In Tab öffnen",
-    "current_page": "„Diese Seite“: {{title}}"
+    "current_page": "„Diese Seite“: {{title}}",
+    "current_page_stop": "In diesem Chat keine Seiten lesen",
+    "page_summary": {
+      "reading": "Teil {{part}} von {{parts}} wird gelesen…",
+      "finishing": "Überblick wird geschrieben…",
+      "stopped": "Nach Teil {{done}} von {{parts}} gestoppt.",
+      "missed": "Für Teil {{list}} von {{parts}} wurde nichts geschrieben. Versuche es erneut, um ihn aufzunehmen."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1185,10 @@
       "article": "Nur der Artikel: {{percent}} % der Wörter auf dieser Seite.",
       "article_only": "Nur Artikel",
       "take_whole": "Ganze Seite lesen",
-      "take_main": "Nur den Haupttext lesen"
+      "take_main": "Nur den Haupttext lesen",
+      "words": "{{number}} Wörter",
+      "minutes": "{{count}} Min.",
+      "long_page": "Eine Zusammenfassung umfasst alles, bei Bedarf Teil für Teil. Eine Frage nutzt die passenden Abschnitte."
     },
     "read_issue": {
       "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
@@ -1246,7 +1266,7 @@
     },
     "prompt_context_limits": {
       "title": "Kontextlimits für Prompts",
-      "description": "Legen Sie fest, wie viel Seiten-, Datei- und Werkzeugtext mit jeder Nachricht an das Modell geht. Weniger ist schneller, mehr behält mehr Details.",
+      "description": "Legen Sie fest, wie viel Seiten-, Datei- und Werkzeugtext mit jeder Nachricht an das Modell geht. Weniger ist schneller, mehr behält mehr Details. Eine Zusammenfassung der ganzen Seite liest immer alles.",
       "max_tab_context_chars": "Wie viel jeder Seite das Modell liest (Zeichen)",
       "max_rag_context_chars": "Wie viel Text aus Ihren Dateien das Modell liest (Zeichen)",
       "auto_refresh_label": "Ausgewählten Tab-Kontext automatisch aktualisieren",
@@ -2011,7 +2031,7 @@
         "label": "Embedding-Modell",
         "placeholder": "Ein Modell auswählen",
         "description": "Wählen Sie ein Modell zum Generieren von Embeddings. Möglicherweise müssen Sie es zuerst herunterladen.",
-        "recommended_group": "Empfohlene Modelle",
+        "recommended_group": "Empfohlen, für viele Sprachen",
         "all_models_group": "Alle Modelle",
         "show_advanced_label": "Alle Anbieter-Modelle anzeigen",
         "show_advanced_description": "Aktiviere die erweiterte Auswahl für jedes Embedding-Modell, das deine Anbieter bereitstellen. Empfohlene Modelle liefern die konsistentesten Suchergebnisse.",

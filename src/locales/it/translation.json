@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Riassumi questa pagina",
         "text": "Riassumi questa pagina.",
+        "reading_page": "Lettura della pagina…",
+        "reading_video": "Lettura dei sottotitoli del video…",
         "chat_off": "L’accesso alle pagine è disattivato per questa chat. Attivalo in Contesto per riassumere la pagina.",
         "excluded": "Le tue impostazioni di lettura escludono questa pagina.",
         "empty": "Non è stato trovato testo leggibile in questa pagina.",
@@ -344,6 +346,7 @@
         "change_limit": "Modifica limite",
         "documents": "Ricerca file",
         "answering": "Risposta",
+        "model_reading": "Il modello sta leggendo il testo",
         "preparing": "Preparazione del contesto",
         "tabGroup": "Lettura gruppo di schede",
         "tabGroups": "Elenco gruppi di schede",
@@ -589,8 +592,9 @@
       },
       "button_label": "Altro: {{count}}",
       "button_tooltip": "Altre opzioni: schede, file, ricerca web e altro",
-      "trimmed": "Pagina ridotta per rientrare nel contesto del modello.",
-      "trimmed_action": "Impostazione dimensione contesto",
+      "trimmed": "È stata letta solo una parte della pagina: supera il limite di testo della pagina.",
+      "trimmed_action": "Cambia il limite",
+      "will_trim": "La ricerca nei file è disattivata, quindi una domanda legge solo il primo {{percent}}% di questa pagina.",
       "per_chat_note": "Le nuove chat partono dalle tue impostazioni.",
       "chat_group": "Questa chat può usare",
       "all_group": "Tutte le chat",
@@ -657,6 +661,12 @@
       "action": "Aumenta il limite",
       "dismiss": "Chiudi"
     },
+    "search_language": {
+      "title": "Risposte migliori in {{language}}",
+      "description": "Questa pagina o questo file è in un’altra lingua e il tuo modello di ricerca capisce meglio l’inglese. Un modello multilingue di Ollama o LM Studio trova i passaggi giusti molto più spesso.",
+      "action": "Scegli un modello",
+      "dismiss": "Ignora"
+    },
     "connection": {
       "provider": "Modelli di chat",
       "embeddings": "Embedding"
@@ -684,7 +694,14 @@
       "processed_at": "Elaborato il {{date}}"
     },
     "open_in_tab": "Apri in una scheda",
-    "current_page": "“Questa pagina”: {{title}}"
+    "current_page": "“Questa pagina”: {{title}}",
+    "current_page_stop": "Non leggere pagine in questa chat",
+    "page_summary": {
+      "reading": "Lettura della parte {{part}} di {{parts}}…",
+      "finishing": "Scrittura della panoramica…",
+      "stopped": "Interrotto dopo la parte {{done}} di {{parts}}.",
+      "missed": "Non è stato scritto nulla per la parte {{list}} di {{parts}}. Riprova per includerla."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1185,10 @@
       "article": "Solo l'articolo: {{percent}}% delle parole di questa pagina.",
       "article_only": "Solo articolo",
       "take_whole": "Leggi tutta la pagina",
-      "take_main": "Leggi solo il testo principale"
+      "take_main": "Leggi solo il testo principale",
+      "words": "{{number}} parole",
+      "minutes": "{{count}} min",
+      "long_page": "Un riassunto la copre tutta, una parte alla volta se il modello lo richiede. Una domanda usa i passaggi pertinenti."
     },
     "read_issue": {
       "restricted": "Il browser non consente alle estensioni di leggere questa pagina.",
@@ -1246,7 +1266,7 @@
     },
     "prompt_context_limits": {
       "title": "Limiti di contesto del prompt",
-      "description": "Controlla quanto testo di pagine, file e strumenti viene inviato al modello con ogni messaggio. Meno è più veloce; più conserva più dettagli.",
+      "description": "Controlla quanto testo di pagine, file e strumenti viene inviato al modello con ogni messaggio. Meno è più veloce; più conserva più dettagli. Il riassunto di una pagina intera la legge sempre tutta.",
       "max_tab_context_chars": "Quanto di ogni pagina legge il modello (caratteri)",
       "max_rag_context_chars": "Quanto testo dai tuoi file legge il modello (caratteri)",
       "auto_refresh_label": "Aggiorna automaticamente contesto scheda selezionata",
@@ -2011,7 +2031,7 @@
         "label": "Modello di embedding",
         "placeholder": "Seleziona un modello",
         "description": "Scegli un modello per generare embeddings. Potrebbe essere necessario scaricarlo prima.",
-        "recommended_group": "Modelli consigliati",
+        "recommended_group": "Consigliati, per molte lingue",
         "all_models_group": "Tutti i modelli",
         "show_advanced_label": "Mostra tutti i modelli del provider",
         "show_advanced_description": "Abilita la selezione avanzata per qualsiasi modello di embedding esposto dai tuoi provider. I modelli consigliati offrono la qualità di ricerca più coerente.",

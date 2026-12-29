@@ -245,6 +245,8 @@ export interface ToolContext {
   providerId?: string
   /** The tab the side panel showed when the message was sent. */
   browserTabId?: number
+  /** What the user typed, to pick the passages of a page too long to return. */
+  question?: string
   /** Pages just read for this message, so a tab tool need not read them again. */
   pages?: PageDocument[]
 }

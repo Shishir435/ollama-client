@@ -12,6 +12,10 @@ import {
   estimateTokens
 } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
+import {
+  onOwnNetwork,
+  resolveEmbeddingPlan
+} from "@/lib/embeddings/embedding-strategy"
 import { matchByWording, rankByKeyword } from "@/lib/embeddings/keyword-index"
 import {
   fuseRankings,
@@ -24,11 +28,13 @@ import {
 } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
 import { PageSearchNeededError } from "../context-contract"
+import { noteLanguageApart } from "./language-hint"
 import {
   type EnhancedSearchResult,
   formatEnhancedResults,
   retrieveContextEnhanced
 } from "./rag-pipeline"
+import { rerank } from "./rerank"
 
 /**
  * High-level result of a context retrieval operation.
@@ -465,6 +471,12 @@ export async function retrieveContextFromSources(
     matchesOnly?: boolean
     /** Refuse, before anything is embedded, unless the pages go in whole. */
     wholeOnly?: boolean
+    /**
+     * Search with a model on the user's own machines, or by wording when there
+     * is none. The search model can be a remote one the user set up for files,
+     * and these pages were not chosen to be sent anywhere.
+     */
+    ownNetworkOnly?: boolean
     /** Whether the prompt has room for these passages in full. */
     fits?: FitsPrompt
     signal?: AbortSignal
@@ -509,12 +521,15 @@ export async function retrieveContextFromSources(
   const worded = options.matchesOnly
     ? chunks.filter((_, index) => wording[index])
     : chunks
-  const queryEmbedding = await generateEmbedding(
-    query,
-    undefined,
-    undefined,
-    options.signal ? { signal: options.signal } : {}
-  )
+  const plan = options.ownNetworkOnly
+    ? onOwnNetwork(await resolveEmbeddingPlan())
+    : undefined
+  if (plan && !plan.attempts.length)
+    return buildKeywordFallbackContext(query, worded, options, timestamp)
+  const queryEmbedding = await generateEmbedding(query, undefined, undefined, {
+    ...(plan ? { plan } : {}),
+    ...(options.signal ? { signal: options.signal } : {})
+  })
   if ("error" in queryEmbedding) {
     logger.warn(
       "Failed to generate query embedding for in-memory sources, using keyword fallback",
@@ -532,7 +547,8 @@ export async function retrieveContextFromSources(
       texts,
       undefined,
       undefined,
-      options.signal
+      options.signal,
+      plan
     ),
     minSimilarity: options.minSimilarity,
     timestamp
@@ -545,6 +561,8 @@ export async function retrieveContextFromSources(
     return buildKeywordFallbackContext(query, worded, options, timestamp)
   }
 
+  if (!options.matchesOnly)
+    void noteLanguageApart(query, texts, queryEmbedding.model)
   const wordedTexts = new Set(worded.map((chunk) => chunk.pageContent))
   const understood = understandsQuery(query, queryEmbedding.model)
   /**
@@ -559,10 +577,11 @@ export async function retrieveContextFromSources(
     )
   }
 
+  const candidates = options.matchesOnly ? results.filter(matches) : results
   return formatEnhancedResults(
     compressResults(
       rankPages(
-        options.matchesOnly ? results.filter(matches) : results,
+        await rerank(query, candidates, topK, options.signal),
         topK,
         (hit) => hit.document.metadata.fileId
       ),
@@ -640,6 +659,9 @@ const buildKeywordFallbackContext = async (
   )
 }
 
+/** "Here are a few options:" is all that arrives when a model offers several. */
+const isPreamble = (reply: string): boolean => /[:：]\s*\**\s*$/.test(reply)
+
 /**
  * Reformulates a follow-up question to be standalone
  * Uses LLM to understand conversation context and create standalone query
@@ -664,13 +686,13 @@ export async function reformulateQuestion(
 
   // Build prompt for question reformulation
   const prompt = questionPromptTemplate
-    .replace("{chat_history}", formattedHistory)
-    .replace("{question}", question)
+    .replace("{chat_history}", () => formattedHistory)
+    .replace("{question}", () => question)
 
   // Get reformulated question from LLM
   const reformulated = await modelInvokeFn(prompt)
 
-  if (!reformulated) {
+  if (!reformulated || isPreamble(reformulated)) {
     logger.info(
       "[RAG Retriever] Question reformulation returned no result; using the original query",
       "RAGRetriever"

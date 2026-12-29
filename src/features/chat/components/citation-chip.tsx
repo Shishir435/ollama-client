@@ -1,3 +1,4 @@
+import { CornerUpRight } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -15,6 +16,10 @@ import {
   sourceName,
   sourceUrlKey
 } from "@/features/chat/lib/answer-sources"
+import {
+  highlightPassage,
+  pagePassage
+} from "@/features/chat/lib/citation-passage"
 import type { SanitizedHtmlRenderers } from "@/lib/sanitized-html-to-react"
 import { SourceMark } from "./source-mark"
 
@@ -27,6 +32,11 @@ export interface SourceTarget {
 export interface AnswerCitations {
   sources: AnswerSource[]
   onOpen: (target: SourceTarget) => void
+  /**
+   * Every point rests on the same page, as in a summary of it. Its name would
+   * only repeat, so a mark leads to the place on the page instead.
+   */
+  onePage?: boolean
 }
 
 interface Citation {
@@ -67,14 +77,25 @@ const CitationCard = ({
 /** Names what a sentence rests on: the first source, and how many more. */
 const CitationChip = ({
   citations,
-  onOpen
+  onOpen,
+  onePage = false
 }: {
   citations: Citation[]
   onOpen: AnswerCitations["onOpen"]
+  onePage?: boolean
 }) => {
   const { t } = useTranslation()
   const [{ source, passage }] = citations
   const { name } = useSourceText(source)
+  const open = () => onOpen({ sourceId: source.id, passageId: passage?.id })
+  /** The sources still show the text when its page is closed or has changed. */
+  const showOnPage = async () => {
+    const place =
+      passage && pagePassage(source.title, passage.content, source.fileId)
+    const result =
+      place && (await highlightPassage(place).catch(() => undefined))
+    if (result !== "ok") open()
+  }
   return (
     /** One card at a time: the pointer passes over a card on its way along. */
     <Tooltip disableHoverablePopup>
@@ -92,12 +113,14 @@ const CitationChip = ({
                 )
                 .join(", ")
             })}
-            onClick={() =>
-              onOpen({ sourceId: source.id, passageId: passage?.id })
-            }
+            onClick={onePage ? showOnPage : open}
           />
         }>
-        <span className="truncate">{name}</span>
+        {onePage ? (
+          <CornerUpRight className="size-3" aria-hidden />
+        ) : (
+          <span className="truncate">{name}</span>
+        )}
         {citations.length > 1 && (
           <span className="shrink-0 opacity-70">+{citations.length - 1}</span>
         )}
@@ -135,7 +158,7 @@ const isBareLabel = (text: string, source: AnswerSource): boolean => {
  * text, so it is not mistaken for a source.
  */
 export const citationRenderers = (
-  { sources, onOpen }: AnswerCitations,
+  { sources, onOpen, onePage }: AnswerCitations,
   renderText: SanitizedHtmlRenderers["text"]
 ): Pick<SanitizedHtmlRenderers, "text" | "link" | "prepare"> => {
   const byDocument = new Map<
@@ -180,6 +203,7 @@ export const citationRenderers = (
                 key={`${key}.${match.index}`}
                 citations={citations}
                 onOpen={onOpen}
+                onePage={onePage}
               />,
               unknown.join("")
             )

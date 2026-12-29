@@ -180,6 +180,8 @@ type TraceContext = {
   toolRuns: ToolRun[]
   hasFileContext: boolean
   hasPageContext: boolean
+  /** A long page is read part by part, which has a display of its own. */
+  readsInParts: boolean
   isBusy: boolean
   hasVisibleContent: boolean
   isThinkingOnlyFallback: boolean
@@ -204,7 +206,9 @@ const getTraceContext = (
   const hasThinking = Boolean(message.thinking?.trim())
   const hasFileContext =
     Boolean(message.metrics?.ragContextLength) ||
-    ragSources.some((source) => source.type !== "webpage") ||
+    ragSources.some(
+      ({ type, source }) => type !== "webpage" && source !== "tab"
+    ) ||
     Boolean(message.attachments?.length)
   const hasPageContext =
     Boolean(message.metrics?.tabContextLength) ||
@@ -216,6 +220,7 @@ const getTraceContext = (
     toolRuns,
     hasFileContext,
     hasPageContext,
+    readsInParts: message.metrics?.summaryProgress !== undefined,
     isBusy: isLoading || isStreaming,
     hasVisibleContent: Boolean(message.content?.trim()),
     isThinkingOnlyFallback: message.metrics?.thinkingOnlyResponse === true,
@@ -243,6 +248,16 @@ export const shouldShowReasoningTrace = (
     context.toolRuns.length > 0
   )
 }
+
+/** The text is with the model, and a long one takes it a while to begin. */
+const isModelReading = (context: TraceContext): boolean =>
+  context.isBusy &&
+  !context.hasVisibleContent &&
+  !context.hasThinking &&
+  !context.readsInParts &&
+  context.toolRuns.length === 0 &&
+  (context.hasPageContext || context.hasFileContext) &&
+  !context.activityEvents.some(({ status }) => status === "running")
 
 const buildTraceSteps = (
   context: TraceContext,
@@ -277,6 +292,14 @@ const buildTraceSteps = (
         }
       : null,
     ...buildCompactToolTraceSteps(context.toolRuns, t),
+    isModelReading(context)
+      ? {
+          key: "model-reading",
+          label: t("chat.reasoning.trace.model_reading"),
+          status: "running",
+          icon: Bot
+        }
+      : null,
     context.isBusy && context.hasVisibleContent
       ? {
           key: "answering",
@@ -378,7 +401,8 @@ export const ReasoningTrace = ({
 
   const steps = buildTraceSteps(context, t)
   const activeStep = getActiveStep(steps, context.hasVisibleContent)
-  const activeLabel = loadingModel
+  const loading = loadingModel && !isModelReading(context)
+  const activeLabel = loading
     ? t("chat.reasoning.loading_model")
     : getActiveLabel(activeStep)
   const reasoningLabel = t("chat.reasoning.title")
@@ -424,10 +448,10 @@ export const ReasoningTrace = ({
           <span
             className={cn(
               "min-w-0 flex-1 truncate pr-1 text-2xs",
-              activeStep?.status === "error" && !loadingModel
+              activeStep?.status === "error" && !loading
                 ? "text-status-danger-text"
                 : "text-muted-foreground",
-              (loadingModel || activeStep?.status === "running") && "shimmer"
+              (loading || activeStep?.status === "running") && "shimmer"
             )}>
             {activeLabel}
           </span>

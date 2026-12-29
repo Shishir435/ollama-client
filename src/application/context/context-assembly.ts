@@ -4,6 +4,8 @@ import {
   type ActivityLabel,
   CONTEXT_CHUNK_LABELS
 } from "@/application/context/activity-labels"
+import type { SummaryDocument } from "@/lib/page-summary/page-sections"
+import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
 import type {
   ActivityEvent,
   RagSource,
@@ -35,6 +37,14 @@ export interface ContextAssemblyResult {
 
 const SEPARATOR = "\n\n---\n\n"
 const CITATION_INSTRUCTION = "Cite document evidence as [doc-N].\n\n"
+
+/**
+ * Memory is found by likeness and is often about something else. Under the
+ * rule for documents, which refuses what they do not answer, a model turned
+ * down ordinary questions as soon as a few old chats existed.
+ */
+const MEMORY_INSTRUCTION =
+  "The <memory> blocks are from the user's earlier chats. Use them only if the message is about them. Otherwise ignore them"
 
 /** Pack structured evidence first; the receipt describes exactly these accepted bytes. */
 const packSources = (
@@ -97,6 +107,7 @@ export class ContextAssembly {
   private pageContextAdded = false
   private ragInstructionAdded = false
   private citationCount = 0
+  private pageNote = ""
 
   constructor(
     private readonly plan: ContextPlan,
@@ -143,6 +154,48 @@ export class ContextAssembly {
 
   setRagInstruction(instruction: string): void {
     this.ragInstruction = instruction
+  }
+
+  /** Said once, after the instruction and before the pages it explains. */
+  setPageNote(note: string): void {
+    this.pageNote = note
+  }
+
+  /**
+   * Records pages that are summed up part by part. Each part gets a prompt of
+   * its own, so none of their text joins this one.
+   */
+  addSummaryPages(
+    documents: SummaryDocument[],
+    { sections }: PageSummaryPlan
+  ): void {
+    const event = this.startActivity(
+      "page-context",
+      "reading_page",
+      ACTIVITY_LABELS.readingPageContext
+    )
+    for (const { id, title, content } of documents) {
+      const first = sections.find(({ page }) => page.id === id)?.blocks[0]
+      this.tabContextLength += content.length
+      this.usedContextChunks.push({
+        id,
+        fileId: id,
+        title,
+        excerpt: first
+          ? `${first.seconds === undefined ? "" : `${first.label} `}${first.text}`.slice(
+              0,
+              220
+            )
+          : content.slice(0, 220),
+        score: 1,
+        sectionPath: "webpage",
+        source: "tab"
+      })
+    }
+    this.pageContextAdded = documents.length > 0
+    this.finishActivity(event, {
+      sourceTitles: documents.map(({ title }) => title)
+    })
   }
 
   startActivity(
@@ -226,7 +279,26 @@ export class ContextAssembly {
     }
   }
 
-  appendTabFallback(contextText: string, maxChars: number): void {
+  /** Passages of other chats, under a rule of their own. */
+  appendMemory(sources: RagSource[], query: string): void {
+    const packed = this.appendSources(
+      sources,
+      this.remainingRagBudget,
+      "stored",
+      `${MEMORY_INSTRUCTION}${this.context ? "." : " and answer normally."}\n\n`
+    )
+    if (packed.length) {
+      this.mergeSources(packed, query)
+      this.addUsedChunks(packed, () => "memory")
+    }
+  }
+
+  /** `page` names the text when all of it is from one page. */
+  appendTabFallback(
+    contextText: string,
+    maxChars: number,
+    page?: { id: string; title: string }
+  ): void {
     if (this.pageContextAdded) return
     const available = Math.max(
       0,
@@ -240,8 +312,12 @@ export class ContextAssembly {
     this.pageContextAdded = true
     this.usedContextChunks.push({
       id: "tab-fallback",
-      title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
-      titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key,
+      ...(page
+        ? { title: page.title, fileId: page.id }
+        : {
+            title: CONTEXT_CHUNK_LABELS.selectedTabContext.text,
+            titleKey: CONTEXT_CHUNK_LABELS.selectedTabContext.key
+          }),
       excerpt: text.slice(0, 220),
       partial: text.length < contextText.length,
       score: 0.5,
@@ -358,18 +434,21 @@ export class ContextAssembly {
   }
 
   private get pendingRagInstruction(): string {
-    return !this.ragInstructionAdded && this.ragInstruction
-      ? `${this.ragInstruction}\n\n`
-      : ""
+    const instruction = this.ragInstructionAdded
+      ? ""
+      : [this.ragInstruction, this.pageNote].filter(Boolean).join("\n")
+    return instruction && `${instruction}\n\n`
   }
 
   private appendSources(
     sources: RagSource[],
     budget: number,
-    kind: "tab" | "stored"
+    kind: "tab" | "stored",
+    /** Said in place of the rule for documents, which stays pending. */
+    ownInstruction?: string
   ): RagSource[] {
     if (!sources.some((source) => source.content)) return []
-    const instruction = this.pendingRagInstruction
+    const instruction = ownInstruction ?? this.pendingRagInstruction
     const { separatorSize } = this
     const packed = packSources(
       sources,
@@ -381,7 +460,7 @@ export class ContextAssembly {
     const block = instruction + packed.text
     if (kind === "tab") this.tabContextLength += block.length + separatorSize
     else this.ragContextLength += block.length + separatorSize
-    this.ragInstructionAdded = true
+    if (ownInstruction === undefined) this.ragInstructionAdded = true
     this.appendPlainContext(block)
     return packed.sources
   }

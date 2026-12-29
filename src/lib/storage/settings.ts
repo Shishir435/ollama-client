@@ -144,6 +144,14 @@ export const SETTINGS = {
         .nullable()
     }
   ),
+  /** Null until a multilingual model is offered; no language once answered. */
+  SEARCH_LANGUAGE_HINT: defineSetting<{ language: string | null } | null>(
+    STORAGE_KEYS.EMBEDDINGS.LANGUAGE_HINT,
+    {
+      defaultValue: null,
+      parser: z.object({ language: z.string().nullable() }).nullable()
+    }
+  ),
   EMBEDDING_SELECTED_MODEL: defineSetting<string>(
     STORAGE_KEYS.EMBEDDINGS.SELECTED_MODEL,
     { defaultValue: DEFAULT_EMBEDDING_MODEL }

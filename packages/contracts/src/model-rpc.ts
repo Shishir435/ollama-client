@@ -365,18 +365,35 @@ export type EmbeddingsGenerateResult = z.infer<
   typeof EmbeddingsGenerateResultSchema
 >
 
+/** How many copies of a bundled model the user allows. Absent means automatic. */
+const bundledWorkersSchema = z.union([z.literal(2), z.literal(3), z.literal(4)])
+
 /** Local inference is separately routed to the existing worker host. */
 export const EmbeddingsNativeGenerateRequestSchema = z
   .object({
     text: z.string().max(200000),
     /** Indexing work, which waits while a question needs the model. */
     background: z.boolean().optional(),
-    /** How many copies of the model the user allows. Absent means automatic. */
-    workers: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional()
+    workers: bundledWorkersSchema.optional()
   })
   .strict()
 export const EmbeddingsNativeGenerateResultSchema = z
   .object({ embedding: z.array(z.number().finite()).length(384) })
+  .strict()
+export const EmbeddingsNativeRankRequestSchema = z
+  .object({
+    query: z.string().max(200000),
+    /** Most promising first: a slow computer only gets to the first ones. */
+    passages: z.array(z.string().max(200000)).min(1).max(32),
+    budgetMs: z.number().int().positive().max(10000),
+    workers: bundledWorkersSchema.optional()
+  })
+  .strict()
+export const EmbeddingsNativeRankResultSchema = z
+  .object({
+    /** One for each of the first passages; fewer when time ran out. */
+    scores: z.array(z.number().finite()).max(32)
+  })
   .strict()
 export const EmbeddingsNativeStatusRequestSchema = z.object({}).strict()
 export const EmbeddingsNativeStatusResultSchema = z

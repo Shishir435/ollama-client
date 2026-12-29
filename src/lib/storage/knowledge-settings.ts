@@ -20,12 +20,23 @@ Context:
 
 Question: {question}
 Answer:`,
-  questionPrompt: `Given the following conversation and a follow up question, rephrase the follow up question to be a standalone question.
+  questionPrompt: `Rewrite the last question so that it can be understood without the conversation. Name what "it", "this" and "that" stand for. Keep it one short question. Reply with the question only.
+
+Conversation:
+{chat_history}
+
+Last question: {question}`
+} as const
+
+/**
+ * The default until 0.16.0. Every knowledge set saved a copy of it, and small
+ * models answered it with "Here are a few ways to rephrase the follow-up".
+ */
+export const OLD_QUESTION_PROMPT = `Given the following conversation and a follow up question, rephrase the follow up question to be a standalone question.
 
 Chat History: {chat_history}
 Follow Up Input: {question}
 Standalone question:`
-} as const
 
 const positiveInteger = z.number().int().positive().finite()
 const nonNegativeInteger = z.number().int().nonnegative().finite()

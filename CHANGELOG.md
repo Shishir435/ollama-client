@@ -9,6 +9,75 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.16.1]
+
+### Added
+
+- Summaries of long pages and videos cover all of them. A long article or an
+  hour of video is read part by part, and each part's main points appear as soon
+  as they are written, with a short overview on top at the end. This works with
+  small models too. Before, only a few passages of a long page reached the
+  model.
+- In a video summary, click a time to play the video from there. In an article
+  summary, click the arrow after a point to go to its place on the page.
+- Asking to "summarize this page" or "summarize this video" reads the page
+  beside the sidebar, without attaching it first and with any model.
+- A long page shows its length, in words or minutes, before you send. If part of
+  it will be left out, a notice says how much and opens the setting to change.
+- Summarizing shows what is happening: reading the page or the video's captions,
+  which part of how many is being read and its place in the video, then writing
+  the overview. A part that got no summary is named at the end.
+- Ask in Hindi, German or Chinese about an English page and the extension offers,
+  once, a search model that reads many languages. The built-in one mostly reads
+  English: it found the right passage for 30% of Hindi questions about English
+  pages, EmbeddingGemma in Ollama for 98%. Settings recommends it and can
+  download it for you.
+- Models without tool support can answer about the page beside the sidebar. The
+  page's name shows above the message box, with an X to keep pages out of the
+  chat. This happens only with models on your computer or your own network, never
+  with cloud models.
+- **Explain** on selected text uses the paragraph around it, so "cliff" in a text
+  about share options is explained as that and not as a rock face.
+- llama.cpp models that support tools can use them. The extension asks the server
+  what the loaded model can do.
+
+### Changed
+
+- When a model reads a page too long for it with a tool, it gets the passages
+  that match your question instead of the start of the page.
+- When earlier messages or page text were left out of an answer, the notice
+  opens the setting that caused it.
+- With EmbeddingGemma, BGE-M3 and other multilingual search models, questions in
+  German, Spanish and similar languages rely more on meaning than on shared
+  words, and find the right passage of an English page more often.
+- Follow-up questions about a page are searched much faster with a search model
+  from Ollama or LM Studio. The extension paused after every five passages, even
+  ones it had already read.
+- Questions about long pages, videos and files find the right passage more often.
+  After a search, the model that ships with the extension compares the 20 best
+  passages with your question word by word and puts the closest ones first. It
+  runs on your device and takes about a second. This applies to questions in
+  English; others are searched as before.
+
+### Fixed
+
+- Follow-up questions in a workspace or with your own knowledge set are searched
+  for what you asked. With a small model the search often ran on the model's
+  "Here are a few ways to rephrase…" instead, and found the wrong passages.
+- Hindi and other non-Latin files and pages are searched by their words when the
+  search model only reads English, whichever it is. With `mxbai-embed-large` or
+  `nomic-embed-text`, the right passage was missed for about one Hindi question
+  in four.
+- Ordinary questions are answered again when you have saved chats. With a model
+  without tool support, passages of unrelated old chats made it reply that it
+  did not know.
+- **Regenerate with a different model** asks the provider you picked when two
+  providers have a model with the same name.
+- Escape in the `/` menu closes the menu and no longer stops the answer being
+  written.
+- Indexing a large file or downloading a model goes on to the end after the
+  browser restarts the extension. It was cut off after two minutes.
+
 ## [0.16.0]
 
 ### Added

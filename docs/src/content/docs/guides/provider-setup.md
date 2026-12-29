@@ -172,9 +172,20 @@ For tool calling and image input, choose a model that actually supports those ca
 New installs use a bundled MiniLM embedding model for local file search. You do
 not need to download an embedding model to start chatting or use basic file
 search. Existing profiles may keep their configured provider embedding model.
-You can change the embedding model under **Settings → Knowledge & web**. MiniLM
-works best with English; choose a multilingual provider model if your documents
-use other languages.
+
+MiniLM works best with English. If you ask in one language about pages or files
+in another, use a multilingual model instead:
+
+1. Run `ollama pull embeddinggemma` (622 MB), or load a multilingual embedding
+   model such as EmbeddingGemma or BGE-M3 in LM Studio.
+2. Open **Settings → Files & memory → Search index and storage** and choose
+   **Provider embeddings**.
+3. Pick the model, then **Switch to provider embeddings**. Your saved files and
+   chats are indexed again; the old index stays in use until that is done.
+
+EmbeddingGemma needs about 700 MB of memory while it runs, next to your chat
+model. `all-minilm`, `mxbai-embed-large` and `nomic-embed-text` read mostly
+English and do not help with other languages.
 
 :::note[Optional Bash helper]
 From a repository clone, `tools/setup/ollama-env.sh` automates the same manual
@@ -227,7 +238,7 @@ curl http://localhost:8000/v1/models
 - Chat generation is fully provider-agnostic.
 - Image input is model-dependent. If the selected model is not vision-capable, the composer blocks image attach instead of sending unsupported input.
 - Image output is provider- and model-dependent. It is routed through a shared generated-image stream rather than inferred from the provider's brand.
-- Tool calling is model-dependent. Ollama and LM Studio both expose tool-calling APIs, but the selected model still needs tool-use support. Tool-capable models can inspect browser context through local extension tools; non-tool models keep the old plain chat path.
+- Tool calling is model-dependent. Ollama and LM Studio both expose tool-calling APIs, but the selected model still needs tool-use support. Tool-capable models can inspect browser context through local extension tools; models without it get the open page with the question when they run on your computer or network. llama.cpp tool support is read from the server.
 - Web search is off by default and model-visible only as `web_search`. Backend choice is a user setting, not a model prompt detail.
 - Model-management actions depend on provider capabilities. Ollama has the fullest support; LM Studio adds pull/unload support.
 - Embedding generation uses the configured provider when supported, then falls back through the shared embedding path and Ollama for reliability.

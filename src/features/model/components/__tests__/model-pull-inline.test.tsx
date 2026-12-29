@@ -43,6 +43,18 @@ describe("ModelPullInline", () => {
     expect(screen.getByText("copy:ollama pull gemma4:e2b")).toBeTruthy()
   })
 
+  it("offers the model it is given, without suggesting a chat model", () => {
+    render(<ModelPullInline model="embeddinggemma:latest" />)
+
+    fireEvent.click(screen.getByRole("button", { name: "model.pull.action" }))
+
+    expect(pull.state.pullModel).toHaveBeenCalledWith(
+      "embeddinggemma:latest",
+      "ollama"
+    )
+    expect(screen.queryByText(/model.pull.suggestion/)).toBeNull()
+  })
+
   it("keeps the terminal command in step with the name being typed", () => {
     render(<ModelPullInline />)
 

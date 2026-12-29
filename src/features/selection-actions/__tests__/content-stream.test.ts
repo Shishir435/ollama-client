@@ -88,6 +88,27 @@ describe("startSelectionActionStream", () => {
       }).success
     ).toBe(false)
   })
+  it("sends the paragraph around the text only to explain it", () => {
+    document.body.innerHTML =
+      "<p>Your shares start vesting after a <b>cliff</b> of one year.</p>"
+    const range = document.createRange()
+    range.selectNodeContents(document.querySelector("b") as Element)
+    const send = (currentAction: "explain" | "summarize") => {
+      const port = makeMockPort()
+      vi.mocked(chrome.runtime.connect).mockReturnValue(
+        port as unknown as chrome.runtime.Port
+      )
+      startSelectionActionStream({
+        capture: { ...makeCapture(), text: "cliff", range },
+        state: { ...createSelectionOverlayState(), currentAction },
+        dispatch: vi.fn(),
+        onFinish: vi.fn()
+      } as never)
+      return port.postMessage.mock.calls[0][0].payload.selection.surroundingText
+    }
+    expect(send("explain")).toContain("vesting after a cliff of one year")
+    expect(send("summarize")).toBeUndefined()
+  })
   it("dispatches stream.start immediately before any chunk arrives", () => {
     const port = makeMockPort()
     vi.mocked(chrome.runtime.connect).mockReturnValue(

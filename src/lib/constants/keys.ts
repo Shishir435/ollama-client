@@ -229,6 +229,7 @@ const BASE_STORAGE_KEYS = {
   },
   EMBEDDINGS: {
     BUNDLED_NOTICE_DISMISSED: "embeddings-bundled-notice-dismissed",
+    LANGUAGE_HINT: "embeddings-language-hint",
     BUNDLED_WORKERS: "embeddings-bundled-workers",
     SELECTED_MODEL: "embeddings-selected-model",
     AUTO_DOWNLOADED: "embeddings-auto-downloaded",

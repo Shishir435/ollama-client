@@ -201,6 +201,8 @@
       "summarize": {
         "label": "このページを要約",
         "text": "このページを要約してください。",
+        "reading_page": "ページを読んでいます…",
+        "reading_video": "動画の字幕を読んでいます…",
         "chat_off": "このチャットではページへのアクセスがオフです。ページを要約するには、コンテキストでオンにしてください。",
         "excluded": "ページの読み取り設定でこのページは除外されています。",
         "empty": "このページに読み取れるテキストがありませんでした。",
@@ -344,6 +346,7 @@
         "change_limit": "上限を変更",
         "documents": "ファイルを検索中",
         "answering": "回答中",
+        "model_reading": "モデルがテキストを読んでいます",
         "preparing": "コンテキストを準備中",
         "tabGroup": "タブグループを読み取り中",
         "tabGroups": "タブグループを一覧表示中",
@@ -589,8 +592,9 @@
       },
       "button_label": "その他：{{count}}",
       "button_tooltip": "その他のオプション：タブ、ファイル、ウェブ検索など",
-      "trimmed": "モデルのコンテキストに収まるよう、ページを切り詰めました。",
-      "trimmed_action": "コンテキストサイズの設定",
+      "trimmed": "ページの一部だけを読みました。ページテキストの上限を超えています。",
+      "trimmed_action": "上限を変更",
+      "will_trim": "ファイル検索がオフのため、質問ではこのページの最初の{{percent}}%だけを読みます。",
       "per_chat_note": "新しいチャットは設定の内容で始まります。",
       "chat_group": "このチャットで使えるもの",
       "all_group": "すべてのチャット",
@@ -657,6 +661,12 @@
       "action": "上限を引き上げる",
       "dismiss": "閉じる"
     },
+    "search_language": {
+      "title": "{{language}}でより良い回答を得る",
+      "description": "このページまたはファイルは別の言語で書かれており、現在の検索モデルは英語が最も得意です。Ollama や LM Studio の多言語モデルなら、該当箇所をはるかに高い確率で見つけられます。",
+      "action": "モデルを選ぶ",
+      "dismiss": "閉じる"
+    },
     "connection": {
       "provider": "チャットモデル",
       "embeddings": "埋め込み"
@@ -684,7 +694,14 @@
       "processed_at": "処理日時 {{date}}"
     },
     "open_in_tab": "タブで開く",
-    "current_page": "「このページ」：{{title}}"
+    "current_page": "「このページ」：{{title}}",
+    "current_page_stop": "このチャットではページを読まない",
+    "page_summary": {
+      "reading": "{{parts}}個中{{part}}個目の部分を読んでいます…",
+      "finishing": "概要を書いています…",
+      "stopped": "{{parts}}個中{{done}}個目の部分で停止しました。",
+      "missed": "{{parts}}個中{{list}}個目の部分は何も書かれませんでした。含めるには、もう一度お試しください。"
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1185,10 @@
       "article": "記事のみ：このページの語の{{percent}}%。",
       "article_only": "記事のみ",
       "take_whole": "ページ全体を読む",
-      "take_main": "本文のみを読む"
+      "take_main": "本文のみを読む",
+      "words": "{{number}}語",
+      "minutes": "{{count}}分",
+      "long_page": "要約は、必要に応じて部分ごとに全体を読みます。質問には一致する箇所を使います。"
     },
     "read_issue": {
       "restricted": "ブラウザは拡張機能によるこのページの読み取りを許可していません。",
@@ -1246,7 +1266,7 @@
     },
     "prompt_context_limits": {
       "title": "プロンプトのコンテキスト上限",
-      "description": "メッセージごとにモデルへ送るページ・ファイル・ツールのテキスト量を設定します。少ないほど高速、多いほど詳細が残ります。",
+      "description": "メッセージごとにモデルへ送るページ・ファイル・ツールのテキスト量を設定します。少ないほど高速、多いほど詳細が残ります。ページ全体の要約では、常にすべてを読みます。",
       "max_tab_context_chars": "モデルが各ページから読み取る量（文字数）",
       "max_rag_context_chars": "モデルがファイルから読み取るテキスト量（文字数）",
       "auto_refresh_label": "選択したタブコンテキストを自動更新",
@@ -2011,7 +2031,7 @@
         "label": "エンベディングモデル",
         "placeholder": "モデルを選択",
         "description": "エンベディングを生成するモデルを選択します。最初にダウンロードする必要がある場合があります。",
-        "recommended_group": "推奨モデル",
+        "recommended_group": "おすすめ（多言語対応）",
         "all_models_group": "すべてのモデル",
         "show_advanced_label": "すべてのプロバイダーモデルを表示",
         "show_advanced_description": "プロバイダーが提供する任意の埋め込みモデルの詳細な選択を有効にします。推奨モデルは最も一貫した検索品質を提供します。",

@@ -28,6 +28,12 @@ of attaching a PDF and checking a page citation.
 
 Manual context remains useful even with tool calling. It gives the user direct control and works with models that do not support tools.
 
+## Models without tool support
+
+A model that cannot call tools cannot ask to read the page. If it runs on your computer or your own network, the page beside the panel goes along with each question, and its title shows above the message box. The model is told to ignore the page when the question is about something else.
+
+Click the **X** next to the title to keep pages out of the chat. The page also stays out when you attach a tab, file or picture, when the site is excluded, and when browser tools are switched off under **Privacy & permissions**. It is never added on its own for a cloud model.
+
 ## Tool-called context
 
 When the selected model supports tool calling, the background worker can offer a small set of local tools. The model can call them when the prompt asks about browser or local context.
@@ -141,7 +147,8 @@ Tool and image data are not sent anywhere until a chat turn is sent to a provide
 
 - With a local provider, context stays on your machine or local network.
 - With a remote provider, prompts, extracted context, tool results, files snippets, and images included in that turn are sent to that endpoint.
-- Tool results are trimmed before being returned to the model so a long page or transcript does not dominate the prompt.
+- Tool results are trimmed before being returned to the model so a long page or transcript does not dominate the prompt. From a page that is too long, the model gets the passages that match your question.
+- A summary is not held to the page limit: a long page is read in several requests, one for each part. A cloud model gets the page in one request when it fits.
 - Web search provider config is device-local. API keys are masked in settings and should not appear in logs.
 - Browser tab access can be disabled from settings or the composer context tray.
 - Chat-memory indexing is off on new profiles until you explicitly enable it.

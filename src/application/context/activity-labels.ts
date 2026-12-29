@@ -20,6 +20,7 @@ export const ACTIVITY_LABELS = {
     key: "chat.reasoning.trace.rewriting_query",
     text: "Rewriting query"
   },
+  readingPage: { key: "chat.reasoning.trace.page", text: "Reading page" },
   readingPageContext: {
     key: "chat.reasoning.trace.page_context",
     text: "Reading selected page context"

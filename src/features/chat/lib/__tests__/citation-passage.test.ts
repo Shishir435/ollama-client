@@ -75,7 +75,7 @@ describe("a passage from a page edited since", () => {
     "5"
   )!
 
-  const showOn = async (page: string) => {
+  const showOn = async (page: string, wanted = passage) => {
     mocks.setting.mockResolvedValue(true)
     mocks.access.mockResolvedValue("ok")
     mocks.get.mockResolvedValue(tab)
@@ -86,7 +86,7 @@ describe("a passage from a page edited since", () => {
       { result: func(...args) }
     ])
     try {
-      return { result: await highlightPassage(passage), find }
+      return { result: await highlightPassage(wanted), find }
     } finally {
       vi.unstubAllGlobals()
     }
@@ -96,6 +96,19 @@ describe("a passage from a page edited since", () => {
     const { result, find } = await showOn(`Tickets are free. ${kept}`)
     expect(result).toBe("ok")
     expect(find).toHaveBeenLastCalledWith(kept, false, false, true)
+  })
+
+  it("tries later sentences when a footnote mark breaks the first", async () => {
+    const shown = "The machine was 3.5 times faster than the one before it."
+    const { result } = await showOn(
+      shown,
+      pagePassage(
+        "Inbox",
+        `Within weeks,90 Turing had specified a machine.91 ${shown}`,
+        "5"
+      )!
+    )
+    expect(result).toBe("ok")
   })
 
   it("does not settle for a line too short to be told apart", async () => {

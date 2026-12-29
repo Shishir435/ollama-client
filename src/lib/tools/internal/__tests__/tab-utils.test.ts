@@ -78,6 +78,19 @@ describe("tab content cache", () => {
     expect(sendMessage).toHaveBeenCalledTimes(3)
   })
 
+  it("takes a page as it stands without keeping that shorter read", async () => {
+    await readTabContent(1, { asShown: true })
+    expect(sendMessage.mock.calls[0][1]).toMatchObject({
+      alreadyScrolled: true
+    })
+    await readTabContent(1)
+    expect(sendMessage).toHaveBeenCalledTimes(2)
+    expect(sendMessage.mock.calls[1][1]).not.toHaveProperty("alreadyScrolled")
+    /** A whole read already at hand is better than another quick one. */
+    await readTabContent(1, { asShown: true })
+    expect(sendMessage).toHaveBeenCalledTimes(2)
+  })
+
   it("serves nothing cached once tab access is turned off", async () => {
     await readTabContent(1)
     vi.mocked(readSetting).mockResolvedValueOnce(false)

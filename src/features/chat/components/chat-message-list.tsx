@@ -13,7 +13,7 @@ import { useSetting } from "@/hooks/use-setting"
 import { DEFAULT_EMBEDDING_CONFIG } from "@/lib/constants"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
-import type { ActivityEvent, ChatMessage } from "@/types"
+import type { ActivityEvent, ChatMessage, SelectedModelRef } from "@/types"
 import { ChatMessageBubble } from "./chat-message-bubble"
 import { getActivityEventLabel } from "./reasoning-trace-events"
 
@@ -24,7 +24,7 @@ export interface ChatMessageListProps {
   isLoading: boolean
   isStreaming: boolean
   highlightedMessage: ChatMessage | null
-  onRegenerate: (message: ChatMessage, model?: string) => void
+  onRegenerate: (message: ChatMessage, model?: SelectedModelRef) => void
   onUpdateMessage: (message: ChatMessage, content: string) => void
   onForkMessage: (message: ChatMessage, content: string) => void
   onDeleteMessage: (message: ChatMessage) => void

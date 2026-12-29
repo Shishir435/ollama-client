@@ -43,6 +43,13 @@ export const formatTranscriptTimestamp = (milliseconds: number): string => {
   return `${minutes}:${String(seconds).padStart(2, "0")}`
 }
 
+/** Seconds of a whole `m:ss` or `h:mm:ss`, or null for anything else. */
+export const parseTranscriptTimestamp = (value: string): number | null => {
+  const match = /^(?:(\d{1,3}):)?(\d{1,3}):([0-5]\d)$/.exec(value.trim())
+  if (!match || (match[1] && Number(match[2]) > 59)) return null
+  return Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3])
+}
+
 export const normalizeTranscriptTimestamp = (text?: string | null): string => {
   const normalized = normalizeTranscriptLine(text || "")
   const match = normalized.match(/\b\d{1,2}:\d{2}(?::\d{2})?\b/)

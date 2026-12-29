@@ -8,6 +8,7 @@ import {
   getCacheSize,
   getCacheStats
 } from "../embedding-client"
+import { onOwnNetwork, resolveEmbeddingPlan } from "../embedding-strategy"
 import { BUNDLED_MODEL } from "../native/constants"
 
 // Use vi.hoisted to ensure mockEmbed is defined before vi.mock runs
@@ -303,7 +304,22 @@ describe("Embedding Client", () => {
       expect(progress).toEqual(texts.map((_, i) => i + 1))
     })
 
-    it("still paces a server the user runs", async () => {
+    it("does not pause for a server on this computer", async () => {
+      /** The clock never moves here either. */
+      expect(await generateEmbeddingsBatch(texts)).toHaveLength(12)
+      expect(mockEmbed).toHaveBeenCalledTimes(12)
+    })
+
+    it("does not pause for passages it already knows", async () => {
+      route.baseUrl = "https://embeddings.example.com"
+      for (const text of texts) await generateEmbedding(text)
+      mockEmbed.mockClear()
+      expect(await generateEmbeddingsBatch(texts)).toHaveLength(12)
+      expect(mockEmbed).not.toHaveBeenCalled()
+    })
+
+    it("paces a server elsewhere", async () => {
+      route.baseUrl = "https://embeddings.example.com"
       const batch = generateEmbeddingsBatch(texts)
       for (const [pause, calls] of [
         [0, 5],
@@ -468,5 +484,27 @@ describe("Embedding Client", () => {
       expect(mockEmbed).toHaveBeenCalledTimes(2)
       expect(getCacheSize()).toBe(2)
     })
+  })
+
+  it("leaves no route off the user's own machines for text nobody chose to send", async () => {
+    const original = { ...route }
+    try {
+      Object.assign(route, {
+        id: "custom:openai:remote",
+        baseUrl: "https://api.example.org/v1"
+      })
+      const plan = onOwnNetwork(await resolveEmbeddingPlan("embed", true))
+      expect(plan.attempts).toEqual([])
+      expect(plan.cacheFingerprint).toBeUndefined()
+
+      route.baseUrl = "http://192.168.1.20:11434"
+      const own = onOwnNetwork(await resolveEmbeddingPlan("embed", true))
+      expect(own.attempts.length).toBeGreaterThan(0)
+      mockEmbed.mockResolvedValue([0.1, 0.2])
+      await generateEmbeddingsBatch(["a"], undefined, undefined, undefined, own)
+      expect(mockEmbed).toHaveBeenCalled()
+    } finally {
+      Object.assign(route, original)
+    }
   })
 })

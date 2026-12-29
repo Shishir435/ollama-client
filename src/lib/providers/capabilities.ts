@@ -128,9 +128,10 @@ const LM_STUDIO_TYPE_EMBEDDINGS = "embeddings"
  * reports exactly ["tool_use"] while streaming `reasoning_content`, as does
  * `gemma-4-12b`. So this list is evidence about tool calling only — the absence
  * of a tag says nothing about any other capability, and reasoning must stay
- * unknown here so a probe or override can settle it.
+ * unknown here so a probe or override can settle it. The llama.cpp adapter
+ * writes the same tag for a server that reports tool support.
  */
-const LM_STUDIO_CAP_TOOL_USE = "tool_use"
+export const CAPABILITY_TAG_TOOL_USE = "tool_use"
 
 /** Ollama /api/show capability tag → normalized capability. */
 const OLLAMA_CAP_COMPLETION = "completion"
@@ -186,7 +187,7 @@ const detectLmStudioCapabilities = (
     imageOutput: false,
     embeddings: isEmbeddings,
     toolCalling: tagsReported
-      ? tagsReported.includes(LM_STUDIO_CAP_TOOL_USE)
+      ? tagsReported.includes(CAPABILITY_TAG_TOOL_USE)
       : (providerCaps?.toolCalling ?? false),
     reasoning: false,
     contextLength: input.contextLength,
@@ -240,7 +241,8 @@ const detectReportedCapabilities = (
 
 const detectProviderDefaultCapabilities = (
   input: ModelCapabilityInput,
-  providerCaps: ProviderCapabilities | null | undefined
+  providerCaps: ProviderCapabilities | null | undefined,
+  tagsReported: string[] | undefined
 ): ModelCapabilities => {
   const isOllama =
     input.providerId === ProviderId.OLLAMA ||
@@ -250,11 +252,15 @@ const detectProviderDefaultCapabilities = (
     vision: false,
     imageOutput: false,
     embeddings: providerCaps?.embeddings ?? false,
-    toolCalling: isOllama ? false : (providerCaps?.toolCalling ?? false),
+    toolCalling: isOllama
+      ? false
+      : tagsReported
+        ? tagsReported.includes(CAPABILITY_TAG_TOOL_USE)
+        : (providerCaps?.toolCalling ?? false),
     reasoning: false,
     contextLength: input.contextLength,
-    source: "provider-default",
-    confidence: "low"
+    source: tagsReported ? "model-metadata" : "provider-default",
+    confidence: tagsReported ? "medium" : "low"
   }
 }
 
@@ -284,7 +290,7 @@ const detectModelCapabilities = (
     )
   }
 
-  return detectProviderDefaultCapabilities(input, providerCaps)
+  return detectProviderDefaultCapabilities(input, providerCaps, tagsReported)
 }
 
 /**
@@ -402,9 +408,7 @@ const metadataOwnsCapabilityFlag = (
   ) {
     return true
   }
-  return Boolean(
-    lmTypeAvailable && input.capabilityTags?.length && flag === "toolCalling"
-  )
+  return Boolean(input.capabilityTags?.length && flag === "toolCalling")
 }
 
 const explicitCapabilityState = (

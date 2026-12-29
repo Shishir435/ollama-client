@@ -8,10 +8,19 @@ const source = readFileSync(
   resolve("src/lib/embeddings/native/worker.mjs"),
   "utf8"
 )
-const runWorker = (code: string, successful = false) => {
+const runWorker = (
+  code: string,
+  successful = false,
+  messages: object[] = [{ id: "success", text: "hello" }]
+) => {
   const harness = `
     import { readFileSync } from "node:fs"
     import { createContext, SourceTextModule, SyntheticModule } from "node:vm"
+    const words = []
+    const vocabulary = (word) => {
+      if (!words.includes(word)) words.push(word)
+      return 1000 + words.indexOf(word)
+    }
     const replies = []
     let fetches = 0
     const reads = []
@@ -34,6 +43,7 @@ const runWorker = (code: string, successful = false) => {
       fetches += 1
       if (!${successful}) throw new Error("Unexpected model read")
       reads.push(url.href)
+      self.onmessage({ data: { id: "late", cancel: true } })
       return { ok: true,
         json: async () => url.pathname.endsWith("tokenizer.json") ? definition : config,
         arrayBuffer: async () => model
@@ -51,6 +61,11 @@ const runWorker = (code: string, successful = false) => {
             constructor(definition, config) { initialization.push({ definition, config }) }
             encode(text, options) {
               initialization.push({ text, options })
+              /** A sentence is one token a word, and equal words look alike. */
+              if (text.includes(" ")) {
+                const tokens = ["[CLS]", ...text.split(" "), "[SEP]"]
+                return { tokens, ids: tokens.map((word) => vocabulary(word)) }
+              }
               return { ids: [101, ...Array.from({ length: 260 }, (_, i) => i + 1), 102] }
             }
           })
@@ -66,7 +81,11 @@ const runWorker = (code: string, successful = false) => {
                   [key, { type: value.type, dims: value.dims, data: Array.from(value.data, Number) }])))
                 const length = feeds.input_ids.dims[1]
                 const hidden = new Tensor("float32",
-                  Float32Array.from({ length: length * 384 }, (_, i) => i % 384 === 0 ? 3 : i % 384 === 1 ? 4 : 0),
+                  Float32Array.from({ length: length * 384 }, (_, i) => {
+                    const id = Number(feeds.input_ids.data[Math.floor(i / 384)])
+                    if (id >= 1000) return i % 384 === id - 1000 ? 7 : 0
+                    return i % 384 === 0 ? 3 : i % 384 === 1 ? 4 : 0
+                  }),
                   [1, length, 384])
                 return { last_hidden_state: hidden }
               }
@@ -77,7 +96,7 @@ const runWorker = (code: string, successful = false) => {
     self.onmessage({ data: { id: "invalid", text: null } })
     self.onmessage({ data: { id: "cancelled", text: "hello" } })
     self.onmessage({ data: { id: "cancelled", cancel: true } })
-    if (${successful}) self.onmessage({ data: { id: "success", text: "hello" } })
+    if (${successful}) for (const data of ${JSON.stringify(messages)}) self.onmessage({ data })
     await new Promise(setImmediate)
     process.stdout.write(JSON.stringify({ replies, fetches, reads, runs, initialization, env,
       cleanup: tensors.map(({ type, dims, disposed }) => ({ type, dims, disposed })) }))
@@ -162,5 +181,50 @@ describe("bundled embedding worker emission", () => {
       wasmPaths: "https://extension.invalid/assets/embeddings/runtime/"
     })
     expect(runWorker(minifyEmbeddingWorker(source), true)).toEqual(original)
+  })
+  it("scores a passage by the question's words it holds, reading the question once", () => {
+    const query = "why the sky glows ?"
+    const messages = [
+      { id: "most", query, text: "the sky glows at night" },
+      { id: "some", query, text: "the sky" },
+      { id: "none", query, text: "bananas and plums" },
+      { id: "bad", query: 5, text: "the sky" }
+    ]
+    const original = runWorker(source, true, messages)
+    const scores = original.replies
+      .slice(2)
+      .map(({ id, score, error }: Record<string, unknown>) => [
+        id,
+        error ?? Number((score as number).toFixed(3))
+      ])
+    /** "why" and "the" count 0.2, "sky" and "glows" 1, and "?" nothing. */
+    expect(scores).toEqual([
+      ["most", 0.917],
+      ["some", 0.5],
+      ["none", 0],
+      ["bad", "Bundled model failed"]
+    ])
+    /** One run for the question and one for each passage. */
+    expect(original.runs).toHaveLength(4)
+    expect(original.fetches).toBe(3)
+    expect(
+      original.cleanup.every(
+        (tensor: { disposed: number }) => tensor.disposed === 1
+      )
+    ).toBe(true)
+    expect(runWorker(minifyEmbeddingWorker(source), true, messages)).toEqual(
+      original
+    )
+  })
+
+  it("does not score a passage cancelled while the model loads", () => {
+    const { replies, runs } = runWorker(source, true, [
+      { id: "late", query: "why me", text: "because of you" }
+    ])
+    expect(replies.at(-1)).toEqual({
+      id: "late",
+      error: "Bundled model failed"
+    })
+    expect(runs).toEqual([])
   })
 })

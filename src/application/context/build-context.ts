@@ -29,11 +29,13 @@ import {
 } from "@/lib/knowledge/knowledge-sets"
 import { logger } from "@/lib/logger"
 import { resolveEffectiveContext } from "@/lib/model-context"
+import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { listIncompleteIngestionRuns } from "@/lib/repositories/ingestion-runs"
 import { getResolvedModelConfig } from "@/lib/repositories/model-configs"
+import { withJoinedCaptions } from "@/lib/transcripts/caption-blocks"
 import type {
   ActivityEvent,
   RagSource,
@@ -99,11 +101,24 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    */
   contextLengthHint?: number
   /**
+   * The page open beside the chat, for a model that cannot ask to read it.
+   * Nobody attached it, so it is offered: the message may be about something
+   * else. Runtime-only, and left out of the receipt's pages, so that a later
+   * message to another model never brings it along.
+   */
+  openPage?: PageDocument
+  /**
    * Throw `PageSearchNeededError` instead of searching a page that does not go
    * in whole. A search embeds the page, and the provider for that can be a
    * remote one: a page must not reach it before the user has sent anything.
    */
   wholePagesOnly?: boolean
+  /**
+   * Set when the message asks for the pages it brings to be summed up: whole,
+   * past the character limits meant for passages, or in the parts planned.
+   * Runtime-only, decided by the background, which knows the model.
+   */
+  pageSummary?: PageSummaryPlan | "whole"
 }
 
 export interface BuildRagContextResult {
@@ -116,6 +131,8 @@ export interface BuildRagContextResult {
   promptContextStats: PromptContextStats
   /** True if a page-context block was added (suppresses the tab fallback). */
   pageContextAdded: boolean
+  /** The parts generation is to sum up one by one, instead of one prompt. */
+  pageSummary?: PageSummaryPlan
 }
 
 const resolveFileRagScope = async (
@@ -314,18 +331,28 @@ const maybeRewriteQuery = async ({
   assembly.finishActivity(rewriteEvent, {
     outputPreview: preview(reformulated || rawInput || "summary")
   })
-  if (!reformulated) return initialQuery
+  if (!reformulated || reformulated === rawInput) return initialQuery
 
   logger.info("Reformulated query for RAG", "useChat", {
     queryLength: reformulated.length
   })
-  return reformulated
+  /**
+   * The user's own words stay in the search. A small model often drops the one
+   * that mattered, and searching for its version alone found less than searching
+   * for the question as typed.
+   */
+  return `${reformulated}\n${initialQuery}`
 }
+
+/** Times in an answer become links to that moment, once they are written so. */
+const TRANSCRIPT_NOTE =
+  "Lines that start with a time are a video transcript. After a point taken from one, give that time in brackets, like [12:30]."
 
 const appendPageRetrieval = async ({
   options,
   pages,
   fromEarlier,
+  unasked = false,
   instruction,
   queryForRag,
   classification,
@@ -337,6 +364,8 @@ const appendPageRetrieval = async ({
   pages: () => Promise<PageDocument[]>
   /** Pages of earlier messages add what matches the question, or nothing. */
   fromEarlier: boolean
+  /** A page nobody attached: its text stays on the user's own machines. */
+  unasked?: boolean
   /** Replaces the strict default once a page has something to add. */
   instruction?: string
   queryForRag: string
@@ -352,7 +381,14 @@ const appendPageRetrieval = async ({
     preview(queryForRag)
   )
   const documents = await pages()
-  const pageContext = await retrieveContextFromSources(queryForRag, documents, {
+  const readable = documents.map((page) => ({
+    ...page,
+    content: withJoinedCaptions(page.content)
+  }))
+  if (readable.some(({ content }, i) => content !== documents[i].content))
+    assembly.setPageNote(TRANSCRIPT_NOTE)
+  const whole = options.pageSummary === "whole"
+  const pageContext = await retrieveContextFromSources(queryForRag, readable, {
     topK: Math.min(
       Math.max(
         fromEarlier ? 0 : documents.length,
@@ -360,25 +396,35 @@ const appendPageRetrieval = async ({
       ),
       retrievalOverrides?.topK ?? Infinity
     ),
-    maxTokens: options.maxTabContextChars,
-    ...(retrievalOverrides?.topK
-      ? {}
-      : { passageTokens: classification.suggestedMaxTokens }),
-    minSimilarity: retrievalOverrides?.minSimilarity,
+    maxTokens: whole ? maxPageChars : options.maxTabContextChars,
+    ...(whole
+      ? { passageTokens: Infinity }
+      : {
+          ...(retrievalOverrides?.topK
+            ? {}
+            : { passageTokens: classification.suggestedMaxTokens }),
+          minSimilarity: retrievalOverrides?.minSimilarity
+        }),
     matchesOnly: fromEarlier,
     wholeOnly: options.wholePagesOnly,
+    ownNetworkOnly: unasked,
     fits: (sources) => assembly.fits(sources, maxPageChars),
     ...(options.signal ? { signal: options.signal } : {})
   })
   options.signal?.throwIfAborted()
 
-  const allowed = fromEarlier
-    ? new Set(
-        (
-          await pagesStillAllowed(documents, options.retrievalPolicy?.sessionId)
-        ).map((page) => page.id)
-      )
-    : undefined
+  /** Look once more whether a page this message did not bring may be sent. */
+  const allowed =
+    fromEarlier || unasked
+      ? new Set(
+          (
+            await pagesStillAllowed(
+              documents,
+              options.retrievalPolicy?.sessionId
+            )
+          ).map((page) => page.id)
+        )
+      : undefined
   const sources = allowed
     ? pageContext.sources.filter(
         ({ fileId }) => fileId !== undefined && allowed.has(fileId)
@@ -474,6 +520,10 @@ const earlierSourcesPrompt = (
   }[sources]
   return `The <doc> blocks are passages from ${origin} earlier in this chat. If the message is about those ${sources}, answer from the passages and say so when they lack the answer. Otherwise ignore them.`
 }
+
+/** The same for the page open beside the chat, which nobody attached. */
+const openPagePrompt = (withEarlierPages: boolean): string =>
+  `The <doc> blocks are from the web page open beside this chat${withEarlierPages ? " and from pages used earlier in it" : ""}. If the message is about ${withEarlierPages ? "those pages" : "that page"}, answer from them and say so when they lack the answer. Otherwise ignore them and answer normally.`
 
 /** Whether the file scope comes from earlier messages, not this one or a set. */
 const usesChatFiles = (options: BuildRagContextOptions): boolean =>
@@ -629,7 +679,7 @@ const appendMemoryRetrieval = async ({
   }
   if (memoryResults.length > 0 && assembly.remainingRagBudget > 0) {
     const { sources } = formatEnhancedResults(memoryResults)
-    assembly.appendStoredContext(sources, queryForRag, () => "memory")
+    assembly.appendMemory(sources, queryForRag)
   }
   assembly.finishActivity(memoryEvent, {
     resultCount: memoryResults.length,
@@ -668,7 +718,8 @@ const runRagPipeline = async (
     confidence: classification.confidence,
     shouldUseRAG: classification.shouldUseRAG
   })
-  if (!classification.shouldUseRAG) {
+  const { openPage } = options
+  if (!classification.shouldUseRAG && !openPage) {
     logger.info("Skipping RAG for conversational query", "useChat")
     return
   }
@@ -707,23 +758,32 @@ const runRagPipeline = async (
     })
   } else {
     const pages = await findChatPages(options)
+    /** "Only from the page" is a rule the user set, so it stays strict. */
+    const offered = (instruction: string) =>
+      options.groundedOnlyMode ? {} : { instruction }
+    const share = withChatFiles || (pages && openPage) ? 2 : 1
     if (pages)
       chatPages = await appendPageRetrieval({
         ...page,
         pages,
         fromEarlier: true,
-        /** "Only from the page" is a rule the user set, so it stays strict. */
-        ...(options.groundedOnlyMode
-          ? {}
-          : {
-              instruction: earlierSourcesPrompt(
-                withChatFiles ? "files and pages" : "pages"
-              )
-            }),
-        maxPageChars: withChatFiles
-          ? Math.floor(maxPageChars / 2)
-          : maxPageChars
+        ...offered(
+          openPage
+            ? openPagePrompt(true)
+            : earlierSourcesPrompt(withChatFiles ? "files and pages" : "pages")
+        ),
+        maxPageChars: Math.floor(maxPageChars / share)
       })
+    if (openPage)
+      await appendPageRetrieval({
+        ...page,
+        pages: async () => [openPage],
+        fromEarlier: false,
+        unasked: true,
+        ...offered(openPagePrompt(chatPages.length > 0)),
+        maxPageChars: Math.floor(maxPageChars / share)
+      })
+    if (!classification.shouldUseRAG) return
   }
   return {
     query: queryForRag,
@@ -753,9 +813,18 @@ export const buildRagContext = async (
   const retrievalPolicy =
     options.retrievalPolicy ?? (await resolveRetrievalPolicy(options))
   options = { ...options, retrievalPolicy }
+  const { pageSummary } = options
+  /** What the pages take whole, with the markup around their passages. */
+  const wholePageChars =
+    pageSummary === "whole"
+      ? options.tabDocuments.reduce(
+          (sum, { content }) => sum + Math.ceil(content.length * 1.5) + 2000,
+          0
+        )
+      : 0
   const plan = createContextPlan({
     rawInput: options.rawInput,
-    maxRagContextChars: options.maxRagContextChars,
+    maxRagContextChars: Math.max(options.maxRagContextChars, wholePageChars),
     groundedOnlyMode: options.groundedOnlyMode,
     retrievalToolsActive: options.retrievalToolsActive
   })
@@ -767,6 +836,15 @@ export const buildRagContext = async (
   )
 
   options.signal?.throwIfAborted()
+  if (pageSummary && pageSummary !== "whole") {
+    assembly.addSummaryPages(options.tabDocuments, pageSummary)
+    const result = assembly.finish()
+    result.promptContextStats.selection = await captureContextSelection(
+      options,
+      retrievalPolicy
+    )
+    return { ...result, retrievalPolicy, pageSummary }
+  }
   const reportRetrievalError = (error: unknown) => {
     if (isAbortError(error) || error instanceof PageSearchNeededError)
       throw error
@@ -786,7 +864,7 @@ export const buildRagContext = async (
         (file) => file.text || file.pages?.length || file.metadata.fileId
       ).length ?? 0)
   const maxPageChars = Math.min(
-    options.maxTabContextChars,
+    Math.max(options.maxTabContextChars, wholePageChars),
     Math.floor(plan.ragBudget / (attachmentCount + 1))
   )
   let retrieval: Awaited<ReturnType<typeof runRagPipeline>>
@@ -808,7 +886,11 @@ export const buildRagContext = async (
   }
 
   if (options.hasTabContext) {
-    assembly.appendTabFallback(options.contextText, maxPageChars)
+    assembly.appendTabFallback(
+      withJoinedCaptions(options.contextText),
+      maxPageChars,
+      options.tabDocuments.length === 1 ? options.tabDocuments[0] : undefined
+    )
   }
   assembly.appendFileContext(options.files, retrieval?.files, retrieval?.query)
   if (retrieval && plan.injectStoredContext) {

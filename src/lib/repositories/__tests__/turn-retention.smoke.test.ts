@@ -263,6 +263,35 @@ describe("durable turn retention", () => {
   )
 
   it(
+    "resumes a turn with the page the background read for it",
+    async () => {
+      const { turns, db } = await bootFreshContext()
+      const page = {
+        id: "7",
+        title: 'It\'s "quoted"',
+        content: "0:30 spoken\n1:00 more",
+        capturedAt: 5
+      }
+      await submitTurn(turns, "t-page")
+      await turns.updateTurnRun("t-page", { status: "building_context" })
+      await turns.saveTurnPage("t-page", page)
+
+      const [resumed] = await turns.getIncompleteTurnRuns()
+      expect(resumed.request.context).toMatchObject({
+        rawInput: "question t-page",
+        hasTabContext: true,
+        contextText: page.content,
+        tabDocuments: [page]
+      })
+
+      await turns.updateTurnRun("t-page", { status: "failed" })
+      await turns.saveTurnPage("t-page", page)
+      expect((await readRequests(db))[0].request).not.toContain("spoken")
+    },
+    TIMEOUT
+  )
+
+  it(
     "compacts a cancellation finalized after a restart",
     async () => {
       const { turns, db } = await bootFreshContext()

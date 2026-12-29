@@ -47,12 +47,14 @@ describe("regenerateTurn", () => {
     const { navigateToNode, generateResponse, releaseStreamClaim, run } =
       setup()
 
-    await run({ model: "other" })
+    const model = { modelId: "other", providerId: "lm-studio" }
+    await run({ model })
 
     expect(navigateToNode).toHaveBeenCalledOnce()
     expect(navigateToNode).toHaveBeenCalledWith("s1", 1, true)
-    expect(generateResponse).toHaveBeenCalledWith("other", "s1", [path[0]], {
+    expect(generateResponse).toHaveBeenCalledWith(undefined, "s1", [path[0]], {
       mode: "regenerate",
+      modelRef: model,
       streamClaim: claim
     })
     expect(releaseStreamClaim).not.toHaveBeenCalled()

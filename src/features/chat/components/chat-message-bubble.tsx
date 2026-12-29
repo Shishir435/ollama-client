@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button"
 import { useMessageExport } from "@/features/chat/hooks/use-message-export"
 import { useRecoveryCooldown } from "@/features/chat/hooks/use-recovery-cooldown"
 import { answerSources } from "@/features/chat/lib/answer-sources"
+import { answerVideo } from "@/features/chat/lib/answer-times"
 import { isLocalRequestBudgetFailure } from "@/features/chat/lib/error-recovery-actions"
 import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { PermissionResumeResult } from "@/features/chat/lib/resume-permission-turn"
 import { hasConsequentialToolEffects } from "@/features/chat/lib/retry-safety"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 import { ChatErrorReportAction } from "./chat-error-report-action"
 import { ChatMessageContainer } from "./chat-message-container"
 import { ChatMessageContent } from "./chat-message-content"
@@ -103,7 +104,7 @@ export const ChatMessageBubble = memo(
   }: {
     msg: ChatMessage
     sessionId?: string
-    onRegenerate?: (model?: string) => void
+    onRegenerate?: (model?: SelectedModelRef) => void
     isBusy?: boolean
     isLoading?: boolean
     isStreaming?: boolean
@@ -136,15 +137,26 @@ export const ChatMessageBubble = memo(
       () => answerSources(metrics, msg.content, showRetrievedChunks),
       [metrics, msg.content, showRetrievedChunks]
     )
+    const summarized = metrics?.summaryProgress !== undefined
     const citations = useMemo(
       () => ({
         sources: sources.sources,
+        onePage: summarized && sources.sources.length === 1,
         onOpen: (target?: SourceTarget) => {
           setSourceTarget(target)
           setSourcesOpen(true)
         }
       }),
-      [sources]
+      [sources, summarized]
+    )
+    /** By value: a new object on every token would redraw the whole answer. */
+    const { tabId, title } = answerVideo(metrics) ?? {}
+    const video = useMemo(
+      () =>
+        tabId === undefined || title === undefined
+          ? undefined
+          : { tabId, title },
+      [tabId, title]
     )
     const agentRow = !isUser && Boolean(msg.agentRunId)
     const permissionNotice = msg.metrics?.permissionNotice
@@ -253,6 +265,7 @@ export const ChatMessageBubble = memo(
                   }
                   isUser={isUser}
                   citations={citations}
+                  video={video}
                   isLoading={isLoading}
                   isStreaming={isStreaming}
                 />
@@ -286,6 +299,7 @@ export const ChatMessageBubble = memo(
                   msg={msg}
                   isUser={isUser}
                   citations={citations}
+                  video={video}
                   isLoading={isLoading}
                   isStreaming={isStreaming}
                 />

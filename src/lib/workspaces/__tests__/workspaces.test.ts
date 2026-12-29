@@ -16,7 +16,7 @@ import {
   workspaceSwitch,
   type Workspace
 } from "../catalog"
-import { isLocalModel, workspaceAllowsTool } from "../policy"
+import { isLocalModel, isOwnNetworkModel, workspaceAllowsTool } from "../policy"
 
 vi.mock("@/lib/repositories/chat-history", () => ({
   getContextOverrides: async () => ({})
@@ -215,5 +215,13 @@ describe("workspace policies", () => {
       "https://a:b@example.org"
     ])
       expect(isPageLink(url)).toBe(false)
+  })
+  it("counts another machine at home as the user's own, and no cloud model", () => {
+    const at = (baseUrl: string, model = "test") =>
+      isOwnNetworkModel({ id: "ollama", baseUrl }, model)
+    expect(at("http://localhost:11434")).toBe(true)
+    expect(at("http://192.168.1.20:11434")).toBe(true)
+    expect(at("http://192.168.1.20:11434", "test:cloud")).toBe(false)
+    expect(at("https://api.example.org/v1")).toBe(false)
   })
 })

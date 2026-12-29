@@ -1,6 +1,6 @@
 import type { ChatStreamClaim } from "@/features/chat/hooks/use-chat-stream"
 import { hydrateMessageImages } from "@/features/sessions/lib/image-bytes"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 
 interface RegenerateTurnOptions {
   /** The assistant answer to replace. */
@@ -8,7 +8,8 @@ interface RegenerateTurnOptions {
   /** The linear active path, whose last entry is the branch's tip. */
   messages: ChatMessage[]
   sessionId: string | null
-  model?: string
+  /** The model chosen for this answer only, with the provider that has it. */
+  model?: SelectedModelRef
   claimStream: () => ChatStreamClaim | null
   claimChat: (
     claim: ChatStreamClaim,
@@ -25,7 +26,11 @@ interface RegenerateTurnOptions {
     model: string | undefined,
     sessionId: string,
     messages: ChatMessage[],
-    options: { mode: "regenerate"; streamClaim: ChatStreamClaim }
+    options: {
+      mode: "regenerate"
+      modelRef?: SelectedModelRef
+      streamClaim: ChatStreamClaim
+    }
   ) => Promise<boolean>
 }
 
@@ -85,8 +90,9 @@ export const regenerateTurn = async ({
 
     // `generateResponse` adds the assistant row, which parents itself to the
     // current leaf: the user message we just rewound to.
-    submitted = await generateResponse(model, sessionId, contextMessages, {
+    submitted = await generateResponse(undefined, sessionId, contextMessages, {
       mode: "regenerate",
+      modelRef: model,
       streamClaim
     })
   } finally {

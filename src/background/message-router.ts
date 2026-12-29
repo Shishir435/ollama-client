@@ -1,7 +1,6 @@
 import {
   RPC_CANCEL_MESSAGE_TYPE,
-  RPC_REQUEST_MESSAGE_TYPE,
-  RpcMethod
+  RPC_REQUEST_MESSAGE_TYPE
 } from "@ollama-client/contracts/rpc"
 import { classifyRuntimeSender } from "@ollama-client/runtime-core/runtime-sender"
 import type { Runtime } from "webextension-polyfill"
@@ -13,6 +12,7 @@ import {
 } from "@/background/rpc-server"
 import { isRuntimeMessageAllowed } from "@/background/runtime-sender-authorization"
 import { browser } from "@/lib/browser-api"
+import { BUNDLED_MODEL_METHODS } from "@/lib/embeddings/native/constants"
 import { logger } from "@/lib/logger"
 import { getMessageType } from "@/protocol/message-type"
 import type { ChromeMessage, SendResponseFunction } from "@/types"
@@ -82,8 +82,7 @@ export const registerMessageRouter = () => {
       if (
         (typeof __FIREFOX_BG_OWNER__ === "undefined" ||
           !__FIREFOX_BG_OWNER__) &&
-        (rawMessage as { method?: unknown }).method ===
-          RpcMethod.EmbeddingsNativeGenerate
+        BUNDLED_MODEL_METHODS.has((rawMessage as { method?: unknown }).method)
       )
         return
 

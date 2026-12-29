@@ -1,7 +1,7 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { beforeEach, expect, it, vi } from "vitest"
 import { RPC_METHOD_DEFINITIONS } from "@/protocol/rpc-registry"
-import { generateBundledEmbedding } from "../client"
+import { generateBundledEmbedding, rankWithBundledModel } from "../client"
 
 const { call, readSetting } = vi.hoisted(() => ({
   call: vi.fn(),
@@ -37,3 +37,22 @@ it.each([
     expect(schema.parse(request)).toEqual(request)
   }
 )
+
+it("asks the model host to rank, with the workers the user picked", async () => {
+  readSetting.mockResolvedValue(3)
+  call.mockResolvedValue({ scores: [2, 1] })
+  expect(
+    await rankWithBundledModel("q", ["a", "b"], { budgetMs: 2000 })
+  ).toEqual([2, 1])
+  const [method, request] = call.mock.calls[0]
+  expect(method).toBe(RpcMethod.EmbeddingsNativeRank)
+  expect(request).toEqual({
+    query: "q",
+    passages: ["a", "b"],
+    budgetMs: 2000,
+    workers: 3
+  })
+  expect(
+    RPC_METHOD_DEFINITIONS[method as RpcMethod].request.parse(request)
+  ).toEqual(request)
+})

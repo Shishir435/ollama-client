@@ -201,6 +201,8 @@
       "summarize": {
         "label": "Résumer cette page",
         "text": "Résume cette page.",
+        "reading_page": "Lecture de la page…",
+        "reading_video": "Lecture des sous-titres de la vidéo…",
         "chat_off": "L’accès aux pages est désactivé pour cette conversation. Activez-le dans Contexte pour résumer la page.",
         "excluded": "Vos paramètres de lecture excluent cette page.",
         "empty": "Aucun texte lisible n’a été trouvé sur cette page.",
@@ -344,6 +346,7 @@
         "change_limit": "Modifier la limite",
         "documents": "Recherche de fichiers",
         "answering": "Réponse",
+        "model_reading": "Le modèle lit le texte",
         "preparing": "Préparation du contexte",
         "tabGroup": "Lecture du groupe d’onglets",
         "tabGroups": "Liste des groupes d’onglets",
@@ -589,8 +592,9 @@
       },
       "button_label": "Plus : {{count}}",
       "button_tooltip": "Plus d'options : onglets, fichiers, recherche web et plus",
-      "trimmed": "Page tronquée pour tenir dans le contexte du modèle.",
-      "trimmed_action": "Réglage de la taille du contexte",
+      "trimmed": "Seule une partie de la page a été lue : elle dépasse la limite de texte de page.",
+      "trimmed_action": "Modifier la limite",
+      "will_trim": "La recherche dans les fichiers est désactivée : une question ne lit que les premiers {{percent}} % de cette page.",
       "per_chat_note": "Les nouvelles discussions partent de vos paramètres.",
       "chat_group": "Cette discussion peut utiliser",
       "all_group": "Toutes les discussions",
@@ -657,6 +661,12 @@
       "action": "Augmenter la limite",
       "dismiss": "Ignorer"
     },
+    "search_language": {
+      "title": "De meilleures réponses en {{language}}",
+      "description": "Cette page ou ce fichier est dans une autre langue, et votre modèle de recherche comprend surtout l’anglais. Un modèle multilingue d’Ollama ou de LM Studio trouve bien plus souvent les bons passages.",
+      "action": "Choisir un modèle",
+      "dismiss": "Ignorer"
+    },
     "connection": {
       "provider": "Modèles de chat",
       "embeddings": "Embeddings"
@@ -684,7 +694,14 @@
       "processed_at": "Traité le {{date}}"
     },
     "open_in_tab": "Ouvrir dans un onglet",
-    "current_page": "« Cette page » : {{title}}"
+    "current_page": "« Cette page » : {{title}}",
+    "current_page_stop": "Ne pas lire de pages dans cette discussion",
+    "page_summary": {
+      "reading": "Lecture de la partie {{part}} sur {{parts}}…",
+      "finishing": "Rédaction de l’aperçu…",
+      "stopped": "Arrêté après la partie {{done}} sur {{parts}}.",
+      "missed": "Rien n’a été écrit pour la partie {{list}} sur {{parts}}. Réessayez pour l’inclure."
+    }
   },
   "file_upload": {
     "button": {
@@ -1168,7 +1185,10 @@
       "article": "L’article seulement : {{percent}} % des mots de cette page.",
       "article_only": "Article seul",
       "take_whole": "Lire toute la page",
-      "take_main": "Lire seulement le texte principal"
+      "take_main": "Lire seulement le texte principal",
+      "words": "{{number}} mots",
+      "minutes": "{{count}} min",
+      "long_page": "Un résumé la couvre en entier, partie par partie si le modèle en a besoin. Une question utilise les passages correspondants."
     },
     "read_issue": {
       "restricted": "Le navigateur n'autorise pas les extensions à lire cette page.",
@@ -1246,7 +1266,7 @@
     },
     "prompt_context_limits": {
       "title": "Limites de contexte du prompt",
-      "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé.",
+      "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé. Le résumé d’une page entière la lit toujours en totalité.",
       "max_tab_context_chars": "Quantité de chaque page lue par le modèle (caractères)",
       "max_rag_context_chars": "Quantité de texte de vos fichiers lue par le modèle (caractères)",
       "auto_refresh_label": "Actualiser automatiquement le contexte d'onglet sélectionné",
@@ -2011,7 +2031,7 @@
         "label": "Modèle d’embedding",
         "placeholder": "Sélectionner un modèle",
         "description": "Choisissez un modèle pour générer des incrustations. Vous devrez peut-être le télécharger d'abord.",
-        "recommended_group": "Modèles recommandés",
+        "recommended_group": "Recommandés, pour de nombreuses langues",
         "all_models_group": "Tous les modèles",
         "show_advanced_label": "Afficher tous les modèles du fournisseur",
         "show_advanced_description": "Active la sélection avancée de tout modèle d'embedding fourni par vos fournisseurs. Les modèles recommandés offrent la qualité de recherche la plus cohérente.",

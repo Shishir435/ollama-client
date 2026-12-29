@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { BUNDLED_MODEL } from "../native/constants"
-import { fuseRankings, fusionWeights, understandsQuery } from "../rank-fusion"
+import {
+  fuseRankings,
+  fusionWeights,
+  isMultilingualModel,
+  understandsQuery
+} from "../rank-fusion"
 
 describe("fuseRankings", () => {
   it("prefers an entry both lists agree on and scores the best one 1", () => {
@@ -37,13 +42,58 @@ describe("fusionWeights", () => {
   it("leans on wording for other Latin-script languages", () => {
     const query = "Wie viele Punkte gab die Verteidigung ab?"
     expect(fusionWeights(query, BUNDLED_MODEL).keywordWeight).toBe(0.8)
-    expect(fusionWeights(query, "bge-m3").keywordWeight).toBe(0.6)
+    expect(fusionWeights(query, "some-model").keywordWeight).toBe(0.6)
+  })
+
+  it("leans on meaning there with a model that reads many languages", () => {
+    const query = "Wie viele Punkte gab die Verteidigung ab?"
+    expect(fusionWeights(query, "bge-m3").keywordWeight).toBe(0.2)
+    expect(
+      fusionWeights("How many points did it give up?", "bge-m3").keywordWeight
+    ).toBe(0.6)
   })
 
   it("keeps the usual balance for an English question naming a foreign word", () => {
     expect(
       fusionWeights("What does 東京 mean?", BUNDLED_MODEL).keywordWeight
     ).toBe(0.6)
+  })
+})
+
+describe("which models read many languages", () => {
+  it.each([
+    "all-minilm:latest",
+    "mxbai-embed-large:latest",
+    "nomic-embed-text:latest",
+    "text-embedding-nomic-embed-text-v1.5",
+    "snowflake-arctic-embed:latest",
+    "bge-large:latest",
+    "text-embedding-e5-base-v2",
+    "granite-embedding:30m"
+  ])("does not trust %s with Hindi", (model) => {
+    expect(understandsQuery("Сколько очков?", model)).toBe(false)
+    expect(isMultilingualModel(model)).toBe(false)
+  })
+
+  it.each([
+    "embeddinggemma:300m",
+    "text-embedding-embeddinggemma-300m-qat",
+    "qwen3-embedding:0.6b",
+    "bge-m3:latest",
+    "nomic-embed-text-v2-moe:latest",
+    "snowflake-arctic-embed2:latest",
+    "text-embedding-snowflake-arctic-embed-l-v2.0",
+    "text-embedding-multilingual-e5-base",
+    "paraphrase-multilingual:latest",
+    "granite-embedding:278m"
+  ])("trusts %s with it", (model) => {
+    expect(understandsQuery("Сколько очков?", model)).toBe(true)
+    expect(isMultilingualModel(model)).toBe(true)
+  })
+
+  it("gives a model it does not know the benefit of the doubt", () => {
+    expect(understandsQuery("Сколько очков?", "my-embedder")).toBe(true)
+    expect(isMultilingualModel("my-embedder")).toBe(false)
   })
 })
 

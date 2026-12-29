@@ -36,6 +36,22 @@ pages you are signed in to. Try:
 
 The answer names its sources. Point at one to see the passage it came from.
 
+### Summarize a long article or video
+
+Type "summarize this page" or "summarize this video", or choose **Summarize this
+page**. A long article or a video with captions is read in parts, up to about
+ten minutes of speech each. The main points of a part appear as soon as it is
+read, and a short overview goes on top at the end. This way a small model covers
+an hour of video from start to finish.
+
+- In a video summary, click a time to play the video from there.
+- In an article summary, click the arrow after a point to go to its place on the
+  page.
+- Ask for another language or a shape in the same message, such as "summarize
+  this video in Hindi" or "summarize this page in 5 bullet points".
+
+Follow-up questions search the whole page or video for the passages that match.
+
 ### See what was read
 
 The page is shown by name above the message box. Click the eye beside its name

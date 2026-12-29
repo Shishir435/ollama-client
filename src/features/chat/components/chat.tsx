@@ -43,19 +43,22 @@ import { logger } from "@/lib/logger"
 import { requestPermissions } from "@/lib/permissions"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
-import type { ChatMessage } from "@/types"
+import type { ChatMessage, SelectedModelRef } from "@/types"
 import { ChatEmptyState } from "./chat-empty-state"
 import { ChatHeader } from "./chat-header"
 import { ChatInputBox } from "./chat-input-box"
 import { DraftModelWarmup } from "./chat-input/draft-model-warmup"
 import { ChatMessageList } from "./chat-message-list"
 import { ChatModelMenuProvider } from "./chat-model-menu-provider"
-import { CurrentPageNote } from "./current-page-note"
 import { PendingToolConfirmation } from "./pending-tool-confirmation"
 import {
   LeaveTemporaryChatDialog,
   TemporaryChatBanner
 } from "./temporary-chat-banner"
+
+const CurrentPageNote = lazy(async () => ({
+  default: (await import("./current-page-note")).CurrentPageNote
+}))
 
 const SemanticChatSearchDialog = lazy(async () => ({
   default: (await import("./semantic-chat-search-dialog"))
@@ -162,7 +165,10 @@ const ChatContent = () => {
       deleteSession
     })
 
-  const regenerateNow = (message: (typeof messages)[number], model?: string) =>
+  const regenerateNow = (
+    message: (typeof messages)[number],
+    model?: SelectedModelRef
+  ) =>
     regenerateTurn({
       message,
       messages,
@@ -306,7 +312,7 @@ const ChatContent = () => {
   )
   const handleRegenerate = async (
     message: (typeof messages)[number],
-    model?: string
+    model?: SelectedModelRef
   ) => {
     if (!(await afterDeletesInSameChat())) return
     return turns.current.regenerateNow(message, model)
@@ -475,7 +481,9 @@ const ChatContent = () => {
         <DraftModelWarmup />
         <PendingToolConfirmation messages={messages} />
         <div className="mx-auto max-w-chat px-2">
-          <CurrentPageNote />
+          <Suspense fallback={null}>
+            <CurrentPageNote messages={messages} />
+          </Suspense>
           <ChatInputBox
             filePickerRef={showMessages ? undefined : filePickerRef}
             contextTriggerRef={contextTriggerRef}

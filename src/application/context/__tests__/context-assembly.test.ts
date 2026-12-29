@@ -241,4 +241,19 @@ describe("ContextAssembly", () => {
     expect(result.contentWithRAG).toContain("Page text")
     expect(result.promptContextStats.insufficientContext).toBe(false)
   })
+
+  it("names the page when the fallback text is all from one", () => {
+    const assembly = new ContextAssembly(
+      createContextPlan({
+        rawInput: "Question",
+        maxRagContextChars: 100,
+        groundedOnlyMode: false
+      }),
+      true
+    )
+    assembly.appendTabFallback("0:30 spoken", 100, { id: "7", title: "Talk" })
+    const [chunk] = assembly.finish().promptContextStats.usedContextChunks
+    expect(chunk).toMatchObject({ fileId: "7", title: "Talk", source: "tab" })
+    expect(chunk.titleKey).toBeUndefined()
+  })
 })

@@ -2,10 +2,11 @@ import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { ModelMenu } from "@/features/model/components/model-menu"
+import type { SelectedModelRef } from "@/types"
 
 export interface RegenerateButtonProps {
   model: string
-  onSelectModel: (model: string) => void
+  onSelectModel: (model: SelectedModelRef) => void
 }
 
 /**

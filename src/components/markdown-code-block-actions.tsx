@@ -178,7 +178,8 @@ const buildBlock = (
  */
 const citationsKey = (citations?: AnswerCitations): string =>
   citations
-    ? JSON.stringify(
+    ? JSON.stringify([
+        citations.onePage,
         citations.sources
           .filter(({ cited }) => cited)
           .map(({ id, title, url, passages }) => [
@@ -187,7 +188,7 @@ const citationsKey = (citations?: AnswerCitations): string =>
             url,
             passages.map((passage) => [passage.id, passage.citationId])
           ])
-      )
+      ])
     : ""
 
 /**

@@ -42,6 +42,7 @@ import { SETTINGS } from "@/lib/storage/settings"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import type { ChatMessage, ImageAttachment } from "@/types"
 import { compactBranch } from "../../lib/compact-conversation"
+import { pageCharLimit } from "../../lib/page-limit"
 import { withSelectionContext } from "../../lib/selection-context"
 import {
   chatInputStore,
@@ -282,19 +283,26 @@ function CapacityPanel({
       tabs
     ]
   )
-  const pages = useMemo(
-    () =>
-      textTokens(page?.content ?? "") +
-      (tabsOn
-        ? selectedTabIds.reduce(
-            (sum, id) =>
-              sum +
-              (page?.id === id ? 0 : textTokens(tabs[Number(id)]?.html ?? "")),
-            0
-          )
-        : 0),
-    [page, selectedTabIds, tabs, tabsOn]
-  )
+  const [maxTabChars] = useSetting(SETTINGS.MAX_TAB_CONTEXT_CHARS)
+  const [maxRagChars] = useSetting(SETTINGS.MAX_RAG_CONTEXT_CHARS)
+  /**
+   * Pages share one limit, however long they are: past it a question gets
+   * passages, and a summary reads the page over several requests.
+   */
+  const pages = useMemo(() => {
+    const texts = [
+      page?.content,
+      ...(tabsOn ? selectedTabIds : [])
+        .filter((id) => id !== page?.id)
+        .map((id) => tabs[Number(id)]?.html)
+    ]
+    return textTokens(
+      texts
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, pageCharLimit(maxTabChars, maxRagChars))
+    )
+  }, [page, selectedTabIds, tabs, tabsOn, maxTabChars, maxRagChars])
   const fileTokens = useMemo(
     () => files.reduce((sum, f) => sum + textTokens(f.result?.text ?? ""), 0),
     [files]

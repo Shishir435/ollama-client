@@ -1,3 +1,4 @@
+import { isVideoPage } from "@/contents/page-platforms"
 import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
 import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { chatSessionStore } from "@/features/sessions/stores/chat-session-store"
@@ -137,6 +138,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
 
   chatInputStore.setState({
     pageReadRequest: request,
+    readingVideo: false,
     summaryPageFeedback: undefined
   })
   try {
@@ -151,6 +153,7 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
     if (!isCurrent()) return
     if (access === "excluded") return report(excluded)
     if (access === "restricted") return report(restricted)
+    chatInputStore.setState({ readingVideo: isVideoPage(tab.url) })
 
     const response = await readWithinLimit(tab.id, { expectedUrl: tab.url })
     if (!isCurrent()) return
@@ -213,6 +216,7 @@ export const rereadSummaryPage = async (wholePage: boolean) => {
 
   chatInputStore.setState({
     pageReadRequest: request,
+    readingVideo: false,
     summaryPageFeedback: undefined
   })
   try {

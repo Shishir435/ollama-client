@@ -420,19 +420,19 @@ describe("LM Studio reported capability tags", () => {
     expect(states.toolCalling.status).toBe("supported")
   })
 
-  it("does not claim the catalog for tags detection never reads", () => {
-    // Tags only settle tool calling inside the model-type branch. Without a
-    // type, detection falls through to the provider default, so the sheet has
-    // to say provider-default too.
+  it("reads the tags of a server that gives no model type", () => {
     const input = {
-      providerId: ProviderId.LM_STUDIO,
+      providerId: ProviderId.LLAMA_CPP,
       contextLength: 262144,
       capabilityTags: ["tool_use"]
     }
 
-    expect(getModelCapabilities(input).source).toBe("provider-default")
+    expect(getModelCapabilities(input)).toMatchObject({
+      toolCalling: true,
+      source: "model-metadata"
+    })
     expect(getModelCapabilityStates(input).toolCalling.source).toBe(
-      "provider-default"
+      "model-metadata"
     )
   })
 
