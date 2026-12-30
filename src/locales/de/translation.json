@@ -2385,6 +2385,11 @@
         "description": "Speichern oder verwerfen Sie sie, bevor Sie fortfahren.",
         "stay": "Weiter bearbeiten",
         "save_and_continue": "Speichern und fortfahren"
+      },
+      "ollama_search_key": {
+        "label": "API-Schlüssel für die Websuche (optional)",
+        "description": "Aus deinem ollama.com-Konto. Wird nur für die Websuche verwendet und nie an dein lokales Ollama gesendet. Lokale Modelle brauchen keinen Schlüssel, und Cloud-Modelle nutzen das Konto, mit dem Ollama angemeldet ist.",
+        "not_used": "Die Websuche nutzt Ollama noch nicht. Wähle es dort aus:"
       }
     },
     "migration": {

@@ -27,6 +27,7 @@ import type {
   ProviderModel,
   ProviderModelDetails
 } from "@/types"
+import { bearerHeaders } from "./auth-headers"
 import { resolveProviderBaseUrl } from "./base-url"
 import { PROVIDER_CAPABILITIES } from "./capabilities"
 import { withLookupDeadline } from "./effective-context"
@@ -269,11 +270,20 @@ export class OllamaProvider implements LLMProvider {
 
   constructor(public config: ProviderConfig) {}
 
+  /** Ollama asks for no key, but a server put in front of it can. */
+  private authHeaders(): Record<string, string> {
+    return bearerHeaders(this.config.apiKey)
+  }
+
+  private jsonHeaders(): Record<string, string> {
+    return { "Content-Type": "application/json", ...this.authHeaders() }
+  }
+
   modelLifecycle = {
     listLoadedModels: async (signal?: AbortSignal) => {
       const response = await fetch(
         `${resolveProviderBaseUrl(this.config)}/api/ps`,
-        signal ? { signal } : undefined
+        { headers: this.authHeaders(), signal }
       )
       if (!response.ok) {
         throw lifecycleRequestFailed("loaded model list", response, this.id)
@@ -287,7 +297,7 @@ export class OllamaProvider implements LLMProvider {
         `${resolveProviderBaseUrl(this.config)}/api/chat`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: this.jsonHeaders(),
           body: JSON.stringify({ model, messages: [], keep_alive: 0 }),
           signal
         }
@@ -303,7 +313,7 @@ export class OllamaProvider implements LLMProvider {
         `${resolveProviderBaseUrl(this.config)}/api/delete`,
         {
           method: "DELETE",
-          headers: { "Content-Type": "application/json" },
+          headers: this.jsonHeaders(),
           // `name` is the field older servers read; `model` is the current one.
           body: JSON.stringify({ model, name: model }),
           signal
@@ -322,7 +332,7 @@ export class OllamaProvider implements LLMProvider {
       const options = definedOptions(ollamaLoadOptions(load))
       await fetch(`${resolveProviderBaseUrl(this.config)}/api/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.jsonHeaders(),
         body: JSON.stringify({
           model,
           prompt: "",
@@ -339,10 +349,10 @@ export class OllamaProvider implements LLMProvider {
     try {
       const baseUrl = resolveProviderBaseUrl(this.config)
       logger.debug(`Fetching models from ${baseUrl}`, "OllamaProvider")
-      const response = await fetch(
-        `${baseUrl}/api/tags`,
-        signal ? { signal } : undefined
-      )
+      const response = await fetch(`${baseUrl}/api/tags`, {
+        headers: this.authHeaders(),
+        signal
+      })
       if (!response.ok) {
         throw createAppError(
           `Ollama model list failed (${response.status}): ${response.statusText}`,
@@ -547,7 +557,7 @@ export class OllamaProvider implements LLMProvider {
   ): Promise<ProviderModel[]> {
     const response = await fetch(
       `${baseUrl}/api/experimental/model-recommendations`,
-      { signal }
+      { headers: this.authHeaders(), signal }
     )
     if (!response.ok) {
       if (![404, 405, 501].includes(response.status))
@@ -793,7 +803,7 @@ export class OllamaProvider implements LLMProvider {
       /** Firefox writes POST answers to its disk cache, temporary chats included. */
       cache: "no-store",
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.jsonHeaders(),
       body: JSON.stringify(body),
       signal
     }).catch((error) =>
@@ -966,7 +976,7 @@ export class OllamaProvider implements LLMProvider {
     const response = await fetch(`${baseUrl}/api/generate`, {
       cache: "no-store",
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.jsonHeaders(),
       body: JSON.stringify({
         model: request.model,
         prompt: request.prompt,
@@ -1114,7 +1124,7 @@ export class OllamaProvider implements LLMProvider {
     try {
       const res = await fetch(`${baseUrl}/api/show`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.jsonHeaders(),
         body: JSON.stringify(requestBody),
         ...(signal ? { signal } : {})
       })
@@ -1277,7 +1287,7 @@ export class OllamaProvider implements LLMProvider {
       const response = await fetch(`${baseUrl}/api/embed`, {
         cache: "no-store",
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.jsonHeaders(),
         body: JSON.stringify(requestBody),
         ...(signal ? { signal } : {})
       })
@@ -1308,7 +1318,7 @@ export class OllamaProvider implements LLMProvider {
       const legacyResponse = await fetch(`${baseUrl}/api/embeddings`, {
         cache: "no-store",
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.jsonHeaders(),
         body: JSON.stringify(legacyBody),
         ...(signal ? { signal } : {})
       })

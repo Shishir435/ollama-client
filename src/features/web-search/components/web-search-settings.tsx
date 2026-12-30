@@ -1,7 +1,6 @@
 import { CheckCircle, Info, Loader2, Search, TriangleAlert } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { SecretKeyField } from "@/components/forms"
 import {
   SettingsFormField,
   SettingsSliderField,
@@ -20,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
-import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
@@ -36,11 +34,8 @@ import {
   useWebSearchConfig,
   withSearchProvider
 } from "../stores/web-search-config-store"
-import {
-  queueWebSearchKeyRemoval,
-  undoWebSearchKeyRemoval,
-  usePendingWebSearchKeyRemoval
-} from "../stores/web-search-key-removal"
+import { undoWebSearchKeyRemoval } from "../stores/web-search-key-removal"
+import { WebSearchKeyField } from "./web-search-key-field"
 
 const safeSearchValues: WebSearchSafeSearch[] = ["off", "moderate", "strict"]
 const executionSources: WebSearchExecutionSource[] = [
@@ -108,17 +103,6 @@ export const WebSearchSettings = () => {
     ? undefined
     : backend?.baseUrl
 
-  const removingKey = usePendingWebSearchKeyRemoval()
-  /**
-   * The key as it stood before the first keystroke of an edit, so Cancel can
-   * put it back: typing saves through `updateConfig` as it goes, which would
-   * otherwise leave the half-typed text as the stored key.
-   */
-  const [keyBeforeEdit, setKeyBeforeEdit] = useState<{
-    provider: string
-    apiKey: string
-  } | null>(null)
-
   /**
    * Every edit goes through here, and every edit ends a test still running:
    * its result describes the settings it started with, and a late success
@@ -130,22 +114,6 @@ export const WebSearchSettings = () => {
     setIsTesting(false)
     setTestState(null)
     updateConfig(updates)
-  }
-
-  const cancelKeyRemoval = undoWebSearchKeyRemoval
-
-  /**
-   * Removing a key is queued for a few seconds with an Undo, so one stray
-   * click cannot delete a credential the user would have to fetch again. The
-   * wait and the write belong to the key-removal store, which outlives this
-   * form. Queuing one ends any test result shown for the key.
-   */
-  const queueKeyRemoval = () => {
-    setKeyBeforeEdit(null)
-    setTestState(null)
-    queueWebSearchKeyRemoval(config.provider, () =>
-      toast({ title: t("settings.write_failed"), variant: "destructive" })
-    )
   }
 
   const testSearch = async () => {
@@ -291,8 +259,7 @@ export const WebSearchSettings = () => {
               <Select
                 value={config.provider}
                 onValueChange={(provider) => {
-                  cancelKeyRemoval()
-                  setKeyBeforeEdit(null)
+                  undoWebSearchKeyRemoval()
                   update(
                     withSearchProvider(config, provider as WebSearchProviderId)
                   )
@@ -413,37 +380,10 @@ export const WebSearchSettings = () => {
                 </>
               }
               focusId="web-search-api-key">
-              <SecretKeyField
+              <WebSearchKeyField
                 key={config.provider}
                 id="web-search-api-key"
-                stored={Boolean(
-                  keyBeforeEdit?.provider === config.provider
-                    ? keyBeforeEdit.apiKey
-                    : config.apiKey
-                )}
-                value={config.apiKey ?? ""}
-                onChange={(apiKey) => {
-                  if (keyBeforeEdit?.provider !== config.provider) {
-                    setKeyBeforeEdit({
-                      provider: config.provider,
-                      apiKey: config.apiKey ?? ""
-                    })
-                  }
-                  update({ apiKey })
-                }}
-                onRemove={queueKeyRemoval}
-                removePending={removingKey === config.provider}
-                removePendingLabel={t(
-                  "settings.web_search.api_key.remove_pending"
-                )}
-                onUndoRemove={cancelKeyRemoval}
-                onCancelReplace={() => {
-                  const before = keyBeforeEdit
-                  setKeyBeforeEdit(null)
-                  if (before?.provider === config.provider) {
-                    update({ apiKey: before.apiKey })
-                  }
-                }}
+                provider={config.provider}
               />
             </SettingsFormField>
           )}

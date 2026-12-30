@@ -2593,6 +2593,11 @@
         "description": "Save them or discard them before continuing.",
         "stay": "Keep editing",
         "save_and_continue": "Save and continue"
+      },
+      "ollama_search_key": {
+        "label": "API key for web search (optional)",
+        "description": "From your ollama.com account. Used only to search the web, and never sent to your local Ollama. Local models need no key, and cloud models use the account Ollama is signed in to.",
+        "not_used": "Web search doesn't use Ollama yet. Choose it there:"
       }
     },
     "migration": {

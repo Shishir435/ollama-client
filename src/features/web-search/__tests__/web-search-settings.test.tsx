@@ -25,7 +25,8 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast })
 }))
 
-vi.mock("../stores/web-search-config-store", () => ({
+vi.mock("../stores/web-search-config-store", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useWebSearchConfig: () => ({ config, updateConfig })
 }))
 

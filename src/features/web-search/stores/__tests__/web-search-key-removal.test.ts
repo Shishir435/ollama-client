@@ -61,11 +61,15 @@ describe("web search key removal", () => {
     expect(storage.set).toHaveBeenCalledOnce()
   })
 
-  it("leaves a provider that changed meanwhile alone", async () => {
-    current = { ...stored, provider: "tavily" }
+  it("removes the key of a provider that is not in use, and no other", async () => {
+    current = { ...stored, provider: "tavily", apiKey: "tavily-key" }
     queueWebSearchKeyRemoval("brave")
     await flushWebSearchKeyRemoval()
-    expect(storage.set).not.toHaveBeenCalled()
+    expect(storage.set).toHaveBeenCalledWith({
+      provider: "tavily",
+      apiKey: "tavily-key",
+      apiKeysByProvider: { tavily: "tavily-key" }
+    })
   })
 
   it("tells the user when the removal could not be written", async () => {

@@ -2385,6 +2385,11 @@
         "description": "Salvale o annullale prima di continuare.",
         "stay": "Continua a modificare",
         "save_and_continue": "Salva e continua"
+      },
+      "ollama_search_key": {
+        "label": "Chiave API per la ricerca web (facoltativa)",
+        "description": "Dal tuo account ollama.com. Serve solo per la ricerca web e non viene mai inviata al tuo Ollama locale. I modelli locali non richiedono chiavi e i modelli cloud usano l'account con cui Ollama ha effettuato l'accesso.",
+        "not_used": "La ricerca web non usa ancora Ollama. Sceglilo lì:"
       }
     },
     "migration": {

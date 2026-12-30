@@ -26,6 +26,25 @@ export const withSearchProvider = (
   }
 }
 
+/** The key saved for a provider, in use or not. */
+export const searchKeyOf = (
+  config: WebSearchProviderConfig,
+  provider: WebSearchProviderId
+): string =>
+  (provider === config.provider
+    ? config.apiKey
+    : config.apiKeysByProvider?.[provider]) ?? ""
+
+/** What to change to save a provider's key without switching to it. */
+export const withSearchKey = (
+  config: WebSearchProviderConfig,
+  provider: WebSearchProviderId,
+  apiKey: string
+): Partial<WebSearchProviderConfig> =>
+  provider === config.provider
+    ? { apiKey }
+    : { apiKeysByProvider: { ...config.apiKeysByProvider, [provider]: apiKey } }
+
 export const useWebSearchConfig = () => {
   const [config, setConfig] = useSetting(SETTINGS.WEB_SEARCH_CONFIG)
 

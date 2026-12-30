@@ -50,6 +50,7 @@ import {
   normalizeCatalogRefreshMs
 } from "@/features/model/lib/catalog-refresh"
 import { useReportUnsavedChanges } from "@/features/settings/stores/unsaved-changes-store"
+import { OllamaSearchKey } from "@/features/web-search/components/ollama-search-key"
 import { useSetting } from "@/hooks/use-setting"
 import { ProviderId } from "@/lib/providers/types"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -67,9 +68,11 @@ export interface ProviderSettingsRoute {
 }
 
 export const ProviderSettings = ({
-  route
+  route,
+  onOpenWebSearch
 }: {
   route: ProviderSettingsRoute
+  onOpenWebSearch: () => void
 }) => {
   const { t } = useTranslation()
   const {
@@ -285,7 +288,9 @@ export const ProviderSettings = ({
                   updateConfig={updateConfig}
                 />
 
-                {activeConfig.id !== ProviderId.OLLAMA && (
+                {activeConfig.id === ProviderId.OLLAMA ? (
+                  <OllamaSearchKey onOpenWebSearch={onOpenWebSearch} />
+                ) : (
                   <ProviderCustomModels
                     activeConfig={activeConfig}
                     onChange={setCustomModels}

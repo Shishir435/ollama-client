@@ -2385,6 +2385,11 @@
         "description": "続行する前に保存するか破棄してください。",
         "stay": "編集を続ける",
         "save_and_continue": "保存して続行"
+      },
+      "ollama_search_key": {
+        "label": "ウェブ検索用の API キー(任意)",
+        "description": "ollama.com アカウントのキーです。ウェブ検索にのみ使用され、ローカルの Ollama には送信されません。ローカルモデルにキーは不要で、クラウドモデルは Ollama がサインインしているアカウントを使用します。",
+        "not_used": "ウェブ検索はまだ Ollama を使用していません。こちらで選択してください:"
       }
     },
     "migration": {

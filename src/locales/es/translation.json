@@ -2385,6 +2385,11 @@
         "description": "Guárdalos o descártalos antes de continuar.",
         "stay": "Seguir editando",
         "save_and_continue": "Guardar y continuar"
+      },
+      "ollama_search_key": {
+        "label": "Clave de API para la búsqueda web (opcional)",
+        "description": "De tu cuenta de ollama.com. Solo se usa para buscar en la web y nunca se envía a tu Ollama local. Los modelos locales no necesitan clave, y los modelos en la nube usan la cuenta con la que Ollama inició sesión.",
+        "not_used": "La búsqueda web aún no usa Ollama. Elígelo allí:"
       }
     },
     "migration": {

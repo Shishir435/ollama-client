@@ -2385,6 +2385,11 @@
         "description": "继续之前，请先保存或放弃这些更改。",
         "stay": "继续编辑",
         "save_and_continue": "保存并继续"
+      },
+      "ollama_search_key": {
+        "label": "网页搜索的 API 密钥(可选)",
+        "description": "来自你的 ollama.com 账户。仅用于网页搜索,绝不会发送到本地 Ollama。本地模型不需要密钥,云模型使用 Ollama 已登录的账户。",
+        "not_used": "网页搜索尚未使用 Ollama。请在此处选择:"
       }
     },
     "migration": {

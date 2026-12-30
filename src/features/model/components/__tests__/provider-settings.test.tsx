@@ -54,7 +54,7 @@ const remoteProvider = {
 const renderProviderSettings = (focusId?: string) =>
   render(
     <TooltipProvider>
-      <ProviderSettings route={{ focusId }} />
+      <ProviderSettings route={{ focusId }} onOpenWebSearch={vi.fn()} />
     </TooltipProvider>
   )
 
@@ -128,7 +128,10 @@ describe("ProviderSettings", () => {
     const search = () =>
       rerender(
         <TooltipProvider>
-          <ProviderSettings route={{ focusId: "provider-base-url" }} />
+          <ProviderSettings
+            route={{ focusId: "provider-base-url" }}
+            onOpenWebSearch={vi.fn()}
+          />
         </TooltipProvider>
       )
     search()
@@ -144,7 +147,12 @@ describe("ProviderSettings", () => {
       activeConfig: remoteProvider,
       apiKeyField: "plain"
     })
-    render(<ProviderSettings route={{ providerId: remoteProvider.id }} />)
+    render(
+      <ProviderSettings
+        route={{ providerId: remoteProvider.id }}
+        onOpenWebSearch={vi.fn()}
+      />
+    )
     expect(screen.getByDisplayValue(remoteProvider.baseUrl)).toBeVisible()
   })
 

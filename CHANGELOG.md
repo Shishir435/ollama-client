@@ -25,6 +25,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - When a search provider refuses a search or answers something else, the chat
   offers another one, and you can add its key without leaving the chat.
+- The key for Ollama's web search can also be added under Ollama in Settings,
+  Models.
 
 ### Changed
 
@@ -56,6 +58,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- An API key saved for a custom Ollama server is sent to it. Before, it was
+  saved but never used, so a server behind a login refused every request.
 - Chats imported without "Also add to memory" stay out of memory. Before, they
   were added a few seconds after the side panel opened. To remove chats that were
   already added, clear chat memory in Settings.
