@@ -108,9 +108,14 @@ const TabOptionRow = ({
               {t(tabReadIssueMessageKey(issue))}
             </output>
           )}
-          {content && isPartlyRead(read) && (
+          {content && read && isPartlyRead(read) && (
             <span className="px-1.5 text-2xs text-muted-foreground">
               {t(pageReadKey(read), { percent: read.percent })}
+            </span>
+          )}
+          {content && read?.more && (
+            <span className="px-1.5 text-2xs text-muted-foreground">
+              {t("tabs.read.goes_on")}
             </span>
           )}
           {option.videoUrl && openVideo && (

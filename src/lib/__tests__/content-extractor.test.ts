@@ -6,11 +6,12 @@ import {
   extractDomain,
   findMatchingSiteOverride,
   getEffectiveConfig,
+  type SteppedConfig,
   waitForNetworkIdle
 } from "../content-extractor"
 
 describe("Content Extractor", () => {
-  const defaultConfig: ContentExtractionConfig = {
+  const defaultConfig: ContentExtractionConfig & SteppedConfig = {
     enabled: true,
     scrollStrategy: "none",
     scrollDepth: 1,
@@ -276,9 +277,9 @@ describe("Content Extractor", () => {
 
     describe("how long it waits", () => {
       const address = "https://www.example.com/article"
-      const waits: ContentExtractionConfig = {
+      const waits = {
         ...defaultConfig,
-        scrollStrategy: "smart",
+        scrollStrategy: "instant" as SteppedConfig["scrollStrategy"],
         scrollDelay: 300,
         mutationObserverTimeout: 2000,
         networkIdleTimeout: 1000
@@ -367,8 +368,11 @@ describe("Content Extractor", () => {
       it("waits in full on a page that changed while it was scrolled", async () => {
         openPage({ height: window.innerHeight * 2 })
         setTimeout(addText, 200)
-        const { duration, mutationsDetected } = await read()
-        expect(duration).toBe(120 + 2 * 300 + FULL_WAIT)
+        const { duration, mutationsDetected } = await read({
+          ...waits,
+          scrollStrategy: "gradual"
+        })
+        expect(duration).toBe(120 + 11 * 300 + FULL_WAIT)
         expect(mutationsDetected).toBe(0)
       })
 
@@ -395,17 +399,6 @@ describe("Content Extractor", () => {
         openPage()
         setTimeout(() => finishRequest(), 120 + 499)
         expect((await read()).duration).toBe(120 + FULL_WAIT)
-      })
-
-      it("scrolls a settled page half a screen at a time, up to 20 steps", async () => {
-        const screens = async (count: number, age?: number) => {
-          openPage({ height: window.innerHeight * (1 + count), age })
-          return (await read({ ...waits, scrollDepth: 1 })).scrollSteps
-        }
-        expect(await screens(0.4)).toBe(1)
-        expect(await screens(3)).toBe(6)
-        expect(await screens(50)).toBe(20)
-        expect(await screens(0.4, 0)).toBe(20)
       })
 
       it("reaches the bottom of a still page before the short wait", async () => {
@@ -448,7 +441,7 @@ describe("Content Extractor", () => {
     })
 
     describe("when it is told to stop", () => {
-      const config: ContentExtractionConfig = {
+      const config: SteppedConfig = {
         ...defaultConfig,
         scrollDelay: 300,
         mutationObserverTimeout: 2000,
@@ -467,7 +460,7 @@ describe("Content Extractor", () => {
 
       const stopAfter = async (
         ms: number,
-        scrollStrategy: ContentExtractionConfig["scrollStrategy"]
+        scrollStrategy: SteppedConfig["scrollStrategy"]
       ) => {
         const limit = new AbortController()
         const reading = extractContentWithLoading(
@@ -488,7 +481,6 @@ describe("Content Extractor", () => {
 
       it.each([
         ["before the first step", "instant", 60],
-        ["during a smart scroll", "smart", 1000],
         ["during a gradual scroll", "gradual", 1000],
         ["while it watches for changes", "instant", 1000],
         ["while it waits for the network", "instant", 120 + 2000 + 100],
@@ -509,7 +501,7 @@ describe("Content Extractor", () => {
         vi.spyOn(performance, "getEntriesByType").mockReturnValue([
           { name: window.location.href, loadEventEnd: 1000 } as never
         ])
-        expect(await stopAfter(1000, "smart")).toEqual({
+        expect(await stopAfter(1000, "gradual")).toEqual({
           atOnce: [[{ left: 3, top: 700, behavior: "instant" }]],
           later: []
         })
@@ -521,7 +513,7 @@ describe("Content Extractor", () => {
           .mockReturnValue("loading")
         const limit = new AbortController()
         const reading = extractContentWithLoading(
-          { ...config, scrollStrategy: "smart" },
+          { ...config, scrollStrategy: "gradual" },
           limit.signal
         ).catch((failure) => failure)
         limit.abort(new Error("Extraction timeout"))

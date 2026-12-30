@@ -57,7 +57,7 @@ This manual entry is only a compatibility fallback. It does not download or dele
 
 ## Web search for local and cloud models
 
-1. Create an [Ollama API key](https://ollama.com/settings/keys). Ollama supports search with a free account; service quotas still apply.
+1. Create an [Ollama API key](https://ollama.com/settings/keys). Ollama may charge usage credits for searches, and refuses them (HTTP 402) when the account cannot pay. Tavily has a free key if you would rather not.
 2. Open **Settings → Knowledge & web → Web search**.
 3. Choose **Configured provider** as the execution source and **Ollama** as the provider, then enter the API key and use **Test search**.
 4. Enable the chat web-search toggle and choose a model that supports tool calling.

@@ -160,7 +160,7 @@ describe("web search default", () => {
 
   it("is off until a test passes", () => {
     expect(DEFAULT_WEB_SEARCH_CONFIG).toMatchObject({
-      provider: "bing",
+      provider: "tavily",
       enabled: false
     })
     expect(WebSearchProviderConfigSchema.parse({}).enabled).toBe(false)

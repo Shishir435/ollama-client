@@ -50,7 +50,6 @@ type ToastFn = (input: {
 
 interface UseChatTurnControllerOptions {
   config: ReturnType<typeof useChatConfig>
-  input: string
   clearSentDraft: (
     sessionId: string,
     submitted: string,
@@ -111,7 +110,6 @@ const panelTabId = async (): Promise<number | undefined> => {
 
 export const useChatTurnController = ({
   config,
-  input,
   clearSentDraft,
   selectedTabIds,
   contextText,
@@ -316,7 +314,7 @@ export const useChatTurnController = ({
      */
     const stagedSelections =
       customInput === undefined ? selectionContextStore.getState().items : []
-    const typedInput = customInput?.trim() ?? input.trim()
+    const typedInput = customInput?.trim() ?? composer.input.trim()
     const rawInput = withSelectionContext(typedInput, stagedSelections)
     const resolvedModel = resolveTurnModel(
       customModel,
@@ -516,7 +514,7 @@ export const useChatTurnController = ({
     })
     if (userMessageId === null) return false
     if (customInput === undefined) {
-      clearSentDraft(sessionId, input, stagedPage)
+      clearSentDraft(sessionId, composer.input, stagedPage)
       if (
         composer.omittedImages &&
         chatInputStore.getState().omittedImages === composer.omittedImages

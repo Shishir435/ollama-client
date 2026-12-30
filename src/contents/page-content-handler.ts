@@ -1,4 +1,7 @@
-import { extractContentWithLoading } from "@/lib/content-extractor"
+import {
+  detectPagePatterns,
+  extractContentWithLoading
+} from "@/lib/content-extractor"
 import { logger } from "@/lib/logger"
 import { withoutScrollPosition } from "@/lib/page-identity"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
@@ -16,19 +19,22 @@ import { contentDebugLog } from "./content-debug"
 import {
   extractReadableContent,
   otherPageLinks,
-  resolvePageTitle
+  resolvePageTitle,
+  shownText
 } from "./content-extraction"
 import {
   buildExtractionDebug,
   sendTranscriptOnlyResponse
 } from "./extraction-debug"
 import { safeSendResponse } from "./message-response"
+import { type Harvest, harvestPage, type HarvestPosition } from "./page-harvest"
 import {
   isVideoPage,
   isUdemyLecturePage,
   isYouTubeVideoPage
 } from "./page-platforms"
 import { isExcludedUrl } from "./url-filter"
+import { isArticle, shareOf } from "./whole-page"
 
 const youtubeIssue = (issue: YouTubeTranscriptIssue): TabReadIssue =>
   issue === "no_captions"
@@ -147,6 +153,53 @@ let chosen: { page: string; whole: boolean } | undefined
 /** A jump to a heading stays on the page. */
 const pageAddress = (url: string): string => withoutScrollPosition(url) ?? url
 
+/**
+ * What scrolling through this page brought. A list that drops its rows no
+ * longer shows them, so a follow-up question reads them from here.
+ */
+let harvested:
+  | { page: string; shown: string; more: boolean; position: HarvestPosition }
+  | undefined
+
+/** The page still shows what was harvested, and not something newer. */
+const SAME_PAGE_SHARE = 0.7
+
+const earlierHarvest = (page: string, linkMode: "all" | "shortened") => {
+  if (harvested?.page !== page) return undefined
+  const now = shownText(document, linkMode)
+  return shareOf(now, harvested.shown) >= SAME_PAGE_SHARE
+    ? harvested
+    : undefined
+}
+
+/** Reads the page now, and scrolls through it only when it holds more. */
+const harvest = async (
+  page: string,
+  maxWaitTime: number,
+  linkMode: "all" | "shortened",
+  keepReading: boolean
+): Promise<Harvest> => {
+  const signal = AbortSignal.timeout(maxWaitTime)
+  const earlier = keepReading ? earlierHarvest(page, linkMode) : undefined
+  const result = await harvestPage({
+    read: () => shownText(document, linkMode),
+    isArticle: (text) => isArticle(document, text),
+    signal,
+    resume: earlier?.position
+  })
+  const { shown, more, position } = result
+  if (!shown) {
+    /** A tab in the background cannot be scrolled, but was read before. */
+    const known = document.hidden ? earlierHarvest(page, linkMode) : earlier
+    if (known) return { ...result, shown: known.shown, more: known.more }
+  }
+  harvested =
+    shown && position && pageAddress(window.location.href) === page
+      ? { page, shown, more, position }
+      : undefined
+  return result
+}
+
 /** Why a read returned no content, so callers need not parse the message. */
 export type PageContentFailureReason =
   | "disabled"
@@ -161,7 +214,9 @@ export const handleGetPageContent = async (
   transcriptUrl?: string,
   alreadyScrolled = false,
   allLinks = false,
-  wholePage?: boolean
+  wholePage?: boolean,
+  /** Goes on down a page whose end the last read did not reach. */
+  keepReading = false
 ): Promise<void> => {
   const tabAccessEnabled = await readSetting(TAB_ACCESS_SETTING)
 
@@ -328,7 +383,29 @@ export const handleGetPageContent = async (
   let extractionResult: Awaited<
     ReturnType<typeof extractContentWithLoading>
   > | null = null
-  if (effectiveConfig.enabled && !alreadyScrolled) {
+  const { scrollStrategy } = effectiveConfig
+  const linkMode = allLinks ? "all" : "shortened"
+  const page = pageAddress(currentUrl)
+  const startedAt = Date.now()
+  let steps = 0
+  let scrolled: Pick<Harvest, "shown" | "more"> | undefined
+  if (alreadyScrolled) scrolled = earlierHarvest(page, linkMode)
+  else if (effectiveConfig.enabled && scrollStrategy === "smart") {
+    try {
+      const result = await harvest(
+        page,
+        effectiveConfig.maxWaitTime,
+        linkMode,
+        keepReading
+      )
+      scrolled = result
+      steps = result.steps
+    } catch (error) {
+      logger.warn("Could not scroll through the page", "ContentScript", {
+        error
+      })
+    }
+  } else if (effectiveConfig.enabled && scrollStrategy !== "smart") {
     contentDebugLog("[Content Script] Starting enhanced content extraction...")
     const limit = new AbortController()
     const timer = setTimeout(
@@ -337,7 +414,10 @@ export const handleGetPageContent = async (
     )
     try {
       extractionResult = await Promise.race([
-        extractContentWithLoading(effectiveConfig, limit.signal),
+        extractContentWithLoading(
+          { ...effectiveConfig, scrollStrategy },
+          limit.signal
+        ),
         new Promise<never>((_, reject) =>
           limit.signal.addEventListener("abort", () =>
             reject(limit.signal.reason)
@@ -361,8 +441,9 @@ export const handleGetPageContent = async (
   const readable = extractReadableContent(
     document,
     scraper,
-    allLinks ? "all" : "shortened",
-    chosen?.page === pageAddress(currentUrl) ? chosen.whole : undefined
+    linkMode,
+    chosen?.page === page ? chosen.whole : undefined,
+    scrolled?.shown
   )
   const pageTitle = resolvePageTitle(document, readable.pageTitle)
 
@@ -400,7 +481,11 @@ export const handleGetPageContent = async (
     scraper,
     transcript,
     finalContent,
-    extractionResult,
+    extractionMetrics: extractionResult?.metrics ?? {
+      duration: Date.now() - startedAt,
+      scrollSteps: steps,
+      detectedPatterns: detectPagePatterns()
+    },
     selectedExtractor: readable.selectedExtractor,
     selectedReason: readable.selectedReason
   })
@@ -415,7 +500,7 @@ export const handleGetPageContent = async (
     title: pageTitle,
     /** The fallback for a short page is all of its text. */
     ...(readable.read && text === readable.readableText
-      ? { read: readable.read }
+      ? { read: { ...readable.read, ...(scrolled?.more && { more: true }) } }
       : {}),
     extractionDebug
   })

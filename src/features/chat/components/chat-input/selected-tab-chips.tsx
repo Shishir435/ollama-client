@@ -76,7 +76,7 @@ export const SelectedTabChips = ({
                 text={data.html.trim()}
                 read={data.read}
                 busy={loading}
-                onChange={(wholePage) => void rereadTab(id, wholePage)}
+                onChange={(how) => void rereadTab(id, how)}
               />
             )}
             <TooltipActionButton

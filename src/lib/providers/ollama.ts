@@ -43,6 +43,7 @@ import {
   type ReasoningEffortSupport
 } from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
+import { createSharedLookup } from "./shared-lookup"
 import { createToolCallId } from "./tool-call-id"
 import {
   type ChatRequest,
@@ -53,6 +54,8 @@ import {
   type ProviderConfig,
   ProviderId
 } from "./types"
+
+const sharedDetails = createSharedLookup<ProviderModelDetails | null>(2_000)
 
 /**
  * The `options` Ollama compares against a loaded runner to decide whether it
@@ -655,7 +658,11 @@ export class OllamaProvider implements LLMProvider {
     await Promise.all(
       targets.map(async (model) => {
         try {
-          const shown = await this.getModelDetails(model.model, signal)
+          const shown = await this.fetchModelDetails(
+            baseUrl,
+            model.model,
+            signal
+          )
           if (shown?.details?.parameter_size) {
             enriched.set(model.model, shown.details)
             detailBackfillCache.set(
@@ -1081,11 +1088,27 @@ export class OllamaProvider implements LLMProvider {
     return effort === "none" ? false : effort === "enabled" ? true : undefined
   }
 
-  async getModelDetails(
+  /**
+   * One turn asks for the same model's details from several places, a moment
+   * apart. They share one request, and its answer for a moment.
+   */
+  getModelDetails(
     model: string,
     signal?: AbortSignal
   ): Promise<ProviderModelDetails | null> {
     const baseUrl = resolveProviderBaseUrl(this.config)
+    return sharedDetails.get(
+      JSON.stringify([baseUrl, model]),
+      (shared) => this.fetchModelDetails(baseUrl, model, shared),
+      signal
+    )
+  }
+
+  private async fetchModelDetails(
+    baseUrl: string,
+    model: string,
+    signal?: AbortSignal
+  ): Promise<ProviderModelDetails | null> {
     const requestBody: OllamaShowRequest = { name: model }
 
     try {

@@ -27,6 +27,11 @@ vi.mock("@/features/chat/lib/citation-passage", async (original) => ({
   highlightPassage
 }))
 
+const searchProvider = vi.hoisted(() => ({ current: "tavily" }))
+vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
+  useWebSearchConfig: () => ({ config: { provider: searchProvider.current } })
+}))
+
 const file = (citationId: number, name: string, content: string, page = 1) => ({
   id: citationId,
   citationId,
@@ -88,6 +93,33 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView
 })
 afterEach(() => vi.unstubAllGlobals())
+
+describe("changing the search provider from the sources", () => {
+  afterEach(() => {
+    searchProvider.current = "tavily"
+  })
+  it.each([
+    ["bing", [web(1)], 1],
+    ["tavily", [web(1)], 0],
+    ["bing", [], 0]
+  ])("%s with %o", (provider, results, offers) => {
+    searchProvider.current = provider
+    const metrics = {
+      citations: [file(1, "a.pdf", "text")],
+      toolRuns: [{ toolId: "web_search", category: "web", sources: results }]
+    } as unknown as ChatMessage["metrics"]
+    render(
+      <SourcesSheet
+        sources={answerSources(metrics, "answer")}
+        open
+        onOpenChange={() => {}}
+      />
+    )
+    expect(screen.queryAllByText("chat.web_search_setup.change")).toHaveLength(
+      offers
+    )
+  })
+})
 
 describe("sources of an answer", () => {
   it("opens the cited passage from its name in the answer", async () => {

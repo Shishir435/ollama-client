@@ -33,6 +33,8 @@ export interface AnswerSource {
   url?: string
   engine?: string
   publishedAt?: string
+  /** The page itself was read, not only the search engine's summary of it. */
+  read?: boolean
   passages: SourcePassage[]
 }
 
@@ -170,6 +172,7 @@ const webSources = ({ toolRuns = [], webCitations = [] }: Metrics) => {
         url: result.url,
         engine: result.source,
         publishedAt: result.publishedAt,
+        read: result.read === true,
         passages: passage ? [passage] : []
       })
     else if (

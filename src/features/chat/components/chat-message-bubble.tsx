@@ -1,5 +1,5 @@
 import { RefreshCcw, TriangleAlert } from "lucide-react"
-import { memo, useMemo, useState } from "react"
+import { lazy, memo, Suspense, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useMessageExport } from "@/features/chat/hooks/use-message-export"
@@ -23,7 +23,10 @@ import {
 } from "./context-trimmed-notice"
 import { OptionalPermissionNoticeCard } from "./optional-permission-notice-card"
 import { SourcesButton } from "./sources-button"
-import { SourcesSheet } from "./sources-sheet"
+
+const SourcesSheet = lazy(async () => ({
+  default: (await import("./sources-sheet")).SourcesSheet
+}))
 
 const hasAssistantError = (message: ChatMessage) => Boolean(message.error)
 
@@ -130,6 +133,9 @@ export const ChatMessageBubble = memo(
     const { t } = useTranslation()
     const [editing, setEditing] = useState(false)
     const [sourcesOpen, setSourcesOpen] = useState(false)
+    /** Stays once opened, so that closing it can be seen. */
+    const [sourcesUsed, setSourcesUsed] = useState(false)
+    if (sourcesOpen && !sourcesUsed) setSourcesUsed(true)
     const [sourceTarget, setSourceTarget] = useState<SourceTarget>()
     const isUser = msg.role === "user"
     const metrics = isUser ? undefined : msg.metrics
@@ -318,15 +324,19 @@ export const ChatMessageBubble = memo(
                 )}
               </>
             )}
-            <SourcesSheet
-              sources={sources}
-              open={sourcesOpen}
-              onOpenChange={setSourcesOpen}
-              target={sourceTarget}
-              feedbackQuery={
-                feedbackEnabled ? (metrics?.ragQuery ?? "") : undefined
-              }
-            />
+            {sourcesUsed && (
+              <Suspense fallback={null}>
+                <SourcesSheet
+                  sources={sources}
+                  open={sourcesOpen}
+                  onOpenChange={setSourcesOpen}
+                  target={sourceTarget}
+                  feedbackQuery={
+                    feedbackEnabled ? (metrics?.ragQuery ?? "") : undefined
+                  }
+                />
+              </Suspense>
+            )}
             <ChatMessageFooter
               isUser={isUser}
               msg={msg}

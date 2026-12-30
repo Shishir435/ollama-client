@@ -12,7 +12,6 @@ import { attachedPages } from "@/features/chat/lib/page-documents"
 import { primingRequest } from "@/features/chat/lib/priming-request"
 import {
   clearSentDraft,
-  useChatInput,
   useChatInputStore
 } from "@/features/chat/stores/chat-input-store"
 import { useLoadStream } from "@/features/chat/stores/load-stream-store"
@@ -42,7 +41,6 @@ export const useChat = () => {
   const config = useChatConfig()
   const { toast } = useToast()
 
-  const { input } = useChatInput()
   const stagedPage = useChatInputStore((state) => state.stagedSummaryPage)
   const hasAttachments = useChatInputStore((state) =>
     Boolean(state.hasStagedAttachments)
@@ -169,7 +167,6 @@ export const useChat = () => {
     : NO_PAGES
 
   usePromptPriming(
-    input,
     primingRequest({
       busy: isLoading || isStreaming,
       config: effectiveConfig,
@@ -190,7 +187,6 @@ export const useChat = () => {
 
   const { pendingActivityEvents, sendMessage } = useChatTurnController({
     config: effectiveConfig,
-    input,
     clearSentDraft,
     ...pages,
     messages,

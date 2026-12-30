@@ -233,8 +233,6 @@
       "enter_to_send": "Invia",
       "enter_key": "Invio",
       "rag_toggle_tooltip": "Smart Context (Beta): Usa contesto file e chat",
-      "web_search_toggle_tooltip": "Ricerca web",
-      "web_search_requires_tools": "La ricerca web richiede le chiamate agli strumenti, che questo modello non supporta. Attiva il fallback degli strumenti nelle impostazioni del modello.",
       "drop_files_here": "Trascina i file qui",
       "images": {
         "remove": "Rimuovi {{name}}",
@@ -259,8 +257,7 @@
       "failed_files_body": "Rimuovi i file non riusciti o riprova prima di inviare.",
       "failed_files_button": "Rimuovi o riprova il file non riuscito per inviare",
       "attachments_one": "{{count}} allegato",
-      "attachments_other": "{{count}} allegati",
-      "web_search_requires_tools_open": "Seleziona per aprire quell'impostazione."
+      "attachments_other": "{{count}} allegati"
     },
     "context_preview": {
       "files": "File allegati",
@@ -404,7 +401,9 @@
       "copy_citation": "Copia citazione per {{title}}",
       "show_more": "Mostra altri {{count}}",
       "open_all_tabs": "Apri tutto nelle schede",
-      "partial": "Incluso parzialmente a causa del limite di contesto"
+      "partial": "Incluso parzialmente a causa del limite di contesto",
+      "web_read": "Pagina letta",
+      "web_summary": "Solo il riepilogo di ricerca"
     },
     "search": {
       "button_title": "Cerca nella cronologia chat (ricerca semantica)",
@@ -703,6 +702,19 @@
       "finishing": "Scrittura della panoramica…",
       "stopped": "Interrotto dopo la parte {{done}} di {{parts}}.",
       "missed": "Non è stato scritto nulla per la parte {{list}} di {{parts}}. Riprova per includerla."
+    },
+    "web_search_setup": {
+      "title": "Configura la ricerca web",
+      "description": "La ricerca richiede una chiave di un fornitore di ricerca. Le tue ricerche vanno a quel fornitore, qualunque modello usi.",
+      "provider": "Fornitore di ricerca",
+      "saved_key": "Una chiave è già salvata. Lascia vuoto per usarla.",
+      "check": "Verifica e attiva",
+      "done": "La ricerca web è attiva",
+      "notice_title": "{{provider}} non cerca bene",
+      "notice_description": "Ha rifiutato la ricerca o ha restituito altro. Una chiave gratuita di Tavily trova pagine migliori.",
+      "change": "Cambia fornitore",
+      "not_satisfied": "Non è quello che cercavi?",
+      "notice_description_tavily": "Ha rifiutato la ricerca, forse perché il limite è esaurito. Un altro fornitore può sostituirlo."
     }
   },
   "file_upload": {
@@ -1190,7 +1202,9 @@
       "take_main": "Leggi solo il testo principale",
       "words": "{{number}} parole",
       "minutes": "{{count}} min",
-      "long_page": "Un riassunto la copre tutta, una parte alla volta se il modello lo richiede. Una domanda usa i passaggi pertinenti."
+      "long_page": "Un riassunto la copre tutta, una parte alla volta se il modello lo richiede. Una domanda usa i passaggi pertinenti.",
+      "goes_on": "La pagina continua più in basso.",
+      "keep_reading": "Continua a leggere"
     },
     "read_issue": {
       "restricted": "Il browser non consente alle estensioni di leggere questa pagina.",
@@ -1357,7 +1371,7 @@
         "none": "Estrazione più veloce, caricamento ritardato non supportato",
         "instant": "Lo scorrimento veloce funziona bene per il caricamento ritardato semplice",
         "gradual": "Scorrimento fluido bilanciato con pause deliberate e un mix di velocità e precisione",
-        "smart": "Scorrimento intelligente dinamico e consapevole del contenuto",
+        "smart": "Legge subito quello che c'è e segue gli elenchi che si caricano scorrendo",
         "options": {
           "none": "Nessuno scorrimento",
           "instant": "Scorrimento veloce",
@@ -1699,7 +1713,7 @@
         "success_title": "Test della ricerca web riuscito.",
         "error": "Il test non ha restituito risultati e la causa non è identificabile. Controlla l'endpoint o la chiave API, poi riprova il test.",
         "error_title": "Test della ricerca web non riuscito.",
-        "enabled_after_success": "La ricerca web è ora attiva. Usa il globo nella casella di chat per attivarla o disattivarla in una chat."
+        "enabled_after_success": "La ricerca web è ora attiva. «Ricerca web», in «Altro» nella casella di chat, la attiva o disattiva per una chat."
       },
       "errors": {
         "endpoint_required": "Inserisci un endpoint SearXNG valido.",
@@ -1715,7 +1729,7 @@
         "description": "Pagine di risultati da recuperare da SearXNG prima di applicare il limite sul numero di risultati.",
         "value": "{{count}} page"
       },
-      "ollama_description": "Usa una chiave API Ollama da ollama.com/settings/keys (account gratuito supportato). Le ricerche per modelli locali e cloud vengono inviate a Ollama. I filtri di sicurezza e data non sono supportati.",
+      "ollama_description": "Usa una chiave API Ollama da ollama.com/settings/keys. Ollama può addebitare crediti di utilizzo per le ricerche. Le ricerche per modelli locali e cloud vengono inviate a Ollama. I filtri di sicurezza e data non sono supportati.",
       "failures": {
         "unreachable": "Impossibile raggiungere il backend di ricerca. Verifica che sia in esecuzione e che l'indirizzo dell'endpoint sia corretto, poi riprova il test.",
         "searxng_unreachable": "Nessuna risposta all'indirizzo di SearXNG. Avviane una con `olc -b searxng` (esegue SearXNG in Docker su 127.0.0.1:8080) oppure punta l'endpoint alla tua istanza.",
@@ -1726,8 +1740,18 @@
         "rate_limited": "Il provider di ricerca sta limitando le richieste in questo momento. Attendi un attimo e riprova il test.",
         "http": "Il backend di ricerca ha restituito un errore (HTTP {{status}}). Controlla il suo log o la pagina di stato, poi riprova il test.",
         "not_json": "Il backend di ricerca ha risposto con qualcosa che non sono risultati di ricerca. Verifica che l'endpoint punti alla sua API di ricerca.",
-        "blocked": "Il fornitore ha rifiutato le ricerche automatiche. Scegli un altro fornitore di ricerca."
-      }
+        "blocked": "Il fornitore ha rifiutato le ricerche automatiche. Scegli un altro fornitore di ricerca.",
+        "unrelated": "Il fornitore ha risposto con risultati che non c'entrano con la ricerca. Scegli un altro fornitore di ricerca.",
+        "payment": "Il fornitore di ricerca richiede un pagamento (HTTP 402). Controlla il piano e i crediti del tuo account, o scegli un altro fornitore di ricerca."
+      },
+      "read_pages": {
+        "label": "Leggi le pagine trovate",
+        "description": "I primi risultati vengono aperti da questo dispositivo per rispondere dal loro testo. Quei siti vedono il tuo indirizzo IP, ma nessun cookie o accesso."
+      },
+      "bing_note": "Bing risponde spesso alle ricerche automatiche con risultati non pertinenti. Una chiave gratuita di Tavily funziona meglio.",
+      "tavily_description": "Usa una chiave API Tavily. Basta un account gratuito, senza carta. La ricerca sicura non è supportata.",
+      "get_free_key": "Ottieni una chiave gratuita",
+      "get_key": "Ottieni una chiave"
     },
     "connectors": {
       "list_read_failed": "Impossibile leggere l’elenco dei connettori.",
@@ -2052,8 +2076,8 @@
         "mode_bundled": "Integrata",
         "mode_external": "Embedding del fornitore",
         "mode_bundled_help": "MiniLM funziona nell’estensione. Non serve un server.",
-        "workers": "Processi",
-        "workers_help": "Più processi leggono file e pagine più velocemente. Ognuno usa circa 300 MB di memoria mentre lavora.",
+        "workers": "Core del processore",
+        "workers_help": "Più core leggono file e pagine più velocemente. In Firefox ognuno usa anche circa 300 MB di memoria mentre lavora.",
         "workers_auto": "Automatico",
         "mode_external_help": "Usa Ollama, LM Studio, llama.cpp o un fornitore locale o ospitato.",
         "switch_builtin": "Passa alla modalità integrata",

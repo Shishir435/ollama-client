@@ -25,6 +25,22 @@ describe("testWebSearch", () => {
     ).resolves.toEqual({ ok: true, count: 2 })
   })
 
+  it("does not accept results about something else", async () => {
+    backend.search.mockResolvedValueOnce(
+      ["Welcome", "News", "Weather"].map((title) => ({
+        title,
+        url: "https://example.com",
+        snippet: ""
+      }))
+    )
+    await expect(
+      testWebSearch(config, new AbortController().signal)
+    ).resolves.toEqual({
+      ok: false,
+      key: "settings.web_search.failures.unrelated"
+    })
+  })
+
   it("does not accept a test that returned zero results", async () => {
     backend.search.mockResolvedValueOnce([])
     await expect(

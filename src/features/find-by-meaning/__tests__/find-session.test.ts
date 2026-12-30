@@ -45,6 +45,7 @@ vi.mock("../search-language", () => ({ wordsOnlyReason: mocks.wordsOnly }))
 
 import { type FindProgress, FindSession } from "../find-session"
 import { describeFrame } from "../page-script"
+import { passageMemory } from "../passage-memory"
 
 const PAGE = "https://site.example/article"
 const TEXTS = [
@@ -110,6 +111,7 @@ const events = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  passageMemory.clear()
   ports = new Map()
   arrivals = new Map()
   progress = []
@@ -190,6 +192,25 @@ describe("the address a frame answers with", () => {
       }
     }
     expect(describeIn(frame("about:srcdoc", foreign))).toBeUndefined()
+  })
+})
+
+describe("coming back to a page", () => {
+  it("does not read again what it has read before", async () => {
+    const first = await open()
+    await first.search("dough")
+    expect(mocks.embed).toHaveBeenCalledTimes(1 + TEXTS.length)
+    first.close()
+
+    mocks.embed.mockClear()
+    const second = await open()
+    await second.search("fridge")
+    expect(mocks.embed.mock.calls.map(([text]) => text)).toEqual(["fridge"])
+    expect(progress.at(-1)).toMatchObject({
+      read: TEXTS.length,
+      total: TEXTS.length,
+      done: true
+    })
   })
 })
 

@@ -40,7 +40,7 @@ const VALIDATED_STRUCTURED_CONSUMERS = [
 ]
 
 describe("storage API boundary", () => {
-  it("limits raw React storage to the shared provider-config observer", () => {
+  it("keeps raw React storage out of the app", () => {
     const offenders = walk(SOURCE_ROOT)
       .filter(
         (file) =>
@@ -54,9 +54,7 @@ describe("storage API boundary", () => {
       .map((file) => relative(ROOT, file))
       .sort()
 
-    expect(offenders).toEqual([
-      "src/features/model/hooks/use-stored-provider-config.ts"
-    ])
+    expect(offenders).toEqual([])
   })
 
   it("keeps migrated settings UI behind useSetting descriptors", () => {

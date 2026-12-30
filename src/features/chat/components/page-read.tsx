@@ -10,15 +10,15 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/class-names"
 import { longPageLength } from "@/lib/page-summary/page-length"
-import type { PageRead } from "@/types"
+import type { PageRead, PageReread } from "@/types"
 import { CopyButton } from "./copy-button"
 import { PreviewSheet, PreviewTextBlock } from "./preview-sheet"
 
 /** Above this, what is missing is captions and buttons. */
 const NEARLY_ALL = 95
 
-export const isPartlyRead = (read: PageRead | undefined): read is PageRead =>
-  read !== undefined && !read.whole && read.percent < NEARLY_ALL
+export const isPartlyRead = (read: PageRead): boolean =>
+  !read.whole && read.percent < NEARLY_ALL
 
 /** The share alone would make a complete article look cut short. */
 export const pageReadKey = (read: PageRead) =>
@@ -36,7 +36,7 @@ export const PageReadNote = ({
 }: {
   read: PageRead
   busy?: boolean
-  onChange: (wholePage: boolean) => void
+  onChange: (how: PageReread) => void
 }) => {
   const { t } = useTranslation()
   return (
@@ -47,9 +47,22 @@ export const PageReadNote = ({
         variant="link"
         className="h-auto p-0 text-xs"
         disabled={busy}
-        onClick={() => onChange(!read.whole)}>
+        onClick={() => onChange(read.whole ? "main" : "whole")}>
         {t(read.whole ? "tabs.read.take_main" : "tabs.read.take_whole")}
       </Button>
+      {read.more && (
+        <>
+          <output>{t("tabs.read.goes_on")}</output>
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 text-xs"
+            disabled={busy}
+            onClick={() => onChange("further")}>
+            {t("tabs.read.keep_reading")}
+          </Button>
+        </>
+      )}
     </div>
   )
 }
@@ -95,11 +108,11 @@ export const PageReadButton = ({
   text: string
   read?: PageRead
   busy?: boolean
-  onChange: (wholePage: boolean) => void
+  onChange: (how: PageReread) => void
 }) => {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const partly = isPartlyRead(read)
+  const partly = read && isPartlyRead(read) ? read : undefined
   return (
     <>
       <TooltipActionButton
@@ -113,14 +126,16 @@ export const PageReadButton = ({
         label={t("tabs.select.view_content_named", { title })}
         tooltip={
           partly
-            ? t(pageReadKey(read), { percent: read.percent })
-            : t("tabs.select.view_content")
+            ? t(pageReadKey(partly), { percent: partly.percent })
+            : t(read?.more ? "tabs.read.goes_on" : "tabs.select.view_content")
         }
         onClick={() => setOpen(true)}
         icon={
           partly ? (
             <span className="text-2xs tabular-nums">
-              {read.article ? t("tabs.read.article_only") : `${read.percent}%`}
+              {partly.article
+                ? t("tabs.read.article_only")
+                : `${partly.percent}%`}
             </span>
           ) : (
             <Eye className="icon-xs" />

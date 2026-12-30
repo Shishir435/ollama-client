@@ -33,6 +33,8 @@ export interface ChromeMessage {
   allLinks?: boolean
   /** Take the whole page, or its main text only, until it is left. */
   wholePage?: boolean
+  /** Go on down an endless page from where the last read stopped. */
+  keepReading?: boolean
   type: string
   version?: number
   payload?: unknown
@@ -109,7 +111,12 @@ export interface PageRead {
   whole: boolean
   /** The main text is an article, so what was left out is other stories. */
   article?: boolean
+  /** The page goes on below what was read. */
+  more?: boolean
 }
+
+/** Another way to read a page: all of it, its main text only, or further down. */
+export type PageReread = "whole" | "main" | "further"
 
 export interface ChromeResponse {
   success: boolean

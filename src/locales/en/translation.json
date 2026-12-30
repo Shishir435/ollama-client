@@ -274,8 +274,6 @@
       "enter_to_send": "Send",
       "enter_key": "Enter",
       "rag_toggle_tooltip": "Smart Context (Beta): Use file & chat context",
-      "web_search_toggle_tooltip": "Web search",
-      "web_search_requires_tools": "Web search needs tool calling, which this model doesn't support. Enable tool fallback in model settings to use it.",
       "drop_files_here": "Drop files here",
       "screenshot": "Capture screenshot",
       "auto_screenshot": "Auto-attach screenshot",
@@ -292,8 +290,7 @@
       "failed_files_body": "Remove or retry failed files before sending.",
       "failed_files_button": "Remove or retry the failed file to send",
       "attachments_one": "{{count}} attachment",
-      "attachments_other": "{{count}} attachments",
-      "web_search_requires_tools_open": "Select to open that setting."
+      "attachments_other": "{{count}} attachments"
     },
     "context_preview": {
       "files": "Attached files",
@@ -437,7 +434,9 @@
       "copy_citation": "Copy citation for {{title}}",
       "show_more": "Show {{count}} more",
       "open_all_tabs": "Open all in tabs",
-      "partial": "Partially included due to the context limit"
+      "partial": "Partially included due to the context limit",
+      "web_read": "Page read",
+      "web_summary": "Search summary only"
     },
     "search": {
       "button_title": "Search chat history (semantic search)",
@@ -703,6 +702,19 @@
       "finishing": "Writing the overview…",
       "stopped": "Stopped after part {{done}} of {{parts}}.",
       "missed": "Nothing was written for part {{list}} of {{parts}}. Try again to include it."
+    },
+    "web_search_setup": {
+      "title": "Set up web search",
+      "description": "Search needs a key from a search provider. Your searches go to that provider, whichever model you use.",
+      "provider": "Search provider",
+      "saved_key": "A key is saved. Leave this empty to use it.",
+      "check": "Check and turn on",
+      "done": "Web search is on",
+      "notice_title": "{{provider}} isn't searching well",
+      "notice_description": "It refused the search or returned something else. A free Tavily key finds better pages.",
+      "change": "Change provider",
+      "not_satisfied": "Not what you were looking for?",
+      "notice_description_tavily": "It refused the search, perhaps because its limit is used up. Another provider can take over."
     }
   },
   "file_upload": {
@@ -1190,7 +1202,9 @@
       "take_main": "Read the main text only",
       "words": "{{number}} words",
       "minutes": "{{count}} min",
-      "long_page": "A summary covers all of it, part by part if the model needs that. A question uses the passages that match it."
+      "long_page": "A summary covers all of it, part by part if the model needs that. A question uses the passages that match it.",
+      "goes_on": "The page goes on below this.",
+      "keep_reading": "Keep reading"
     },
     "read_issue": {
       "restricted": "The browser doesn't let extensions read this page.",
@@ -1375,7 +1389,7 @@
         "none": "Fastest extraction, lazy loading not supported",
         "instant": "Fast scrolling works well for simple lazy loading",
         "gradual": "Balanced smooth scrolling with deliberate pauses and a mix of speed and precision",
-        "smart": "Dynamic content-aware smart scrolling",
+        "smart": "Reads what is there at once, and follows lists that load or swap rows as you scroll",
         "options": {
           "none": "No scrolling",
           "instant": "Fast scrolling",
@@ -1849,7 +1863,7 @@
         "success_title": "Web search test succeeded.",
         "error": "The test returned no results, and the cause isn't one we can name. Check the endpoint or API key, then test again.",
         "error_title": "Web search test failed.",
-        "enabled_after_success": "Web search is now on. Use the globe in the chat box to turn it on or off for a chat."
+        "enabled_after_success": "Web search is now on. “Web search” under “More” in the chat box turns it on or off for a chat."
       },
       "errors": {
         "endpoint_required": "Enter a valid SearXNG endpoint.",
@@ -1865,7 +1879,7 @@
         "description": "Search result pages to fetch from SearXNG before applying the result count cap.",
         "value": "{{count}} page"
       },
-      "ollama_description": "Use an Ollama API key from ollama.com/settings/keys (a free account is supported). Search queries are sent to Ollama for local and cloud models. Safe-search and date filters are not supported.",
+      "ollama_description": "Use an Ollama API key from ollama.com/settings/keys. Ollama may charge usage credits for searches. Search queries are sent to Ollama for local and cloud models. Safe-search and date filters are not supported.",
       "failures": {
         "unreachable": "Can't reach the search backend. Check that it's running and that the address in Endpoint is correct, then test again.",
         "searxng_unreachable": "Nothing is answering at the SearXNG address. Start one with `olc -b searxng` (it runs SearXNG in Docker on 127.0.0.1:8080), or point Endpoint at your own instance.",
@@ -1876,8 +1890,18 @@
         "rate_limited": "The search provider is limiting requests right now. Wait a moment, then test again.",
         "http": "The search backend returned an error (HTTP {{status}}). Check its log or status page, then test again.",
         "not_json": "The search backend answered with something other than search results. Check that the endpoint points at its search API.",
-        "blocked": "The provider refused automated searches. Choose another search provider."
-      }
+        "blocked": "The provider refused automated searches. Choose another search provider.",
+        "unrelated": "The provider answered with results that have nothing to do with the search. Choose another search provider.",
+        "payment": "The search provider wants payment (HTTP 402). Check the plan and credits of your account there, or choose another search provider."
+      },
+      "read_pages": {
+        "label": "Read the pages it finds",
+        "description": "The first results are opened from this device to answer from their text. Those sites see your IP address, but no cookies or sign-in."
+      },
+      "bing_note": "Bing often answers automated searches with unrelated results. A free Tavily key works better.",
+      "tavily_description": "Use a Tavily API key. A free account is enough, and no card is needed. Safe search is not supported.",
+      "get_free_key": "Get a free key",
+      "get_key": "Get a key"
     },
     "connectors": {
       "list_read_failed": "Couldn’t read the connector list.",
@@ -2260,8 +2284,8 @@
         "mode_bundled": "Built-in",
         "mode_external": "Provider embeddings",
         "mode_bundled_help": "MiniLM runs in the extension. No server needed.",
-        "workers": "Workers",
-        "workers_help": "More workers read files and pages faster. Each uses about 300 MB of memory while busy.",
+        "workers": "Processor cores",
+        "workers_help": "More cores read files and pages faster. In Firefox each one also uses about 300 MB of memory while busy.",
         "workers_auto": "Automatic",
         "mode_external_help": "Use Ollama, LM Studio, llama.cpp, or a local or hosted provider.",
         "switch_builtin": "Switch to built-in mode",

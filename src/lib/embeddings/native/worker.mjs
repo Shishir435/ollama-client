@@ -1,8 +1,9 @@
 import * as ort from "./runtime/ort.wasm.min.mjs"
 import { Tokenizer } from "./runtime/tokenizers.mjs"
 
-/** Single CPU thread inside an explicit local worker avoids blob proxy workers. */
-ort.env.wasm.numThreads = 1
+/** An explicit local worker avoids blob proxy workers. Its page picks threads. */
+ort.env.wasm.numThreads =
+  Number(new URL(import.meta.url).searchParams.get("threads")) || 1
 ort.env.wasm.proxy = false
 ort.env.wasm.wasmPaths = new URL("./runtime/", import.meta.url).href
 let loading

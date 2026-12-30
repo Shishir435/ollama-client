@@ -1,5 +1,5 @@
-import type { extractContentWithLoading } from "@/lib/content-extractor"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
+import type { ExtractionMetrics } from "@/types"
 import {
   detectSiteProfile,
   measureReliability,
@@ -13,7 +13,7 @@ export const buildExtractionDebug = ({
   scraper,
   transcript,
   finalContent,
-  extractionResult,
+  extractionMetrics,
   selectedExtractor,
   selectedReason
 }: {
@@ -22,7 +22,12 @@ export const buildExtractionDebug = ({
   scraper: string
   transcript: string | null
   finalContent: string
-  extractionResult: Awaited<ReturnType<typeof extractContentWithLoading>> | null
+  extractionMetrics?: Partial<
+    Pick<
+      ExtractionMetrics,
+      "duration" | "scrollSteps" | "mutationsDetected" | "detectedPatterns"
+    >
+  >
   selectedExtractor: string
   selectedReason: string
 }) => {
@@ -44,10 +49,10 @@ export const buildExtractionDebug = ({
     capturedAt,
     reliabilityScore: reliability.reliabilityScore,
     reliabilitySignals: reliability.reliabilitySignals,
-    extractionDurationMs: extractionResult?.metrics?.duration,
-    scrollSteps: extractionResult?.metrics?.scrollSteps,
-    mutationsDetected: extractionResult?.metrics?.mutationsDetected,
-    detectedPatterns: extractionResult?.metrics?.detectedPatterns || [],
+    extractionDurationMs: extractionMetrics?.duration,
+    scrollSteps: extractionMetrics?.scrollSteps,
+    mutationsDetected: extractionMetrics?.mutationsDetected,
+    detectedPatterns: extractionMetrics?.detectedPatterns || [],
     selectedExtractor,
     selectedReason,
     filteredSectionCount: 0,
@@ -92,7 +97,6 @@ export const sendTranscriptOnlyResponse = ({
     scraper: `${platform}-transcript`,
     transcript: hasTranscript ? trimmedTranscript : null,
     finalContent,
-    extractionResult: null,
     selectedExtractor: `${platform}-transcript`,
     selectedReason: `${platform}-transcript-only`
   })

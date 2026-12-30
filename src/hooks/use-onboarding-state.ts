@@ -8,12 +8,12 @@ import {
 
 /** Settings can mount before the sidepanel has migrated a legacy profile. */
 export const useOnboardingState = () => {
-  const [state] = useSetting(ONBOARDING_STATE_SETTING)
+  const [state, , { isLoading }] = useSetting(ONBOARDING_STATE_SETTING)
   useEffect(() => {
-    if (!state)
+    if (!state && !isLoading)
       void getOnboardingState().catch(() =>
         logger.warn("Could not read onboarding state", "Onboarding")
       )
-  }, [state])
+  }, [state, isLoading])
   return state
 }

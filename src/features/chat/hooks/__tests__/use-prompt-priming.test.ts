@@ -11,6 +11,7 @@ vi.mock("@/features/chat/hooks/use-chat-context-switch", () => ({
   contextSwitchesSaved: () => Promise.resolve()
 }))
 
+import { chatInputStore } from "@/features/chat/stores/chat-input-store"
 import { PRIMED_FOR_MS } from "@/lib/prompt-priming"
 import { usePromptPriming } from "../use-prompt-priming"
 
@@ -21,10 +22,20 @@ const request = {
 }
 type Props = { input: string; request: typeof request | null }
 
-const start = (initialProps: Props) =>
-  renderHook((props: Props) => usePromptPriming(props.input, props.request), {
+const start = (initialProps: Props) => {
+  const typed = ({ input }: Props) => chatInputStore.setState({ input })
+  typed(initialProps)
+  const hook = renderHook((props: Props) => usePromptPriming(props.request), {
     initialProps
   })
+  return {
+    ...hook,
+    rerender: (props: Props) => {
+      act(() => typed(props))
+      hook.rerender(props)
+    }
+  }
+}
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const signalOf = (index: number): AbortSignal =>
   call.mock.calls[index][2].signal
@@ -60,14 +71,15 @@ describe("usePromptPriming", () => {
       }
     }
     const url = "https://example.com/report"
+    chatInputStore.setState({ input: "hello" })
     summaryPageIssue.mockResolvedValueOnce("chat_off")
-    const refused = renderHook(() => usePromptPriming("hello", withPage, url))
+    const refused = renderHook(() => usePromptPriming(withPage, url))
     await wait(700)
     expect(summaryPageIssue).toHaveBeenCalledWith("s1", url)
     expect(call).not.toHaveBeenCalled()
     refused.unmount()
 
-    renderHook(() => usePromptPriming("hello", withPage, url))
+    renderHook(() => usePromptPriming(withPage, url))
     await wait(700)
     expect(call).toHaveBeenCalledTimes(1)
   })

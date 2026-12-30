@@ -121,10 +121,9 @@ describe("HTML search fixtures", () => {
     ).resolves.toHaveLength(2)
   })
 
-  it("uses a keyless default", () => {
+  it("starts with a provider that has free keys, and says where", () => {
     const backend = searchBackend(DEFAULT_WEB_SEARCH_CONFIG.provider)
-    expect(backend.access).toBe("keyless")
-    expect(backend.fields).toEqual([])
+    expect(backend.apiKeyUrl).toMatch(/^https:/)
   })
 })
 

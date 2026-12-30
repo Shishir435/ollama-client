@@ -207,7 +207,8 @@ const BASE_STORAGE_KEYS = {
     // the composer toggle doesn't silently flip the settings-level enable.
     ACTIVE: "web-search-active",
     // Set once the off-by-default change has been settled for this profile.
-    LEGACY_DEFAULT_HANDLED: "web-search-legacy-default-handled"
+    LEGACY_DEFAULT_HANDLED: "web-search-legacy-default-handled",
+    PROVIDER_HINT: "web-search-provider-hint"
   },
   EXPORT: {
     // 0.12.x security cleanup: opt-in to loading remote http(s) images in

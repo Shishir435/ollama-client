@@ -19,9 +19,10 @@ export const OLLAMA_SEARCH_ENDPOINT = "https://ollama.com/api/web_search"
 export const KEENABLE_SEARCH_ENDPOINT = "https://api.keenable.ai/v1/search"
 
 export const DEFAULT_WEB_SEARCH_CONFIG: WebSearchProviderConfig = {
-  provider: "bing",
+  provider: "tavily",
   /** A passing test in settings turns search on. */
   enabled: false,
+  readPages: true,
   executionSource: "client",
   nativeMode: "cached",
   count: 5,
@@ -67,6 +68,7 @@ const StoredWebSearchProviderConfigSchema = z.object({
   searxngPages: z.number().finite().optional().catch(undefined),
   safeSearch: z.enum(["off", "moderate", "strict"]).optional().catch(undefined),
   enabled: z.boolean().optional().catch(undefined),
+  readPages: z.boolean().optional().catch(undefined),
   executionSource: z
     .enum(["auto", "client", "native"])
     .optional()

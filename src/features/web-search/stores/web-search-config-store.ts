@@ -5,17 +5,25 @@ import {
   getWebSearchConfig,
   normalizeWebSearchConfig,
   setWebSearchConfig,
-  type WebSearchProviderConfig
+  type WebSearchProviderConfig,
+  type WebSearchProviderId
 } from "@/lib/tools/web-search"
 
-/**
- * Per-device "use web search in this chat" flag. Separate from
- * `config.enabled` (settings-level "configured/available") so the composer
- * toggle doesn't silently flip the settings switch.
- */
-export const useWebSearchActive = () => {
-  const [active, setActive] = useSetting(SETTINGS.WEB_SEARCH_ACTIVE)
-  return { active, setActive }
+/** Select a provider with its own saved key, and keep the key of the last one. */
+export const withSearchProvider = (
+  config: WebSearchProviderConfig,
+  provider: WebSearchProviderId
+): WebSearchProviderConfig => {
+  const keys = {
+    ...config.apiKeysByProvider,
+    [config.provider]: config.apiKey ?? ""
+  }
+  return {
+    ...config,
+    provider,
+    apiKey: keys[provider] ?? "",
+    apiKeysByProvider: keys
+  }
 }
 
 export const useWebSearchConfig = () => {

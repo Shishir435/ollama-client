@@ -138,6 +138,13 @@ export const WEB_SEARCH = [
     keywords: ["api key", "token", "brave", "tavily", "ollama", "keenable"]
   },
   {
+    id: "web-search-read-pages",
+    sectionId: "web-search",
+    labelKey: "settings.web_search.read_pages.label",
+    descriptionKey: "settings.web_search.read_pages.description",
+    keywords: ["read pages", "open results", "sources"]
+  },
+  {
     id: "web-search-result-count",
     sectionId: "web-search",
     advanced: true,

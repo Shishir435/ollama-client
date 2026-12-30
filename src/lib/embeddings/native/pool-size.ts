@@ -15,6 +15,17 @@ export const chooseBundledWorkers = (workers: BundledWorkers): void => {
 }
 
 /**
+ * Threads for one worker, or 1 where the page may not share memory with them:
+ * Firefox, and any computer with too few cores to gain from it. They share one
+ * copy of the model, so its size sets no limit here.
+ */
+export const bundledThreads = (): number => {
+  if (!globalThis.crossOriginIsolated) return 1
+  const spare = Math.floor((navigator.hardwareConcurrency || 1) / 2)
+  return chosen || Math.min(MAX_WORKERS, Math.max(1, spare))
+}
+
+/**
  * Workers the bundled model may use here. Each busy copy takes about 300 MB,
  * often beside a chat model, so four need 16 GB and half the cores spare. Older
  * Chrome never reports more than 8 GB and Firefox reports nothing; both get two

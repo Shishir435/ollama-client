@@ -70,6 +70,17 @@ export const PAGE_AWARE_SELECTION_ACTION_IDS: readonly SelectionActionId[] = [
   "custom"
 ]
 
+/**
+ * Actions that only reword the selection. Thinking first makes them wait for
+ * seconds and rarely changes the result.
+ */
+export const REWORDING_SELECTION_ACTION_IDS: readonly SelectionActionId[] = [
+  "rewrite",
+  "shorten",
+  "fix-grammar",
+  "translate-english"
+]
+
 export const DEFAULT_SELECTION_ACTION_IDS: SelectionActionId[] =
   SELECTION_ACTIONS.map((action) => action.id)
 

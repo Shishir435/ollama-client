@@ -28,6 +28,12 @@ of attaching a PDF and checking a page citation.
 
 Manual context remains useful even with tool calling. It gives the user direct control and works with models that do not support tools.
 
+### Pages that load as you scroll
+
+Feeds, long lists and "Load more" pages hold most of their text back. Ollama Client scrolls through such a page, collects the rows on the way, also those the page removes again, and puts the page back where you had it. It presses a button only when its whole label asks for more of the same page, such as "Load more" or "Show 10 more results", and never one in a form, menu or dialog.
+
+A feed can be endless, so reading stops after about 200,000 characters or the longest wait set under **Settings → Page & tabs**. The page preview then says that the page goes on, and **Keep reading** continues from there. A tab in the background does not load more while it is hidden, so open it first.
+
 ## Models without tool support
 
 A model that cannot call tools cannot ask to read the page. If it runs on your computer or your own network, the page beside the panel goes along with each question, and its title shows above the message box. The model is told to ignore the page when the question is about something else.
@@ -68,9 +74,11 @@ The tool loop is provider-agnostic. Ollama receives native tool definitions, whi
 
 When configured and active, tool-capable models see one tool: `web_search({ query, count? })`. The selected backend remains a settings/runtime concern, so adding or removing a provider does not change the model-visible interface.
 
-New installs use Bing with web search off. In **Settings → Web**, run **Test search** to turn it on once the provider returns results. The picker groups providers by what you need.
+New installs have web search off and [Tavily](https://app.tavily.com) selected, which needs a free key. Open **More** in the chat box, select **Set up web search**, paste the key and choose **Check and turn on**: the key is saved once a test search with it works. If a provider later refuses a search or returns something else, the chat offers to change it.
 
-- **No account needed** — Bing and Sogou.
+Every provider is in **Settings → Knowledge & web → Web search**, where **Test search** turns search on once the results match. The picker groups providers by what you need.
+
+- **No account needed** — Bing and Sogou. These read the public results page, which often returns results about something else to automated requests. The answer then says that nothing useful was found.
 - **Your own server** — SearXNG. Configure your endpoint and choose how many result pages to fetch.
 - **API key** — [Brave Search](https://api-dashboard.search.brave.com/app/documentation/web-search/responses), [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search), [Ollama](https://docs.ollama.com/capabilities/web-search), [Keenable](https://docs.keenable.ai/api-reference/search), [Exa](https://exa.ai/docs/reference/search), [Kagi](https://help.kagi.com/kagi/api/search-legacy.html), [Perplexity](https://docs.perplexity.ai/api-reference/search-post), [Firecrawl](https://docs.firecrawl.dev/api-reference/endpoint/search), [Serper](https://serper.dev/), and [Jina AI](https://jina.ai/reader/).
 
@@ -84,6 +92,12 @@ search:
     - html
     - json
 ```
+
+### Reading the results
+
+After a search, the extension opens the top results and gives the model the passages that answer the question, instead of only the two-line summaries. Each page is requested from your device, without cookies and without telling the site where the request came from, so those sites see your IP address as they would if you clicked the link. Only public addresses are opened, and sites on your excluded list are not. Sites that refuse automated requests, or redirect to another address, are cited from their search summary; the source list says which pages were read.
+
+Turn off **Read the pages it finds** under **Settings → Knowledge & web → Web search** to use the summaries only.
 
 The system guidance tells models to use web search for current/time-sensitive facts and cite returned URLs. Result titles and snippets are treated as untrusted text, capped, and shown in the reasoning trace.
 

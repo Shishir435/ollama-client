@@ -17,6 +17,20 @@ export const WEB_SEARCH_PROVIDER_IDS = [
 
 export type WebSearchProviderId = (typeof WEB_SEARCH_PROVIDER_IDS)[number]
 
+/** Known without the backends, which the side panel does not load. */
+const PUBLIC_PAGE_PROVIDERS: WebSearchProviderId[] = ["bing", "sogou"]
+
+/** Whether results come from an engine's public page, which is often off topic. */
+export const readsPublicResultsPage = (provider: WebSearchProviderId) =>
+  PUBLIC_PAGE_PROVIDERS.includes(provider)
+
+/** Whether the provider cannot answer a search until a key is added. */
+export const lacksSearchKey = ({
+  provider,
+  apiKey
+}: Pick<WebSearchProviderConfig, "provider" | "apiKey">): boolean =>
+  provider !== "searxng" && !readsPublicResultsPage(provider) && !apiKey?.trim()
+
 export type WebSearchSafeSearch = "off" | "moderate" | "strict"
 
 export type WebSearchExecutionSource = "auto" | "client" | "native"
@@ -61,6 +75,8 @@ export interface WebSearchProviderConfig {
   searxngPages?: number
   safeSearch?: WebSearchSafeSearch
   enabled?: boolean
+  /** Open the first results and answer from their text. On unless turned off. */
+  readPages?: boolean
   /** Where the public `web_search` intent should execute. */
   executionSource?: WebSearchExecutionSource
   /** Requested provider-native search freshness; the runtime may cap it. */
@@ -84,6 +100,12 @@ export interface WebSearchBackend {
   baseUrl: string
   /** Overrides the generic API key help text. */
   apiKeyDescriptionKey?: string
+  /** Where a key comes from. */
+  apiKeyUrl?: string
+  /** The key costs nothing and needs no card. */
+  freeKey?: boolean
+  /** A shortcoming to know before choosing this backend. */
+  noteKey?: string
   /** Filters the provider's API honours; the tool and settings hide the rest. */
   supports: { safeSearch: boolean; timeRange: boolean }
   search(

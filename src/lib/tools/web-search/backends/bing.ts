@@ -28,6 +28,7 @@ const resultUrl = (href: string): string | undefined => {
 
 export const bingBackend = defineHtmlSearch({
   id: "bing",
+  noteKey: "settings.web_search.bing_note",
   name: "Bing",
   baseUrl: ENDPOINT,
   queryParam: "q",

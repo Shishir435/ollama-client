@@ -1,5 +1,4 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
-import { useStorage } from "@plasmohq/storage/hook"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import React from "react"
@@ -64,23 +63,9 @@ const { mockModelList, mockOllamaProvider, mockProviderConfig } = vi.hoisted(
   }
 )
 
-// Mock useStorage from Plasmo
-vi.mock("@plasmohq/storage/hook", () => ({
-  useStorage: vi.fn((config, initialValue) => {
-    // Return stable references to prevent infinite loops in useEffect
-    if (config.key === "llm_providers_config_v1") {
-      return [
-        mockProviderConfig,
-        vi.fn().mockResolvedValue(undefined),
-        { isLoading: false }
-      ]
-    }
-    return [
-      initialValue,
-      vi.fn().mockResolvedValue(undefined),
-      { isLoading: false }
-    ]
-  })
+const storedProviders = vi.hoisted(() => ({ current: [] as unknown[] }))
+vi.mock("../use-stored-provider-config", () => ({
+  useStoredProviderConfig: () => storedProviders.current
 }))
 
 // Mock dependencies
@@ -179,23 +164,7 @@ describe("useProviderModels", () => {
       vi.fn().mockResolvedValue(undefined),
       { isLoading: false }
     ]) as never)
-    vi.mocked(useStorage).mockImplementation(((
-      config: any,
-      initialValue: any
-    ) => {
-      if (config.key === "llm_providers_config_v1") {
-        return [
-          mockProviderConfig,
-          vi.fn().mockResolvedValue(undefined),
-          { isLoading: false }
-        ]
-      }
-      return [
-        initialValue,
-        vi.fn().mockResolvedValue(undefined),
-        { isLoading: false }
-      ]
-    }) as any)
+    storedProviders.current = mockProviderConfig
     vi.mocked(ProviderFactory.getProvider).mockResolvedValue(
       mockOllamaProvider as any
     )
@@ -667,25 +636,7 @@ describe("useProviderModels", () => {
         ),
         failures: []
       })
-      vi.mocked(useStorage).mockImplementation(((
-        config: any,
-        initialValue: any
-      ) => {
-        if (config.key === "llm_providers_config_v1") {
-          return [
-            providers,
-            vi.fn().mockResolvedValue(undefined),
-            {
-              isLoading: false
-            }
-          ]
-        }
-        return [
-          initialValue,
-          vi.fn().mockResolvedValue(undefined),
-          { isLoading: false }
-        ]
-      }) as any)
+      storedProviders.current = providers
       vi.mocked(useSetting).mockImplementation(((descriptor: {
         key: string
         defaultValue: unknown
@@ -960,17 +911,7 @@ describe("useProviderModels", () => {
   it("drops cached model details when a provider is re-pointed", async () => {
     mockRpc({ models: [], failures: [] })
     let stored = [{ ...mockProviderConfig[0] }]
-    vi.mocked(useStorage).mockImplementation(((
-      config: any,
-      initialValue: any
-    ) =>
-      config.key === "llm_providers_config_v1"
-        ? [stored, vi.fn().mockResolvedValue(undefined), { isLoading: false }]
-        : [
-            initialValue,
-            vi.fn().mockResolvedValue(undefined),
-            { isLoading: false }
-          ]) as any)
+    storedProviders.current = stored
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } }
     })
@@ -990,10 +931,12 @@ describe("useProviderModels", () => {
     expect(infoInvalidated()).toBe(false)
 
     stored = [{ ...stored[0], name: "Renamed" }]
+    storedProviders.current = stored
     rerender()
     expect(infoInvalidated()).toBe(false)
 
     stored = [{ ...stored[0], baseUrl: "http://other-host:11434" }]
+    storedProviders.current = stored
     rerender()
     await waitFor(() => expect(infoInvalidated()).toBe(true))
     expect(queryClient.getQueryData(staleInfo)).toBeUndefined()

@@ -97,7 +97,7 @@ describe("StagedAttachmentChips", () => {
     )
     expect(screen.getByText("Every headline")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "tabs.read.take_main" }))
-    expect(onReadPage).toHaveBeenCalledWith(false)
+    expect(onReadPage).toHaveBeenCalledWith("main")
 
     rerender(chips({ readingPage: true }))
     expect(

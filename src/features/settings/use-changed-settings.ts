@@ -74,6 +74,12 @@ const EXTRA_TRACKED = [
   },
   {
     storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
+    field: "readPages",
+    defaultValue: DEFAULT_WEB_SEARCH_CONFIG.readPages,
+    entryId: "web-search-read-pages"
+  },
+  {
+    storageKey: STORAGE_KEYS.WEB_SEARCH.CONFIG,
     field: "safeSearch",
     defaultValue: DEFAULT_WEB_SEARCH_CONFIG.safeSearch,
     entryId: "web-search-safe-search"

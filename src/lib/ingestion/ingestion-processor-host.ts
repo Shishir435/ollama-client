@@ -1,6 +1,7 @@
 import { processFile } from "@/lib/file-processors"
 import { registerPdfTabHost } from "@/lib/pdf-tab/pdf-tab-host"
 import { isTrustedPersistenceSender } from "@/lib/persistence/host-authorization"
+import { registerResultPageHost } from "@/lib/tools/web-search/result-page-host"
 import { toDurableProcessedFile } from "./durable-processed-file"
 import { ingestionPayloadDb } from "./ingestion-payload-db"
 import {
@@ -71,6 +72,8 @@ export const registerIngestionProcessorHost = (): void => {
    * both fetch the file and run pdf.js.
    */
   registerPdfTabHost()
+  /** Search results are HTML, which a service worker cannot parse either. */
+  registerResultPageHost()
   const extensionUrlPrefix = chrome.runtime.getURL("")
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const request = message as { type?: string; jobId?: unknown } | undefined

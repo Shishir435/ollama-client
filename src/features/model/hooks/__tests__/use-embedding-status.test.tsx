@@ -24,7 +24,8 @@ vi.mock("@/hooks/use-setting", () => ({
       : setting === SETTINGS.EMBEDDING_CONFIG
         ? state.config
         : "all-minilm:latest",
-    vi.fn()
+    vi.fn(),
+    { isLoading: false }
   ]
 }))
 vi.mock("../use-native-embeddings", () => ({

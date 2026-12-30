@@ -28,6 +28,7 @@ export const ollamaBackend: WebSearchBackend = {
   fields: ["apiKey"],
   baseUrl: OLLAMA_SEARCH_ENDPOINT,
   apiKeyDescriptionKey: "settings.web_search.ollama_description",
+  apiKeyUrl: "https://ollama.com/settings/keys",
   supports: { safeSearch: false, timeRange: false },
   validateConfig: requireApiKey,
   search: async (q, config, signal) => {

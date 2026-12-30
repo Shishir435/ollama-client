@@ -233,8 +233,6 @@
       "enter_to_send": "Senden",
       "enter_key": "Eingabe",
       "rag_toggle_tooltip": "Smart Context (Beta): Datei- & Chat-Kontext verwenden",
-      "web_search_toggle_tooltip": "Websuche",
-      "web_search_requires_tools": "Websuche benötigt Tool-Aufrufe, die dieses Modell nicht unterstützt. Aktiviere den Tool-Fallback in den Modelleinstellungen.",
       "drop_files_here": "Dateien hier ablegen",
       "images": {
         "remove": "{{name}} entfernen",
@@ -259,8 +257,7 @@
       "failed_files_body": "Entferne fehlgeschlagene Dateien oder versuche es erneut, bevor du sendest.",
       "failed_files_button": "Fehlgeschlagene Datei entfernen oder erneut versuchen, um zu senden",
       "attachments_one": "{{count}} Anhang",
-      "attachments_other": "{{count}} Anhänge",
-      "web_search_requires_tools_open": "Auswählen, um diese Einstellung zu öffnen."
+      "attachments_other": "{{count}} Anhänge"
     },
     "context_preview": {
       "files": "Angehängte Dateien",
@@ -404,7 +401,9 @@
       "copy_citation": "Quellenangabe für „{{title}}“ kopieren",
       "show_more": "{{count}} weitere anzeigen",
       "open_all_tabs": "Alle in Tabs öffnen",
-      "partial": "Wegen des Kontextlimits nur teilweise enthalten"
+      "partial": "Wegen des Kontextlimits nur teilweise enthalten",
+      "web_read": "Seite gelesen",
+      "web_summary": "Nur Suchzusammenfassung"
     },
     "search": {
       "button_title": "Chat-Verlauf suchen (semantische Suche)",
@@ -703,6 +702,19 @@
       "finishing": "Überblick wird geschrieben…",
       "stopped": "Nach Teil {{done}} von {{parts}} gestoppt.",
       "missed": "Für Teil {{list}} von {{parts}} wurde nichts geschrieben. Versuche es erneut, um ihn aufzunehmen."
+    },
+    "web_search_setup": {
+      "title": "Websuche einrichten",
+      "description": "Die Suche braucht einen Schlüssel von einem Suchanbieter. Deine Suchanfragen gehen an diesen Anbieter, egal welches Modell du nutzt.",
+      "provider": "Suchanbieter",
+      "saved_key": "Ein Schlüssel ist gespeichert. Lass das Feld leer, um ihn zu verwenden.",
+      "check": "Prüfen und einschalten",
+      "done": "Die Websuche ist an",
+      "notice_title": "{{provider}} sucht nicht gut",
+      "notice_description": "Die Suche wurde abgelehnt oder lieferte etwas anderes. Ein kostenloser Tavily-Schlüssel findet bessere Seiten.",
+      "change": "Anbieter wechseln",
+      "not_satisfied": "Nicht das, was du gesucht hast?",
+      "notice_description_tavily": "Die Suche wurde abgelehnt, vielleicht weil das Limit erreicht ist. Ein anderer Anbieter kann übernehmen."
     }
   },
   "file_upload": {
@@ -1190,7 +1202,9 @@
       "take_main": "Nur den Haupttext lesen",
       "words": "{{number}} Wörter",
       "minutes": "{{count}} Min.",
-      "long_page": "Eine Zusammenfassung umfasst alles, bei Bedarf Teil für Teil. Eine Frage nutzt die passenden Abschnitte."
+      "long_page": "Eine Zusammenfassung umfasst alles, bei Bedarf Teil für Teil. Eine Frage nutzt die passenden Abschnitte.",
+      "goes_on": "Die Seite geht darunter weiter.",
+      "keep_reading": "Weiterlesen"
     },
     "read_issue": {
       "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
@@ -1357,7 +1371,7 @@
         "none": "Schnellste Extraktion, Lazy Loading nicht unterstützt",
         "instant": "Schnelles Scrollen funktioniert gut für einfaches Lazy Loading",
         "gradual": "Ausgewogenes sanftes Scrollen mit bewussten Pausen und einer Mischung aus Geschwindigkeit und Präzision",
-        "smart": "Dynamisches inhaltsbewusstes intelligentes Scrollen",
+        "smart": "Liest sofort, was da ist, und folgt Listen, die beim Scrollen nachladen",
         "options": {
           "none": "Kein Scrollen",
           "instant": "Schnelles Scrollen",
@@ -1699,7 +1713,7 @@
         "success_title": "Test der Websuche erfolgreich.",
         "error": "Der Test lieferte keine Ergebnisse, und die Ursache lässt sich nicht benennen. Prüfe Endpunkt oder API-Schlüssel und teste erneut.",
         "error_title": "Test der Websuche fehlgeschlagen.",
-        "enabled_after_success": "Die Websuche ist jetzt aktiv. Mit dem Globus im Chatfeld schaltest du sie pro Chat ein oder aus."
+        "enabled_after_success": "Die Websuche ist jetzt aktiv. Mit „Websuche“ unter „Mehr“ im Chatfeld schaltest du sie pro Chat ein oder aus."
       },
       "errors": {
         "endpoint_required": "Gib einen gültigen SearXNG-Endpunkt ein.",
@@ -1715,7 +1729,7 @@
         "description": "Anzahl der Ergebnisseiten, die von SearXNG abgerufen werden, bevor das Ergebnislimit greift.",
         "value": "{{count}} page"
       },
-      "ollama_description": "Verwende einen Ollama-API-Schlüssel von ollama.com/settings/keys (auch mit kostenlosem Konto). Suchanfragen werden für lokale und Cloud-Modelle an Ollama gesendet. Sicherheits- und Datumsfilter werden nicht unterstützt.",
+      "ollama_description": "Verwende einen Ollama-API-Schlüssel von ollama.com/settings/keys. Ollama berechnet für Suchen möglicherweise Guthaben. Suchanfragen werden für lokale und Cloud-Modelle an Ollama gesendet. Sicherheits- und Datumsfilter werden nicht unterstützt.",
       "failures": {
         "unreachable": "Das Such-Backend ist nicht erreichbar. Prüfe, ob es läuft und die Adresse unter Endpunkt stimmt, und teste erneut.",
         "searxng_unreachable": "Unter der SearXNG-Adresse antwortet nichts. Starte eine Instanz mit `olc -b searxng` (startet SearXNG in Docker auf 127.0.0.1:8080) oder verweise den Endpunkt auf deine eigene Instanz.",
@@ -1726,8 +1740,18 @@
         "rate_limited": "Der Suchanbieter begrenzt gerade die Anfragen. Warte einen Moment und teste erneut.",
         "http": "Das Such-Backend hat einen Fehler gemeldet (HTTP {{status}}). Prüfe sein Log oder seine Statusseite und teste erneut.",
         "not_json": "Das Such-Backend hat etwas anderes als Suchergebnisse geliefert. Prüfe, ob der Endpunkt auf die Such-API zeigt.",
-        "blocked": "Der Anbieter hat automatisierte Suchen abgelehnt. Wähle einen anderen Suchanbieter."
-      }
+        "blocked": "Der Anbieter hat automatisierte Suchen abgelehnt. Wähle einen anderen Suchanbieter.",
+        "unrelated": "Der Anbieter lieferte Treffer, die nichts mit der Suche zu tun haben. Wähle einen anderen Suchanbieter.",
+        "payment": "Der Suchanbieter verlangt eine Zahlung (HTTP 402). Prüfe dort Tarif und Guthaben deines Kontos oder wähle einen anderen Suchanbieter."
+      },
+      "read_pages": {
+        "label": "Gefundene Seiten lesen",
+        "description": "Die ersten Treffer werden von diesem Gerät geöffnet, um aus ihrem Text zu antworten. Diese Websites sehen deine IP-Adresse, aber keine Cookies und keine Anmeldung."
+      },
+      "bing_note": "Bing beantwortet automatisierte Suchen oft mit unpassenden Treffern. Ein kostenloser Tavily-Schlüssel funktioniert besser.",
+      "tavily_description": "Verwende einen Tavily-API-Schlüssel. Ein kostenloses Konto ohne Karte genügt. Der Sicherheitsfilter wird nicht unterstützt.",
+      "get_free_key": "Kostenlosen Schlüssel holen",
+      "get_key": "Schlüssel holen"
     },
     "connectors": {
       "list_read_failed": "Die Liste der Konnektoren konnte nicht gelesen werden.",
@@ -2052,8 +2076,8 @@
         "mode_bundled": "Integriert",
         "mode_external": "Anbieter-Embeddings",
         "mode_bundled_help": "MiniLM läuft in der Erweiterung. Kein Server nötig.",
-        "workers": "Worker",
-        "workers_help": "Mehr Worker lesen Dateien und Seiten schneller. Jeder belegt beim Arbeiten etwa 300 MB Arbeitsspeicher.",
+        "workers": "Prozessorkerne",
+        "workers_help": "Mit mehr Kernen werden Dateien und Seiten schneller gelesen. In Firefox belegt jeder beim Arbeiten auch etwa 300 MB Arbeitsspeicher.",
         "workers_auto": "Automatisch",
         "mode_external_help": "Nutzen Sie Ollama, LM Studio, llama.cpp oder einen lokalen oder gehosteten Anbieter.",
         "switch_builtin": "Zum integrierten Modus wechseln",

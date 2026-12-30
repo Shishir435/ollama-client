@@ -175,13 +175,7 @@ vi.mock("@/features/chat/hooks/use-chat-stream", () => ({
 
 vi.mock("@/features/chat/stores/chat-input-store", () => ({
   clearSentDraft: vi.fn(),
-  useChatInput: vi.fn(() => ({
-    input: "",
-    setInput: vi.fn()
-  })),
-  chatInputStore: {
-    getState: () => ({ takeAgentFollowUpRunId: () => undefined })
-  },
+  chatInputStore: { getState: () => ({ input: "", ...primed.composer }) },
   useChatInputStore: (select: (state: object) => unknown) =>
     select(primed.composer)
 }))
@@ -258,6 +252,7 @@ vi.mock("@/features/tabs/stores/tab-content-store", () => ({
 
 describe("useChat", () => {
   beforeEach(() => {
+    primed.composer = {}
     vi.clearAllMocks()
   })
 
@@ -285,10 +280,9 @@ describe("useChat", () => {
       }
       renderHook(() => useChat())
       const request = JSON.stringify(
-        primed.usePromptPriming.mock.calls.at(-1)?.[1]
+        primed.usePromptPriming.mock.calls.at(-1)?.[0]
       )
       primed.tabAccess = true
-      primed.composer = {}
 
       expect(request).toContain("messageIds")
       expect(request.includes("private text")).toBe(allowed)
@@ -714,8 +708,6 @@ describe("useChat", () => {
       await import("@/features/tabs/stores/tab-content-store")
     const { useChatStream } =
       await import("@/features/chat/hooks/use-chat-stream")
-    const { useChatInput } =
-      await import("@/features/chat/stores/chat-input-store")
 
     const startStream = vi.fn(() => true)
     vi.mocked(useChatStream).mockReturnValue({
@@ -738,13 +730,7 @@ describe("useChat", () => {
       builtContent: "Page content",
       documents: [{ id: "1", title: "Tab 1", content: "Page content" }]
     })
-    vi.mocked(useChatInput).mockReturnValue({
-      input: "Summarize this",
-      stagedSummaryPage: undefined,
-      readingPage: false,
-      setInput: vi.fn(),
-      appendInput: vi.fn()
-    })
+    primed.composer = { input: "Summarize this" }
 
     const { result } = renderHook(() => useChat())
 

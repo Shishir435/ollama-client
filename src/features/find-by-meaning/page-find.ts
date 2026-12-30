@@ -6,6 +6,7 @@ import {
   FindSession,
   type PageRefusal
 } from "./find-session"
+import { passageMemory } from "./passage-memory"
 import type { FindMatch } from "./rank-passages"
 
 const TYPING_MS = 250
@@ -76,7 +77,10 @@ export class PageFind {
     browser.tabs.onActivated.addListener(this.onActivated)
     browser.tabs.onUpdated.addListener(this.onUpdated)
     /** Opening again stops the reader at once, then applies the new rules. */
-    this.unwatch = watchTabAccess(() => void this.open())
+    this.unwatch = watchTabAccess(() => {
+      passageMemory.clear()
+      void this.open()
+    })
     void this.open()
   }
 

@@ -95,14 +95,14 @@ const STOP_WORDS = new Set(
  * Capitals are kept: "IT" and "WHO" are names. A question made only of filler
  * is searched as written.
  */
-const searchTerms = (query: string): string => {
+export const subjectTerms = (query: string): string[] => {
   const terms = tokenizeForSearch(query)
   const subject = terms.filter(
     (term) =>
       !STOP_WORDS.has(term.toLowerCase()) ||
       (term.length > 1 && term === term.toUpperCase())
   )
-  return (subject.length ? subject : terms).join(" ").toLowerCase()
+  return (subject.length ? subject : terms).map((term) => term.toLowerCase())
 }
 
 const toIndexDocument = (document: VectorDocument): KeywordIndexDocument => ({
@@ -125,7 +125,10 @@ export const rankByKeyword = (query: string, texts: string[]): number[] => {
   })
   index.addAll(texts.map((text, id) => ({ id, text })))
   return index
-    .search(searchTerms(query), { fuzzy: fuzzyBy(0.2), prefix: isPrefixTerm })
+    .search(subjectTerms(query).join(" "), {
+      fuzzy: fuzzyBy(0.2),
+      prefix: isPrefixTerm
+    })
     .map((result) => result.id)
 }
 
@@ -247,7 +250,7 @@ class KeywordIndexManager {
     }
 
     try {
-      const results = this.index.search(searchTerms(query), {
+      const results = this.index.search(subjectTerms(query).join(" "), {
         fuzzy: fuzzyBy(options.fuzzy ?? 0.2),
         prefix: (options.prefix ?? true) ? isPrefixTerm : false,
         combineWith: options.combineWith ?? "OR", // OR for better recall

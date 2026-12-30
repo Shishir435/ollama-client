@@ -517,6 +517,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "Whether this profile's web-search default was settled; a synced copy would settle another device's."
       : ""
   },
+  [STORAGE_KEYS.WEB_SEARCH.PROVIDER_HINT]: {
+    key: STORAGE_KEYS.WEB_SEARCH.PROVIDER_HINT,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Whether another search provider was offered on this device."
+      : ""
+  },
   [STORAGE_KEYS.TOOLS.FAMILIES]: {
     key: STORAGE_KEYS.TOOLS.FAMILIES,
     scope: "sync-safe",

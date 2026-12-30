@@ -40,6 +40,8 @@ export interface DataDestination {
   host: string
   scope: DestinationScope
   embedding?: "also" | "only"
+  /** The sites a search finds are asked for their pages too. */
+  opensResults?: boolean
 }
 
 const SCOPES: Partial<Record<EndpointScope, DestinationScope>> = {
@@ -221,6 +223,8 @@ export const useDataDestinations = () => {
   const searchEnabled = webSearch.enabled
   const searchProvider = webSearch.provider
   const searchEndpoint = webSearch.endpoint
+  const opensResults =
+    webSearch.readPages !== false && webSearch.executionSource !== "native"
   const {
     connectors,
     error: connectorReadFailed,
@@ -290,6 +294,7 @@ export const useDataDestinations = () => {
           id: `web-search:${searchProvider}`,
           kind: "web-search",
           name: backend.labelKey,
+          ...(opensResults && { opensResults }),
           ...address
         })
       }
@@ -315,6 +320,7 @@ export const useDataDestinations = () => {
     searchEnabled,
     searchProvider,
     searchEndpoint,
+    opensResults,
     connectors
   ])
 

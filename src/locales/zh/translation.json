@@ -233,8 +233,6 @@
       "enter_to_send": "发送",
       "enter_key": "回车",
       "rag_toggle_tooltip": "智能上下文 (Beta): 使用文件和聊天上下文",
-      "web_search_toggle_tooltip": "网页搜索",
-      "web_search_requires_tools": "网页搜索需要工具调用，而此模型不支持。请在模型设置中启用工具回退以使用该功能。",
       "drop_files_here": "将文件拖到此处",
       "images": {
         "remove": "移除 {{name}}",
@@ -259,8 +257,7 @@
       "failed_files_body": "发送前请移除失败的文件或重试。",
       "failed_files_button": "请移除或重试失败的文件后再发送",
       "attachments_one": "{{count}} 个附件",
-      "attachments_other": "{{count}} 个附件",
-      "web_search_requires_tools_open": "选择以打开该设置。"
+      "attachments_other": "{{count}} 个附件"
     },
     "context_preview": {
       "files": "已附加文件",
@@ -404,7 +401,9 @@
       "copy_citation": "复制「{{title}}」的引用",
       "show_more": "再显示 {{count}} 个",
       "open_all_tabs": "在标签页中全部打开",
-      "partial": "由于上下文限制，仅包含部分内容"
+      "partial": "由于上下文限制，仅包含部分内容",
+      "web_read": "已阅读页面",
+      "web_summary": "仅搜索摘要"
     },
     "search": {
       "button_title": "搜索聊天记录 (语义搜索)",
@@ -703,6 +702,19 @@
       "finishing": "正在撰写概述…",
       "stopped": "已在第 {{done}} 部分后停止，共 {{parts}} 部分。",
       "missed": "第 {{list}} 部分（共 {{parts}} 部分）没有写出内容。请重试以包含该部分。"
+    },
+    "web_search_setup": {
+      "title": "设置网页搜索",
+      "description": "搜索需要搜索服务的密钥。无论使用哪个模型，你的搜索都会发送到该服务。",
+      "provider": "搜索服务",
+      "saved_key": "已保存一个密钥。留空即可使用它。",
+      "check": "检查并开启",
+      "done": "网页搜索已开启",
+      "notice_title": "{{provider}} 的搜索效果不佳",
+      "notice_description": "它拒绝了搜索，或返回了其他内容。使用免费的 Tavily 密钥能找到更合适的网页。",
+      "change": "更换服务",
+      "not_satisfied": "不是你要找的内容？",
+      "notice_description_tavily": "它拒绝了搜索，可能是额度已用完。可以改用其他服务。"
     }
   },
   "file_upload": {
@@ -1190,7 +1202,9 @@
       "take_main": "仅读取正文",
       "words": "{{number}} 个词",
       "minutes": "{{count}} 分钟",
-      "long_page": "总结会涵盖全部内容，模型需要时会分部分读取。提问则使用匹配的段落。"
+      "long_page": "总结会涵盖全部内容，模型需要时会分部分读取。提问则使用匹配的段落。",
+      "goes_on": "页面下方还有内容。",
+      "keep_reading": "继续读取"
     },
     "read_issue": {
       "restricted": "浏览器不允许扩展程序读取此页面。",
@@ -1357,7 +1371,7 @@
         "none": "最快的提取速度，不支持懒加载",
         "instant": "快速滚动适用于简单的懒加载",
         "gradual": "平衡的平滑滚动，带有刻意的暂停，速度和精度兼顾",
-        "smart": "动态内容感知智能滚动",
+        "smart": "立即读取已有内容，并跟随滚动时加载的列表",
         "options": {
           "none": "不滚动",
           "instant": "快速滚动",
@@ -1699,7 +1713,7 @@
         "success_title": "网页搜索测试成功。",
         "error": "测试没有返回结果，且无法确定原因。请检查端点或 API 密钥，然后再次测试。",
         "error_title": "网页搜索测试失败。",
-        "enabled_after_success": "网页搜索现已开启。可用聊天框中的地球图标为单个对话开启或关闭。"
+        "enabled_after_success": "网页搜索现已开启。在聊天框的“更多”中，可用“网页搜索”为单个对话开启或关闭。"
       },
       "errors": {
         "endpoint_required": "请输入有效的 SearXNG 端点。",
@@ -1715,7 +1729,7 @@
         "description": "在应用结果数量上限之前,从 SearXNG 获取的搜索结果页数。",
         "value": "{{count}} page"
       },
-      "ollama_description": "使用 ollama.com/settings/keys 中的 Ollama API 密钥（支持免费账户）。本地和云模型的搜索查询均发送至 Ollama。不支持安全搜索和日期筛选。",
+      "ollama_description": "使用 ollama.com/settings/keys 中的 Ollama API 密钥。Ollama 可能会对搜索收取用量额度。本地和云模型的搜索查询均发送至 Ollama。不支持安全搜索和日期筛选。",
       "failures": {
         "unreachable": "无法连接到搜索后端。请确认它正在运行且“端点”中的地址正确，然后再次测试。",
         "searxng_unreachable": "SearXNG 地址上没有响应。可运行 `olc -b searxng` 启动一个（在 Docker 中于 127.0.0.1:8080 运行 SearXNG），或将“端点”指向你自己的实例。",
@@ -1726,8 +1740,18 @@
         "rate_limited": "搜索提供方当前正在限制请求。请稍候，然后再次测试。",
         "http": "搜索后端返回了错误（HTTP {{status}}）。请查看其日志或状态页面，然后再次测试。",
         "not_json": "搜索后端返回的不是搜索结果。请确认端点指向其搜索 API。",
-        "blocked": "该服务拒绝了自动搜索。请选择其他搜索服务。"
-      }
+        "blocked": "该服务拒绝了自动搜索。请选择其他搜索服务。",
+        "unrelated": "该服务返回的结果与搜索无关。请选择其他搜索服务。",
+        "payment": "搜索服务要求付费（HTTP 402）。请检查你在该服务的套餐和额度，或选择其他搜索服务。"
+      },
+      "read_pages": {
+        "label": "阅读找到的页面",
+        "description": "会从此设备打开前几条结果，并根据其内容回答。这些网站会看到你的 IP 地址，但不会收到 Cookie 或登录信息。"
+      },
+      "bing_note": "Bing 经常对自动搜索返回无关结果。使用免费的 Tavily 密钥效果更好。",
+      "tavily_description": "使用 Tavily API 密钥。免费账户即可，无需银行卡。不支持安全搜索。",
+      "get_free_key": "获取免费密钥",
+      "get_key": "获取密钥"
     },
     "connectors": {
       "list_read_failed": "无法读取连接器列表。",
@@ -2052,8 +2076,8 @@
         "mode_bundled": "内置",
         "mode_external": "提供商嵌入",
         "mode_bundled_help": "MiniLM 在扩展中运行，无需服务器。",
-        "workers": "工作进程数",
-        "workers_help": "进程越多，读取文件和页面越快。每个进程工作时约占用 300 MB 内存。",
+        "workers": "处理器核心数",
+        "workers_help": "核心越多，读取文件和页面越快。在 Firefox 中，每个核心工作时还会占用约 300 MB 内存。",
         "workers_auto": "自动",
         "mode_external_help": "使用 Ollama、LM Studio、llama.cpp 或本地或托管提供商。",
         "switch_builtin": "切换到内置模式",

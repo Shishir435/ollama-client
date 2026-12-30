@@ -147,15 +147,17 @@ it("retains the custom provider after deleting the last chat and starting a new 
   )
   chatSessionStore.setState({ hydrated: true })
   const firstChat = await chatSessionStore.getState().createSession()
-  const composer = renderHook(
-    () => ({
-      startNewChat: useStartNewChat(),
-      models: useProviderModels(),
-      config: useChatConfig(),
-      health: useConnectionHealth()
-    }),
-    { wrapper }
-  )
+  const openComposer = () =>
+    renderHook(
+      () => ({
+        startNewChat: useStartNewChat(),
+        models: useProviderModels(),
+        config: useChatConfig(),
+        health: useConnectionHealth()
+      }),
+      { wrapper }
+    )
+  let composer = openComposer()
   await waitFor(() => {
     expect(composer.result.current.models.models).toHaveLength(2)
     expect(composer.result.current.config.selectedModelRef).toEqual(customRef)
@@ -170,6 +172,8 @@ it("retains the custom provider after deleting the last chat and starting a new 
     }
   )
 
+  /** With nobody left showing the selection, the next reader starts afresh. */
+  composer.unmount()
   delayReads = true
   const emptyState = renderHook(
     () => ({
@@ -187,6 +191,7 @@ it("retains the custom provider after deleting the last chat and starting a new 
   })
   const whileLoading = emptyState.result.current
 
+  composer = openComposer()
   await act(() => composer.result.current.startNewChat())
   const newChat = chatSessionStore.getState().currentSessionId
   if (!newChat) throw new Error("New chat was not created")

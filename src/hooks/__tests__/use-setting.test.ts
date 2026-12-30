@@ -74,6 +74,36 @@ describe("useSetting", () => {
     expect(result.current[2].isLoading).toBe(false)
   })
 
+  it("reads storage once however many components show the setting", async () => {
+    const first = renderHook(() => useSetting(descriptor))
+    const second = renderHook(() => useSetting(descriptor))
+    await waitFor(() => expect(first.result.current[0]).toBe("fr"))
+    expect(second.result.current[0]).toBe("fr")
+    expect(mocks.read).toHaveBeenCalledTimes(1)
+    expect(mocks.watch).toHaveBeenCalledTimes(1)
+
+    /** A change made in one is shown by the other at once. */
+    act(() => first.result.current[1]("de"))
+    expect(second.result.current[0]).toBe("de")
+
+    first.unmount()
+    expect(mocks.unwatch).not.toHaveBeenCalled()
+    second.unmount()
+    expect(mocks.unwatch).toHaveBeenCalledTimes(1)
+  })
+
+  it("starts from storage again once nothing has shown it for a while", async () => {
+    const first = renderHook(() => useSetting(descriptor))
+    await waitFor(() => expect(first.result.current[0]).toBe("fr"))
+    first.unmount()
+
+    mocks.read.mockResolvedValue("de")
+    const { result } = renderHook(() => useSetting(descriptor))
+    expect(result.current[0]).toBe("en")
+    expect(result.current[2].isLoading).toBe(true)
+    await waitFor(() => expect(result.current[0]).toBe("de"))
+  })
+
   it("resolves an updater against the latest value, not a stale render", async () => {
     mocks.read.mockResolvedValue("a")
     const { result } = renderHook(() => useSetting(descriptor))

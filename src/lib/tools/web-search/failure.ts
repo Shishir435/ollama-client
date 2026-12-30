@@ -6,6 +6,7 @@ export type WebSearchFailureKind =
   | "unreachable"
   | "timeout"
   | "auth"
+  | "payment"
   | "forbidden"
   | "not-found"
   | "rate-limited"
@@ -17,12 +18,24 @@ const KEY_BY_KIND: Record<WebSearchFailureKind, string> = {
   unreachable: "settings.web_search.failures.unreachable",
   timeout: "settings.web_search.failures.timeout",
   auth: "settings.web_search.failures.auth",
+  payment: "settings.web_search.failures.payment",
   forbidden: "settings.web_search.failures.forbidden",
   "not-found": "settings.web_search.failures.not_found",
   "rate-limited": "settings.web_search.failures.rate_limited",
   http: "settings.web_search.failures.http",
   "not-json": "settings.web_search.failures.not_json"
 }
+
+/** The provider will not do better next time, so another one is worth offering. */
+const ANOTHER_PROVIDER_KEYS = [
+  KEY_BY_KIND.payment,
+  KEY_BY_KIND["rate-limited"],
+  "settings.web_search.failures.blocked"
+]
+
+export const callsForAnotherProvider = (error: unknown): boolean =>
+  error instanceof WebSearchError &&
+  ANOTHER_PROVIDER_KEYS.includes(error.messageKey)
 
 /** A local SearXNG that is simply not running gets the one-command setup. */
 const SEARXNG_UNREACHABLE_KEY =
@@ -44,6 +57,7 @@ const kindForStatus = (
   provider: string
 ): WebSearchFailureKind => {
   if (status === 401) return "auth"
+  if (status === 402) return "payment"
   if (status === 403) return provider === "SearXNG" ? "not-json" : "forbidden"
   if (status === 404) return "not-found"
   if (status === 429) return "rate-limited"

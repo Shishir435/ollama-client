@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   webSearchActive: true,
   tabAccessAllowed: true,
   webSearchEnabled: true,
+  webSearchKey: "key",
+  toolFallback: false,
   toolCalling: true,
   openSettingsFocus: vi.fn(),
   selectedTabIds: ["7"] as string[],
@@ -153,9 +155,19 @@ vi.mock("@/features/model/hooks/use-selected-model-capabilities", () => ({
   })
 }))
 
+vi.mock("@/features/model/hooks/use-tool-fallback-enabled", () => ({
+  useToolFallbackEnabled: () => mocks.toolFallback
+}))
+vi.mock("@/features/web-search/components/web-search-setup-dialog", () => ({
+  default: () => <p>setup dialog</p>
+}))
 vi.mock("@/features/web-search/stores/web-search-config-store", () => ({
   useWebSearchConfig: () => ({
-    config: { enabled: mocks.webSearchEnabled },
+    config: {
+      provider: "tavily",
+      apiKey: mocks.webSearchKey,
+      enabled: mocks.webSearchEnabled
+    },
     updateConfig: mocks.updateWebSearchConfig
   })
 }))
@@ -188,6 +200,8 @@ describe("ContextSettingsMenu", () => {
     mocks.selectedTabIds = ["7"]
     mocks.perSiteProfiles = { profiles: [] }
     mocks.webSearchEnabled = true
+    mocks.webSearchKey = "key"
+    mocks.toolFallback = false
     mocks.toolCalling = true
   })
 
@@ -305,7 +319,7 @@ describe("ContextSettingsMenu", () => {
     expect(mocks.setTabAccess).not.toHaveBeenCalled()
   })
 
-  it("offers to set web search up, and opens its setting, when it is not enabled", () => {
+  it("offers to set web search up, and opens its setting, when it is turned off", () => {
     mocks.webSearchEnabled = false
     render(<ContextSettingsMenu />)
     fireEvent.click(
@@ -320,6 +334,33 @@ describe("ContextSettingsMenu", () => {
 
     expect(mocks.openSettingsFocus).toHaveBeenCalledWith("web-search-enabled")
     expect(mocks.setWebSearchActive).not.toHaveBeenCalled()
+  })
+
+  it.each([[false], [true]])(
+    "asks for the key in the chat while there is none (enabled: %s)",
+    async (enabled) => {
+      mocks.webSearchEnabled = enabled
+      mocks.webSearchKey = ""
+      render(<ContextSettingsMenu />)
+      fireEvent.click(
+        screen.getByRole("button", { name: /^More(: \d| options:)/ })
+      )
+      fireEvent.click(
+        screen.getByRole("button", { name: "chat.context.rows.web_setup" })
+      )
+      expect(await screen.findByText("setup dialog")).toBeInTheDocument()
+      expect(mocks.openSettingsFocus).not.toHaveBeenCalled()
+    }
+  )
+
+  it("lets a model that uses tools through the fallback search the web", () => {
+    mocks.toolCalling = false
+    mocks.toolFallback = true
+    render(<ContextSettingsMenu />)
+    fireEvent.click(
+      screen.getByRole("button", { name: /^More(: \d| options:)/ })
+    )
+    expect(screen.getByRole("button", { name: /Web search/ })).toBeEnabled()
   })
 
   it("keeps the web search row, disabled and explained, for a model without tool calling", () => {
