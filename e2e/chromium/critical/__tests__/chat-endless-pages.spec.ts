@@ -39,26 +39,32 @@ addEventListener("scroll", () => {
   setTimeout(() => { add(); busy = false }, 100)
 })`
 
-const PAGES = {
-  "/endless": page("Endless list", "<main></main>", appending(ROWS, '""')),
-  /** Keeps only the rows on screen, so no single moment has the whole list. */
-  "/dropping": page(
-    "Dropping list",
-    "<main></main>",
-    `
+/** Keeps only the rows on screen, so no single moment has the whole list. */
+const dropping = (row: string) => `
 list.style.cssText = "position:relative;height:${ROWS * ROW_HEIGHT}px"
 const draw = () => {
   const first = Math.max(0, Math.floor(scrollY / ${ROW_HEIGHT}) - 2)
   const last = Math.min(${ROWS}, first + Math.ceil(innerHeight / ${ROW_HEIGHT}) + 4)
   list.replaceChildren()
   for (let i = first; i < last; i++) {
-    const item = row(i)
+    const item = ${row}
     item.style.cssText = "position:absolute;top:" + i * ${ROW_HEIGHT} + "px"
     list.append(item)
   }
 }
 draw()
 addEventListener("scroll", draw)`
+
+const PAGES = {
+  "/endless": page("Endless list", "<main></main>", appending(ROWS, '""')),
+  "/dropping": page("Dropping list", "<main></main>", dropping("row(i)")),
+  /** Rows as short as a counter are part of the list all the same. */
+  "/short": page(
+    "Short list",
+    "<main></main>",
+    dropping(
+      'Object.assign(document.createElement("article"), { textContent: "Entry number " + i + "." })'
+    )
   ),
   "/button": page(
     "Button list",
@@ -103,6 +109,7 @@ const stagePage = async (
 for (const [path, title] of [
   ["/endless", "Endless list"],
   ["/dropping", "Dropping list"],
+  ["/short", "Short list"],
   ["/button", "Button list"]
 ]) {
   test(`@critical every row is read: ${title}`, async ({ extension }) => {

@@ -106,6 +106,34 @@ describe("harvestPage", () => {
     expect(top).toBe(200)
   })
 
+  it("walks a list that swaps short rows in place", async () => {
+    addRows(0, 40)
+    const swapped = () => {
+      const first = Math.floor(top / ROW)
+      return Array.from({ length: SCREEN / ROW }, (_, i) => first + i)
+        .map((i) => `Boat ${i}\nIn stock\n$${i * 7}`)
+        .join("\n")
+    }
+    const { shown } = await harvest({ read: swapped })
+    const lines = shown?.split("\n")
+    for (let i = 0; i < 40; i++) expect(lines).toContain(`Boat ${i}`)
+    expect(top).toBe(0)
+  })
+
+  it("does not take numbers that change in place for a list", async () => {
+    addRows(0, 20)
+    let tick = 0
+    const table = () => {
+      tick++
+      return Array.from(
+        { length: 20 },
+        (_, i) => `Share ${i}\n${tick * 1000 + i}`
+      ).join("\n")
+    }
+    const { shown, steps } = await harvest({ read: table })
+    expect({ shown, steps }).toEqual({ shown: undefined, steps: 1 })
+  })
+
   it("presses a button only when its whole label asks for more", async () => {
     addRows(0, 10)
     const press = (label: string, inside = "") => {
@@ -130,6 +158,8 @@ describe("harvestPage", () => {
     more.mockImplementation(() => {
       if (rowCount() < 20) addRows(rowCount(), 10)
     })
+    refused.push(press("Show more"))
+    document.body.lastElementChild?.setAttribute("form", "search")
     const { shown } = await harvest()
     expect(shown?.split("\n")).toHaveLength(20)
     expect(more).toHaveBeenCalled()

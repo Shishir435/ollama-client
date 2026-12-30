@@ -86,6 +86,8 @@ const WebSearchSetupDialog = ({ onClose }: { onClose: () => void }) => {
       provider,
       apiKey,
       apiKeysByProvider: chosen.apiKeysByProvider,
+      /** With only the model's own search allowed, this one would never run. */
+      ...(config.executionSource === "native" && { executionSource: "client" }),
       enabled: true
     })
     if (!active) void setActive(true)

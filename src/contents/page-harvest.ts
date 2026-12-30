@@ -192,18 +192,37 @@ const moreButton = (pressed: WeakSet<Element>): HTMLElement | undefined => {
         !button.closest(
           "a[href],form,nav,footer,dialog,[role=dialog],[aria-haspopup]"
         ) &&
-        !button.matches(':disabled,[aria-disabled="true"]') &&
+        /** With a `form` attribute it submits a form it is not inside of. */
+        !button.matches(':disabled,[aria-disabled="true"],[form]') &&
         button.offsetHeight > 0 &&
         MORE_LABEL.test((button.textContent ?? "").replace(/\s+/g, " ").trim())
     )
 }
 
+/** A clock or a table changes fewer lines than this in a row. */
+const MIN_LOST_RUN = 4
+
 /** Rows are gone that the reading before still had. */
 const lostRows = (before: string, after: string): boolean => {
-  const rows = before.split("\n").filter((line) => textWeight(line) >= 20)
+  const lines = before.split("\n").filter((line) => line.trim())
   const kept = new Set(after.split("\n"))
+  const rows = lines.filter((line) => textWeight(line) >= MIN_NEW_WEIGHT)
   const lost = rows.filter((row) => !kept.has(row)).length
-  return lost >= 2 && lost > rows.length * 0.1
+  if (lost >= 2 && lost > rows.length * 0.1) return true
+
+  /**
+   * Names and prices are as short as a counter, but a list drops neighbours
+   * together. A label many rows have, such as "In stock", tells nothing.
+   */
+  const seen = new Map<string, number>()
+  for (const line of lines) seen.set(line, (seen.get(line) ?? 0) + 1)
+  let run = 0
+  for (const line of lines) {
+    if (seen.get(line) !== 1) continue
+    run = kept.has(line) ? 0 : run + 1
+    if (run >= MIN_LOST_RUN) return true
+  }
+  return false
 }
 
 /**

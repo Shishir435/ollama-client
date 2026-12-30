@@ -64,6 +64,27 @@ describe("WebSearchSetupDialog", () => {
     expect(mocks.setHint).toHaveBeenCalledWith(null)
   })
 
+  it.each([
+    ["native", "client"],
+    ["auto", undefined]
+  ] as const)(
+    "lets the provider run where the source was %s",
+    async (source, saved) => {
+      mocks.config = {
+        provider: "bing",
+        enabled: false,
+        executionSource: source
+      }
+      mocks.test.mockResolvedValue({ ok: true, count: 5 })
+      render(<WebSearchSetupDialog onClose={onClose} />)
+      fireEvent.change(keyField(), { target: { value: "tvly-1" } })
+      fireEvent.click(check())
+
+      await waitFor(() => expect(mocks.updateConfig).toHaveBeenCalledOnce())
+      expect(mocks.updateConfig.mock.calls[0]?.[0].executionSource).toBe(saved)
+    }
+  )
+
   it("keeps the old settings and says why when the key does not work", async () => {
     mocks.test.mockResolvedValue({ ok: false, key: "auth failed" })
     render(<WebSearchSetupDialog onClose={onClose} />)
