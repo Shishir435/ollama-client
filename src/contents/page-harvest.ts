@@ -199,30 +199,25 @@ const moreButton = (pressed: WeakSet<Element>): HTMLElement | undefined => {
     )
 }
 
-/** A clock or a table changes fewer lines than this in a row. */
-const MIN_LOST_RUN = 4
-
-/** Rows are gone that the reading before still had. */
-const lostRows = (before: string, after: string): boolean => {
+/**
+ * Whether rows are gone that the reading before still had. Names and prices are
+ * as short as a clock or a counter, so for those `readBack` returns to where
+ * they were: rows are there again, and a clock has moved on.
+ */
+const lostRows = async (
+  before: string,
+  after: string,
+  readBack: () => Promise<string>
+): Promise<boolean> => {
   const lines = before.split("\n").filter((line) => line.trim())
   const kept = new Set(after.split("\n"))
-  const rows = lines.filter((line) => textWeight(line) >= MIN_NEW_WEIGHT)
-  const lost = rows.filter((row) => !kept.has(row)).length
-  if (lost >= 2 && lost > rows.length * 0.1) return true
-
-  /**
-   * Names and prices are as short as a counter, but a list drops neighbours
-   * together. A label many rows have, such as "In stock", tells nothing.
-   */
-  const seen = new Map<string, number>()
-  for (const line of lines) seen.set(line, (seen.get(line) ?? 0) + 1)
-  let run = 0
-  for (const line of lines) {
-    if (seen.get(line) !== 1) continue
-    run = kept.has(line) ? 0 : run + 1
-    if (run >= MIN_LOST_RUN) return true
-  }
-  return false
+  const lost = lines.filter((line) => !kept.has(line))
+  if (lost.length < 2) return false
+  const isLong = (line: string) => textWeight(line) >= MIN_NEW_WEIGHT
+  const longLost = lost.filter(isLong).length
+  if (longLost >= 2 && longLost > lines.filter(isLong).length * 0.1) return true
+  const back = new Set((await readBack()).split("\n"))
+  return lost.filter((line) => back.has(line)).length >= 2
 }
 
 /**
@@ -254,6 +249,11 @@ export const harvestPage = async ({
   const box = scroller ?? document.documentElement
   const { scrollTop: startTop, scrollLeft: left } = box
   const goTo = (top: number) => box.scrollTo({ top, left, behavior: "instant" })
+  const readAt = async (top: number) => {
+    goTo(top)
+    await pause(DRAW_MS, signal)
+    return read()
+  }
   const isAtEnd = () => box.scrollTop + box.clientHeight >= box.scrollHeight - 5
   /** A button that brought more once is pressed again without a wait. */
   let buttonWorks = false
@@ -302,7 +302,8 @@ export const harvestPage = async ({
         (stirred && (await nextPart(PROBE_MS)))
       if (!came) {
         /** Text that is swapped in place adds no height. */
-        if (!lostRows(text, read())) return { ...unchanged, steps }
+        if (!(await lostRows(text, read(), () => readAt(startTop))))
+          return { ...unchanged, steps }
       }
       changed = true
       goTo(0)
@@ -322,17 +323,19 @@ export const harvestPage = async ({
         break
       }
       const top = box.scrollTop
-      goTo(walking ? top + box.clientHeight * STEP : box.scrollHeight)
       steps++
-      await pause(DRAW_MS, signal)
-      const next = read()
-      if (!walking && lostRows(text, next)) {
-        walking = true
-        goTo(top)
-        await pause(DRAW_MS, signal)
-        text = read()
-        merged.add(text)
-        continue
+      const next = await readAt(
+        walking ? top + box.clientHeight * STEP : box.scrollHeight
+      )
+      if (!walking) {
+        const bottom = box.scrollTop
+        if (await lostRows(text, next, () => readAt(top))) {
+          walking = true
+          text = await readAt(top)
+          merged.add(text)
+          continue
+        }
+        if (box.scrollTop !== bottom) goTo(bottom)
       }
       text = next
       merged.add(text)

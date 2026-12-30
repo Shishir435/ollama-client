@@ -40,15 +40,15 @@ addEventListener("scroll", () => {
 })`
 
 /** Keeps only the rows on screen, so no single moment has the whole list. */
-const dropping = (row: string) => `
-list.style.cssText = "position:relative;height:${ROWS * ROW_HEIGHT}px"
+const dropping = (row: string, height = ROW_HEIGHT, spare = 2) => `
+list.style.cssText = "position:relative;height:${ROWS * height}px"
 const draw = () => {
-  const first = Math.max(0, Math.floor(scrollY / ${ROW_HEIGHT}) - 2)
-  const last = Math.min(${ROWS}, first + Math.ceil(innerHeight / ${ROW_HEIGHT}) + 4)
+  const first = Math.max(0, Math.floor(scrollY / ${height}) - ${spare})
+  const last = Math.min(${ROWS}, first + Math.ceil(innerHeight / ${height}) + ${2 * spare})
   list.replaceChildren()
   for (let i = first; i < last; i++) {
     const item = ${row}
-    item.style.cssText = "position:absolute;top:" + i * ${ROW_HEIGHT} + "px"
+    item.style.cssText = "position:absolute;top:" + i * ${height} + "px"
     list.append(item)
   }
 }
@@ -64,6 +64,16 @@ const PAGES = {
     "<main></main>",
     dropping(
       'Object.assign(document.createElement("article"), { textContent: "Entry number " + i + "." })'
+    )
+  ),
+  /** Two or three captions on a screen, as in a list of photos. */
+  "/tall": page(
+    "Tall list",
+    "<main></main>",
+    dropping(
+      'Object.assign(document.createElement("article"), { textContent: "Entry number " + i + "." })',
+      400,
+      0
     )
   ),
   "/button": page(
@@ -110,6 +120,7 @@ for (const [path, title] of [
   ["/endless", "Endless list"],
   ["/dropping", "Dropping list"],
   ["/short", "Short list"],
+  ["/tall", "Tall list"],
   ["/button", "Button list"]
 ]) {
   test(`@critical every row is read: ${title}`, async ({ extension }) => {

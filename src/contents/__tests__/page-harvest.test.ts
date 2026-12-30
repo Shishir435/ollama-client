@@ -106,18 +106,38 @@ describe("harvestPage", () => {
     expect(top).toBe(200)
   })
 
-  it("walks a list that swaps short rows in place", async () => {
+  /** Rows of which only those on screen are in the page. */
+  const swapping = (perScreen: number, row: (i: number) => string) => () => {
+    const height = SCREEN / perScreen
+    const first = Math.floor(top / height)
+    return Array.from({ length: perScreen }, (_, i) => row(first + i)).join(
+      "\n"
+    )
+  }
+
+  it.each([
+    ["with a label they share", 5, (i: number) => `Boat ${i}\nIn stock`],
+    ["with values that recur", 5, (i: number) => `Boat ${i}\n${i % 7} stars`],
+    ["of which two fit the screen", 2, (i: number) => `Boat ${i}`]
+  ])("walks a list that swaps short rows %s", async (_, perScreen, row) => {
     addRows(0, 40)
-    const swapped = () => {
-      const first = Math.floor(top / ROW)
-      return Array.from({ length: SCREEN / ROW }, (_, i) => first + i)
-        .map((i) => `Boat ${i}\nIn stock\n$${i * 7}`)
-        .join("\n")
-    }
-    const { shown } = await harvest({ read: swapped })
+    top = 700
+    const { shown } = await harvest({ read: swapping(perScreen, row) })
     const lines = shown?.split("\n")
-    for (let i = 0; i < 40; i++) expect(lines).toContain(`Boat ${i}`)
-    expect(top).toBe(0)
+    const rows = (40 * ROW * perScreen) / SCREEN
+    for (let i = 0; i < rows; i++) expect(lines).toContain(`Boat ${i}`)
+    expect(top).toBe(700)
+  })
+
+  it("walks a list of short rows that also grows", async () => {
+    addRows(0, 10)
+    onScroll = () => {
+      if (top >= rowCount() * ROW - SCREEN && rowCount() < 30)
+        setTimeout(() => addRows(rowCount(), 10), 20)
+    }
+    const { shown } = await harvest({ read: swapping(5, (i) => `Boat ${i}`) })
+    const lines = shown?.split("\n")
+    for (let i = 0; i < 30; i++) expect(lines).toContain(`Boat ${i}`)
   })
 
   it("does not take numbers that change in place for a list", async () => {
