@@ -62,6 +62,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The first start saves the chosen model once. Before, each part of the side
+  panel saved it again, which could reach Chrome's limit on synced writes and
+  make the next settings change fail.
 - An API key saved for a custom Ollama server is sent to it. Before, it was
   saved but never used, so a server behind a login refused every request.
 - Chats imported without "Also add to memory" stay out of memory. Before, they

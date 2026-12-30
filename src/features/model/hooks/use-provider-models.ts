@@ -33,11 +33,17 @@ import { ProviderManager } from "@/lib/providers/manager"
 import { isLocalProviderBaseUrl } from "@/lib/providers/provider-errors"
 import {
   isSelectedModelRef,
+  readSelectedModelRef,
   resolveModelRefFromModels,
   saveSelectedModelRef
 } from "@/lib/providers/selected-model"
 import { type ProviderCapabilities, ProviderId } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
+import {
+  readSetting,
+  removeSetting,
+  writeSetting
+} from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import {
@@ -192,32 +198,74 @@ const fetchProviderVersion = async (providerId: string): Promise<string> => {
   )
 }
 
-const migrateLegacyModelSelection = async ({
-  legacyModelId,
-  models,
-  persistSelectedModel,
-  setSelectionConflictModel
-}: {
-  legacyModelId: string
+/**
+ * Bring the saved choice of model into order: keep the legacy name in step
+ * with the ref, and with no ref, find one for the legacy name or start with
+ * the first chat model. It goes by what is stored now, not by what a
+ * component last rendered, so it never replaces a choice made meanwhile.
+ */
+const settleSelectedModel = async (
   models: ProvidersListModelsResult["models"]
-  persistSelectedModel: (modelId: string, providerId?: string) => Promise<void>
-  setSelectionConflictModel: (value: string | null) => void
-}): Promise<void> => {
-  const resolved = resolveModelRefFromModels(legacyModelId, models)
-  if (resolved.ref) {
-    await persistSelectedModel(resolved.ref.modelId, resolved.ref.providerId)
-    setSelectionConflictModel(null)
+): Promise<void> => {
+  const [ref, legacyModelId, conflict] = await Promise.all([
+    readSelectedModelRef(),
+    readSetting(SETTINGS.SELECTED_MODEL),
+    readSetting(SETTINGS.SELECTION_CONFLICT_MODEL)
+  ])
+  if (ref) {
+    if (legacyModelId !== ref.modelId)
+      await writeSetting(SETTINGS.SELECTED_MODEL, ref.modelId)
+    if (conflict) await removeSetting(SETTINGS.SELECTION_CONFLICT_MODEL)
     return
   }
+
+  if (!legacyModelId) {
+    const first = models.find(
+      (model) =>
+        isChatModel(model) &&
+        !isEmbeddingModel(model.name, model.details?.families || [])
+    )
+    if (first?.providerId)
+      await saveSelectedModelRef({
+        providerId: first.providerId,
+        modelId: first.name
+      })
+    return
+  }
+
+  const resolved = resolveModelRefFromModels(legacyModelId, models)
+  if (resolved.ref) return saveSelectedModelRef(resolved.ref)
   if (resolved.ambiguous) {
-    setSelectionConflictModel(legacyModelId)
+    if (conflict !== legacyModelId)
+      await writeSetting(SETTINGS.SELECTION_CONFLICT_MODEL, legacyModelId)
     return
   }
 
   const mapping = await ProviderManager.getModelMapping(legacyModelId)
-  if (!mapping?.providerId) return
-  await persistSelectedModel(legacyModelId, mapping.providerId)
-  setSelectionConflictModel(null)
+  if (mapping?.providerId)
+    await saveSelectedModelRef({
+      providerId: mapping.providerId,
+      modelId: legacyModelId
+    })
+}
+
+/**
+ * A dozen components use this hook at once. Settling one at a time lets the
+ * first do the work and the rest find it done. When each saved on its own, a
+ * first run used up Chrome's 120 synced writes a minute, and the user's own
+ * choice of model was then refused.
+ */
+let settling: Promise<void> = Promise.resolve()
+const settleInTurn = (models: ProvidersListModelsResult["models"]) => {
+  settling = settling
+    .then(() => settleSelectedModel(models))
+    .catch((error) => {
+      logger.error(
+        "Failed to migrate selected model reference",
+        "useProviderModels",
+        { error }
+      )
+    })
 }
 
 /**
@@ -227,13 +275,12 @@ export const useProviderModels = () => {
   const { t } = useTranslation()
   const queryClientInstance = useQueryClient()
 
-  const [legacyModel, setSelectedModel, { isLoading: isLegacyModelLoading }] =
-    useSetting(SETTINGS.SELECTED_MODEL)
-  const [
-    storedModelRef,
-    setSelectedModelRef,
-    { isLoading: isModelRefLoading }
-  ] = useSetting(SETTINGS.SELECTED_MODEL_REF)
+  const [legacyModel, , { isLoading: isLegacyModelLoading }] = useSetting(
+    SETTINGS.SELECTED_MODEL
+  )
+  const [storedModelRef, , { isLoading: isModelRefLoading }] = useSetting(
+    SETTINGS.SELECTED_MODEL_REF
+  )
   const [selectionConflictModel, setSelectionConflictModel] = useSetting(
     SETTINGS.SELECTION_CONFLICT_MODEL
   )
@@ -452,10 +499,8 @@ export const useProviderModels = () => {
           modelId
         })
       await saveSelectedModelRef({ providerId: provider, modelId })
-      await setSelectedModel(modelId)
-      await setSelectedModelRef({ providerId: provider, modelId })
     },
-    [models, setSelectedModel, setSelectedModelRef, workspace]
+    [models, workspace]
   )
 
   useEffect(() => {
@@ -469,55 +514,20 @@ export const useProviderModels = () => {
     )
       return
 
-    const runMigration = async () => {
-      if (selectedModelRef) {
-        if (legacyModel !== selectedModelRef.modelId) {
-          await setSelectedModel(selectedModelRef.modelId)
-        }
-        if (selectionConflictModel) await setSelectionConflictModel(null)
-        return
-      }
-
-      if (!legacyModel) {
-        const firstChatModel = models.find(
-          (model) =>
-            isChatModel(model) &&
-            !isEmbeddingModel(model.name, model.details?.families || [])
-        )
-        if (firstChatModel?.providerId) {
-          await persistSelectedModel(
-            firstChatModel.name,
-            firstChatModel.providerId
-          )
-        }
-        return
-      }
-
-      await migrateLegacyModelSelection({
-        legacyModelId: legacyModel,
-        models,
-        persistSelectedModel,
-        setSelectionConflictModel
-      })
-    }
-    runMigration().catch((error) => {
-      logger.error(
-        "Failed to migrate selected model reference",
-        "useProviderModels",
-        { error }
-      )
-    })
+    const settled =
+      selectedModelRef !== null &&
+      selectedModelRef.modelId === legacyModel &&
+      !selectionConflictModel
+    if (settled) return
+    settleInTurn(models)
   }, [
     isLegacyModelLoading,
     isModelRefLoading,
     legacyModel,
     models,
-    persistSelectedModel,
     workspace,
     selectedModelRef,
-    selectionConflictModel,
-    setSelectedModel,
-    setSelectionConflictModel
+    selectionConflictModel
   ])
 
   const { data: version = null, error: versionRawError } = useQuery({

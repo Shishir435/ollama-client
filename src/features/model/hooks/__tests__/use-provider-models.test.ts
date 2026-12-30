@@ -12,6 +12,8 @@ import { ProviderFactory } from "@/lib/providers/factory"
 import { ProviderManager } from "@/lib/providers/manager"
 import { ProviderId } from "@/lib/providers/types"
 import { queryKeys } from "@/lib/query-keys"
+import { writeSetting } from "@/lib/storage/setting-access"
+import { SETTINGS } from "@/lib/storage/settings"
 import { emptyCatalog } from "@/lib/workspaces/catalog"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import { useProviderModels } from "../use-provider-models"
@@ -87,6 +89,21 @@ vi.mock("@/hooks/use-setting", () => ({
   ])
 }))
 
+/** What storage holds, which the hook reads before it saves a choice itself. */
+const stored = vi.hoisted(() => new Map<string, unknown>())
+vi.mock("@/lib/storage/setting-access", () => ({
+  readSetting: vi.fn(
+    async (setting: { key: string; defaultValue: unknown }) =>
+      stored.get(setting.key) ?? setting.defaultValue
+  ),
+  writeSetting: vi.fn(async (setting: { key: string }, value: unknown) => {
+    stored.set(setting.key, value)
+  }),
+  removeSetting: vi.fn(async (setting: { key: string }) => {
+    stored.delete(setting.key)
+  })
+}))
+
 vi.mock("@/lib/providers/factory", () => ({
   ProviderFactory: {
     getProvider: vi.fn().mockResolvedValue(mockOllamaProvider)
@@ -155,6 +172,7 @@ const mockRpc = (
 describe("useProviderModels", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    stored.clear()
     vi.mocked(useSetting).mockImplementation(((descriptor: {
       defaultValue: unknown
     }) => [
@@ -574,9 +592,7 @@ describe("useProviderModels", () => {
     })
 
     it("marks legacy selected model as a conflict when multiple providers expose it", async () => {
-      const setSelectionConflictModel = vi.fn().mockResolvedValue(undefined)
-      const setSelectedModel = vi.fn().mockResolvedValue(undefined)
-      const setSelectedModelRef = vi.fn().mockResolvedValue(undefined)
+      stored.set(SETTINGS.SELECTED_MODEL.key, "shared-model")
       const providers = [
         {
           id: "ollama",
@@ -642,13 +658,7 @@ describe("useProviderModels", () => {
         defaultValue: unknown
       }) => {
         if (descriptor.key === "provider-selected-model") {
-          return ["shared-model", setSelectedModel, { isLoading: false }]
-        }
-        if (descriptor.key === "provider-selected-model-ref") {
-          return [null, setSelectedModelRef, { isLoading: false }]
-        }
-        if (descriptor.key === "provider-selection-conflict-model") {
-          return [null, setSelectionConflictModel, { isLoading: false }]
+          return ["shared-model", vi.fn(), { isLoading: false }]
         }
         return [descriptor.defaultValue, vi.fn(), { isLoading: false }]
       }) as never)
@@ -661,11 +671,59 @@ describe("useProviderModels", () => {
         expect(result.current.models).toHaveLength(2)
       })
       await waitFor(() => {
-        expect(setSelectionConflictModel).toHaveBeenCalledWith("shared-model")
+        expect(stored.get(SETTINGS.SELECTION_CONFLICT_MODEL.key)).toBe(
+          "shared-model"
+        )
       })
 
-      expect(setSelectedModel).not.toHaveBeenCalled()
-      expect(setSelectedModelRef).not.toHaveBeenCalled()
+      expect(stored.has(SETTINGS.SELECTED_MODEL_REF.key)).toBe(false)
+    })
+
+    describe("a first run with nothing chosen yet", () => {
+      const savedRefs = () =>
+        vi
+          .mocked(writeSetting)
+          .mock.calls.filter(
+            ([setting]) => setting.key === SETTINGS.SELECTED_MODEL_REF.key
+          )
+          .map(([, value]) => value)
+
+      const openComponents = async (count: number) => {
+        const wrapper = createWrapper()
+        const hooks = Array.from({ length: count }, () =>
+          renderHook(() => useProviderModels(), { wrapper })
+        )
+        for (const { result } of hooks)
+          await waitFor(() =>
+            expect(result.current.models.length).toBeGreaterThan(0)
+          )
+        await act(async () => {})
+      }
+
+      beforeEach(() =>
+        mockRpc({
+          models: mockModelList.map((model) => ({
+            ...model,
+            providerId: "ollama"
+          })),
+          failures: []
+        })
+      )
+
+      it("saves the starting model once, however many components are open", async () => {
+        await openComponents(6)
+        await waitFor(() => expect(savedRefs()).toHaveLength(1))
+        expect(vi.mocked(writeSetting)).toHaveBeenCalledTimes(2)
+      })
+
+      it("keeps a model saved while the components were still loading", async () => {
+        const chosen = { providerId: "ollama", modelId: "chosen-elsewhere" }
+        stored.set(SETTINGS.SELECTED_MODEL_REF.key, chosen)
+        stored.set(SETTINGS.SELECTED_MODEL.key, chosen.modelId)
+        await openComponents(2)
+        expect(savedRefs()).toEqual([])
+        expect(stored.get(SETTINGS.SELECTED_MODEL_REF.key)).toEqual(chosen)
+      })
     })
   })
 
