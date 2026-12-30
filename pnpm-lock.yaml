@@ -187,7 +187,7 @@ overrides:
   '@astrojs/markdown-remark@<7.3.0': 7.3.0
   astro@<7.2.8: 7.2.10
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
-  ws@>=8.0.0 <8.23.0: 8.23.0
+  ws@>=8.0.0 <8.23.2: 8.23.4
   brace-expansion@>=3.0.0 <5.0.12: 5.0.12
   css-select@<7.0.0: 7.0.0
   dompurify@<3.5.0: 3.5.0
@@ -509,13 +509,13 @@ importers:
         version: 7.4.0(supports-color@7.2.0)
       '@astrojs/mdx':
         specifier: ^8.2.0
-        version: 8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.5.0)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
+        version: 8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.5.0)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
       '@astrojs/sitemap':
         specifier: ^3.7.8
         version: 3.7.8
       '@astrojs/starlight':
         specifier: ^0.43.3
-        version: 0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)
+        version: 0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)
       '@fontsource-variable/geist':
         specifier: ^5.2.9
         version: 5.2.9
@@ -524,10 +524,10 @@ importers:
         version: 5.2.8
       '@vercel/functions':
         specifier: ^3.9.5
-        version: 3.9.5(ws@8.23.0)
+        version: 3.9.5(ws@8.23.4)
       astro-og-canvas:
         specifier: ^0.12.0
-        version: 0.12.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
+        version: 0.12.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
       canvaskit-wasm:
         specifier: ^0.41.1
         version: 0.41.1
@@ -536,7 +536,7 @@ importers:
         version: 3.0.0(playwright@1.60.0)
       starlight-typedoc:
         specifier: ^0.23.3
-        version: 0.23.3(@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0))(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(@typescript/typescript6@6.0.2)))(typedoc@0.28.20(@typescript/typescript6@6.0.2))
+        version: 0.23.3(@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0))(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(@typescript/typescript6@6.0.2)))(typedoc@0.28.20(@typescript/typescript6@6.0.2))
       typedoc:
         specifier: ^0.28.20
         version: 0.28.20(@typescript/typescript6@6.0.2)
@@ -549,7 +549,7 @@ importers:
         version: 4.3.0
       astro:
         specifier: 7.5.2
-        version: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+        version: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       postcss:
         specifier: 8.5.23
         version: 8.5.23
@@ -3695,7 +3695,7 @@ packages:
     engines: {node: '>= 20'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
-      ws: 8.23.0
+      ws: 8.23.4
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-web-identity':
         optional: true
@@ -4207,7 +4207,6 @@ packages:
 
   concat-stream@1.6.2:
     resolution: {integrity: sha512-27HBghJxjiZtIk3Ycvn/4kbJk/1uZuJFfuPEns6LaEvpvG1f0hTea8lilrouyo9mVc2GWdcEZ8OLoGmSADlrCw==}
-    engines: {'0': node >= 0.8}
 
   confbox@0.1.8:
     resolution: {integrity: sha512-RMtmw0iFkeR4YV+fUOSucriAQNb9g8zFR52MWCtl+cCZOFRNL6zeB395vPzFhEjjn4fMxXudmELnl/KF/WrK6w==}
@@ -7947,8 +7946,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -8227,20 +8226,20 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/mdx@8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.4.10)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))':
+  '@astrojs/mdx@8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.4.10)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
       '@astrojs/markdown-satteri': 0.4.10
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       es-module-lexer: 3.0.6
     optionalDependencies:
       '@astrojs/markdown-remark': 7.4.0(supports-color@7.2.0)
 
-  '@astrojs/mdx@8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.5.0)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))':
+  '@astrojs/mdx@8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.5.0)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
       '@astrojs/markdown-satteri': 0.5.0
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       es-module-lexer: 3.0.6
     optionalDependencies:
       '@astrojs/markdown-remark': 7.4.0(supports-color@7.2.0)
@@ -8259,16 +8258,16 @@ snapshots:
       sitemap: 10.0.0
       zod: 4.6.7
 
-  '@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)':
+  '@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.10
-      '@astrojs/mdx': 8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.4.10)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
+      '@astrojs/mdx': 8.2.0(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@astrojs/markdown-satteri@0.4.10)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
       '@astrojs/sitemap': 3.7.8
       '@pagefind/default-ui': 1.5.2
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
-      astro-expressive-code: 0.44.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      astro-expressive-code: 0.44.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
       bcp-47: 2.1.0
       hast-util-format: 1.1.0
       hast-util-select: 6.0.4
@@ -10569,11 +10568,11 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.9.5(ws@8.23.0)':
+  '@vercel/functions@3.9.5(ws@8.23.4)':
     dependencies:
       '@vercel/oidc': 3.8.5
     optionalDependencies:
-      ws: 8.23.0
+      ws: 8.23.4
 
   '@vercel/oidc@3.8.5':
     dependencies:
@@ -10840,20 +10839,20 @@ snapshots:
 
   astring@1.9.0: {}
 
-  astro-expressive-code@0.44.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)):
+  astro-expressive-code@0.44.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)):
     dependencies:
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       rehype-expressive-code: 0.44.0
       url-extras: 0.1.0
 
-  astro-og-canvas@0.12.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)):
+  astro-og-canvas@0.12.0(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)):
     dependencies:
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       canvaskit-wasm: 0.41.1
       deterministic-object-hash: 2.0.2
       entities: 8.0.0
 
-  astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1):
+  astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.6.0
       '@astrojs/internal-helpers': 0.14.0
@@ -10901,7 +10900,7 @@ snapshots:
       tinyps: 0.5.2
       ultrahtml: 1.7.0
       unifont: 1.1.0
-      unstorage: 1.17.6(@vercel/functions@3.9.5(ws@8.23.0))
+      unstorage: 1.17.6(@vercel/functions@3.9.5(ws@8.23.4))
       verkit: 0.5.0
       vite: 8.4.4(@types/node@22.20.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.4(@types/node@22.20.1)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))
@@ -12165,7 +12164,7 @@ snapshots:
       '@types/ws': 8.18.1
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -12659,7 +12658,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.23.0
+      ws: 8.23.4
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -14631,7 +14630,7 @@ snapshots:
       '@bazel/runfiles': 6.5.0
       jszip: 3.10.1
       tmp: 0.2.7
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -14885,10 +14884,10 @@ snapshots:
 
   stackback@0.0.2: {}
 
-  starlight-typedoc@0.23.3(@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0))(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(@typescript/typescript6@6.0.2)))(typedoc@0.28.20(@typescript/typescript6@6.0.2)):
+  starlight-typedoc@0.23.3(@astrojs/starlight@0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0))(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(typedoc-plugin-markdown@4.14.1(typedoc@0.28.20(@typescript/typescript6@6.0.2)))(typedoc@0.28.20(@typescript/typescript6@6.0.2)):
     dependencies:
-      '@astrojs/starlight': 0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)
-      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.0))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
+      '@astrojs/starlight': 0.43.3(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@typescript/typescript6@6.0.2)(astro@7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1))(supports-color@7.2.0)
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0(supports-color@7.2.0))(@types/node@22.20.1)(@vercel/functions@3.9.5(ws@8.23.4))(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.1)(yaml@2.9.1)
       github-slugger: 2.0.0
       typedoc: 0.28.20(@typescript/typescript6@6.0.2)
       typedoc-plugin-markdown: 4.14.1(typedoc@0.28.20(@typescript/typescript6@6.0.2))
@@ -15284,7 +15283,7 @@ snapshots:
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
 
-  unstorage@1.17.6(@vercel/functions@3.9.5(ws@8.23.0)):
+  unstorage@1.17.6(@vercel/functions@3.9.5(ws@8.23.4)):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -15295,7 +15294,7 @@ snapshots:
       ofetch: 1.5.1
       ufo: 1.6.4
     optionalDependencies:
-      '@vercel/functions': 3.9.5(ws@8.23.0)
+      '@vercel/functions': 3.9.5(ws@8.23.4)
 
   update-browserslist-db@1.2.3(browserslist@4.28.2):
     dependencies:
@@ -15609,7 +15608,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.0: {}
+  ws@8.23.4: {}
 
   wsl-utils@0.3.1:
     dependencies:
