@@ -809,7 +809,9 @@
       "retry": "重试",
       "cloud_plan_unknown": "Ollama 未说明所需套餐。可用性取决于你的账户。",
       "sort_az": "按 A 到 Z 排序（当前为 Z 到 A）",
-      "sort_za": "按 Z 到 A 排序（当前为 A 到 Z）"
+      "sort_za": "按 Z 到 A 排序（当前为 A 到 Z）",
+      "cloud_credits": "消耗额度",
+      "cloud_credits_hint": "无需订阅,但 Ollama 会对每次请求收取用量额度。"
     },
     "version": {
       "tooltip": "Provider 版本: {{version}}"
@@ -2390,7 +2392,9 @@
         "label": "网页搜索的 API 密钥(可选)",
         "description": "来自你的 ollama.com 账户。仅用于网页搜索,绝不会发送到本地 Ollama。本地模型不需要密钥,云模型使用 Ollama 已登录的账户。",
         "not_used": "网页搜索尚未使用 Ollama。请在此处选择:"
-      }
+      },
+      "show_off": "显示已关闭的服务商({{count}})",
+      "hide_off": "隐藏已关闭的服务商"
     },
     "migration": {
       "title": "数据迁移",

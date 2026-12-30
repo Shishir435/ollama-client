@@ -809,7 +809,9 @@
       "retry": "Réessayer",
       "cloud_plan_unknown": "Ollama n’a pas précisé l’offre requise. La disponibilité dépend de votre compte.",
       "sort_az": "Trier de A à Z (actuellement de Z à A)",
-      "sort_za": "Trier de Z à A (actuellement de A à Z)"
+      "sort_za": "Trier de Z à A (actuellement de A à Z)",
+      "cloud_credits": "utilise des crédits",
+      "cloud_credits_hint": "Aucun abonnement requis, mais Ollama facture des crédits d’utilisation à chaque requête."
     },
     "version": {
       "tooltip": "Version d'Provider : {{version}}"
@@ -2390,7 +2392,9 @@
         "label": "Clé API pour la recherche web (facultatif)",
         "description": "Depuis votre compte ollama.com. Elle sert uniquement à la recherche web et n'est jamais envoyée à votre Ollama local. Les modèles locaux n'ont pas besoin de clé, et les modèles cloud utilisent le compte auquel Ollama est connecté.",
         "not_used": "La recherche web n'utilise pas encore Ollama. Choisissez-le ici :"
-      }
+      },
+      "show_off": "Afficher les fournisseurs désactivés ({{count}})",
+      "hide_off": "Masquer les fournisseurs désactivés"
     },
     "migration": {
       "title": "Migration des données",

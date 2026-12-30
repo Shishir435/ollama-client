@@ -30,6 +30,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Ollama cloud models that need no subscription say "Uses credits" instead of
+  "Free", as Ollama charges for each request.
+- Settings, Models lists the providers you use. If more than three are turned
+  off, they are folded into one row.
 - New installs start with Tavily's web search, which needs a free key, instead of
   Bing. "Set up web search" under "More" in the chat box asks for it. Bing
   answered automated searches mostly with unrelated pages. It can still be

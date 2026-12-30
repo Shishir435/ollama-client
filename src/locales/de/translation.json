@@ -809,7 +809,9 @@
       "retry": "Erneut versuchen",
       "cloud_plan_unknown": "Ollama hat den erforderlichen Tarif nicht gemeldet. Die Verfügbarkeit hängt von deinem Konto ab.",
       "sort_az": "A bis Z sortieren (aktuell Z bis A)",
-      "sort_za": "Z bis A sortieren (aktuell A bis Z)"
+      "sort_za": "Z bis A sortieren (aktuell A bis Z)",
+      "cloud_credits": "kostet Guthaben",
+      "cloud_credits_hint": "Kein Abo nötig, aber Ollama berechnet für jede Anfrage Guthaben."
     },
     "version": {
       "tooltip": "Provider-Version: {{version}}"
@@ -2390,7 +2392,9 @@
         "label": "API-Schlüssel für die Websuche (optional)",
         "description": "Aus deinem ollama.com-Konto. Wird nur für die Websuche verwendet und nie an dein lokales Ollama gesendet. Lokale Modelle brauchen keinen Schlüssel, und Cloud-Modelle nutzen das Konto, mit dem Ollama angemeldet ist.",
         "not_used": "Die Websuche nutzt Ollama noch nicht. Wähle es dort aus:"
-      }
+      },
+      "show_off": "Ausgeschaltete Anbieter anzeigen ({{count}})",
+      "hide_off": "Ausgeschaltete Anbieter ausblenden"
     },
     "migration": {
       "title": "Datenmigration",

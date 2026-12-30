@@ -809,7 +809,9 @@
       "retry": "再試行",
       "cloud_plan_unknown": "Ollamaは必要なプランを報告していません。利用可否はアカウントによって異なります。",
       "sort_az": "A→Zで並べ替え（現在はZ→A）",
-      "sort_za": "Z→Aで並べ替え（現在はA→Z）"
+      "sort_za": "Z→Aで並べ替え（現在はA→Z）",
+      "cloud_credits": "クレジットを使用",
+      "cloud_credits_hint": "サブスクリプションは不要ですが、リクエストごとに Ollama の利用クレジットがかかります。"
     },
     "version": {
       "tooltip": "Providerバージョン: {{version}}"
@@ -2390,7 +2392,9 @@
         "label": "ウェブ検索用の API キー(任意)",
         "description": "ollama.com アカウントのキーです。ウェブ検索にのみ使用され、ローカルの Ollama には送信されません。ローカルモデルにキーは不要で、クラウドモデルは Ollama がサインインしているアカウントを使用します。",
         "not_used": "ウェブ検索はまだ Ollama を使用していません。こちらで選択してください:"
-      }
+      },
+      "show_off": "オフのプロバイダーを表示({{count}})",
+      "hide_off": "オフのプロバイダーを隠す"
     },
     "migration": {
       "title": "データ移行",

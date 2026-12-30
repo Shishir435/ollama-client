@@ -85,6 +85,9 @@ import {
 } from "./model-menu-parts"
 import { ModelPullInline } from "./model-pull-inline"
 
+/** Ollama's name for its plan without a subscription, which pays per request. */
+const NO_SUBSCRIPTION_PLAN = "free"
+
 /**
  * The glyph for one model row.
  *
@@ -972,8 +975,11 @@ export const ModelMenu = ({
                                   title={
                                     [
                                       model.cloud?.description,
-                                      !model.cloud?.requiredPlan &&
-                                        t("model.menu.cloud_plan_unknown")
+                                      !model.cloud?.requiredPlan
+                                        ? t("model.menu.cloud_plan_unknown")
+                                        : model.cloud.requiredPlan ===
+                                            NO_SUBSCRIPTION_PLAN &&
+                                          t("model.menu.cloud_credits_hint")
                                     ]
                                       .filter(Boolean)
                                       .join("\n\n") || undefined
@@ -981,7 +987,12 @@ export const ModelMenu = ({
                                   className="mt-0.5 block truncate text-micro capitalize text-muted-foreground">
                                   {t("model.menu.cloud_badge", {
                                     plan: model.cloud?.requiredPlan
-                                      ? ` · ${model.cloud.requiredPlan}`
+                                      ? ` · ${
+                                          model.cloud.requiredPlan ===
+                                          NO_SUBSCRIPTION_PLAN
+                                            ? t("model.menu.cloud_credits")
+                                            : model.cloud.requiredPlan
+                                        }`
                                       : ""
                                   })}
                                 </span>
