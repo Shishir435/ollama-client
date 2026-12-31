@@ -11,8 +11,48 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [0.16.2]
 
+### Added
+
+- Web search reads the pages it finds. The model gets the passages that answer
+  the question from the top results, not only their two-line summaries, and the
+  sources show which pages were read. The pages are requested from your device
+  without cookies; excluded sites are skipped, and a switch in the web search
+  settings turns it off.
+- Endless feeds, long lists and pages with a "Load more" button are read past
+  what is on screen, including lists that remove rows as you scroll. Test lists
+  of 200 rows are read in full; before, 9 to 40 rows were. If a feed goes on, the
+  page preview offers to keep reading.
+
+- When a search provider refuses a search or answers something else, the chat
+  offers another one, and you can add its key without leaving the chat.
+- The key for Ollama's web search can also be added under Ollama in Settings,
+  Models.
+
 ### Changed
 
+- Ollama cloud models that need no subscription say "Uses credits" instead of
+  "Free", as Ollama charges for each request.
+- Settings, Models lists the providers you use. If more than three are turned
+  off, they are folded into one row.
+- New installs start with Tavily's web search, which needs a free key, instead of
+  Bing. "Set up web search" under "More" in the chat box asks for it. Bing
+  answered automated searches mostly with unrelated pages. It can still be
+  selected, and your current choice stays as it is.
+- Web search can be turned on for a chat whose model uses tools through the
+  fallback.
+- Search results that have nothing to do with the question are no longer used,
+  and the answer says that the search found nothing useful.
+- Pages are ready sooner: about half a second for a short page and one and a half
+  for a long one, where it was 3 and 9 seconds. The settings for scroll depth and
+  waiting apply only to the other scrolling methods now.
+- Adding files is up to twice as fast and takes less memory, as the built-in
+  search model uses several processor cores in one worker (Chrome and Edge).
+- Rewrite, Shorten, Fix grammar and Translate on selected text start at once with
+  Ollama models that would think first. A level you set for the model is kept.
+- Searching a page again with Find on this page does not read it again while the
+  panel is open.
+- The side panel reads its settings from storage about a third as often when it
+  opens, and typing a message no longer redraws the chat.
 - Long chats scroll and open faster. Each answer kept a full model menu ready in
   the background; it now loads when you click it.
 - After an answer, only the new messages are added to chat memory. Before, the
@@ -22,6 +62,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The first start saves the chosen model once. Before, each part of the side
+  panel saved it again, which could reach Chrome's limit on synced writes and
+  make the next settings change fail.
+- An API key saved for a custom Ollama server is sent to it. Before, it was
+  saved but never used, so a server behind a login refused every request.
 - Chats imported without "Also add to memory" stay out of memory. Before, they
   were added a few seconds after the side panel opened. To remove chats that were
   already added, clear chat memory in Settings.

@@ -1,3 +1,4 @@
+import { REWORDING_SELECTION_ACTION_IDS } from "@/application/selection-actions/actions"
 import { buildSelectionActionPrompt } from "@/application/selection-actions/prompt-builder"
 import { resolveTranslationTarget } from "@/application/selection-actions/translation-language"
 import type { SelectionActionMessage } from "@/application/selection-actions/types"
@@ -13,6 +14,7 @@ import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
+import { ProviderId } from "@/lib/providers/types"
 import { getStoredModelConfigFor } from "@/lib/repositories/model-configs"
 import { SELECTION_ACTION_SETTINGS } from "@/lib/storage/selection-action-settings"
 import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
@@ -92,6 +94,13 @@ export const handleSelectionAction = async (
         : {}
     )
 
+    /** A level the user chose for this model stays. */
+    const chosenEffort = modelParams.reasoning_effort
+    const skipsThinking =
+      provider.id === ProviderId.OLLAMA &&
+      (!chosenEffort || chosenEffort === "auto") &&
+      REWORDING_SELECTION_ACTION_IDS.includes(msg.payload.actionId)
+
     await provider.streamChat(
       {
         model,
@@ -118,7 +127,7 @@ export const handleSelectionAction = async (
         num_gpu: modelParams.num_gpu,
         num_batch: modelParams.num_batch,
         keep_alive: modelParams.keep_alive,
-        reasoningEffort: modelParams.reasoning_effort
+        reasoningEffort: skipsThinking ? "none" : chosenEffort
       },
       (chunk) => {
         if (isPortClosed()) return

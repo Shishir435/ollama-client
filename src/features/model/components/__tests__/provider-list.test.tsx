@@ -50,6 +50,67 @@ describe("ProviderList", () => {
     expect(onSelect).toHaveBeenCalledWith("openai")
   })
 
+  it("folds turned-off providers once there are many, but not the one being edited", () => {
+    const off = (id: string) => ({ ...providers[1], id, name: `Off ${id}` })
+    const list = (count: number, selectedId = "ollama") => (
+      <ProviderList
+        {...defaults}
+        providers={[
+          providers[0],
+          ...Array.from({ length: count }, (_, i) => off(`p${i}`))
+        ]}
+        selectedId={selectedId}
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+      />
+    )
+    const rows = () => screen.queryAllByRole("button", { name: /^Off/ })
+    const { rerender } = render(list(3))
+    expect(rows()).toHaveLength(3)
+
+    rerender(list(6))
+    expect(rows()).toHaveLength(0)
+    expect(screen.getByRole("button", { name: /^Ollama/ })).toBeVisible()
+
+    rerender(list(6, "p2"))
+    expect(rows()).toHaveLength(1)
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.providers.show_off" })
+    )
+    expect(rows()).toHaveLength(6)
+    fireEvent.click(
+      screen.getByRole("button", { name: "settings.providers.hide_off" })
+    )
+    expect(rows()).toHaveLength(1)
+  })
+
+  it("keeps what was typed in a turned-off provider when its row is closed", () => {
+    const off = (id: string) => ({ ...providers[1], id, name: `Off ${id}` })
+    const list = (expanded: boolean) => (
+      <ProviderList
+        {...defaults}
+        expanded={expanded}
+        providers={[providers[0], ...["a", "b", "c", "d", "e"].map(off)]}
+        selectedId="b"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}>
+        <input aria-label="model id" />
+      </ProviderList>
+    )
+    const { rerender } = render(list(true))
+    fireEvent.change(screen.getByLabelText("model id"), {
+      target: { value: "half-typed" }
+    })
+    rerender(list(false))
+    expect(screen.getByRole("button", { name: /^Off b/ })).toBeVisible()
+    rerender(list(true))
+    expect(screen.getByLabelText("model id")).toHaveValue("half-typed")
+  })
+
   it("renders an add-provider button and fires onAdd", () => {
     const onAdd = vi.fn()
     render(

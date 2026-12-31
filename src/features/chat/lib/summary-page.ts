@@ -6,11 +6,12 @@ import { browser } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
 import { queryCurrentPageTab } from "@/lib/current-page"
 import { getDisplayErrorMessage } from "@/lib/error-display"
+import { rereadOptions } from "@/lib/page-reread"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
 import { tabReadIssueMessageKey, type TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
-import type { PageRead } from "@/types"
+import type { PageRead, PageReread } from "@/types"
 
 export interface StagedSummaryPage {
   id: string
@@ -199,10 +200,10 @@ export const stageSummaryPage = async (prompt: string, untitled: string) => {
 }
 
 /**
- * Read the staged page again as the whole page, or as its main text only. The
+ * Read the staged page again: all of it, its main text only, or further down. The
  * text already staged stays when that fails. A send waits for the new text.
  */
-export const rereadSummaryPage = async (wholePage: boolean) => {
+export const rereadSummaryPage = async (how: PageReread) => {
   const { stagedSummaryPage: page, pageReadRequest } = chatInputStore.getState()
   if (!page || pageReadRequest) return
   const request = Symbol()
@@ -226,8 +227,7 @@ export const rereadSummaryPage = async (wholePage: boolean) => {
     const tabId = Number(page.id)
     const response = await readWithinLimit(tabId, {
       expectedUrl: page.url,
-      alreadyScrolled: true,
-      wholePage
+      ...rereadOptions(how)
     })
     if (!isCurrent()) return
     if (response.success === false || !response.html?.trim())

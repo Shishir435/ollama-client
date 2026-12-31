@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next"
 import { useChatContextSwitch } from "@/features/chat/hooks/use-chat-context-switch"
 import { useSelectedModelCapabilities } from "@/features/model/hooks/use-selected-model-capabilities"
+import { useToolFallbackEnabled } from "@/features/model/hooks/use-tool-fallback-enabled"
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { useWorkspace } from "@/features/workspaces/store"
@@ -19,6 +20,7 @@ import {
   parsePerSiteProfileSettings
 } from "@/lib/per-site-profiles"
 import { SETTINGS } from "@/lib/storage/settings"
+import { lacksSearchKey } from "@/lib/tools/web-search/types"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 
@@ -46,7 +48,7 @@ export interface ContextToggleAction {
  * capabilities and on web search being configured — the sheet should not have to
  * re-derive that.
  */
-export const useContextSettings = () => {
+export const useContextSettings = (setUpWebSearch: () => void) => {
   const { t } = useTranslation()
 
   const workspace = useWorkspace()
@@ -63,7 +65,8 @@ export const useContextSettings = () => {
   const [oldPatterns] = useSetting(SETTINGS.EXCLUDE_URL_PATTERNS)
   const [perSiteProfiles] = useSetting(SETTINGS.PER_SITE_PROFILES)
 
-  const { capabilities, isResolving } = useSelectedModelCapabilities()
+  const { capabilities, isResolving, modelRef } = useSelectedModelCapabilities()
+  const toolFallback = useToolFallbackEnabled(modelRef)
   const { config: webSearchConfig } = useWebSearchConfig()
   const [webSearchActive, setWebSearchActive] = useChatContextSwitch("web")
 
@@ -71,12 +74,17 @@ export const useContextSettings = () => {
   /**
    * The row is always there, because a row that appears only once web search
    * is set up and the model can call tools gave no way to learn either was
-   * missing. Unconfigured it opens the setting; configured, its check controls
+   * missing. Without a key it opens the setup; turned off, the setting; configured, its check controls
    * the per-device active flag, never the settings switch; and a model that
    * cannot call tools gets the row disabled with the reason.
    */
   const webSearchConfigured = Boolean(webSearchConfig.enabled)
-  const canCallTools = Boolean(capabilities?.toolCalling) || isResolving
+  const webSearchLacksKey =
+    lacksSearchKey(webSearchConfig) &&
+    (!webSearchConfigured ||
+      (webSearchConfig.executionSource ?? "client") === "client")
+  const canCallTools =
+    Boolean(capabilities?.toolCalling) || toolFallback || isResolving
 
   // Each row carries one stable label. They used to change with state — "Tabs"
   // became "Tab+" and "RAG" became "RAG+" when switched on — which made the
@@ -125,11 +133,13 @@ export const useContextSettings = () => {
           label: t("chat.context.rows.web"),
           description: t("workspaces.restricted")
         }
-      : !webSearchConfigured
+      : !webSearchConfigured || webSearchLacksKey
         ? {
             key: "web",
             scope: "chat",
-            onClick: () => void openSettingsFocus("web-search-enabled"),
+            onClick: webSearchLacksKey
+              ? setUpWebSearch
+              : () => void openSettingsFocus("web-search-enabled"),
             icon: Search,
             label: t("chat.context.rows.web_setup")
           }

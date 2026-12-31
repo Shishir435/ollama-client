@@ -1,6 +1,9 @@
 import { create } from "zustand"
 import { logger } from "@/lib/logger"
-import { setWebSearchConfig } from "@/lib/tools/web-search"
+import {
+  setWebSearchConfig,
+  type WebSearchProviderId
+} from "@/lib/tools/web-search"
 
 /** How long Undo stays offered before a removed search key is really deleted. */
 export const KEY_REMOVAL_UNDO_MS = 6000
@@ -14,9 +17,11 @@ export const KEY_REMOVAL_UNDO_MS = 6000
  * this module keeps the timer for as long as the page lives, commits early
  * when the page goes away, and writes the result to storage.
  */
-const keyRemovalStore = create<{ provider: string | null }>(() => ({
-  provider: null
-}))
+const keyRemovalStore = create<{ provider: WebSearchProviderId | null }>(
+  () => ({
+    provider: null
+  })
+)
 
 /** Components subscribe through this name: React Compiler caches a call it cannot tell is a hook. */
 const useKeyRemovalStore = keyRemovalStore
@@ -32,21 +37,26 @@ const stopTimer = () => {
 }
 
 /**
- * Deletes the key, unless the stored provider changed or its key is already
- * gone. A failed write leaves the key saved, so the user is told it is still
+ * Deletes that provider's key, also when another provider is in use. A failed write leaves the key saved, so the user is told it is still
  * in use rather than shown a removal that never happened.
  */
-const commit = async (provider: string): Promise<void> => {
+const commit = async (provider: WebSearchProviderId): Promise<void> => {
   stopTimer()
   keyRemovalStore.setState({ provider: null })
   const onFailure = reportFailure
   reportFailure = undefined
   try {
     await setWebSearchConfig((stored) => {
-      if (stored.provider !== provider || !stored.apiKey) return
+      const inUse = stored.provider === provider
+      const saved = inUse ? stored.apiKey : stored.apiKeysByProvider?.[provider]
+      if (!saved) return
       const { [provider]: _removed, ...otherKeys } =
         stored.apiKeysByProvider ?? {}
-      return { ...stored, apiKey: "", apiKeysByProvider: otherKeys }
+      return {
+        ...stored,
+        ...(inUse && { apiKey: "" }),
+        apiKeysByProvider: otherKeys
+      }
     })
   } catch (error) {
     logger.error("Web search key removal failed", "webSearchKeyRemoval", {
@@ -64,7 +74,7 @@ export const flushWebSearchKeyRemoval = (): Promise<void> => {
 }
 
 export const queueWebSearchKeyRemoval = (
-  provider: string,
+  provider: WebSearchProviderId,
   onFailure?: () => void
 ): void => {
   stopTimer()

@@ -159,7 +159,7 @@ describe("ChatInputBox", () => {
     })
   })
 
-  it("opens prompt sheet on ctrl slash", () => {
+  it("opens prompt sheet on ctrl slash", async () => {
     render(<ChatInputBox onSend={vi.fn()} stopGeneration={vi.fn()} />)
 
     fireEvent.keyDown(
@@ -170,10 +170,10 @@ describe("ChatInputBox", () => {
       }
     )
 
-    expect(screen.getByText("Prompt sheet open")).toBeInTheDocument()
+    expect(await screen.findByText("Prompt sheet open")).toBeInTheDocument()
   })
 
-  it("opens prompt sheet on cmd slash, for macOS", () => {
+  it("opens prompt sheet on cmd slash, for macOS", async () => {
     render(<ChatInputBox onSend={vi.fn()} stopGeneration={vi.fn()} />)
 
     fireEvent.keyDown(
@@ -181,7 +181,7 @@ describe("ChatInputBox", () => {
       { key: "/", metaKey: true }
     )
 
-    expect(screen.getByText("Prompt sheet open")).toBeInTheDocument()
+    expect(await screen.findByText("Prompt sheet open")).toBeInTheDocument()
   })
 
   it("does not open the prompt sheet for a plain slash", () => {

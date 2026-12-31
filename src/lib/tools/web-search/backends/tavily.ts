@@ -33,6 +33,9 @@ export const tavilyBackend: WebSearchBackend = {
   access: "api-key",
   fields: ["apiKey"],
   baseUrl: TAVILY_SEARCH_ENDPOINT,
+  apiKeyDescriptionKey: "settings.web_search.tavily_description",
+  apiKeyUrl: "https://app.tavily.com",
+  freeKey: true,
   supports: { safeSearch: false, timeRange: true },
   validateConfig: requireApiKey,
   search: async (q, config, signal) => {

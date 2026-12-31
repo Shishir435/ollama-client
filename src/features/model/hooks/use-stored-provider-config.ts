@@ -1,20 +1,17 @@
-import { useStorage } from "@plasmohq/storage/hook"
-import {
-  plasmoDeviceStorage,
-  plasmoSyncStorage
-} from "@/lib/plasmo-global-storage"
+import { useSetting } from "@/hooks/use-setting"
 import { type ProviderConfig, ProviderStorageKey } from "@/lib/providers/types"
-import { overflowKey } from "@/lib/storage/portable-overflow"
+import type { RequiredSettingDescriptor } from "@/lib/storage/setting-descriptor"
 
-/** Both storage events matter when a provider list crosses the sync item limit. */
-export const useStoredProviderConfig = () => {
-  const [synced] = useStorage<ProviderConfig[]>(
-    { key: ProviderStorageKey.CONFIG, instance: plasmoSyncStorage },
-    []
-  )
-  const [local] = useStorage<ProviderConfig[]>({
-    key: overflowKey(ProviderStorageKey.CONFIG),
-    instance: plasmoDeviceStorage
-  })
-  return local ?? synced
+const PROVIDER_CONFIG: RequiredSettingDescriptor<ProviderConfig[]> = {
+  key: ProviderStorageKey.CONFIG,
+  scope: "sync-safe",
+  defaultValue: []
 }
+
+/**
+ * The saved provider list, one storage read shared by every component. Both
+ * storage events are watched, since a long list moves to this device's
+ * storage when it crosses the sync item limit.
+ */
+export const useStoredProviderConfig = (): ProviderConfig[] =>
+  useSetting(PROVIDER_CONFIG)[0]

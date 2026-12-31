@@ -8,6 +8,7 @@ import { consumePullStream } from "@/background/handlers/handle-pull-stream"
 import { PULL_CONNECT_TIMEOUT_MS } from "@/background/lib/fetch-timeout"
 import { createAppError, isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
+import { bearerHeaders } from "@/lib/providers/auth-headers"
 import { resolveProviderBaseUrl } from "@/lib/providers/base-url"
 import { ProviderFactory } from "@/lib/providers/factory"
 import { ProviderId } from "@/lib/providers/types"
@@ -77,9 +78,7 @@ const buildPullRequest = (
     endpoint,
     headers: {
       "Content-Type": "application/json",
-      ...(isLmStudio && apiKey?.trim()
-        ? { Authorization: `Bearer ${apiKey.trim()}` }
-        : {})
+      ...bearerHeaders(apiKey)
     },
     body: JSON.stringify(isLmStudio ? { model } : requestBody),
     isLmStudio

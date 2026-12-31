@@ -97,7 +97,7 @@ describe("SelectedTabChips", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "tabs.read.take_whole" })
     )
-    expect(rereadTab).toHaveBeenCalledWith("1", true)
+    expect(rereadTab).toHaveBeenCalledWith("1", "whole")
   })
 
   it("names an article instead of a share that makes it look cut short", () => {

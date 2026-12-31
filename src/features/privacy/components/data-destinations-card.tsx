@@ -121,7 +121,9 @@ export const DataDestinationsCard = ({
                   item.embedding !== "only" &&
                     t(`settings.privacy_spine.destinations.sends.${item.kind}`),
                   item.embedding &&
-                    t("settings.privacy_spine.destinations.sends.embedding")
+                    t("settings.privacy_spine.destinations.sends.embedding"),
+                  item.opensResults &&
+                    t("settings.web_search.read_pages.description")
                 ]
                   .filter(Boolean)
                   .join(" ")}

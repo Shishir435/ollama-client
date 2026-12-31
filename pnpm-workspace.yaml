@@ -14,8 +14,8 @@ overrides:
   "astro@<7.2.8": "7.2.10"
   # Windows command injection (GHSA cross-spawn <7.1.0), reached via docs and olc deps.
   "cross-spawn@>=7.0.0 <7.1.0": "7.1.2"
-  # Memory exhaustion via unbounded pong replies (ws <8.23.0), reached via docs deps.
-  "ws@>=8.0.0 <8.23.0": "8.23.0"
+  # Memory exhaustion via pong replies and retained buffers (ws <8.23.2), reached via docs deps.
+  "ws@>=8.0.0 <8.23.2": "8.23.4"
   "brace-expansion@>=3.0.0 <5.0.12": "5.0.12"
   # Slow removeSubsets (domutils <4.1.0, no 3.x fix), reached via linkedom and svgo.
   # css-select 7 and htmlparser2 12 are the first releases built for domutils 4.

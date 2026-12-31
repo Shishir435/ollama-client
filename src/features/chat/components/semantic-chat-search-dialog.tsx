@@ -51,7 +51,7 @@ export const SemanticChatSearchDialog = ({
     results: ChatSearchResult[]
   } | null>(null)
   const [searchScope, setSearchScope] = useState<"all" | "current">("all")
-  const debouncedQuery = useDebounce(searchQuery, 500)
+  const debouncedQuery = useDebounce(searchQuery, 250)
   const normalizedQuery = debouncedQuery.trim()
   const searchKey = JSON.stringify([
     normalizedQuery,

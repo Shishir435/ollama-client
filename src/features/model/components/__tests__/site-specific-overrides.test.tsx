@@ -57,9 +57,10 @@ describe("SiteSpecificOverrides", () => {
     expect(
       screen.getByText("model.site_overrides.scroll_strategy_label")
     ).toBeInTheDocument()
+    /** "smart" follows the page, so it has no depth to choose. */
     expect(
-      screen.getByText("model.site_overrides.scroll_depth_label")
-    ).toBeInTheDocument()
+      screen.queryByText("model.site_overrides.scroll_depth_label")
+    ).not.toBeInTheDocument()
     expect(
       screen.getByText("settings.permissions.siteProfiles.fields.tabContext")
     ).toBeInTheDocument()

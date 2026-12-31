@@ -35,9 +35,13 @@ import {
 } from "@/lib/per-site-profile-settings"
 import {
   DEFAULT_WEB_SEARCH_CONFIG,
-  type WebSearchProviderConfig,
   WebSearchProviderConfigSchema
-} from "@/lib/tools/web-search"
+} from "@/lib/tools/web-search/config"
+import {
+  WEB_SEARCH_PROVIDER_IDS,
+  type WebSearchProviderConfig,
+  type WebSearchProviderId
+} from "@/lib/tools/web-search/types"
 import type {
   ContentExtractionConfig,
   FileUploadConfig,
@@ -234,6 +238,19 @@ export const SETTINGS = {
   WEB_SEARCH_ACTIVE: defineSetting<boolean>(STORAGE_KEYS.WEB_SEARCH.ACTIVE, {
     defaultValue: true,
     parser: z.boolean()
+  }),
+  /** The provider that served badly, and whether the user has reacted to it. */
+  WEB_SEARCH_PROVIDER_HINT: defineSetting<{
+    provider: WebSearchProviderId
+    answered: boolean
+  } | null>(STORAGE_KEYS.WEB_SEARCH.PROVIDER_HINT, {
+    defaultValue: null,
+    parser: z
+      .object({
+        provider: z.enum(WEB_SEARCH_PROVIDER_IDS),
+        answered: z.boolean()
+      })
+      .nullable()
   }),
   WEB_SEARCH_CONFIG: defineSetting<WebSearchProviderConfig>(
     STORAGE_KEYS.WEB_SEARCH.CONFIG,

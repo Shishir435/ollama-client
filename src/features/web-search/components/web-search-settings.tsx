@@ -1,7 +1,6 @@
 import { CheckCircle, Info, Loader2, Search, TriangleAlert } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { SecretKeyField } from "@/components/forms"
 import {
   SettingsFormField,
   SettingsSliderField,
@@ -20,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
-import { toast } from "@/hooks/use-toast"
 import {
   getWebSearchBackend,
   listWebSearchBackends,
@@ -32,12 +30,12 @@ import {
   type WebSearchSafeSearch
 } from "@/lib/tools/web-search"
 import { testWebSearch } from "../lib/test-web-search"
-import { useWebSearchConfig } from "../stores/web-search-config-store"
 import {
-  queueWebSearchKeyRemoval,
-  undoWebSearchKeyRemoval,
-  usePendingWebSearchKeyRemoval
-} from "../stores/web-search-key-removal"
+  useWebSearchConfig,
+  withSearchProvider
+} from "../stores/web-search-config-store"
+import { undoWebSearchKeyRemoval } from "../stores/web-search-key-removal"
+import { WebSearchKeyField } from "./web-search-key-field"
 
 const safeSearchValues: WebSearchSafeSearch[] = ["off", "moderate", "strict"]
 const executionSources: WebSearchExecutionSource[] = [
@@ -105,17 +103,6 @@ export const WebSearchSettings = () => {
     ? undefined
     : backend?.baseUrl
 
-  const removingKey = usePendingWebSearchKeyRemoval()
-  /**
-   * The key as it stood before the first keystroke of an edit, so Cancel can
-   * put it back: typing saves through `updateConfig` as it goes, which would
-   * otherwise leave the half-typed text as the stored key.
-   */
-  const [keyBeforeEdit, setKeyBeforeEdit] = useState<{
-    provider: string
-    apiKey: string
-  } | null>(null)
-
   /**
    * Every edit goes through here, and every edit ends a test still running:
    * its result describes the settings it started with, and a late success
@@ -127,22 +114,6 @@ export const WebSearchSettings = () => {
     setIsTesting(false)
     setTestState(null)
     updateConfig(updates)
-  }
-
-  const cancelKeyRemoval = undoWebSearchKeyRemoval
-
-  /**
-   * Removing a key is queued for a few seconds with an Undo, so one stray
-   * click cannot delete a credential the user would have to fetch again. The
-   * wait and the write belong to the key-removal store, which outlives this
-   * form. Queuing one ends any test result shown for the key.
-   */
-  const queueKeyRemoval = () => {
-    setKeyBeforeEdit(null)
-    setTestState(null)
-    queueWebSearchKeyRemoval(config.provider, () =>
-      toast({ title: t("settings.write_failed"), variant: "destructive" })
-    )
   }
 
   const testSearch = async () => {
@@ -280,24 +251,18 @@ export const WebSearchSettings = () => {
             <SettingsFormField
               htmlFor="web-search-provider"
               label={t("settings.web_search.provider.label")}
-              description={t("settings.web_search.provider.description")}
+              description={t(
+                backend?.noteKey ?? "settings.web_search.provider.description"
+              )}
               className="min-w-0"
               focusId="web-search-provider">
               <Select
                 value={config.provider}
                 onValueChange={(provider) => {
-                  cancelKeyRemoval()
-                  setKeyBeforeEdit(null)
-                  const next = provider as WebSearchProviderId
-                  const stored = {
-                    ...config.apiKeysByProvider,
-                    [config.provider]: config.apiKey ?? ""
-                  }
-                  update({
-                    provider: next,
-                    apiKey: stored[next] ?? "",
-                    apiKeysByProvider: stored
-                  })
+                  undoWebSearchKeyRemoval()
+                  update(
+                    withSearchProvider(config, provider as WebSearchProviderId)
+                  )
                 }}>
                 <SelectTrigger id="web-search-provider" className="w-full">
                   <SelectValue>
@@ -390,42 +355,35 @@ export const WebSearchSettings = () => {
             <SettingsFormField
               htmlFor="web-search-api-key"
               label={t("settings.web_search.api_key.label")}
-              description={t(
-                backend?.apiKeyDescriptionKey ??
-                  "settings.web_search.api_key.description"
-              )}
+              description={
+                <>
+                  {t(
+                    backend?.apiKeyDescriptionKey ??
+                      "settings.web_search.api_key.description"
+                  )}
+                  {backend?.apiKeyUrl && (
+                    <>
+                      {" "}
+                      <a
+                        href={backend.apiKeyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-foreground underline underline-offset-2">
+                        {t(
+                          backend.freeKey
+                            ? "settings.web_search.get_free_key"
+                            : "settings.web_search.get_key"
+                        )}
+                      </a>
+                    </>
+                  )}
+                </>
+              }
               focusId="web-search-api-key">
-              <SecretKeyField
+              <WebSearchKeyField
                 key={config.provider}
                 id="web-search-api-key"
-                stored={Boolean(
-                  keyBeforeEdit?.provider === config.provider
-                    ? keyBeforeEdit.apiKey
-                    : config.apiKey
-                )}
-                value={config.apiKey ?? ""}
-                onChange={(apiKey) => {
-                  if (keyBeforeEdit?.provider !== config.provider) {
-                    setKeyBeforeEdit({
-                      provider: config.provider,
-                      apiKey: config.apiKey ?? ""
-                    })
-                  }
-                  update({ apiKey })
-                }}
-                onRemove={queueKeyRemoval}
-                removePending={removingKey === config.provider}
-                removePendingLabel={t(
-                  "settings.web_search.api_key.remove_pending"
-                )}
-                onUndoRemove={cancelKeyRemoval}
-                onCancelReplace={() => {
-                  const before = keyBeforeEdit
-                  setKeyBeforeEdit(null)
-                  if (before?.provider === config.provider) {
-                    update({ apiKey: before.apiKey })
-                  }
-                }}
+                provider={config.provider}
               />
             </SettingsFormField>
           )}
@@ -446,6 +404,14 @@ export const WebSearchSettings = () => {
               />
             </SettingsLevelGate>
           )}
+
+          <SettingsSwitch
+            id="web-search-read-pages"
+            label={t("settings.web_search.read_pages.label")}
+            description={t("settings.web_search.read_pages.description")}
+            checked={config.readPages !== false}
+            onCheckedChange={(readPages) => updateConfig({ readPages })}
+          />
 
           <SettingsLevelGate settingId="web-search-result-count">
             <SettingsSliderField

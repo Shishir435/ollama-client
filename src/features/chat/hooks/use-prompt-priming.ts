@@ -3,6 +3,10 @@ import { RpcMethod } from "@ollama-client/contracts/rpc"
 import { useEffect, useRef, useState } from "react"
 import { contextSwitchesSaved } from "@/features/chat/hooks/use-chat-context-switch"
 import { summaryPageIssue } from "@/features/chat/lib/summary-page"
+import {
+  chatInputStore,
+  useChatInputStore
+} from "@/features/chat/stores/chat-input-store"
 import { logger } from "@/lib/logger"
 import { PRIMED_FOR_MS } from "@/lib/prompt-priming"
 import { extensionRpcClient } from "@/protocol/extension-client"
@@ -19,28 +23,40 @@ const PAUSE_MS = 600
  *
  * `request` is null while there is nothing to read ahead for. `stagedPageUrl`
  * is the page put in the draft, which is checked as a send would check it.
+ *
+ * Each key is watched outside React: this runs in the chat's root, which would
+ * otherwise redraw for every letter typed.
  */
 export const usePromptPriming = (
-  input: string,
   request: ModelsPrimePromptRequest | null,
   stagedPageUrl?: string
 ) => {
   /** Counts the reads this draft has asked for; zero until the first pause. */
   const [round, setRound] = useState(0)
   const finishedAt = useRef<number | null>(null)
-  const drafting = request !== null && input.trim().length > 0
+  const hasDraft = useChatInputStore((state) => state.input.trim().length > 0)
+  const drafting = request !== null && hasDraft
 
   useEffect(() => {
     if (!drafting) return
-    const timer = setTimeout(() => {
+    const paused = () => {
       const forgotten =
         finishedAt.current !== null &&
         Date.now() - finishedAt.current >= PRIMED_FOR_MS
       if (forgotten) finishedAt.current = null
       setRound((current) => (forgotten ? current + 1 : current || 1))
-    }, PAUSE_MS)
-    return () => clearTimeout(timer)
-  }, [drafting, input])
+    }
+    let timer = setTimeout(paused, PAUSE_MS)
+    const stopWatching = chatInputStore.subscribe((state, previous) => {
+      if (state.input === previous.input) return
+      clearTimeout(timer)
+      timer = setTimeout(paused, PAUSE_MS)
+    })
+    return () => {
+      stopWatching()
+      clearTimeout(timer)
+    }
+  }, [drafting])
 
   useEffect(() => {
     if (!drafting) return

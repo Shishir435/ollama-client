@@ -178,6 +178,8 @@ export interface ToolResultSource {
    * so the UI can show "used" vs "also found" — false/undefined = not sent.
    */
   used?: boolean
+  /** The excerpt is from the page itself, not the search engine's summary. */
+  read?: boolean
 }
 
 /** An image a tool produced, to be shown to a vision model. */

@@ -9,6 +9,7 @@ export const defineHtmlSearch = ({
   queryParam,
   languageParam,
   blockedUrl,
+  noteKey,
   parse
 }: {
   id: WebSearchBackend["id"]
@@ -17,6 +18,7 @@ export const defineHtmlSearch = ({
   queryParam: string
   languageParam?: string
   blockedUrl: RegExp
+  noteKey?: string
   parse: (html: string) => Iterable<Partial<WebSearchResult>>
 }): WebSearchBackend => ({
   id,
@@ -24,6 +26,7 @@ export const defineHtmlSearch = ({
   access: "keyless",
   fields: [],
   baseUrl,
+  noteKey,
   supports: { safeSearch: false, timeRange: false },
   validateConfig: () => ({ ok: true }),
   search: async (q, config, signal) => {

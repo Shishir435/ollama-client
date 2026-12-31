@@ -3,8 +3,11 @@ import {
   toWebSearchError,
   type WebSearchProviderConfig
 } from "@/lib/tools/web-search"
+import { looksUnrelated } from "@/lib/tools/web-search/relevance"
 
-const TEST_QUERY = "web search test"
+/** Every engine has pages for it, and a wrong answer to it is easy to tell. */
+const TEST_QUERY = "python asyncio documentation"
+const TEST_COUNT = 5
 const GENERIC_FAILURE = "settings.web_search.test.error"
 
 export type WebSearchTestResult =
@@ -28,10 +31,12 @@ export const testWebSearch = async (
   }
   try {
     const results = await backend.search(
-      { query: TEST_QUERY, count: 1, safeSearch: config.safeSearch },
+      { query: TEST_QUERY, count: TEST_COUNT, safeSearch: config.safeSearch },
       config,
       signal
     )
+    if (looksUnrelated(TEST_QUERY, results))
+      return { ok: false, key: "settings.web_search.failures.unrelated" }
     return results.length > 0
       ? { ok: true, count: results.length }
       : { ok: false, key: GENERIC_FAILURE }

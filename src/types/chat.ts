@@ -299,6 +299,8 @@ export interface ToolRun {
     category?: string
     /** Whether this source was sent to the model (vs only surfaced in the UI). */
     used?: boolean
+    /** The excerpt is from the page itself, not the search engine's summary. */
+    read?: boolean
   }>
   error?: string
   /** The user refused the call at the approval prompt, so it never ran. */

@@ -2,6 +2,11 @@ import { browser } from "@/lib/browser-api"
 import type { ToolContext, ToolDefinition, ToolResult } from "../types"
 import { browserReadResult } from "./browser-read-provenance"
 import {
+  excludeFramesOption,
+  forceOption,
+  includeLinksOption
+} from "./tab-read-options"
+import {
   accessDeniedMessage,
   classifyTabAccess,
   readTabContent
@@ -15,7 +20,7 @@ import {
 export const currentTabDefinition: ToolDefinition = {
   name: "current_tab",
   description:
-    "Read the main readable text of the user's currently active browser tab (including the transcript when it is a YouTube video). It returns only what the page shows now, button and link labels included, and it clicks, opens and reveals nothing: a label such as 'Open dialog' is a control on the page, not something that happened. Use when the user refers to 'this page', 'the current tab', or 'this video'. Set force=true when the user asks to refresh, refetch, rescrape, reload, or get the latest tab content.",
+    "Read the text of the user's active browser tab, or the transcript of a YouTube video. Use when the user refers to 'this page', 'the current tab' or 'this video'. It only reads: a label such as 'Open dialog' is a control on the page, not something that happened.",
   displayNameKey: "chat.reasoning.trace.tab",
   category: "browser",
   iconKey: "panels-top-left",
@@ -27,21 +32,9 @@ export const currentTabDefinition: ToolDefinition = {
   parameters: {
     type: "object",
     properties: {
-      force: {
-        type: "boolean",
-        description:
-          "Bypass cached tab content and scrape the active tab again. Use when the user asks to refresh, refetch, rescrape, reload, or get latest content."
-      },
-      includeLinks: {
-        type: "boolean",
-        description:
-          "Add the full address of every link to the page text. Set it when the user asks for a link, a URL, or where something on the page leads."
-      },
-      excludeEmbeddedFrames: {
-        type: "boolean",
-        description:
-          "Leave out the text of frames embedded in the page, such as an artifact or a widget; they are listed by origin instead. Set it only when the user asks you not to read, open or use embedded, third-party or external content."
-      }
+      ...forceOption,
+      ...includeLinksOption,
+      ...excludeFramesOption
     }
   }
 }

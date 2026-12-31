@@ -21,6 +21,7 @@ import {
   type PaintRequest,
   PORT_NAME
 } from "./page-script"
+import { passageMemory } from "./passage-memory"
 import { type FindItem, type FindMatch, passageRanker } from "./rank-passages"
 import { type WordsOnly, wordsOnlyReason } from "./search-language"
 
@@ -322,6 +323,10 @@ export class FindSession {
     const { items, vectors } = this
     const pool = items.filter((item) => !item.minor)
     const texts = [...new Set(pool.map((item) => item.embedText))]
+    for (const text of [...texts, ...pool.map((item) => item.heading)]) {
+      const known = vectors.has(text) ? undefined : passageMemory.get(text)
+      if (known) vectors.set(text, known)
+    }
     const rank = passageRanker(query, items)
     let queryVector: number[] | undefined
     let shown = 0
@@ -354,11 +359,11 @@ export class FindSession {
       await Promise.all(
         Array.from({ length: bundledConcurrency() }, async () => {
           for (let text = queue.shift(); text; text = queue.shift()) {
-            const vector = await generateBundledEmbedding(text, {
-              signal,
-              background: true
-            })
-            vectors.set(text, Float32Array.from(vector))
+            const vector = Float32Array.from(
+              await generateBundledEmbedding(text, { signal, background: true })
+            )
+            vectors.set(text, vector)
+            passageMemory.set(text, vector)
             if (performance.now() - shown > RERANK_MS) show(false)
           }
         })

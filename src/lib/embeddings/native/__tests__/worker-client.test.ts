@@ -11,6 +11,7 @@ type Request = { id: string; text?: string; query?: string; cancel?: true }
 /** Answers a cancel like the real worker does; vectors are sent by the test. */
 class FakeWorker {
   static all: FakeWorker[] = []
+  static addresses: string[] = []
   onmessage?: (event: { data: unknown }) => void
   onerror?: () => void
   current?: Request
@@ -23,7 +24,8 @@ class FakeWorker {
     }
   })
   terminate = vi.fn()
-  constructor() {
+  constructor(url: string) {
+    FakeWorker.addresses.push(String(url))
     FakeWorker.all.push(this)
   }
   answer() {
@@ -346,5 +348,50 @@ describe("ranking passages", () => {
     await flush()
     controller.abort()
     await expect(result).rejects.toMatchObject({ name: "AbortError" })
+  })
+})
+
+describe("threads", () => {
+  const urls = () => FakeWorker.addresses.splice(0)
+  beforeEach(() => {
+    FakeWorker.addresses = []
+    vi.stubGlobal("crossOriginIsolated", true)
+  })
+
+  it("runs one worker with threads where the page may share memory", async () => {
+    machine(8, 8)
+    const { send } = await load()
+    for (const text of ["a", "b", "c", "d"]) send(text)
+    expect(FakeWorker.all).toHaveLength(1)
+    expect(urls()).toEqual([expect.stringMatching(/\?threads=4$/)])
+  })
+
+  it("uses the number the user picked", async () => {
+    const { chooseBundledWorkers } = await import("../pool-size")
+    chooseBundledWorkers(2)
+    const { send } = await load()
+    send("a")
+    expect(urls()).toEqual([expect.stringMatching(/\?threads=2$/)])
+  })
+
+  it("goes on without them when the first worker never gets to work", async () => {
+    const { send, finished } = await load()
+    send("a")
+    FakeWorker.all[0].onerror?.()
+    expect(urls().map((url) => url.includes("threads"))).toEqual([true, false])
+    running()[0].answer()
+    await flush()
+    expect(finished).toEqual(["a"])
+  })
+
+  it("goes on without them when the first worker never answers", async () => {
+    const { send, finished } = await load()
+    send("a")
+    await vi.advanceTimersByTimeAsync(60_000)
+    send("b")
+    expect(urls().map((url) => url.includes("threads"))).toEqual([true, false])
+    running()[0].answer()
+    await flush()
+    expect(finished).toEqual(["b"])
   })
 })

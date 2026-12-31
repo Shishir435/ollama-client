@@ -1,7 +1,11 @@
 import { z } from "zod"
 import { anySignal } from "@/lib/any-signal"
 import { browser } from "@/lib/browser-api"
-import { bundledConcurrency, bundledPoolSize } from "./pool-size"
+import {
+  bundledConcurrency,
+  bundledPoolSize,
+  bundledThreads
+} from "./pool-size"
 
 const replySchema = z
   .object({
@@ -35,6 +39,7 @@ interface PoolWorker {
   worker: Worker
   /** Kept after a cancel until the worker answers: it is still busy. */
   job?: Job
+  threads: number
   /** Has returned a vector, so the model is known to have loaded. */
   proven: boolean
   timer?: ReturnType<typeof setTimeout>
@@ -57,9 +62,16 @@ const waiting: Job[] = []
 const unfinished = new Set<Job>()
 /** Lowered when a copy fails while others run: the machine may be out of memory. */
 let poolLimit: number | undefined
+/** Set when a worker with threads never got to work, so the next has none. */
+let threadsFail = false
 
+const threads = (): number => (threadsFail ? 1 : bundledThreads())
+
+/** One worker with threads does the work of several without. */
 const poolSize = (): number =>
-  Math.min(bundledPoolSize(), poolLimit ?? Number.POSITIVE_INFINITY)
+  threads() > 1
+    ? 1
+    : Math.min(bundledPoolSize(), poolLimit ?? Number.POSITIVE_INFINITY)
 
 const remove = (member: PoolWorker): void => {
   clearTimeout(member.timer)
@@ -80,6 +92,7 @@ const lose = (member: PoolWorker, reason: string): void => {
   if (!pool.includes(member)) return
   const { job } = member
   remove(member)
+  if (member.threads > 1 && !member.proven) threadsFail = true
   if (pool.length) poolLimit = pool.length
   if (job && unfinished.has(job)) {
     if (job.retried) job.reject(new Error(reason))
@@ -114,11 +127,12 @@ const receive = (member: PoolWorker, data: unknown): void => {
 }
 
 const startWorker = (): PoolWorker => {
-  const worker = new Worker(
-    browser.runtime.getURL("assets/embeddings/worker.mjs"),
-    { type: "module" }
-  )
-  const member: PoolWorker = { worker, proven: false }
+  const count = threads()
+  const url = browser.runtime.getURL("assets/embeddings/worker.mjs")
+  const worker = new Worker(count > 1 ? `${url}?threads=${count}` : url, {
+    type: "module"
+  })
+  const member: PoolWorker = { worker, threads: count, proven: false }
   const stopped = () =>
     lose(member, "Bundled embedding worker stopped. Please retry.")
   worker.onerror = stopped
@@ -148,6 +162,7 @@ const run = (member: PoolWorker, job: Job): void => {
         "TimeoutError"
       )
     )
+    if (member.threads > 1 && !member.proven) threadsFail = true
     remove(member)
     dispatch()
   }, INFERENCE_TIMEOUT_MS)
@@ -155,9 +170,9 @@ const run = (member: PoolWorker, job: Job): void => {
 }
 
 const dispatch = (): void => {
-  /** The user can pick fewer workers while more are loaded. */
+  /** The user can pick fewer workers, or threads, while more are loaded. */
   for (const member of pool.filter((candidate) => !candidate.job).reverse())
-    if (pool.length > poolSize()) remove(member)
+    if (pool.length > poolSize() || member.threads !== threads()) remove(member)
   while (waiting.length) {
     let member = pool.find((candidate) => !candidate.job)
     if (!member) {

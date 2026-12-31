@@ -29,7 +29,6 @@ import {
 } from "@/features/chat/stores/chat-input-store"
 import { useSelectionContext } from "@/features/chat/stores/selection-context-store"
 import { FilePickerInput } from "@/features/file-upload/components/file-upload-button"
-import { PromptSelectorSheet } from "@/features/prompt/components/prompt-selector-sheet"
 import {
   SLASH_MENU_ID,
   SlashPromptMenu,
@@ -51,6 +50,7 @@ import { useSetting } from "@/hooks/use-setting"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/class-names"
 import type { ProcessedFile } from "@/lib/file-processors/types"
+import { runThen } from "@/lib/run-then"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ImageAttachment, PromptTemplate } from "@/types"
 import { ChatInputDragOverlay } from "./chat-input/chat-input-drag-overlay"
@@ -67,6 +67,13 @@ import { SendOrStopButton } from "./send-or-stop-button"
 
 const ContextCapacity = lazy(() => import("./chat-input/context-capacity"))
 const SearchLanguageNotice = lazy(() => import("./search-language-notice"))
+const WebSearchProviderNotice = lazy(
+  () => import("@/features/web-search/components/web-search-provider-notice")
+)
+const PromptSelectorSheet = lazy(async () => ({
+  default: (await import("@/features/prompt/components/prompt-selector-sheet"))
+    .PromptSelectorSheet
+}))
 
 /** Memoized: the chat above it redraws while an answer streams in. */
 export const ChatInputBox = memo(function ChatInputBox({
@@ -199,6 +206,7 @@ export const ChatInputBox = memo(function ChatInputBox({
   )
   const { resolveTemplatePrompt } = usePromptTemplateResolution(variableContext)
   const slash = findSlashQuery(input, selectionRange.start)
+  const [searchHint] = useSetting(SETTINGS.WEB_SEARCH_PROVIDER_HINT)
   const [languageHint] = useSetting(SETTINGS.SEARCH_LANGUAGE_HINT)
   const [slashDismissedAt, setSlashDismissedAt] = useState<number | null>(null)
   const [slashCursor, setSlashCursor] = useState({ key: "", index: 0 })
@@ -324,75 +332,83 @@ export const ChatInputBox = memo(function ChatInputBox({
     if (refuseWhileAnsweringElsewhere()) return
     sendingRef.current = true
 
-    try {
-      const selectedTabNums = selectedTabIds.map((id) => parseInt(id, 10))
-      const pendingTabCount = selectedTabNums.filter(
-        (tabId) => loadingIds?.[tabId]
-      ).length
-      const pendingPageCount = readingPage ? 1 : 0
-      const readingCount = pendingPageCount + (tabAccess ? pendingTabCount : 0)
-      if (readingCount > 0) {
-        toast({
-          title: t("chat.input.reading_tabs_title"),
-          description: t("chat.input.reading_tabs_body", {
-            count: readingCount
+    await runThen(
+      async () => {
+        const selectedTabNums = selectedTabIds.map((id) => parseInt(id, 10))
+        const pendingTabCount = selectedTabNums.filter(
+          (tabId) => loadingIds?.[tabId]
+        ).length
+        const pendingPageCount = readingPage ? 1 : 0
+        const readingCount =
+          pendingPageCount + (tabAccess ? pendingTabCount : 0)
+        if (readingCount > 0) {
+          toast({
+            title: t("chat.input.reading_tabs_title"),
+            description: t("chat.input.reading_tabs_body", {
+              count: readingCount
+            })
           })
-        })
-        return
-      }
-
-      /** A file still being read would be dropped from the turn, so the send waits for it. */
-      if (pendingFileCount > 0) {
-        toast({
-          title: t("chat.input.processing_files_title"),
-          description: t("chat.input.processing_files_body", {
-            count: pendingFileCount
-          })
-        })
-        return
-      }
-
-      /** A failed file would silently go missing from the turn, so the send waits for it to be removed or retried. */
-      if (failedFileCount > 0) {
-        toast({
-          title: t("chat.input.failed_files_title"),
-          description: t("chat.input.failed_files_body", {
-            count: failedFileCount
-          })
-        })
-        return
-      }
-
-      /**
-       * Auto-attach a fresh screenshot when enabled for a vision model — but
-       * never override an image the user staged manually.
-       */
-      let outgoingImages = images
-      if (autoScreenshotOnVision && !visionUnsupported && images.length === 0) {
-        const shot = await captureScreenshotAttachment()
-        if (shot) outgoingImages = [shot]
-      }
-
-      /**
-       * Only what this send took is cleared, and only once the message is
-       * stored: a refused send (no model, busy) keeps every attachment, and
-       * a file or image added meanwhile stays staged for the next message.
-       */
-      const submittedFiles = readyStates.map((state) => state.file)
-      const submittedImageIds = images.map((image) => image.imageId)
-      onSend(
-        undefined,
-        undefined,
-        successfulFiles.length > 0 ? successfulFiles : undefined,
-        outgoingImages.length > 0 ? outgoingImages : undefined,
-        () => {
-          for (const file of submittedFiles) releaseProcessingState(file)
-          for (const imageId of submittedImageIds) removeImage(imageId)
+          return
         }
-      )
-    } finally {
-      sendingRef.current = false
-    }
+
+        /** A file still being read would be dropped from the turn, so the send waits for it. */
+        if (pendingFileCount > 0) {
+          toast({
+            title: t("chat.input.processing_files_title"),
+            description: t("chat.input.processing_files_body", {
+              count: pendingFileCount
+            })
+          })
+          return
+        }
+
+        /** A failed file would silently go missing from the turn, so the send waits for it to be removed or retried. */
+        if (failedFileCount > 0) {
+          toast({
+            title: t("chat.input.failed_files_title"),
+            description: t("chat.input.failed_files_body", {
+              count: failedFileCount
+            })
+          })
+          return
+        }
+
+        /**
+         * Auto-attach a fresh screenshot when enabled for a vision model — but
+         * never override an image the user staged manually.
+         */
+        let outgoingImages = images
+        if (
+          autoScreenshotOnVision &&
+          !visionUnsupported &&
+          images.length === 0
+        ) {
+          const shot = await captureScreenshotAttachment()
+          if (shot) outgoingImages = [shot]
+        }
+
+        /**
+         * Only what this send took is cleared, and only once the message is
+         * stored: a refused send (no model, busy) keeps every attachment, and
+         * a file or image added meanwhile stays staged for the next message.
+         */
+        const submittedFiles = readyStates.map((state) => state.file)
+        const submittedImageIds = images.map((image) => image.imageId)
+        onSend(
+          undefined,
+          undefined,
+          successfulFiles.length > 0 ? successfulFiles : undefined,
+          outgoingImages.length > 0 ? outgoingImages : undefined,
+          () => {
+            for (const file of submittedFiles) releaseProcessingState(file)
+            for (const imageId of submittedImageIds) removeImage(imageId)
+          }
+        )
+      },
+      () => {
+        sendingRef.current = false
+      }
+    )
   }
 
   const handleSelectPrompt = async (prompt: string) => {
@@ -532,12 +548,14 @@ export const ChatInputBox = memo(function ChatInputBox({
         />
       )}
       {promptLibraryOpen && (
-        <PromptSelectorSheet
-          open={promptLibraryOpen}
-          onSelect={handleSelectPrompt}
-          onClose={() => setPromptLibraryOpen(false)}
-          variableContext={variableContext}
-        />
+        <Suspense fallback={null}>
+          <PromptSelectorSheet
+            open={promptLibraryOpen}
+            onSelect={handleSelectPrompt}
+            onClose={() => setPromptLibraryOpen(false)}
+            variableContext={variableContext}
+          />
+        </Suspense>
       )}
 
       {slashOpen && (
@@ -550,6 +568,11 @@ export const ChatInputBox = memo(function ChatInputBox({
       )}
 
       <StorageFullNotice />
+      {searchHint && !searchHint.answered && (
+        <Suspense fallback={null}>
+          <WebSearchProviderNotice />
+        </Suspense>
+      )}
       {languageHint?.language && (
         <Suspense fallback={null}>
           <SearchLanguageNotice />
@@ -570,7 +593,7 @@ export const ChatInputBox = memo(function ChatInputBox({
           images={images}
           page={stagedSummaryPage}
           readingPage={readingPage}
-          onReadPage={(wholePage) => void rereadSummaryPage(wholePage)}
+          onReadPage={(how) => void rereadSummaryPage(how)}
           onRemovePage={() =>
             chatInputStore.setState({
               stagedSummaryPage: undefined,

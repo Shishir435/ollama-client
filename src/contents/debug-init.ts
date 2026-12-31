@@ -87,9 +87,10 @@ const installDebugHelpers = (): void => {
         await import("@/lib/content-extractor")
       const { DEFAULT_CONTENT_EXTRACTION_CONFIG } =
         await import("@/lib/constants")
-      const result = await extractContentWithLoading(
-        DEFAULT_CONTENT_EXTRACTION_CONFIG
-      )
+      const result = await extractContentWithLoading({
+        ...DEFAULT_CONTENT_EXTRACTION_CONFIG,
+        scrollStrategy: "gradual"
+      })
       contentDebugLog("[Manual Test] Extraction result:", result.metrics)
       contentDebugLog(
         "[Manual Test] Detected patterns:",

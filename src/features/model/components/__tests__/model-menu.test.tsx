@@ -485,9 +485,12 @@ describe("ModelMenu", () => {
     expect(
       screen.getByText('model.menu.cloud_badge:{"plan":""}')
     ).toHaveAttribute("title", "model.menu.cloud_plan_unknown")
+    /** Ollama's "free" plan charges credits, so the word is never shown. */
     expect(
-      screen.getByText('model.menu.cloud_badge:{"plan":" · free"}')
-    ).toBeInTheDocument()
+      screen.getByText(
+        'model.menu.cloud_badge:{"plan":" · model.menu.cloud_credits"}'
+      )
+    ).toHaveAttribute("title", "model.menu.cloud_credits_hint")
     expect(
       screen.getByText('model.menu.cloud_badge:{"plan":" · pro"}')
     ).toBeInTheDocument()

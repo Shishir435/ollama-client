@@ -178,7 +178,7 @@ export const ToolStepRow = ({
         </div>
       ) : run.sources?.length ? (
         <div className="mt-0.5 text-2xs text-foreground-tertiary">
-          {run.sources.map((source) => source.title).join(", ")}
+          {[...new Set(run.sources.map((source) => source.title))].join(", ")}
         </div>
       ) : (
         run.resultPreview && (

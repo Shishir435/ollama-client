@@ -313,19 +313,6 @@ export const observeDOMChanges = (
   })
 }
 
-const SMART_SCROLL_STEPS = 20
-
-/**
- * Steps of at least half a screen, so a page a little taller than the window
- * is not scrolled a few pixels at a time. Every part still comes into view.
- */
-const smartStepsFor = (depth: number): number => {
-  const distance =
-    (document.documentElement.scrollHeight - window.innerHeight) * depth
-  const steps = Math.ceil(distance / (window.innerHeight / 2))
-  return Math.min(SMART_SCROLL_STEPS, Math.max(1, steps))
-}
-
 /**
  * Scroll strategy implementations
  */
@@ -369,49 +356,12 @@ export const scrollStrategies = {
     }
 
     return steps
-  },
-
-  smart: async (
-    depth: number,
-    delay: number,
-    onProgress?: (progress: number) => void,
-    signal?: AbortSignal,
-    stepCount: number = SMART_SCROLL_STEPS
-  ): Promise<number> => {
-    // Smart strategy: Use Intersection Observer to detect when content loads
-    const maxScroll =
-      (document.documentElement.scrollHeight - window.innerHeight) * depth
-    const scrollStep = maxScroll / stepCount
-    let currentScroll = 0
-    let steps = 0
-    let lastContentHeight = document.documentElement.scrollHeight
-
-    while (currentScroll < maxScroll && !signal?.aborted) {
-      currentScroll = Math.min(currentScroll + scrollStep, maxScroll)
-      window.scrollTo({
-        top: currentScroll,
-        behavior: "smooth"
-      })
-      steps++
-
-      if (onProgress) {
-        onProgress(currentScroll / maxScroll)
-      }
-
-      // Wait a bit for lazy loading
-      await new Promise((resolve) => setTimeout(resolve, delay))
-
-      // Check if content height increased (new content loaded)
-      const newContentHeight = document.documentElement.scrollHeight
-      if (newContentHeight > lastContentHeight) {
-        // Content loaded, wait a bit more
-        await new Promise((resolve) => setTimeout(resolve, delay * 2))
-        lastContentHeight = newContentHeight
-      }
-    }
-
-    return steps
   }
+}
+
+/** A strategy that scrolls by fixed steps. "smart" reads as it goes instead. */
+export type SteppedConfig = Omit<ContentExtractionConfig, "scrollStrategy"> & {
+  scrollStrategy: keyof typeof scrollStrategies
 }
 
 /**
@@ -419,7 +369,7 @@ export const scrollStrategies = {
  * aborts, the page goes back to where the user left it and is not moved again.
  */
 export const extractContentWithLoading = async (
-  config: ContentExtractionConfig,
+  config: SteppedConfig,
   signal?: AbortSignal
 ): Promise<{
   content: string
@@ -478,9 +428,8 @@ export const extractContentWithLoading = async (
     }
     signal?.throwIfAborted()
 
-    const settled = isSettledPage()
     /** A page that reacts to the scroll may still be loading what it asked for. */
-    let mayFinishEarly = settled
+    let mayFinishEarly = isSettledPage()
     let finishedEarly = false
     stopWatching = watchDOM(() => {
       mayFinishEarly = false
@@ -506,8 +455,7 @@ export const extractContentWithLoading = async (
               percent: (progress * 100).toFixed(0)
             })
           },
-          signal,
-          settled ? smartStepsFor(config.scrollDepth) : undefined
+          signal
         )
       } catch (error) {
         const errorMsg = `Scroll error: ${getErrorMessage(error)}`

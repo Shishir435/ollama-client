@@ -16,7 +16,7 @@ import type { StagedSummaryPage } from "@/features/chat/lib/summary-page"
 import { cn } from "@/lib/class-names"
 import type { FileProcessingState } from "@/lib/file-processors/types"
 import { toDataUrl } from "@/lib/image-utils"
-import type { ImageAttachment } from "@/types"
+import type { ImageAttachment, PageReread } from "@/types"
 
 const CHIP_CLS =
   "flex max-w-full items-center gap-1 rounded-control border py-0.5 pl-1.5 pr-0.5 text-xs"
@@ -45,7 +45,7 @@ export function StagedAttachmentChips({
   images?: ImageAttachment[]
   page?: StagedSummaryPage
   readingPage?: boolean
-  onReadPage?: (wholePage: boolean) => void
+  onReadPage?: (how: PageReread) => void
   onRemovePage?: () => void
   onRemoveFile: (file: File) => void
   onRetryFile: (file: File) => void

@@ -31,12 +31,12 @@ import {
 } from "@/lib/per-site-profiles"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { ContentExtractionConfig } from "@/types"
-import { TIMEOUT_FIELDS } from "./content-extraction-constants"
+import { appliesTo, TIMEOUT_FIELDS } from "./content-extraction-constants"
 
 export interface ContentExtractionSettingsFormProps {
   config: ContentExtractionConfig
   onUpdate: (updates: Partial<ContentExtractionConfig>) => void
-  openTimeouts: boolean
+  focusId: string | null
 }
 
 export const ContentExtractionSettings = ({
@@ -180,7 +180,7 @@ export const ContentExtractionSettings = ({
       <ContentExtractionSettingsForm
         config={config}
         onUpdate={handleUpdate}
-        openTimeouts={TIMEOUT_FIELDS.some(({ id }) => id === activeFocusId)}
+        focusId={activeFocusId}
       />
 
       <SiteSpecificOverrides
@@ -222,8 +222,12 @@ const AutoScreenshotSettings = () => {
 const ContentExtractionSettingsForm = ({
   config,
   onUpdate,
-  openTimeouts
+  focusId
 }: ContentExtractionSettingsFormProps) => {
+  const openTimeouts = TIMEOUT_FIELDS.some(({ id }) => id === focusId)
+  const timeoutFields = TIMEOUT_FIELDS.filter(({ id }) =>
+    appliesTo(config.scrollStrategy, id, focusId)
+  )
   const { t } = useTranslation()
 
   const [access, setAccess] = useSetting(SETTINGS.TABS_ACCESS)
@@ -296,30 +300,34 @@ const ContentExtractionSettingsForm = ({
             )}
           />
 
-          <ScrollDepthField
-            depth={config.scrollDepth}
-            onValueChange={(value) => onUpdate({ scrollDepth: value })}
-            focusId="scroll-depth"
-            label={
-              <>
-                <Zap className="icon-md" />
-                {t("settings.content_extraction.scroll_depth.label")}
-              </>
-            }
-            description={t(
-              "settings.content_extraction.scroll_depth.description"
-            )}
-          />
+          {appliesTo(config.scrollStrategy, "scroll-depth", focusId) && (
+            <ScrollDepthField
+              depth={config.scrollDepth}
+              onValueChange={(value) => onUpdate({ scrollDepth: value })}
+              focusId="scroll-depth"
+              label={
+                <>
+                  <Zap className="icon-md" />
+                  {t("settings.content_extraction.scroll_depth.label")}
+                </>
+              }
+              description={t(
+                "settings.content_extraction.scroll_depth.description"
+              )}
+            />
+          )}
 
           <AdvancedSection
             title={t("settings.content_extraction.timeout.section_title")}
             forceOpen={openTimeouts}
-            summary={TIMEOUT_FIELDS.map(
-              (field) =>
-                `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`
-            ).join(" · ")}>
+            summary={timeoutFields
+              .map(
+                (field) =>
+                  `${t(`settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`)}: ${config[field.name]} ms`
+              )
+              .join(" · ")}>
             <FormGrid>
-              {TIMEOUT_FIELDS.map((field) => (
+              {timeoutFields.map((field) => (
                 <TimeoutInputField
                   key={field.id}
                   field={field}

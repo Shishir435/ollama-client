@@ -3,6 +3,7 @@ import {
   listAvailableBrowserTabGroups
 } from "@/lib/browser-tab-groups"
 import type { ToolContext, ToolDefinition, ToolResult } from "../types"
+import { excludeFramesOption, forceOption } from "./tab-read-options"
 import { readTabContent } from "./tab-utils"
 
 const clampLimit = (value: unknown, fallback = 12): number => {
@@ -47,7 +48,7 @@ export const listTabGroupsDefinition: ToolDefinition = {
 export const readTabGroupDefinition: ToolDefinition = {
   name: "read_tab_group",
   description:
-    "Read readable text from tabs in a browser tab group, identified by group id or title. Use for group summaries, comparisons, or questions about a whole tab group. Skips unreadable, excluded, or never-read tabs.",
+    "Read the tabs of a browser tab group, by group id or title. Use for summaries, comparisons or questions about a whole group. Tabs that cannot be read are skipped.",
   displayNameKey: "chat.reasoning.trace.tabGroup",
   category: "browser",
   iconKey: "layers",
@@ -72,16 +73,8 @@ export const readTabGroupDefinition: ToolDefinition = {
         type: "number",
         description: "Maximum number of group tabs to read. Default 12, max 25."
       },
-      force: {
-        type: "boolean",
-        description:
-          "Bypass cached tab content and scrape group tabs again when user asks for latest/refreshed content."
-      },
-      excludeEmbeddedFrames: {
-        type: "boolean",
-        description:
-          "Leave out the text of frames embedded in the pages, such as an artifact or a widget; they are listed by origin instead. Set it only when the user asks you not to read, open or use embedded, third-party or external content."
-      }
+      ...forceOption,
+      ...excludeFramesOption
     }
   }
 }

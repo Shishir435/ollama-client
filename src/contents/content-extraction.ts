@@ -269,11 +269,13 @@ export const extractReadableContent = (
   scraper: ContentExtractionConfig["contentScraper"],
   linkMode: LinkMode = "shortened",
   /** The user's own choice between the whole page and its main text. */
-  whole?: boolean
+  whole?: boolean,
+  /** Text the page showed while it was scrolled, which it may have dropped. */
+  harvested?: string
 ): ReadableContent => {
   const rendered = renderedCopy(doc)
   const links = new PageLinks(doc, linkMode)
-  const shown = structuredText(shownCopy(doc), links)
+  const shown = harvested ?? structuredText(shownCopy(doc), links)
   let current =
     scraper === "auto" || scraper === "defuddle"
       ? tryDefuddle(doc, links)
@@ -307,6 +309,10 @@ export const extractReadableContent = (
     }
   )
 }
+
+/** All text the page shows now, menus and footer left out. */
+export const shownText = (doc: Document, linkMode: LinkMode): string =>
+  structuredText(shownCopy(doc), new PageLinks(doc, linkMode))
 
 /** The page's displayed links whose address `text` does not give. */
 export const otherPageLinks = (

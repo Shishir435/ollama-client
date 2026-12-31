@@ -73,10 +73,10 @@ describe("useChatTurnController", () => {
       const autoRenameSession = vi.fn().mockResolvedValue(undefined)
       const clearSentDraft = vi.fn()
       const toast = vi.fn()
+      chatInputStore.setState({ input })
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
-          input,
           clearSentDraft,
           selectedTabIds: overrides.selectedTabIds ?? [],
           contextText: overrides.contextText ?? "",
@@ -439,11 +439,11 @@ describe("useChatTurnController", () => {
   })
 
   describe("composer attachments", () => {
-    const render = (config: any = baseConfig, addMessage?: any) =>
-      renderHook(() =>
+    const render = (config: any = baseConfig, addMessage?: any) => {
+      chatInputStore.setState({ input: "summarise this" })
+      return renderHook(() =>
         useChatTurnController({
           config,
-          input: "summarise this",
           clearSentDraft: vi.fn(),
           selectedTabIds: [],
           contextText: "",
@@ -461,6 +461,7 @@ describe("useChatTurnController", () => {
           toast: vi.fn()
         })
       )
+    }
 
     it("releases them once the user message is stored", async () => {
       const persisted = vi.fn()
@@ -528,10 +529,10 @@ describe("useChatTurnController", () => {
     const generateResponse = vi.fn()
     const toast = vi.fn()
     const clearSentDraft = vi.fn()
+    chatInputStore.setState({ input: "Search my bookmarks" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "Search my bookmarks",
         clearSentDraft,
         selectedTabIds: ["tab-1"],
         contextText: "selected page body",
@@ -626,10 +627,10 @@ describe("useChatTurnController", () => {
     const autoRenameSession = vi.fn().mockResolvedValue(undefined)
     const generateResponse = vi.fn().mockResolvedValue(true)
 
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
@@ -687,10 +688,10 @@ describe("useChatTurnController", () => {
   it("continues the turn when automatic title rename fails", async () => {
     const generateResponse = vi.fn().mockResolvedValue(true)
     const toast = vi.fn()
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
@@ -724,10 +725,10 @@ describe("useChatTurnController", () => {
   it("reports session creation failures without attempting a write", async () => {
     const addMessage = vi.fn()
     const toast = vi.fn()
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
@@ -761,10 +762,10 @@ describe("useChatTurnController", () => {
   it("does not accept a queued turn while another turn is active", async () => {
     loadStreamStore.setState({ isLoading: true, isStreaming: false })
     const addMessage = vi.fn()
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
@@ -804,10 +805,10 @@ describe("useChatTurnController", () => {
       () => new Promise<number>((resolve) => (resolveMessage = resolve))
     )
     const generateResponse = vi.fn().mockResolvedValue(true)
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",
@@ -857,10 +858,10 @@ describe("useChatTurnController", () => {
     const setIsLoading = vi.fn()
     chatSessionStore.setState({ currentSessionId: "session-1" })
     claimChat.mockResolvedValueOnce(false)
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft,
         selectedTabIds: [],
         contextText: "",
@@ -908,10 +909,10 @@ describe("useChatTurnController", () => {
       const clearSentDraft = vi.fn()
       const generateResponse = vi.fn().mockResolvedValue(true)
       const toast = vi.fn()
+      chatInputStore.setState({ input: "Follow-up" })
       const { result } = renderHook(() =>
         useChatTurnController({
           config: baseConfig as any,
-          input: "Follow-up",
           clearSentDraft,
           selectedTabIds: [],
           contextText: "",
@@ -972,10 +973,10 @@ describe("useChatTurnController", () => {
 
   it("does not report success when response submission is rejected", async () => {
     const releaseClaim = vi.fn()
+    chatInputStore.setState({ input: "question" })
     const { result } = renderHook(() =>
       useChatTurnController({
         config: baseConfig as any,
-        input: "question",
         clearSentDraft: vi.fn(),
         selectedTabIds: [],
         contextText: "",

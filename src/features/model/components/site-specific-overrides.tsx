@@ -28,7 +28,7 @@ import type { PerSiteProfile } from "@/lib/per-site-profiles"
 import { validateExclusionPattern } from "@/lib/url-exclusion-pattern"
 import { compileSafePattern } from "@/lib/url-pattern"
 import type { ContentExtractionConfig } from "@/types"
-import { TIMEOUT_FIELDS } from "./content-extraction-constants"
+import { appliesTo, TIMEOUT_FIELDS } from "./content-extraction-constants"
 
 export interface SiteSpecificOverridesProps {
   config: ContentExtractionConfig
@@ -76,6 +76,7 @@ export const SiteSpecificOverrides = ({
   const pattern = selected && patterns.includes(selected) ? selected : null
   const profile = pattern ? profiles.get(pattern) : undefined
   const override = pattern ? (config.siteOverrides[pattern] ?? {}) : {}
+  const strategy = override.scrollStrategy ?? config.scrollStrategy
 
   const add = () => {
     const next = newSitePattern.trim()
@@ -276,33 +277,37 @@ export const SiteSpecificOverrides = ({
                 <ScrollStrategyField
                   compact
                   id="site-strategy"
-                  value={override.scrollStrategy ?? config.scrollStrategy}
+                  value={strategy}
                   onValueChange={(scrollStrategy) =>
                     onUpdateSiteOverride(pattern, { scrollStrategy })
                   }
                   label={t("model.site_overrides.scroll_strategy_label")}
                 />
-                <ScrollDepthField
-                  depth={override.scrollDepth ?? config.scrollDepth}
-                  onValueChange={(scrollDepth) =>
-                    onUpdateSiteOverride(pattern, { scrollDepth })
-                  }
-                  label={t("model.site_overrides.scroll_depth_label")}
-                />
-                {TIMEOUT_FIELDS.map((field) => (
-                  <TimeoutInputField
-                    key={field.id}
-                    id={`site-${field.id}`}
-                    field={field}
-                    value={override[field.name] ?? config[field.name]}
-                    onValueChange={(value) =>
-                      onUpdateSiteOverride(pattern, { [field.name]: value })
+                {appliesTo(strategy, "scroll-depth") && (
+                  <ScrollDepthField
+                    depth={override.scrollDepth ?? config.scrollDepth}
+                    onValueChange={(scrollDepth) =>
+                      onUpdateSiteOverride(pattern, { scrollDepth })
                     }
-                    label={t(
-                      `settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`
-                    )}
+                    label={t("model.site_overrides.scroll_depth_label")}
                   />
-                ))}
+                )}
+                {TIMEOUT_FIELDS.filter(({ id }) => appliesTo(strategy, id)).map(
+                  (field) => (
+                    <TimeoutInputField
+                      key={field.id}
+                      id={`site-${field.id}`}
+                      field={field}
+                      value={override[field.name] ?? config[field.name]}
+                      onValueChange={(value) =>
+                        onUpdateSiteOverride(pattern, { [field.name]: value })
+                      }
+                      label={t(
+                        `settings.content_extraction.timeout.${field.id.replace(/-/g, "_")}`
+                      )}
+                    />
+                  )
+                )}
               </FormGrid>
             </AdvancedSection>
           </DialogContent>

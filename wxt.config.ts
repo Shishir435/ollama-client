@@ -123,6 +123,17 @@ export default defineConfig({
         matches: ["<all_urls>"]
       }
     ],
+    /**
+     * Lets the bundled model use several threads of one worker, which takes a
+     * sixth of the memory of as many workers. "credentialless" still loads a
+     * picture from another site, without its cookies. Firefox has no such keys.
+     */
+    ...(browser === "firefox"
+      ? {}
+      : {
+          cross_origin_embedder_policy: { value: "credentialless" },
+          cross_origin_opener_policy: { value: "same-origin" }
+        }),
     content_security_policy: {
       extension_pages: [
         "script-src 'self' 'wasm-unsafe-eval'",

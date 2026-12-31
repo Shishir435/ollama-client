@@ -118,6 +118,35 @@ describe("handleSelectionAction", () => {
     })
   })
 
+  it.each([
+    ["rewrite", undefined, "none"],
+    ["translate-english", "auto", "none"],
+    ["rewrite", "high", "high"],
+    ["explain", undefined, undefined]
+  ] as const)(
+    "sends %s with thinking set to %s as %s",
+    async (actionId, chosen, sent) => {
+      const { getPlasmoStoredValue } =
+        await import("@/lib/plasmo-global-storage")
+      if (chosen)
+        seedModelPreferences("config", {
+          "ollama::qwen3:8b": { reasoning_effort: chosen }
+        })
+      vi.mocked(getPlasmoStoredValue).mockImplementation(async (key) =>
+        key === STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF
+          ? { modelId: "qwen3:8b", providerId: "ollama" }
+          : undefined
+      )
+      await handleSelectionAction(
+        { ...message, payload: { ...message.payload, actionId } },
+        createMockPort(MESSAGE_KEYS.PROVIDER.START_SELECTION_ACTION),
+        createMockIsPortClosed(false)
+      )
+      const effort = mockStreamChat.mock.calls[0][0].reasoningEffort
+      expect(effort === "auto" ? undefined : effort).toBe(sent)
+    }
+  )
+
   it("passes the configured model system prompt into the selection action", async () => {
     const { getPlasmoStoredValue } = await import("@/lib/plasmo-global-storage")
     seedModelPreferences("config", {

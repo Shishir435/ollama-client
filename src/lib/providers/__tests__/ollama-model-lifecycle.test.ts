@@ -147,3 +147,60 @@ describe("OllamaProvider.modelLifecycle", () => {
     }
   })
 })
+
+describe("OllamaProvider behind a login", () => {
+  const requests = async (apiKey?: string) => {
+    vi.mocked(fetch).mockImplementation(
+      async () => new Response("{}", { status: 500 })
+    )
+    const provider = new OllamaProvider({
+      id: "custom:ollama:lan",
+      type: ProviderType.OLLAMA,
+      name: "LAN",
+      baseUrl: apiKey ? "http://lan:11434" : "http://open:11434",
+      enabled: true,
+      apiKey
+    })
+    const { modelLifecycle } = provider
+    await Promise.allSettled([
+      provider.getModels(),
+      provider.getModelDetails("m"),
+      provider.embed("text", "m"),
+      provider.generateImage({ model: "m", prompt: "p" }, () => {}),
+      provider.streamChat(
+        { model: "m", messages: [{ role: "user", content: "hi" }] },
+        () => {}
+      ),
+      modelLifecycle.listLoadedModels(),
+      modelLifecycle.unloadModel("m"),
+      modelLifecycle.deleteModel("m"),
+      modelLifecycle.warmModel("m", {})
+    ])
+    return new Map(
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([url, init]) => [
+          new URL(String(url)).pathname,
+          new Headers(init?.headers).get("Authorization")
+        ])
+    )
+  }
+
+  it("sends its key with every request, and nothing without one", async () => {
+    const sent = await requests(" lan-key ")
+    expect([...sent.keys()].sort()).toEqual([
+      "/api/chat",
+      "/api/delete",
+      "/api/embed",
+      "/api/embeddings",
+      "/api/generate",
+      "/api/ps",
+      "/api/show",
+      "/api/tags"
+    ])
+    expect(new Set(sent.values())).toEqual(new Set(["Bearer lan-key"]))
+
+    vi.mocked(fetch).mockClear()
+    expect(new Set((await requests()).values())).toEqual(new Set([null]))
+  })
+})

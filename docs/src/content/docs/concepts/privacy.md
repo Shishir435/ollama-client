@@ -63,6 +63,10 @@ Ollama Client can read current-page or tab context only when the related setting
 and browser access allow it. Excluded and unreadable URLs are filtered before
 content is used for chat or model-callable tools.
 
+To read a list that loads as you scroll, the extension scrolls the page, may
+press its "Load more" button, and returns it to where it was. It presses nothing
+else.
+
 Once you use a page in a chat, later questions in that chat can read it again
 while the tab still shows it. To recognize the page, the chat keeps a hash of
 its address and title, never the address itself. Unticking a tab stops the
@@ -89,6 +93,12 @@ context.
 Web search is off unless configured. When enabled, the model can use the selected
 web-search backend through the tool system. API keys are stored locally and are
 not logged by the extension.
+
+By default the extension then opens the top results to read what they say. Your
+device requests those pages itself, without cookies and without a referrer, so
+the sites see your IP address. Only public addresses are opened, never one on
+your own network, and excluded sites are skipped. Turn off **Read the pages
+it finds** in the web search settings to stop this.
 
 ## Diagnostics stay local
 

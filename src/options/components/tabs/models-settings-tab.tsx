@@ -6,18 +6,24 @@ import {
   type ProviderSettingsRoute
 } from "@/features/model/components/provider-settings"
 import { MODEL_CONFIGURATION } from "@/features/settings/registry/models"
+import type { SettingsTab } from "@/features/settings/settings-registry"
 
 export default function ModelsSettingsTab({
-  route
+  route,
+  navigateTo
 }: {
   route: ProviderSettingsRoute
+  navigateTo: (tab: SettingsTab, focusId: string) => void
 }) {
   const parameter = MODEL_CONFIGURATION.find(
     (entry) => entry.id === route.focusId
   )
   return (
     <SectionStack>
-      <ProviderSettings route={route} />
+      <ProviderSettings
+        route={route}
+        onOpenWebSearch={() => navigateTo("web", "web-search-provider")}
+      />
       <ModelSettingsForm missingModelFocusId={parameter?.id} />
       <ModelManagementCard />
     </SectionStack>

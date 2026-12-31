@@ -6,7 +6,7 @@ import {
   CircleX,
   Plus
 } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ProviderIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -54,6 +54,9 @@ const getStatusGlyph = (
     cls: "text-status-warning-text"
   }
 
+/** So few turned-off providers are listed, so a new user sees what there is. */
+const MAX_OFF_SHOWN = 3
+
 export interface ProviderListProps {
   providers: Array<Omit<ProviderConfig, "apiKey">>
   selectedId: string
@@ -79,6 +82,16 @@ export const ProviderList = ({
 }: ProviderListProps) => {
   const { t } = useTranslation()
   const providerIcons = useProviderIcons()
+  const [showOff, setShowOff] = useState(false)
+  /** The one last opened stays: its closed panel keeps a half-typed model ID. */
+  const canHide = (provider: (typeof providers)[number]) =>
+    !provider.enabled && provider.id !== selectedId
+  const offCount = providers.filter(canHide).length
+  const folds = offCount > MAX_OFF_SHOWN
+  const shown =
+    folds && !showOff
+      ? providers.filter((provider) => !canHide(provider))
+      : providers
 
   /** Move focus without opening an editor or leaving an unsaved draft. */
   const moveFocus = (
@@ -87,7 +100,7 @@ export const ProviderList = ({
   ) => {
     const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]
     if (!keys.includes(event.key)) return
-    const ids = providers.map((provider) => String(provider.id))
+    const ids = shown.map((provider) => String(provider.id))
     const delta =
       event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1
     const nextId =
@@ -100,7 +113,7 @@ export const ProviderList = ({
   return (
     <section aria-label={t("settings.tabs.providers")}>
       <div className="divide-y divide-border border-y">
-        {providers.map((provider) => {
+        {shown.map((provider) => {
           const isSelected = selectedId === provider.id
           const open = isSelected && expanded
           const panelId = `provider-panel-${provider.id}`
@@ -212,6 +225,25 @@ export const ProviderList = ({
             </div>
           )
         })}
+        {folds && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-expanded={showOff}
+            onClick={() => setShowOff(!showOff)}
+            className="h-auto min-h-11 w-full justify-start gap-2 px-2 py-2 text-sm font-normal text-muted-foreground">
+            <CircleOff aria-hidden className="icon-sm shrink-0" />
+            <span className="flex-1 truncate text-start">
+              {showOff
+                ? t("settings.providers.hide_off")
+                : t("settings.providers.show_off", { count: offCount })}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className={cn("icon-sm", showOff && "rotate-180")}
+            />
+          </Button>
+        )}
       </div>
 
       <Button

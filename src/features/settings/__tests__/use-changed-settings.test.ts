@@ -133,6 +133,7 @@ describe("useChangedSettings", () => {
       [`${FILE_UPLOAD.CONFIG}.autoEmbedFiles`]: "auto-embed-files",
       [`${FILE_UPLOAD.CONFIG}.maxFileSize`]: "max-file-size-mb",
       [`${WEB_SEARCH.CONFIG}.enabled`]: "web-search-enabled",
+      [`${WEB_SEARCH.CONFIG}.readPages`]: "web-search-read-pages",
       [`${WEB_SEARCH.CONFIG}.count`]: "web-search-result-count",
       [`${WEB_SEARCH.CONFIG}.safeSearch`]: "web-search-safe-search"
     })

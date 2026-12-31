@@ -17,6 +17,7 @@ import {
 } from "@/lib/providers/provider-errors"
 import type { ToolCall, ToolDefinition } from "@/lib/tools/types"
 import type { ChatMessage, ChatStreamMessage, ProviderModel } from "@/types"
+import { bearerHeaders } from "./auth-headers"
 import { resolveProviderBaseUrl } from "./base-url"
 import { OPENAI_COMPATIBLE_PROVIDER_CAPABILITIES } from "./capabilities"
 import {
@@ -509,8 +510,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   /** For routes outside `/v1`, which the same key opens. */
   protected authHeaders(): Record<string, string> {
-    const apiKey = this.config.apiKey?.trim()
-    return apiKey ? { Authorization: `Bearer ${apiKey}` } : {}
+    return bearerHeaders(this.config.apiKey)
   }
 
   private headers(): Record<string, string> {

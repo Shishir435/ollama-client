@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   extractContentWithLoading: vi.fn(),
   extractReadableContent: vi.fn(),
+  harvestPage: vi.fn(),
+  shownText: vi.fn(),
   otherPageLinks: vi.fn(),
   getTranscript: vi.fn(),
   getYouTubeTranscriptIssue: vi.fn(),
@@ -16,8 +18,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/content-extractor", () => ({
+  detectPagePatterns: () => [],
   extractContentWithLoading: mocks.extractContentWithLoading
 }))
+
+vi.mock("../page-harvest", () => ({ harvestPage: mocks.harvestPage }))
 
 vi.mock("@/lib/storage/setting-access", () => ({
   readSetting: mocks.readSetting
@@ -42,6 +47,7 @@ vi.mock("../content-config", () => ({
 vi.mock("../content-extraction", () => ({
   extractReadableContent: mocks.extractReadableContent,
   otherPageLinks: mocks.otherPageLinks,
+  shownText: mocks.shownText,
   resolvePageTitle: mocks.resolvePageTitle
 }))
 
@@ -88,6 +94,8 @@ beforeEach(() => {
     selectedExtractor: "defuddle",
     selectedReason: "defuddle-markdown"
   })
+  /** Not what an earlier test scrolled through on the same address. */
+  mocks.shownText.mockReturnValue("Nothing any test has scrolled through.")
   mocks.resolvePageTitle.mockReturnValue("Resolved title")
   mocks.getTranscript.mockResolvedValue(null)
   mocks.getYouTubeVideoId.mockReturnValue(null)
@@ -325,6 +333,7 @@ describe("handleGetPageContent", () => {
       document,
       "auto",
       "shortened",
+      undefined,
       undefined
     )
     expect(sendResponse).toHaveBeenCalledWith(
@@ -349,6 +358,7 @@ describe("handleGetPageContent", () => {
       document,
       "auto",
       "all",
+      undefined,
       undefined
     )
   })
@@ -389,6 +399,82 @@ describe("handleGetPageContent", () => {
     expect((await answer("Article text. ".repeat(10))).read).toEqual(read)
     document.body.innerHTML = "<p>Status: Pending review</p>"
     expect(await answer("Status")).not.toHaveProperty("read")
+  })
+
+  describe("a page that is read as it is scrolled", () => {
+    const row = (from: number) =>
+      Array.from({ length: 4 }, (_, i) => `row number ${from + i} here`)
+    const position = { top: 900 }
+    const read = async (...args: unknown[]) => {
+      const send = vi.fn()
+      await handleGetPageContent(
+        send,
+        ...(args as [undefined, boolean?, boolean?, boolean?, boolean?])
+      )
+      return {
+        response: send.mock.calls[0]?.[0],
+        shown: mocks.extractReadableContent.mock.lastCall?.[4]
+      }
+    }
+
+    beforeEach(() => {
+      mocks.resolveActiveConfig.mockResolvedValue({
+        effectiveConfig: { ...extractionConfig, scrollStrategy: "smart" },
+        hasSiteOverride: false
+      })
+      mocks.harvestPage.mockResolvedValue({
+        shown: [...row(1), ...row(5)].join("\n"),
+        more: true,
+        steps: 3,
+        position
+      })
+      mocks.shownText.mockReturnValue(row(5).join("\n"))
+      mocks.extractReadableContent.mockReturnValue({
+        readableText: "Useful article text. ".repeat(8),
+        read: { percent: 100, whole: true }
+      })
+    })
+
+    it("hands on all it met on the way, and says the page goes on", async () => {
+      const { response, shown } = await read()
+      expect(shown).toContain("row number 1 here")
+      expect(response.read).toEqual({ percent: 100, whole: true, more: true })
+      expect(mocks.extractContentWithLoading).not.toHaveBeenCalled()
+    })
+
+    it("still has the rows the page dropped when a follow-up reads it", async () => {
+      await read()
+      const { shown } = await read(undefined, true)
+      expect(shown).toContain("row number 1 here")
+      expect(mocks.harvestPage).toHaveBeenCalledOnce()
+    })
+
+    it("forgets them once the page shows something else, or is another page", async () => {
+      await read()
+      mocks.shownText.mockReturnValue("nothing the reader has met before now")
+      expect((await read(undefined, true)).shown).toBeUndefined()
+      mocks.shownText.mockReturnValue(row(5).join("\n"))
+      window.history.replaceState({}, "", "/other")
+      expect((await read(undefined, true)).shown).toBeUndefined()
+    })
+
+    it("goes on from where it stopped only when asked to", async () => {
+      await read()
+      await read()
+      expect(mocks.harvestPage.mock.lastCall?.[0].resume).toBeUndefined()
+      await read(undefined, false, false, undefined, true)
+      expect(mocks.harvestPage.mock.lastCall?.[0].resume).toBe(position)
+    })
+
+    it("keeps what it had when the page is now in the background", async () => {
+      await read()
+      mocks.harvestPage.mockResolvedValue({ more: false, steps: 0 })
+      vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+      const { response, shown } = await read()
+      expect(shown).toContain("row number 1 here")
+      expect(response.read.more).toBe(true)
+      vi.restoreAllMocks()
+    })
   })
 
   it("stops the scrolling at the time limit, and reads what is there", async () => {
@@ -437,6 +523,7 @@ describe("handleGetPageContent", () => {
       document,
       "auto",
       "shortened",
+      undefined,
       undefined
     )
     expect(sendResponse).toHaveBeenCalledOnce()

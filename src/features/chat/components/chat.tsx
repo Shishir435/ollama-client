@@ -46,6 +46,7 @@ import { useMediaQuery } from "@/hooks/use-media-query"
 import { isChatTab } from "@/lib/chat-tab"
 import { logger } from "@/lib/logger"
 import { requestPermissions } from "@/lib/permissions"
+import { runThen } from "@/lib/run-then"
 import { isTemporaryChatId } from "@/lib/temporary-chat"
 import { useSearchDialogStore } from "@/stores/search-dialog-store"
 import type { ChatMessage, SelectedModelRef } from "@/types"
@@ -234,32 +235,40 @@ const ChatContent = () => {
       return
     }
 
+    const messageId = message.id
     const streamClaim = claimResponseStream()
     if (!streamClaim) return
     let submitted = false
-    try {
-      if (!(await claimChat(streamClaim, currentSessionId, messages))) return
-      const messageIndex = messages.findIndex((item) => item.id === message.id)
-      // Read the pictures first, so a failure leaves no half-made fork behind.
-      const branch =
-        messageIndex === -1
-          ? []
-          : await hydrateMessageImages(messages.slice(0, messageIndex + 1))
-      const newLeafId = await forkMessage(currentSessionId, message.id, content)
-      if (messageIndex !== -1 && newLeafId) {
-        const prior = branch.slice(0, -1)
-        const newMessage = { ...branch[messageIndex], id: newLeafId, content }
-        await embedMessage(newMessage, currentSessionId)
-        submitted = await generateResponse(
-          undefined,
+    await runThen(
+      async () => {
+        if (!(await claimChat(streamClaim, currentSessionId, messages))) return
+        const messageIndex = messages.findIndex((item) => item.id === messageId)
+        // Read the pictures first, so a failure leaves no half-made fork behind.
+        const branch =
+          messageIndex === -1
+            ? []
+            : await hydrateMessageImages(messages.slice(0, messageIndex + 1))
+        const newLeafId = await forkMessage(
           currentSessionId,
-          [...prior, newMessage],
-          { mode: "fork", editedFromMessageId: message.id, streamClaim }
+          messageId,
+          content
         )
+        if (messageIndex !== -1 && newLeafId) {
+          const prior = branch.slice(0, -1)
+          const newMessage = { ...branch[messageIndex], id: newLeafId, content }
+          await embedMessage(newMessage, currentSessionId)
+          submitted = await generateResponse(
+            undefined,
+            currentSessionId,
+            [...prior, newMessage],
+            { mode: "fork", editedFromMessageId: messageId, streamClaim }
+          )
+        }
+      },
+      () => {
+        if (!submitted) releaseResponseStreamClaim(streamClaim)
       }
-    } finally {
-      if (!submitted) releaseResponseStreamClaim(streamClaim)
-    }
+    )
   }
 
   /**
@@ -430,15 +439,18 @@ const ChatContent = () => {
     if (!currentSessionId || !(await afterDeletesInSameChat())) return false
     const streamClaim = claimResponseStream()
     if (!streamClaim) return false
-    try {
-      const saved = await keepTemporaryChat(currentSessionId)
-      void embedMessages(saved.messages, saved.id).catch((error: unknown) =>
-        logger.error("Failed to index a kept chat", "TemporaryChat", { error })
-      )
-      return true
-    } finally {
-      releaseResponseStreamClaim(streamClaim)
-    }
+    return runThen(
+      async () => {
+        const saved = await keepTemporaryChat(currentSessionId)
+        void embedMessages(saved.messages, saved.id).catch((error: unknown) =>
+          logger.error("Failed to index a kept chat", "TemporaryChat", {
+            error
+          })
+        )
+        return true
+      },
+      () => releaseResponseStreamClaim(streamClaim)
+    )
   }
 
   /** A new chat, or none yet, shows the empty state until its first turn starts. */

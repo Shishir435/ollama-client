@@ -47,6 +47,7 @@ import { useChatSessions } from "@/features/sessions/stores/chat-session-store"
 import { useToast } from "@/hooks/use-toast"
 import { openOptionsInTab, runtime } from "@/lib/browser-api"
 import { DEFAULT_PROVIDER_ID } from "@/lib/constants"
+import { logger } from "@/lib/logger"
 import { chatModelsOnly } from "@/lib/onboarding/chat-models"
 import { describeConnectionOutcome } from "@/lib/onboarding/connection-outcome"
 import {
@@ -643,7 +644,8 @@ export const FirstRunPermissionsDialog = () => {
       setProviderId(detected.providerId)
       setModelId(first.name)
       await openTestChat()
-    } catch {
+    } catch (error) {
+      logger.error("Could not start the first chat", "FirstRun", { error })
       toast({
         variant: "destructive",
         title: t("onboarding.model.use_failed")

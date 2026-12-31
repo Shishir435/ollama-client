@@ -14,7 +14,10 @@ import {
   MATCH_STRENGTH_LABEL_KEYS,
   matchStrength
 } from "@/features/chat/lib/match-strength"
+import { WebSearchSetup } from "@/features/web-search/components/web-search-setup"
+import { useWebSearchConfig } from "@/features/web-search/stores/web-search-config-store"
 import { cn } from "@/lib/class-names"
+import { readsPublicResultsPage } from "@/lib/tools/web-search/types"
 import { ChunkFeedbackButton } from "./chunk-feedback-button"
 import type { SourceTarget } from "./citation-chip"
 import { CopyButton } from "./copy-button"
@@ -175,6 +178,9 @@ const SourceEntry = ({
     passages.length > 1
       ? t("chat.sources.passages", { count: passages.length })
       : undefined,
+    source.read === undefined
+      ? undefined
+      : t(source.read ? "chat.sources.web_read" : "chat.sources.web_summary"),
     source.publishedAt
       ? t("chat.sources.web_published", { date: source.publishedAt })
       : undefined
@@ -311,6 +317,11 @@ export const SourcesSheet = ({
   feedbackQuery?: string
 }) => {
   const { t } = useTranslation()
+  const { config } = useWebSearchConfig()
+  /** Only a search of ours says whether it read the page. */
+  const searched = [...sources, ...unused].some(
+    ({ read }) => read !== undefined
+  )
   const [showUnused, setShowUnused] = useState(sources.length === 0)
   const cited = sources.filter((source) => source.cited)
   const others = sources.slice(cited.length)
@@ -396,6 +407,21 @@ export const SourcesSheet = ({
               </>
             )}
           </section>
+        )}
+        {searched && readsPublicResultsPage(config.provider) && (
+          <p className="px-3 text-xs text-muted-foreground">
+            {t("chat.web_search_setup.not_satisfied")}{" "}
+            <WebSearchSetup>
+              {(open) => (
+                <button
+                  type="button"
+                  onClick={open}
+                  className="font-medium text-foreground underline underline-offset-2">
+                  {t("chat.web_search_setup.change")}
+                </button>
+              )}
+            </WebSearchSetup>
+          </p>
         )}
       </div>
     </PreviewSheet>

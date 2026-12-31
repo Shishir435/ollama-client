@@ -58,7 +58,95 @@ vi.mock("../registry", () => ({
   }))
 }))
 
+const pages: { current: Map<string, string[]> } = { current: new Map() }
+vi.mock("../read-results", () => ({
+  readResults: vi.fn(async () => pages.current)
+}))
+
+const offerAnotherProvider = vi.hoisted(() => vi.fn())
+vi.mock("../provider-hint", () => ({ offerAnotherProvider }))
+
 describe("web_search tool", () => {
+  it("offers another provider when the results are about something else", async () => {
+    offerAnotherProvider.mockClear()
+    configState.current = {
+      ...configState.current,
+      provider: "bing",
+      enabled: true
+    }
+    const found = resultsState.current
+    const { runWebSearch } = await import("../web-search-tool")
+    await runWebSearch({ query: "current facts" }, {})
+    expect(offerAnotherProvider).not.toHaveBeenCalled()
+
+    resultsState.current = [1, 2, 3].map((index) => ({
+      title: "South Korean won",
+      url: `https://money${index}.example/`,
+      snippet: "Exchange rates"
+    }))
+    const result = await runWebSearch(
+      { query: "football championship winner history" },
+      {}
+    )
+    resultsState.current = found
+    configState.current = { ...configState.current, provider: "searxng" }
+    expect(result.isError).toBe(true)
+    expect(offerAnotherProvider).toHaveBeenCalledExactlyOnceWith("bing")
+  })
+
+  it("offers another provider when this one wants payment", async () => {
+    offerAnotherProvider.mockClear()
+    configState.current = { ...configState.current, enabled: true }
+    const { getWebSearchBackend } = await import("../registry")
+    const { webSearchHttpError } = await import("../failure")
+    vi.mocked(getWebSearchBackend).mockReturnValueOnce({
+      ...getWebSearchBackend("ollama"),
+      search: async () => {
+        throw webSearchHttpError("Ollama", 402)
+      }
+    } as unknown as ReturnType<typeof getWebSearchBackend>)
+    const { runWebSearch } = await import("../web-search-tool")
+    const result = await runWebSearch({ query: "news" }, {})
+    expect(result).toMatchObject({ isError: true })
+    expect(result.content).toContain("another provider")
+    expect(offerAnotherProvider).toHaveBeenCalledOnce()
+  })
+
+  it("puts what a page says in place of its summary, and marks its source", async () => {
+    configState.current = { ...configState.current, enabled: true }
+    resultsState.current = [
+      { title: "A", url: "https://a.example/", snippet: "Summary A" },
+      { title: "B", url: "https://b.example/", snippet: "Summary B" }
+    ]
+    pages.current = new Map([["https://a.example/", ["First.", "Second."]]])
+    const { runWebSearch } = await import("../web-search-tool")
+    const { content, sources } = await runWebSearch({ query: "q" }, {})
+    pages.current = new Map()
+    expect(content).toContain("From the page:\nFirst.\n…\nSecond.")
+    expect(content).not.toContain("Summary A")
+    expect(content).toContain("Summary B")
+    expect(sources?.map(({ excerpt, read }) => [excerpt, read])).toEqual([
+      ["First.", true],
+      ["Second.", true],
+      ["Summary B", undefined]
+    ])
+  })
+
+  it("keeps results about something else from the model, and says so", async () => {
+    configState.current = { ...configState.current, enabled: true }
+    resultsState.current = ["won", "Won meaning", "South Korean won"].map(
+      (title, i) => ({ title, url: `https://${i}.example/`, snippet: title })
+    )
+    const { runWebSearch } = await import("../web-search-tool")
+    const { content, isError, sources } = await runWebSearch(
+      { query: "who won the 2026 FIFA World Cup" },
+      {}
+    )
+    expect(isError).toBe(true)
+    expect(content).not.toContain("South Korean")
+    expect(sources?.every(({ used }) => !used)).toBe(true)
+  })
+
   it("only advertises date filters for backends that can use them", async () => {
     const { webSearchDefinition, withWebSearchExecutionPolicy } =
       await import("../web-search-tool")

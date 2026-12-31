@@ -1,6 +1,11 @@
 import type { ToolContext, ToolDefinition, ToolResult } from "../types"
 import { browserReadResult } from "./browser-read-provenance"
 import {
+  excludeFramesOption,
+  forceOption,
+  includeLinksOption
+} from "./tab-read-options"
+import {
   accessDeniedMessage,
   classifyTabAccess,
   getAllTabs,
@@ -23,7 +28,7 @@ import {
 export const readTabDefinition: ToolDefinition = {
   name: "read_tab",
   description:
-    "Read the readable text of a specific open browser tab, identified by its id (from list_tabs) or by a substring of its title or URL. Use to answer about a tab other than the active one. Set force=true when the user asks to refresh, refetch, rescrape, reload, or get the latest tab content.",
+    "Read the text of an open browser tab other than the active one, by its id from list_tabs or by part of its title or URL.",
   displayNameKey: "chat.reasoning.trace.tab",
   category: "browser",
   iconKey: "file-text",
@@ -44,21 +49,9 @@ export const readTabDefinition: ToolDefinition = {
         description:
           "A substring of the target tab's title or URL, when the id is unknown."
       },
-      force: {
-        type: "boolean",
-        description:
-          "Bypass cached tab content and scrape this tab again. Use when the user asks to refresh, refetch, rescrape, reload, or get latest content."
-      },
-      includeLinks: {
-        type: "boolean",
-        description:
-          "Add the full address of every link to the page text. Set it when the user asks for a link, a URL, or where something on the page leads."
-      },
-      excludeEmbeddedFrames: {
-        type: "boolean",
-        description:
-          "Leave out the text of frames embedded in the page, such as an artifact or a widget; they are listed by origin instead. Set it only when the user asks you not to read, open or use embedded, third-party or external content."
-      }
+      ...forceOption,
+      ...includeLinksOption,
+      ...excludeFramesOption
     }
   }
 }

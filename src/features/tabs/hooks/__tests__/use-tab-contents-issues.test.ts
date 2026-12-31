@@ -62,7 +62,7 @@ describe("how much of a tab was read", () => {
     })
 
     mocks.request.mockResolvedValueOnce(page(100, true, "All of it"))
-    await act(() => rereadTab(String(tabId), true))
+    await act(() => rereadTab(String(tabId), "whole"))
     expect(mocks.request).toHaveBeenLastCalledWith(tabId, "read", {
       force: true,
       wholePage: true,

@@ -108,7 +108,7 @@ describe("ModelPullService", () => {
     )
   })
 
-  it("sends LM Studio's API key with a download, and no other provider's", async () => {
+  it("sends a provider's own API key with a download", async () => {
     const config = { baseUrl: "http://localhost:1234/v1", apiKey: "lm-key" }
     const capabilities = { modelPull: true }
     mocks.getProvider.mockResolvedValue({
@@ -121,14 +121,29 @@ describe("ModelPullService", () => {
       providerId: ProviderId.LM_STUDIO
     })
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
-    mocks.getProvider.mockResolvedValue({ id: "ollama", config, capabilities })
-    await ModelPullService.submit({ model: "b", providerId: "ollama" })
+    const id = "custom:ollama:lan"
+    mocks.getProvider.mockResolvedValue({
+      id,
+      config: { baseUrl: "http://lan:11434", apiKey: "lan-key" },
+      capabilities
+    })
+    await ModelPullService.submit({ model: "b", providerId: id })
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    mocks.getProvider.mockResolvedValue({
+      id: "ollama",
+      config: { baseUrl: "http://localhost:11434" },
+      capabilities
+    })
+    await ModelPullService.submit({ model: "c", providerId: "ollama" })
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3))
 
-    const [lmStudio, ollama] = vi.mocked(fetch).mock.calls
+    const [lmStudio, custom, ollama] = vi.mocked(fetch).mock.calls
     expect(lmStudio[0]).toBe("http://localhost:1234/api/v1/models/download")
     expect(lmStudio[1]?.headers).toMatchObject({
       Authorization: "Bearer lm-key"
+    })
+    expect(custom[1]?.headers).toMatchObject({
+      Authorization: "Bearer lan-key"
     })
     expect(ollama[1]?.headers).not.toHaveProperty("Authorization")
   })

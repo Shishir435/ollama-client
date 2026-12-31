@@ -14,11 +14,12 @@ import {
 } from "@/lib/browser-tab-access"
 import { TAB_CONTENT_REFRESH_INTERVAL_MS } from "@/lib/constants"
 import { getDisplayErrorMessage } from "@/lib/error-display"
+import { rereadOptions } from "@/lib/page-reread"
 import { PERMANENT_ISSUES } from "@/lib/pdf-tab/pdf-tab-client"
 import { SETTINGS } from "@/lib/storage/settings"
 import type { TabReadIssue } from "@/lib/tab-read-issue"
 import { requestPageContentWithRecovery } from "@/lib/tools/internal/tab-utils"
-import type { ChromeResponse, PageRead } from "@/types"
+import type { ChromeResponse, PageRead, PageReread } from "@/types"
 
 interface TabFetchingState {
   tabContents: Record<
@@ -49,8 +50,8 @@ interface TabFetchingState {
       updater: (prev: Record<number, string>) => Record<number, string>
     ) => void,
     force?: boolean,
-    /** The user's choice between the whole page and its main text. */
-    wholePage?: boolean
+    /** The user asked for more of the page, or for less. */
+    reread?: PageReread | "as_shown"
   ) => Promise<void>
   clearUpdatedFlag: (tabId: number) => void
   cleanupRemovedTabs: (
@@ -87,7 +88,7 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
     tabUrl,
     setErrors,
     force = false,
-    wholePage
+    reread
   ) => {
     const state = get()
     // An in-flight extraction is not a cache, so `force` does not override it:
@@ -123,8 +124,7 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
       // extension loaded) by injecting the content script and retrying once.
       const response = await requestPageContentWithRecovery(tabId, "read", {
         force,
-        /** The page was read just before, so its text is there already. */
-        ...(wholePage === undefined ? {} : { wholePage, alreadyScrolled: true })
+        ...(reread && rereadOptions(reread))
       })
 
       /** Failed reads may include a model-facing explanation in place of page text. */
@@ -177,7 +177,8 @@ export const useTabFetchingStore = create<TabFetchingState>((set, get) => ({
         const sameRead =
           previous.read?.percent === read?.percent &&
           previous.read?.whole === read?.whole &&
-          previous.read?.article === read?.article
+          previous.read?.article === read?.article &&
+          previous.read?.more === read?.more
         set((s) => ({
           loadingIds: { ...s.loadingIds, [tabId]: false },
           issues: withIssue(s.issues, tabId, response?.issue),
@@ -342,11 +343,20 @@ const runAutoRefreshSweep = () => {
   const { selectedTabIds, setErrors } = useSelectedTabsStore.getState()
   if (selectedTabIds.length === 0) return
 
-  const { fetchTabContent } = useTabFetchingStore.getState()
+  const { fetchTabContent, tabContents } = useTabFetchingStore.getState()
   for (const id of selectedTabIds) {
     const tabId = parseInt(id, 10)
     const known = knownTabs[tabId]
-    void fetchTabContent(tabId, known?.title || "", known?.url, setErrors, true)
+    const isSamePage =
+      tabContents[tabId] !== undefined && tabContents[tabId].url === known?.url
+    void fetchTabContent(
+      tabId,
+      known?.title || "",
+      known?.url,
+      setErrors,
+      true,
+      isSamePage ? "as_shown" : undefined
+    )
   }
 }
 
@@ -385,8 +395,8 @@ const subscribeAutoRefresh = (): (() => void) => {
   }
 }
 
-/** Read a chosen tab again as the whole page, or as its main text only. */
-export const rereadTab = (id: string, wholePage: boolean): Promise<void> => {
+/** Read a chosen tab again: all of it, its main text only, or further down. */
+export const rereadTab = (id: string, how: PageReread): Promise<void> => {
   const tabId = Number(id)
   const { tabContents, fetchTabContent } = useTabFetchingStore.getState()
   const known = knownTabs[tabId] ?? tabContents[tabId]
@@ -396,7 +406,7 @@ export const rereadTab = (id: string, wholePage: boolean): Promise<void> => {
     known?.url,
     useSelectedTabsStore.getState().setErrors,
     true,
-    wholePage
+    how
   )
 }
 

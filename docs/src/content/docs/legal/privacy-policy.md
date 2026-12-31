@@ -44,6 +44,8 @@ The OpenRouter preset sends two static application-attribution headers: the Olla
 
 When browser-context tools or image input are used, the extracted context or image data becomes part of the provider request for that chat turn. Local providers receive it locally; remote providers receive it over the configured remote endpoint.
 
+Web search is off until you turn it on. When a model searches, the query goes to the search provider you selected. Unless you turn off **Read the pages it finds**, the extension then requests the top result pages from your device to read their text. Those sites see your IP address. The requests carry no cookies, sign-in or referrer, and never go to addresses on your own network.
+
 :::caution
 Your privacy outcome depends on the provider endpoint you configure, not just the extension code. Review the privacy posture of any non-local endpoint before using it for sensitive prompts.
 :::
