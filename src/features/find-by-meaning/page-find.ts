@@ -6,6 +6,7 @@ import {
   FindSession,
   type PageRefusal
 } from "./find-session"
+import type { PdfCut } from "./page-documents"
 import { passageMemory } from "./passage-memory"
 import type { FindMatch } from "./rank-passages"
 
@@ -16,6 +17,8 @@ export interface FindState extends FindProgress {
   page: "opening" | "ready" | "empty" | PageRefusal
   query: string
   current: number
+  /** Where reading a very long PDF stopped. */
+  cutAt?: PdfCut
 }
 
 const NOTHING: FindProgress = { matches: [], read: 0, total: 0, done: false }
@@ -153,7 +156,10 @@ export class PageFind {
 
   private setPage() {
     if (this.session)
-      this.set({ page: this.session.hasText ? "ready" : "empty" })
+      this.set({
+        page: this.session.hasText ? "ready" : "empty",
+        cutAt: this.session.cutAt
+      })
   }
 
   setQuery(query: string): void {

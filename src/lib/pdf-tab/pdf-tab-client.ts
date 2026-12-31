@@ -23,6 +23,8 @@ export type PdfTabReadResult =
       title: string
       text: string
       pages: Array<{ pageNumber: number; text: string }>
+      /** Set when the text ends at `page` of `pages`, for a very long file. */
+      cutAt?: { page: number; pages: number }
     }
   | { ok: false; issue: TabReadIssue; message: string }
 
@@ -237,6 +239,12 @@ export const readPdfTab = async (
     ok: true,
     title,
     pages: response.pages,
+    ...(response.truncated && {
+      cutAt: {
+        page: response.pages.at(-1)?.pageNumber ?? 0,
+        pages: response.pageCount
+      }
+    }),
     text: formatPdfText(response.pages, response.truncated, response.pageCount)
   }
   remember(url, result)

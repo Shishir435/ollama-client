@@ -148,7 +148,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
     return () => find.stop()
   }, [find])
 
-  const { page, query, matches, current, wordsOnly } = state
+  const { page, query, matches, current, wordsOnly, cutAt } = state
   const searching = page === "ready" && query.trim() !== ""
   /** Enter belongs to the box; on a button it presses that button. */
   const onEnter = (event: KeyboardEvent) => {
@@ -220,6 +220,11 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
             />
           </div>
           {searching && <Outcome state={state} />}
+          {searching && cutAt && (
+            <p className="text-xs text-muted-foreground">
+              {t("find_page.pdf_cut", cutAt)}
+            </p>
+          )}
           {searching && wordsOnly && (
             <p className="text-xs text-muted-foreground">
               {t(`find_page.words_only_${wordsOnly}`)}

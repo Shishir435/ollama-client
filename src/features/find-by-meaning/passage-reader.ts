@@ -13,8 +13,11 @@ import {
 
 /** Turns passages into what they mean, a few at a time, as asked. */
 export interface PassageReader {
-  /** Vectors of two models can never be compared. */
-  model: string
+  /**
+   * The model and the server it runs on; empty for the bundled one. Vectors of
+   * two routes can never be compared, even when the model's name is the same.
+   */
+  route: string
   limits: Limits
   query: number[]
   /** How many calls to `read` run at once, and how many texts each takes. */
@@ -35,7 +38,7 @@ export const bundledReader = async (
 ): Promise<PassageReader> => {
   await loadBundledWorkers()
   return {
-    model: "",
+    route: "",
     limits: BUNDLED_LIMITS,
     query: await generateBundledEmbedding(query, { signal }),
     lanes: bundledConcurrency(),
@@ -59,13 +62,13 @@ export const multilingualReader = async (
       { signal: during }
     )
     return reply.ok
-      ? { model: reply.model, vectors: reply.embeddings.map(unit) }
+      ? { route: reply.route, vectors: reply.embeddings.map(unit) }
       : undefined
   }
   const asked = await ask([query], signal)
   if (!asked) return undefined
   return {
-    model: asked.model,
+    route: asked.route,
     limits: MULTILINGUAL_LIMITS,
     query: asked.vectors[0],
     lanes: 1,
@@ -73,7 +76,7 @@ export const multilingualReader = async (
     read: async (texts, during) => {
       const reply = await ask(texts, during)
       /** Another model was chosen meanwhile. */
-      if (reply?.model !== asked.model) throw new Error("Search model changed")
+      if (reply?.route !== asked.route) throw new Error("Search model changed")
       return reply.vectors
     }
   }

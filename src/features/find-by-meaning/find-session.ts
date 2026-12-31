@@ -13,6 +13,7 @@ import type { TabReadIssue } from "@/lib/tab-read-issue"
 import {
   type DocumentPassage,
   goToPlace,
+  type PdfCut,
   readPdfPassages,
   readVideoPassages
 } from "./page-documents"
@@ -205,9 +206,19 @@ export class FindSession {
        */
       const frames = await readableFrames(tabId).catch((error: unknown) => {
         if (isPdfTabUrl(url)) return "pdf" as const
+        /** Firefox lets no script into its viewer, so the file must tell. */
+        if (isFirefox()) return "maybe-pdf" as const
         throw error
       })
-      if (frames === "pdf") return await session.openPdf({ ...tab, url })
+      if (frames === "pdf" || frames === "maybe-pdf") {
+        const opened = await session.openPdf({ ...tab, url })
+        return frames === "maybe-pdf" &&
+          typeof opened === "string" &&
+          opened !== "pdf_no_text" &&
+          opened !== "pdf_password"
+          ? "restricted"
+          : opened
+      }
       if (typeof frames === "string") return frames
       try {
         await inject(tabId, [...frames.keys()])
@@ -235,16 +246,19 @@ export class FindSession {
   }
 
   private isPdf = false
+  /** Set for a PDF too long to read whole. */
+  cutAt?: PdfCut
 
   private async openPdf(tab: {
     url: string
     title?: string
     incognito?: boolean
   }): Promise<FindSession | PageRefusal> {
-    const passages = await readPdfPassages(tab)
-    if (typeof passages === "string") return passages
+    const read = await readPdfPassages(tab)
+    if (typeof read === "string") return read
     this.isPdf = true
-    this.addDocument(passages)
+    this.cutAt = read.cutAt
+    this.addDocument(read.passages)
     return this
   }
 
@@ -388,9 +402,9 @@ export class FindSession {
     if (this.query) void this.search(this.query)
   }
 
-  private vectorsOf(model: string): Map<string, Float32Array> {
-    const known = this.vectors.get(model) ?? new Map<string, Float32Array>()
-    this.vectors.set(model, known)
+  private vectorsOf(route: string): Map<string, Float32Array> {
+    const known = this.vectors.get(route) ?? new Map<string, Float32Array>()
+    this.vectors.set(route, known)
     return known
   }
 
@@ -433,9 +447,9 @@ export class FindSession {
         ? await multilingualReader(query, signal)
         : await bundledReader(query, signal)
       if (!reader) return show(true, wordsOnly)
-      const { model, lanes, texts: atOnce, read } = reader
-      vectors = this.vectorsOf(model)
-      const memoryKey = (text: string) => (model ? `${model}\n${text}` : text)
+      const { route, lanes, texts: atOnce, read } = reader
+      vectors = this.vectorsOf(route)
+      const memoryKey = (text: string) => (route ? `${route}\n${text}` : text)
       for (const text of [...texts, ...pool.map((item) => item.heading)]) {
         const known = vectors.has(text)
           ? undefined

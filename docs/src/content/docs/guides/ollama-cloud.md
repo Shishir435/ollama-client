@@ -59,7 +59,7 @@ This manual entry is only a compatibility fallback. It does not download or dele
 
 1. Create an [Ollama API key](https://ollama.com/settings/keys). Ollama may charge usage credits for searches, and refuses them (HTTP 402) when the account cannot pay. Tavily has a free key if you would rather not.
 2. Open **Settings → Web search**.
-3. Choose **Configured provider** as the execution source and **Ollama** as the provider, then enter the API key and use **Test search**. The key field under **Settings → Models → Ollama** is the same one.
+3. Choose **Configured provider** as the execution source and **Ollama** as the provider, then enter the API key and use **Test search**.
 4. Enable the chat web-search toggle and choose a model that supports tool calling.
 
 Search uses `https://ollama.com/api/web_search`, independently of where the model runs. Your search query goes to Ollama, and returned snippets go to the selected model. Local inference stays local, while search requires a network connection. The key stays on this device. Signing into the Ollama app alone does not supply this separate search API key.

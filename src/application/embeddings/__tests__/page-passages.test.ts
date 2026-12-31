@@ -37,7 +37,7 @@ it("reads the passages with a multilingual model on this computer", async () => 
   })
   expect(await readPagePassages(["Teig", "Brot"])).toEqual({
     ok: true,
-    model: "embeddinggemma:300m",
+    route: expect.stringMatching(/embeddinggemma:300m.*localhost:11434/),
     embeddings: [
       [1, 0],
       [1, 0]

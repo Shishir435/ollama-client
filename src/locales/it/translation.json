@@ -2390,11 +2390,6 @@
         "stay": "Continua a modificare",
         "save_and_continue": "Salva e continua"
       },
-      "ollama_search_key": {
-        "label": "Chiave API per la ricerca web (facoltativa)",
-        "description": "Dal tuo account ollama.com. Serve solo per la ricerca web e non viene mai inviata al tuo Ollama locale. I modelli locali non richiedono chiavi e i modelli cloud usano l'account con cui Ollama ha effettuato l'accesso.",
-        "not_used": "La ricerca web non usa ancora Ollama. Sceglilo lì:"
-      },
       "show_off": "Mostra i provider disattivati ({{count}})",
       "hide_off": "Nascondi i provider disattivati"
     },
@@ -3373,6 +3368,7 @@
     "private": "Le pagine nelle finestre private non vengono mai lette.",
     "restricted": "Il browser non permette alle estensioni di leggere questa pagina.",
     "pdf_page": "Pagina {{page}}",
+    "pdf_cut": "Questo PDF è molto lungo. La ricerca copre solo le pagine da 1 a {{page}} di {{pages}}.",
     "failed": "Impossibile leggere questa pagina. Ricaricala e riprova."
   }
 }

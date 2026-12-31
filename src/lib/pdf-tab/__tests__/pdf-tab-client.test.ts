@@ -86,7 +86,7 @@ describe("readPdfTab", () => {
 
     const result = await readPdfTab({ url: URL_WEB, title: "Big" })
 
-    expect(result).toMatchObject({ ok: true })
+    expect(result).toMatchObject({ ok: true, cutAt: { page: 1, pages: 900 } })
     expect((result as { text: string }).text).toContain("900 pages")
   })
 

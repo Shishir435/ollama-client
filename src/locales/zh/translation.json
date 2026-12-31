@@ -2390,11 +2390,6 @@
         "stay": "继续编辑",
         "save_and_continue": "保存并继续"
       },
-      "ollama_search_key": {
-        "label": "网页搜索的 API 密钥(可选)",
-        "description": "来自你的 ollama.com 账户。仅用于网页搜索,绝不会发送到本地 Ollama。本地模型不需要密钥,云模型使用 Ollama 已登录的账户。",
-        "not_used": "网页搜索尚未使用 Ollama。请在此处选择:"
-      },
       "show_off": "显示已关闭的服务商({{count}})",
       "hide_off": "隐藏已关闭的服务商"
     },
@@ -3373,6 +3368,7 @@
     "private": "隐私窗口中的页面永远不会被读取。",
     "restricted": "浏览器不允许扩展读取此页面。",
     "pdf_page": "第 {{page}} 页",
+    "pdf_cut": "此 PDF 很长，仅搜索第 1 至 {{page}} 页（共 {{pages}} 页）。",
     "failed": "无法读取此页面。请重新加载后再试。"
   }
 }

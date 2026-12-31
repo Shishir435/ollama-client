@@ -14,6 +14,8 @@ import { splitText } from "./passages"
 /** Where in a document a passage is, when the page cannot be painted. */
 export type PassagePlace = { page: number } | { seconds: number }
 
+export type PdfCut = { page: number; pages: number }
+
 export type DocumentPassage = PagePassage & { place: PassagePlace }
 
 const toPassages = (
@@ -30,15 +32,18 @@ export const readPdfPassages = async (tab: {
   url: string
   title?: string
   incognito?: boolean
-}): Promise<DocumentPassage[] | TabReadIssue> => {
+}): Promise<{ passages: DocumentPassage[]; cutAt?: PdfCut } | TabReadIssue> => {
   const read = await readPdfTab(tab)
   if (!read.ok) return read.issue
-  return toPassages(
-    read.pages.map(({ pageNumber, text }) => ({
-      text,
-      place: { page: pageNumber }
-    }))
-  )
+  return {
+    passages: toPassages(
+      read.pages.map(({ pageNumber, text }) => ({
+        text,
+        place: { page: pageNumber }
+      }))
+    ),
+    cutAt: read.cutAt
+  }
 }
 
 /** What is said in the video on the page; nothing when it has no captions. */

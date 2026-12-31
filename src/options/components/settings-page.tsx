@@ -174,13 +174,7 @@ export const SettingsPage = () => {
     home: <SettingsStatusPanel navigateTo={navigateTo} />,
     general: <GeneralSettingsTab activeFocusId={activeFocusId} />,
     appearance: <AppearanceTab />,
-    models: (
-      <ModelsSettingsTab
-        key={providerEpoch}
-        route={route}
-        navigateTo={navigateTo}
-      />
-    ),
+    models: <ModelsSettingsTab key={providerEpoch} route={route} />,
     browser: (
       <BrowserSettingsTab
         activeFocusId={activeFocusId}

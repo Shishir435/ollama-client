@@ -231,13 +231,13 @@ describe("coming back to a page", () => {
 })
 
 describe("a search the bundled model does not understand", () => {
-  const model = "embeddinggemma:300m"
+  const route = "ollama:embeddinggemma:300m:localhost"
   beforeEach(() => {
     mocks.wordsOnly.mockResolvedValue("language")
     mocks.rpc.mockImplementation(
       async (_method: string, { texts }: { texts: string[] }) => ({
         ok: true,
-        model,
+        route,
         /** Not of length one, as some servers send them. */
         embeddings: texts.map((text) =>
           /Teig|dough/.test(text) ? [5, 0] : [0, 5]
@@ -267,6 +267,20 @@ describe("a search the bundled model does not understand", () => {
     mocks.wordsOnly.mockResolvedValue("language")
     await session.search("Teig")
     expect(mocks.rpc).toHaveBeenCalledOnce()
+  })
+
+  it("reads the page again when the same model answers from another server", async () => {
+    const session = await open()
+    await session.search("Teig")
+    mocks.rpc.mockClear()
+    mocks.rpc.mockImplementation(async (_method, { texts }) => ({
+      ok: true,
+      route: "ollama:embeddinggemma:300m:127.0.0.1:8080",
+      embeddings: texts.map(() => [0, 5, 1])
+    }))
+    await session.search("Teig")
+    const asked = mocks.rpc.mock.calls.flatMap(([, { texts }]) => texts)
+    expect(asked).toEqual(expect.arrayContaining(["Teig", ...TEXTS]))
   })
 
   it.each([
@@ -380,6 +394,38 @@ describe("opening a page", () => {
       await session.search("dough")
       expect(mocks.readPdf).not.toHaveBeenCalled()
       expect(progress.at(-1)?.matches[0].item.text).toBe(TEXTS[0])
+    })
+
+    it("tells where reading a very long one stopped", async () => {
+      frames[0].result.type = "application/pdf"
+      const cutAt = { page: 4, pages: 900 }
+      mocks.readPdf.mockResolvedValue({
+        ok: true,
+        pages: [{ pageNumber: 4, text: TEXTS[0] }],
+        cutAt
+      })
+      expect((await open()).cutAt).toEqual(cutAt)
+    })
+
+    describe("in Firefox, at an address that does not tell", () => {
+      beforeEach(() => {
+        mocks.isFirefox.mockReturnValue(true)
+        mocks.executeScript.mockRejectedValue(new Error("Cannot access"))
+      })
+
+      it("is recognized by the file itself", async () => {
+        const session = await open()
+        await session.search("dough")
+        expect(progress.at(-1)?.matches[0].item.place).toEqual({ page: 4 })
+      })
+
+      it.each([
+        ["pdf_password", "pdf_password"],
+        ["pdf_corrupt", "restricted"]
+      ])("answers %s with %s", async (issue, why) => {
+        mocks.readPdf.mockResolvedValue({ ok: false, issue })
+        expect(await FindSession.open(7, events)).toBe(why)
+      })
     })
 
     it("says why it cannot be read", async () => {

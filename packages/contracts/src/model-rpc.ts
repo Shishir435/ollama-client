@@ -274,7 +274,8 @@ export const EmbeddingsReadPageResultSchema = z.discriminatedUnion("ok", [
   z
     .object({
       ok: z.literal(true),
-      model: z.string().min(1).max(500),
+      /** The model and the server it runs on. */
+      route: z.string().min(1).max(5_000),
       embeddings: z.array(EmbeddingVectorSchema)
     })
     .strict(),

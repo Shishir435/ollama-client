@@ -17,7 +17,8 @@ export const readPagePassages = async (
 ): Promise<EmbeddingsReadPageResult> => {
   const plan = onThisComputer(await resolveEmbeddingPlan())
   const model = plan.attempts[0]?.model
-  if (!model || !isMultilingualModel(model)) return { ok: false }
+  const route = plan.cacheFingerprint
+  if (!route || !model || !isMultilingualModel(model)) return { ok: false }
   const results = await generateEmbeddingsBatch(
     texts,
     undefined,
@@ -29,6 +30,6 @@ export const readPagePassages = async (
     "embedding" in result ? [result.embedding] : []
   )
   return embeddings.length === texts.length
-    ? { ok: true, model, embeddings }
+    ? { ok: true, route, embeddings }
     : { ok: false }
 }
