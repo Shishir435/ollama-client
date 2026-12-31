@@ -23,6 +23,7 @@ const turns = vi.hoisted(() => ({
   handleStartTurn: vi.fn(async () => undefined),
   abortAndClearController: vi.fn(),
   forgetTabNotes: vi.fn(async () => undefined),
+  forgetSentContext: vi.fn(async () => undefined),
   clearSessionGrants: vi.fn(async () => undefined),
   allowSleep: vi.fn(),
   keepWorkerAwake: vi.fn()
@@ -47,7 +48,16 @@ vi.mock("@/background/handlers/handle-start-turn", () => ({
 vi.mock("@/background/lib/abort-controller-registry", () => ({
   abortAndClearController: turns.abortAndClearController
 }))
+vi.mock("@/background/lib/sent-context", () => ({
+  forgetSentContext: turns.forgetSentContext
+}))
 vi.mock("@/protocol/streams", () => ({
+  ChatStreamServerEventSchema: {
+    safeParse: (data: unknown) => ({ success: true, data })
+  },
+  CHAT_STREAM_EVENT_TYPES: { ALIVE: "stream_alive" },
+  STREAM_ALIVE_INTERVAL_MS: 10_000,
+  STREAM_PROTOCOL_VERSION: 1,
   parseChatStreamClientEvent: (message: unknown) => ({
     success: true,
     data: message
@@ -136,7 +146,32 @@ describe("registerPortRouter", () => {
     expect(turns.forgetTabNotes).not.toHaveBeenCalled()
     port.onDisconnect.addListener.mock.calls[0][0]()
     expect(turns.forgetTabNotes).toHaveBeenCalledWith(chatId)
+    expect(turns.forgetSentContext).toHaveBeenCalledWith(chatId)
     expect(turns.clearSessionGrants).toHaveBeenCalledWith(chatId)
+  })
+
+  /** The panel cannot see a worker die, so a living one has to keep speaking. */
+  it("says it is alive until the panel goes away", async () => {
+    vi.useFakeTimers()
+    try {
+      const port = createPort(MESSAGE_KEYS.PROVIDER.STREAM_RESPONSE)
+      connect(port)
+      await port.onMessage.addListener.mock.calls[0][0]({
+        type: MESSAGE_KEYS.PROVIDER.START_TURN,
+        payload: { start: { submission: { id: createTurnId("saved") } } }
+      })
+      vi.advanceTimersByTime(20_000)
+      expect(port.postMessage.mock.calls).toEqual([
+        [{ version: 1, type: "stream_alive" }],
+        [{ version: 1, type: "stream_alive" }]
+      ])
+      for (const [listener] of port.onDisconnect.addListener.mock.calls)
+        listener()
+      vi.advanceTimersByTime(20_000)
+      expect(port.postMessage).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each(["resolves", "rejects"])(

@@ -372,9 +372,12 @@ const mapToOpenAIMessage = (
   return { role: m.role, content: m.content }
 }
 
-/** Streamed OpenAI tool-call fragment, accumulated by `index` across chunks. */
+/**
+ * Streamed OpenAI tool-call fragment, accumulated by `index` across chunks.
+ * Some compatible servers leave `index` out, mostly when they send whole calls.
+ */
 interface ToolCallFragment {
-  index: number
+  index?: number
   id?: string
   type?: string
   function?: { name?: string; arguments?: string }
@@ -392,14 +395,26 @@ class ToolCallAccumulator {
     { id?: string; name?: string; args: string }
   >()
 
+  /** Without an index, a new id or a name starts a call; the rest continues one. */
+  private indexOf({ index, id, function: called }: ToolCallFragment): number {
+    if (index !== undefined && Number.isInteger(index) && index >= 0)
+      return index
+    const known = [...this.byIndex]
+    const last = known.length ? Math.max(...known.map(([key]) => key)) : -1
+    const sameId = id && known.find(([, entry]) => entry.id === id)
+    if (sameId) return sameId[0]
+    return id || called?.name || last < 0 ? last + 1 : last
+  }
+
   add(fragments: ToolCallFragment[]): void {
     for (const fragment of fragments) {
-      const entry = this.byIndex.get(fragment.index) ?? { args: "" }
+      const index = this.indexOf(fragment)
+      const entry = this.byIndex.get(index) ?? { args: "" }
       if (fragment.id) entry.id = fragment.id
       if (fragment.function?.name) entry.name = fragment.function.name
       if (fragment.function?.arguments)
         entry.args += fragment.function.arguments
-      this.byIndex.set(fragment.index, entry)
+      this.byIndex.set(index, entry)
     }
   }
 
@@ -1156,14 +1171,8 @@ export class OpenAICompatibleProvider implements LLMProvider {
     ): void => {
       if (!Array.isArray(delta?.tool_calls)) return
       const fragments = delta.tool_calls.filter(
-        (fragment): fragment is ToolCallFragment => {
-          const record = asRecord(fragment)
-          return Boolean(
-            record &&
-            Number.isInteger(record.index) &&
-            Number(record.index) >= 0
-          )
-        }
+        (fragment): fragment is ToolCallFragment =>
+          asRecord(fragment) !== undefined
       )
       toolCalls.add(fragments)
     }

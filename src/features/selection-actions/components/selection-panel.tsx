@@ -24,6 +24,7 @@ export function SelectionPanel() {
     errorKey,
     notice,
     customInstruction,
+    savedPrompt,
     canReplace,
     needsModelSetup,
     actions
@@ -52,7 +53,8 @@ export function SelectionPanel() {
     )?.focus({ preventScroll: true })
   }, [])
 
-  const actionLabel = t(`selection_button.actions.${currentAction}.label`)
+  const actionLabel =
+    savedPrompt?.title ?? t(`selection_button.actions.${currentAction}.label`)
   const isStreaming = panelState === "streaming"
   const body = (() => {
     if (panelState === "error") {
@@ -118,28 +120,30 @@ export function SelectionPanel() {
         </header>
 
         <div className="sa-card-content">
-          {currentAction === "custom" && panelState === "open" && (
-            <form
-              className="sa-custom-row"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!customInstruction.trim()) return
-                actions.runCustom()
-              }}>
-              <Input
-                required
-                aria-label={t(
-                  "selection_button.panel.custom_instruction_label"
-                )}
-                placeholder={t("selection_button.panel.instruction_ph")}
-                value={customInstruction}
-                onChange={(e) => actions.setCustomInstruction(e.target.value)}
-              />
-              <Button type="submit" variant="default" size="sm">
-                {t("selection_button.panel.run")}
-              </Button>
-            </form>
-          )}
+          {currentAction === "custom" &&
+            !savedPrompt &&
+            panelState === "open" && (
+              <form
+                className="sa-custom-row"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!customInstruction.trim()) return
+                  actions.runCustom()
+                }}>
+                <Input
+                  required
+                  aria-label={t(
+                    "selection_button.panel.custom_instruction_label"
+                  )}
+                  placeholder={t("selection_button.panel.instruction_ph")}
+                  value={customInstruction}
+                  onChange={(e) => actions.setCustomInstruction(e.target.value)}
+                />
+                <Button type="submit" variant="default" size="sm">
+                  {t("selection_button.panel.run")}
+                </Button>
+              </form>
+            )}
           <PanelThinking isThinking={isThinking} thinkingText={thinkingText} />
           {body}
           {canReplace && <PanelChangePreview />}

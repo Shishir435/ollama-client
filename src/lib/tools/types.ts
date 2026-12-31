@@ -109,6 +109,11 @@ export interface ToolDefinition {
    */
   requiresConfirmation?: boolean
   /**
+   * Running this tool twice changes nothing, although its risk is not low. A
+   * call cut short by a worker restart may then simply run again.
+   */
+  repeatable?: boolean
+  /**
    * For site-acting tools: derive the normalized origin this call acts on
    * (`new URL(target).origin`) from the tool's OWN resolved target — the
    * actual tab URL, never model-provided text. Declaring a resolver makes

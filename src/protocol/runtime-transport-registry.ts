@@ -138,6 +138,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     allowedSources: extensionOrContent
   },
   {
+    type: MESSAGE_KEYS.BROWSER.LIST_SELECTION_PROMPTS,
+    transport: "message",
+    operation: "query",
+    allowedSources: extensionOrContent
+  },
+  {
     type: MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF,
     transport: "message",
     operation: "command",

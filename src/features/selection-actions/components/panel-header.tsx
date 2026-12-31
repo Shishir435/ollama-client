@@ -8,8 +8,12 @@ import {
 import { selectionActionOptionLabel } from "../action-commands"
 import { SELECTION_ACTIONS } from "../actions"
 import { useSelectionOverlay } from "../selection-overlay-context"
-import type { SelectionActionId } from "../types"
 import { DragHandle } from "./drag-handle"
+import {
+  SavedPromptOptions,
+  savedPromptValue,
+  useRunPicked
+} from "./saved-prompt-options"
 
 /**
  * Match provider IDs exactly. A legacy name may route through a saved mapping
@@ -19,6 +23,7 @@ export function PanelHeader() {
   const { t } = useTranslation()
   const {
     currentAction,
+    savedPrompt,
     enabledActionIds,
     panelModel,
     panelProviderId,
@@ -28,6 +33,7 @@ export function PanelHeader() {
     translationLanguage,
     actions
   } = useSelectionOverlay()
+  const runPicked = useRunPicked()
 
   const enabledActions = SELECTION_ACTIONS.filter((a) =>
     enabledActionIds.includes(a.id)
@@ -119,15 +125,14 @@ export function PanelHeader() {
         <select
           className="sa-action-select"
           aria-label={t("selection_button.panel.action_label")}
-          value={currentAction}
-          onChange={(e) =>
-            actions.runAction(e.target.value as SelectionActionId)
-          }>
+          value={savedPrompt ? savedPromptValue(savedPrompt.id) : currentAction}
+          onChange={(e) => runPicked(e.target.value)}>
           {enabledActions.map((a) => (
             <option key={a.id} value={a.id}>
               {selectionActionOptionLabel(t, a.id, translationLanguage)}
             </option>
           ))}
+          <SavedPromptOptions />
         </select>
         {modelNode}
       </div>

@@ -23,10 +23,16 @@ Manual context is best when you know exactly what the model should use.
 
 A page you used stays available to the rest of that chat. While its tab still shows the page, later questions read it again and add only the passages that match. A closed tab, or one that has moved to another address, is not read. Unticking a tab stops this for the pages the chat used from it, until you tick or use them again.
 
+With a local model, a follow-up that brings the same page text leaves it at the earlier question instead of sending it again, so the model reads it once. The text is kept in memory until the browser closes, never on disk.
+
 Follow [Chat with a PDF locally](/guides/chat-with-pdf/) for a worked example
 of attaching a PDF and checking a page citation.
 
 Manual context remains useful even with tool calling. It gives the user direct control and works with models that do not support tools.
+
+### Your own prompts on selected text
+
+A saved prompt that contains `{{selection}}` also appears in the toolbar for selected text, below the built-in actions. Add prompts under **Settings → Chat & general**. Besides the selection it may use only the date and time variables; a prompt that needs anything else is offered in the chat box alone.
 
 ### Pages that load as you scroll
 

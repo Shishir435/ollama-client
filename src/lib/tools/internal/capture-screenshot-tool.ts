@@ -56,14 +56,33 @@ const captureVisibleTabImage = async (
   return { base64: stripDataUrlPrefix(jpegUrl), mimeType: "image/jpeg" }
 }
 
+/**
+ * The tab on screen in the window the chat was asked from. The focused window
+ * can be another one by the time the model asks for a picture. The approval and
+ * the capture both resolve their target here, so they name the same site.
+ */
+const visibleTab = async ({ browserTabId }: ToolContext) => {
+  const asked =
+    browserTabId === undefined
+      ? undefined
+      : await browser.tabs.get(browserTabId).catch(() => undefined)
+  if (asked?.windowId === undefined) return queryActiveTab()
+  const [shown] = await browser.tabs.query({
+    active: true,
+    windowId: asked.windowId
+  })
+  return shown ?? queryActiveTab()
+}
+
 export const captureScreenshotDefinition: ToolDefinition = {
   name: "capture_screenshot",
   description:
-    "Capture a screenshot of the user's currently visible browser tab and look at it. Use if the user explicitly asks for a screenshot, asks what is on screen, refers to something visual on the page (a chart, image, diagram, layout), or when reading the page text is not enough to answer. Returns the screenshot image for you to analyze.",
+    "Look at a screenshot of the browser tab on screen. Use when the user asks for one, asks what is on screen or about something visual (a chart, image, diagram, layout), or when the page's text is not enough to answer.",
   displayNameKey: "chat.reasoning.trace.capture_screenshot",
   category: "browser",
   iconKey: "camera",
   risk: "medium",
+  repeatable: true,
   resultProvenance: "web-untrusted",
   cacheable: false,
   requires: ["tabs", "vision"],
@@ -76,8 +95,8 @@ export const captureScreenshotDefinition: ToolDefinition = {
   // comes from the resolved active tab, never from anything the model wrote.
   // "Allow for this chat" on github.com therefore doesn't cover a later
   // capture on mail.example.com — the user is re-asked there.
-  grantScopeResolver: async () => {
-    const tab = await queryActiveTab()
+  grantScopeResolver: async (_args, ctx) => {
+    const tab = await visibleTab(ctx)
     return normalizeGrantOrigin(tab?.url)
   }
 }
@@ -94,11 +113,7 @@ export const runCaptureScreenshot = async (
   }
 
   try {
-    // Only the active tab of the user's focused window (capturing a
-    // non-focused window fails with a confusing error) — the same resolution
-    // the grantScopeResolver used, so the approval's origin matches what is
-    // actually captured.
-    const tab = await queryActiveTab()
+    const tab = await visibleTab(ctx)
 
     if (!tab?.id || tab.windowId === undefined) {
       return {

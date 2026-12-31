@@ -3,6 +3,7 @@ import {
   openConfiguredPanel,
   startFakeChatServer
 } from "../../fixtures/fake-chat-server"
+import { selectionToolbar } from "../../fixtures/selection-toolbar"
 
 test("@critical appearance previews and updates an open chat, persists and resets", async ({
   extension
@@ -152,44 +153,45 @@ test("@critical selection appearance stays inside the shadow root", async ({
     const site = await extension.context.newPage()
     await site.goto(server.origin + "/sample")
     await site.locator("p").click({ clickCount: 3 })
-    const overlay = site.locator("#selection-actions-root")
-    await expect(overlay.locator(".sa-toolbar")).toBeVisible()
+    const overlay = selectionToolbar(options, site)
+    const look = async () => (await overlay.all("#selection-actions-root"))[0]
+    await expect.poll(() => overlay.all(".sa-toolbar")).toHaveLength(1)
+    /** The page can neither press the toolbar nor read what is in it. */
+    expect(
+      await site.evaluate(
+        () => document.querySelector("provider-selection-actions")?.shadowRoot
+      )
+    ).toBeNull()
     /** The strip clips, so a focus ring needs 3px between a control and its edge. */
-    const ringRoom = await overlay
-      .locator(".sa-toolbar-strip")
-      .evaluate((strip) => {
-        const edge = strip.getBoundingClientRect()
-        return Math.min(
-          ...[...strip.querySelectorAll("button, select")].flatMap(
-            (control) => {
-              const box = control.getBoundingClientRect()
-              return [
-                box.top - edge.top,
-                edge.bottom - box.bottom,
-                box.left - edge.left,
-                edge.right - box.right
-              ]
-            }
-          )
-        )
-      })
+    const [{ box: edge }] = await overlay.all(".sa-toolbar-strip")
+    const controls = await overlay.all(
+      ".sa-toolbar-strip button, .sa-toolbar-strip select"
+    )
+    const ringRoom = Math.min(
+      ...controls.flatMap(({ box }) => [
+        box.top - edge.top,
+        edge.bottom - box.bottom,
+        box.left - edge.left,
+        edge.right - box.right
+      ])
+    )
     expect(ringRoom).toBeGreaterThanOrEqual(3)
-    await expect(overlay).toHaveAttribute("data-palette", "violet")
-    await expect(overlay).toHaveCSS("--primary", "#6742ab")
-    await expect(overlay).toHaveCSS("--chat-font-size", "15px")
+    await expect.poll(look).toMatchObject({
+      palette: "violet",
+      primary: "#6742ab",
+      chatFontSize: "15px"
+    })
     await options.getByRole("radio", { name: "Rose", exact: true }).check()
-    await expect(overlay).toHaveCSS("--primary", "#b32253")
+    await expect.poll(look).toMatchObject({ primary: "#b32253" })
     await options
       .getByRole("button", { name: "Increase chat font size" })
       .click()
-    await expect(overlay).toHaveCSS("--chat-font-size", "16px")
-    await overlay
-      .getByRole("button", { name: "Summarize", exact: true })
-      .click()
-    await expect(overlay.locator(".sa-result .sa-markdown")).toHaveCSS(
-      "font-size",
-      "16px"
-    )
+    await expect.poll(look).toMatchObject({ chatFontSize: "16px" })
+    await site.bringToFront()
+    await overlay.click(".sa-toolbar button", "Summarize")
+    await expect
+      .poll(() => overlay.all(".sa-result .sa-markdown"))
+      .toMatchObject([{ fontSize: "16px" }])
     await expect(site.locator(":root")).toHaveCSS("--primary", "red")
     await expect(site.locator(":root")).not.toHaveAttribute("data-palette")
   } finally {

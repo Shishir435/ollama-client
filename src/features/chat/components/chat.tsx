@@ -28,6 +28,7 @@ import {
   resumePermissionTurn
 } from "@/features/chat/lib/resume-permission-turn"
 import {
+  chatInputStore,
   isOpeningChat,
   newChatOpened,
   usePendingChatSend
@@ -168,7 +169,7 @@ const ChatContent = () => {
   // Handle all keyboard shortcuts
   const { clearChatPending, setClearChatPending, confirmClearChat } =
     useChatKeyboardShortcuts({
-      messages,
+      messages: visibleMessages,
       currentSessionId,
       createSession,
       deleteSession
@@ -352,7 +353,15 @@ const ChatContent = () => {
    * Omnibox quick-ask ("olc <query>") plumbing lives in its own hook to keep
    * the chat UI decoupled from address-bar integration.
    */
-  useOmniboxQuery({ sendMessage: sendAfterDeletes, isModelReady })
+  const sendWhenFree = useCallback(
+    (query: string) => {
+      if (isLoading || isStreaming)
+        chatInputStore.getState().queueChatSend(query)
+      else void sendAfterDeletes(query)
+    },
+    [isLoading, isStreaming, sendAfterDeletes]
+  )
+  useOmniboxQuery({ sendMessage: sendWhenFree, isModelReady })
 
   useEffect(() => {
     if (

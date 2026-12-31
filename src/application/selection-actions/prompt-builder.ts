@@ -22,6 +22,8 @@ export const buildSelectionActionPrompt = (
   options: {
     /** English name of the language "Translate" writes; English when absent. */
     targetLanguage?: string
+    /** A prompt from the user's library, with the selected text already in it. */
+    savedPrompt?: { text: string; systemPrompt?: string }
   } = {}
 ): SelectionActionPrompt => {
   const action = getSelectionAction(request.actionId)
@@ -54,6 +56,7 @@ export const buildSelectionActionPrompt = (
         role: "system",
         content: [
           configuredSystemPrompt,
+          options.savedPrompt?.systemPrompt?.trim(),
           systemPrompt(
             surroundingText
               ? "the selected text or the text around it"
@@ -65,27 +68,29 @@ export const buildSelectionActionPrompt = (
       },
       {
         role: "user",
-        content: [
-          `Action: ${action.label}`,
-          `Instruction: ${instruction}`,
-          `Page title: ${request.selection.pageTitle || "Untitled"}`,
-          ...(pageUrl ? [`Page URL: ${pageUrl}`] : []),
-          "",
-          "Selected text:",
-          request.selection.selectedText,
-          "",
-          ...(surroundingText
-            ? ["Text around it, for its meaning only:", surroundingText, ""]
-            : []),
-          "Requirements:",
-          "- Keep the result focused on the selected text.",
-          "- Return plain text only.",
-          "- Do not mention that you are an AI.",
-          surroundingText
-            ? "- Do not invent facts, and do not give another meaning of the word."
-            : "- Do not invent facts not present in the selected text.",
-          `- ${languageRequirement}`
-        ].join("\n")
+        content:
+          options.savedPrompt?.text ??
+          [
+            `Action: ${action.label}`,
+            `Instruction: ${instruction}`,
+            `Page title: ${request.selection.pageTitle || "Untitled"}`,
+            ...(pageUrl ? [`Page URL: ${pageUrl}`] : []),
+            "",
+            "Selected text:",
+            request.selection.selectedText,
+            "",
+            ...(surroundingText
+              ? ["Text around it, for its meaning only:", surroundingText, ""]
+              : []),
+            "Requirements:",
+            "- Keep the result focused on the selected text.",
+            "- Return plain text only.",
+            "- Do not mention that you are an AI.",
+            surroundingText
+              ? "- Do not invent facts, and do not give another meaning of the word."
+              : "- Do not invent facts not present in the selected text.",
+            `- ${languageRequirement}`
+          ].join("\n")
       },
       ...(request.refinement
         ? [

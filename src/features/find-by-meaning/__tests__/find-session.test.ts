@@ -15,15 +15,25 @@ const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   tabAccess: true,
   embed: vi.fn(),
-  wordsOnly: vi.fn()
+  wordsOnly: vi.fn(),
+  rpc: vi.fn(),
+  updateTab: vi.fn(async () => undefined),
+  readPdf: vi.fn(),
+  requestPage: vi.fn(),
+  seek: vi.fn(async () => undefined)
 }))
+vi.mock("@/lib/pdf-tab/pdf-tab-client", () => ({ readPdfTab: mocks.readPdf }))
+vi.mock("@/lib/tools/internal/tab-utils", () => ({
+  requestPageContentWithRecovery: mocks.requestPage
+}))
+vi.mock("@/features/chat/lib/seek-video", () => ({ seekInTab: mocks.seek }))
 vi.mock("@/lib/browser-api", () => ({
   browser: {
     scripting: {
       executeScript: mocks.executeScript,
       insertCSS: mocks.insertCSS
     },
-    tabs: { connect: mocks.connect, get: mocks.getTab }
+    tabs: { connect: mocks.connect, get: mocks.getTab, update: mocks.updateTab }
   },
   isFirefox: mocks.isFirefox
 }))
@@ -41,6 +51,9 @@ vi.mock("@/lib/embeddings/native/client", () => ({
   loadBundledWorkers: async () => 0,
   generateBundledEmbedding: mocks.embed
 }))
+vi.mock("@/protocol/extension-client", () => ({
+  extensionRpcClient: { call: mocks.rpc }
+}))
 vi.mock("../search-language", () => ({ wordsOnlyReason: mocks.wordsOnly }))
 
 import { type FindProgress, FindSession } from "../find-session"
@@ -48,6 +61,7 @@ import { describeFrame } from "../page-script"
 import { passageMemory } from "../passage-memory"
 
 const PAGE = "https://site.example/article"
+const PDF = `${PAGE}/a.pdf`
 const TEXTS = [
   "Bakers refrigerate the shaped dough until morning.",
   "Wash the bowl by hand."
@@ -139,6 +153,8 @@ beforeEach(() => {
     }
   )
   mocks.wordsOnly.mockResolvedValue(undefined)
+  /** No multilingual search model, unless a test sets one up. */
+  mocks.rpc.mockReset().mockResolvedValue({ ok: false })
   mocks.embed.mockImplementation(async (text: string) =>
     /dough|fridge/.test(text) ? [1, 0] : [0, 1]
   )
@@ -214,6 +230,78 @@ describe("coming back to a page", () => {
   })
 })
 
+describe("a search the bundled model does not understand", () => {
+  const route = "ollama:embeddinggemma:300m:localhost"
+  beforeEach(() => {
+    mocks.wordsOnly.mockResolvedValue("language")
+    mocks.rpc.mockImplementation(
+      async (_method: string, { texts }: { texts: string[] }) => ({
+        ok: true,
+        route,
+        /** Not of length one, as some servers send them. */
+        embeddings: texts.map((text) =>
+          /Teig|dough/.test(text) ? [5, 0] : [0, 5]
+        )
+      })
+    )
+  })
+
+  it("is read by the user's own multilingual model", async () => {
+    const session = await open()
+    await session.search("Teig")
+    const last = progress.at(-1)
+    expect(last?.wordsOnly).toBeUndefined()
+    expect(last?.matches.map(({ item }) => item.text)).toEqual([TEXTS[0]])
+    expect(last?.matches[0].similarity).toBeCloseTo(1)
+    expect(mocks.embed).not.toHaveBeenCalled()
+  })
+
+  it("never compares the vectors of two models", async () => {
+    const session = await open()
+    await session.search("Teig")
+    mocks.wordsOnly.mockResolvedValue(undefined)
+    await session.search("dough")
+    expect(mocks.embed).toHaveBeenCalledTimes(1 + TEXTS.length)
+    /** Nor reads anything twice for either. */
+    mocks.rpc.mockClear()
+    mocks.wordsOnly.mockResolvedValue("language")
+    await session.search("Teig")
+    expect(mocks.rpc).toHaveBeenCalledOnce()
+  })
+
+  it("reads the page again when the same model answers from another server", async () => {
+    const session = await open()
+    await session.search("Teig")
+    mocks.rpc.mockClear()
+    mocks.rpc.mockImplementation(async (_method, { texts }) => ({
+      ok: true,
+      route: "ollama:embeddinggemma:300m:127.0.0.1:8080",
+      embeddings: texts.map(() => [0, 5, 1])
+    }))
+    await session.search("Teig")
+    const asked = mocks.rpc.mock.calls.flatMap(([, { texts }]) => texts)
+    expect(asked).toEqual(expect.arrayContaining(["Teig", ...TEXTS]))
+  })
+
+  it.each([
+    ["there is no such model", async () => ({ ok: false })],
+    [
+      "it cannot be reached",
+      async () => {
+        throw new Error("offline")
+      }
+    ]
+  ])("falls back to the words when %s", async (_why, reply) => {
+    mocks.rpc.mockImplementation(reply)
+    const session = await open()
+    await session.search("bowl")
+    expect(progress.at(-1)).toMatchObject({ done: true, wordsOnly: "language" })
+    expect(progress.at(-1)?.matches.map(({ item }) => item.text)).toEqual([
+      TEXTS[1]
+    ])
+  })
+})
+
 describe("opening a page", () => {
   it.each([
     ["off", () => (mocks.tabAccess = false)],
@@ -225,8 +313,7 @@ describe("opening a page", () => {
     [
       "restricted",
       () => mocks.getTab.mockResolvedValue({ url: "chrome://version" })
-    ],
-    ["pdf", () => mocks.getTab.mockResolvedValue({ url: `${PAGE}/a.pdf` })]
+    ]
   ])("refuses a page that is %s before touching it", async (why, arrange) => {
     arrange()
     expect(await FindSession.open(7, events)).toBe(why)
@@ -234,10 +321,154 @@ describe("opening a page", () => {
     expect(mocks.insertCSS).not.toHaveBeenCalled()
   })
 
-  it("recognizes a PDF without a telling address", async () => {
-    frames[0].result.type = "application/pdf"
-    expect(await FindSession.open(7, events)).toBe("pdf")
-    expect(mocks.connect).not.toHaveBeenCalled()
+  describe("a PDF", () => {
+    beforeEach(() => {
+      mocks.readPdf.mockResolvedValue({
+        ok: true,
+        pages: [
+          { pageNumber: 1, text: TEXTS[1] },
+          { pageNumber: 4, text: TEXTS[0] }
+        ]
+      })
+    })
+
+    it.each([
+      [
+        "by its address when no script may run in it",
+        () => {
+          mocks.getTab.mockResolvedValue({ url: PDF })
+          mocks.executeScript.mockRejectedValue(new Error("Cannot access"))
+        }
+      ],
+      [
+        "without a telling address",
+        () => {
+          frames[0].result.type = "application/pdf"
+        }
+      ]
+    ])("is recognized %s and searched by page", async (_how, arrange) => {
+      arrange()
+      const session = await open()
+      expect(mocks.connect).not.toHaveBeenCalled()
+      expect(session.alive).toBe(true)
+      await session.search("dough")
+      const [match] = progress.at(-1)?.matches ?? []
+      expect(match.item).toMatchObject({ text: TEXTS[0], place: { page: 4 } })
+      expect(mocks.requestPage).not.toHaveBeenCalled()
+    })
+
+    const goToMatch = async () => {
+      mocks.getTab.mockResolvedValue({ url: `${PDF}#page=2` })
+      frames[0].result.type = "application/pdf"
+      const session = await open()
+      await session.search("dough")
+      session.goTo((progress.at(-1) as FindProgress).matches[0].item)
+    }
+
+    it("is loaded again at the page of a match", async () => {
+      await goToMatch()
+      await vi.waitFor(() =>
+        expect(mocks.executeScript).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            target: { tabId: 7 },
+            args: [`${PDF}#page=4`]
+          })
+        )
+      )
+      expect(mocks.updateTab).not.toHaveBeenCalled()
+    })
+
+    it("is turned by its address in a viewer that lets no script in", async () => {
+      mocks.executeScript.mockRejectedValue(new Error("Cannot access"))
+      await goToMatch()
+      await vi.waitFor(() =>
+        expect(mocks.updateTab).toHaveBeenCalledWith(7, {
+          url: `${PDF}#page=4`
+        })
+      )
+    })
+
+    it("is not taken for one by its address alone", async () => {
+      mocks.getTab.mockResolvedValue({ url: PDF })
+      const session = await open()
+      await session.search("dough")
+      expect(mocks.readPdf).not.toHaveBeenCalled()
+      expect(progress.at(-1)?.matches[0].item.text).toBe(TEXTS[0])
+    })
+
+    it("tells where reading a very long one stopped", async () => {
+      frames[0].result.type = "application/pdf"
+      const cutAt = { page: 4, pages: 900 }
+      mocks.readPdf.mockResolvedValue({
+        ok: true,
+        pages: [{ pageNumber: 4, text: TEXTS[0] }],
+        cutAt
+      })
+      expect((await open()).cutAt).toEqual(cutAt)
+    })
+
+    describe("in Firefox, at an address that does not tell", () => {
+      beforeEach(() => {
+        mocks.isFirefox.mockReturnValue(true)
+        mocks.executeScript.mockRejectedValue(new Error("Cannot access"))
+      })
+
+      it("is recognized by the file itself", async () => {
+        const session = await open()
+        await session.search("dough")
+        expect(progress.at(-1)?.matches[0].item.place).toEqual({ page: 4 })
+      })
+
+      it.each([
+        ["pdf_password", "pdf_password"],
+        ["pdf_corrupt", "restricted"]
+      ])("answers %s with %s", async (issue, why) => {
+        mocks.readPdf.mockResolvedValue({ ok: false, issue })
+        expect(await FindSession.open(7, events)).toBe(why)
+      })
+    })
+
+    it("says why it cannot be read", async () => {
+      frames[0].result.type = "application/pdf"
+      mocks.readPdf.mockResolvedValue({ ok: false, issue: "pdf_no_text" })
+      expect(await FindSession.open(7, events)).toBe("pdf_no_text")
+    })
+  })
+
+  describe("a video page", () => {
+    beforeEach(() => {
+      const url = "https://www.youtube.com/watch?v=abc"
+      frames[0].result.url = url
+      mocks.getTab.mockResolvedValue({ url })
+      mocks.requestPage.mockResolvedValue({
+        transcript: `[1:05] ${TEXTS[0]}`
+      })
+    })
+
+    it("reads what is said once something is searched, and plays it from there", async () => {
+      const session = await open()
+      expect(mocks.requestPage).not.toHaveBeenCalled()
+      await session.search("dough")
+      await vi.waitFor(() =>
+        expect(
+          progress.at(-1)?.matches.map(({ item }) => item.place)
+        ).toContainEqual({ seconds: 65 })
+      )
+      await session.search("fridge")
+      expect(mocks.requestPage).toHaveBeenCalledOnce()
+      const spoken = progress
+        .at(-1)
+        ?.matches.find(({ item }) => item.place) as FindProgress["matches"][0]
+      session.goTo(spoken.item)
+      expect(mocks.seek).toHaveBeenCalledWith(7, expect.any(String), 65)
+    })
+
+    it("still searches the page when the captions cannot be read", async () => {
+      mocks.requestPage.mockRejectedValue(new Error("no captions"))
+      const session = await open()
+      await session.search("dough")
+      expect(progress.at(-1)?.matches[0].item.text).toBe(TEXTS[0])
+    })
   })
 
   it("refuses a page that moved somewhere excluded meanwhile", async () => {

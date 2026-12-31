@@ -17,7 +17,7 @@ const formatHistoryTime = (time: number | undefined): string =>
 export const recentHistoryDefinition: ToolDefinition = {
   name: "get_recent_history",
   description:
-    "Get the user's most recent browser history items. Use when the user asks what sites/pages they recently visited, such as 'last 10 websites I visited'. Requires the optional history permission.",
+    "List the pages the user visited most recently, for questions such as 'last 10 websites I visited'.",
   displayNameKey: "chat.reasoning.trace.history",
   category: "browser",
   iconKey: "history",
@@ -31,8 +31,7 @@ export const recentHistoryDefinition: ToolDefinition = {
     properties: {
       limit: {
         type: "number",
-        description:
-          "Maximum number of recent history items to return. Default 10, max 50."
+        description: "How many to return. Default 10, max 50."
       }
     }
   }
@@ -40,8 +39,7 @@ export const recentHistoryDefinition: ToolDefinition = {
 
 export const searchBookmarksDefinition: ToolDefinition = {
   name: "search_bookmarks",
-  description:
-    "Search the user's browser bookmarks by title or URL. Use when the user asks about saved pages/bookmarks. Requires the optional bookmarks permission.",
+  description: "Search the user's bookmarks (saved pages) by title or URL.",
   displayNameKey: "chat.reasoning.trace.bookmarks",
   category: "browser",
   iconKey: "bookmark",
@@ -55,13 +53,11 @@ export const searchBookmarksDefinition: ToolDefinition = {
     properties: {
       query: {
         type: "string",
-        description:
-          "Bookmark search text. Use an empty string only if the user asks to list bookmarks generally."
+        description: "Search text, or an empty string to list bookmarks."
       },
       limit: {
         type: "number",
-        description:
-          "Maximum number of bookmarks to return. Default 10, max 50."
+        description: "How many to return. Default 10, max 50."
       }
     },
     required: ["query"]

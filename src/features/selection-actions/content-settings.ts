@@ -1,3 +1,4 @@
+import type { SavedSelectionPrompt } from "@/application/selection-actions/saved-prompts"
 import {
   languageDisplayName,
   resolveTranslationTarget
@@ -99,6 +100,13 @@ export async function loadAvailablePanelModels(): Promise<
   return all.filter(
     (m) => !isEmbeddingModel(m.model, m.details?.families ?? [])
   )
+}
+
+export async function loadSavedPrompts(): Promise<SavedSelectionPrompt[]> {
+  const resp = await sendRuntimeMessage(
+    MESSAGE_KEYS.BROWSER.LIST_SELECTION_PROMPTS
+  )
+  return resp?.data?.prompts ?? []
 }
 
 export async function applyStoredTheme(container: HTMLElement) {

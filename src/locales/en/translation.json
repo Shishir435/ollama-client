@@ -161,7 +161,9 @@
       "turn_off_everywhere": "Turn off everywhere",
       "turned_off_site": "Turned off on this site. You can change this in Settings.",
       "turned_off_everywhere": "Selection actions are off. You can turn them back on in Settings.",
-      "turn_off_failed": "Couldn't save that setting. Try again."
+      "turn_off_failed": "Couldn't save that setting. Try again.",
+      "saved_prompts": "Saved prompts",
+      "prompt_gone": "This saved prompt was changed or deleted. Choose another one."
     }
   },
   "welcome": {
@@ -2370,7 +2372,7 @@
       "no_description": "No description",
       "variables": {
         "title": "Variables",
-        "description": "Use variables in templates. Unknown variables stay in place until custom fields are supported."
+        "description": "Use variables in templates. Unknown variables stay in place until custom fields are supported. A prompt with {{selection}} also appears in the toolbar for selected text."
       },
       "import_failed": "Couldn't import templates. Check the file format.",
       "more_actions": "More template actions"
@@ -2595,11 +2597,6 @@
         "description": "Save them or discard them before continuing.",
         "stay": "Keep editing",
         "save_and_continue": "Save and continue"
-      },
-      "ollama_search_key": {
-        "label": "API key for web search (optional)",
-        "description": "From your ollama.com account. Used only to search the web, and never sent to your local Ollama. Local models need no key, and cloud models use the account Ollama is signed in to.",
-        "not_used": "Web search doesn't use Ollama yet. Choose it there:"
       },
       "show_off": "Show turned-off providers ({{count}})",
       "hide_off": "Hide turned-off providers"
@@ -3364,13 +3361,14 @@
     "no_words": "No passage on this page shares those words.",
     "same_words": "Same words",
     "same_meaning": "Similar meaning",
-    "words_only_language": "Finding by meaning only works in English for now. These passages share your words.",
+    "words_only_language": "For this language, finding by meaning needs a multilingual search model on this computer, such as EmbeddingGemma. These passages share your words.",
     "words_only_model": "The model that finds by meaning couldn’t start. These passages share your words.",
     "opening": "Opening the page…",
     "off": "Reading pages is turned off in Settings.",
     "private": "Pages in private windows are never read.",
     "restricted": "The browser doesn’t let extensions read this page.",
-    "pdf": "This is a PDF. Only web pages can be searched here. To ask about it, attach it to a chat.",
+    "pdf_page": "Page {{page}}",
+    "pdf_cut": "This PDF is very long. Only pages 1 to {{page}} of {{pages}} are searched.",
     "failed": "Couldn’t read this page. Reload it and try again."
   }
 }

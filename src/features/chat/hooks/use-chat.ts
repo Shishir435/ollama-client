@@ -28,7 +28,7 @@ import {
 } from "@/lib/per-site-profiles"
 import { motionSafeScrollBehavior } from "@/lib/reduced-motion"
 import { SETTINGS } from "@/lib/storage/settings"
-import { isTemporaryChatId } from "@/lib/temporary-chat"
+import { isTemporaryChatId, savedChatId } from "@/lib/temporary-chat"
 
 const EMPTY_PROFILE_LIST: PerSiteProfileSettings["profiles"] = []
 const NO_PAGES: {
@@ -120,6 +120,8 @@ export const useChat = () => {
       previousSessionIdRef.current &&
       currentSessionId &&
       previousSessionIdRef.current !== currentSessionId &&
+      /** A kept temporary chat is the same chat under its lasting id. */
+      savedChatId(previousSessionIdRef.current) !== currentSessionId &&
       selectedTabIds.length > 0
     ) {
       setSelectedTabIds([])

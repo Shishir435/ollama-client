@@ -188,6 +188,12 @@ const split = (raw: string): Array<[number, number]> => {
   return cuts
 }
 
+/** The same cuts for text that did not come from the page's elements. */
+export const splitText = (raw: string): string[] =>
+  split(raw)
+    .map(([start, end]) => tidy(raw.slice(start, end)))
+    .filter((text) => /[\p{L}\p{N}]/u.test(text))
+
 interface Place {
   shown: boolean
   minor: boolean

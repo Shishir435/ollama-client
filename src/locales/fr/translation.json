@@ -161,7 +161,9 @@
       "turn_off_everywhere": "Désactiver partout",
       "turned_off_site": "Désactivé sur ce site. Vous pouvez le modifier dans les Paramètres.",
       "turned_off_everywhere": "Les actions de sélection sont désactivées. Vous pouvez les réactiver dans les Paramètres.",
-      "turn_off_failed": "Impossible d'enregistrer ce réglage. Réessayez."
+      "turn_off_failed": "Impossible d'enregistrer ce réglage. Réessayez.",
+      "saved_prompts": "Prompts enregistrés",
+      "prompt_gone": "Ce prompt enregistré a été modifié ou supprimé. Choisissez-en un autre."
     }
   },
   "welcome": {
@@ -2162,7 +2164,7 @@
       "no_description": "Aucune description",
       "variables": {
         "title": "Variables",
-        "description": "Utilisez des variables dans les modèles. Les variables inconnues restent en place jusqu’à la prise en charge des champs personnalisés."
+        "description": "Utilisez des variables dans les modèles. Les variables inconnues restent en place jusqu’à la prise en charge des champs personnalisés. Un prompt avec {{selection}} apparaît aussi dans la barre du texte sélectionné."
       },
       "import_failed": "Impossible d'importer les modèles. Vérifiez le format du fichier.",
       "more_actions": "Autres actions sur les modèles"
@@ -2387,11 +2389,6 @@
         "description": "Enregistrez-les ou annulez-les avant de continuer.",
         "stay": "Continuer l'édition",
         "save_and_continue": "Enregistrer et continuer"
-      },
-      "ollama_search_key": {
-        "label": "Clé API pour la recherche web (facultatif)",
-        "description": "Depuis votre compte ollama.com. Elle sert uniquement à la recherche web et n'est jamais envoyée à votre Ollama local. Les modèles locaux n'ont pas besoin de clé, et les modèles cloud utilisent le compte auquel Ollama est connecté.",
-        "not_used": "La recherche web n'utilise pas encore Ollama. Choisissez-le ici :"
       },
       "show_off": "Afficher les fournisseurs désactivés ({{count}})",
       "hide_off": "Masquer les fournisseurs désactivés"
@@ -3364,13 +3361,14 @@
     "no_words": "Aucun passage de cette page ne contient ces mots.",
     "same_words": "Mêmes mots",
     "same_meaning": "Sens proche",
-    "words_only_language": "La recherche par le sens ne fonctionne qu’en anglais pour l’instant. Ces passages contiennent vos mots.",
+    "words_only_language": "Pour cette langue, la recherche par le sens nécessite un modèle de recherche multilingue sur cet ordinateur, comme EmbeddingGemma. Ces passages contiennent vos mots.",
     "words_only_model": "Le modèle de recherche par le sens n’a pas pu démarrer. Ces passages contiennent vos mots.",
     "opening": "Ouverture de la page…",
     "off": "La lecture des pages est désactivée dans les paramètres.",
     "private": "Les pages des fenêtres privées ne sont jamais lues.",
     "restricted": "Le navigateur n’autorise pas les extensions à lire cette page.",
-    "pdf": "C’est un PDF. Seules les pages web peuvent être parcourues ici. Pour poser une question dessus, joignez-le à un chat.",
+    "pdf_page": "Page {{page}}",
+    "pdf_cut": "Ce PDF est très long. Seules les pages 1 à {{page}} sur {{pages}} sont parcourues.",
     "failed": "Impossible de lire cette page. Rechargez-la et réessayez."
   }
 }

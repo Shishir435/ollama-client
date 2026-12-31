@@ -12,6 +12,7 @@ type FakeSession = {
   hasText: boolean
   search: ReturnType<typeof vi.fn>
   paint: ReturnType<typeof vi.fn>
+  goTo: ReturnType<typeof vi.fn>
   close: ReturnType<typeof vi.fn>
   events: SessionEvents
 }
@@ -95,6 +96,7 @@ beforeEach(async () => {
       hasText: true,
       search: vi.fn(async () => undefined),
       paint: vi.fn(),
+      goTo: vi.fn(),
       close: vi.fn(),
       events
     }
@@ -133,8 +135,12 @@ describe("PageFind", () => {
   it("stays on the match the user picked while more is read", async () => {
     await search("fridge")
     show([match(0), match(1)], false)
+    expect(session().goTo).not.toHaveBeenCalled()
     find.step(1)
     expect(lastPaint()).toEqual(["passage 1", "asked"])
+    expect(session().goTo.mock.lastCall?.[0]).toMatchObject({
+      text: "passage 1"
+    })
     show([match(2), match(0), match(1)])
     expect(find.getState().current).toBe(2)
     expect(lastPaint()).toEqual(["passage 1", undefined])

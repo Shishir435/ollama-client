@@ -155,18 +155,22 @@ export const injectSystemMessage = (
   messages.push({ role: "system", content: runtimeContextBlock(turnContext) })
 }
 
-/** Who may read back the tab lines of earlier turns: only a local model that was sent them. */
-export const tabNoteReaderFor = (
-  resolvedTools: ResolvedModelTools | null | undefined,
+/** Who may read back what earlier turns were sent with: only a local model that was sent it. */
+export const historyReaderFor = (
   sessionId: string | undefined,
   provider: Pick<LLMProvider, "id" | "config">,
   model: string
 ): TabNoteReader | undefined =>
-  offersTabTools(resolvedTools?.tools) &&
-  sessionId &&
-  isLocalModel(provider.config, model)
+  sessionId && isLocalModel(provider.config, model)
     ? { sessionId, providerId: provider.id, model }
     : undefined
+
+/** The same for tab lines, which only a model with tab tools gets. */
+export const tabNoteReaderFor = (
+  resolvedTools: ResolvedModelTools | null | undefined,
+  reader: TabNoteReader | undefined
+): TabNoteReader | undefined =>
+  offersTabTools(resolvedTools?.tools) ? reader : undefined
 
 /**
  * Puts back the tab line earlier questions were sent with, for the local model

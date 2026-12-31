@@ -77,9 +77,14 @@ page to the bottom, then any in embedded frames. Passages with a similar meaning
 follow, best match first.
 
 It finds passages that mean the same even when they use other words. The page is
-read on your device and nothing about it is saved. Finding by meaning works in
-English for now. On pages in other languages it finds passages that share your
-words. PDFs cannot be searched this way.
+read on your device and nothing about it is saved.
+
+- **PDFs** with selectable text are searched too. Click a match to open its page.
+- **YouTube videos** with captions are searched by what is said. Click a match to
+  play the video from there.
+- **Other languages** need a search model that reads many languages, such as
+  EmbeddingGemma in Ollama on this computer. Choose it in **Settings → Files &
+  memory**. Without one, only passages that share your words are found.
 
 ## Ask about more than one page
 

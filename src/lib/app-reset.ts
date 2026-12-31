@@ -22,6 +22,7 @@ import { clearSettingChanges } from "@/lib/settings-history/settings-history"
 import { resetSQLiteDatabase } from "@/lib/sqlite/db"
 import { settingWriteLockName } from "@/lib/storage/setting-access"
 import { withStorageWriteLock } from "@/lib/storage/storage-write-lock"
+import { revokeChatGrants } from "@/lib/tools/approval/approval-grants"
 
 export type ResetKey =
   | Extract<keyof ReturnType<typeof getAllResetKeys>, string>
@@ -233,6 +234,7 @@ export const performAppReset = async (key: ResetKey): Promise<void> => {
         )
       }
     }
+    if (key === "TOOLS") await revokeChatGrants()
     const preferenceKinds = MODEL_PREFERENCE_KINDS_BY_MODULE[key]
     if (preferenceKinds) await clearModelPreferences(preferenceKinds)
   }

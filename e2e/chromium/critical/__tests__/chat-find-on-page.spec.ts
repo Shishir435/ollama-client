@@ -54,7 +54,7 @@ const PAGES = {
     `<nav><a href="/bread">LLM menu entry</a></nav>
     ${Array.from({ length: 11 }, (_, index) => `<h2>Part ${index + 1}</h2><p id="tool-${index + 1}">Part ${index + 1} is about the LLM tool. ${"It runs on the command line and keeps every answer in a small file. ".repeat(index % 3 ? 2 : 6)}</p><div style="height:700px"></div>`).join("\n")}`
   ),
-  "/recipe.pdf": document("A PDF by its address", "<p>Not searched.</p>")
+  "/recipe.pdf": document("A page about a PDF", "<p>Walnut rolls.</p>")
 }
 
 /** Sites the user excluded, where Settings saves them. */
@@ -236,6 +236,63 @@ test("@critical every match of a word is listed down the page, and the arrows go
   }
 })
 
+test("@critical a PDF is searched, and opened at the page of a match", async ({
+  extension
+}) => {
+  const server = await startFakeChatServer({ model: "unused", pages: PAGES })
+  try {
+    const page = await extension.context.newPage()
+    const panel = await extension.context.newPage()
+    await openConfiguredPanel(panel, extension.extensionId, {
+      origin: "http://127.0.0.1:9",
+      model: "unused"
+    })
+    await panel
+      .getByRole("button", { name: "Find on this page" })
+      .last()
+      .click()
+    const dialog = panel.getByRole("dialog")
+    const input = dialog.getByRole("textbox")
+    await page.bringToFront()
+    await page
+      .goto(`${server.origin}/files/text.pdf`, { waitUntil: "commit" })
+      .catch(() => {})
+    await input.fill("zephyr protocol")
+    const result = dialog.getByRole("listitem").first()
+    await expect(result).toContainText("mentions the zephyr protocol")
+    await expect(result).toContainText("Page 2")
+    await result.click()
+    await expect
+      .poll(() =>
+        panel.evaluate(
+          async () =>
+            (await chrome.tabs.query({ url: "*://*/files/*" }))[0]?.url
+        )
+      )
+      .toContain("/files/text.pdf#page=2")
+    /** The address alone does not turn the page in the browser's viewer. */
+    await expect
+      .poll(async () => {
+        for (const frame of page.frames()) {
+          const shown = frame.locator("#pageSelector")
+          if (await shown.count()) return shown.inputValue()
+        }
+      })
+      .toBe("2")
+    /** The search stays open, so the next match is one key away. */
+    await expect(result).toBeVisible()
+
+    /** A page about a file is a page, whatever its address ends in. */
+    await page.goto(`${server.origin}/recipe.pdf`)
+    await input.fill("Walnut rolls")
+    await expect(dialog.getByRole("listitem").first()).toContainText(
+      "Walnut rolls."
+    )
+  } finally {
+    await server.close()
+  }
+})
+
 test("@critical says why a page cannot be searched", async ({ extension }) => {
   const server = await startFakeChatServer({ model: "fixture", pages: PAGES })
   try {
@@ -257,11 +314,12 @@ test("@critical says why a page cannot be searched", async ({ extension }) => {
         "chrome://version",
         "The browser doesn’t let extensions read this page."
       ],
-      [`${server.origin}/recipe.pdf`, "This is a PDF."],
+      [`${server.origin}/files/scanned.pdf`, "This PDF has no selectable text"],
       [`${server.origin}/login`, "This page is excluded"],
       [`${server.origin}/bread`, "Describe it in your own words."]
     ]) {
-      await page.goto(url)
+      /** The browser ends the navigation itself when it opens its PDF viewer. */
+      await page.goto(url, { waitUntil: "commit" }).catch(() => {})
       await expect(panel.getByText(why)).toBeVisible()
     }
 

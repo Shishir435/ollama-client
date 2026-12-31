@@ -38,6 +38,8 @@ import {
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequestSchema,
   EmbeddingsPrepareModelResultSchema,
+  EmbeddingsReadPageRequestSchema,
+  EmbeddingsReadPageResultSchema,
   ModelsEstimateToolTokensRequestSchema,
   ModelsEstimateToolTokensResultSchema,
   ModelsGetDetailsRequestSchema,
@@ -308,6 +310,14 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
      * completes still releases both page and background resources.
      */
     timeoutMs: 900_000,
+    operation: "query"
+  },
+  [RpcMethod.EmbeddingsReadPage]: {
+    request: EmbeddingsReadPageRequestSchema,
+    response: EmbeddingsReadPageResultSchema,
+    allowedSources: extensionPagesOnly,
+    /** The first passages may wait for the model to load. */
+    timeoutMs: 120_000,
     operation: "query"
   },
   [RpcMethod.IngestionSubmit]: {

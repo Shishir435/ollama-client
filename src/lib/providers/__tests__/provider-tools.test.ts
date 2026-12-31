@@ -587,6 +587,26 @@ describe("provider tool calling — stream parsing", () => {
     ])
   })
 
+  it("keeps whole tool calls from a server that sends no index", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      streamResponse([
+        'data: {"choices":[{"delta":{"tool_calls":[{"id":"c1","function":{"name":"get_weather","arguments":"{\\"city\\":\\"Paris\\"}"}},{"id":"c2","function":{"name":"get_weather","arguments":"{\\"city\\":"}}]}}]}\n',
+        'data: {"choices":[{"delta":{"tool_calls":[{"function":{"arguments":"\\"Rome\\"}"}}]}}]}\n',
+        'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n',
+        "data: [DONE]\n"
+      ])
+    )
+    const chunks: ChatStreamMessage[] = []
+    await new OpenAICompatibleProvider(openaiConfig).streamChat(
+      baseRequest,
+      collect(chunks)
+    )
+    expect(chunks.find((c) => c.toolCalls)?.toolCalls).toEqual([
+      { id: "c1", name: "get_weather", arguments: { city: "Paris" } },
+      { id: "c2", name: "get_weather", arguments: { city: "Rome" } }
+    ])
+  })
+
   it("flushes a final tool call without a newline on persistent SSE", async () => {
     const persistent = persistentStreamResponse(
       'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"get_weather","arguments":"{\\"city\\":\\"Paris\\"}"}}]},"finish_reason":"tool_calls"}]}'

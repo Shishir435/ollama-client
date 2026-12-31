@@ -14,6 +14,7 @@ import {
 import {
   buildChatRequest,
   getSessionDisabledConnectorIds,
+  historyReaderFor,
   injectSystemMessage,
   promptHistory,
   replayTabNotes,
@@ -31,6 +32,12 @@ import {
 } from "@/background/lib/resolve-model-tools"
 import { hasRetrievalTool } from "@/background/lib/retrieval-tools"
 import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
+import {
+  contextPrefix,
+  lastQuestion,
+  rememberSentContext,
+  reuseSentContext
+} from "@/background/lib/sent-context"
 import {
   streamChatWithNonNativeTools,
   withNonNativeToolPrompt
@@ -69,6 +76,24 @@ import type {
 
 const latestUserMessage = (messages: ChatMessage[]): ChatMessage | undefined =>
   [...messages].reverse().find((message) => message.role === "user")
+
+/**
+ * Leaves page text where an earlier question already has it, for the model
+ * that read it there. Returns what now stands before the newest question.
+ */
+const placeSentContext = async (
+  messages: ChatMessage[],
+  typed: string | undefined,
+  reader: Parameters<typeof reuseSentContext>[1] | undefined
+): Promise<string> => {
+  const last = lastQuestion(messages)
+  if (!reader || typed === undefined || last === -1) return ""
+  const prefix = contextPrefix(messages[last].content, typed)
+  const placed = await reuseSentContext(messages, reader, prefix)
+  if (placed !== prefix)
+    messages[last] = { ...messages[last], content: placed + typed }
+  return placed
+}
 
 const capContext = (formattedContext: string, maxChars: number): string => {
   if (maxChars <= 0 || formattedContext.length <= maxChars) {
@@ -356,12 +381,13 @@ const answerChat = withErrorContext(
           await resolveActiveTabContext(msg.payload.browserTabId)
         )
       : ""
-    const tabNoteReader = tabNoteReaderFor(
-      resolvedTools,
-      msg.payload.sessionId,
-      provider,
-      model
+    const reader = historyReaderFor(msg.payload.sessionId, provider, model)
+    const sentPrefix = await placeSentContext(
+      preparedMessages,
+      msg.payload.userText,
+      reader
     )
+    const tabNoteReader = tabNoteReaderFor(resolvedTools, reader)
     if (tabNoteReader) await replayTabNotes(preparedMessages, tabNoteReader)
     const withoutTools = [...preparedMessages]
     injectSystemMessage(withoutTools, systemPrompt, "", contextHeader)
@@ -545,6 +571,8 @@ const answerChat = withErrorContext(
           toolsOmitted ? "" : tabNote
         )
       }
+      if (reader && askedId !== undefined)
+        await rememberSentContext(reader, askedId, sentPrefix)
       if (await runToolGeneration()) return
       await provider.streamChat(request, onChunk, ac.signal)
     } finally {

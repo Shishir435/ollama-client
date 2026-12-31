@@ -162,3 +162,8 @@ it("explains a page it cannot search, with the way out", () => {
   setState({ page: "ready", query: "" })
   expect(screen.getByText("find_page.intro")).toBeInTheDocument()
 })
+
+it("says when only the start of a very long PDF is searched", () => {
+  open({ cutAt: { page: 700, pages: 900 } })
+  expect(screen.getByText(/find_page\.pdf_cut/)).toBeInTheDocument()
+})

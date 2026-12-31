@@ -1,12 +1,12 @@
 import { useCallback } from "react"
 import { logger } from "@/lib/logger"
-import type { PromptTemplate } from "@/types"
 import {
   extractPromptTemplateVariables,
   hasPromptTemplateVariable,
   type PromptTemplateVariableContext,
   resolvePromptTemplateVariables
-} from "../lib/prompt-template-variables"
+} from "@/lib/prompt-template-variables"
+import type { PromptTemplate } from "@/types"
 
 export const usePromptTemplateResolution = (
   variableContext?: PromptTemplateVariableContext

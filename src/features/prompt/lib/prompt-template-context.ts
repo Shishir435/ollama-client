@@ -1,4 +1,4 @@
-import type { PromptTemplateVariableContext } from "./prompt-template-variables"
+import type { PromptTemplateVariableContext } from "@/lib/prompt-template-variables"
 
 interface TabTemplateSource {
   title: string

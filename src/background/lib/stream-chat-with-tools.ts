@@ -290,6 +290,7 @@ export const streamChatWithTools = async ({
     }
 
     const startToolRun = (prepared: PreparedToolCall) => {
+      prepared.interrupted = coordinator.wasInterrupted(prepared.call.id)
       prepared.run = coordinator.reuseOrAddToolRun(prepared.run)
       onChunk({ toolRuns: [...toolRuns] })
     }
@@ -305,6 +306,9 @@ export const streamChatWithTools = async ({
         () => onChunk({ toolRuns: [...toolRuns] }),
         coordinator.hasCheckpointWriter
           ? () => coordinator.checkpoint(true)
+          : undefined,
+        coordinator.hasCheckpointWriter
+          ? () => coordinator.checkpoint()
           : undefined
       )
       onChunk({ toolRuns: [...toolRuns] })

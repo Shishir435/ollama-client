@@ -161,7 +161,9 @@
       "turn_off_everywhere": "Überall ausschalten",
       "turned_off_site": "Auf dieser Website ausgeschaltet. Du kannst das in den Einstellungen ändern.",
       "turned_off_everywhere": "Auswahlaktionen sind aus. Du kannst sie in den Einstellungen wieder einschalten.",
-      "turn_off_failed": "Die Einstellung ließ sich nicht speichern. Versuche es erneut."
+      "turn_off_failed": "Die Einstellung ließ sich nicht speichern. Versuche es erneut.",
+      "saved_prompts": "Gespeicherte Prompts",
+      "prompt_gone": "Dieser gespeicherte Prompt wurde geändert oder gelöscht. Wähle einen anderen."
     }
   },
   "welcome": {
@@ -2162,7 +2164,7 @@
       "no_description": "Keine Beschreibung",
       "variables": {
         "title": "Variablen",
-        "description": "Nutze Variablen in Vorlagen; unbekannte Variablen bleiben erhalten."
+        "description": "Nutze Variablen in Vorlagen; unbekannte Variablen bleiben erhalten. Ein Prompt mit {{selection}} erscheint auch in der Leiste für markierten Text."
       },
       "import_failed": "Vorlagen konnten nicht importiert werden. Prüfe das Dateiformat.",
       "more_actions": "Weitere Vorlagenaktionen"
@@ -2387,11 +2389,6 @@
         "description": "Speichern oder verwerfen Sie sie, bevor Sie fortfahren.",
         "stay": "Weiter bearbeiten",
         "save_and_continue": "Speichern und fortfahren"
-      },
-      "ollama_search_key": {
-        "label": "API-Schlüssel für die Websuche (optional)",
-        "description": "Aus deinem ollama.com-Konto. Wird nur für die Websuche verwendet und nie an dein lokales Ollama gesendet. Lokale Modelle brauchen keinen Schlüssel, und Cloud-Modelle nutzen das Konto, mit dem Ollama angemeldet ist.",
-        "not_used": "Die Websuche nutzt Ollama noch nicht. Wähle es dort aus:"
       },
       "show_off": "Ausgeschaltete Anbieter anzeigen ({{count}})",
       "hide_off": "Ausgeschaltete Anbieter ausblenden"
@@ -3364,13 +3361,14 @@
     "no_words": "Keine Textstelle auf dieser Seite enthält diese Wörter.",
     "same_words": "Gleiche Wörter",
     "same_meaning": "Ähnliche Bedeutung",
-    "words_only_language": "Die Suche nach Bedeutung funktioniert vorerst nur auf Englisch. Diese Textstellen enthalten deine Wörter.",
+    "words_only_language": "Für diese Sprache braucht die Suche nach Bedeutung ein mehrsprachiges Suchmodell auf diesem Computer, etwa EmbeddingGemma. Diese Textstellen enthalten deine Wörter.",
     "words_only_model": "Das Modell für die Suche nach Bedeutung konnte nicht starten. Diese Textstellen enthalten deine Wörter.",
     "opening": "Seite wird geöffnet…",
     "off": "Das Lesen von Seiten ist in den Einstellungen deaktiviert.",
     "private": "Seiten in privaten Fenstern werden nie gelesen.",
     "restricted": "Der Browser erlaubt Erweiterungen nicht, diese Seite zu lesen.",
-    "pdf": "Das ist ein PDF. Hier lassen sich nur Webseiten durchsuchen. Hänge es an einen Chat an, um Fragen dazu zu stellen.",
+    "pdf_page": "Seite {{page}}",
+    "pdf_cut": "Dieses PDF ist sehr lang. Nur die Seiten 1 bis {{page}} von {{pages}} werden durchsucht.",
     "failed": "Die Seite konnte nicht gelesen werden. Lade sie neu und versuche es erneut."
   }
 }

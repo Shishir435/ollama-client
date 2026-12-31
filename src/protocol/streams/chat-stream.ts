@@ -272,6 +272,10 @@ export const ChatStreamServerEventSchema = z.discriminatedUnion("type", [
       .optional(),
     failure: AppFailureSchema.optional()
   }),
+  z.object({
+    version,
+    type: z.literal(CHAT_STREAM_EVENT_TYPES.ALIVE)
+  }),
   ...SelectionStreamServerEventSchemas
 ])
 

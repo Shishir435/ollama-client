@@ -32,27 +32,29 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
   // to this snapshot on every live update rather than to the moving input.
   const baseInputRef = useRef("")
   const draftSessionRef = useRef<string | null>(null)
+  /** What dictation last left in the composer. */
+  const writtenRef = useRef("")
+
+  /**
+   * Speech is recognised a moment after it is said. Text that was sent or
+   * edited meanwhile is the user's again, so nothing is written over it.
+   */
+  const writeTranscript = useCallback((spoken: string) => {
+    const { draftSessionId, input, setInput } = chatInputStore.getState()
+    if (
+      draftSessionRef.current !== draftSessionId ||
+      writtenRef.current !== input
+    )
+      return
+    writtenRef.current = joinDictation(baseInputRef.current, spoken)
+    setInput(writtenRef.current)
+  }, [])
 
   const handleLiveTranscript = useCallback(
-    (finalText: string, interimText: string) => {
-      if (draftSessionRef.current !== chatInputStore.getState().draftSessionId)
-        return
-      const spoken = [finalText, interimText].filter(Boolean).join(" ")
-      chatInputStore
-        .getState()
-        .setInput(joinDictation(baseInputRef.current, spoken))
-    },
-    []
+    (finalText: string, interimText: string) =>
+      writeTranscript([finalText, interimText].filter(Boolean).join(" ")),
+    [writeTranscript]
   )
-
-  const handleFinalTranscript = useCallback((text: string) => {
-    if (draftSessionRef.current !== chatInputStore.getState().draftSessionId)
-      return
-    // Drop any dangling interim hypothesis; keep only committed speech.
-    chatInputStore
-      .getState()
-      .setInput(joinDictation(baseInputRef.current, text))
-  }, [])
 
   const handleError = useCallback(
     (code: string) => {
@@ -100,7 +102,8 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
 
   const { supported, listening, preparing, toggle } = useSpeechRecognition({
     onLiveTranscript: handleLiveTranscript,
-    onFinalTranscript: handleFinalTranscript,
+    /** Drops any dangling interim hypothesis; keeps only committed speech. */
+    onFinalTranscript: writeTranscript,
     onError: handleError,
     onNotice: handleNotice
   })
@@ -117,6 +120,7 @@ export const VoiceInputButton = ({ disabled }: VoiceInputButtonProps) => {
     if (!listening) {
       const { input, draftSessionId } = chatInputStore.getState()
       baseInputRef.current = input
+      writtenRef.current = input
       draftSessionRef.current = draftSessionId
     }
     toggle()

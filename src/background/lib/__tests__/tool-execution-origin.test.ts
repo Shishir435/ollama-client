@@ -294,6 +294,66 @@ describe("a call's own confirmation demand", () => {
   })
 })
 
+describe("a call the worker may die in", () => {
+  const setup = async (risk: ToolDefinition["risk"], repeatable?: boolean) => {
+    const order: string[] = []
+    const reg = new ToolRegistry()
+    reg.register({
+      id: "test",
+      listTools: () => [{ ...scopedDef(undefined), risk, repeatable }],
+      callTool: async (): Promise<ToolResult> => {
+        order.push("ran")
+        return { content: "ok" }
+      }
+    })
+    await addSessionGrant("s1", "site_tool", { taintGeneration: 0 })
+    const prepared = await prepareToolCall(reg, call, undefined, {
+      sessionId: "s1"
+    })
+    const run = () =>
+      runPreparedToolCall(
+        prepared,
+        reg,
+        { sessionId: "s1" },
+        undefined,
+        undefined,
+        undefined,
+        async () => {
+          order.push(`saved:${prepared.run.executed}`)
+        }
+      )
+    return { order, prepared, run }
+  }
+
+  it("is saved as begun before it can do anything", async () => {
+    const { order, run } = await setup("medium")
+    await run()
+    expect(order).toEqual(["saved:true", "ran"])
+  })
+
+  it("is not run a second time after a restart, and says so", async () => {
+    const { order, prepared, run } = await setup("medium")
+    prepared.interrupted = true
+    const { result } = await run()
+    expect(order).toEqual([])
+    expect(result).toMatchObject({
+      isError: true,
+      content: expect.stringContaining("may already have run")
+    })
+    expect(prepared.run).toMatchObject({ status: "error", executed: true })
+  })
+
+  it.each([
+    ["only reads", "low", undefined],
+    ["can be repeated", "medium", true]
+  ] as const)("runs again when it %s", async (_what, risk, repeatable) => {
+    const { order, prepared, run } = await setup(risk, repeatable)
+    prepared.interrupted = true
+    await run()
+    expect(order).toEqual(["ran"])
+  })
+})
+
 describe("a tool whose chat grant is the chat itself", () => {
   beforeEach(async () => {
     grantStore.clear()

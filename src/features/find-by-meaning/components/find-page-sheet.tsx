@@ -20,6 +20,8 @@ import {
 import { openSettingsFocus } from "@/features/settings/open-settings-focus"
 import { cn } from "@/lib/class-names"
 import { tokenizeForSearch } from "@/lib/embeddings/keyword-index"
+import { type TabReadIssue, tabReadIssueMessageKey } from "@/lib/tab-read-issue"
+import { formatTranscriptTimestamp } from "@/lib/transcripts/shared"
 import { type FindState, PageFind } from "../page-find"
 import type { FindMatch } from "../rank-passages"
 
@@ -31,9 +33,13 @@ const PAGE_MESSAGES = {
   private: "find_page.private",
   excluded: "welcome.prompts.summarize.excluded",
   restricted: "find_page.restricted",
-  pdf: "find_page.pdf",
   failed: "find_page.failed"
 } as const
+
+const pageMessage = (page: Exclude<FindState["page"], "ready">): string =>
+  page in PAGE_MESSAGES
+    ? PAGE_MESSAGES[page as keyof typeof PAGE_MESSAGES]
+    : tabReadIssueMessageKey(page as TabReadIssue)
 
 const EXCERPT_LEAD = 60
 
@@ -67,6 +73,7 @@ const Result = ({
   onChoose: () => void
 }) => {
   const { t } = useTranslation()
+  const { place } = match.item
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (isCurrent) ref.current?.scrollIntoView?.({ block: "nearest" })
@@ -84,7 +91,13 @@ const Result = ({
           isCurrent ? "border-ring bg-tint-accent" : "hover:bg-state-hover"
         )}>
         <span className="flex min-w-0 items-baseline justify-between gap-2 text-micro text-muted-foreground">
-          <span className="truncate">{match.item.heading}</span>
+          <span className="truncate">
+            {!place
+              ? match.item.heading
+              : "page" in place
+                ? t("find_page.pdf_page", { page: place.page })
+                : formatTranscriptTimestamp(place.seconds * 1000)}
+          </span>
           <span className="shrink-0">
             {t(
               match.worded ? "find_page.same_words" : "find_page.same_meaning"
@@ -135,7 +148,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
     return () => find.stop()
   }, [find])
 
-  const { page, query, matches, current, wordsOnly } = state
+  const { page, query, matches, current, wordsOnly, cutAt } = state
   const searching = page === "ready" && query.trim() !== ""
   /** Enter belongs to the box; on a button it presses that button. */
   const onEnter = (event: KeyboardEvent) => {
@@ -207,6 +220,11 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
             />
           </div>
           {searching && <Outcome state={state} />}
+          {searching && cutAt && (
+            <p className="text-xs text-muted-foreground">
+              {t("find_page.pdf_cut", cutAt)}
+            </p>
+          )}
           {searching && wordsOnly && (
             <p className="text-xs text-muted-foreground">
               {t(`find_page.words_only_${wordsOnly}`)}
@@ -217,7 +235,7 @@ export const FindPageSheet = ({ onClose }: { onClose: () => void }) => {
           {page !== "ready" ? (
             <div className="space-y-2">
               <output className="block text-xs text-muted-foreground">
-                {t(PAGE_MESSAGES[page])}
+                {t(pageMessage(page))}
               </output>
               {page === "off" && (
                 <Button

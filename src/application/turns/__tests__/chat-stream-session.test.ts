@@ -475,6 +475,130 @@ describe("ChatStreamSession", () => {
     })
   })
 
+  describe("a worker that went silent", () => {
+    const durableTurn = {
+      submission: {
+        id: "turn-silent",
+        sessionId: "session-1",
+        mode: "new" as const,
+        model: "llama3",
+        request: {
+          version: 1 as const,
+          context: {
+            rawInput: "Hello",
+            messages: [],
+            hasTabContext: false,
+            contextText: "",
+            tabDocuments: [],
+            memoryEnabled: false,
+            maxTabContextChars: 1000,
+            maxRagContextChars: 1000,
+            groundedOnlyMode: false,
+            selectedModel: "llama3",
+            selectedModelRef: null
+          },
+          userMessage: { role: "user" as const, content: "Hello" }
+        },
+        createdAt: 1
+      },
+      userMessageId: 1,
+      assistantMessageId: 2
+    }
+    let check: (() => void) | undefined
+    const start = (durable = true) => {
+      const session = new ChatStreamSession(
+        {
+          connectPort: () => {
+            const port = new FakePort()
+            ports.push(port)
+            return port
+          },
+          schedule: (callback) => callback(),
+          watch: (callback) => {
+            check = callback
+            return () => {
+              check = undefined
+            }
+          },
+          createRequestId: () => "request-1"
+        },
+        callbacks
+      )
+      session.start(durable ? { ...startOptions, durableTurn } : startOptions)
+      return session
+    }
+    const wait = (checks: number) => {
+      for (let count = 0; count < checks; count += 1) check?.()
+    }
+    beforeEach(() => {
+      check = undefined
+    })
+
+    it("is asked again over a new port, though the old one never closed", () => {
+      start()
+      ports[0].emit({ delta: "partial" })
+      wait(3)
+      expect(ports).toHaveLength(2)
+      expect(ports[0].disconnect).toHaveBeenCalled()
+      expect(ports[1].posted[0]).toMatchObject({
+        type: MESSAGE_KEYS.PROVIDER.RECONNECT_STREAM
+      })
+      ports[1].emit({
+        version: 1,
+        type: "stream_snapshot",
+        requestId: "turn-silent",
+        seq: -1,
+        sequenceReset: true,
+        status: "completed",
+        assistant: { role: "assistant", content: "whole answer", done: true }
+      })
+      expect(rendered.at(-1)).toMatchObject({ content: "whole answer" })
+      expect(check).toBeUndefined()
+    })
+
+    it("is left alone while it says it is alive", () => {
+      start()
+      for (let round = 0; round < 5; round += 1) {
+        wait(2)
+        ports[0].emit({ version: 1, type: "stream_alive" })
+      }
+      expect(ports).toHaveLength(1)
+    })
+
+    it("ends the answer as interrupted when nobody ever replies", () => {
+      start()
+      ports[0].emit({ delta: "partial" })
+      wait(30)
+      expect(ports).toHaveLength(4)
+      expect(rendered.at(-1)).toMatchObject({
+        content: "partial",
+        done: true,
+        metrics: { interrupted: true }
+      })
+      expect(check).toBeUndefined()
+    })
+
+    it("closes an answer whose turn failed without a last word", () => {
+      start()
+      ports[0].emit({ delta: "partial" })
+      ports[0].emit({
+        version: 1,
+        type: "stream_snapshot",
+        requestId: "turn-silent",
+        seq: -1,
+        sequenceReset: true,
+        status: "failed"
+      })
+      expect(rendered.at(-1)).toMatchObject({ done: true })
+      expect(check).toBeUndefined()
+    })
+
+    it("watches only turns that can be picked up again", () => {
+      start(false)
+      expect(check).toBeUndefined()
+    })
+  })
+
   it("admits a replacement only after the previous stream settles", () => {
     const session = createSession()
     expect(session.start(startOptions)).toBe(true)

@@ -243,6 +243,7 @@ export const streamChatWithNonNativeTools = async ({
     const responseParts = state.nonNativeResponseParts ?? []
 
     const startToolRun = (item: PreparedToolCall) => {
+      item.interrupted = coordinator.wasInterrupted(item.call.id)
       item.run = coordinator.reuseOrAddToolRun(item.run)
       onChunk({ toolRuns: [...toolRuns] })
     }
@@ -258,6 +259,9 @@ export const streamChatWithNonNativeTools = async ({
         () => onChunk({ toolRuns: [...toolRuns] }),
         coordinator.hasCheckpointWriter
           ? () => coordinator.checkpoint(true)
+          : undefined,
+        coordinator.hasCheckpointWriter
+          ? () => coordinator.checkpoint()
           : undefined
       )
       onChunk({ toolRuns: [...toolRuns] })

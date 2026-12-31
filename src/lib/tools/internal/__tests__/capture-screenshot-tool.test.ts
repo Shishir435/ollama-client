@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   captureVisibleTab: vi.fn(),
+  get: vi.fn(),
   classifyTabAccess: vi.fn()
 }))
 
 vi.mock("@/lib/browser-api", () => ({
   browser: {
     tabs: {
+      get: mocks.get,
       query: (...args: unknown[]) => mocks.query(...args),
       captureVisibleTab: (...args: unknown[]) =>
         mocks.captureVisibleTab(...args)
@@ -44,7 +46,7 @@ describe("capture_screenshot definition", () => {
     expect(captureScreenshotDefinition.requires).toContain("vision")
     expect(captureScreenshotDefinition.requires).toContain("tabs")
     expect(captureScreenshotDefinition.description).toContain(
-      "if the user explicitly asks for a screenshot"
+      "when the user asks for one"
     )
   })
 
@@ -89,6 +91,22 @@ describe("capture_screenshot tool", () => {
     )
     expect(result.isError).toBeUndefined()
     expect(mocks.captureVisibleTab).toHaveBeenCalled()
+  })
+
+  it("captures the window the chat was asked from, not the focused one", async () => {
+    mocks.get.mockResolvedValue({ id: 4, windowId: 1 })
+    mocks.query.mockImplementation(async ({ windowId }) => [
+      windowId === 1
+        ? { id: 5, windowId: 1, url: "https://asked.test/" }
+        : { id: 9, windowId: 3, url: "https://focused.test/" }
+    ])
+    const ctx = { browserTabId: 4 }
+    await expect(
+      captureScreenshotDefinition.grantScopeResolver?.({}, ctx)
+    ).resolves.toBe("https://asked.test")
+    const result = await runCaptureScreenshot({}, ctx)
+    expect(result.sources?.[0]?.url).toBe("https://asked.test/")
+    expect(mocks.captureVisibleTab.mock.calls[0][0]).toBe(1)
   })
 
   it("returns the screenshot as raw base64 image content", async () => {

@@ -7,8 +7,10 @@ import {
   attachDurableTurnObserver,
   cleanupTurnRuntimeState,
   forwardTurn,
+  removeObserver,
   type TurnOutput
 } from "@/background/turns/turn-observers"
+import { settleTurnObservers } from "@/background/turns/turn-reconnect"
 import {
   createTurnService,
   prepareTurnContext
@@ -59,7 +61,7 @@ export const startDurableTurn = async (
   assistantMessageId: number,
   output: TurnOutput
 ): Promise<void> => {
-  attachDurableTurnObserver(submission.id, output)
+  const observer = attachDurableTurnObserver(submission.id, output)
   const release = claimTurnExecution(submission.id)
   if (!release) return
   const contextOptions = withLiveCallbacks(submission)
@@ -78,8 +80,12 @@ export const startDurableTurn = async (
         prepareTurnContext(submission, options),
       createdAt: submission.createdAt
     })
+    await settleTurnObservers(submission.id)
   } catch (error) {
     await persistTurnFailure(assistantMessageId, submission.model, error)
+    /** The panel that asked is told by its handler, with the full error. */
+    if (observer) removeObserver(submission.id, observer)
+    await settleTurnObservers(submission.id)
     throw error
   } finally {
     try {

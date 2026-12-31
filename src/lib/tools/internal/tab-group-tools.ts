@@ -33,7 +33,7 @@ const unavailableResult = (
 export const listTabGroupsDefinition: ToolDefinition = {
   name: "list_tab_groups",
   description:
-    "List the user's browser tab groups with readable tab ids and URLs. Use when the user asks about a tab group or wants to summarize/compare a group.",
+    "List the user's browser tab groups with their tabs' ids and URLs.",
   displayNameKey: "chat.reasoning.trace.tabGroups",
   category: "browser",
   iconKey: "layers",
@@ -48,7 +48,7 @@ export const listTabGroupsDefinition: ToolDefinition = {
 export const readTabGroupDefinition: ToolDefinition = {
   name: "read_tab_group",
   description:
-    "Read the tabs of a browser tab group, by group id or title. Use for summaries, comparisons or questions about a whole group. Tabs that cannot be read are skipped.",
+    "Read all the tabs of a browser tab group, by group id or title. Tabs that cannot be read are skipped.",
   displayNameKey: "chat.reasoning.trace.tabGroup",
   category: "browser",
   iconKey: "layers",

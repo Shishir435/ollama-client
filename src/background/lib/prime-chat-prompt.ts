@@ -7,6 +7,7 @@ import { resolveRetrievalPolicy } from "@/application/context/retrieval-policy"
 import {
   buildChatRequest,
   getSessionDisabledConnectorIds,
+  historyReaderFor,
   injectSystemMessage,
   promptHistory,
   replayTabNotes,
@@ -20,6 +21,7 @@ import {
   resolveModelCapabilities,
   resolveModelTools
 } from "@/background/lib/resolve-model-tools"
+import { hasSentContext, reuseSentContext } from "@/background/lib/sent-context"
 import { withNonNativeToolPrompt } from "@/background/lib/stream-chat-with-non-native-tools"
 import { estimateTokens } from "@/lib/embeddings/chunker"
 import { isImageFile } from "@/lib/image-utils"
@@ -218,9 +220,17 @@ const prime = async (
       wholeHistory &&
       (await pageStart(request, policy, signal))) ||
     ""
+  const reader = historyReaderFor(sessionId, provider, model)
+  /**
+   * The next question may bring the page of an earlier one again, which cannot
+   * be known here. Reading the history without it would throw away the reading
+   * the send could have started from.
+   */
+  if (!start && reader && (await hasSentContext(reader, messages))) return false
   if (standIns.length) messages.push({ role: "user", content: start })
-  const reader = tabNoteReaderFor(resolvedTools, sessionId, provider, model)
-  if (reader) await replayTabNotes(messages, reader)
+  const lead = reader ? await reuseSentContext(messages, reader, start) : start
+  const tabNoteReader = tabNoteReaderFor(resolvedTools, reader)
+  if (tabNoteReader) await replayTabNotes(messages, tabNoteReader)
   injectSystemMessage(messages, systemPrompt, toolGuidance(resolvedTools), "")
 
   const contextWindowTokens = await resolveProviderNumCtx(
@@ -252,7 +262,7 @@ const prime = async (
   for (const standIn of standIns)
     await read([
       ...messages.slice(0, -1),
-      { role: "user", content: start + standIn }
+      { role: "user", content: lead + standIn }
     ])
   return true
 }

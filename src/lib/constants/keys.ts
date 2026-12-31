@@ -5,7 +5,7 @@ import { ProviderStorageKey } from "@/lib/providers/types"
  *
  * Provider request/response work now goes through the typed RPC boundary
  * (`src/protocol/`), so what remains here is streaming ports, one-way events,
- * and the single content-script-reachable read (`GET_MODELS`). Do not add a
+ * and the content-script-reachable reads (models, saved prompt names). Do not add a
  * new request/response key — add an `RpcMethod` instead.
  */
 export const PROVIDER_MESSAGE_KEYS = {
@@ -44,6 +44,7 @@ export const MESSAGE_KEYS = {
     ADD_SELECTION_TO_CHAT: "add-selection-to-chat",
     LOAD_SELECTION_OVERLAY: "load-selection-overlay",
     SET_SELECTION_ACTIONS_OFF: "set-selection-actions-off",
+    LIST_SELECTION_PROMPTS: "list-selection-prompts",
     OMNIBOX_QUERY: "omnibox-query",
     SELECTION_BRIDGE_PORT: "selection-bridge-port",
     SELECTION_ACTION_CHUNK: "selection-action-chunk",
@@ -258,6 +259,8 @@ const BASE_STORAGE_KEYS = {
     SHOW_SESSION_METRICS: "chat-show-session-metrics",
     /** The tab line each message was sent with; chrome.storage.session only. */
     TURN_TAB_NOTES: "chat-turn-tab-notes-v1",
+    /** Page text each message was sent with; chrome.storage.session only. */
+    SENT_CONTEXT: "chat-sent-context-v1",
     MAX_TAB_CONTEXT_CHARS: "chat-max-tab-context-chars",
     MAX_RAG_CONTEXT_CHARS: "chat-max-rag-context-chars",
     MAX_TOOL_RESULT_CHARS: "chat-max-tool-result-chars",

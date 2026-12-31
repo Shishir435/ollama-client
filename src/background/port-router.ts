@@ -8,10 +8,12 @@ import { handleChatWithModel } from "@/background/handlers/handle-chat-with-mode
 import { handleSelectionAction } from "@/background/handlers/handle-selection-action"
 import { handleStartTurn } from "@/background/handlers/handle-start-turn"
 import { abortAndClearController } from "@/background/lib/abort-controller-registry"
+import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
 import {
   registerSelectionBridgePort,
   unregisterSelectionBridgePort
 } from "@/background/lib/selection-bridge"
+import { forgetSentContext } from "@/background/lib/sent-context"
 import { clearSessionGrants } from "@/background/lib/tool-session-grants"
 import { forgetTabNotes } from "@/background/lib/turn-tab-notes"
 import {
@@ -26,8 +28,11 @@ import { isTemporaryTurnId } from "@/lib/temporary-chat"
 import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 import { getMessageType } from "@/protocol/message-type"
 import {
+  CHAT_STREAM_EVENT_TYPES,
   type ChatStreamClientEvent,
-  parseChatStreamClientEvent
+  parseChatStreamClientEvent,
+  STREAM_ALIVE_INTERVAL_MS,
+  STREAM_PROTOCOL_VERSION
 } from "@/protocol/streams"
 import type { ChromePort, PortStatusFunction } from "@/types"
 
@@ -93,6 +98,7 @@ export const registerPortRouter = () => {
     if (leased)
       port.onDisconnect.addListener(() => {
         void forgetTabNotes(leased)
+        void forgetSentContext(leased)
         void clearSessionGrants(leased)
       })
 
@@ -105,11 +111,13 @@ export const registerPortRouter = () => {
     let currentAbortKey: string | undefined
     let abortCurrentOnDisconnect = true
     port.abortScopeKey = `${port.name}#${++portConnectionSeq}`
+    let aliveTimer: ReturnType<typeof setInterval> | undefined
     const isSelectionBridgePort = registerSelectionBridgePort(port)
     const getPortStatus: PortStatusFunction = () => isPortClosed
 
     port.onDisconnect.addListener(() => {
       isPortClosed = true
+      clearInterval(aliveTimer)
       if (isSelectionBridgePort) unregisterSelectionBridgePort(port)
       if (currentAbortKey && abortCurrentOnDisconnect) {
         /** Recorded first: a turn between phases checks the row, not the signal. */
@@ -200,6 +208,15 @@ export const registerPortRouter = () => {
         return
       }
 
+      if (port.name === MESSAGE_KEYS.PROVIDER.STREAM_RESPONSE)
+        aliveTimer ??= setInterval(
+          () =>
+            safePostChatStreamEvent(port, {
+              version: STREAM_PROTOCOL_VERSION,
+              type: CHAT_STREAM_EVENT_TYPES.ALIVE
+            }),
+          STREAM_ALIVE_INTERVAL_MS
+        )
       const allowSleep = keepWorkerAwake()
       try {
         await dispatchMessage(parsed.data)

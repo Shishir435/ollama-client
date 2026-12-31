@@ -18,7 +18,7 @@ import { ProviderManager } from "@/lib/providers/manager"
 import type { LLMProvider } from "@/lib/providers/types"
 import { readSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
-import { isOwnNetworkModel } from "@/lib/workspaces/policy"
+import { isLocalModel, isOwnNetworkModel } from "@/lib/workspaces/policy"
 import { extensionRpcClient } from "@/protocol/extension-client"
 import { getEmbeddingConfig } from "./config"
 import { generateBundledEmbedding } from "./native/client"
@@ -536,6 +536,19 @@ export const onOwnNetwork = ({
         route === "bundled" ||
         (provider && isOwnNetworkModel(provider.config, model))
     )
+  ),
+  maxChars
+})
+
+/** Only the first route, and only if its model runs on this very computer. */
+export const onThisComputer = ({
+  attempts: [first],
+  maxChars
+}: EmbeddingPlan): EmbeddingPlan => ({
+  ...withFingerprints(
+    first?.provider?.embed && isLocalModel(first.provider.config, first.model)
+      ? [first]
+      : []
   ),
   maxChars
 })

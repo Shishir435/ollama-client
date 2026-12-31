@@ -9,8 +9,12 @@ export const CHAT_STREAM_EVENT_TYPES = {
   CONTEXT_WARNING: "context_warning",
   CONTEXT_RESULT: "context_result",
   CONTEXT_ERROR: "context_error",
-  SNAPSHOT: "stream_snapshot"
+  SNAPSHOT: "stream_snapshot",
+  ALIVE: "stream_alive"
 } as const
+
+/** How often a worker says it is still there on an open chat stream. */
+export const STREAM_ALIVE_INTERVAL_MS = 10_000
 
 /** Stable client/server event identifiers for model-pull streams. */
 export const MODEL_PULL_EVENT_TYPES = {

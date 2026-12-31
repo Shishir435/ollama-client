@@ -32,6 +32,7 @@ export const SelectionActionRequestSchema = z.object({
     surroundingText: z.string().max(2000).optional()
   }),
   customInstruction: z.string().optional(),
+  savedPromptId: z.string().min(1).max(200).optional(),
   refinement: z
     .object({
       previousResult: z.string().min(1),

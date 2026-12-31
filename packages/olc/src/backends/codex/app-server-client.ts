@@ -309,10 +309,17 @@ export class CodexAppServerClient {
       }
       this.write({ id: message.id, result })
     } catch (error) {
-      this.write({
-        id: message.id,
-        error: { code: -32000, message: (error as Error).message }
-      })
+      try {
+        this.write({
+          id: message.id,
+          error: { code: -32000, message: (error as Error).message }
+        })
+      } catch {
+        /** The app-server stopped meanwhile; its turn already ended with that. */
+        this.log("Codex app-server left before its request was answered", {
+          method: message.method
+        })
+      }
     }
   }
 

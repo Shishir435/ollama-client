@@ -54,6 +54,9 @@ export const removeObserver = (
   }
 }
 
+export const hasTurnObservers = (turnId: string): boolean =>
+  (turnObservers.get(turnId)?.size ?? 0) > 0
+
 export const attachDurableTurnObserver = (
   turnId: string,
   output: TurnOutput,

@@ -1,21 +1,73 @@
+import type { TurnStatus } from "@ollama-client/contracts/turns"
 import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
 import {
   attachDurableTurnObserver,
   cleanupTurnObservers,
   cleanupTurnRuntimeState,
+  forwardTurn,
   getTurnRuntimeSnapshot,
+  hasTurnObservers,
   isTerminalEvent,
   removeObserver,
   retainTurnRuntimeSnapshot,
   type TurnOutput
 } from "@/background/turns/turn-observers"
 import { isImageFile, storedFileToImage } from "@/lib/image-utils"
+import { logger } from "@/lib/logger"
 import {
   getFilesByMessageIds,
   getMessage
 } from "@/lib/repositories/chat-history"
 import { getTurnRun } from "@/lib/repositories/turn-runs"
 import { CHAT_STREAM_EVENT_TYPES } from "@/protocol/streams"
+import type { ChatMessage } from "@/types"
+
+const isTerminalStatus = (status: TurnStatus): boolean =>
+  status === "completed" || status === "failed" || status === "cancelled"
+
+const readPersistedAssistant = async (
+  assistantMessageId: number | undefined
+): Promise<ChatMessage | null> => {
+  if (assistantMessageId === undefined) return null
+  const [assistant, files] = await Promise.all([
+    getMessage(assistantMessageId),
+    getFilesByMessageIds([assistantMessageId])
+  ])
+  if (!assistant) return null
+  const images = files.filter(isImageFile).map(storedFileToImage)
+  return images.length > 0 ? { ...assistant, images } : assistant
+}
+
+/**
+ * Tell anyone still watching how the turn ended.
+ *
+ * The stream's own last event detaches its observers, so any left once a run is
+ * over were told nothing: it failed before the model was asked, or a stop got
+ * there first. Without this they would wait on a turn that no longer exists.
+ */
+export const settleTurnObservers = async (turnId: string): Promise<void> => {
+  if (!hasTurnObservers(turnId)) return
+  try {
+    const turn = await getTurnRun(turnId)
+    if (!turn || !isTerminalStatus(turn.status)) return
+    const assistant = await readPersistedAssistant(turn.assistantMessageId)
+    forwardTurn(turnId, {
+      version: 1,
+      type: CHAT_STREAM_EVENT_TYPES.SNAPSHOT,
+      requestId: turnId,
+      seq: -1,
+      sequenceReset: true,
+      status: turn.status,
+      ...(assistant ? { assistant } : {}),
+      ...(turn.failure ? { failure: turn.failure } : {})
+    })
+  } catch (error) {
+    logger.warn("Could not report how a turn ended", "TurnReconnect", {
+      turnId,
+      error
+    })
+  }
+}
 
 /**
  * Hand a returning panel everything it missed, then resume live delivery.
@@ -58,27 +110,31 @@ export const reconnectDurableTurn = async (
       return
     }
 
-    const persistedAssistant = await (async () => {
-      if (turn.assistantMessageId === undefined) return null
-      try {
-        const [assistant, files] = await Promise.all([
-          getMessage(turn.assistantMessageId),
-          getFilesByMessageIds([turn.assistantMessageId])
-        ])
-        if (!assistant) return null
-        const images = files.filter(isImageFile).map(storedFileToImage)
-        return images.length > 0 ? { ...assistant, images } : assistant
-      } catch (error) {
-        removeObserver(turnId, observer)
-        throw error
-      }
-    })()
+    const persistedAssistant = await readPersistedAssistant(
+      turn.assistantMessageId
+    ).catch((error) => {
+      removeObserver(turnId, observer)
+      throw error
+    })
     if (!output.port || output.isPortClosed?.()) {
       removeObserver(turnId, observer)
       return
     }
     const runtimeSnapshot = getTurnRuntimeSnapshot(turnId)
-    const assistant = runtimeSnapshot?.assistant ?? persistedAssistant
+    /**
+     * Without a producer the turn is asked again from the start, so the text
+     * of the interrupted attempt must not stay in front of the new one.
+     */
+    const writtenAgain =
+      persistedAssistant &&
+      !persistedAssistant.done &&
+      !isTerminalStatus(turn.status) &&
+      turn.status !== "cancelling"
+    const assistant =
+      runtimeSnapshot?.assistant ??
+      (writtenAgain
+        ? { ...persistedAssistant, content: "", thinking: undefined }
+        : persistedAssistant)
     const seq = runtimeSnapshot?.seq ?? -1
     // A lower producer cursor means the worker restarted and began a fresh
     // sequence epoch. The snapshot remains authoritative for accumulated text.
@@ -114,9 +170,7 @@ export const reconnectDurableTurn = async (
     }
     if (
       assistant?.done ||
-      turn.status === "completed" ||
-      turn.status === "failed" ||
-      turn.status === "cancelled" ||
+      isTerminalStatus(turn.status) ||
       buffered.some(isTerminalEvent)
     ) {
       cleanupTurnObservers(turnId)

@@ -23,6 +23,8 @@ import {
   resetSessionGrantCacheForTests
 } from "../tool-session-grants"
 
+const added = [...vi.mocked(chrome.storage.onChanged.addListener).mock.calls]
+
 describe("tool session grants", () => {
   beforeEach(() => clearSessionGrants())
 
@@ -81,6 +83,21 @@ describe("a chat grant across a worker restart", () => {
     await addSessionGrant("s1", "test_tool", { chat: true })
     resetSessionGrantCacheForTests()
     expect(await hasSessionGrant("s1", "test_tool", { chat: true })).toBe(true)
+  })
+
+  /** Settings is another page: it can only remove what is stored. */
+  it("is gone in the running worker once Settings takes it back", async () => {
+    await addSessionGrant("s1", "test_tool", { chat: true })
+    for (const [listener] of added)
+      listener(
+        { [STORAGE_KEYS.TOOLS.SESSION_GRANTS]: { oldValue: [] } },
+        "session"
+      )
+    await vi.waitFor(async () =>
+      expect(await hasSessionGrant("s1", "test_tool", { chat: true })).toBe(
+        false
+      )
+    )
   })
 
   it("covers the chat on any site and after a page read, and nothing else", async () => {

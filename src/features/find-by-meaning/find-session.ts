@@ -1,18 +1,22 @@
+import type { Tabs } from "webextension-polyfill"
 import { browser, isFirefox } from "@/lib/browser-api"
 import { classifyTabAccess } from "@/lib/browser-tab-access"
 import {
   rankByKeyword,
   tokenizeForSearch
 } from "@/lib/embeddings/keyword-index"
-import {
-  generateBundledEmbedding,
-  loadBundledWorkers
-} from "@/lib/embeddings/native/client"
-import { bundledConcurrency } from "@/lib/embeddings/native/pool-size"
 import { logger } from "@/lib/logger"
 import { isPdfTabUrl } from "@/lib/pdf-tab/pdf-tab-url"
 import { TAB_ACCESS_SETTING } from "@/lib/storage/content-policy-settings"
 import { readSetting } from "@/lib/storage/setting-access"
+import type { TabReadIssue } from "@/lib/tab-read-issue"
+import {
+  type DocumentPassage,
+  goToPlace,
+  type PdfCut,
+  readPdfPassages,
+  readVideoPassages
+} from "./page-documents"
 import {
   type AccessReply,
   describeFrame,
@@ -22,6 +26,11 @@ import {
   PORT_NAME
 } from "./page-script"
 import { passageMemory } from "./passage-memory"
+import {
+  bundledReader,
+  multilingualReader,
+  type PassageReader
+} from "./passage-reader"
 import { type FindItem, type FindMatch, passageRanker } from "./rank-passages"
 import { type WordsOnly, wordsOnlyReason } from "./search-language"
 
@@ -30,6 +39,8 @@ const RERANK_MS = 150
 /** Passages with the search's words are read before the ones on screen. */
 const LIKELY = 12
 const TOP_FRAME = 0
+/** Stands for the PDF or the video's captions, listed after the page itself. */
+const DOCUMENT = Number.MAX_SAFE_INTEGER
 
 const HIGHLIGHT_CSS = `
 ::highlight(olc-find) { background-color: #fff3a3 !important; color: #1a1a1a !important; }
@@ -45,8 +56,8 @@ export type PageRefusal =
   | "private"
   | "excluded"
   | "restricted"
-  | "pdf"
   | "failed"
+  | TabReadIssue
 
 export interface FindProgress {
   matches: FindMatch[]
@@ -66,19 +77,17 @@ interface SessionEvents {
 }
 
 /** The same rules as reading a page for a chat. */
-const refusalFor = async (tabId: number): Promise<PageRefusal | undefined> => {
+const refusalFor = async (tab: Tabs.Tab): Promise<PageRefusal | undefined> => {
   if (!(await readSetting(TAB_ACCESS_SETTING))) return "off"
-  const tab = await browser.tabs.get(tabId)
   if (tab.incognito) return "private"
   const access = await classifyTabAccess(tab.url)
-  if (access !== "ok") return access
-  return isPdfTabUrl(tab.url) ? "pdf" : undefined
+  return access === "ok" ? undefined : access
 }
 
 /** Frames whose address may be read. One bad frame never blocks the page. */
 const readableFrames = async (
   tabId: number
-): Promise<Map<number, string> | PageRefusal> => {
+): Promise<Map<number, string> | PageRefusal | "pdf"> => {
   const located = await browser.scripting.executeScript({
     target: { tabId, allFrames: true },
     func: describeFrame
@@ -162,7 +171,7 @@ const markedWords = (query: string): string[] =>
 export class FindSession {
   private readonly ports = new Map<number, chrome.runtime.Port>()
   private readonly readings = new Map<number, PageReading>()
-  private readonly vectors = new Map<string, Float32Array>()
+  private readonly vectors = new Map<string, Map<string, Float32Array>>()
   private items: FindItem[] = []
   private run?: AbortController
   private query = ""
@@ -171,8 +180,12 @@ export class FindSession {
   /** Rounds of looking for new frames run one after another. */
   private joining = Promise.resolve()
 
+  private readonly videoRead = new AbortController()
+  private videoAsked = false
+
   private constructor(
     private readonly tabId: number,
+    private readonly url: string,
     private readonly events: SessionEvents
   ) {}
 
@@ -180,11 +193,32 @@ export class FindSession {
     tabId: number,
     events: SessionEvents
   ): Promise<FindSession | PageRefusal> {
-    const refusal = await refusalFor(tabId)
+    const tab = await browser.tabs.get(tabId)
+    const refusal = await refusalFor(tab)
     if (refusal) return refusal
-    const session = new FindSession(tabId, events)
+    const url = tab.url ?? ""
+    const session = new FindSession(tabId, url, events)
     try {
-      const frames = await readableFrames(tabId)
+      /**
+       * What is shown decides: a site can show a page about a file at an
+       * address that ends in ".pdf". Only a viewer no script reaches is known
+       * by its address.
+       */
+      const frames = await readableFrames(tabId).catch((error: unknown) => {
+        if (isPdfTabUrl(url)) return "pdf" as const
+        /** Firefox lets no script into its viewer, so the file must tell. */
+        if (isFirefox()) return "maybe-pdf" as const
+        throw error
+      })
+      if (frames === "pdf" || frames === "maybe-pdf") {
+        const opened = await session.openPdf({ ...tab, url })
+        return frames === "maybe-pdf" &&
+          typeof opened === "string" &&
+          opened !== "pdf_no_text" &&
+          opened !== "pdf_password"
+          ? "restricted"
+          : opened
+      }
       if (typeof frames === "string") return frames
       try {
         await inject(tabId, [...frames.keys()])
@@ -208,7 +242,63 @@ export class FindSession {
   }
 
   get alive(): boolean {
-    return !this.closed && this.ports.has(TOP_FRAME)
+    return !this.closed && (this.ports.has(TOP_FRAME) || this.isPdf)
+  }
+
+  private isPdf = false
+  /** Set for a PDF too long to read whole. */
+  cutAt?: PdfCut
+
+  private async openPdf(tab: {
+    url: string
+    title?: string
+    incognito?: boolean
+  }): Promise<FindSession | PageRefusal> {
+    const read = await readPdfPassages(tab)
+    if (typeof read === "string") return read
+    this.isPdf = true
+    this.cutAt = read.cutAt
+    this.addDocument(read.passages)
+    return this
+  }
+
+  private addDocument(passages: DocumentPassage[]) {
+    this.readings.set(DOCUMENT, {
+      type: "reading",
+      version: 1,
+      lang: "",
+      passages
+    })
+    this.refresh()
+  }
+
+  /**
+   * Reading captions can open the transcript in the page, so it waits until
+   * something is searched for.
+   */
+  private async addVideo(): Promise<void> {
+    if (this.videoAsked || this.isPdf) return
+    this.videoAsked = true
+    try {
+      const passages = await readVideoPassages(
+        this.tabId,
+        this.url,
+        this.videoRead.signal
+      )
+      if (!this.closed && passages.length) this.addDocument(passages)
+    } catch (error) {
+      logger.debug("The video's captions could not be read", "FindOnPage", {
+        error
+      })
+    }
+  }
+
+  /** Plays the video from a match, or turns the PDF to its page. */
+  goTo({ place }: FindItem): void {
+    if (!place || this.closed) return
+    goToPlace(this.tabId, this.url, place).catch((error) =>
+      logger.warn("Could not go to the match", "FindOnPage", { error })
+    )
   }
 
   get hasText(): boolean {
@@ -312,6 +402,12 @@ export class FindSession {
     if (this.query) void this.search(this.query)
   }
 
+  private vectorsOf(route: string): Map<string, Float32Array> {
+    const known = this.vectors.get(route) ?? new Map<string, Float32Array>()
+    this.vectors.set(route, known)
+    return known
+  }
+
   /** Words first, at once; then meaning, starting with likely and nearby text. */
   async search(query: string): Promise<void> {
     this.run?.abort()
@@ -319,22 +415,20 @@ export class FindSession {
     this.run = run
     this.query = query
     if (!query || this.closed) return
+    void this.addVideo()
     const { signal } = run
-    const { items, vectors } = this
+    const { items } = this
     const pool = items.filter((item) => !item.minor)
     const texts = [...new Set(pool.map((item) => item.embedText))]
-    for (const text of [...texts, ...pool.map((item) => item.heading)]) {
-      const known = vectors.has(text) ? undefined : passageMemory.get(text)
-      if (known) vectors.set(text, known)
-    }
     const rank = passageRanker(query, items)
-    let queryVector: number[] | undefined
+    let reader: PassageReader | undefined
+    let vectors = new Map<string, Float32Array>()
     let shown = 0
     const show = (done: boolean, wordsOnly?: WordsOnly) => {
       if (signal.aborted) return
       shown = performance.now()
       this.events.onProgress({
-        matches: rank(vectors, queryVector),
+        matches: rank(vectors, reader?.query, reader?.limits),
         read: texts.filter((text) => vectors.has(text)).length,
         total: texts.length,
         done,
@@ -347,23 +441,35 @@ export class FindSession {
       () => pool.map((item) => item.text).join(" ")
     )
     if (signal.aborted) return
-    if (wordsOnly) return show(true, wordsOnly)
     show(false)
     try {
-      await loadBundledWorkers()
-      queryVector = await generateBundledEmbedding(query, { signal })
+      reader = wordsOnly
+        ? await multilingualReader(query, signal)
+        : await bundledReader(query, signal)
+      if (!reader) return show(true, wordsOnly)
+      const { route, lanes, texts: atOnce, read } = reader
+      vectors = this.vectorsOf(route)
+      const memoryKey = (text: string) => (route ? `${route}\n${text}` : text)
+      for (const text of [...texts, ...pool.map((item) => item.heading)]) {
+        const known = vectors.has(text)
+          ? undefined
+          : passageMemory.get(memoryKey(text))
+        if (known) vectors.set(text, known)
+      }
       show(false)
       const queue = readingOrder(query, pool, texts).filter(
         (text) => !vectors.has(text)
       )
       await Promise.all(
-        Array.from({ length: bundledConcurrency() }, async () => {
-          for (let text = queue.shift(); text; text = queue.shift()) {
-            const vector = Float32Array.from(
-              await generateBundledEmbedding(text, { signal, background: true })
-            )
-            vectors.set(text, vector)
-            passageMemory.set(text, vector)
+        Array.from({ length: lanes }, async () => {
+          while (queue.length) {
+            const batch = queue.splice(0, atOnce)
+            const meanings = await read(batch, signal)
+            batch.forEach((text, index) => {
+              const vector = Float32Array.from(meanings[index])
+              vectors.set(text, vector)
+              passageMemory.set(memoryKey(text), vector)
+            })
             if (performance.now() - shown > RERANK_MS) show(false)
           }
         })
@@ -375,8 +481,8 @@ export class FindSession {
       logger.warn("Could not read the page for meaning", "FindOnPage", {
         error
       })
-      queryVector = undefined
-      show(true, "model")
+      reader = undefined
+      show(true, wordsOnly ?? "model")
       run.abort()
     }
   }
@@ -414,6 +520,7 @@ export class FindSession {
 
   close(): void {
     this.closed = true
+    this.videoRead.abort()
     this.run?.abort()
     for (const port of this.ports.values()) port.disconnect()
     this.ports.clear()

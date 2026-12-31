@@ -62,7 +62,11 @@ describe("readPdfTab", () => {
     expect(result).toEqual({
       ok: true,
       title: "Paper",
-      text: "--- Page 1 ---\nAlpha\n\n--- Page 3 ---\nGamma"
+      text: "--- Page 1 ---\nAlpha\n\n--- Page 3 ---\nGamma",
+      pages: [
+        { pageNumber: 1, text: "Alpha" },
+        { pageNumber: 3, text: "Gamma" }
+      ]
     })
     expect(extractCalls()[0][0]).toMatchObject({ url: URL_WEB })
   })
@@ -82,7 +86,7 @@ describe("readPdfTab", () => {
 
     const result = await readPdfTab({ url: URL_WEB, title: "Big" })
 
-    expect(result).toMatchObject({ ok: true })
+    expect(result).toMatchObject({ ok: true, cutAt: { page: 1, pages: 900 } })
     expect((result as { text: string }).text).toContain("900 pages")
   })
 

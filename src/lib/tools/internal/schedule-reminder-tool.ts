@@ -8,7 +8,7 @@ import type { ToolContext, ToolDefinition, ToolResult } from "../types"
 export const scheduleReminderDefinition: ToolDefinition = {
   name: "schedule_reminder",
   description:
-    "Schedule a one-off local reminder notification. Use only when the user explicitly asks to be reminded or notified later, such as 'remind me in 2 minutes to stretch'. Requires a concise reminder message and delay in minutes.",
+    "Show the user one notification later. Use only when they explicitly ask to be reminded or notified, such as 'remind me in 2 minutes to stretch'.",
   displayNameKey: "chat.reasoning.trace.schedule_reminder",
   category: "system",
   iconKey: "bell",
@@ -21,13 +21,11 @@ export const scheduleReminderDefinition: ToolDefinition = {
     properties: {
       message: {
         type: "string",
-        description:
-          "Short reminder text to show when the reminder fires. Example: 'Stretch'."
+        description: "Short reminder text, e.g. 'Stretch'."
       },
       delay_minutes: {
         type: "number",
-        description:
-          "How many minutes from now to fire the reminder. Example: 2."
+        description: "Minutes from now, e.g. 2."
       }
     },
     required: ["message", "delay_minutes"]
@@ -75,7 +73,7 @@ export const runScheduleReminder = async (
 export const listRemindersDefinition: ToolDefinition = {
   name: "list_reminders",
   description:
-    "List the user's pending scheduled reminders. Each entry includes an [id: ...]; pass that id to cancel_reminder to cancel it. Use when the user asks what reminders they have set or wants to cancel one.",
+    "List the user's pending reminders, each with the [id: ...] that cancel_reminder takes.",
   displayNameKey: "chat.reasoning.trace.list_reminders",
   category: "system",
   iconKey: "bell",
@@ -109,7 +107,7 @@ export const runListReminders = async (
 export const cancelReminderDefinition: ToolDefinition = {
   name: "cancel_reminder",
   description:
-    "Cancel a pending reminder. Pass the [id: ...] from list_reminders. This permanently removes the reminder, so it requires the user's confirmation before running.",
+    "Permanently cancel a pending reminder. The user confirms first.",
   displayNameKey: "chat.reasoning.trace.cancel_reminder",
   category: "system",
   iconKey: "bell",
@@ -124,7 +122,7 @@ export const cancelReminderDefinition: ToolDefinition = {
     properties: {
       reminderId: {
         type: "string",
-        description: "The [id: ...] of the reminder to cancel."
+        description: "The [id: ...] from list_reminders."
       }
     },
     required: ["reminderId"]

@@ -23,6 +23,7 @@ vi.mock("../content-stream", () => ({
 
 vi.mock("../content-settings", () => ({
   loadAvailablePanelModels: vi.fn().mockResolvedValue([]),
+  loadSavedPrompts: vi.fn().mockResolvedValue([]),
   loadTranslationLanguageLabel: vi.fn().mockResolvedValue("Japanese")
 }))
 
