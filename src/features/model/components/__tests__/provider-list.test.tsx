@@ -86,6 +86,31 @@ describe("ProviderList", () => {
     expect(rows()).toHaveLength(1)
   })
 
+  it("keeps what was typed in a turned-off provider when its row is closed", () => {
+    const off = (id: string) => ({ ...providers[1], id, name: `Off ${id}` })
+    const list = (expanded: boolean) => (
+      <ProviderList
+        {...defaults}
+        expanded={expanded}
+        providers={[providers[0], ...["a", "b", "c", "d", "e"].map(off)]}
+        selectedId="b"
+        providerHealth={{}}
+        manualTestStatus={null}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}>
+        <input aria-label="model id" />
+      </ProviderList>
+    )
+    const { rerender } = render(list(true))
+    fireEvent.change(screen.getByLabelText("model id"), {
+      target: { value: "half-typed" }
+    })
+    rerender(list(false))
+    expect(screen.getByRole("button", { name: /^Off b/ })).toBeVisible()
+    rerender(list(true))
+    expect(screen.getByLabelText("model id")).toHaveValue("half-typed")
+  })
+
   it("renders an add-provider button and fires onAdd", () => {
     const onAdd = vi.fn()
     render(

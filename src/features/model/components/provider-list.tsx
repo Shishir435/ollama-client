@@ -83,9 +83,9 @@ export const ProviderList = ({
   const { t } = useTranslation()
   const providerIcons = useProviderIcons()
   const [showOff, setShowOff] = useState(false)
-  /** The one being edited stays, also when it was just turned off. */
+  /** The one last opened stays: its closed panel keeps a half-typed model ID. */
   const canHide = (provider: (typeof providers)[number]) =>
-    !provider.enabled && !(provider.id === selectedId && (expanded || dirty))
+    !provider.enabled && provider.id !== selectedId
   const offCount = providers.filter(canHide).length
   const folds = offCount > MAX_OFF_SHOWN
   const shown =
