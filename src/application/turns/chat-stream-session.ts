@@ -13,6 +13,7 @@ import {
   type ChatStreamClientEvent,
   type ChatStreamServerEvent,
   parseChatStreamServerEvent,
+  STREAM_ALIVE_INTERVAL_MS,
   STREAM_PROTOCOL_VERSION
 } from "@/protocol/streams"
 import type { ChatMessage } from "@/types"
@@ -70,6 +71,8 @@ export interface ChatStreamSessionCallbacks {
 export interface ChatStreamSessionDependencies {
   connectPort: () => ChatStreamPort
   schedule: (callback: () => void, delayMs: number) => unknown
+  /** Run a check at an interval until the returned function is called. */
+  watch?: (check: () => void, everyMs: number) => () => void
   createRequestId: () => string
   /** Take a chat for this surface alone; `null` when another one is answering in it. */
   lockChat?: (sessionId: string) => Promise<(() => void) | null>
@@ -92,6 +95,11 @@ interface ActiveStream {
   state: StreamReducerState<ChatMessage>
   settled: boolean
   resumeAttempts: number
+  /** The worker said something since the last silence check. */
+  heard: boolean
+  silentChecks: number
+  silentReconnects: number
+  stopWatching?: () => void
   /** A draw happened within the last interval, so the next one waits for it. */
   renderCooling: boolean
   /** Text arrived that has not been drawn yet. */
@@ -105,6 +113,15 @@ interface ActiveStream {
  * whole panel. Text that arrives inside this window is drawn together.
  */
 const RENDER_INTERVAL_MS = 50
+
+/**
+ * A worker that dies does not close its port, because the page holding the
+ * database keeps the other end open. Silence is then the only sign: a living
+ * worker speaks at least every {@link STREAM_ALIVE_INTERVAL_MS}.
+ */
+const SILENCE_CHECK_MS = STREAM_ALIVE_INTERVAL_MS + 2_000
+const SILENT_CHECKS_BEFORE_RECONNECT = 2
+const MAX_SILENT_RECONNECTS = 3
 
 const isSettledSnapshot = (
   event: Extract<
@@ -237,6 +254,9 @@ export class ChatStreamSession {
       state: makeStreamReducerState(assistant),
       settled: false,
       resumeAttempts: 0,
+      heard: true,
+      silentChecks: 0,
+      silentReconnects: 0,
       renderCooling: false,
       renderDue: false
     }
@@ -244,6 +264,7 @@ export class ChatStreamSession {
     this.callbacks.onActivityChange?.({ loading: true, streaming: false })
     this.callbacks.onAssistant?.(assistant, options)
     this.attach(active, active.port)
+    this.watchForSilence(active)
     active.port.postMessage(requestMessage)
     return true
   }
@@ -275,12 +296,16 @@ export class ChatStreamSession {
       state: makeStreamReducerState(options.generatedMessage),
       settled: false,
       resumeAttempts: 0,
+      heard: true,
+      silentChecks: 0,
+      silentReconnects: 0,
       renderCooling: false,
       renderDue: false
     }
     this.active = active
     this.callbacks.onActivityChange?.({ loading: true, streaming: false })
     this.attach(active, active.port)
+    this.watchForSilence(active)
     active.port.postMessage(requestMessage)
     return true
   }
@@ -333,6 +358,10 @@ export class ChatStreamSession {
       return
     }
     const event = parsed.data
+    active.heard = true
+    active.silentChecks = 0
+    active.silentReconnects = 0
+    if (event.type === CHAT_STREAM_EVENT_TYPES.ALIVE) return
 
     if (event.type === CHAT_STREAM_EVENT_TYPES.CONTEXT_WARNING) {
       this.callbacks.onWarning?.(event.payload)
@@ -379,7 +408,10 @@ export class ChatStreamSession {
         active.state = { ...active.state, lastSeq: event.seq }
         if (active.renderDue) this.render(active)
       }
-      if (isSettledSnapshot(event)) this.finish(active)
+      if (isSettledSnapshot(event)) {
+        this.closeAnswer(active, event.status === "failed")
+        this.finish(active)
+      }
       return
     }
 
@@ -444,18 +476,50 @@ export class ChatStreamSession {
       return
     }
 
-    if (!active.state.assistant.done) {
-      active.state = {
-        ...active.state,
-        assistant: {
-          ...active.state.assistant,
-          done: true,
-          metrics: { ...active.state.assistant.metrics, interrupted: true }
-        }
-      }
-      this.render(active)
-    }
+    this.closeAnswer(active, true)
     this.finish(active, false)
+  }
+
+  /** The turn is over, so an answer nobody finished must stop looking busy. */
+  private closeAnswer(active: ActiveStream, interrupted: boolean) {
+    const { assistant } = active.state
+    if (assistant.done) return
+    active.state = {
+      ...active.state,
+      assistant: {
+        ...assistant,
+        done: true,
+        ...(interrupted
+          ? { metrics: { ...assistant.metrics, interrupted: true } }
+          : {})
+      }
+    }
+    this.render(active)
+  }
+
+  private watchForSilence(active: ActiveStream) {
+    if (!active.durable) return
+    active.stopWatching = this.dependencies.watch?.(() => {
+      if (!this.isCurrent(active)) return
+      if (active.heard) {
+        active.heard = false
+        active.silentChecks = 0
+        return
+      }
+      active.silentChecks += 1
+      if (active.silentChecks < SILENT_CHECKS_BEFORE_RECONNECT) return
+      active.silentChecks = 0
+      const deadPort = active.port
+      this.detach(active, deadPort)
+      if (active.silentReconnects >= MAX_SILENT_RECONNECTS) {
+        this.closeAnswer(active, true)
+        this.finish(active)
+        return
+      }
+      active.silentReconnects += 1
+      deadPort.disconnect()
+      this.reconnect(active)
+    }, SILENCE_CHECK_MS)
   }
 
   private reconnect(active: ActiveStream) {
@@ -504,6 +568,7 @@ export class ChatStreamSession {
   private finish(active: ActiveStream, disconnect = true) {
     if (!this.isCurrent(active)) return
     active.settled = true
+    active.stopWatching?.()
     this.detach(active, active.port)
     if (disconnect) active.port.disconnect()
     this.active = null

@@ -52,6 +52,16 @@ const persist = async (set: Set<string>): Promise<void> => {
 }
 
 /**
+ * Settings runs in another page and cannot reach this worker's copy. It removes
+ * the stored grants, and the removal is what clears them here.
+ */
+browser.storage?.onChanged?.addListener((changes, area) => {
+  if (area !== "session" || !(KEY in changes)) return
+  if (changes[KEY].newValue === undefined)
+    void loaded().then((set) => set.clear())
+})
+
+/**
  * Where a grant is scoped. `chat` is for a tool whose own confirmation
  * already asks whenever its input could be the page's words: the grant means
  * "this kind of call in this chat", so neither the site nor a later read

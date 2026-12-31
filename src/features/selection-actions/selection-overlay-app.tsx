@@ -7,6 +7,7 @@ import {
   useRef,
   useState
 } from "react"
+import type { SavedSelectionPrompt } from "@/application/selection-actions/saved-prompts"
 import type { SelectionActionId } from "@/application/selection-actions/types"
 import { SelectionActionsOverlay } from "@/features/selection-actions/components/selection-actions-overlay"
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/features/selection-actions/content-result-actions"
 import {
   loadAvailablePanelModels,
+  loadSavedPrompts,
   loadTranslationLanguageLabel
 } from "@/features/selection-actions/content-settings"
 import {
@@ -126,6 +128,21 @@ export function SelectionOverlayApp({
     }
   }, [])
 
+  const [savedPrompts, setSavedPrompts] = useState<SavedSelectionPrompt[]>([])
+  useEffect(() => {
+    let cancelled = false
+    loadSavedPrompts()
+      .then((prompts) => {
+        if (!cancelled) setSavedPrompts(prompts)
+      })
+      .catch(() => {
+        /** The toolbar works without them. */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   /**
    * Refresh the cached list each time the toolbar expands so provider changes
    * made between selections are reflected in the model picker.
@@ -203,6 +220,12 @@ export function SelectionOverlayApp({
     if (actionId !== "custom") {
       scheduleStart()
     }
+  }
+
+  const runSavedPrompt = (savedPrompt: SavedSelectionPrompt) => {
+    showNotice(null)
+    dispatch({ type: "action.open", actionId: "custom", savedPrompt })
+    scheduleStart()
   }
 
   const startStream = () => {
@@ -409,6 +432,8 @@ export function SelectionOverlayApp({
     canInsert,
     isPinned: state.isPinned,
     customInstruction: state.customInstruction,
+    savedPrompts,
+    savedPrompt: state.savedPrompt,
     tooltipContainer,
     actions: {
       /**
@@ -417,6 +442,7 @@ export function SelectionOverlayApp({
        * onRunAction / onActionChange pair that pointed at one function.
        */
       runAction,
+      runSavedPrompt,
       changeModel: onModelChange,
       togglePin: () => dispatch({ type: "pin.toggle" }),
       copy: handleCopy,

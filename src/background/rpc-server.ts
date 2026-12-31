@@ -12,6 +12,7 @@ import { CancellationRegistry } from "@ollama-client/runtime-core/cancellation"
 import { classifyRuntimeSender } from "@ollama-client/runtime-core/runtime-sender"
 import type { Runtime } from "webextension-polyfill"
 import { EmbeddingService } from "@/application/embeddings/embedding-service"
+import { readPagePassages } from "@/application/embeddings/page-passages"
 import { toggleCloudModels } from "@/application/models/cloud-models"
 import {
   checkEmbeddingModelExists,
@@ -189,6 +190,8 @@ const handlers = {
     }
     return { ok: true as const, ...result }
   },
+  [RpcMethod.EmbeddingsReadPage]: ({ texts }, signal) =>
+    readPagePassages(texts, signal),
   [RpcMethod.IngestionSubmit]: async (request) =>
     IngestionService.submit(request),
   [RpcMethod.IngestionGet]: async (request) =>

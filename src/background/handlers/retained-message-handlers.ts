@@ -6,6 +6,7 @@ import {
 import { handleOpenTabs } from "@/background/handlers/handle-browser-messages"
 import { handleGetModels } from "@/background/handlers/handle-get-models"
 import {
+  handleListSelectionPrompts,
   handleLoadSelectionOverlay,
   handleSelectionMessage,
   handleSetSelectionActionsOff
@@ -51,6 +52,10 @@ const retainedMessageHandlers = new Map<string, RetainedMessageHandler>([
     MESSAGE_KEYS.BROWSER.LOAD_SELECTION_OVERLAY,
     (message, sender, response) =>
       handleLoadSelectionOverlay(message.payload, sender, response)
+  ],
+  [
+    MESSAGE_KEYS.BROWSER.LIST_SELECTION_PROMPTS,
+    (_message, _sender, response) => handleListSelectionPrompts(response)
   ],
   [
     MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF,

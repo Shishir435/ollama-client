@@ -62,7 +62,11 @@ describe("readPdfTab", () => {
     expect(result).toEqual({
       ok: true,
       title: "Paper",
-      text: "--- Page 1 ---\nAlpha\n\n--- Page 3 ---\nGamma"
+      text: "--- Page 1 ---\nAlpha\n\n--- Page 3 ---\nGamma",
+      pages: [
+        { pageNumber: 1, text: "Alpha" },
+        { pageNumber: 3, text: "Gamma" }
+      ]
     })
     expect(extractCalls()[0][0]).toMatchObject({ url: URL_WEB })
   })

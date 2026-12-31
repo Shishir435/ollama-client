@@ -7,6 +7,7 @@ import {
   openConfiguredPanel,
   startFakeChatServer
 } from "../../fixtures/fake-chat-server"
+import { selectionToolbar } from "../../fixtures/selection-toolbar"
 
 /**
  * Three ways a person puts text in front of the chat without typing it: a PDF
@@ -315,9 +316,10 @@ test("@critical selected page text is added to the chat as a chip and sent as a 
     await page.bringToFront()
 
     await selectText(page, "#passage")
-    await page
-      .getByRole("button", { name: "Add to chat", exact: true })
-      .click({ timeout: 15_000 })
+    await selectionToolbar(panel, page).click(
+      ".sa-toolbar button",
+      "Add to chat"
+    )
 
     await panel.bringToFront()
     const chips = panel.getByRole("list", { name: "Selected page text" })
@@ -360,9 +362,10 @@ test("@critical a selection chip can be removed before sending", async ({
     await page.goto(`${server.origin}/notes`)
     await page.bringToFront()
     await selectText(page, "#passage")
-    await page
-      .getByRole("button", { name: "Add to chat", exact: true })
-      .click({ timeout: 15_000 })
+    await selectionToolbar(panel, page).click(
+      ".sa-toolbar button",
+      "Add to chat"
+    )
 
     await panel.bringToFront()
     const chips = panel.getByRole("list", { name: "Selected page text" })
@@ -404,6 +407,65 @@ test("@critical typing / in the composer inserts a prompt template", async ({
     await expect(menu).toHaveCount(0)
     /** Choosing a template is not sending it. */
     expect(server.chats).toHaveLength(0)
+  } finally {
+    await server.close()
+  }
+})
+
+test("@critical a saved prompt runs on the text selected in a page", async ({
+  extension
+}) => {
+  const model = "fixture-chat"
+  const server = await startFakeChatServer({
+    model,
+    pages: { "/sample": "<!doctype html><p>Herons nest in tall trees.</p>" }
+  })
+  try {
+    const options = await extension.context.newPage()
+    await openConfiguredPanel(options, extension.extensionId, {
+      model,
+      origin: server.origin
+    })
+    await options.evaluate(() =>
+      chrome.storage.sync.set({
+        "content-extraction-config": JSON.stringify({
+          selectionActionsEnabled: true,
+          selectionActionsMinChars: 3
+        })
+      })
+    )
+    await options.goto(
+      `chrome-extension://${extension.extensionId}/options.html?tab=general&focus=prompt-templates`
+    )
+    const save = async (title: string, prompt: string) => {
+      await options
+        .getByRole("button", { name: "New template" })
+        .first()
+        .click()
+      await options.getByLabel("Title", { exact: true }).fill(title)
+      await options.getByLabel("User prompt", { exact: true }).fill(prompt)
+      await options.getByRole("button", { name: "Create template" }).click()
+      await expect(options.getByText(title).first()).toBeVisible()
+    }
+    await save("Quiz me on this", "Write a quiz about: {{selection}}")
+    await save("Plan my day", "Plan my day")
+
+    const site = await extension.context.newPage()
+    await site.goto(`${server.origin}/sample`)
+    await site.locator("p").click({ clickCount: 3 })
+    const toolbar = selectionToolbar(options, site)
+    const offered = async () =>
+      (await toolbar.all(".sa-toolbar option")).map(({ text }) => text)
+    await expect.poll(offered).toContain("Quiz me on this")
+    /** It takes no selection, so it has nothing to do here. */
+    expect(await offered()).not.toContain("Plan my day")
+    await site.bringToFront()
+    await toolbar.focus(".sa-toolbar select")
+    /** The only entry with this letter, picked as it is typed. */
+    await site.keyboard.press("q")
+    await expect
+      .poll(() => lastUserContent(server.chats))
+      .toBe("Write a quiz about: Herons nest in tall trees.")
   } finally {
     await server.close()
   }

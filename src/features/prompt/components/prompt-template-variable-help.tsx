@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { BUILT_IN_PROMPT_TEMPLATE_VARIABLES } from "@/features/prompt/lib/prompt-template-variables"
+import { BUILT_IN_PROMPT_TEMPLATE_VARIABLES } from "@/lib/prompt-template-variables"
 import { PromptTemplateVariableBadges } from "./prompt-template-variable-badges"
 
 export const PromptTemplateVariableHelp = () => {
@@ -16,7 +16,9 @@ export const PromptTemplateVariableHelp = () => {
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        {t("settings.prompts.variables.description")}
+        {t("settings.prompts.variables.description", {
+          selection: "{{selection}}"
+        })}
       </p>
     </div>
   )

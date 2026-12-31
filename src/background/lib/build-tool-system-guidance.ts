@@ -113,14 +113,13 @@ export const buildToolSystemGuidance = (
 
   if (hasTabTools) {
     guidance.push(
-      "For tab content, set force=true when the user asks to refresh, refetch, rescrape, reload, or get latest tab content.",
-      "If a tab tool says a page is blocked or unreadable, do not retry the same tab or another extension store or browser internal page; answer from visible tab metadata/tool output, or ask the user to switch/share details."
+      "If a tab tool says a page is blocked or unreadable, do not retry it; answer from what you have, or ask the user to switch tabs or share details."
     )
   }
 
   if (hasTabGroupTools) {
     guidance.push(
-      "When the user refers to a browser tab group, grouped tabs, or asks to summarize/compare a group, call list_tab_groups first unless the group id is already known, then read_tab_group for the target group."
+      "For a browser tab group, call list_tab_groups first unless the group id is known, then read_tab_group."
     )
   }
 
@@ -137,14 +136,12 @@ export const buildToolSystemGuidance = (
 
   if (hasBrowserKnowledgeTools) {
     guidance.push(
-      "When the user asks about recently visited websites/pages, call get_recent_history with the requested limit before answering. When the user asks about saved pages/bookmarks, call search_bookmarks before answering. If a browser-knowledge tool says permission is off or no data is available, tell the user to enable the matching permission in Settings > Permissions."
+      "For recently visited pages call get_recent_history, and for saved pages or bookmarks call search_bookmarks, before answering. If one says its permission is off, tell the user to turn it on in Settings > Permissions."
     )
   }
 
   if (hasScheduleReminder) {
-    guidance.push(
-      "Use schedule_reminder only when the user explicitly asks to be reminded or notified later. For requests like 'remind me in 2 minutes to stretch', call schedule_reminder with delay_minutes=2 and message='Stretch', then confirm it was scheduled."
-    )
+    guidance.push("After schedule_reminder, confirm that the reminder is set.")
   }
 
   return `\n\n${guidance.join(" ")}`

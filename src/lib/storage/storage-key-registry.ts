@@ -45,6 +45,13 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
       ? "The active-tab line each message was sent with. Must stay in chrome.storage.session: it names pages the user visited, and only matters while a local model is loaded."
       : ""
   },
+  [STORAGE_KEYS.CHAT.SENT_CONTEXT]: {
+    key: STORAGE_KEYS.CHAT.SENT_CONTEXT,
+    scope: "device-local",
+    reason: DEVELOPMENT
+      ? "Page and file text each message was sent with. Must stay in chrome.storage.session: it is page content, and only matters while a local model is loaded."
+      : ""
+  },
   [STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS]: {
     key: STORAGE_KEYS.PROVIDER.OLLAMA_CLOUD_MODELS,
     scope: "device-local",

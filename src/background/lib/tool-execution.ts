@@ -65,6 +65,10 @@ export interface PreparedToolCall {
   originScoped: boolean
   /** Static fallback used when the tool result does not classify itself. */
   resultProvenance: ToolResultProvenance
+  /** Running the call twice does nothing a single run would not. */
+  repeatable: boolean
+  /** The worker died while this call ran; see `wasInterrupted`. */
+  interrupted?: boolean
   /** A connector may finish a remote action after its request is aborted. */
   isConnector: boolean
 }
@@ -303,6 +307,7 @@ export const prepareToolCall = async (
     originScoped,
     ...(chatScoped ? { chatScopedGrant: true } : {}),
     resultProvenance: definition?.resultProvenance ?? "trusted",
+    repeatable: risk === "low" || definition?.repeatable === true,
     isConnector: definition?.connectorId !== undefined,
     run: {
       toolId: call.name,
@@ -345,9 +350,18 @@ export const runPreparedToolCall = async (
    * Force-persist resumable loop state after the trace enters
    * `awaiting-confirmation`, before the in-memory promise starts waiting.
    */
-  persistAwaitingConfirmation?: () => Promise<void>
+  persistAwaitingConfirmation?: () => Promise<void>,
+  /** Force-persist that the call has begun, before it can have any effect. */
+  persistStarted?: () => Promise<void>
 ): Promise<{ result: ToolResult; content: string }> => {
   const { call, policy, run } = prepared
+  if (prepared.interrupted && !prepared.repeatable) {
+    run.status = "error"
+    run.executed = true
+    run.completedAt = Date.now()
+    run.error = `"${call.name}" was interrupted. It may already have run, so it was not run again. Check with the user before repeating it.`
+    return { result: { content: run.error, isError: true }, content: run.error }
+  }
   /**
    * A repeated call can reuse an earlier run under the same fallback id, so a
    * past refusal must not outlive the call it described.
@@ -400,6 +414,11 @@ export const runPreparedToolCall = async (
           confirmedNotes: run.confirmationNotes ?? []
         }
       : {})
+  }
+
+  if (policy.enabled && !prepared.repeatable && persistStarted) {
+    run.executed = true
+    await persistStarted()
   }
 
   const rawResult = policy.enabled

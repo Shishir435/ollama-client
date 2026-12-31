@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { buildPromptTemplateVariableContext } from "../prompt-template-context"
+import { buildPromptTemplateVariableContext } from "@/features/prompt/lib/prompt-template-context"
 import {
   extractPromptTemplateVariables,
   hasPromptTemplateVariable,
   resolvePromptTemplateVariables
-} from "../prompt-template-variables"
+} from "@/lib/prompt-template-variables"
 
 describe("prompt template variables", () => {
   it("extracts unique variable names", () => {

@@ -13,9 +13,12 @@ const ProviderMappingsSchema = z.record(z.string().min(1), z.string().min(1))
 
 /** Bulk prompt and per-model settings are imported directly by their SQLite
  * repositories. Copying a legacy map into another sync key during startup
- * can exhaust the sync quota before SQLite gets a chance to read it. */
+ * can exhaust the sync quota before SQLite gets a chance to read it.
+ *
+ * The parameter must not be named `storage`: WXT takes that for its own storage
+ * library and adds all of it to the background script. */
 export const migrateLegacyProviderStorage = async (
-  storage: StorageLike = {
+  settings: StorageLike = {
     ...portableSettings,
     remove: (key) => plasmoSyncStorage.remove(key)
   },
@@ -25,13 +28,13 @@ export const migrateLegacyProviderStorage = async (
 
   signal?.throwIfAborted()
   const selectedKey = STORAGE_KEYS.PROVIDER.SELECTED_MODEL
-  const currentSelection = await storage.get(selectedKey)
+  const currentSelection = await settings.get(selectedKey)
   if (!z.string().min(1).safeParse(currentSelection).success) {
     signal?.throwIfAborted()
-    const legacy = await storage.get(LEGACY_STORAGE_KEYS.OLLAMA.SELECTED_MODEL)
+    const legacy = await settings.get(LEGACY_STORAGE_KEYS.OLLAMA.SELECTED_MODEL)
     if (typeof legacy === "string" && legacy.length > 0) {
       signal?.throwIfAborted()
-      await storage.set(selectedKey, legacy)
+      await settings.set(selectedKey, legacy)
       migratedKeys.push(selectedKey)
     }
   }
@@ -45,14 +48,14 @@ export const migrateLegacyProviderStorage = async (
   // Best-effort migration for selected model reference:
   // If we have legacy string selection + model mapping, create canonical ref.
   signal?.throwIfAborted()
-  const selectedModelRef = await storage.get(
+  const selectedModelRef = await settings.get(
     STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF
   )
   signal?.throwIfAborted()
   const selectedModelRefResult =
     SelectedModelRefSchema.safeParse(selectedModelRef)
   if (!selectedModelRefResult.success || selectedModelRefResult.data === null) {
-    const selectedModelValue = await storage.get<unknown>(
+    const selectedModelValue = await settings.get<unknown>(
       STORAGE_KEYS.PROVIDER.SELECTED_MODEL
     )
     const selectedModelResult = z.string().min(1).safeParse(selectedModelValue)
@@ -60,7 +63,7 @@ export const migrateLegacyProviderStorage = async (
       ? selectedModelResult.data
       : undefined
     signal?.throwIfAborted()
-    const modelMappingsValue = await storage.get<unknown>(
+    const modelMappingsValue = await settings.get<unknown>(
       ProviderStorageKey.MODEL_MAPPINGS
     )
     const modelMappingsResult =
@@ -71,7 +74,7 @@ export const migrateLegacyProviderStorage = async (
     signal?.throwIfAborted()
     // The flat map may already have been migrated to scoped keys
     // (`providerId::modelName`) — check both shapes.
-    const scopedMappingsValue = await storage.get<unknown>(
+    const scopedMappingsValue = await settings.get<unknown>(
       ProviderStorageKey.MODEL_MAPPINGS_V2
     )
     const scopedMappingsResult =
@@ -97,12 +100,12 @@ export const migrateLegacyProviderStorage = async (
       (selectedModel ? modelMappings?.[selectedModel] : undefined) ??
       scopedProviderId
     if (selectedModel && mappedProviderId) {
-      await storage.set(STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF, {
+      await settings.set(STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF, {
         providerId: mappedProviderId,
         modelId: selectedModel
       })
       signal?.throwIfAborted()
-      await storage.remove(STORAGE_KEYS.PROVIDER.SELECTION_CONFLICT_MODEL)
+      await settings.remove(STORAGE_KEYS.PROVIDER.SELECTION_CONFLICT_MODEL)
       migratedKeys.push(STORAGE_KEYS.PROVIDER.SELECTED_MODEL_REF)
     }
   }

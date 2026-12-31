@@ -789,7 +789,12 @@ export const backupService = {
       })
       if (prepared.videoPrompt && !settingsFailed)
         await importVideoPromptSection(prepared.videoPrompt, result)
-      await importDexieSections(zip, result)
+      if (result.database.ok) await importDexieSections(zip, result)
+      else {
+        /** Search data names the chats it was made from; it stays with the chats kept. */
+        result.dexie.vectorDb = { ok: false, errorKey: ABORTED_KEY }
+        result.dexie.knowledgeDb = { ok: false, errorKey: ABORTED_KEY }
+      }
       result.skippedStorageKeys = [...new Set(result.skippedStorageKeys)].sort()
       return result
     } catch (error) {

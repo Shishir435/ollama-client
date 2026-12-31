@@ -1,5 +1,5 @@
 import { Mic, Settings, Volume2 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { FieldStack } from "@/components/layout"
 import {
@@ -42,25 +42,6 @@ export const SpeechSettings = () => {
     () => voices.find((v) => v.voiceURI === voiceURI),
     [voices, voiceURI]
   )
-
-  useEffect(() => {
-    if (!isLoadingVoices && voices.length > 0) {
-      if (!voiceURI) {
-        const defaultVoice = voices.find((v) => v.default) ?? voices[0]
-        if (defaultVoice) {
-          setVoiceURI(defaultVoice.voiceURI)
-        }
-      } else {
-        const voiceExists = voices.some((v) => v.voiceURI === voiceURI)
-        if (!voiceExists) {
-          const defaultVoice = voices.find((v) => v.default) ?? voices[0]
-          if (defaultVoice) {
-            setVoiceURI(defaultVoice.voiceURI)
-          }
-        }
-      }
-    }
-  }, [voices, voiceURI, setVoiceURI, isLoadingVoices])
 
   return (
     <FieldStack>

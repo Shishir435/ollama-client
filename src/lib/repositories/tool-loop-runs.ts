@@ -229,13 +229,24 @@ export const deleteToolLoopRun = async (requestId: string): Promise<void> => {
   await flushSave()
 }
 
-/** Remove abandoned checkpoints whose owning sidepanel can no longer resume. */
+/**
+ * Remove abandoned checkpoints. One whose turn is still unfinished is kept
+ * however old it is: recovery runs beside this at startup and continues from
+ * it, and without it the turn would start over and run its tools again.
+ */
 export const pruneStaleToolLoopRuns = async (
   olderThan = Date.now() - 24 * 60 * 60 * 1000,
   signal?: AbortSignal
 ): Promise<void> => {
   signal?.throwIfAborted()
-  await run("DELETE FROM tool_loop_runs WHERE updatedAt < ?", [olderThan])
+  await run(
+    `DELETE FROM tool_loop_runs WHERE updatedAt < ?
+     AND requestId NOT IN (
+       SELECT id FROM turn_runs
+       WHERE status NOT IN ('completed', 'failed', 'cancelled')
+     )`,
+    [olderThan]
+  )
   await flushSave()
   signal?.throwIfAborted()
 }

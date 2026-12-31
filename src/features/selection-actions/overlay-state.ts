@@ -1,3 +1,4 @@
+import type { SavedSelectionPrompt } from "@/application/selection-actions/saved-prompts"
 import type {
   SelectionActionId,
   SelectionOverlayMode,
@@ -18,11 +19,17 @@ export interface SelectionOverlayState {
   thinkingText: string
   isPinned: boolean
   customInstruction: string
+  /** The library prompt being run; the action is then `custom`. */
+  savedPrompt: SavedSelectionPrompt | null
   refinement: { previousResult: string; instruction: string } | null
 }
 
 export type SelectionOverlayEvent =
-  | { type: "action.open"; actionId: SelectionActionId }
+  | {
+      type: "action.open"
+      actionId: SelectionActionId
+      savedPrompt?: SavedSelectionPrompt
+    }
   | { type: "stream.start" }
   | {
       type: "stream.chunk"
@@ -57,6 +64,7 @@ export const createSelectionOverlayState = (
   ...emptyRunState,
   isPinned: false,
   customInstruction: "",
+  savedPrompt: null,
   refinement: null
 })
 
@@ -72,6 +80,7 @@ export function reduceSelectionOverlayState(
         mode: "panel",
         panelState: "open",
         currentAction: event.actionId,
+        savedPrompt: event.savedPrompt ?? null,
         refinement: null,
         completedResult: "",
         ...emptyRunState

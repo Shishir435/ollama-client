@@ -54,6 +54,8 @@ import type {
   EmbeddingsNativeStatusResultSchema,
   EmbeddingsPrepareModelRequest,
   EmbeddingsPrepareModelResult,
+  EmbeddingsReadPageRequest,
+  EmbeddingsReadPageResult,
   ModelsEstimateToolTokensRequest,
   ModelsEstimateToolTokensResult,
   ModelsGetDetailsRequest,
@@ -214,6 +216,10 @@ export interface RpcMap {
   [RpcMethod.EmbeddingsGenerate]: RpcDefinition<
     EmbeddingsGenerateRequest,
     EmbeddingsGenerateResult
+  >
+  [RpcMethod.EmbeddingsReadPage]: RpcDefinition<
+    EmbeddingsReadPageRequest,
+    EmbeddingsReadPageResult
   >
   [RpcMethod.IngestionSubmit]: RpcDefinition<
     IngestionSubmitRequest,

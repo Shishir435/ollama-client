@@ -252,11 +252,15 @@ test("@critical an unticked page is left alone until it is used again", async ({
 
     await toggleTab(panel, "Pelican field notes")
     await ask(panel, server, "How long do the parents keep the eggs warm?")
-    expect(lastUserContent(server.chats)).toContain("thirty days")
+    /** The page is where the model read it first, and only there. */
+    const pagesSent = () =>
+      lastPromptText(server.chats).split("mullet and anchovies").length - 1
+    expect(lastPromptText(server.chats)).toContain("thirty days")
+    expect(pagesSent()).toBe(1)
     /** A reopened panel has nothing ticked, which is not the user's untick. */
     await reopen(panel)
     await ask(panel, server, FOUNDER)
-    expect(lastUserContent(server.chats)).toContain("Marta Oyelaran")
+    expect(lastPromptText(server.chats)).toContain("Marta Oyelaran")
   } finally {
     await server.close()
   }

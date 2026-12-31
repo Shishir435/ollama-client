@@ -90,7 +90,7 @@ const MAX_CONTENT_CHARS = 25_000_000
 export const saveArtifactDefinition: ToolDefinition = {
   name: "save_artifact",
   description:
-    "Save text you generated (code, markdown, HTML, SVG, JSON and so on) as a file; the user picks where in a Save dialog. ONLY call this when the user's most recent request explicitly asks to save, download or export a file, never on your own or as part of another task such as a summary or a reminder. When in doubt, don't save.",
+    "Save text you wrote as a file; the user picks where. ONLY call this when the user's most recent request explicitly asks to save, download or export a file, never as part of another task. When in doubt, don't save.",
   displayNameKey: "chat.reasoning.trace.save_artifact",
   category: "system",
   iconKey: "download",
@@ -102,12 +102,11 @@ export const saveArtifactDefinition: ToolDefinition = {
     properties: {
       filename: {
         type: "string",
-        description:
-          "File name including extension, e.g. 'report.md', 'snippet.ts', 'diagram.svg'."
+        description: "File name with extension, e.g. 'report.md'."
       },
       content: {
         type: "string",
-        description: "The full text content to write to the file."
+        description: "The full text of the file."
       }
     },
     required: ["filename", "content"]

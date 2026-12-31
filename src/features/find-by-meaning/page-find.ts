@@ -202,6 +202,7 @@ export class PageFind {
     const current = (index + matches.length) % matches.length
     this.set({ current })
     this.session?.paint(matches, matches[current], "asked")
+    this.session?.goTo(matches[current].item)
   }
 
   step(by: 1 | -1): void {

@@ -8,11 +8,22 @@ vi.mock("@/lib/plasmo-global-storage", () => ({
   }
 }))
 
-globalThis.chrome = {
-  storage: { onChanged: { addListener: vi.fn() } }
-} as unknown as typeof chrome
+/** Runs before the store is imported, which is when it starts to listen. */
+const onChanged = vi.hoisted(() => {
+  const addListener = vi.fn()
+  globalThis.chrome = {
+    storage: { onChanged: { addListener } }
+  } as unknown as typeof chrome
+  return { addListener }
+})
 
+import { STORAGE_KEYS } from "@/lib/constants"
+import { plasmoSyncStorage } from "@/lib/plasmo-global-storage"
 import { DEFAULT_SHORTCUTS, useShortcutStore } from "../shortcut-store"
+
+const [changed] = onChanged.addListener.mock.calls[0] as unknown as [
+  (changes: object, area: string) => void
+]
 
 beforeEach(() => {
   useShortcutStore.setState({ shortcuts: { ...DEFAULT_SHORTCUTS } })
@@ -31,6 +42,25 @@ describe("useShortcutStore — initial state", () => {
     for (const shortcut of Object.values(shortcuts)) {
       expect(shortcut.key).toBe(shortcut.defaultKey)
     }
+  })
+})
+
+describe("useShortcutStore — changed in Settings", () => {
+  it("takes the new shortcut over at once", async () => {
+    vi.mocked(plasmoSyncStorage.get).mockResolvedValueOnce({
+      state: { shortcuts: { newChat: { key: "Ctrl+J" } } },
+      version: 0
+    } as never)
+    changed({ [STORAGE_KEYS.SHORTCUTS]: { newValue: "x" } }, "sync")
+    await vi.waitFor(() =>
+      expect(useShortcutStore.getState().shortcuts.newChat.key).toBe("Ctrl+J")
+    )
+  })
+
+  it("ignores every other change", () => {
+    changed({ other: {} }, "sync")
+    changed({ [STORAGE_KEYS.SHORTCUTS]: {} }, "local")
+    expect(plasmoSyncStorage.get).not.toHaveBeenCalled()
   })
 })
 

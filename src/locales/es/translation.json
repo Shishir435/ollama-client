@@ -161,7 +161,9 @@
       "turn_off_everywhere": "Desactivar en todas partes",
       "turned_off_site": "Desactivado en este sitio. Puedes cambiarlo en Ajustes.",
       "turned_off_everywhere": "Las acciones de selección están desactivadas. Puedes volver a activarlas en Ajustes.",
-      "turn_off_failed": "No se pudo guardar el ajuste. Inténtalo de nuevo."
+      "turn_off_failed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
+      "saved_prompts": "Prompts guardados",
+      "prompt_gone": "Este prompt guardado se cambió o se eliminó. Elige otro."
     }
   },
   "welcome": {
@@ -2162,7 +2164,7 @@
       "no_description": "Sin descripción",
       "variables": {
         "title": "Variables",
-        "description": "Usa variables en las plantillas. Las variables desconocidas se conservan hasta admitir campos personalizados."
+        "description": "Usa variables en las plantillas. Las variables desconocidas se conservan hasta admitir campos personalizados. Un prompt con {{selection}} también aparece en la barra del texto seleccionado."
       },
       "import_failed": "No se pudieron importar las plantillas. Revisa el formato del archivo.",
       "more_actions": "Más acciones de plantillas"
@@ -3364,13 +3366,13 @@
     "no_words": "Ningún pasaje de esta página contiene esas palabras.",
     "same_words": "Mismas palabras",
     "same_meaning": "Significado similar",
-    "words_only_language": "Por ahora, la búsqueda por significado solo funciona en inglés. Estos pasajes contienen tus palabras.",
+    "words_only_language": "En este idioma, la búsqueda por significado necesita un modelo de búsqueda multilingüe en este equipo, como EmbeddingGemma. Estos pasajes contienen tus palabras.",
     "words_only_model": "No se pudo iniciar el modelo que busca por significado. Estos pasajes contienen tus palabras.",
     "opening": "Abriendo la página…",
     "off": "La lectura de páginas está desactivada en Ajustes.",
     "private": "Las páginas de ventanas privadas nunca se leen.",
     "restricted": "El navegador no permite que las extensiones lean esta página.",
-    "pdf": "Es un PDF. Aquí solo se puede buscar en páginas web. Para preguntar sobre él, adjúntalo a un chat.",
+    "pdf_page": "Página {{page}}",
     "failed": "No se pudo leer esta página. Recárgala e inténtalo de nuevo."
   }
 }

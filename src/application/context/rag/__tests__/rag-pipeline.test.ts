@@ -31,7 +31,7 @@ vi.mock("@/lib/embeddings/native/client", () => ({
 }))
 
 vi.mock("@/lib/embeddings/feedback-service", () => ({
-  feedbackService: { getFeedbackScore: vi.fn(async () => null) }
+  feedbackService: { getFeedbackScores: vi.fn(async () => new Map()) }
 }))
 
 import { generateEmbedding } from "@/application/embeddings/embedding-service"
@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   /** No scores: the order search gave stays. */
   rank.mockResolvedValue([])
+  vi.mocked(feedbackService.getFeedbackScores).mockResolvedValue(new Map())
 })
 
 const makeDoc = (id: number, content: string): VectorDocument => ({
@@ -462,16 +463,19 @@ describe("retrieveContextEnhanced — feedback blending", () => {
     })
   })
 
-  it("blends feedback score into result score when feedbackScore is non-null", async () => {
+  it.each([
+    ["raises a praised source, however well it matched", 0.9, 0.9, 0.98],
+    ["lowers a source marked as unhelpful", 0.9, 0.1, 0.82]
+  ])("%s", async (_what, originalSimilarity, feedbackScore, expected) => {
     const doc = makeDoc(42, "Feedback content")
-    const originalSimilarity = 0.6
 
     vi.mocked(searchHybrid).mockResolvedValue([
       { document: doc, similarity: originalSimilarity }
     ] as any)
 
-    const feedbackScore = 0.9
-    vi.mocked(feedbackService.getFeedbackScore).mockResolvedValue(feedbackScore)
+    vi.mocked(feedbackService.getFeedbackScores).mockResolvedValue(
+      new Map([["42", feedbackScore]])
+    )
 
     const results = await retrieveContextEnhanced("query", {
       mode: "similarity",
@@ -480,20 +484,16 @@ describe("retrieveContextEnhanced — feedback blending", () => {
     })
 
     expect(results).toHaveLength(1)
-    // blend formula: (1 - 0.2) * originalSimilarity + 0.2 * feedbackScore
-    const expected = (1 - 0.2) * originalSimilarity + 0.2 * feedbackScore
     expect(results[0].score).toBeCloseTo(expected, 5)
   })
 
-  it("leaves score unchanged when feedbackScore is null", async () => {
+  it("leaves the score of a source without feedback", async () => {
     const doc = makeDoc(43, "No feedback content")
     const originalSimilarity = 0.7
 
     vi.mocked(searchHybrid).mockResolvedValue([
       { document: doc, similarity: originalSimilarity }
     ] as any)
-
-    vi.mocked(feedbackService.getFeedbackScore).mockResolvedValue(null)
 
     const results = await retrieveContextEnhanced("query", {
       mode: "similarity",

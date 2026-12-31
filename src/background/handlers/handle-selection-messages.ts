@@ -1,4 +1,5 @@
 import type { Runtime } from "webextension-polyfill"
+import { worksOnSelection } from "@/application/selection-actions/saved-prompts"
 import { selectionActionsEnabledForUrl } from "@/application/selection-actions/site-policy"
 import { openChatSurface } from "@/background/lib/open-chat-surface"
 import { safeSendResponse } from "@/background/lib/runtime-delivery"
@@ -16,6 +17,7 @@ import { logger } from "@/lib/logger"
 import { getActivePerSiteProfile } from "@/lib/per-site-profiles"
 import { setPlasmoStoredValue } from "@/lib/plasmo-global-storage"
 import { addSession, deleteSessionRow } from "@/lib/repositories/chat-history"
+import { listPromptTexts } from "@/lib/repositories/selection-prompts"
 import { CONTENT_SETTINGS } from "@/lib/storage/content-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import {
@@ -138,6 +140,33 @@ export const handleLoadSelectionOverlay = (
       })
     })
 
+  return true
+}
+
+/** Names of the saved prompts that take selected text, for the toolbar's menu. */
+export const handleListSelectionPrompts = (
+  sendResponse: SendResponseFunction
+): true => {
+  listPromptTexts()
+    .then((templates) =>
+      safeSendResponse(sendResponse, {
+        success: true,
+        data: {
+          prompts: templates
+            .filter(worksOnSelection)
+            .map(({ id, title }) => ({ id, title }))
+        }
+      })
+    )
+    .catch((error: unknown) => {
+      logger.warn("Could not list saved prompts", "SelectionOverlay", {
+        error: getErrorMessage(error)
+      })
+      safeSendResponse(sendResponse, {
+        success: false,
+        error: { status: 0, message: "Could not list saved prompts" }
+      })
+    })
   return true
 }
 

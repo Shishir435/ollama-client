@@ -19,8 +19,8 @@ import {
 } from "../action-commands"
 import { SELECTION_ACTIONS } from "../actions"
 import { useSelectionOverlay } from "../selection-overlay-context"
-import type { SelectionActionId } from "../types"
 import { DragHandle } from "./drag-handle"
+import { SavedPromptOptions, useRunPicked } from "./saved-prompt-options"
 
 /**
  * Pressing a toolbar button must not move focus or collapse the page
@@ -43,10 +43,12 @@ export function SelectionToolbar() {
     enabledActionIds,
     isOpeningChat,
     notice,
+    savedPrompts,
     tooltipContainer,
     translationLanguage,
     actions: overlayActions
   } = useSelectionOverlay()
+  const runPicked = useRunPicked()
 
   const actions = SELECTION_ACTIONS.filter((a) =>
     enabledActionIds.includes(a.id)
@@ -57,6 +59,7 @@ export function SelectionToolbar() {
     )
   const quickActions = orderedActions("quick")
   const moreActions = orderedActions("more")
+  const hasMore = moreActions.length > 0 || !!savedPrompts?.length
   const quickActionConfigs: ActionConfig[] = quickActions.map((action) =>
     commandToActionConfig({
       command: selectionActionCommand(action.id),
@@ -128,7 +131,7 @@ export function SelectionToolbar() {
           <select
             className="sa-model-inline sa-more-select"
             aria-label={t(
-              moreActions.length > 0
+              hasMore
                 ? "selection_button.panel.more"
                 : "selection_button.panel.turn_off_group"
             )}
@@ -138,11 +141,11 @@ export function SelectionToolbar() {
               if (value === TURN_OFF_SITE) overlayActions.turnOff("site")
               else if (value === TURN_OFF_EVERYWHERE)
                 overlayActions.turnOff("everywhere")
-              else overlayActions.runAction(value as SelectionActionId)
+              else runPicked(value)
             }}>
             <option value="" disabled>
               {t(
-                moreActions.length > 0
+                hasMore
                   ? "selection_button.panel.more"
                   : "selection_button.panel.turn_off_group"
               )}
@@ -152,6 +155,7 @@ export function SelectionToolbar() {
                 {selectionActionOptionLabel(t, action.id, translationLanguage)}
               </option>
             ))}
+            <SavedPromptOptions />
             <optgroup label={t("selection_button.panel.turn_off_group")}>
               <option value={TURN_OFF_SITE}>
                 {t("selection_button.panel.turn_off_site")}

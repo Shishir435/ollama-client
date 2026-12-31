@@ -50,6 +50,7 @@ export function startSelectionActionStream({
         : undefined
     ),
     customInstruction: state.customInstruction,
+    ...(state.savedPrompt && { savedPromptId: state.savedPrompt.id }),
     ...(state.refinement && { refinement: state.refinement }),
     ...(panelModel && { model: panelModel }),
     ...(panelProviderId && { providerId: panelProviderId })

@@ -1,7 +1,14 @@
 import { REWORDING_SELECTION_ACTION_IDS } from "@/application/selection-actions/actions"
 import { buildSelectionActionPrompt } from "@/application/selection-actions/prompt-builder"
+import {
+  fillSavedPrompt,
+  worksOnSelection
+} from "@/application/selection-actions/saved-prompts"
 import { resolveTranslationTarget } from "@/application/selection-actions/translation-language"
-import type { SelectionActionMessage } from "@/application/selection-actions/types"
+import type {
+  SelectionActionMessage,
+  SelectionActionRequest
+} from "@/application/selection-actions/types"
 import { setAbortController } from "@/background/lib/abort-controller-registry"
 import { normalizeError } from "@/background/lib/error-handler"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
@@ -16,6 +23,7 @@ import { ProviderFactory } from "@/lib/providers/factory"
 import { assertProviderEnabled } from "@/lib/providers/provider-policy"
 import { ProviderId } from "@/lib/providers/types"
 import { getStoredModelConfigFor } from "@/lib/repositories/model-configs"
+import { listPromptTexts } from "@/lib/repositories/selection-prompts"
 import { SELECTION_ACTION_SETTINGS } from "@/lib/storage/selection-action-settings"
 import { readSetting, readStoredSetting } from "@/lib/storage/setting-access"
 import { SETTINGS } from "@/lib/storage/settings"
@@ -31,6 +39,22 @@ const readTranslationLanguageName = async (): Promise<string> => {
     browserLanguage = undefined
   }
   return resolveTranslationTarget(stored, browserLanguage).name
+}
+
+const readSavedPrompt = async ({
+  savedPromptId,
+  selection
+}: SelectionActionRequest) => {
+  if (!savedPromptId) return undefined
+  const saved = (await listPromptTexts()).find(
+    (template) => template.id === savedPromptId && worksOnSelection(template)
+  )
+  return (
+    saved && {
+      text: fillSavedPrompt(saved, selection.selectedText),
+      systemPrompt: saved.systemPrompt
+    }
+  )
 }
 
 export const handleSelectionAction = async (
@@ -73,6 +97,21 @@ export const handleSelectionAction = async (
     for (const url of new Set(sourceUrls))
       if (url && (await isNeverReadUrl(url)))
         throw new Error("Site access is restricted")
+    const savedPrompt = await readSavedPrompt(msg.payload)
+    if (msg.payload.savedPromptId && !savedPrompt) {
+      safePostChatStreamEvent(port, {
+        version: 1,
+        type: MESSAGE_KEYS.BROWSER.SELECTION_ACTION_ERROR,
+        failure: {
+          status: 404,
+          message: "The saved prompt no longer exists",
+          kind: "validation",
+          phase: "configuration",
+          messageKey: "selection_button.panel.prompt_gone"
+        }
+      })
+      return
+    }
     const storedModelConfig = await getStoredModelConfigFor(model, providerId)
     const modelParams = resolveModelConfig(storedModelConfig)
     const provider = await ProviderFactory.getProviderForModel(
@@ -89,9 +128,12 @@ export const handleSelectionAction = async (
     const prompt = buildSelectionActionPrompt(
       msg.payload,
       configuredSystemPrompt,
-      msg.payload.actionId === "translate-english"
-        ? { targetLanguage: await readTranslationLanguageName() }
-        : {}
+      {
+        savedPrompt,
+        ...(msg.payload.actionId === "translate-english" && {
+          targetLanguage: await readTranslationLanguageName()
+        })
+      }
     )
 
     /** A level the user chose for this model stays. */

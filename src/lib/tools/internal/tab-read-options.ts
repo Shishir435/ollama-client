@@ -10,7 +10,7 @@ export const forceOption: Properties = {
   force: {
     type: "boolean",
     description:
-      "Read the page again instead of using a cached copy, when the user asks for a refresh or the latest content."
+      "Read again instead of using a cached copy, for a refresh or the latest content."
   }
 }
 
@@ -18,14 +18,13 @@ export const includeLinksOption: Properties = {
   includeLinks: {
     type: "boolean",
     description:
-      "Add link addresses, when the user asks for a link, a URL or where something leads."
+      "Add link addresses, for a question about a link or where it leads."
   }
 }
 
 export const excludeFramesOption: Properties = {
   excludeEmbeddedFrames: {
     type: "boolean",
-    description:
-      "Leave out embedded frames, only when the user asks you not to read embedded, third-party or external content."
+    description: "Leave out embedded frames, only when the user asks for that."
   }
 }

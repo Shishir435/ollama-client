@@ -34,6 +34,7 @@ export enum RpcMethod {
   EmbeddingsNativeStatus = "embeddings.nativeStatus",
   EmbeddingsNativeCommand = "embeddings.nativeCommand",
   EmbeddingsGenerate = "embeddings.generate",
+  EmbeddingsReadPage = "embeddings.readPage",
   EmbeddingsIndexMessages = "embeddings.indexMessages",
   IngestionSubmit = "ingestions.submit",
   IngestionGet = "ingestions.get",

@@ -35,6 +35,11 @@ const { mockProvider, mockStreamChat } = vi.hoisted(() => {
   }
 })
 
+const saved = vi.hoisted(() => ({ list: vi.fn() }))
+vi.mock("@/lib/repositories/selection-prompts", () => ({
+  listPromptTexts: saved.list
+}))
+
 vi.mock("@/lib/plasmo-global-storage", () => ({
   getPlasmoStoredValue: vi.fn()
 }))
@@ -78,6 +83,53 @@ describe("handleSelectionAction", () => {
     mockProvider.config.enabled = true
     const storage = await import("@/lib/plasmo-global-storage")
     vi.mocked(storage.getPlasmoStoredValue).mockResolvedValue(undefined)
+  })
+
+  describe("a saved prompt", () => {
+    const run = async (userPrompt: string, savedPromptId = "p1") => {
+      saved.list.mockResolvedValue([
+        { id: "p1", title: "Tweet", userPrompt, systemPrompt: "Be witty." }
+      ])
+      const port = createMockPort(MESSAGE_KEYS.PROVIDER.START_SELECTION_ACTION)
+      await handleSelectionAction(
+        {
+          ...message,
+          payload: {
+            ...message.payload,
+            actionId: "custom",
+            model: "llama3",
+            savedPromptId
+          }
+        },
+        port,
+        createMockIsPortClosed(false)
+      )
+      return port
+    }
+
+    it("is sent as written, with the selected text in its place", async () => {
+      await run("Turn {{selection}} into a tweet.")
+      const [{ messages }] = mockStreamChat.mock.calls[0]
+      expect(messages.at(-1).content).toBe(
+        "Turn Local text only. into a tweet."
+      )
+      expect(messages[0].content).toContain("Be witty.")
+    })
+
+    it.each([
+      ["was deleted", "Turn {{selection}} into a tweet.", "gone"],
+      ["no longer takes the selection", "Write a tweet.", "p1"]
+    ])("is refused when it %s", async (_what, text, id) => {
+      const port = await run(text, id)
+      expect(mockStreamChat).not.toHaveBeenCalled()
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          failure: expect.objectContaining({
+            messageKey: "selection_button.panel.prompt_gone"
+          })
+        })
+      )
+    })
   })
 
   it("streams selection action chunks through selected provider", async () => {

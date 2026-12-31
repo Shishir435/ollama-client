@@ -17,6 +17,7 @@ vi.mock("react-i18next", () => ({
 
 const makeActions = () => ({
   runAction: vi.fn(),
+  runSavedPrompt: vi.fn(),
   changeModel: vi.fn(),
   togglePin: vi.fn(),
   copy: vi.fn(),
@@ -77,6 +78,41 @@ const renderOverlay = (
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+})
+
+describe("saved prompts", () => {
+  const savedPrompts = [{ id: "p1", title: "Turn into a tweet" }]
+  const pick = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole("combobox", { name }), {
+      target: { value }
+    })
+
+  it.each([
+    ["toolbar", "selection_button.panel.more"],
+    ["panel", "selection_button.panel.action_label"]
+  ] as const)("runs one picked in the %s", (mode, name) => {
+    const { actions } = renderOverlay({
+      mode,
+      savedPrompts,
+      enabledActionIds: ["summarize"]
+    })
+    pick(name, "saved:p1")
+    expect(actions.runSavedPrompt).toHaveBeenCalledWith(savedPrompts[0])
+    expect(actions.runAction).not.toHaveBeenCalled()
+  })
+
+  it("names the panel after it, without a field for an instruction", () => {
+    renderOverlay({
+      currentAction: "custom",
+      panelState: "open",
+      savedPrompts,
+      savedPrompt: savedPrompts[0]
+    })
+    expect(
+      screen.getByRole("dialog", { name: "Turn into a tweet" })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+  })
 })
 
 describe("SelectionActionsOverlay mode switch", () => {

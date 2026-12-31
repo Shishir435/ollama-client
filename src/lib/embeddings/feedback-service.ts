@@ -102,37 +102,32 @@ class FeedbackService {
   }
 
   /**
-   * Get feedback score for a specific chunk + query combination.
-   * Uses Bayesian smoothing to avoid extreme scores with little data.
+   * How passages were rated for this question, 0 to 1 with 0.5 as neutral.
+   * Smoothed, so one rating does not decide alone. Unrated ones are absent.
    */
-  async getFeedbackScore(
-    chunkVectorId: string,
+  async getFeedbackScores(
+    chunkVectorIds: string[],
     query: string
-  ): Promise<number | null> {
+  ): Promise<Map<string, number>> {
+    const scores = new Map<string, number>()
+    if (chunkVectorIds.length === 0) return scores
     try {
-      const queryHash = await this.hashQuery(query)
-
-      const results = await dbQuery(
-        `SELECT
-          COUNT(*) as total,
-          SUM(was_helpful) as helpful
+      const rows = await dbQuery(
+        `SELECT chunk_vector_id AS id, COUNT(*) AS total, SUM(was_helpful) AS helpful
          FROM chunk_feedback
-         WHERE chunk_vector_id = ? AND query_hash = ?`,
-        [chunkVectorId, queryHash]
+         WHERE query_hash = ?
+           AND chunk_vector_id IN (${chunkVectorIds.map(() => "?").join(", ")})
+         GROUP BY chunk_vector_id`,
+        [await this.hashQuery(query), ...chunkVectorIds]
       )
-
-      const result = results[0]
-      if (!result || result.total === 0) {
-        return null
-      }
-
-      // Bayesian smoothing
-      const score = (Number(result.helpful) + 1) / (Number(result.total) + 2)
-      return score
+      for (const { id, total, helpful } of rows)
+        scores.set(String(id), (Number(helpful) + 1) / (Number(total) + 2))
     } catch (error) {
-      logger.error("Failed to get feedback score", "FeedbackService", { error })
-      return null
+      logger.error("Failed to get feedback scores", "FeedbackService", {
+        error
+      })
     }
+    return scores
   }
 
   /**

@@ -247,18 +247,21 @@ const blendFeedback = async (
 ): Promise<void> => {
   if (!embeddingConfig.feedbackEnabled) return
   logger.verbose("Stage 2.5: Blending feedback scores", "RAGPipeline")
+  const chunkIdOf = (result: EnhancedSearchResult) =>
+    result.isMemory ? undefined : result.document.id?.toString()
+  const feedback = await feedbackService.getFeedbackScores(
+    results.map(chunkIdOf).filter((id) => id !== undefined),
+    query
+  )
+  signal?.throwIfAborted()
+  const blendWeight = embeddingConfig.feedbackBlendWeight || 0.2
   for (const result of results) {
-    signal?.throwIfAborted()
-    if (result.isMemory) continue
-    const chunkId = result.document.id?.toString()
-    if (!chunkId) continue
-    const feedbackScore = await feedbackService.getFeedbackScore(chunkId, query)
-    signal?.throwIfAborted()
-    if (feedbackScore === null) continue
-    const blendWeight = embeddingConfig.feedbackBlendWeight || 0.2
+    const chunkId = chunkIdOf(result)
+    const feedbackScore = chunkId && feedback.get(chunkId)
+    if (!feedbackScore) continue
     const originalScore = result.score
-    result.score =
-      (1 - blendWeight) * originalScore + blendWeight * feedbackScore
+    /** Around the neutral half, so praise only raises and blame only lowers. */
+    result.score = originalScore + blendWeight * (feedbackScore - 0.5)
     logger.verbose(
       `Blended score for chunk ${chunkId}: ${originalScore.toFixed(3)} → ${result.score.toFixed(3)}`,
       "RAGPipeline"

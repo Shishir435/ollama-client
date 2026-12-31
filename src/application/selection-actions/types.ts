@@ -46,6 +46,8 @@ export interface SelectionActionRequest {
   actionId: SelectionActionId
   selection: SelectionPayload
   customInstruction?: string
+  /** With `custom`: run this prompt from the user's library instead. */
+  savedPromptId?: string
   model?: string
   providerId?: string
   refinement?: { previousResult: string; instruction: string }

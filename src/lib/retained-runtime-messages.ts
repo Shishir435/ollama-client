@@ -1,4 +1,5 @@
 import type { Tabs } from "webextension-polyfill"
+import type { SavedSelectionPrompt } from "@/application/selection-actions/saved-prompts"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import type { SelectionChatRequest } from "@/protocol/selection-handoff"
@@ -40,6 +41,10 @@ export interface RuntimeMessageMap {
       payload: SelectionChatRequest
     }
     response: RuntimeResponse
+  }
+  [MESSAGE_KEYS.BROWSER.LIST_SELECTION_PROMPTS]: {
+    request: { type: typeof MESSAGE_KEYS.BROWSER.LIST_SELECTION_PROMPTS }
+    response: RuntimeResponse<{ data?: { prompts: SavedSelectionPrompt[] } }>
   }
   [MESSAGE_KEYS.BROWSER.SET_SELECTION_ACTIONS_OFF]: {
     request: {

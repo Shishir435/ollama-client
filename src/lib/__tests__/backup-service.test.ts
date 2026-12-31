@@ -971,6 +971,9 @@ describe("backupService", () => {
       const result = await backupService.importAll(new File([], "test.zip"))
       expect(result.database.ok).toBe(false)
       expect(result.database.error).toBe("SQL Error")
+      /** Search data of chats that did not come back must not replace what is there. */
+      expect(result.dexie.vectorDb.ok).toBe(false)
+      expect(result.dexie.knowledgeDb.ok).toBe(false)
     })
   })
 })

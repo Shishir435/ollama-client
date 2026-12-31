@@ -80,7 +80,9 @@ the message box, where the **X** keeps pages out of the chat.
 
 **Find on this page** follows the same access setting and excluded sites, also
 for pages embedded in the page. It reads the page with a model inside the
-extension. Neither the page nor your search is saved or sent anywhere.
+extension. For other languages it uses the search model you chose, but only if it
+runs on this computer. Neither the page nor your search is saved or sent anywhere
+else.
 
 ## Uploaded files and local RAG
 

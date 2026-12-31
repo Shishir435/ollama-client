@@ -354,7 +354,7 @@ describe("durable turn runtime", () => {
     expect(mocks.updateMessage).toHaveBeenLastCalledWith(2, { done: true })
   })
 
-  it("reattaches an observer with a persisted snapshot", async () => {
+  it("reattaches an observer, without the text a restarted turn writes again", async () => {
     mocks.getTurnRun.mockResolvedValue({
       ...submission,
       status: "generating",
@@ -381,7 +381,7 @@ describe("durable turn runtime", () => {
       seq: -1,
       sequenceReset: true,
       status: "generating",
-      assistant: expect.objectContaining({ content: "partial" })
+      assistant: expect.objectContaining({ content: "" })
     })
   })
 

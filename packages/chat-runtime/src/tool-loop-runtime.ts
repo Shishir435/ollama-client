@@ -9,6 +9,8 @@ export interface ToolRunLike {
   status: string
   completedAt?: number
   error?: string
+  /** The call was handed to the tool, whether or not it ever returned. */
+  executed?: boolean
 }
 
 export interface ToolLoopState<
@@ -115,6 +117,16 @@ export class ToolLoopCoordinator<
     await this.checkpoint()
   }
 
+  /**
+   * A restored checkpoint says this call had begun and never says it ended, so
+   * whatever it does may already be done.
+   */
+  wasInterrupted(callId: string): boolean {
+    return this.state.toolRuns.some(
+      (run) => run.callId === callId && run.status === "running" && run.executed
+    )
+  }
+
   reuseOrAddToolRun(next: TToolRun): TToolRun {
     const existing = this.state.toolRuns.find(
       (run) => run.callId === next.callId
@@ -126,6 +138,7 @@ export class ToolLoopCoordinator<
     existing.status = "running"
     existing.completedAt = undefined
     existing.error = undefined
+    existing.executed = undefined
     return existing
   }
 

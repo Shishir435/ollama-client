@@ -27,8 +27,7 @@ describe("buildToolSystemGuidance", () => {
 
   it("adds tab-specific rules when tab tools are present", () => {
     const guidance = buildToolSystemGuidance([tool("current_tab")])
-    expect(guidance).toContain("force=true")
-    expect(guidance).toContain("extension store or browser internal page")
+    expect(guidance).toContain("blocked or unreadable, do not retry it")
   })
 
   it("adds web-search rules when web_search is present", () => {
@@ -46,13 +45,12 @@ describe("buildToolSystemGuidance", () => {
 
   it("adds reminder rules when schedule_reminder is present", () => {
     const guidance = buildToolSystemGuidance([tool("schedule_reminder")])
-    expect(guidance).toContain("explicitly asks to be reminded")
-    expect(guidance).toContain("delay_minutes=2")
+    expect(guidance).toContain("confirm that the reminder is set")
   })
 
   it("adds browser-knowledge rules when history/bookmark tools are present", () => {
     const guidance = buildToolSystemGuidance([tool("get_recent_history")])
-    expect(guidance).toContain("recently visited websites")
+    expect(guidance).toContain("recently visited pages")
     expect(guidance).toContain("Settings > Permissions")
   })
 

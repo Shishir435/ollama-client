@@ -11,6 +11,7 @@ type Run = {
   status: string
   completedAt?: number
   error?: string
+  executed?: boolean
 }
 type Call = { id: string; parallel: boolean; untrusted?: boolean }
 type State = ToolLoopState<Message, Run, Call, { tokens: number }>
@@ -104,6 +105,24 @@ describe("ToolLoopCoordinator", () => {
       { id: "b", taint: 0 },
       { id: "c", taint: 1 }
     ])
+  })
+
+  it("knows a restored call that had begun and never ended", () => {
+    const state = makeState()
+    state.toolRuns = [
+      { callId: "begun", status: "running", executed: true },
+      { callId: "asking", status: "running" },
+      { callId: "finished", status: "done", executed: true }
+    ]
+    const coordinator = new ToolLoopCoordinator(state, async () => undefined)
+    expect(
+      ["begun", "asking", "finished", "new"].filter((id) =>
+        coordinator.wasInterrupted(id)
+      )
+    ).toEqual(["begun"])
+    /** Running it again starts from a clean slate. */
+    coordinator.reuseOrAddToolRun({ callId: "begun", status: "running" })
+    expect(coordinator.wasInterrupted("begun")).toBe(false)
   })
 
   it("reuses a persisted run instead of duplicating it", () => {

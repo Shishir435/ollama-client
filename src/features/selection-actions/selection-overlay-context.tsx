@@ -1,5 +1,6 @@
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
 import { createContext, useContext } from "react"
+import type { SavedSelectionPrompt } from "@/application/selection-actions/saved-prompts"
 import type { ProviderModel } from "@/types"
 import type {
   SelectionActionId,
@@ -56,6 +57,8 @@ export interface SelectionOverlayView {
   canInsert: boolean
   isPinned: boolean
   customInstruction: string
+  savedPrompts?: SavedSelectionPrompt[]
+  savedPrompt?: SavedSelectionPrompt | null
   /**
    * Portal target for tooltips. The overlay renders inside a shadow root, so a
    * tooltip appended to `document.body` would lose the shadow stylesheet.
@@ -69,6 +72,7 @@ export interface SelectionOverlayActions {
    * switching action there re-runs, which is the same operation.
    */
   runAction: (actionId: SelectionActionId) => void
+  runSavedPrompt: (prompt: SavedSelectionPrompt) => void
   changeModel: (model: string, providerId?: string) => void
   togglePin: () => void
   copy: () => void

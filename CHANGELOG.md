@@ -27,6 +27,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   offers another one, and you can add its key without leaving the chat.
 - The key for Ollama's web search can also be added under Ollama in Settings,
   Models.
+- Find on this page searches PDFs and the captions of YouTube videos. Click a
+  match to open its page or play the video from there.
+- Find on this page finds by meaning in other languages when a multilingual
+  search model, such as EmbeddingGemma, runs on your computer.
+- Saved prompts that contain `{{selection}}` appear in the toolbar for selected
+  text.
 
 ### Changed
 
@@ -59,6 +65,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   whole chat was often processed again, which took longer with every message.
 - The toolbar on selected text appears once you finish selecting, instead of
   being redrawn while you drag.
+- Follow-up questions about the same page start sooner with local models. The
+  page's text stays where the model first read it, instead of being read again.
+- The descriptions of the built-in tools are about a fifth shorter, so models
+  that use tools have less to read before they answer.
 
 ### Fixed
 
@@ -80,6 +90,27 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - When a model asks to use a tool a second time in one answer, the approval
   always appears and describes the right action. With servers that send tool
   requests without an id, it did not appear and the answer waited forever.
+- If the browser stops the extension's background process during an answer, the
+  side panel picks the answer up again, or ends it. Before, it waited forever.
+- A tool that was interrupted is not run a second time when the answer resumes,
+  unless it only reads.
+- Resetting a tool's permission also ends "Allow for this chat".
+- A question typed in the address bar while a chat is answering is sent
+  afterwards instead of being lost.
+- Text you dictated no longer comes back in the message box after you send it.
+- The screenshot tool captures the window you asked from, not another one you
+  have switched to since.
+- Opening the speech settings no longer replaces your saved voice.
+- A thumbs up on an answer no longer ranks its sources lower.
+- Restoring a backup leaves the search data alone when its chats could not be
+  restored.
+- Changed keyboard shortcuts work at once in open panels.
+- Saving a temporary chat keeps the tabs you selected.
+- Tool requests from OpenAI-compatible servers that leave out `index` are run
+  instead of ignored.
+- `olc` keeps running when Codex stops during a tool call.
+- Web pages can no longer read or press the toolbar on selected text, which shows
+  your saved prompts and the answers.
 
 ## [0.16.1]
 

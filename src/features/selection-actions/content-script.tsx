@@ -75,6 +75,8 @@ export const createSelectionActionsContentScript = (appStyles: string) =>
       // ── Shadow DOM setup ─────────────────────────────────────────────
       const ui = await createShadowRootUi(ctx, {
         name: "provider-selection-actions",
+        /** Saved prompts and answers are the user's, and not for the page. */
+        mode: "closed",
         position: "inline",
         anchor: "body",
         append: "last",

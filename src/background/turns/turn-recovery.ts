@@ -9,6 +9,7 @@ import {
 } from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import { cleanupTurnRuntimeState } from "@/background/turns/turn-observers"
+import { settleTurnObservers } from "@/background/turns/turn-reconnect"
 import {
   createTurnService,
   prepareTurnContext
@@ -39,6 +40,13 @@ const resumeTurn = async (
       (options) => prepareTurnContext(turn, options),
       signal
     )
+    await settleTurnObservers(turn.id)
+  } catch (error) {
+    if (!signal?.aborted) {
+      await persistTurnFailure(turn.assistantMessageId, turn.model, error)
+      await settleTurnObservers(turn.id)
+    }
+    throw error
   } finally {
     try {
       signal?.removeEventListener("abort", abort)
@@ -172,7 +180,6 @@ export const resumeIncompleteTurnRuns = async (
       await resumeTurn(turn, signal)
     } catch (error) {
       if (signal?.aborted) throw error
-      await persistTurnFailure(turn.assistantMessageId, turn.model, error)
       logger.error("Failed to resume durable turn", "BackgroundSW", {
         turnId: turn.id,
         error

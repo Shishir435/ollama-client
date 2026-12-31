@@ -90,6 +90,7 @@ import {
   primeChatPrompt,
   stopPriming
 } from "@/background/lib/prime-chat-prompt"
+import { resetSentContextForTests } from "@/background/lib/sent-context"
 import { resetTabNotesForTests } from "@/background/lib/turn-tab-notes"
 import { OllamaProvider } from "@/lib/providers/ollama"
 import { ProviderId, ProviderType } from "@/lib/providers/types"
@@ -132,17 +133,22 @@ const save = (id: number, role: "user" | "assistant", content: string) => {
 }
 
 /** Ask the way a durable turn does: only the current question carries sources. */
-const ask = async (messages: ChatMessage[], withPage = false) => {
+const ask = async (
+  messages: ChatMessage[],
+  withPage: boolean | typeof page = false,
+  model = "llama3"
+) => {
+  const shown = withPage === true ? page : withPage
   const question = messages.at(-1) as ChatMessage
-  const content = withPage
+  const content = shown
     ? (
         await buildRagContext({
           rawInput: question.content,
           files: [],
           messages: messages.slice(0, -1),
           hasTabContext: true,
-          contextText: page.text,
-          tabDocuments: page.documents,
+          contextText: shown.text,
+          tabDocuments: shown.documents,
           groundedOnlyMode: false,
           memoryEnabled: false,
           maxTabContextChars: page.maxTabContextChars,
@@ -158,7 +164,7 @@ const ask = async (messages: ChatMessage[], withPage = false) => {
     {
       type: "CHAT_WITH_MODEL",
       payload: {
-        model: "llama3",
+        model,
         messages: [...messages.slice(0, -1), { ...question, content }],
         userText: question.content,
         sessionId: "chat-1",
@@ -195,6 +201,7 @@ const readAhead = async (
 beforeEach(() => {
   stopPriming()
   resetTabNotesForTests()
+  resetSentContextForTests()
   resetModelPreferences()
   mocks.rows.clear()
   policy.fileIds = []
@@ -251,10 +258,92 @@ describe("a follow-up", () => {
     }
   )
 
-  /**
-   * Known exception: a page's text belongs to the question it was sent with
-   * and is not kept in the chat, or a few long pages would fill the window.
-   */
+  describe("about the same page", () => {
+    /** Longer than what pointing back to it costs. */
+    const content = "The fox is red and sleeps in the hollow oak. ".repeat(15)
+    const pageOf = (id: string, text = content) => ({
+      ...page,
+      documents: [{ id, title: id, content: text }],
+      text
+    })
+    const fox = pageOf("Fox")
+
+    it.each(["native", "non-native"])(
+      "leaves the page where the model read it (%s tools)",
+      async (mode) => {
+        mocks.mode = mode
+        const messages = conversation()
+        let previous = reading(await ask(messages.slice(0, 1), fox))
+        for (const length of [3, 5]) {
+          const next = reading(await ask(messages.slice(0, length), fox))
+          expect(next.startsWith(previous + END)).toBe(true)
+          expect(next.split(content.trim())).toHaveLength(2)
+          previous = next
+        }
+      }
+    )
+
+    it("survives a worker restart, and is not in the chat's messages", async () => {
+      const messages = conversation()
+      const before = reading(await ask(messages.slice(0, 1), fox))
+      const next = await ask(messages.slice(0, 3), fox)
+      expect(reading(next).startsWith(before + END)).toBe(true)
+      expect(messages[0].content).toBe("What is this?")
+    })
+
+    it("sends a page that changed since in full, and the old text not at all", async () => {
+      const messages = conversation()
+      await ask(messages.slice(0, 1), fox)
+      const changed = pageOf("Fox", content.replaceAll("red", "blue"))
+      const { messages: sent } = await ask(messages.slice(0, 3), changed)
+      expect(sent.at(-1)?.content).toContain("blue")
+      expect(JSON.stringify(sent)).not.toContain("The fox is red")
+    })
+
+    it("leaves out another page asked about in between", async () => {
+      const messages = conversation()
+      await ask(messages.slice(0, 1), fox)
+      await ask(messages.slice(0, 3), pageOf("Owl", "Owls hoot. ".repeat(60)))
+      const text = reading(await ask(messages, fox))
+      expect(text).toContain("The fox is red")
+      expect(text).not.toContain("Owls hoot")
+    })
+
+    it("never puts back a page the question no longer brings", async () => {
+      const messages = conversation()
+      await ask(messages.slice(0, 1), fox)
+      expect(reading(await ask(messages.slice(0, 3)))).not.toContain("fox")
+    })
+
+    it("tells a cloud model nothing a local one was sent", async () => {
+      const messages = conversation()
+      await ask(messages.slice(0, 1), fox)
+      const { messages: sent } = await ask(
+        messages.slice(0, 3),
+        fox,
+        "gpt-oss:120b-cloud"
+      )
+      expect(sent[1].content).toBe("What is this?")
+      expect(sent.at(-1)?.content).toContain("The fox is red")
+    })
+
+    it("is read ahead at the place the next question leaves it", async () => {
+      const messages = conversation()
+      await ask(messages.slice(0, 1), fox)
+      const { wire } = await readAhead([1, 2], { page: fox })
+      const early = reading(wire as Wire).slice(0, -1)
+      const sent = reading(await ask(messages.slice(0, 3), fox))
+      expect(sent.startsWith(early)).toBe(true)
+      expect(sent.slice(early.length)).toMatch(/^And this\?/)
+    })
+
+    it("is not lost to an early reading that cannot know of it", async () => {
+      await ask(conversation().slice(0, 1), fox)
+      expect((await readAhead([1, 2])).result.primed).toBe(false)
+    })
+  })
+
+  /** A page belongs to the question it was sent with, not to the chat. */
   it("reads again only from a question that carried a page", async () => {
     const messages = conversation()
     const kept = reading(await ask(messages.slice(0, 1)))

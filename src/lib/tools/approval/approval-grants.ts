@@ -1,3 +1,5 @@
+import { browser } from "@/lib/browser-api"
+import { STORAGE_KEYS } from "@/lib/constants"
 import { POLICY_SETTINGS } from "@/lib/storage/policy-settings"
 import { readSetting, writeSetting } from "@/lib/storage/setting-access"
 import { approvalGrantKey } from "./approval-policy"
@@ -53,4 +55,10 @@ export const revokeApprovalGrant = async (key: string): Promise<void> => {
 
 export const clearAllApprovalGrants = async (): Promise<void> => {
   await writeSetting(POLICY_SETTINGS.APPROVAL_GRANTS, {})
+  await revokeChatGrants()
+}
+
+/** Take back every "Allow for this chat". The worker drops its copy on seeing this. */
+export const revokeChatGrants = async (): Promise<void> => {
+  await browser.storage.session?.remove(STORAGE_KEYS.TOOLS.SESSION_GRANTS)
 }

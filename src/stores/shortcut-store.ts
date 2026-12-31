@@ -227,7 +227,9 @@ export const useShortcutStore = create<ShortcutState>()(
       storage: {
         getItem: async (name) => {
           const value = await plasmoSyncStorage.get(name)
-          if (value == null) return null
+          /** Nothing stored, also after a reset elsewhere, means the defaults. */
+          if (value == null)
+            return { state: { shortcuts: DEFAULT_SHORTCUTS }, version: 0 }
           if (typeof value === "string") {
             try {
               return JSON.parse(value)
@@ -280,3 +282,9 @@ export const useShortcutStore = create<ShortcutState>()(
     }
   )
 )
+
+/** A shortcut changed in Settings works in an open panel at once. */
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes[STORAGE_KEYS.SHORTCUTS])
+    void useShortcutStore.persist.rehydrate()
+})

@@ -262,6 +262,32 @@ export const ModelsGetLibraryVariantsResultSchema = z
   .object({ html: LibraryHtmlSchema })
   .strict()
 
+/**
+ * What passages of the open page mean, to the user's own model for many
+ * languages. Refused when there is none on this computer.
+ */
+export const EmbeddingsReadPageRequestSchema = z
+  .object({ texts: z.array(z.string().max(20_000)).min(1).max(32) })
+  .strict()
+
+export const EmbeddingsReadPageResultSchema = z.discriminatedUnion("ok", [
+  z
+    .object({
+      ok: z.literal(true),
+      model: z.string().min(1).max(500),
+      embeddings: z.array(EmbeddingVectorSchema)
+    })
+    .strict(),
+  z.object({ ok: z.literal(false) }).strict()
+])
+
+export type EmbeddingsReadPageRequest = z.input<
+  typeof EmbeddingsReadPageRequestSchema
+>
+export type EmbeddingsReadPageResult = z.infer<
+  typeof EmbeddingsReadPageResultSchema
+>
+
 export const EmbeddingsCheckModelRequestSchema = z
   .object({
     model: z.string().min(1).max(500).optional(),

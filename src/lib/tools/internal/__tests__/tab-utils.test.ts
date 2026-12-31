@@ -503,7 +503,8 @@ describe("PDF tabs", () => {
     readPdf.mockResolvedValue({
       ok: true,
       title: "Paper",
-      text: "--- Page 1 ---\nHi"
+      text: "--- Page 1 ---\nHi",
+      pages: [{ pageNumber: 1, text: "Hi" }]
     })
   })
 

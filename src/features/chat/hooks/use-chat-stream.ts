@@ -103,6 +103,10 @@ export const useChatStream = ({
       new ChatStreamSession({
         connectPort: createPort,
         schedule: (callback, delayMs) => window.setTimeout(callback, delayMs),
+        watch: (check, everyMs) => {
+          const timer = window.setInterval(check, everyMs)
+          return () => window.clearInterval(timer)
+        },
         createRequestId,
         lockChat,
         getLastDisconnectError: () => browser.runtime.lastError?.message,

@@ -23,6 +23,7 @@ describe("RPC method registry", () => {
     RpcMethod.ModelsGetLibraryVariants,
     RpcMethod.EmbeddingsCheckModel,
     RpcMethod.EmbeddingsGenerate,
+    RpcMethod.EmbeddingsReadPage,
     // The local methods only read input/index state; none persists results.
     RpcMethod.EmbeddingsNativeGenerate,
     RpcMethod.EmbeddingsNativeRank,

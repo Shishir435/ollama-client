@@ -149,11 +149,13 @@ describe("tool-loop run repository", () => {
     expect(db.flushSave).toHaveBeenCalledTimes(1)
   })
 
-  it("prunes and force-flushes abandoned checkpoints", async () => {
+  it("prunes old checkpoints, but not those of a turn that can still resume", async () => {
     await pruneStaleToolLoopRuns(100)
 
     expect(db.run).toHaveBeenCalledWith(
-      "DELETE FROM tool_loop_runs WHERE updatedAt < ?",
+      expect.stringMatching(
+        /updatedAt < \?\s+AND requestId NOT IN \(\s+SELECT id FROM turn_runs\s+WHERE status NOT IN \('completed', 'failed', 'cancelled'\)/
+      ),
       [100]
     )
     expect(db.flushSave).toHaveBeenCalledTimes(1)
