@@ -9,18 +9,11 @@ type WxtHooks = NonNullable<Parameters<typeof defineConfig>[0]["hooks"]>
 /**
  * Entrypoints that exist only for the section 9.4/9.8 browser measurements.
  *
- * Never in a store package. `benchmark` and `spike-opfs` are the measurement
- * pages, `spike-owner`/`spike-owner-offscreen` are the owner-topology spike,
+ * Never in a store package. `benchmark` is the measurement page and
  * `persistence-verify` drives the production OPFS path for
  * verify-opfs-migration.
  */
-const DEV_ENTRYPOINTS = [
-  "benchmark",
-  "spike-opfs",
-  "spike-owner",
-  "spike-owner-offscreen",
-  "persistence-verify"
-] as const
+const DEV_ENTRYPOINTS = ["benchmark", "persistence-verify"] as const
 
 export interface BuildTarget {
   /** WXT's resolved command; "serve" is `pnpm dev`. */
@@ -47,20 +40,7 @@ export const includesDevEntrypoints = (target: BuildTarget): boolean =>
   target.command === "serve" || target.benchmark
 
 export const devEntrypointsToStrip = (target: BuildTarget): string[] => {
-  const includeDev = includesDevEntrypoints(target)
-
-  /*
-   * The owner-topology spike needs chrome.offscreen and
-   * chrome.runtime.getContexts, which Firefox does not provide, so its
-   * offscreen page is Chromium-only even in dev builds. Firefox keeps the
-   * client page and hosts the owner in its persistent background page. The
-   * measurement pages stay cross-browser.
-   */
-  const devOnly = includeDev
-    ? target.browser === "firefox"
-      ? ["spike-owner-offscreen"]
-      : []
-    : [...DEV_ENTRYPOINTS]
+  const devOnly = includesDevEntrypoints(target) ? [] : [...DEV_ENTRYPOINTS]
 
   // Chromium uses the persistence offscreen document for ingestion parsing.
   // Firefox needs a separate hidden page because loading file processors into

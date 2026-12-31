@@ -50,12 +50,15 @@ export const startFakeChatServer = async ({
   model,
   reply = "Noted.",
   capabilities = ["completion"],
+  contextLength,
   pages = {},
   onChat,
   wordDelayMs = 0
 }: {
   model: string
   capabilities?: string[]
+  /** The window the model reports; without it the extension uses its default. */
+  contextLength?: number
   reply?: string | ((chat: ChatBody) => string)
   pages?: Record<string, string>
   /** Answers a chat request itself when it returns true, to fail or to stay open. */
@@ -78,7 +81,15 @@ export const startFakeChatServer = async ({
           })
         )
       } else if (path === "/api/show") {
-        response.end(JSON.stringify({ capabilities }))
+        response.end(
+          JSON.stringify({
+            capabilities,
+            ...(contextLength && {
+              details: { family: "x" },
+              model_info: { "x.context_length": contextLength }
+            })
+          })
+        )
       } else if (path === "/api/chat") {
         const chat = JSON.parse(body) as ChatBody
         if (chat.options?.num_predict === 1) {

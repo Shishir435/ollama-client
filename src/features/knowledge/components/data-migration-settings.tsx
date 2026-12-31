@@ -135,13 +135,11 @@ export const DataMigrationSettings = () => {
     /** Auto-reload when any section was restored; other failures are non-fatal. */
     if (restoredAnything) {
       /**
-       * Restart the whole extension: service worker and every page. The
-       * import bumped the SQLite import generation, so any context that
-       * keeps running with the old generation (background worker, an open
-       * sidepanel) has all of its chat saves silently skipped by the
-       * stale-writer guard. A page-level reload fan-out cannot guarantee
-       * delivery — runtime.reload() can. The background reopens this options
-       * page after the restart so the reload does not look like a crash.
+       * Restart the whole extension: service worker and every page. Each one
+       * still holds the chats and settings it read before the restore. A
+       * page-level reload fan-out cannot guarantee delivery —
+       * runtime.reload() can. The background reopens this options page after
+       * the restart so the reload does not look like a crash.
        */
       scheduleReloadWithReopen(window.location.href).catch(() => {
         window.location.reload()

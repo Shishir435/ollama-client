@@ -18,6 +18,58 @@ const remote = {
 }
 afterEach(() => vi.restoreAllMocks())
 
+/** Each API names the length limit in its own way; the turn has one flag. */
+describe("an answer that hit the length limit", () => {
+  const ollama = {
+    ...remote,
+    id: ProviderId.OLLAMA,
+    type: ProviderType.OLLAMA,
+    baseUrl: "http://localhost:11434"
+  }
+  const cases = [
+    {
+      api: "Ollama",
+      provider: () => new OllamaProvider(ollama),
+      lines: (cut: boolean) => [
+        '{"message":{"content":"The first"}}\n',
+        `{"done":true,"done_reason":"${cut ? "length" : "stop"}","eval_count":2}\n`
+      ]
+    },
+    {
+      api: "OpenAI",
+      provider: () => new OpenAICompatibleProvider(remote),
+      lines: (cut: boolean) => [
+        'data: {"choices":[{"delta":{"content":"The first"}}]}\n\n',
+        `data: {"choices":[{"delta":{},"finish_reason":"${cut ? "length" : "stop"}"}]}\n\n`,
+        "data: [DONE]\n\n"
+      ]
+    },
+    {
+      api: "Anthropic",
+      provider: () =>
+        new AnthropicProvider({ ...remote, type: ProviderType.ANTHROPIC }),
+      lines: (cut: boolean) => [
+        'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"The first"}}\n\n',
+        `data: {"type":"message_delta","delta":{"stop_reason":"${cut ? "max_tokens" : "end_turn"}"}}\n\n`,
+        'data: {"type":"message_stop"}\n\n'
+      ]
+    }
+  ]
+
+  it.each(cases)("is marked, and a finished one is not: $api", async (row) => {
+    for (const cut of [true, false]) {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        streamResponse(row.lines(cut))
+      )
+      const onChunk = vi.fn()
+      await row.provider().streamChat(request, onChunk)
+      const last = onChunk.mock.calls.at(-1)?.[0]
+      expect(last.done).toBe(true)
+      expect(last.metrics?.truncated).toBe(cut ? true : undefined)
+    }
+  })
+})
+
 describe("provider failure wire contracts", () => {
   it.each([
     { delta: { refusal: "private refusal text" } },

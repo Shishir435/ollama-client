@@ -90,6 +90,14 @@ export class ToolLoopCoordinator<
     return this.writer !== undefined
   }
 
+  /** Calls of this round whose results are not collected yet. */
+  get outstandingCalls(): number {
+    return (
+      (this.state.pendingToolCalls?.length ?? 0) -
+      (this.state.nextToolIndex ?? 0)
+    )
+  }
+
   setMetrics(metrics: TMetrics | undefined): void {
     if (metrics !== undefined) this.state.lastMetrics = metrics
   }

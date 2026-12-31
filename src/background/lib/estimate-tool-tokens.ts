@@ -93,6 +93,7 @@ export const estimateToolTokens = async (
     const limit = provider.getOutputTokenLimit?.({
       model: modelId,
       messages: [],
+      num_ctx: params.num_ctx,
       num_predict: params.num_predict,
       reasoningEffort: params.reasoning_effort,
       tools: nativeTools

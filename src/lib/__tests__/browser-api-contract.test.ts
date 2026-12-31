@@ -57,8 +57,6 @@ const ALLOWED_FILES = new Set([
   "lib/browser-api.ts",
   // Chromium-only owner: creates and talks to the offscreen document.
   "lib/persistence/chromium-owner.ts",
-  // Section 9.4 spike host, Chromium-only and dev-gated out of store builds.
-  "spike/opfs/background-owner-host.ts",
   // States the rule in prose.
   "lib/__tests__/browser-api-contract.test.ts"
 ])

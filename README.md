@@ -30,7 +30,7 @@ A local AI sidebar for any web page. Ask about what you are reading with Ollama,
 - **Browser context:** attach tabs, selected text, files or images; tool-capable models can read the current tab and open tabs themselves. A local model without tool support gets the page you are on with your question.
 - **Summaries** of long articles and videos, read part by part from start to end.
 - **Find on this page** by meaning, with a model that runs in the extension. No chat model needed.
-- **Web search** (optional) through SearXNG, Brave, Tavily or Keenable.
+- **Web search** (optional) through your own SearXNG server or a provider such as Tavily, Brave, Exa or Kagi.
 - **Vision** for models that support images.
 - **Selection button:** send highlighted text on any page straight to chat.
 - **Privacy screen:** see everything stored, back it up, or wipe it. No telemetry.
@@ -110,6 +110,8 @@ Add the Codex, OpenCode or Apple endpoints in the extension as a custom OpenAI-c
 
 <details><summary>Check the installed olc version</summary>Run <code>olc --version</code> and compare it with the release you expect.</details>
 
+Laya runs locally at `http://127.0.0.1:8086/v1/systemone` (use `olc -b laya --port <port>` if needed). To change its port, remove the container with `olc -b laya rm`, then start it with the new `--port`; the model cache is preserved.
+
 ## Private web search
 
 Run [SearXNG](https://docs.searxng.org/) through olc. Docker Desktop or Docker Engine with the Compose v2 plugin must be installed and running; olc creates the local config and starts SearXNG with Valkey without a repository clone or downloaded setup files:
@@ -123,7 +125,7 @@ olc -b searxng rm              # remove containers; preserve config and data
 olc -b searxng rm --purge-data # delete SearXNG data and managed config
 ```
 
-Set `http://localhost:8080` in Settings → Knowledge & web → Web search. If port 8080 is occupied, start it with `olc -b searxng --port 18080` and use `http://localhost:18080`. SearXNG listens on `127.0.0.1` only. `stop` pauses its containers; `rm` removes them while preserving config and data volumes. Add `--purge-data` to `rm` to delete those too. If the Compose file was customized, purge leaves it, `.env`, and settings (including the SearXNG secret) in place so user-added services are not orphaned; those services and volumes are left untouched. The CLI prints the retained config files. Manage or stop added services with the customized Compose file, then inspect the directory before cleanup. Remove only listed OLC config files if they are no longer needed, and preserve all other files and directories because they may contain user data. Fresh olc installs use a pinned SearXNG image; existing `.env` version selections are preserved. Search results depend on upstream engines, which may rate-limit or challenge requests. Laya runs locally at `http://127.0.0.1:8086/v1/systemone` (use `olc -b laya --port <port>` if needed). To change a Laya port, remove the container with `olc -b laya rm`, then start it with the new `--port`; the model cache is preserved. Brave and Tavily need only an API key.
+Set `http://localhost:8080` in Settings → Web search. If port 8080 is occupied, start it with `olc -b searxng --port 18080` and use `http://localhost:18080`. SearXNG listens on `127.0.0.1` only. `stop` pauses its containers; `rm` removes them while preserving config and data volumes. Add `--purge-data` to `rm` to delete those too. If the Compose file was customized, purge leaves it, `.env`, and settings (including the SearXNG secret) in place so user-added services are not orphaned; those services and volumes are left untouched. The CLI prints the retained config files. Manage or stop added services with the customized Compose file, then inspect the directory before cleanup. Remove only listed OLC config files if they are no longer needed, and preserve all other files and directories because they may contain user data. Fresh olc installs use a pinned SearXNG image; existing `.env` version selections are preserved. Search results depend on upstream engines, which may rate-limit or challenge requests. Brave and Tavily need only an API key.
 
 ## Privacy
 

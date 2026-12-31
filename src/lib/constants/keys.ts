@@ -21,23 +21,8 @@ export const PROVIDER_MESSAGE_KEYS = {
   CONFIRM_TOOL: "confirm-tool"
 } as const
 
-/**
- * Legacy Ollama-named message keys.
- *
- * Only the chat stream port name remains. Every legacy request/response twin
- * and the port-owned model pull were retired
- * with the RPC migration: a page old enough to send one is a page whose
- * extension context the browser already invalidated during the upgrade, so the
- * duplicate string bought compatibility with nothing while giving each action
- * two ways to behave differently.
- */
-export const LEGACY_OLLAMA_MESSAGE_KEYS = {
-  STREAM_RESPONSE: "ollama-stream-response"
-} as const
-
 export const MESSAGE_KEYS = {
   PROVIDER: PROVIDER_MESSAGE_KEYS,
-  OLLAMA: LEGACY_OLLAMA_MESSAGE_KEYS,
   BROWSER: {
     OPEN_TAB: "open-tab",
     GET_PAGE_CONTENT: "get-page-content",
@@ -53,6 +38,8 @@ export const MESSAGE_KEYS = {
   },
   APP: {
     RELOAD: "app-reload",
+    /** Stop running answers and hold new ones while a backup replaces the chats. */
+    PAUSE_TURNS: "app-pause-turns",
     FLUSH_SQLITE: "app-flush-sqlite",
     // Ask other extension contexts to close their Dexie handles so a backup
     // import can delete/recreate the vector and knowledge databases without
@@ -195,8 +182,7 @@ const BASE_STORAGE_KEYS = {
   TTS: {
     RATE: "tts-rate",
     PITCH: "tts-pitch",
-    VOICE_URI: "tts-voice-uri",
-    AUTO_PLAY: "tts-auto-play"
+    VOICE_URI: "tts-voice-uri"
   },
   IMAGES: {
     // Per-image size cap (MB) for vision input; configurable on options page.
@@ -271,12 +257,7 @@ const BASE_STORAGE_KEYS = {
   },
   KNOWLEDGE: {
     ACTIVE_SET: "knowledge-active-set",
-    CHUNK_SIZE: "knowledge.chunkSize",
-    CHUNK_OVERLAP: "knowledge.chunkOverlap",
-    SPLITTING_STRATEGY: "knowledge.splittingStrategy",
-    CHARACTER_SEPARATOR: "knowledge.characterSeparator",
     RETRIEVAL_TOP_K: "knowledge.retrievalTopK",
-    EMBEDDING_MODEL: "knowledge.embeddingModel",
     SYSTEM_PROMPT: "knowledge.systemPrompt",
     QUESTION_PROMPT: "knowledge.questionPrompt",
     MAX_CONTEXT_SIZE: "knowledge.maxContextSize"

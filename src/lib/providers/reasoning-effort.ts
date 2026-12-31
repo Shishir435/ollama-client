@@ -157,11 +157,15 @@ const anthropicReasoningSupport = (
   const model = rawModel.toLowerCase().replace(/^anthropic\//, "")
   if (!model.startsWith("claude-")) return undefined
 
-  if (/claude-(?:fable|mythos|opus|sonnet)-5(?:-|$)/.test(model)) {
+  if (/claude-(?:fable|mythos|opus|sonnet|haiku)-5(?:-|$)/.test(model)) {
     return support(["low", "medium", "high", "xhigh", "max"], {
       canEnable: false,
-      canDisable: false,
-      defaultEffort: "high"
+      canDisable: anthropicCanDisableThinking(model),
+      defaultEffort: /claude-(?:opus-5-[56]|sonnet-5-6|haiku-5-5)(?:-|$)/.test(
+        model
+      )
+        ? "medium"
+        : "high"
     })
   }
   if (/claude-(?:opus-4-[678]|sonnet-4-6)(?:-|$)/.test(model)) {
@@ -279,7 +283,7 @@ export const resolveReasoningEffortSupport = (
   if (reported) {
     const resolved = reportedSupport(reported)
     return isAnthropic
-      ? { ...resolved, canDisable: anthropicSupportsAdaptiveThinking(model) }
+      ? { ...resolved, canDisable: anthropicCanDisableThinking(model) }
       : resolved
   }
   if (
@@ -500,8 +504,30 @@ export const toOllamaThink = (
 export const anthropicSupportsAdaptiveThinking = (model: string): boolean => {
   const normalized = model.toLowerCase().replace(/^anthropic\//, "")
   return (
-    /claude-(?:fable|mythos|opus|sonnet)-5(?:-|$)/.test(normalized) ||
+    /claude-(?:fable|mythos|opus|sonnet|haiku)-5(?:-|$)/.test(normalized) ||
     /claude-(?:opus-4-[678]|sonnet-4-6)(?:-|$)/.test(normalized) ||
     /claude-mythos-preview(?:-|$)/.test(normalized)
   )
 }
+
+/**
+ * Whether the model accepts `thinking: {type: "disabled"}`. A list of those
+ * known to: Fable, Mythos and every 5.5 and 5.6 model but Haiku answer it with
+ * a 400, and a model this list has not met is better asked for low effort.
+ */
+export const anthropicCanDisableThinking = (model: string): boolean =>
+  /claude-(?:opus-4-[678]|sonnet-4-6|haiku-5-5|(?:opus|sonnet)-5)(?:-\d{8})?$/.test(
+    model.toLowerCase()
+  )
+
+/**
+ * Whether a Claude model still takes `temperature`. From Opus 4.7 on, sampling
+ * settings are refused with a 400, so only the models before it are listed.
+ */
+export const claudeTakesTemperature = (model: string): boolean =>
+  /claude-(?:[0-3]|instant|haiku-4|(?:opus|sonnet)-4(?:[-.][0-6])?(?:-\d{8}|-latest)?$|(?:opus|sonnet|haiku)$)/.test(
+    model.toLowerCase()
+  )
+
+export const isClaudeModel = (model: string): boolean =>
+  /(?:^|[/.])claude-/.test(model.toLowerCase())

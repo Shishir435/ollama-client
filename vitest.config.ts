@@ -92,8 +92,7 @@ export default defineConfig({
         "src/entrypoints/**",
         "src/contents/index.ts",
         "src/contents/debug-init.ts",
-        "src/lib/persistence/chat-db-worker.ts",
-        "src/spike/**"
+        "src/lib/persistence/chat-db-worker.ts"
       ],
       // A shard cannot satisfy global thresholds alone. Its V8 data is stored
       // in the blob report, then the merge job applies these floors to the

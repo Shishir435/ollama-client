@@ -624,4 +624,33 @@ describe("ChatMessageBubble context trimming", () => {
 
     expect(screen.queryByText("chat.context.trimmed")).toBeNull()
   })
+
+  it("says when an answer ran into the length limit, and offers to go on", () => {
+    const onContinue = vi.fn()
+    const msg: ChatMessage = {
+      role: "assistant",
+      content: "The first half",
+      done: true,
+      timestamp: 1,
+      metrics: { truncated: true, eval_count: 4 }
+    }
+    const { rerender } = render(
+      <ChatMessageBubble msg={msg} onContinue={onContinue} />
+    )
+    expect(screen.getByText("chat.cut_off")).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.continue" })
+    )
+    expect(onContinue).toHaveBeenCalledOnce()
+
+    /** An older answer keeps the notice; there is nothing left to go on from. */
+    rerender(<ChatMessageBubble msg={msg} />)
+    expect(screen.getByText("chat.cut_off")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "chat.errors.continue" })
+    ).toBeNull()
+
+    rerender(<ChatMessageBubble msg={msg} isStreaming />)
+    expect(screen.queryByText("chat.cut_off")).toBeNull()
+  })
 })

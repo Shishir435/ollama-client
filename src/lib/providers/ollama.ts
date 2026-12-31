@@ -845,6 +845,7 @@ export class OllamaProvider implements LLMProvider {
         tool_calls?: OllamaToolCall[]
       }
       done?: boolean
+      done_reason?: string
       total_duration?: number
       load_duration?: number
       sample_count?: number
@@ -919,7 +920,8 @@ export class OllamaProvider implements LLMProvider {
               prompt_eval_count: data.prompt_eval_count,
               prompt_eval_duration: data.prompt_eval_duration,
               eval_count: data.eval_count,
-              eval_duration: data.eval_duration
+              eval_duration: data.eval_duration,
+              ...(data.done_reason === "length" ? { truncated: true } : {})
             }
           : undefined
       })

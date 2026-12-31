@@ -203,7 +203,9 @@ export const PromptTemplateManager = () => {
               if (value !== null)
                 setSortBy(value as "recent" | "popular" | "alphabetical")
             }}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger
+              className="w-32"
+              aria-label={t("settings.prompts.sort.label")}>
               <SelectValue>
                 {() => t(`settings.prompts.sort.${sortBy}`)}
               </SelectValue>

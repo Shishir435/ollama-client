@@ -94,8 +94,7 @@ export const FileUploadConfigSchema = z
   .object({
     maxFileSize: positive,
     autoEmbedFiles: z.boolean(),
-    showEmbeddingProgress: z.boolean(),
-    embeddingBatchSize: positiveInteger
+    showEmbeddingProgress: z.boolean()
   })
   .partial()
   .transform((stored): FileUploadConfig => ({

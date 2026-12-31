@@ -100,6 +100,8 @@ export interface BuildRagContextOptions extends DurableContextOptions {
    * window from the same hint the chat request does.
    */
   contextLengthHint?: number
+  /** Tokens of page, file and memory text the model's window has room for. */
+  maxContextTokens?: number
   /**
    * The page open beside the chat, for a model that cannot ask to read it.
    * Nobody attached it, so it is offered: the message may be about something
@@ -826,7 +828,11 @@ export const buildRagContext = async (
     rawInput: options.rawInput,
     maxRagContextChars: Math.max(options.maxRagContextChars, wholePageChars),
     groundedOnlyMode: options.groundedOnlyMode,
-    retrievalToolsActive: options.retrievalToolsActive
+    retrievalToolsActive: options.retrievalToolsActive,
+    /** A page taken whole was already measured against the window. */
+    ...(pageSummary === "whole"
+      ? {}
+      : { maxContextTokens: options.maxContextTokens })
   })
   const assembly = new ContextAssembly(
     plan,

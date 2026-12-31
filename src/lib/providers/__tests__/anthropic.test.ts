@@ -3,6 +3,7 @@ import type { ToolDefinition } from "@/lib/tools/types"
 import type { ChatStreamMessage } from "@/types"
 import { AnthropicProvider } from "../anthropic"
 import {
+  type ChatRequest,
   type ProviderConfig,
   ProviderServiceProfile,
   ProviderType
@@ -462,6 +463,90 @@ describe("AnthropicProvider", () => {
       (fetchMock.mock.calls[0]![1] as RequestInit).body as string
     )
     expect(body.thinking).toBeUndefined()
+  })
+
+  describe("what current Claude models accept", () => {
+    const bodyFor = async (request: Partial<ChatRequest>) => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(streamResponse([]))
+      await new AnthropicProvider(config).streamChat(
+        {
+          model: "claude-opus-5-6",
+          messages: [{ role: "user", content: "Hello" }],
+          temperature: 0.7,
+          top_p: 0.9,
+          num_predict: -1,
+          num_ctx: 65_536,
+          ...request
+        },
+        () => {}
+      )
+      return JSON.parse(
+        (fetchMock.mock.calls[0]![1] as RequestInit).body as string
+      )
+    }
+
+    it.each([
+      "claude-opus-5-6",
+      "claude-sonnet-5",
+      "claude-haiku-5-5",
+      "claude-fable-5-2",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-7"
+    ])("sends no sampling settings to %s", async (model) => {
+      const body = await bodyFor({ model })
+      expect(body).not.toHaveProperty("temperature")
+      expect(body).not.toHaveProperty("top_p")
+      expect(body.max_tokens).toBe(16_000)
+    })
+
+    it.each([
+      "claude-opus-4-6",
+      "claude-sonnet-4-6",
+      "claude-haiku-4-5",
+      "claude-sonnet-4-5-20250929",
+      "claude-opus-4-20250514",
+      "claude-3-7-sonnet-latest"
+    ])("sends %s a temperature and never both settings", async (model) => {
+      const body = await bodyFor({ model })
+      expect(body.temperature).toBe(0.7)
+      expect(body).not.toHaveProperty("top_p")
+    })
+
+    it.each(["claude-opus-5-6", "claude-sonnet-5-5", "claude-fable-5-2"])(
+      "asks %s for low effort when thinking is off",
+      async (model) => {
+        const body = await bodyFor({ model, reasoningEffort: "none" })
+        expect(body.thinking).toEqual({ type: "adaptive" })
+        expect(body.output_config).toEqual({ effort: "low" })
+      }
+    )
+
+    it.each(["claude-opus-5", "claude-haiku-5-5", "claude-opus-4-8"])(
+      "switches thinking off on %s",
+      async (model) => {
+        const body = await bodyFor({ model, reasoningEffort: "none" })
+        expect(body.thinking).toEqual({ type: "disabled" })
+        expect(body).not.toHaveProperty("output_config")
+      }
+    )
+
+    it("sends no fixed thinking budget to a model that sets its own", async () => {
+      const body = await bodyFor({ think: true })
+      expect(body.thinking).toEqual({ type: "adaptive" })
+    })
+
+    it("keeps the tools a history calls when no more calls are wanted", async () => {
+      const body = await bodyFor({ tools: [weatherTool], tool_choice: "none" })
+      expect(body.tools).toHaveLength(1)
+      expect(body.tool_choice).toEqual({ type: "none" })
+    })
+
+    it("leaves a small window room for the question", async () => {
+      expect((await bodyFor({ num_ctx: 8192 })).max_tokens).toBe(4096)
+    })
   })
 
   it("captures and exactly replays signed and redacted thinking around tool use", async () => {

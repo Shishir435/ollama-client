@@ -50,7 +50,7 @@ export type SliderConfig = {
 export const MODEL_FIELD_LIMITS = {
   top_k: { min: 1 },
   min_p: { min: 0, max: 1 },
-  seed: { min: 0 },
+  seed: { min: -1 },
   num_ctx: { min: 128 },
   num_predict: { min: -1 },
   repeat_penalty: { min: 0.1 },

@@ -5,7 +5,8 @@ import {
 } from "@/background/lib/abort-controller-registry"
 import {
   claimTurnExecution,
-  isTurnExecuting
+  isTurnExecuting,
+  turnsAllowed
 } from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import { cleanupTurnRuntimeState } from "@/background/turns/turn-observers"
@@ -30,6 +31,8 @@ const resumeTurn = async (
 ): Promise<void> => {
   const abort = () => abortAndClearController(turn.id)
   if (signal?.aborted) signal.throwIfAborted()
+  const held = turnsAllowed()
+  if (held) await held
   const release = claimTurnExecution(turn.id)
   if (!release) return
   signal?.addEventListener("abort", abort, { once: true })

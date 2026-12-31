@@ -18,6 +18,7 @@ import { showAnswerBadge } from "@/background/lib/answer-badge"
 import { withoutAgentResults } from "@/background/lib/conversation-history"
 import { pagesJustRead } from "@/background/lib/tool-turn-context"
 import { makeAssistantWriter } from "@/background/turns/assistant-writer"
+import { turnWritesHeld } from "@/background/turns/turn-execution"
 import {
   forwardTurn,
   setTurnRuntimeSnapshot
@@ -41,6 +42,7 @@ export const persistAssistant = async (
   assistantMessageId: number,
   assistant: ChatMessage
 ): Promise<number> => {
+  if (turnWritesHeld()) return 0
   const updates = {
     content: assistant.content,
     thinking: assistant.thinking,
@@ -70,7 +72,7 @@ export const persistTurnFailure = async (
   model: string,
   error: unknown
 ): Promise<void> => {
-  if (assistantMessageId === undefined) return
+  if (assistantMessageId === undefined || turnWritesHeld()) return
   /** Stopped, for example while still searching: nothing failed, so say nothing. */
   if (isAbortError(error)) {
     await updateMessage(assistantMessageId, { done: true }).catch(

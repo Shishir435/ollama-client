@@ -19,7 +19,10 @@ import {
   getProviderReplayBlocks
 } from "./provider-replay"
 import {
+  anthropicCanDisableThinking,
   anthropicSupportsAdaptiveThinking,
+  claudeTakesTemperature,
+  isClaudeModel,
   resolveReasoningEffortSupport
 } from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
@@ -237,8 +240,29 @@ const AnthropicModelCatalogSchema = z
   })
   .passthrough()
 
+const DEFAULT_OUTPUT_TOKENS = 4096
+/** Thinking counts against the limit, so 4096 cut long answers short. */
+const CLAUDE_OUTPUT_TOKENS = 16_000
+
+/** What an answer may take when the user set no limit. */
+const defaultOutputTokens = ({ model, num_ctx }: ChatRequest): number => {
+  if (!/claude-(?:[a-z]+-)?[4-9]/.test(model.toLowerCase()))
+    return DEFAULT_OUTPUT_TOKENS
+  /** Room kept for the answer must not crowd out a small window's question. */
+  return num_ctx && num_ctx > 0
+    ? Math.min(
+        CLAUDE_OUTPUT_TOKENS,
+        Math.max(DEFAULT_OUTPUT_TOKENS, Math.floor(num_ctx / 4))
+      )
+    : CLAUDE_OUTPUT_TOKENS
+}
+
+const requestedOutputTokens = (request: ChatRequest): number => {
+  const raw = request.max_tokens ?? request.num_predict ?? -1
+  return raw > 0 ? raw : defaultOutputTokens(request)
+}
+
 export class AnthropicProvider implements LLMProvider {
-  private readonly defaultOutputTokens = 4096
   id: string
   capabilities = { ...ANTHROPIC_PROVIDER_CAPABILITIES }
 
@@ -354,20 +378,29 @@ export class AnthropicProvider implements LLMProvider {
 
   private resolveThinkingPolicy(request: ChatRequest) {
     const configuredEffort = request.reasoningEffort
-    const explicitEffort =
+    const brandedAnthropic =
+      resolveProviderServiceProfile(this.config) ===
+      ProviderServiceProfile.ANTHROPIC
+    const supportsAdaptive =
+      brandedAnthropic && anthropicSupportsAdaptiveThinking(request.model)
+    const canDisable =
+      supportsAdaptive && anthropicCanDisableThinking(request.model)
+    const chosenEffort =
       configuredEffort &&
       configuredEffort !== "auto" &&
       configuredEffort !== "enabled" &&
       configuredEffort !== "none"
         ? configuredEffort
         : undefined
-    const brandedAnthropic =
-      resolveProviderServiceProfile(this.config) ===
-      ProviderServiceProfile.ANTHROPIC
-    const supportsAdaptive =
-      brandedAnthropic && anthropicSupportsAdaptiveThinking(request.model)
+    /** A model that always thinks thinks least at its lowest effort. */
+    const explicitEffort =
+      configuredEffort === "none" && supportsAdaptive && !canDisable
+        ? "low"
+        : chosenEffort
+    /** A fixed thinking budget is refused by every model that sets its own. */
     const thinkEnabled =
       Boolean(request.think) &&
+      !supportsAdaptive &&
       request.tool_choice !== "required" &&
       this.hasReplayableToolHistory(request)
     return {
@@ -375,10 +408,10 @@ export class AnthropicProvider implements LLMProvider {
       explicitEffort,
       thinkEnabled,
       adaptiveThinking:
-        Boolean(explicitEffort) &&
+        Boolean(explicitEffort || request.think) &&
         supportsAdaptive &&
         request.tool_choice !== "required",
-      adaptiveThinkingDisabled: configuredEffort === "none" && supportsAdaptive,
+      adaptiveThinkingDisabled: configuredEffort === "none" && canDisable,
       compatibleThinking:
         !brandedAnthropic &&
         Boolean(configuredEffort && configuredEffort !== "auto")
@@ -404,9 +437,7 @@ export class AnthropicProvider implements LLMProvider {
 
   /** Share the exact wire allowance with request budgeting, including thinking. */
   getOutputTokenLimit(request: ChatRequest): number {
-    const raw =
-      request.max_tokens ?? request.num_predict ?? this.defaultOutputTokens
-    const requested = raw > 0 ? raw : this.defaultOutputTokens
+    const requested = requestedOutputTokens(request)
     return this.resolveThinkingPolicy(request).thinkEnabled
       ? Math.max(requested, Math.max(1024, Math.floor(requested / 2)) + 1024)
       : requested
@@ -417,14 +448,18 @@ export class AnthropicProvider implements LLMProvider {
       providerId: this.id,
       model: request.model
     })
+    const isClaude = isClaudeModel(request.model)
+    /** Claude refuses a history with tool calls in it once the tools are gone. */
     const tools =
-      request.tool_choice === "none" ? undefined : request.tools?.map(mapTool)
+      request.tool_choice === "none" && !isClaude
+        ? undefined
+        : request.tools?.map(mapTool)
     const policy = this.resolveThinkingPolicy(request)
-    const rawMaxTokens =
-      request.max_tokens ?? request.num_predict ?? this.defaultOutputTokens
-    const requestedMaxTokens =
-      rawMaxTokens > 0 ? rawMaxTokens : this.defaultOutputTokens
-    const thinkingBudget = Math.max(1024, Math.floor(requestedMaxTokens / 2))
+    const thinkingBudget = Math.max(
+      1024,
+      Math.floor(requestedOutputTokens(request) / 2)
+    )
+    const thinks = policy.thinkEnabled || policy.adaptiveThinking
     return {
       model: request.model,
       messages: mapped.messages,
@@ -440,23 +475,27 @@ export class AnthropicProvider implements LLMProvider {
         ? { effort: policy.explicitEffort }
         : undefined,
       temperature:
-        policy.thinkEnabled ||
-        policy.adaptiveThinking ||
-        request.temperature === undefined
+        thinks ||
+        request.temperature === undefined ||
+        (isClaude && !claudeTakesTemperature(request.model))
           ? undefined
           : Math.min(1, Math.max(0, request.temperature)),
-      top_p:
-        policy.thinkEnabled || policy.adaptiveThinking
-          ? undefined
-          : request.top_p,
+      /** Claude takes one sampling setting or the other, never both. */
+      top_p: thinks || isClaude ? undefined : request.top_p,
       stop_sequences: request.stop,
       tools: tools?.length ? tools : undefined,
-      tool_choice:
-        tools?.length && request.tool_choice === "required"
-          ? { type: "any" }
-          : tools?.length
-            ? { type: "auto" }
-            : undefined
+      tool_choice: tools?.length
+        ? {
+            type:
+              request.tool_choice === "none"
+                ? "none"
+                : /** Models that refuse sampling settings refuse this too. */
+                  request.tool_choice === "required" &&
+                    (!isClaude || claudeTakesTemperature(request.model))
+                  ? "any"
+                  : "auto"
+          }
+        : undefined
     }
   }
 
@@ -522,6 +561,7 @@ export class AnthropicProvider implements LLMProvider {
         : undefined
     }
 
+    let truncated = false
     const emitDone = () => {
       if (emittedDone) return
       emittedDone = true
@@ -572,7 +612,8 @@ export class AnthropicProvider implements LLMProvider {
           total_duration: (Date.now() - startTime) * 1_000_000,
           prompt_eval_count: inputTokens,
           prompt_cached_count: cachedTokens,
-          eval_count: outputTokens
+          eval_count: outputTokens,
+          ...(truncated ? { truncated } : {})
         }
       })
     }
@@ -777,6 +818,13 @@ export class AnthropicProvider implements LLMProvider {
           providerName: this.config.name,
           model
         })
+      }
+      if (
+        event.type === "message_delta" &&
+        (event.delta?.stop_reason === "max_tokens" ||
+          event.delta?.stop_reason === "model_context_window_exceeded")
+      ) {
+        truncated = true
       }
       if (event.type === "message_start") {
         const usage = event.message?.usage

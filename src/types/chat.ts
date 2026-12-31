@@ -249,6 +249,8 @@ export interface ChatMessage {
      * the transient, non-persisted {@link ChatMessage.error}.
      */
     interrupted?: boolean
+    /** The model stopped at a length limit, not because it was finished. */
+    truncated?: boolean
     /** App-owned recovery card; never model output or model context. */
     permissionNotice?: PermissionNotice
   }
@@ -429,6 +431,8 @@ export interface ChatStreamMessage {
     cost_usd?: number
     sample_count?: number
     sample_duration?: number
+    /** The model stopped at a length limit, not because it was finished. */
+    truncated?: boolean
   }
 }
 

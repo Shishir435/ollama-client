@@ -1,7 +1,10 @@
 import type { TurnToast } from "@ollama-client/contracts/turns"
 import type { TurnSubmission } from "@/application/turns/turn-contract"
 import { clearAbortController } from "@/background/lib/abort-controller-registry"
-import { claimTurnExecution } from "@/background/turns/turn-execution"
+import {
+  claimTurnExecution,
+  turnsAllowed
+} from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import {
   attachDurableTurnObserver,
@@ -62,6 +65,8 @@ export const startDurableTurn = async (
   output: TurnOutput
 ): Promise<void> => {
   const observer = attachDurableTurnObserver(submission.id, output)
+  const held = turnsAllowed()
+  if (held) await held
   const release = claimTurnExecution(submission.id)
   if (!release) return
   const contextOptions = withLiveCallbacks(submission)

@@ -46,54 +46,53 @@ export const PromptTemplateList = ({
               open={isExpanded}
               onOpenChange={() => onToggleExpand(template.id)}>
               <Card>
-                <CollapsibleTrigger
-                  render={<div className="group cursor-pointer px-4" />}>
-                  <div className="flex items-center gap-2">
-                    <ChevronRight
-                      className={cn(
-                        "icon-md shrink-0 text-muted-foreground transition-transform duration-200",
-                        isExpanded && "rotate-90"
+                <div className="flex items-end gap-2 px-4">
+                  <CollapsibleTrigger
+                    render={
+                      <div className="group min-w-0 flex-1 cursor-pointer" />
+                    }>
+                    <div className="flex items-center gap-2">
+                      <ChevronRight
+                        className={cn(
+                          "icon-md shrink-0 text-muted-foreground transition-transform duration-200",
+                          isExpanded && "rotate-90"
+                        )}
+                      />
+                      <h3 className="flex-1 truncate font-medium">
+                        {template.title || t("tabs.inspector.untitled")}
+                      </h3>
+                      {template.category && (
+                        <Badge variant="outline" className="shrink-0">
+                          {template.category}
+                        </Badge>
                       )}
-                    />
-                    <h3 className="flex-1 truncate font-medium">
-                      {template.title || t("tabs.inspector.untitled")}
-                    </h3>
-                    {template.category && (
-                      <Badge variant="outline" className="shrink-0">
-                        {template.category}
-                      </Badge>
-                    )}
-                    {(template.usageCount || 0) > 0 && (
-                      <Badge
-                        variant="secondary"
-                        className="shrink-0 gap-1 px-1.5 py-0.5 text-xs">
-                        {template.usageCount}
-                      </Badge>
-                    )}
-                  </div>
-
-                  <div className="mt-2 flex items-center gap-2">
-                    <p className="flex-1 truncate text-sm text-muted-foreground">
+                      {(template.usageCount || 0) > 0 && (
+                        <Badge
+                          variant="secondary"
+                          className="shrink-0 gap-1 px-1.5 py-0.5 text-xs">
+                          {template.usageCount}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-2 truncate text-sm text-muted-foreground">
                       {template.description ||
                         template.userPrompt?.slice(0, 80) ||
                         t("settings.prompts.no_description")}
                     </p>
-                    <div className="flex shrink-0 gap-1">
-                      <CopyButton text={template.userPrompt} />
-                      <TooltipActionButton
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-destructive hover:bg-tint-danger-hover hover:text-destructive"
-                        label={t("settings.prompts.delete_dialog.confirm")}
-                        icon={<Trash2 className="icon-md" />}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setDeleteConfirmId(template.id)
-                        }}
-                      />
-                    </div>
+                  </CollapsibleTrigger>
+                  {/* Beside the header, not in it: a button holds no buttons. */}
+                  <div className="flex shrink-0 gap-1">
+                    <CopyButton text={template.userPrompt} />
+                    <TooltipActionButton
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-destructive hover:bg-tint-danger-hover hover:text-destructive"
+                      label={t("settings.prompts.delete_dialog.confirm")}
+                      icon={<Trash2 className="icon-md" />}
+                      onClick={() => setDeleteConfirmId(template.id)}
+                    />
                   </div>
-                </CollapsibleTrigger>
+                </div>
 
                 <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
                   <Separator />

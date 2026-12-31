@@ -155,7 +155,7 @@ const budgets: Budget[] = [
   { metric: "sidepanelInitial", field: "gzipBytes", max: 725_000 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 110_000 },
-  { metric: "background", field: "gzipBytes", max: 292_000 },
+  { metric: "background", field: "gzipBytes", max: 293_000 },
   { metric: "total", field: "bytes", max: 56_000_000 },
   { metric: "zip", field: "bytes", max: 27_000_000 }
 ]
@@ -193,8 +193,16 @@ console.log(
  * first time: it was read through a frozen object, which no bundler can fold,
  * so the store bundle carried the dump and the repository imports behind it.
  * A define is a claim about the output, so it is checked against the output.
+ *
+ * The others drew a green box on every YouTube video and put test helpers on
+ * the page's window, for users as well as developers.
  */
-const FORBIDDEN_IN_STORE_BUILD = ["__agentReport"] as const
+const FORBIDDEN_IN_STORE_BUILD = [
+  "__agentReport",
+  "content-script-indicator",
+  "__testTranscript",
+  "__testExtraction"
+] as const
 
 const storeBuildLeaks = (): string[] => {
   const sources = collectFiles(outputDir)

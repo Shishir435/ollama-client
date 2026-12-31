@@ -435,7 +435,7 @@
       "failed": "La búsqueda falló"
     },
     "backfill": {
-      "title": "Rellenar Historial de Chat",
+      "title": "Añadir chats antiguos a la memoria",
       "description": "Preparar todos los mensajes de chat existentes para buscarlos por significado",
       "error_label": "Error",
       "completed_label": "¡Completado!",
@@ -447,13 +447,13 @@
       "info_min_chars": "• Solo se incrustarán los mensajes con al menos 10 caracteres",
       "info_time_warning": "• Esto puede tardar un tiempo dependiendo del número de mensajes",
       "button_processing": "Procesando...",
-      "button_start": "Iniciar Relleno",
-      "button_completed": "Relleno Completado",
+      "button_start": "Añadir chats antiguos",
+      "button_completed": "Chats antiguos añadidos",
       "queued_label": "Reparación en cola",
       "queued_message": "La memoria de mensajes se reconstruirá en segundo plano. Puedes cerrar esta página; el trabajo interrumpido se reanuda al reiniciar la extensión.",
-      "failed": "Falló la reindexación",
+      "failed": "No se pudieron añadir los chats antiguos",
       "memory_disabled_title": "La memoria está desactivada",
-      "memory_disabled_description": "Activa la memoria para reindexar el historial de chats."
+      "memory_disabled_description": "Activa la memoria para añadir chats antiguos."
     },
     "send": {
       "send_message": "Enviar mensaje",
@@ -577,7 +577,8 @@
       "device": "Enviado a este equipo",
       "device_hint": "Tus mensajes van a un servidor que se ejecuta en este equipo. La extensión no puede ver si ese servidor los reenvía.",
       "remote": "Enviado a {{host}}",
-      "remote_hint": "Tus mensajes se envían por la red a {{host}} para que los responda."
+      "remote_hint": "Tus mensajes se envían por la red a {{host}} para que los responda.",
+      "device_short": "Este equipo"
     },
     "context": {
       "none": "Nada adjunto",
@@ -650,6 +651,7 @@
       "exported_json": "Chat exportado como JSON",
       "exported_pdf": "Chat exportado como PDF"
     },
+    "cut_off": "La respuesta alcanzó el límite de longitud del modelo y puede estar incompleta.",
     "empty_reply": {
       "no_text": "El modelo no devolvió texto. Reintenta o prueba otro modelo.",
       "thinking_only": "El modelo solo generó razonamiento, sin respuesta. Reintenta o prueba otro modelo."
@@ -868,7 +870,7 @@
         "remove_duplicates_confirm": "Solo se conserva la primera copia de cada mensaje guardado; el resto se elimina.",
         "remove_duplicates_success": "Se eliminaron {{deleted}} duplicados. Se mantuvieron {{kept}} incrustaciones únicas.",
         "remove_duplicates_error": "No se eliminaron los duplicados. Recarga la extensión y vuelve a intentarlo.",
-        "clear_chat_confirm": "Se eliminan los datos de búsqueda de todos tus chats. Los chats se conservan y puedes regenerar los datos más tarde con el relleno.",
+        "clear_chat_confirm": "Se eliminan los datos de búsqueda de todos tus chats. Los chats se conservan y «Añadir chats antiguos a la memoria» vuelve a crear los datos.",
         "clear_chat_success": "Se borraron {{count}} incrustaciones de chat.",
         "clear_chat_error": "No se borraron los datos de búsqueda de chats. Recarga la extensión y vuelve a intentarlo.",
         "clear_all_confirm": "Se eliminan los datos de búsqueda de tus chats, archivos subidos y páginas web guardadas. Tendrás que volver a añadir los archivos para buscar en ellos. No se puede deshacer.",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "Mostrar uso de tokens, duración y velocidad en el encabezado del chat"
     },
     "prompt_context_limits": {
-      "title": "Límites de contexto del prompt",
+      "title": "Cuánto texto se envía con una pregunta",
       "description": "Controla cuánto texto de páginas, archivos y herramientas se envía al modelo con cada mensaje. Menos es más rápido; más conserva más detalle. El resumen de una página entera siempre la lee completa.",
       "max_tab_context_chars": "Cuánto de cada página lee el modelo (caracteres)",
       "max_rag_context_chars": "Cuánto texto de tus archivos lee el modelo (caracteres)",
@@ -1443,7 +1445,7 @@
         "description": "Controlar el calentamiento del modelo y las opciones del tiempo de ejecución.",
         "keep_alive_label": "Mantener cargado",
         "keep_alive_description": "Cuánto tiempo mantener el modelo cargado después de una solicitud. Usa segundos o duraciones como 5m.",
-        "keep_alive_placeholder": "ej. 300, 5m, 0 para descargar",
+        "keep_alive_placeholder": "ej. 300, 5m, 0 para descargar, -1 para mantener",
         "warm_on_select_label": "Calentar modelo al seleccionar",
         "warm_on_select_description": "Pre-cargar el modelo al cambiar para recibir la primera respuesta más rápido.",
         "unload_on_switch_label": "Descargar modelo anterior al cambiar",
@@ -1489,7 +1491,7 @@
           "validation_max": "Debe ser como máximo {{max}}."
         },
         "seed": {
-          "label": "Semilla",
+          "label": "Semilla (-1 = aleatoria)",
           "validation_min": "Debe ser al menos {{min}}"
         },
         "num_ctx": {
@@ -1970,11 +1972,11 @@
       "other_ways": "Otras formas de añadir"
     },
     "memory": {
-      "title": "Memoria contextual",
-      "description": "Permite que la IA recuerde detalles de conversaciones pasadas para proporcionar respuestas personalizadas.",
+      "title": "Memoria de chats anteriores",
+      "description": "Las respuestas pueden usar detalles de tus chats anteriores.",
       "enable": {
         "label": "Activar memoria",
-        "description": "Cuando está habilitado, el historial de chat se almacena localmente y se utiliza para proporcionar contexto."
+        "description": "Se busca en tus chats anteriores y las partes que coinciden con una pregunta se envían con ella."
       },
       "clear": {
         "label": "Borrar memoria",
@@ -2132,7 +2134,8 @@
       "sort": {
         "recent": "Recientes",
         "popular": "Populares",
-        "alphabetical": "Alfabético"
+        "alphabetical": "Alfabético",
+        "label": "Ordenar por"
       },
       "new_template": "Nueva plantilla",
       "form": {
@@ -2398,7 +2401,7 @@
       "description": "Exporte o importe ajustes portátiles, historial de chat y bases de datos de incrustaciones sin incluir claves API ni estado exclusivo del dispositivo.",
       "export": {
         "label": "Exportar copia de seguridad que protege la privacidad",
-        "description": "Descargue ajustes portátiles y datos de usuario como ZIP. Se excluyen claves API, permisos, traspasos temporales y datos de recuperación. Las asignaciones de espacios de trabajo y las páginas guardadas no se incluyen.",
+        "description": "Descargue ajustes portátiles y datos de usuario como ZIP. Se excluyen claves API, permisos, traspasos temporales y datos de recuperación. Los espacios de trabajo, sus instrucciones y las páginas guardadas no se incluyen.",
         "button": "Exportar copia",
         "error_title": "Error al exportar",
         "incomplete": "Copia incompleta. Vuelve a intentarlo antes de sustituir o eliminar datos.",

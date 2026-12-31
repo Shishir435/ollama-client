@@ -6,6 +6,7 @@ import {
 } from "@/application/context/activity-labels"
 import type { SummaryDocument } from "@/lib/page-summary/page-sections"
 import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
+import { textTokens } from "@/lib/prompt-budget"
 import type {
   ActivityEvent,
   RagSource,
@@ -45,6 +46,9 @@ const CITATION_INSTRUCTION = "Cite document evidence as [doc-N].\n\n"
  */
 const MEMORY_INSTRUCTION =
   "The <memory> blocks are from the user's earlier chats. Use them only if the message is about them. Otherwise ignore them"
+
+/** Enough of a text to tell how many tokens its characters cost. */
+const DENSITY_SAMPLE_CHARS = 8000
 
 /** Pack structured evidence first; the receipt describes exactly these accepted bytes. */
 const packSources = (
@@ -108,6 +112,7 @@ export class ContextAssembly {
   private ragInstructionAdded = false
   private citationCount = 0
   private pageNote = ""
+  private tokensUsed = 0
 
   constructor(
     private readonly plan: ContextPlan,
@@ -137,11 +142,45 @@ export class ContextAssembly {
     )
   }
 
+  /**
+   * How many characters like these the window still has room for. The limits a
+   * user sets count characters, and a Chinese or Hindi one costs several times
+   * the tokens of an English one: a page inside the limit overfilled the
+   * window, and the question ended in an error.
+   */
+  private windowChars(texts: string[], share = 1): number {
+    const { tokenBudget } = this.plan
+    if (!Number.isFinite(tokenBudget)) return Infinity
+    let sample = ""
+    for (const text of texts) {
+      if (sample.length >= DENSITY_SAMPLE_CHARS) break
+      sample += text.slice(0, DENSITY_SAMPLE_CHARS - sample.length)
+    }
+    if (!sample) return Infinity
+    const free = Math.max(0, tokenBudget - this.tokensUsed) * share
+    return Math.floor((free * sample.length) / textTokens(sample))
+  }
+
+  /** Pages get the same part of the window as of the characters. */
+  private pageShare(maxChars: number): number {
+    const remaining = this.remainingRagBudget
+    return Number.isFinite(remaining) && remaining > 0
+      ? Math.min(1, maxChars / remaining)
+      : 1
+  }
+
   /** Whether these sources would go into the prompt complete, none cut or left out. */
   fits(sources: RagSource[], maxChars = Infinity): boolean {
     const packed = packSources(
       sources,
-      Math.min(maxChars, this.remainingRagBudget) -
+      Math.min(
+        maxChars,
+        this.remainingRagBudget,
+        this.windowChars(
+          sources.map(({ content }) => content),
+          this.pageShare(maxChars)
+        )
+      ) -
         this.pendingRagInstruction.length -
         this.separatorSize,
       this.citationCount
@@ -251,7 +290,8 @@ export class ContextAssembly {
     const packed = this.appendSources(
       sources,
       Math.min(maxChars, this.remainingRagBudget),
-      "tab"
+      "tab",
+      { share: this.pageShare(maxChars) }
     )
     this.tabContextTruncated ||=
       packed.some((source) => source.partial) || packed.length < sources.length
@@ -285,7 +325,9 @@ export class ContextAssembly {
       sources,
       this.remainingRagBudget,
       "stored",
-      `${MEMORY_INSTRUCTION}${this.context ? "." : " and answer normally."}\n\n`
+      {
+        ownInstruction: `${MEMORY_INSTRUCTION}${this.context ? "." : " and answer normally."}\n\n`
+      }
     )
     if (packed.length) {
       this.mergeSources(packed, query)
@@ -302,7 +344,11 @@ export class ContextAssembly {
     if (this.pageContextAdded) return
     const available = Math.max(
       0,
-      Math.min(maxChars, this.remainingRagBudget) - this.separatorSize
+      Math.min(
+        maxChars,
+        this.remainingRagBudget,
+        this.windowChars([contextText], this.pageShare(maxChars))
+      ) - this.separatorSize
     )
     const text = contextText.slice(0, available)
     if (!text) return
@@ -361,7 +407,8 @@ export class ContextAssembly {
         this.remainingRagBudget,
         overhead + Math.floor((this.remainingRagBudget - overhead) / shares)
       )
-      const packed = this.appendSources(matches, budget, "stored")
+      const share = 1 / shares
+      const packed = this.appendSources(matches, budget, "stored", { share })
       const baseSource = {
         id: fileId ?? `attached-${index}`,
         fileId,
@@ -382,7 +429,8 @@ export class ContextAssembly {
                 }))
               : [{ ...baseSource, content: file.text }],
             budget,
-            "stored"
+            "stored",
+            { share }
           )
       if (accepted.length) {
         this.mergeSources(accepted, query)
@@ -444,15 +492,30 @@ export class ContextAssembly {
     sources: RagSource[],
     budget: number,
     kind: "tab" | "stored",
-    /** Said in place of the rule for documents, which stays pending. */
-    ownInstruction?: string
+    {
+      ownInstruction,
+      share
+    }: {
+      /** Said in place of the rule for documents, which stays pending. */
+      ownInstruction?: string
+      /** The part of the free window these sources may take. */
+      share?: number
+    } = {}
   ): RagSource[] {
     if (!sources.some((source) => source.content)) return []
     const instruction = ownInstruction ?? this.pendingRagInstruction
     const { separatorSize } = this
     const packed = packSources(
       sources,
-      budget - instruction.length - separatorSize,
+      Math.min(
+        budget,
+        this.windowChars(
+          sources.map(({ content }) => content),
+          share
+        )
+      ) -
+        instruction.length -
+        separatorSize,
       this.citationCount
     )
     if (!packed.sources.length) return []
@@ -466,6 +529,8 @@ export class ContextAssembly {
   }
 
   private appendPlainContext(context: string): void {
+    if (Number.isFinite(this.plan.tokenBudget))
+      this.tokensUsed += textTokens(context)
     this.context = this.context
       ? `${this.context}${SEPARATOR}${context}`
       : context

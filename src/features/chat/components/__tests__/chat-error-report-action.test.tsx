@@ -783,4 +783,24 @@ describe("ChatErrorReportAction", () => {
       )
     )
   })
+
+  it("offers to compact only a chat that has something to shorten", () => {
+    const msg = {
+      role: "assistant" as const,
+      content: "too long",
+      timestamp: 1,
+      error: {
+        kind: "validation" as const,
+        code: "OLC-CONTEXT-TOO-LARGE" as const,
+        messageKey: "chat.errors.request_context_limit" as const
+      }
+    }
+    const { rerender } = render(<ChatErrorReportAction msg={msg} />)
+    expect(
+      screen.getByRole("button", { name: "smart.compact" })
+    ).toBeInTheDocument()
+
+    rerender(<ChatErrorReportAction msg={msg} canCompact={false} />)
+    expect(screen.queryByRole("button", { name: "smart.compact" })).toBeNull()
+  })
 })

@@ -13,6 +13,7 @@ import {
   type TabNoteReader
 } from "@/background/lib/turn-tab-notes"
 import { logger } from "@/lib/logger"
+import { requestSeed } from "@/lib/model-config-utils"
 import type { ChatRequest, LLMProvider } from "@/lib/providers/types"
 import {
   getDisabledConnectorIds,
@@ -205,7 +206,7 @@ export const buildChatRequest = (
   top_k: modelParams.top_k,
   repeat_penalty: modelParams.repeat_penalty,
   repeat_last_n: modelParams.repeat_last_n,
-  seed: modelParams.seed,
+  seed: requestSeed(modelParams.seed),
   num_ctx: contextWindowTokens,
   num_predict: modelParams.num_predict,
   min_p: modelParams.min_p,

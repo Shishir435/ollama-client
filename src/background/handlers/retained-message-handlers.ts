@@ -5,6 +5,7 @@ import {
 } from "@/background/handlers/handle-app-messages"
 import { handleOpenTabs } from "@/background/handlers/handle-browser-messages"
 import { handleGetModels } from "@/background/handlers/handle-get-models"
+import { handlePauseTurns } from "@/background/handlers/handle-pause-turns"
 import {
   handleListSelectionPrompts,
   handleLoadSelectionOverlay,
@@ -37,6 +38,10 @@ const retainedMessageHandlers = new Map<string, RetainedMessageHandler>([
   [
     MESSAGE_KEYS.APP.KEEP_TOOL_LOOP_ALIVE,
     (_message, _sender, response) => handleKeepToolLoopAlive(response)
+  ],
+  [
+    MESSAGE_KEYS.APP.PAUSE_TURNS,
+    (message, _sender, response) => handlePauseTurns(message, response)
   ],
   [
     MESSAGE_KEYS.APP.NOTIFY_JOB_COMPLETE,

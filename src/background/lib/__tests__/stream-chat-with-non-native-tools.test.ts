@@ -397,4 +397,62 @@ describe("streamChatWithNonNativeTools", () => {
     expect(visible).toContain("Text")
     expect(visible).toContain("done")
   })
+
+  const answer = async (...deltas: string[]) => {
+    const provider = scriptedProvider([
+      [...deltas.map((delta) => ({ delta })), { done: true }],
+      [{ delta: "after the tool" }, { done: true }]
+    ])
+    const chunks: ChatStreamMessage[] = []
+    const run = vi.fn(async () => ({ content: "ran" }))
+    await streamChatWithNonNativeTools({
+      provider,
+      request: { model: "m", messages: [{ role: "user", content: "hi" }] },
+      tools: [echoDef],
+      registry: registryWith(run),
+      onChunk: (chunk) => chunks.push(chunk),
+      ctx: {}
+    })
+    return { text: deltasOf(chunks), run }
+  }
+
+  it("keeps an answer that only writes about the tag", async () => {
+    const { text, run } = await answer(
+      "Wrap each call in <tool_call>",
+      " tags. Then close it with </tool_call> and wait."
+    )
+    expect(run).not.toHaveBeenCalled()
+    expect(text).toContain("Wrap each call in")
+    expect(text).toContain("and wait.")
+  })
+
+  it("shows the text after a call it could not read, without the call", async () => {
+    const { text, run } = await answer(
+      "One moment. <tool_call>{broken</tool_call>",
+      " The capital is Paris."
+    )
+    expect(run).not.toHaveBeenCalled()
+    expect(text).toBe("One moment.  The capital is Paris.")
+  })
+
+  it("does not show the start of a call that was cut off", async () => {
+    const { text } = await answer('Let me look. <tool_call>{"name":"ec')
+    expect(text).toBe("Let me look. ")
+  })
+
+  it("ignores a call the model only weighed up while reasoning", async () => {
+    const { text, run } = await answer(
+      '<think>Maybe <tool_call>{"name":"echo","arguments":{}}</tool_call>',
+      " No need.</think>The answer is 4."
+    )
+    expect(run).not.toHaveBeenCalled()
+    expect(text).toContain("</think>The answer is 4.")
+  })
+
+  it("runs a call made inside reasoning that was never closed", async () => {
+    const { run } = await answer(
+      '<think>I need it. <tool_call>{"name":"echo","arguments":{}}</tool_call>'
+    )
+    expect(run).toHaveBeenCalledOnce()
+  })
 })

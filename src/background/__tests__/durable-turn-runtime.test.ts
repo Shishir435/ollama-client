@@ -65,7 +65,7 @@ vi.mock("@/lib/repositories/turn-runs", () => ({
 }))
 
 vi.mock("@/lib/logger", () => ({
-  logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+  logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }))
 
 import type {

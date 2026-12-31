@@ -8,6 +8,7 @@ import type { TurnSubmission } from "@/application/turns/turn-contract"
 import { TurnService } from "@/application/turns/turn-service"
 import { resolveRetrievalToolsActive } from "@/background/handlers/handle-build-context"
 import { setAbortController } from "@/background/lib/abort-controller-registry"
+import { resolveContextTokenLimit } from "@/background/lib/context-token-limit"
 import { resolveContextLengthHint } from "@/background/lib/resolve-model-tools"
 import { withOpenPage } from "@/background/turns/open-page-context"
 import { withPageSummary } from "@/background/turns/page-summary-context"
@@ -118,12 +119,20 @@ export const withRetrievalToolState = async (
     ),
     resolveContextLengthHint(model, submission.providerId, signal)
   ])
+  const maxContextTokens = await resolveContextTokenLimit({
+    model,
+    providerId: submission.providerId,
+    messages: options.messages,
+    hint: contextLengthHint,
+    signal
+  })
   return {
     ...options,
     retrievalPolicy,
     retrievalToolsActive,
     signal,
-    ...(contextLengthHint ? { contextLengthHint } : {})
+    ...(contextLengthHint ? { contextLengthHint } : {}),
+    ...(maxContextTokens === undefined ? {} : { maxContextTokens })
   }
 }
 

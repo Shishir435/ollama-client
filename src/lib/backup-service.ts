@@ -4,7 +4,7 @@ import { z } from "zod"
 import { browser } from "@/lib/browser-api"
 import { PromptTemplateSchema, ThemeSchema } from "@/types/ui-state.schemas"
 import { MESSAGE_KEYS, STORAGE_KEYS } from "./constants"
-import { vectorDb } from "./embeddings/db"
+import { upgradeRestoredVectors, vectorDb } from "./embeddings/db"
 import { createAppError, getErrorMessage } from "./error-utils"
 import {
   KnowledgeFileRecordSchema,
@@ -98,7 +98,6 @@ const PortableSettingSchemas = new Map<string, z.ZodType>([
   [STORAGE_KEYS.THEME.PREFERENCE, z.union([ThemeSchema, ZustandThemeSchema])],
   [STORAGE_KEYS.SHORTCUTS, ZustandShortcutsSchema],
   [STORAGE_KEYS.BROWSER.EXCLUDE_URL_PATTERNS, z.array(z.string())],
-  [STORAGE_KEYS.TTS.AUTO_PLAY, z.boolean()],
   [STORAGE_KEYS.TTS.RATE, z.number().finite()],
   [STORAGE_KEYS.TTS.PITCH, z.number().finite()],
   [STORAGE_KEYS.TTS.VOICE_URI, z.string()],
@@ -139,6 +138,29 @@ const decodeStoredValue = (
   }
 }
 
+/**
+ * The export writes a field that holds `undefined` as a 0 it lists under
+ * `$types`. Read as it stands, that 0 made every backup with a knowledge set
+ * the user had created fail to restore.
+ */
+const withoutUndefinedFields = (row: unknown): unknown => {
+  const types = (row as { $types?: Record<string, unknown> } | null)?.$types
+  if (!types || typeof types !== "object") return row
+  const copy = structuredClone(row) as Record<string, unknown>
+  for (const [path, type] of Object.entries(types)) {
+    if (type !== "undef") continue
+    const keys = path.split(".")
+    const last = keys.pop() as string
+    const owner = keys.reduce<unknown>(
+      (value, key) => (value as Record<string, unknown> | undefined)?.[key],
+      copy
+    )
+    if (owner && typeof owner === "object")
+      delete (owner as Record<string, unknown>)[last]
+  }
+  return copy
+}
+
 const validateDexieExport = async (
   blob: Blob,
   databaseName: string,
@@ -171,7 +193,9 @@ const validateDexieExport = async (
     const rowSchema = rowSchemas[table.tableName]
     if (
       !rowSchema ||
-      table.rows.some((row) => !rowSchema.safeParse(row).success)
+      table.rows.some(
+        (row) => !rowSchema.safeParse(withoutUndefinedFields(row)).success
+      )
     ) {
       throw createAppError(`Invalid ${databaseName} backup rows`, {
         kind: "validation"
@@ -184,16 +208,18 @@ const validateDexieExport = async (
     })
 }
 
+/** Returns the version of the database the backup was made from. */
 const validateDexieMetadata = async (
   blob: Blob,
   databaseName: string
-): Promise<void> => {
+): Promise<number> => {
   const metadata = await peakImportFile(blob)
   if (metadata.data.databaseName !== databaseName) {
     throw createAppError(`Invalid ${databaseName} backup`, {
       kind: "validation"
     })
   }
+  return metadata.data.databaseVersion
 }
 
 const validatePortableSetting = (key: string, value: unknown): unknown => {
@@ -266,6 +292,22 @@ const requestLiveSqliteFlush = async (): Promise<void> => {
         error
       }
     )
+  }
+}
+
+/**
+ * Stops every running answer and holds back new ones. Rows are named by
+ * number, so an answer still being written would land on whichever restored
+ * message has that number.
+ */
+const pauseTurns = async (paused: boolean): Promise<void> => {
+  try {
+    await browser.runtime.sendMessage({
+      type: MESSAGE_KEYS.APP.PAUSE_TURNS,
+      payload: { paused }
+    })
+  } catch (error) {
+    logger.debug("No worker answered the pause request", "Backup", { error })
   }
 }
 
@@ -579,6 +621,16 @@ const importSqliteSection = async (
   }
 }
 
+/**
+ * The chat database was replaced and message ids may differ, so the vectors
+ * and index state kept for the old chats no longer match.
+ */
+const clearVectorsOfReplacedChats = async (): Promise<void> => {
+  await vectorDb.open()
+  const { clearChatVectorState } = await import("./app-reset")
+  await clearChatVectorState()
+}
+
 const importVectorSection = async (
   zip: JSZip,
   result: ImportResult
@@ -591,24 +643,20 @@ const importVectorSection = async (
         skipped: true,
         errorKey: "settings.migration.import_result.missing_section"
       }
-      if (result.database.ok) {
-        /**
-         * The chat database was replaced and message ids may differ, so the
-         * vectors and index state kept for the old chats no longer match.
-         */
-        await vectorDb.open()
-        const { clearChatVectorState } = await import("./app-reset")
-        await clearChatVectorState()
-      }
+      await clearVectorsOfReplacedChats()
       return
     }
     const blob = await file.async("blob")
-    await validateDexieMetadata(blob, "VectorDatabase")
+    const version = await validateDexieMetadata(blob, "VectorDatabase")
     await vectorDb.open()
+    /** Rows of an earlier version restore as they are; what it lacked is redone. */
+    const earlier = version < vectorDb.verno
     await importInto(vectorDb, blob, {
       overwriteValues: true,
-      clearTablesBeforeImport: true
+      clearTablesBeforeImport: true,
+      acceptVersionDiff: earlier
     })
+    if (earlier) await upgradeRestoredVectors()
     /**
      * The restored rows may be in the earlier vector shape; have the next
      * startup scan for them even if the rewrite had already finished.
@@ -617,6 +665,9 @@ const importVectorSection = async (
     result.dexie.vectorDb.ok = true
   } catch (error) {
     result.dexie.vectorDb = sectionFailure(error)
+    await clearVectorsOfReplacedChats().catch((cause) =>
+      logger.warn("Old chat vectors could not be cleared", "Backup", { cause })
+    )
   }
 }
 
@@ -771,6 +822,7 @@ export const backupService = {
         abortRemainingSections(result)
         return result
       }
+      await pauseTurns(true)
       let settingsFailed = false
       await withModelPreferenceImportLock(async () => {
         await importSqliteSection(zip, result)
@@ -807,6 +859,8 @@ export const backupService = {
           cause: error
         }
       )
+    } finally {
+      await pauseTurns(false)
     }
   }
 }

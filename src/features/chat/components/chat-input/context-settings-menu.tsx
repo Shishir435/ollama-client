@@ -1,4 +1,4 @@
-import { Captions, Layers } from "lucide-react"
+import { Captions, Layers, Plus } from "lucide-react"
 import { lazy, Suspense, type Ref, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TooltipActionButton } from "@/components/actions"
@@ -169,7 +169,7 @@ export const ContextSettingsMenu = ({
              * opening the sheet. Nothing attached shows no badge.
              */
             <span className="relative inline-flex">
-              <Layers className="icon-sm" aria-hidden="true" />
+              <Plus className="icon-sm" aria-hidden="true" />
               {contextCount > 0 && (
                 <span
                   aria-hidden="true"

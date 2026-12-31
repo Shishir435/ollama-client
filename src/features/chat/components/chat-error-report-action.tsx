@@ -86,7 +86,8 @@ export const ChatErrorReportAction = ({
   sessionId,
   onRetry,
   onContinue,
-  showSupportTools = true
+  showSupportTools = true,
+  canCompact = true
 }: {
   msg: ChatMessage
   sessionId?: string
@@ -99,6 +100,8 @@ export const ChatErrorReportAction = ({
    * tooling turned a long chat into a wall of bug-report buttons.
    */
   showSupportTools?: boolean
+  /** False for a first question, which has no conversation to shorten. */
+  canCompact?: boolean
 }) => {
   const { t } = useTranslation()
   const modelMenu = useContext(ChatModelMenuContext)
@@ -262,7 +265,7 @@ export const ChatErrorReportAction = ({
     retry: onRetry,
     continueTurn: onContinue,
     openModelMenu: modelMenu?.openModelMenu,
-    compact: showSupportTools ? requestCompact : undefined,
+    compact: showSupportTools && canCompact ? requestCompact : undefined,
     ageMs: msg.timestamp ? Math.max(0, now - msg.timestamp) : 0,
     openSettings: (focusId, providerId) =>
       void openSettingsFocus(focusId, { providerId })

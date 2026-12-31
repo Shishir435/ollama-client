@@ -434,38 +434,52 @@ function CapacityPanel({
         type="button"
         variant="ghost"
         size="icon"
+        className="gap-1 @md:w-auto @md:px-1.5"
         label={label + " " + usage}
         aria-haspopup="dialog"
         aria-describedby={tooltipId}
         onClick={() => setOpen(true)}
         icon={
-          <svg
-            viewBox="0 0 20 20"
-            className={cn("icon-md", tone)}
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5">
-            <circle
-              cx="10"
-              cy="10"
-              r="8"
-              className="text-muted-foreground/30"
-            />
-            <circle
-              cx="10"
-              cy="10"
-              r="8"
-              pathLength="100"
-              transform="rotate(-90 10 10)"
-              strokeDasharray="100"
-              strokeDashoffset={100 - (resolving ? 0 : Math.min(100, percent))}
-              className="motion-safe:transition-[stroke-dashoffset]"
-            />
-            {!resolving && percent > 100 && (
-              <path d="M10 6v5m0 3v.1" strokeWidth="2" strokeLinecap="round" />
+          <>
+            <svg
+              viewBox="0 0 20 20"
+              className={cn("icon-md", tone)}
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5">
+              <circle
+                cx="10"
+                cy="10"
+                r="8"
+                className="text-muted-foreground/30"
+              />
+              <circle
+                cx="10"
+                cy="10"
+                r="8"
+                pathLength="100"
+                transform="rotate(-90 10 10)"
+                strokeDasharray="100"
+                strokeDashoffset={
+                  100 - (resolving ? 0 : Math.min(100, percent))
+                }
+                className="motion-safe:transition-[stroke-dashoffset]"
+              />
+              {!resolving && percent > 100 && (
+                <path
+                  d="M10 6v5m0 3v.1"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              )}
+            </svg>
+            {!resolving && (
+              <span className="hidden text-xs tabular-nums @md:inline">
+                {percent}%
+              </span>
             )}
-          </svg>
+          </>
         }
         tooltipClassName="block w-64 max-h-[min(80vh,var(--available-height))] overflow-y-auto rounded-panel border bg-popover p-3 text-popover-foreground shadow-lg [&>[data-slot=tooltip-arrow]]:hidden"
         tooltip={

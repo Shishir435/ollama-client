@@ -52,17 +52,9 @@ const startOwner = async (): Promise<void> => {
   await module.ensurePersistenceOwnerReady()
 }
 
-/**
- * True where a persistence owner is neither wanted nor reachable: unit tests
- * with a minimal chrome mock, and benchmark builds whose section 9.4 spike
- * owner claims the one offscreen slot Chromium allows per extension.
- * Registering the production topology beside the spike would race for that
- * slot and silently drop the spike's owner RPC when createDocument loses.
- */
+/** True where no owner can be reached: unit tests with a minimal chrome mock. */
 const hasNoOwnerTopology = (): boolean =>
-  !chrome?.runtime?.onMessage?.addListener ||
-  (typeof __SPIKE_OPFS_OWNER__ !== "undefined" && __SPIKE_OPFS_OWNER__) ||
-  (typeof __SPIKE_OPFS_OWNER_MV2__ !== "undefined" && __SPIKE_OPFS_OWNER_MV2__)
+  !chrome?.runtime?.onMessage?.addListener
 
 /**
  * Start the persistence topology, or join the start already in progress.

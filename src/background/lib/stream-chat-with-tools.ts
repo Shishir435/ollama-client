@@ -14,7 +14,7 @@ import type {
   ToolResultProvenance
 } from "@/lib/tools"
 import type { ChatMessage, ChatStreamMessage } from "@/types"
-import { packProviderRequest } from "./request-budget"
+import { packProviderRequest, toolResultTokenLimit } from "./request-budget"
 import { terminalChunkPayload } from "./terminal-chunk-payload"
 import {
   buildImageMessage,
@@ -237,7 +237,7 @@ export const streamChatWithTools = async ({
     () => ({
       iteration: 0,
       phase: "model",
-      taintGeneration: 0,
+      taintGeneration: ctx.taintGeneration ?? 0,
       workingMessages: [...request.messages],
       toolRuns: []
     })
@@ -309,7 +309,15 @@ export const streamChatWithTools = async ({
           : undefined,
         coordinator.hasCheckpointWriter
           ? () => coordinator.checkpoint()
-          : undefined
+          : undefined,
+        () =>
+          toolResultTokenLimit({
+            provider,
+            request: { ...request, messages: workingMessages },
+            contextWindow: contextWindowTokens ?? Infinity,
+            collected: [...toolResultMessages, ...imageMessages],
+            outstanding: coordinator.outstandingCalls
+          })
       )
       onChunk({ toolRuns: [...toolRuns] })
 

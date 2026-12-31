@@ -342,6 +342,29 @@ const buildSourceVectorDocument = (
   }
 }
 
+/** A page of this many passages is embedded whole in about a second. */
+const EMBEDDED_AT_ONCE = 40
+/** With fewer passages than this to choose from, wording alone decides too much. */
+const MIN_WORDED_PASSAGES = 12
+
+/**
+ * Which passages of a long page to embed for this question. Embedding all of a
+ * long page is most of the wait before the first answer about it, so when the
+ * wording already points at enough passages, only the best are embedded.
+ *
+ * Every passage is embedded when the wording points nowhere, or at a few: the
+ * question is in another language, or uses other words than the page.
+ */
+const passagesToEmbed = (query: string, texts: string[]): number[] => {
+  const all = [...texts.keys()]
+  if (texts.length <= EMBEDDED_AT_ONCE) return all
+  if (!matchByWording(query, texts).some(Boolean)) return all
+  const worded = rankByKeyword(query, texts)
+  return worded.length < MIN_WORDED_PASSAGES
+    ? all
+    : worded.slice(0, EMBEDDED_AT_ONCE)
+}
+
 /** The setting counts closeness from 0 to 1; cosine runs from -1 to 1. */
 const isRelevant = (cosine: number, threshold: number): boolean =>
   (cosine + 1) / 2 >= threshold
@@ -362,7 +385,8 @@ const rankSourceChunks = ({
   query: string
   chunks: ChunkDocument[]
   queryEmbedding: EmbeddingResult
-  embeddings: Array<EmbeddingResult | EmbeddingError>
+  /** By position; a passage that was not embedded has none. */
+  embeddings: Map<number, EmbeddingResult | EmbeddingError>
   minSimilarity?: number
   timestamp: number
 }): EnhancedSearchResult[] => {
@@ -395,11 +419,11 @@ const rankSourceChunks = ({
     }
   ])
   const ranked = [...fused].map(([index, score]): EnhancedSearchResult => {
-    const result = embeddings[index]
+    const result = embeddings.get(index)
     return {
       document: buildSourceVectorDocument(
         chunks[index],
-        "error" in result ? [] : result.embedding,
+        !result || "error" in result ? [] : result.embedding,
         timestamp
       ),
       score,
@@ -539,16 +563,22 @@ export async function retrieveContextFromSources(
     return buildKeywordFallbackContext(query, worded, options, timestamp)
   }
 
+  const chosen = options.matchesOnly
+    ? [...texts.keys()]
+    : passagesToEmbed(query, texts)
+  const embedded = await generateEmbeddingsBatch(
+    chosen.map((index) => texts[index]),
+    undefined,
+    undefined,
+    options.signal,
+    plan
+  )
   const results = rankSourceChunks({
     query,
     chunks,
     queryEmbedding,
-    embeddings: await generateEmbeddingsBatch(
-      texts,
-      undefined,
-      undefined,
-      options.signal,
-      plan
+    embeddings: new Map(
+      chosen.map((index, position) => [index, embedded[position]])
     ),
     minSimilarity: options.minSimilarity,
     timestamp

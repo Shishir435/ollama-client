@@ -13,6 +13,7 @@ vi.mock("../legacy-blob-reader", () => legacyBlob)
 const importResults: ImportResult[] = []
 /** Queued `surveyDb` answers; falls back to a sound survey of the fixture. */
 const surveyResults: SurveyResult[] = []
+let surveyFailure: string | undefined
 
 /** Every op the host sent the worker, in order. */
 const workerOps: { op?: string; backend?: string }[] = []
@@ -31,6 +32,10 @@ class StubWorker {
     const op = payload.request?.op
     if (payload.request) workerOps.push(payload.request)
     queueMicrotask(() => {
+      if (op === "surveyDb" && surveyFailure) {
+        this.onmessage?.({ data: { id, ok: false, error: surveyFailure } })
+        return
+      }
       if (op === "surveyDb") {
         this.onmessage?.({
           data: {
@@ -114,6 +119,7 @@ describe("legacy-blob migration verification", () => {
     store.clear()
     importResults.length = 0
     surveyResults.length = 0
+    surveyFailure = undefined
     workerOps.length = 0
     legacyBlob.readLegacyBlobBytes.mockReset()
     legacyBlob.readLegacyBlobBytes.mockResolvedValue(
@@ -209,6 +215,24 @@ describe("legacy-blob migration verification", () => {
         }
       })
     )
+  })
+
+  it("serves the old database when it cannot even be measured", async () => {
+    surveyFailure = "database disk image is malformed"
+    const { ensureMigrated } = await loadHost()
+
+    await expect(ensureMigrated()).resolves.toBeUndefined()
+
+    expect(store.has(BACKEND_KEY)).toBe(false)
+    expect(workerOps).toContainEqual(
+      expect.objectContaining({ op: "setBackend", backend: "legacy" })
+    )
+    expect(receipt()).toMatchObject({
+      outcome: "failed",
+      attempts: 1,
+      sourceBytes: 4,
+      failure: "database disk image is malformed"
+    })
   })
 
   it("records an import failure the worker reported", async () => {

@@ -356,11 +356,6 @@ export const STORAGE_KEY_REGISTRY: Record<string, StorageKeyMetadata> = {
     scope: "device-local",
     reason: DEVELOPMENT ? "Installed voices differ per browser/device." : ""
   },
-  [STORAGE_KEYS.TTS.AUTO_PLAY]: {
-    key: STORAGE_KEYS.TTS.AUTO_PLAY,
-    scope: "sync-safe",
-    reason: DEVELOPMENT ? "Speech preference." : ""
-  },
   [STORAGE_KEYS.EMBEDDINGS.BUNDLED_NOTICE_DISMISSED]: {
     key: STORAGE_KEYS.EMBEDDINGS.BUNDLED_NOTICE_DISMISSED,
     scope: "device-local",
