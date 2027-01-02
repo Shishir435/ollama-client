@@ -909,9 +909,10 @@ describe("messages", () => {
     expect(mockedRun.mock.calls).toEqual([
       ["BEGIN IMMEDIATE"],
       ["UPDATE sessions SET currentLeafId = ? WHERE id = ?", [9, "s1"]],
-      [expect.stringContaining("INSERT OR IGNORE"), [10, expect.any(Number)]],
-      [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
-      [expect.stringContaining("INSERT OR IGNORE"), [12, expect.any(Number)]],
+      [
+        expect.stringContaining("INSERT OR IGNORE"),
+        [expect.any(Number), "[10,11,12]"]
+      ],
       [expect.stringContaining("UPDATE files SET data"), ["s1", "[10,11,12]"]],
       ["DELETE FROM files WHERE messageId IN (?, ?, ?)", [10, 11, 12]],
       [expect.stringContaining("DELETE FROM agent_runs"), [10, 11, 12]],
@@ -935,8 +936,10 @@ describe("messages", () => {
     })
     expect(mockedRun.mock.calls).toEqual([
       ["BEGIN IMMEDIATE"],
-      [expect.stringContaining("INSERT OR IGNORE"), [10, expect.any(Number)]],
-      [expect.stringContaining("INSERT OR IGNORE"), [11, expect.any(Number)]],
+      [
+        expect.stringContaining("INSERT OR IGNORE"),
+        [expect.any(Number), "[10,11]"]
+      ],
       [expect.stringContaining("UPDATE files SET data"), ["s1", "[10,11]"]],
       ["DELETE FROM files WHERE messageId IN (?, ?)", [10, 11]],
       [expect.stringContaining("DELETE FROM agent_runs"), [10, 11]],

@@ -142,6 +142,17 @@ export const ChatMessageList = ({
   }, [filteredMessages])
 
   const busy = isLoading || isStreaming
+  /**
+   * Virtuoso keeps the list hidden until it has scrolled to its first
+   * position. In a new chat there is nowhere to scroll to, and a fast answer
+   * grew the row before the scroll settled, so the whole answer stayed
+   * invisible. Such a list starts at the top, and following takes over.
+   */
+  const [openAtEnd] = useState(
+    () =>
+      displayMessages.length > 2 ||
+      !(busy || displayMessages.at(-1)?.role === "user")
+  )
   const { isFollowing, onAtBottomChange, pause, resume, listProps } =
     useFollowAnswer({
       busy,
@@ -234,7 +245,7 @@ export const ChatMessageList = ({
          */
         defaultItemHeight={96}
         increaseViewportBy={{ top: 240, bottom: 240 }}
-        initialTopMostItemIndex={lastVirtualIndex}
+        {...(openAtEnd ? { initialTopMostItemIndex: lastVirtualIndex } : {})}
         startReached={() => {
           if (hasMore) {
             onLoadMore()

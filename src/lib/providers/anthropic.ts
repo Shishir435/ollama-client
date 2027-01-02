@@ -11,6 +11,7 @@ import {
   throwProviderRefusal,
   throwProviderResponseError
 } from "@/lib/providers/provider-errors"
+import { readToolArguments } from "@/lib/tools/tool-arguments"
 import type { ToolCall, ToolDefinition } from "@/lib/tools/types"
 import type { ChatMessage, ChatStreamMessage, ProviderModel } from "@/types"
 import { ANTHROPIC_PROVIDER_CAPABILITIES } from "./capabilities"
@@ -27,6 +28,7 @@ import {
 } from "./reasoning-effort"
 import { decodeProviderJson } from "./response-decoding"
 import { resolveProviderServiceProfile } from "./service-profile"
+import { sseData } from "./sse"
 import { createToolCallId } from "./tool-call-id"
 import type {
   ChatRequest,
@@ -565,40 +567,17 @@ export class AnthropicProvider implements LLMProvider {
     const emitDone = () => {
       if (emittedDone) return
       emittedDone = true
-      const toolCalls: ToolCall[] = [...toolBlocks.values()].map((block) => {
-        let args: Record<string, unknown> = {}
-        try {
-          const parsed = block.input ? JSON.parse(block.input) : {}
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            args = parsed as Record<string, unknown>
-          }
-        } catch {
-          // Malformed model JSON becomes empty args; registry validation
-          // returns a model-visible tool error instead of crashing the turn.
-        }
-        return {
-          id: block.id,
-          name: block.name,
-          arguments: args
-        }
-      })
-      for (const [index, tool] of toolBlocks) {
-        let input: Record<string, unknown> = {}
-        try {
-          const parsed = tool.input ? JSON.parse(tool.input) : {}
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            input = parsed as Record<string, unknown>
-          }
-        } catch {
-          // The normalized tool call below intentionally uses the same empty
-          // input fallback so replay and execution cannot diverge.
-        }
+      const toolCalls: ToolCall[] = []
+      for (const [index, { id, name, input }] of toolBlocks) {
+        const call = { id, name, ...readToolArguments(input) }
+        toolCalls.push(call)
+        /** Replay carries the same input, so it and execution cannot diverge. */
         contentBlocks.set(index, {
           ...contentBlocks.get(index),
           type: "tool_use",
-          id: tool.id,
-          name: tool.name,
-          input
+          id,
+          name,
+          input: call.arguments
         })
       }
       const artifact = replayArtifact()
@@ -619,12 +598,10 @@ export class AnthropicProvider implements LLMProvider {
     }
 
     const parseEvent = (line: string): AnthropicStreamEvent | null => {
-      const trimmed = line.trim()
-      if (!trimmed.startsWith("data: ")) return null
+      const payload = sseData(line.trim())
+      if (payload === undefined) return null
       try {
-        const parsed = AnthropicStreamEventSchema.safeParse(
-          JSON.parse(trimmed.slice(6))
-        )
+        const parsed = AnthropicStreamEventSchema.safeParse(JSON.parse(payload))
         if (!parsed.success) {
           logger.warn(
             "Ignored invalid Anthropic SSE event",

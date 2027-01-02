@@ -138,6 +138,29 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `olc` keeps running when Codex stops during a tool call.
 - Web pages can no longer read or press the toolbar on selected text, which shows
   your saved prompts and the answers.
+- An approval card names the tool that is asking, and a tool asks each time, also
+  with servers that number their calls afresh in every round. Before, the card
+  could show an earlier tool, and a second request could wait forever.
+- A tool call whose arguments are cut off or damaged is sent back to the model
+  instead of running with none, and arguments sent as text are read.
+- Servers that leave out the space after `data:` no longer seem to answer nothing.
+- The first answer of a new chat no longer stays invisible while it streams from
+  a fast model.
+- An answer interrupted by the browser keeps its text when starting it again
+  fails, and offers Continue.
+- A deleted message no longer comes back when the side panel closes within the
+  Undo time.
+- Deleting a chat stops the answer still being written in it.
+- Restoring a backup made during an answer or a model download no longer asks the
+  question again or restarts the download.
+- Editing a saved prompt keeps the spaces you type and lets you clear the text to
+  write it anew. Changes are saved when you leave a field.
+- Auto cleanup no longer deletes the text of files you added.
+- Summarizing several files reads some of each instead of only the first.
+- A file with too much text is refused at once, not after minutes of indexing.
+- Connector tools may take two minutes, as intended, not one.
+- Very long pages are read up to three times as fast and no longer freeze the tab
+  for several seconds.
 
 ## [0.16.1]
 

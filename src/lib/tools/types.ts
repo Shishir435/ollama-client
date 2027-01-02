@@ -161,6 +161,14 @@ export interface ToolCall {
   name: string
   /** Parsed argument object (never a raw JSON string). */
   arguments: Record<string, unknown>
+  /** What the model sent was not an argument object, so `arguments` is empty. */
+  argumentsUnreadable?: boolean
+  /**
+   * The app's own id for this call, unique across the turn. Some servers reuse
+   * `id` in every round (`call_0`), which is right on the wire and wrong for
+   * telling an approval or an interrupted run from an earlier one.
+   */
+  runId?: string
 }
 
 export interface ToolResultSource {

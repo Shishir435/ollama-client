@@ -46,8 +46,13 @@ const LINES = new Set([
 
 const LIST_INDENT = "  "
 
+/**
+ * Keeps the text in pieces. Looking at the end of one growing string made the
+ * browser copy all of it for each word, which froze long pages for seconds.
+ */
 class TextWriter {
-  private text = ""
+  /** Never holds an empty piece, so the last one tells how the text ends. */
+  private parts: string[] = []
   private breaks = 0
   /** A bullet or heading mark, held until there is text to put it before. */
   private mark = ""
@@ -70,29 +75,45 @@ class TextWriter {
       if (words && !this.breaks) this.space()
       return
     }
-    if (this.breaks || !this.text) this.write(words.trimStart())
-    else if (/\s$/.test(this.text)) this.text += words.trimStart()
-    else this.text += words
+    if (this.breaks || !this.parts.length) this.write(words.trimStart())
+    else this.add(this.endsInSpace() ? words.trimStart() : words)
   }
 
   verbatim(value: string) {
     this.write(value)
   }
 
+  private endsInSpace() {
+    return /\s$/.test(this.parts.at(-1) ?? "")
+  }
+
+  private add(value: string) {
+    if (value) this.parts.push(value)
+  }
+
   private space() {
-    if (this.text && !/\s$/.test(this.text)) this.text += " "
+    if (this.parts.length && !this.endsInSpace()) this.add(" ")
+  }
+
+  private trimEnd() {
+    while (this.parts.length) {
+      const last = this.parts.pop()?.trimEnd()
+      if (!last) continue
+      this.parts.push(last)
+      return
+    }
   }
 
   private write(value: string) {
-    this.text = this.text.trimEnd()
-    if (this.text) this.text += "\n".repeat(this.breaks)
-    this.text += this.mark + value
+    this.trimEnd()
+    if (this.parts.length) this.add("\n".repeat(this.breaks))
+    this.add(this.mark + value)
     this.mark = ""
     this.breaks = 0
   }
 
   toString() {
-    return this.text.trim()
+    return this.parts.join("").trim()
   }
 }
 

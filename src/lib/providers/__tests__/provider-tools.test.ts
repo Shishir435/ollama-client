@@ -587,6 +587,58 @@ describe("provider tool calling — stream parsing", () => {
     ])
   })
 
+  it.each([
+    ["an object sent twice encoded", '"{\\"city\\":\\"Paris\\"}"', false],
+    ["JSON that was cut off", '{"city":"Par', true],
+    ["a list", '["Paris"]', true]
+  ])("reads or flags %s as tool arguments", async (_name, args, unreadable) => {
+    const call = { function: { name: "get_weather", arguments: args } }
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      streamResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", ...call }] } }] })}\n`,
+        `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "tool_calls" }] })}\n`,
+        "data: [DONE]\n"
+      ])
+    )
+    const openai: ChatStreamMessage[] = []
+    await new OpenAICompatibleProvider(openaiConfig).streamChat(
+      baseRequest,
+      collect(openai)
+    )
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      streamResponse([
+        `${JSON.stringify({ message: { role: "assistant", content: "", tool_calls: [call] }, done: false })}\n`,
+        `${JSON.stringify({ done: true })}\n`
+      ])
+    )
+    const ollama: ChatStreamMessage[] = []
+    await new OllamaProvider(ollamaConfig).streamChat(
+      baseRequest,
+      collect(ollama)
+    )
+
+    for (const chunks of [openai, ollama]) {
+      const [read] = chunks.flatMap((chunk) => chunk.toolCalls ?? [])
+      expect(read.arguments).toEqual(unreadable ? {} : { city: "Paris" })
+      expect(read.argumentsUnreadable ?? false).toBe(unreadable)
+    }
+  })
+
+  it("reads server-sent events that leave out the space after data:", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      streamResponse([
+        `data:${JSON.stringify({ choices: [{ delta: { content: "Hello" } }] })}\n`,
+        "data:[DONE]\n"
+      ])
+    )
+    const chunks: ChatStreamMessage[] = []
+    await new OpenAICompatibleProvider(openaiConfig).streamChat(
+      baseRequest,
+      collect(chunks)
+    )
+    expect(chunks.map((chunk) => chunk.delta ?? "").join("")).toBe("Hello")
+  })
+
   it("keeps whole tool calls from a server that sends no index", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       streamResponse([

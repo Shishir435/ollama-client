@@ -1,6 +1,7 @@
 import type { ToolDefinition, ToolParameterSchema } from "@/lib/tools/types"
 import { effectiveConnectorRisk } from "./connector-risk"
 import {
+  CALL_TIMEOUT_MS,
   MAX_TOOL_SCHEMA_CHARS,
   type StoredConnector,
   type StoredConnectorTool
@@ -187,6 +188,7 @@ export const buildConnectorToolIndex = (
           risk: effectiveConnectorRisk(tool),
           resultProvenance: "web-untrusted",
           requires: ["network"],
+          runtime: { timeoutMs: CALL_TIMEOUT_MS },
           grantScopeResolver: () => connectorGrantScope(connector, tool.name)
         }
       })

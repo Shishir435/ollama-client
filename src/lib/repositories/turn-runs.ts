@@ -456,6 +456,21 @@ export const getActiveTurnId = async (
     : null
 }
 
+/** The chat's turns that have not ended, for a delete that must stop them. */
+export const getUnfinishedTurns = async (
+  sessionId: string
+): Promise<CancelledTurnRecord[]> => {
+  const rows = await query(
+    `SELECT id, assistantMessageId FROM turn_runs
+      WHERE sessionId = ? AND status IN (${OWNED_STATUS_LIST})`,
+    [sessionId]
+  )
+  return decodeRows(CancellingRowSchema, rows, TABLE).map((row) => ({
+    id: row.id,
+    assistantMessageId: row.assistantMessageId ?? undefined
+  }))
+}
+
 /**
  * Whether the background still writes an answer in this chat, with or without
  * a surface showing it. A stopped turn does not count, nor one whose answer is

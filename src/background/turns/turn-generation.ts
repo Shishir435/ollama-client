@@ -28,6 +28,7 @@ import { isAbortError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import {
   appendMessage,
+  getMessage,
   getSession,
   updateMessage,
   updateMessageWithImages
@@ -55,6 +56,39 @@ export const persistAssistant = async (
     ? updateMessageWithImages(assistantMessageId, updates, assistant.images)
     : updateMessage(assistantMessageId, updates)
 }
+
+type WrittenAnswer = Pick<ChatMessage, "content" | "thinking">
+
+/** The text the row already holds, unless it is the account of a failure. */
+const writtenAnswer = async (
+  assistantMessageId: number
+): Promise<WrittenAnswer | undefined> => {
+  try {
+    const row = await getMessage(assistantMessageId)
+    return row?.content.trim() && !row.error
+      ? { content: row.content, thinking: row.thinking }
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * A turn taken up again after its worker died starts over. Until the new answer
+ * has text of its own, the old one stays: blanked first, it was lost for good
+ * when the second try failed.
+ */
+const keepingWritten = (
+  message: ChatMessage,
+  written: WrittenAnswer | undefined
+): ChatMessage =>
+  written && !message.content.trim()
+    ? {
+        ...message,
+        content: written.content,
+        thinking: message.thinking || written.thinking
+      }
+    : message
 
 /**
  * Record a failed turn on its assistant row.
@@ -109,8 +143,12 @@ export const persistTurnFailure = async (
    */
   const silent =
     error instanceof DurableTurnGenerationError ? error.partial : undefined
+  /** An earlier worker may have written half the answer before this run failed. */
+  const kept = await writtenAnswer(assistantMessageId)
   await updateMessage(assistantMessageId, {
-    content: failure?.userMessage || failure?.message || fallback,
+    ...(kept
+      ? {}
+      : { content: failure?.userMessage || failure?.message || fallback }),
     done: true,
     error: recorded,
     ...(silent?.metrics ? { metrics: silent.metrics } : {}),
@@ -184,7 +222,14 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         (await getSession(submission.sessionId)) ?? undefined
       ))
 
-    await persistAssistant(resolvedAssistantId, assistant)
+    const written =
+      assistantMessageId === undefined
+        ? undefined
+        : await writtenAnswer(assistantMessageId)
+    await persistAssistant(
+      resolvedAssistantId,
+      keepingWritten(assistant, written)
+    )
     const { usedContextChunks } = context.result.promptContextStats
     /** A page read without a search has no passages, and is a source all the same. */
     if (context.result.ragSources || usedContextChunks.length) {
@@ -267,6 +312,24 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
         return
       }
       const message = parsed.data
+      /**
+       * It ends with no text of its own, so the old text is the answer again. A
+       * panel that followed this try was sent it blank, and gets it back here.
+       */
+      if (
+        written &&
+        message.type === CHAT_STREAM_EVENT_TYPES.CHUNK &&
+        (message.error || message.aborted) &&
+        !state.assistant.content.trim()
+      )
+        receive({
+          version: 1,
+          type: CHAT_STREAM_EVENT_TYPES.CHUNK,
+          prepend: written.content,
+          ...(written.thinking && !state.assistant.thinking
+            ? { thinkingDelta: written.thinking }
+            : {})
+        })
       const reduction = reduceStreamEvent(state, message)
       state = reduction.state
       if (!reduction.dropped) {
@@ -288,7 +351,9 @@ export const makeGenerationOwner = (): TurnGenerationOwner => ({
                 done: true,
                 error: reduction.terminal.error
               }
-            : state.assistant
+            : reduction.terminal
+              ? state.assistant
+              : keepingWritten(state.assistant, written)
         persistence.schedule(durableAssistant)
       }
       if (reduction.terminal) completion.terminal = reduction.terminal

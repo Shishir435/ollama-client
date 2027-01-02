@@ -10,7 +10,10 @@ import {
   runPreparedToolCall
 } from "@/background/lib/tool-execution"
 import { getToolFamily } from "@/lib/tools/tool-families"
-import { DEFAULT_TOOL_TIMEOUT_MS } from "@/lib/tools/tool-policy"
+import {
+  DEFAULT_TOOL_TIMEOUT_MS,
+  resolveToolRuntimePolicy
+} from "@/lib/tools/tool-policy"
 import { ToolRegistry } from "@/lib/tools/tool-registry"
 import { ConnectorClientPool } from "../connector-clients"
 import {
@@ -20,6 +23,7 @@ import {
 import { buildConnectorToolIndex, connectorSlug } from "../connector-tool-index"
 import { createConnectorToolSource } from "../connector-tool-source"
 import {
+  CALL_TIMEOUT_MS,
   MAX_TOOL_SCHEMA_CHARS,
   type StoredConnector,
   type StoredConnectorTool
@@ -113,6 +117,14 @@ describe("buildConnectorToolIndex", () => {
     const bAlone = nameOf([b], "b", "send")
     expect(bAlone).toBe("mail_send")
     expect(bAlone).not.toBe(aSend)
+  })
+
+  it("gives a tool as long as its transport allows, not the built-in minute", () => {
+    const [entry] = buildConnectorToolIndex([connector()])
+    expect(resolveToolRuntimePolicy(entry.definition).timeoutMs).toBe(
+      CALL_TIMEOUT_MS
+    )
+    expect(CALL_TIMEOUT_MS).toBeGreaterThan(DEFAULT_TOOL_TIMEOUT_MS)
   })
 
   it("keeps clear of built-in tool names", () => {
@@ -294,7 +306,7 @@ describe("connector tool source", () => {
       const running = runPreparedToolCall(prepared, registry, {})
       const transportSignal = await dispatched
 
-      await vi.advanceTimersByTimeAsync(DEFAULT_TOOL_TIMEOUT_MS)
+      await vi.advanceTimersByTimeAsync(CALL_TIMEOUT_MS)
       const { result } = await running
       expect(transportSignal.aborted).toBe(true)
       expect(result).toMatchObject({

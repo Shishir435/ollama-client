@@ -146,8 +146,8 @@ const compressToRelevant = (content: string, queryTerms: string[]): string => {
 }
 
 /** Read files from the start until the token budget is spent. */
-const readFiles = async (
-  fileIds: (string | undefined)[],
+const readInTurn = async (
+  fileIds: string[],
   maxTokens: number
 ): Promise<EnhancedSearchResult[]> => {
   const results: EnhancedSearchResult[] = []
@@ -163,6 +163,39 @@ const readFiles = async (
     results.push(...documents.map((document) => ({ document, score: 1 })))
   }
   return results
+}
+
+/**
+ * Read files from the start, each up to an equal share of the budget. Read in
+ * turn, one long file took all of it and the others were left out without a
+ * word. What a short file leaves over is shared by the files that were cut.
+ */
+const readShared = async (
+  fileIds: (string | undefined)[],
+  maxTokens: number
+): Promise<EnhancedSearchResult[]> => {
+  const read = fileIds.map((): VectorDocument[] => [])
+  let open = fileIds.map((_, index) => index)
+  let remaining = maxTokens
+  while (open.length) {
+    const share = Math.max(1, Math.floor(remaining / open.length))
+    const cut: number[] = []
+    for (const index of open) {
+      const { documents, tokenCount } = await getAllDocuments({
+        fileId: fileIds[index],
+        type: "file",
+        maxTokens: share
+      })
+      /** The passage that crossed the line would take another file's place. */
+      if (tokenCount > share && documents.length > 1) documents.pop()
+      read[index] = documents
+      if (tokenCount < share) remaining -= tokenCount
+      else cut.push(index)
+    }
+    if (cut.length === open.length) break
+    open = cut
+  }
+  return read.flat().map((document) => ({ document, score: 1 }))
 }
 
 type FitsPrompt = (sources: RetrievedContext["sources"]) => boolean
@@ -248,7 +281,7 @@ export async function retrieveContext(
   if (mode === "full") {
     return formatEnhancedResults(
       // No scope reads everything; an empty one must read nothing.
-      await readFiles(fileId === undefined ? [undefined] : fileIds, budget),
+      await readShared(fileId === undefined ? [undefined] : fileIds, budget),
       budget
     )
   }
@@ -258,7 +291,7 @@ export async function retrieveContext(
    * would: nothing can be missed, and no question has to be embedded.
    */
   if (passageTokens && fileIds.length) {
-    const whole = await readFiles(fileIds, passageTokens + 1)
+    const whole = await readInTurn(fileIds, passageTokens + 1)
     if (
       whole.length &&
       tokensIn(whole.map(({ document }) => document.content)) <= passageTokens
@@ -288,7 +321,7 @@ export async function retrieveContext(
       "retrieveContext",
       { fileIds }
     )
-    return formatEnhancedResults(await readFiles(fileIds, budget), budget)
+    return formatEnhancedResults(await readShared(fileIds, budget), budget)
   }
   return formatEnhancedResults(
     fileIds.length && results.every((result) => result.lowConfidence)

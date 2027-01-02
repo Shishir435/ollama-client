@@ -85,6 +85,8 @@ import {
 } from "@ollama-client/contracts/provider-rpc"
 import { RpcMethod, type RpcSource } from "@ollama-client/contracts/rpc"
 import {
+  SessionsDeleteMessageRequestSchema,
+  SessionsDeleteMessageResultSchema,
   SessionsDeleteRequestSchema,
   SessionsDeleteResultSchema
 } from "@ollama-client/contracts/session-rpc"
@@ -404,6 +406,13 @@ export const RPC_METHOD_DEFINITIONS: Record<RpcMethod, RpcMethodDefinition> = {
   [RpcMethod.SessionsDelete]: {
     request: SessionsDeleteRequestSchema,
     response: SessionsDeleteResultSchema,
+    allowedSources: extensionPagesOnly,
+    timeoutMs: 60_000,
+    operation: "command"
+  },
+  [RpcMethod.SessionsDeleteMessage]: {
+    request: SessionsDeleteMessageRequestSchema,
+    response: SessionsDeleteMessageResultSchema,
     allowedSources: extensionPagesOnly,
     timeoutMs: 60_000,
     operation: "command"

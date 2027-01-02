@@ -1,9 +1,6 @@
 import { browser } from "@/lib/browser-api"
 import { McpClient } from "./mcp/mcp-client"
-import type { StoredConnector } from "./types"
-
-/** Request timeout for a tool call or list; a slow tool is still a tool. */
-const CALL_TIMEOUT_MS = 120_000
+import { CALL_TIMEOUT_MS, type StoredConnector } from "./types"
 
 const clientVersion = (): string => {
   try {

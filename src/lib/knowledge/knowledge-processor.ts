@@ -1,6 +1,7 @@
 import { abortableDelay } from "@/lib/abortable-delay"
 import { type ChunkDocument, chunkDocuments } from "@/lib/embeddings/chunker"
 import { getEmbeddingConfig } from "@/lib/embeddings/config"
+import { fileLimitReached } from "@/lib/embeddings/file-limit"
 import { fromDocuments } from "@/lib/embeddings/vector-store"
 import { getErrorMessage } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
@@ -91,6 +92,9 @@ export async function processKnowledge(
       strategy: embeddingConfig.chunkingStrategy
     })
     signal?.throwIfAborted()
+    /** Embedding up to the limit first meant minutes of work, all thrown away. */
+    const limit = embeddingConfig.maxEmbeddingsPerFile
+    if (limit > 0 && chunks.length > limit) throw fileLimitReached(limit)
     logger.verbose("Created chunks from document", "processKnowledge", {
       fileName,
       chunkCount: chunks.length

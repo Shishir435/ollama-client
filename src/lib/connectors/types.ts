@@ -17,6 +17,8 @@ import { z } from "zod"
  * and leaves this module only as an HTTP header.
  */
 
+/** Request timeout for a tool call or list; a slow tool is still a tool. */
+export const CALL_TIMEOUT_MS = 120_000
 export const MAX_CONNECTORS = 20
 export const MAX_TOOLS_PER_CONNECTOR = 200
 /** A larger schema is not offered: it would crowd a local model's context. */

@@ -630,7 +630,10 @@ describe("durable turn runtime", () => {
       assistantMessageId: 2,
       updatedAt: 12
     } satisfies DurableTurnRun)
-    mocks.getMessage.mockReturnValueOnce(assistantRead.promise)
+    /** The run reads its own row first, then the reconnect reads it. */
+    mocks.getMessage
+      .mockResolvedValueOnce(null)
+      .mockReturnValueOnce(assistantRead.promise)
     mocks.updateMessage.mockImplementation(async (_id, update) => {
       if (update.content === "new" && update.done) {
         return terminalWrite.promise
@@ -652,7 +655,7 @@ describe("durable turn runtime", () => {
       port,
       isPortClosed: () => false
     })
-    await vi.waitFor(() => expect(mocks.getMessage).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(mocks.getMessage).toHaveBeenCalledTimes(2))
 
     emitTerminal.resolve()
     await terminalEmitted.promise

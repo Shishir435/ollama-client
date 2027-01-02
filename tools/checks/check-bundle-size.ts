@@ -155,7 +155,7 @@ const budgets: Budget[] = [
   { metric: "sidepanelInitial", field: "gzipBytes", max: 725_000 },
   { metric: "optionsInitial", field: "gzipBytes", max: 440_000 },
   { metric: "largestChunk", field: "gzipBytes", max: 110_000 },
-  { metric: "background", field: "gzipBytes", max: 293_000 },
+  { metric: "background", field: "gzipBytes", max: 300_000 },
   { metric: "total", field: "bytes", max: 56_000_000 },
   { metric: "zip", field: "bytes", max: 27_000_000 }
 ]

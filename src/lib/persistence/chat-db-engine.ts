@@ -44,6 +44,7 @@ import type {
   SurveyResult
 } from "./protocol"
 import { PersistenceOpSchema } from "./protocol"
+import { settleRestoredWork } from "./restored-work"
 import { createTemporaryDb, namesTemporaryChat } from "./temporary-db"
 
 /**
@@ -649,6 +650,11 @@ export const createChatDbEngine = (
     await closeContext()
     legacyIntegrityHint = report
     const fresh = await openContext()
+    settleRestoredWork(fresh.db)
+    if (fresh.backend === "legacy") {
+      fresh.legacy.markDirty()
+      await fresh.legacy.flush()
+    }
     return { ...counts(fresh.db), integrity: report } satisfies ImportResult
   }
 
@@ -670,6 +676,7 @@ export const createChatDbEngine = (
     try {
       await pool.importDb(DB_PATH, new Uint8Array(bytes))
       const fresh = await reopenOpfsContext(pool)
+      settleRestoredWork(fresh.db)
       const result: ImportResult = { ...counts(fresh.db), integrity: report }
       clearRollbackCopy(pool)
       return result

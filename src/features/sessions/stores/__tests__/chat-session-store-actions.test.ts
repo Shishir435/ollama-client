@@ -1,6 +1,5 @@
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { sweepVectorCleanupReceipts } from "@/lib/embeddings/vector-cleanup-receipts"
 import { createAppError } from "@/lib/error-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
@@ -10,13 +9,11 @@ vi.mock("@/lib/repositories/chat-history")
 vi.mock("@/lib/embeddings/vector-store", () => ({
   deleteVectors: vi.fn().mockResolvedValue(0)
 }))
-vi.mock("@/lib/embeddings/vector-cleanup-receipts", () => ({
-  sweepVectorCleanupReceipts: vi.fn().mockResolvedValue(0)
-}))
 vi.mock("@/lib/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }))
 vi.mock("@/protocol/session-client", () => ({
+  requestMessageDelete: vi.fn().mockResolvedValue(null),
   requestSessionDelete: vi.fn().mockResolvedValue(undefined)
 }))
 
@@ -24,7 +21,11 @@ const mockRepo = vi.mocked(repo)
 
 // Import deleteVectors after mocking so we get the mock instance
 import { deleteVectors } from "@/lib/embeddings/vector-store"
-import { requestSessionDelete } from "@/protocol/session-client"
+import { TEMPORARY_ROW_ID_MIN } from "@/lib/temporary-chat"
+import {
+  requestMessageDelete,
+  requestSessionDelete
+} from "@/protocol/session-client"
 
 const SESSION_ID = "session-abc"
 
@@ -881,78 +882,24 @@ describe("updateMessage", () => {
 })
 
 describe("deleteMessage", () => {
-  it("waits for the immediate vector-cleanup attempt", async () => {
-    let finishSweep: () => void = () => undefined
-    vi.mocked(sweepVectorCleanupReceipts).mockImplementationOnce(
-      () =>
-        new Promise<number>((resolve) => {
-          finishSweep = () => resolve(1)
-        })
-    )
-    mockRepo.deleteMessageSubtree.mockResolvedValue({
-      sessionId: SESSION_ID,
-      messageIds: [11],
-      repairedLeaf: false
-    })
+  /** A closing panel runs this from `pagehide` and is gone before it resumes. */
+  it("hands the delete to the background before it first yields", async () => {
     setupLoadSessionMessagesMocks()
-
-    let resolved = false
-    const deletion = chatSessionStore
-      .getState()
-      .deleteMessage(11)
-      .then(() => {
-        resolved = true
-      })
-
-    await vi.waitFor(() => {
-      expect(sweepVectorCleanupReceipts).toHaveBeenCalledOnce()
-    })
-    expect(resolved).toBe(false)
-
-    finishSweep()
+    const deletion = chatSessionStore.getState().deleteMessage(11)
+    expect(requestMessageDelete).toHaveBeenCalledWith(11)
     await deletion
-    expect(resolved).toBe(true)
+    expect(mockRepo.deleteMessageSubtree).not.toHaveBeenCalled()
   })
 
-  it("keeps committed deletion state when immediate vector cleanup fails", async () => {
-    const cleanupError = new Error("Dexie unavailable")
-    vi.mocked(sweepVectorCleanupReceipts).mockRejectedValueOnce(cleanupError)
-    mockRepo.deleteMessageSubtree.mockResolvedValue({
-      sessionId: SESSION_ID,
-      messageIds: [11],
-      repairedLeaf: false
-    })
-    setupLoadSessionMessagesMocks([], {
-      id: SESSION_ID,
-      title: "T",
-      currentLeafId: undefined
-    })
-    chatSessionStore.setState({
-      sessions: [
-        {
-          id: SESSION_ID,
-          title: "T",
-          createdAt: 1,
-          updatedAt: 1,
-          messages: [{ id: 11, role: "user", content: "delete me" }]
-        }
-      ],
-      currentSessionId: SESSION_ID
-    })
-
-    await expect(
-      chatSessionStore.getState().deleteMessage(11)
-    ).resolves.toBeUndefined()
-    expect(chatSessionStore.getState().sessions[0].messages).toEqual([])
-    expect(logger.error).toHaveBeenCalledWith(
-      "Failed to sweep message embeddings",
-      "chatSessionStore",
-      { error: cleanupError }
-    )
+  it("deletes a temporary chat's message itself: it is stored nowhere else", async () => {
+    mockRepo.deleteMessageSubtree.mockResolvedValue(undefined)
+    await chatSessionStore.getState().deleteMessage(TEMPORARY_ROW_ID_MIN)
+    expect(mockRepo.deleteMessageSubtree).toHaveBeenCalledOnce()
+    expect(requestMessageDelete).not.toHaveBeenCalled()
   })
 
   it("contains a failed post-delete refresh", async () => {
-    mockRepo.deleteMessageSubtree.mockResolvedValue({
+    vi.mocked(requestMessageDelete).mockResolvedValueOnce({
       sessionId: SESSION_ID,
       messageIds: [11],
       repairedLeaf: true

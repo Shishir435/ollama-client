@@ -1383,14 +1383,12 @@ export const deleteMessageSubtree = async (
     }
     const batches = idBatches(messageIds)
     await fenceMessageVectors(messageIds)
-    const createdAt = Date.now()
-    for (const id of messageIds) {
-      await transaction.run(
-        `INSERT OR IGNORE INTO vector_cleanup_receipts (messageId, createdAt)
-         VALUES (?, ?)`,
-        [id, createdAt]
-      )
-    }
+    /** One statement: a request per message outlasted the lock on a long chat. */
+    await transaction.run(
+      `INSERT OR IGNORE INTO vector_cleanup_receipts (messageId, createdAt)
+       SELECT value, ? FROM json_each(?)`,
+      [Date.now(), JSON.stringify(messageIds)]
+    )
     await handOverFileData(sessionId, messageIds, transaction)
     for (const batch of batches) {
       await transaction.run(

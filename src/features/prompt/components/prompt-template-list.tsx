@@ -99,10 +99,9 @@ export const PromptTemplateList = ({
                   <div className="p-4">
                     <PromptTemplateForm
                       initialValues={template}
-                      onSubmit={(updated) =>
-                        onUpdateTemplate(template.id, updated)
+                      onEdit={(changes) =>
+                        onUpdateTemplate(template.id, changes)
                       }
-                      isEditing
                     />
                   </div>
 

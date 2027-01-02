@@ -205,6 +205,32 @@ describe("Vector Store - Advanced Tests", () => {
       expect(all.length).toBe(1)
       expect(all[0].content).toBe("New")
     })
+
+    it("keeps the text of an attached file, which has no other copy", async () => {
+      vi.mocked(getPlasmoStoredValue).mockResolvedValue({
+        autoCleanup: true,
+        cleanupDaysOld: 7
+      })
+      await vectorDb.vectors.add({
+        content: "Contract",
+        embedding: [1],
+        metadata: {
+          source: "contract.pdf",
+          type: "file",
+          fileId: "contract",
+          timestamp: Date.now() - 8 * 24 * 60 * 60 * 1000
+        }
+      } as any)
+
+      await storeVector("New", [1], {
+        source: "",
+        type: "chat",
+        timestamp: Date.now()
+      })
+
+      const all = await vectorDb.vectors.toArray()
+      expect(all.map((row) => row.content).sort()).toEqual(["Contract", "New"])
+    })
   })
 
   describe("Concurrency", () => {

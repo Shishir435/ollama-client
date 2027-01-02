@@ -12,6 +12,7 @@ import { isTemporaryChatId, isTemporaryRowId } from "@/lib/temporary-chat"
 import { estimateTokens } from "./chunker"
 import { getEmbeddingConfig } from "./config"
 import { vectorDb } from "./db"
+import { fileLimitReached } from "./file-limit"
 import { normalizeVector } from "./math"
 import {
   fenceMessageVectors,
@@ -131,19 +132,20 @@ const insertVector = async (
       .count()
 
     if (fileVectors >= config.maxEmbeddingsPerFile) {
-      throw createAppError(
-        `Maximum embeddings per file (${config.maxEmbeddingsPerFile}) reached`,
-        { kind: "validation" }
-      )
+      throw fileLimitReached(config.maxEmbeddingsPerFile)
     }
   }
 
-  // Auto-cleanup if enabled
+  /**
+   * Auto-cleanup, if enabled. An attached file's passages are its only copy, so
+   * they go when the file does, never by age.
+   */
   if (config.autoCleanup) {
     const cutoffDate = Date.now() - config.cleanupDaysOld * 24 * 60 * 60 * 1000
     const expiredIds = await vectorDb.vectors
       .where("metadata.timestamp")
       .below(cutoffDate)
+      .filter((doc) => !matchesVectorType(doc.metadata.type, "file"))
       .primaryKeys()
     if (expiredIds.length > 0) {
       const deleted = await deleteVectorIds(expiredIds)
