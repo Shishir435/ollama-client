@@ -406,6 +406,8 @@ export const ChatMessageBubble = memo(
       prev.isStreaming === next.isStreaming &&
       prev.showRetrievedChunks === next.showRetrievedChunks &&
       prev.feedbackEnabled === next.feedbackEnabled &&
+      prev.hasEarlierTurns === next.hasEarlierTurns &&
+      prev.announceError === next.announceError &&
       prev.onResolvePermission === next.onResolvePermission &&
       prev.onContinue === next.onContinue
     )

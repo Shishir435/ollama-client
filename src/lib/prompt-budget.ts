@@ -175,13 +175,15 @@ export const remainingInputTokens = (
 
 /** The longest start of a text that counts as at most this many tokens. */
 export const clipToTokens = (text: string, maxTokens: number): string => {
-  if (textTokens(text) <= maxTokens) return text
-  let low = 0
-  let high = text.length
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2)
-    if (textTokens(text.slice(0, middle)) <= maxTokens) low = middle
-    else high = middle - 1
+  let ascii = 0
+  let other = 0
+  let end = 0
+  for (const character of text) {
+    const codePoint = character.codePointAt(0) ?? 0
+    if (codePoint <= 127) ascii++
+    else other += characterTokens(codePoint)
+    if (Math.ceil(ascii / 3 + other) > maxTokens) return text.slice(0, end)
+    end += character.length
   }
-  return text.slice(0, low)
+  return text
 }

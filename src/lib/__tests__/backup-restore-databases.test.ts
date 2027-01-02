@@ -9,6 +9,7 @@ import {
   knowledgeDb,
   listKnowledgeSets
 } from "../knowledge/knowledge-sets"
+import { PersistenceError } from "../persistence/errors"
 import { importDatabaseBytes } from "../sqlite/db"
 
 vi.mock("../sqlite/db", () => ({
@@ -157,4 +158,30 @@ describe("restoring the search databases of a backup", () => {
     await backupService.importAll(await archive({}))
     expect(order).toEqual(["paused", "replaced", "resumed"])
   })
+
+  it.each([
+    ["replaced", undefined, true],
+    [
+      "put back after a failure",
+      new PersistenceError({ op: "importDb", reason: "owner-error" }),
+      false
+    ],
+    [
+      "of unknown state after a lost reply",
+      new PersistenceError({ op: "importDb", reason: "timeout" }),
+      true
+    ]
+  ])(
+    "tells waiting answers about chats %s",
+    async (_name, error, rowsReplaced) => {
+      vi.mocked(importDatabaseBytes).mockImplementationOnce(async () => {
+        if (error) throw error
+      })
+      await backupService.importAll(await archive({}))
+      expect(browser.runtime.sendMessage).toHaveBeenCalledWith({
+        type: "app-pause-turns",
+        payload: { paused: false, rowsReplaced }
+      })
+    }
+  )
 })

@@ -73,7 +73,7 @@ export interface RuntimeMessageMap {
   [MESSAGE_KEYS.APP.PAUSE_TURNS]: {
     request: {
       type: typeof MESSAGE_KEYS.APP.PAUSE_TURNS
-      payload: { paused: boolean }
+      payload: { paused: boolean; rowsReplaced?: boolean }
     }
     response: RuntimeResponse
   }

@@ -6,7 +6,7 @@ import {
 } from "@/application/context/activity-labels"
 import type { SummaryDocument } from "@/lib/page-summary/page-sections"
 import type { PageSummaryPlan } from "@/lib/page-summary/summary-plan"
-import { textTokens } from "@/lib/prompt-budget"
+import { clipToTokens, textTokens } from "@/lib/prompt-budget"
 import type {
   ActivityEvent,
   RagSource,
@@ -47,18 +47,35 @@ const CITATION_INSTRUCTION = "Cite document evidence as [doc-N].\n\n"
 const MEMORY_INSTRUCTION =
   "The <memory> blocks are from the user's earlier chats. Use them only if the message is about them. Otherwise ignore them"
 
-/** Enough of a text to tell how many tokens its characters cost. */
-const DENSITY_SAMPLE_CHARS = 8000
+/** Room left for a block: what the user's limits allow, and what the window does. */
+interface Budget {
+  chars: number
+  tokens: number
+}
+
+/** The start of a text that is inside both limits. */
+const clip = (text: string, { chars, tokens }: Budget): string => {
+  const inside = text.slice(0, Math.max(0, chars))
+  return Number.isFinite(tokens)
+    ? clipToTokens(inside, Math.max(0, tokens))
+    : inside
+}
+
+/** What is left of a budget once this text has been added. */
+const spend = ({ chars, tokens }: Budget, text: string): Budget => ({
+  chars: chars - text.length,
+  tokens: Number.isFinite(tokens) ? tokens - textTokens(text) : tokens
+})
 
 /** Pack structured evidence first; the receipt describes exactly these accepted bytes. */
 const packSources = (
   sources: RagSource[],
-  budget: number,
+  budget: Budget,
   citationCount: number
 ) => {
   const accepted: RagSource[] = []
   const blocks: string[] = []
-  let remaining = Math.max(0, budget)
+  let remaining = budget
   for (const source of sources) {
     const tag =
       source.type === "memory" || source.type === "chat" ? "memory" : "doc"
@@ -71,15 +88,13 @@ const packSources = (
     const prefix = `<${tag}${citation} source="${title}"${page}>\n`
     const suffix = `\n</${tag}>`
     const separator = blocks.length ? "\n\n" : ""
-    const available =
-      remaining -
-      prefix.length -
-      suffix.length -
-      separator.length -
-      citationInstruction.length
-    if (available <= 0) break
-    const content = source.content.slice(0, available)
-    const block = `${separator}${citationInstruction}${prefix}${content}${suffix}`
+    const opening = `${separator}${citationInstruction}${prefix}`
+    const content = clip(
+      source.content,
+      spend(spend(remaining, opening), suffix)
+    )
+    if (!content) break
+    const block = `${opening}${content}${suffix}`
     blocks.push(block)
     citationCount = citationId ?? citationCount
     accepted.push({
@@ -88,7 +103,7 @@ const packSources = (
       content,
       partial: content.length < source.content.length || source.partial
     })
-    remaining -= block.length
+    remaining = spend(remaining, block)
     if (content.length < source.content.length) break
   }
   return { text: blocks.join(""), sources: accepted, citationCount }
@@ -121,9 +136,9 @@ export class ContextAssembly {
     private ragInstruction = ""
   ) {}
 
-  /** What one more block costs beyond its own text. */
-  private get separatorSize(): number {
-    return this.context || this.plan.userContent ? SEPARATOR.length : 0
+  /** What joins one more block to the rest. */
+  private get separator(): string {
+    return this.context || this.plan.userContent ? SEPARATOR : ""
   }
 
   /**
@@ -143,22 +158,16 @@ export class ContextAssembly {
   }
 
   /**
-   * How many characters like these the window still has room for. The limits a
-   * user sets count characters, and a Chinese or Hindi one costs several times
-   * the tokens of an English one: a page inside the limit overfilled the
-   * window, and the question ended in an error.
+   * What these characters may hold. The limits a user sets count characters,
+   * and a Chinese or Hindi one costs several times the tokens of an English
+   * one: a page inside the limit overfilled the window, and the question ended
+   * in an error. The text itself is counted, as its parts can differ.
    */
-  private windowChars(texts: string[], share = 1): number {
-    const { tokenBudget } = this.plan
-    if (!Number.isFinite(tokenBudget)) return Infinity
-    let sample = ""
-    for (const text of texts) {
-      if (sample.length >= DENSITY_SAMPLE_CHARS) break
-      sample += text.slice(0, DENSITY_SAMPLE_CHARS - sample.length)
+  private budget(chars: number, share = 1): Budget {
+    return {
+      chars,
+      tokens: Math.max(0, this.plan.tokenBudget - this.tokensUsed) * share
     }
-    if (!sample) return Infinity
-    const free = Math.max(0, tokenBudget - this.tokensUsed) * share
-    return Math.floor((free * sample.length) / textTokens(sample))
   }
 
   /** Pages get the same part of the window as of the characters. */
@@ -173,16 +182,13 @@ export class ContextAssembly {
   fits(sources: RagSource[], maxChars = Infinity): boolean {
     const packed = packSources(
       sources,
-      Math.min(
-        maxChars,
-        this.remainingRagBudget,
-        this.windowChars(
-          sources.map(({ content }) => content),
+      spend(
+        this.budget(
+          Math.min(maxChars, this.remainingRagBudget),
           this.pageShare(maxChars)
-        )
-      ) -
-        this.pendingRagInstruction.length -
-        this.separatorSize,
+        ),
+        this.separator + this.pendingRagInstruction
+      ),
       this.citationCount
     )
     return (
@@ -342,17 +348,19 @@ export class ContextAssembly {
     page?: { id: string; title: string }
   ): void {
     if (this.pageContextAdded) return
-    const available = Math.max(
-      0,
-      Math.min(
-        maxChars,
-        this.remainingRagBudget,
-        this.windowChars([contextText], this.pageShare(maxChars))
-      ) - this.separatorSize
+    const { separator } = this
+    const text = clip(
+      contextText,
+      spend(
+        this.budget(
+          Math.min(maxChars, this.remainingRagBudget),
+          this.pageShare(maxChars)
+        ),
+        separator
+      )
     )
-    const text = contextText.slice(0, available)
     if (!text) return
-    this.tabContextLength += text.length + this.separatorSize
+    this.tabContextLength += text.length + separator.length
     this.appendPlainContext(text)
     this.tabContextTruncated ||= text.length < contextText.length
     this.pageContextAdded = true
@@ -504,25 +512,17 @@ export class ContextAssembly {
   ): RagSource[] {
     if (!sources.some((source) => source.content)) return []
     const instruction = ownInstruction ?? this.pendingRagInstruction
-    const { separatorSize } = this
+    const { separator } = this
     const packed = packSources(
       sources,
-      Math.min(
-        budget,
-        this.windowChars(
-          sources.map(({ content }) => content),
-          share
-        )
-      ) -
-        instruction.length -
-        separatorSize,
+      spend(this.budget(budget, share), separator + instruction),
       this.citationCount
     )
     if (!packed.sources.length) return []
     this.citationCount = packed.citationCount
     const block = instruction + packed.text
-    if (kind === "tab") this.tabContextLength += block.length + separatorSize
-    else this.ragContextLength += block.length + separatorSize
+    if (kind === "tab") this.tabContextLength += block.length + separator.length
+    else this.ragContextLength += block.length + separator.length
     if (ownInstruction === undefined) this.ragInstructionAdded = true
     this.appendPlainContext(block)
     return packed.sources
@@ -530,7 +530,7 @@ export class ContextAssembly {
 
   private appendPlainContext(context: string): void {
     if (Number.isFinite(this.plan.tokenBudget))
-      this.tokensUsed += textTokens(context)
+      this.tokensUsed += textTokens(this.separator + context)
     this.context = this.context
       ? `${this.context}${SEPARATOR}${context}`
       : context

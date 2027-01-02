@@ -292,6 +292,31 @@ describe("ContextAssembly", () => {
       expect(textTokens(contentWithRAG)).toBeGreaterThan(3000)
     })
 
+    /** The start of a text says nothing about what its later characters cost. */
+    const mixed = "A sentence about refunds. ".repeat(320) + chinese
+    it.each([
+      [
+        "a page",
+        (assembly: ContextAssembly) => assembly.appendTabFallback(mixed, 16_000)
+      ],
+      [
+        "a file",
+        (assembly: ContextAssembly) =>
+          assembly.appendFileContext([
+            { text: mixed, metadata: { fileId: "f", fileName: "退款.txt" } }
+          ] as Parameters<ContextAssembly["appendFileContext"]>[0])
+      ]
+    ])("cuts %s that changes language part-way", (_name, append) => {
+      const assembly = windowed(5000)
+      append(assembly)
+      const { contentWithRAG } = assembly.finish()
+      expect(textTokens(contentWithRAG)).toBeLessThanOrEqual(
+        5000 + textTokens("Question")
+      )
+      expect(textTokens(contentWithRAG)).toBeGreaterThan(4900)
+      expect(contentWithRAG).toContain("退款政策")
+    })
+
     it("leaves English inside the character limit alone", () => {
       const page = "A sentence about refunds. ".repeat(400)
       const assembly = windowed(5000)

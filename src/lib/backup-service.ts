@@ -14,6 +14,7 @@ import {
 import { logger } from "./logger"
 import { resetVectorFormatMigration } from "./migration/vector-format-migration"
 import { ModelConfigMapSchema } from "./model-config-utils"
+import { PersistenceError } from "./persistence/errors"
 import { validateProviderConfigs } from "./providers/provider-config-schema"
 import { type ProviderConfig, ProviderStorageKey } from "./providers/types"
 import { safeJsonParse } from "./safe-json-parse"
@@ -300,11 +301,14 @@ const requestLiveSqliteFlush = async (): Promise<void> => {
  * number, so an answer still being written would land on whichever restored
  * message has that number.
  */
-const pauseTurns = async (paused: boolean): Promise<void> => {
+const pauseTurns = async (
+  paused: boolean,
+  rowsReplaced = false
+): Promise<void> => {
   try {
     await browser.runtime.sendMessage({
       type: MESSAGE_KEYS.APP.PAUSE_TURNS,
-      payload: { paused }
+      payload: { paused, rowsReplaced }
     })
   } catch (error) {
     logger.debug("No worker answered the pause request", "Backup", { error })
@@ -596,16 +600,17 @@ const prepareImport = async (
   }
 }
 
+/** Resolves to whether the chat rows were, or may have been, replaced. */
 const importSqliteSection = async (
   zip: JSZip,
   result: ImportResult
-): Promise<void> => {
+): Promise<boolean> => {
   try {
     const dbFile = zip.file("database.sqlite")
     if (dbFile) {
       await importDatabaseBytes(await dbFile.async("uint8array"))
       result.database.ok = true
-      return
+      return true
     }
     result.database = zip.file("chat-db.json")
       ? {
@@ -616,8 +621,14 @@ const importSqliteSection = async (
           ok: false,
           errorKey: "settings.migration.import_result.missing_database"
         }
+    return false
   } catch (error) {
     result.database = sectionFailure(error)
+    /** A reported failure put the old rows back; a lost reply says nothing. */
+    return (
+      error instanceof PersistenceError &&
+      (error.reason === "timeout" || error.reason === "invalid-response")
+    )
   }
 }
 
@@ -814,6 +825,7 @@ export const backupService = {
       dexie: { vectorDb: { ok: false }, knowledgeDb: { ok: false } },
       skippedStorageKeys: []
     }
+    let rowsReplaced = false
     try {
       const zip = await JSZip.loadAsync(file, { checkCRC32: true })
       const manifest = await readBackupManifest(zip)
@@ -825,7 +837,7 @@ export const backupService = {
       await pauseTurns(true)
       let settingsFailed = false
       await withModelPreferenceImportLock(async () => {
-        await importSqliteSection(zip, result)
+        rowsReplaced = await importSqliteSection(zip, result)
         const { storage } = prepared
         if (!storage) return
         try {
@@ -860,7 +872,7 @@ export const backupService = {
         }
       )
     } finally {
-      await pauseTurns(false)
+      await pauseTurns(false, rowsReplaced)
     }
   }
 }

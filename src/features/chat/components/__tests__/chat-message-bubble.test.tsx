@@ -512,6 +512,28 @@ describe("ChatMessageBubble recovery", () => {
     expect(onContinue).toHaveBeenCalledOnce()
   })
 
+  it("offers Compact only while the chat holds an earlier turn", () => {
+    const msg = failed({
+      content: "too long",
+      error: {
+        kind: "validation",
+        code: "OLC-CONTEXT-TOO-LARGE",
+        messageKey: "chat.errors.request_context_limit"
+      }
+    })
+    const compact = () =>
+      screen.queryByRole("button", { name: "smart.compact" })
+    const { rerender } = render(
+      <ChatMessageBubble msg={msg} announceError hasEarlierTurns />
+    )
+    expect(compact()).toBeInTheDocument()
+
+    rerender(
+      <ChatMessageBubble msg={msg} announceError hasEarlierTurns={false} />
+    )
+    expect(compact()).toBeNull()
+  })
+
   it("offers Continue, keeping the partial text, when the stream broke part-way", () => {
     const onContinue = vi.fn()
     render(

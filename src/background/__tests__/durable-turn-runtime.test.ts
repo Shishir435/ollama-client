@@ -79,6 +79,7 @@ import {
   stopDurableTurn
 } from "@/background/durable-turn-runtime"
 import { hasAbortController } from "@/background/lib/abort-controller-registry"
+import { pauseTurns, resumeTurns } from "@/background/turns/turn-execution"
 
 const deferred = <T>() => {
   let resolve!: (value: T | PromiseLike<T>) => void
@@ -220,6 +221,50 @@ describe("durable turn runtime", () => {
       expect(hasAbortController(submission.id)).toBe(false)
     }
   )
+
+  describe("a turn sent while a backup is restored", () => {
+    it("runs once the restore ends with the same chats", async () => {
+      await pauseTurns(async () => {})
+      const running = startDurableTurn(submission, 1, 2, {})
+      resumeTurns(false)
+      await running
+      expect(mocks.handleChat).toHaveBeenCalledOnce()
+    })
+
+    it("ends as stopped and writes nothing once the chats were replaced", async () => {
+      await pauseTurns(async () => {})
+      const running = startDurableTurn(submission, 1, 2, {})
+      resumeTurns(true)
+      await expect(running).rejects.toMatchObject({ name: "AbortError" })
+      expect(mocks.createTurnRun).not.toHaveBeenCalled()
+      expect(mocks.updateMessage).not.toHaveBeenCalled()
+      expect(mocks.handleChat).not.toHaveBeenCalled()
+    })
+
+    it("does not recover turns read from the replaced chats", async () => {
+      const turn = {
+        ...submission,
+        status: "generating",
+        userMessageId: 1,
+        assistantMessageId: 2,
+        updatedAt: 12
+      } satisfies DurableTurnRun
+      mocks.getIncompleteTurnRuns.mockResolvedValue([
+        turn,
+        { ...turn, id: "turn-2", assistantMessageId: 4 }
+      ])
+      await pauseTurns(async () => {})
+      const recovering = resumeIncompleteTurnRuns()
+      await vi.waitFor(() =>
+        expect(mocks.getIncompleteTurnRuns).toHaveBeenCalledOnce()
+      )
+      resumeTurns(true)
+      await recovering
+      expect(mocks.updateTurnRun).not.toHaveBeenCalled()
+      expect(mocks.updateMessage).not.toHaveBeenCalled()
+      expect(mocks.handleChat).not.toHaveBeenCalled()
+    })
+  })
 
   it("owns context and generation after the sidepanel submits", async () => {
     await startDurableTurn(submission, 1, 2, {})
