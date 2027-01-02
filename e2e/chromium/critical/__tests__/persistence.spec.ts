@@ -425,19 +425,21 @@ test("@critical tool approval checkpoint survives restart", async ({
       .poll(() => call("toolLoopResult", turnId))
       .toMatchObject({
         status: "awaiting-confirmation",
-        callId: "approval-call"
+        callId: expect.any(String)
       })
+    /** Its own id: a model may send the same call id twice. */
+    const { callId } = (await call("toolLoopResult", turnId)) as {
+      callId: string
+    }
+    expect(callId).not.toBe("approval-call")
 
     await page.close()
     await extension.restart()
     ;({ page, call } = await openPersistenceVerifyPage(extension))
     await expect
       .poll(() => call("toolLoopResult", turnId))
-      .toMatchObject({
-        status: "awaiting-confirmation",
-        callId: "approval-call"
-      })
-    await call("confirmTool", "approval-call", true)
+      .toMatchObject({ status: "awaiting-confirmation", callId })
+    await call("confirmTool", callId, true)
     await expect
       .poll(() => call("durableTurnResult", turnId, assistantMessageId), {
         timeout: 30_000

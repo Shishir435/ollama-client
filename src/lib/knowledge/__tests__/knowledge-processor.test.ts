@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import * as chunker from "@/lib/embeddings/chunker"
+import { getEmbeddingConfig } from "@/lib/embeddings/config"
 import * as vectorStore from "@/lib/embeddings/vector-store"
 import { processKnowledge, processKnowledgeBatch } from "../knowledge-processor"
 
@@ -51,6 +52,30 @@ describe("processKnowledge", () => {
     expect(onProgress).toHaveBeenCalledWith(
       expect.objectContaining({ status: "completed" })
     )
+  })
+
+  it("refuses a file over the limit before embedding any of it", async () => {
+    vi.mocked(vectorStore.fromDocuments).mockClear()
+    vi.mocked(getEmbeddingConfig).mockResolvedValueOnce({
+      chunkSize: 500,
+      chunkOverlap: 50,
+      chunkingStrategy: "markdown",
+      maxEmbeddingsPerFile: 2
+    } as Awaited<ReturnType<typeof getEmbeddingConfig>>)
+    vi.mocked(chunker.chunkDocuments).mockResolvedValueOnce(
+      ["a", "b", "c"].map((pageContent) => ({ pageContent, metadata: {} }))
+    )
+
+    const result = await processKnowledge({
+      fileId: "big",
+      fileName: "big.txt",
+      content: "content",
+      contentType: "text/plain"
+    })
+
+    expect(result.success).toBe(false)
+    expect(result.error).toContain("Maximum embeddings per file (2)")
+    expect(vectorStore.fromDocuments).not.toHaveBeenCalled()
   })
 
   it("handles errors gracefully", async () => {

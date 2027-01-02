@@ -74,6 +74,13 @@ export interface PreparedToolCall {
   isConnector: boolean
 }
 
+/** The id a call's approval and trace entry go by; see `ToolCall.runId`. */
+export const runIdOf = (call: ToolCall): string => call.runId ?? call.id
+
+/** Copies of a round's calls, so the message sent back keeps only `id`. */
+export const withRunIds = (calls: ToolCall[]): ToolCall[] =>
+  calls.map((call) => ({ ...call, runId: crypto.randomUUID() }))
+
 /** Raw fallback label when the reasoning trace has no translated tool id. */
 export const labelForTool = (name: string): string => name
 
@@ -275,7 +282,7 @@ export const buildImageMessage = (
 ): ChatMessage | undefined => {
   if (!result.images?.length) return undefined
   const images: ImageAttachment[] = result.images.map((image, index) => ({
-    imageId: `${call.id}:image:${index}`,
+    imageId: `${runIdOf(call)}:image:${index}`,
     fileName: `${call.name}-${index}.${image.mimeType === "image/png" ? "png" : "jpg"}`,
     mimeType: image.mimeType,
     // Decoded byte size — `base64.length` would overstate it by ~33%.
@@ -312,7 +319,8 @@ export const prepareToolCall = async (
   )
   // Low risk never prompts — skip the grant lookup (a storage read) entirely,
   // which is the hot path for read-only tools.
-  const risk = effectiveRisk(definition)
+  // A call whose arguments can't be read never runs, so there is nothing to ask.
+  const risk = call.argumentsUnreadable ? "low" : effectiveRisk(definition)
   const taintGeneration = ctx?.taintGeneration ?? 0
   const originScoped = Boolean(definition?.grantScopeResolver)
   let origin: string | undefined
@@ -364,7 +372,7 @@ export const prepareToolCall = async (
     isConnector: definition?.connectorId !== undefined,
     run: {
       toolId: call.name,
-      callId: call.id,
+      callId: runIdOf(call),
       label: labelForTool(call.name),
       displayNameKey: definition?.displayNameKey,
       iconKey: definition?.iconKey,
@@ -417,6 +425,12 @@ export const runPreparedToolCall = async (
     run.error = `"${call.name}" was interrupted. It may already have run, so it was not run again. Check with the user before repeating it.`
     return { result: { content: run.error, isError: true }, content: run.error }
   }
+  if (call.argumentsUnreadable) {
+    run.status = "error"
+    run.completedAt = Date.now()
+    run.error = `The arguments for "${call.name}" were not a complete JSON object, so it was not run. Call it again with valid arguments.`
+    return { result: { content: run.error, isError: true }, content: run.error }
+  }
   /**
    * A repeated call can reuse an earlier run under the same fallback id, so a
    * past refusal must not outlive the call it described.
@@ -431,7 +445,7 @@ export const runPreparedToolCall = async (
     emitTrace?.()
     await persistAwaitingConfirmation?.()
     const approved = await awaitToolConfirmation(
-      call.id,
+      runIdOf(call),
       {
         toolName: call.name,
         sessionId: ctx.sessionId,
@@ -459,7 +473,7 @@ export const runPreparedToolCall = async (
   // tool can verify its actual target still matches before acting.
   const runCtx: ToolContext = {
     ...ctx,
-    toolCallId: call.id,
+    toolCallId: runIdOf(call),
     ...(prepared.originScoped && prepared.origin
       ? { approvedOrigin: prepared.origin }
       : {}),
@@ -519,7 +533,7 @@ export const runPreparedToolCall = async (
   if (result.sources?.length) {
     run.sources = result.sources.map((source, index) => ({
       ...source,
-      id: `${call.id}:${source.id ?? index}`
+      id: `${runIdOf(call)}:${source.id ?? index}`
     }))
   }
   if (truncated) run.truncated = true

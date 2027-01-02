@@ -464,6 +464,13 @@ const verifyApi = {
           `value-${index}`
         ])
       }
+      /** Work in progress must survive the move, unlike a restored backup's. */
+      fixture.run(
+        `INSERT INTO tool_loop_runs
+           (requestId, model, mode, status, state, updatedAt)
+         VALUES ('verify-tool-loop', 'verify-model', 'native', 'completed', '{}', ?)`,
+        [Date.now()]
+      )
       const tables: Record<string, number> = {}
       for (const table of DURABLE_TABLES) {
         const result = fixture.exec(`SELECT COUNT(*) FROM "${table}"`)

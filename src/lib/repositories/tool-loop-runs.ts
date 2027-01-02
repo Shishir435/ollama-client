@@ -229,6 +229,13 @@ export const deleteToolLoopRun = async (requestId: string): Promise<void> => {
   await flushSave()
 }
 
+export const deleteToolLoopRunsBySession = async (
+  sessionId: string
+): Promise<void> => {
+  await run("DELETE FROM tool_loop_runs WHERE sessionId = ?", [sessionId])
+  await flushSave()
+}
+
 /**
  * Remove abandoned checkpoints. One whose turn is still unfinished is kept
  * however old it is: recovery runs beside this at startup and continues from

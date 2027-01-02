@@ -1,93 +1,125 @@
 import { Plus } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
 import type { PromptTemplate } from "@/types"
 
-export interface PromptTemplateFormProps {
-  initialValues?: Partial<PromptTemplate>
-  onSubmit: (template: Omit<PromptTemplate, "createdAt" | "usageCount">) => void
-  isEditing?: boolean
+interface Draft {
+  title: string
+  description: string
+  category: string
+  userPrompt: string
+  systemPrompt: string
+  tags: string
 }
+
+export interface PromptTemplateFormProps {
+  /** The stored template while one is being edited. */
+  initialValues?: PromptTemplate
+  onCreate?: (
+    template: Omit<PromptTemplate, "createdAt" | "usageCount">
+  ) => void
+  /** Only the fields that changed. */
+  onEdit?: (changes: Partial<PromptTemplate>) => void
+}
+
+/** Long text is also saved while typing, in case the page closes mid-edit. */
+const SAVE_PAUSE_MS = 600
+
+const draftOf = (template?: PromptTemplate): Draft => ({
+  title: template?.title ?? "",
+  description: template?.description ?? "",
+  category: template?.category ?? "",
+  userPrompt: template?.userPrompt ?? "",
+  systemPrompt: template?.systemPrompt ?? "",
+  tags: template?.tags?.join(", ") ?? ""
+})
+
+const tagsOf = (value: string): string[] =>
+  value
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+
+const REQUIRED: readonly string[] = ["title", "userPrompt"]
+
+const isMissing = (field: string, value: string | undefined): boolean =>
+  REQUIRED.includes(field) && value !== undefined && !value.trim()
+
+/** What typing changed, as it is stored. A cleared title or prompt is not. */
+const changesIn = (edits: Partial<Draft>, stored: Draft) =>
+  Object.fromEntries(
+    Object.entries(edits).flatMap(([field, value]) => {
+      const text = value.trim()
+      if (isMissing(field, value) || text === stored[field as keyof Draft])
+        return []
+      return [[field, field === "tags" ? tagsOf(value) : text]]
+    })
+  ) as Partial<PromptTemplate>
 
 export const PromptTemplateForm = ({
   initialValues,
-  onSubmit,
-  isEditing = false
+  onCreate,
+  onEdit
 }: PromptTemplateFormProps) => {
   const { t } = useTranslation()
-  const initialTemplate: {
-    title: string
-    description: string
-    category: string
-    userPrompt: string
-    systemPrompt: string
-    tags: string
-  } = {
-    title: initialValues?.title || "",
-    description: initialValues?.description || "",
-    category: initialValues?.category || "",
-    userPrompt: initialValues?.userPrompt || "",
-    systemPrompt: initialValues?.systemPrompt || "",
-    tags: initialValues?.tags?.join(", ") || ""
+  const stored = draftOf(initialValues)
+  /**
+   * What was typed stays over the stored row until the field is left. Saving
+   * trims, and a field that followed each save lost the space between words.
+   */
+  const [edits, setEdits] = useState<Partial<Draft>>({})
+  const template: Draft = { ...stored, ...edits }
+  const pause = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(pause.current), [])
+
+  const submit = (typed: Partial<Draft>) => {
+    clearTimeout(pause.current)
+    const changes = changesIn(typed, stored)
+    if (Object.keys(changes).length) onEdit?.(changes)
   }
-  const [template, setTemplate] = useSynchronizedDraft(
-    JSON.stringify(initialValues ?? null),
-    initialTemplate
-  )
 
-  const handleSubmit = () => {
-    if (!template.title.trim() || !template.userPrompt.trim()) return
+  const edit = (field: keyof Draft, value: string) => {
+    const typed = { ...edits, [field]: value }
+    setEdits(typed)
+    if (onEdit && (field === "userPrompt" || field === "systemPrompt")) {
+      clearTimeout(pause.current)
+      pause.current = setTimeout(() => submit(typed), SAVE_PAUSE_MS)
+    }
+  }
 
-    const newTemplate: Omit<PromptTemplate, "createdAt" | "usageCount"> = {
-      id: initialValues?.id || crypto.randomUUID(),
+  /** A required field left empty stays empty, marked, with its old text kept. */
+  const save = () => {
+    if (!onEdit) return
+    submit(edits)
+    setEdits(
+      Object.fromEntries(
+        Object.entries(edits).filter(([field, value]) =>
+          isMissing(field, value)
+        )
+      )
+    )
+  }
+
+  const isBlank = (field: keyof Draft): boolean =>
+    onEdit !== undefined && isMissing(field, edits[field])
+
+  const create = () => {
+    const tags = tagsOf(template.tags)
+    onCreate?.({
+      id: crypto.randomUUID(),
       title: template.title.trim(),
       description: template.description.trim() || undefined,
       category: template.category.trim() || undefined,
       userPrompt: template.userPrompt.trim(),
       systemPrompt: template.systemPrompt.trim() || undefined,
-      tags: template.tags.trim()
-        ? template.tags
-            .split(",")
-            .map((tag) => tag.trim())
-            .filter(Boolean)
-        : undefined
-    }
-
-    onSubmit(newTemplate)
-
-    // Clear form if not editing
-    if (!isEditing) {
-      setTemplate({
-        title: "",
-        description: "",
-        category: "",
-        userPrompt: "",
-        systemPrompt: "",
-        tags: ""
-      })
-    }
+      tags: tags.length ? tags : undefined
+    })
+    setEdits({})
   }
-
-  // Handle updates directly for edit mode
-  const handleChange = (field: keyof typeof template, value: string) => {
-    setTemplate((prev) => ({ ...prev, [field]: value }))
-    // If editing, trigger submit immediately for live updates (optional/mimics original behavior)
-    // Actually, in the original code, the edit form calls 'updateTemplate' on every keystroke.
-    // To support that, we might need a different pattern or pass the raw update function.
-    // For now, let's stick to local state and explicit save, OR emit changes.
-    // Given the original code updates on chance, let's follow suit if we want to mimic it perfectly.
-    // But for a form component, explicit 'onSubmit' or 'onChange' is cleaner.
-    // Let's assume the parent will handle 'onChange' if 'isEditing' is true.
-  }
-
-  // For the Create New tab, we use local state and Submit button.
-  // For the separate Edit tabs, we need live updates.
-  // Let's adapt this component to handle both, or let the parent control state.
-  // Ideally, control state from parent.
 
   return (
     <div className="grid gap-4">
@@ -98,14 +130,9 @@ export const PromptTemplateForm = ({
             id="title"
             placeholder={t("settings.prompts.form.title_placeholder")}
             value={template.title}
-            onChange={(e) => {
-              handleChange("title", e.target.value)
-              if (isEditing)
-                onSubmit({
-                  ...initialValues,
-                  title: e.target.value
-                } as PromptTemplate)
-            }}
+            onChange={(e) => edit("title", e.target.value)}
+            onBlur={save}
+            aria-invalid={isBlank("title") || undefined}
           />
         </div>
         <div className="space-y-2">
@@ -116,14 +143,8 @@ export const PromptTemplateForm = ({
             id="category"
             placeholder={t("settings.prompts.form.category_placeholder")}
             value={template.category}
-            onChange={(e) => {
-              handleChange("category", e.target.value)
-              if (isEditing)
-                onSubmit({
-                  ...initialValues,
-                  category: e.target.value
-                } as PromptTemplate)
-            }}
+            onChange={(e) => edit("category", e.target.value)}
+            onBlur={save}
           />
         </div>
       </div>
@@ -135,14 +156,8 @@ export const PromptTemplateForm = ({
           id="description"
           placeholder={t("settings.prompts.form.description_placeholder")}
           value={template.description}
-          onChange={(e) => {
-            handleChange("description", e.target.value)
-            if (isEditing)
-              onSubmit({
-                ...initialValues,
-                description: e.target.value
-              } as PromptTemplate)
-          }}
+          onChange={(e) => edit("description", e.target.value)}
+          onBlur={save}
         />
       </div>
       <div className="space-y-2">
@@ -151,18 +166,8 @@ export const PromptTemplateForm = ({
           id="tags"
           placeholder={t("settings.prompts.form.tags_placeholder")}
           value={template.tags}
-          onChange={(e) => {
-            handleChange("tags", e.target.value)
-            if (isEditing) {
-              const tags = e.target.value
-                ? e.target.value
-                    .split(",")
-                    .map((tag) => tag.trim())
-                    .filter(Boolean)
-                : undefined
-              onSubmit({ ...initialValues, tags } as PromptTemplate)
-            }
-          }}
+          onChange={(e) => edit("tags", e.target.value)}
+          onBlur={save}
         />
       </div>
 
@@ -174,14 +179,8 @@ export const PromptTemplateForm = ({
           id="system-prompt"
           rows={3}
           value={template.systemPrompt}
-          onChange={(e) => {
-            handleChange("systemPrompt", e.target.value)
-            if (isEditing)
-              onSubmit({
-                ...initialValues,
-                systemPrompt: e.target.value
-              } as PromptTemplate)
-          }}
+          onChange={(e) => edit("systemPrompt", e.target.value)}
+          onBlur={save}
         />
       </div>
       <div className="space-y-2">
@@ -193,19 +192,14 @@ export const PromptTemplateForm = ({
           placeholder={t("settings.prompts.form.user_prompt_placeholder")}
           rows={4}
           value={template.userPrompt}
-          onChange={(e) => {
-            handleChange("userPrompt", e.target.value)
-            if (isEditing)
-              onSubmit({
-                ...initialValues,
-                userPrompt: e.target.value
-              } as PromptTemplate)
-          }}
+          onChange={(e) => edit("userPrompt", e.target.value)}
+          onBlur={save}
+          aria-invalid={isBlank("userPrompt") || undefined}
         />
       </div>
-      {!isEditing && (
+      {onCreate && (
         <Button
-          onClick={handleSubmit}
+          onClick={create}
           disabled={!template.title.trim() || !template.userPrompt.trim()}
           className="w-full">
           <Plus className="icon-xs" />

@@ -1,4 +1,5 @@
 import { RpcMethod } from "@ollama-client/contracts/rpc"
+import type { SessionsDeleteMessageResult } from "@ollama-client/contracts/session-rpc"
 import { extensionRpcClient } from "./extension-client"
 
 /**
@@ -13,3 +14,13 @@ export const requestSessionDelete = async (
 ): Promise<void> => {
   await extensionRpcClient.call(RpcMethod.SessionsDelete, { sessionId })
 }
+
+/** The same for one message and the replies below it. */
+export const requestMessageDelete = async (
+  messageId: number
+): Promise<SessionsDeleteMessageResult["deleted"]> =>
+  (
+    await extensionRpcClient.call(RpcMethod.SessionsDeleteMessage, {
+      messageId
+    })
+  ).deleted

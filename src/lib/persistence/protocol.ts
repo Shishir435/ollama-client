@@ -118,7 +118,11 @@ export type PersistenceOp =
    */
   | { op: "flush" }
   | { op: "exportDb" }
-  | { op: "importDb"; bytes: ArrayBuffer }
+  /**
+   * `restored` marks a user's backup, whose unfinished work must not start
+   * again. The move from the legacy blob leaves it out: that work is current.
+   */
+  | { op: "importDb"; bytes: ArrayBuffer; restored?: boolean }
   /**
    * Survey a candidate database without adopting it: row counts per durable
    * table, `PRAGMA user_version`, and the integrity verdicts. Read-only, on a
@@ -183,7 +187,13 @@ export const PersistenceOpSchema = z.discriminatedUnion("op", [
     .strict(),
   z.object({ op: z.literal("flush") }).strict(),
   z.object({ op: z.literal("exportDb") }).strict(),
-  z.object({ op: z.literal("importDb"), bytes: ArrayBufferSchema }).strict(),
+  z
+    .object({
+      op: z.literal("importDb"),
+      bytes: ArrayBufferSchema,
+      restored: z.boolean().optional()
+    })
+    .strict(),
   z.object({ op: z.literal("surveyDb"), bytes: ArrayBufferSchema }).strict(),
   z.object({ op: z.literal("counts") }).strict(),
   z
@@ -231,7 +241,9 @@ export const PersistenceWireOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("flush") }).strict(),
   z.object({ op: z.literal("exportDb") }).strict(),
   // The database bytes follow the request as raw frames; see the channel.
-  z.object({ op: z.literal("importDb") }).strict(),
+  z
+    .object({ op: z.literal("importDb"), restored: z.boolean().optional() })
+    .strict(),
   z
     .object({
       op: z.literal("surveyDb"),
@@ -480,7 +492,7 @@ export const decodePersistenceWireOp = (
   if (request.op === "importDb") {
     if (!trailingBytes) throw new Error("Missing database bytes")
     return {
-      op: "importDb",
+      ...request,
       // The channel allocates exactly one buffer per payload; copy only if a
       // caller hands over a view into something larger.
       bytes: (trailingBytes.byteLength === trailingBytes.buffer.byteLength

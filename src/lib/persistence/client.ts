@@ -152,7 +152,7 @@ const sendOnce = async (request: PersistenceOp): Promise<unknown> => {
       wire = { ...request, bind: encodeBind(request.bind) }
     } else if (request.op === "importDb") {
       // The database follows the request as raw frames, not inside it.
-      wire = { op: "importDb" }
+      wire = { op: "importDb", restored: request.restored }
       trailing = new Uint8Array(request.bytes)
     } else {
       wire = request
@@ -295,7 +295,8 @@ export const rpcImportDb = async (
   ) as ArrayBuffer
   return (await send({
     op: "importDb",
-    bytes: buffer
+    bytes: buffer,
+    restored: true
   })) as import("./protocol").ImportResult
 }
 

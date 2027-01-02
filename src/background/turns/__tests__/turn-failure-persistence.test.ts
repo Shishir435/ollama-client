@@ -5,9 +5,11 @@ import { hasPartialOutput } from "@/features/chat/lib/partial-output"
 import type { ChatMessage } from "@/types"
 
 const updateMessage = vi.hoisted(() => vi.fn())
+const getMessage = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/repositories/chat-history", () => ({
   appendMessage: vi.fn(),
+  getMessage,
   getSession: vi.fn(),
   updateMessage,
   updateMessageWithImages: vi.fn()
@@ -33,6 +35,8 @@ const persistedRow = (): ChatMessage => ({
 
 beforeEach(() => {
   updateMessage.mockReset()
+  getMessage.mockReset()
+  getMessage.mockResolvedValue(undefined)
   updateMessage.mockResolvedValue(7)
 })
 
@@ -74,6 +78,28 @@ describe("recording a failed turn", () => {
     const row = persistedRow()
     expect(row.content).toBe(failure.userMessage)
     expect(hasPartialOutput(row)).toBe(false)
+  })
+
+  it("keeps what an earlier worker wrote when the retry says nothing", async () => {
+    getMessage.mockResolvedValue({ content: "Steps one to three", done: false })
+    await persistTurnFailure(
+      7,
+      "llama3.2",
+      new DurableTurnGenerationError(failure, {
+        role: "assistant",
+        content: "",
+        done: false
+      })
+    )
+    const updates = updateMessage.mock.calls.at(-1)?.[1] ?? {}
+    expect(updates).not.toHaveProperty("content")
+    expect(updates).toMatchObject({ done: true, error: failure })
+  })
+
+  it("replaces the account of an earlier failure", async () => {
+    getMessage.mockResolvedValue({ content: "Old failure", error: failure })
+    await persistTurnFailure(7, "llama3.2", new Error("worker lost"))
+    expect(persistedRow().content).toBe("Turn failed before completion.")
   })
 
   it("leaves the row's stored tool runs and reasoning alone when the model wrote nothing", async () => {

@@ -15,6 +15,7 @@ import {
   throwProviderRefusal,
   throwProviderResponseError
 } from "@/lib/providers/provider-errors"
+import { readToolArguments } from "@/lib/tools/tool-arguments"
 import type { ToolCall, ToolDefinition } from "@/lib/tools/types"
 import type { ChatMessage, ChatStreamMessage, ProviderModel } from "@/types"
 import { bearerHeaders } from "./auth-headers"
@@ -41,6 +42,7 @@ import {
   getOpenAIServiceCompatibility,
   resolveProviderServiceProfile
 } from "./service-profile"
+import { sseData } from "./sse"
 import { createToolCallId } from "./tool-call-id"
 import {
   type ChatRequest,
@@ -380,7 +382,8 @@ interface ToolCallFragment {
   index?: number
   id?: string
   type?: string
-  function?: { name?: string; arguments?: string }
+  /** A few servers send the finished object instead of its text. */
+  function?: { name?: string; arguments?: string | Record<string, unknown> }
 }
 
 /**
@@ -412,8 +415,9 @@ class ToolCallAccumulator {
       const entry = this.byIndex.get(index) ?? { args: "" }
       if (fragment.id) entry.id = fragment.id
       if (fragment.function?.name) entry.name = fragment.function.name
-      if (fragment.function?.arguments)
-        entry.args += fragment.function.arguments
+      const args = fragment.function?.arguments
+      if (args)
+        entry.args += typeof args === "string" ? args : JSON.stringify(args)
       this.byIndex.set(index, entry)
     }
   }
@@ -423,27 +427,11 @@ class ToolCallAccumulator {
   }
 
   finalize(): ToolCall[] {
-    return [...this.byIndex.values()].map((entry) => {
-      let args: Record<string, unknown> = {}
-      if (entry.args) {
-        try {
-          const parsed = JSON.parse(entry.args)
-          // Tool args must be an object; an array parses as typeof "object"
-          // too, so guard it out rather than passing it through silently.
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            args = parsed as Record<string, unknown>
-          }
-        } catch {
-          // Leave args empty; a malformed argument string from the model
-          // surfaces as an empty-args call rather than crashing the stream.
-        }
-      }
-      return {
-        id: entry.id || createToolCallId(),
-        name: entry.name || "",
-        arguments: args
-      }
-    })
+    return [...this.byIndex.values()].map((entry) => ({
+      id: entry.id || createToolCallId(),
+      name: entry.name || "",
+      ...readToolArguments(entry.args)
+    }))
   }
 }
 
@@ -1021,10 +1009,11 @@ export class OpenAICompatibleProvider implements LLMProvider {
     ): OpenAiSseData | TerminalMarker | null => {
       const trimmed = line.trim()
       if (!trimmed) return null
-      if (trimmed === "data: [DONE]") return "done"
-      if (!trimmed.startsWith("data: ")) return null
+      const payload = sseData(trimmed)
+      if (payload === undefined) return null
+      if (payload === "[DONE]") return "done"
       try {
-        const parsed = asRecord(JSON.parse(trimmed.slice(6)))
+        const parsed = asRecord(JSON.parse(payload))
         if (!parsed) {
           logger.warn(
             "Ignored invalid SSE data event",
@@ -1272,11 +1261,11 @@ export class OpenAICompatibleProvider implements LLMProvider {
     }
 
     const bufferedTerminalMarker = (): TerminalMarker => {
-      const trimmed = buffer.trim()
-      if (trimmed === "data: [DONE]") return "done"
-      if (!trimmed.startsWith("data: ")) return null
+      const payload = sseData(buffer.trim())
+      if (payload === undefined) return null
+      if (payload === "[DONE]") return "done"
       try {
-        const data = asRecord(JSON.parse(trimmed.slice(6)))
+        const data = asRecord(JSON.parse(payload))
         const choices = Array.isArray(data?.choices) ? data.choices : []
         const finishReason = asRecord(choices[0])?.finish_reason
         return typeof finishReason === "string" && finishReason.length > 0

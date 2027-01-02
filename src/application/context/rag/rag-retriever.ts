@@ -27,8 +27,10 @@ import {
   type VectorDocument
 } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
+import { clipToTokens } from "@/lib/prompt-budget"
 import { PageSearchNeededError } from "../context-contract"
 import { noteLanguageApart } from "./language-hint"
+import { PASSAGE_LABEL_TOKENS } from "./passage-cost"
 import {
   type EnhancedSearchResult,
   formatEnhancedResults,
@@ -146,8 +148,8 @@ const compressToRelevant = (content: string, queryTerms: string[]): string => {
 }
 
 /** Read files from the start until the token budget is spent. */
-const readFiles = async (
-  fileIds: (string | undefined)[],
+const readInTurn = async (
+  fileIds: string[],
   maxTokens: number
 ): Promise<EnhancedSearchResult[]> => {
   const results: EnhancedSearchResult[] = []
@@ -163,6 +165,58 @@ const readFiles = async (
     results.push(...documents.map((document) => ({ document, score: 1 })))
   }
   return results
+}
+
+const costOf = ({ content }: VectorDocument): number =>
+  estimateTokens(content) + PASSAGE_LABEL_TOKENS
+
+/** The passages that fit, or the start of the first when not even it does. */
+const fitToShare = (
+  documents: VectorDocument[],
+  share: number
+): VectorDocument[] => {
+  let used = 0
+  const over = documents.findIndex((document) => {
+    used += costOf(document)
+    return used > share
+  })
+  if (over < 0) return documents
+  if (over > 0) return documents.slice(0, over)
+  const room = Math.max(1, share - PASSAGE_LABEL_TOKENS)
+  const [first] = documents
+  return [{ ...first, content: clipToTokens(first.content, room) }]
+}
+
+/**
+ * Read files from the start, each up to an equal share of the budget. Read in
+ * turn, one long file took all of it and the others were left out without a
+ * word. What a short file leaves over is shared by the files that were cut.
+ */
+const readShared = async (
+  fileIds: (string | undefined)[],
+  maxTokens: number
+): Promise<EnhancedSearchResult[]> => {
+  const read = fileIds.map((): VectorDocument[] => [])
+  let open = fileIds.map((_, index) => index)
+  let remaining = maxTokens
+  while (open.length) {
+    const share = Math.max(1, Math.floor(remaining / open.length))
+    const cut: number[] = []
+    for (const index of open) {
+      const { documents } = await getAllDocuments({
+        fileId: fileIds[index],
+        type: "file",
+        maxTokens: share
+      })
+      read[index] = fitToShare(documents, share)
+      const cost = documents.reduce((sum, item) => sum + costOf(item), 0)
+      if (cost > share) cut.push(index)
+      else remaining -= cost
+    }
+    if (cut.length === open.length) break
+    open = cut
+  }
+  return read.flat().map((document) => ({ document, score: 1 }))
 }
 
 type FitsPrompt = (sources: RetrievedContext["sources"]) => boolean
@@ -248,7 +302,7 @@ export async function retrieveContext(
   if (mode === "full") {
     return formatEnhancedResults(
       // No scope reads everything; an empty one must read nothing.
-      await readFiles(fileId === undefined ? [undefined] : fileIds, budget),
+      await readShared(fileId === undefined ? [undefined] : fileIds, budget),
       budget
     )
   }
@@ -258,7 +312,7 @@ export async function retrieveContext(
    * would: nothing can be missed, and no question has to be embedded.
    */
   if (passageTokens && fileIds.length) {
-    const whole = await readFiles(fileIds, passageTokens + 1)
+    const whole = await readInTurn(fileIds, passageTokens + 1)
     if (
       whole.length &&
       tokensIn(whole.map(({ document }) => document.content)) <= passageTokens
@@ -288,7 +342,7 @@ export async function retrieveContext(
       "retrieveContext",
       { fileIds }
     )
-    return formatEnhancedResults(await readFiles(fileIds, budget), budget)
+    return formatEnhancedResults(await readShared(fileIds, budget), budget)
   }
   return formatEnhancedResults(
     fileIds.length && results.every((result) => result.lowConfidence)

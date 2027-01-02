@@ -172,6 +172,56 @@ describe("retrieveContext", () => {
     expect(result.documents).toHaveLength(2) // 1 from each call
   })
 
+  /** Whole passages come back, as from storage, and the real budget applies. */
+  const readWithin = async (
+    files: Record<string, number[]>,
+    maxTokens: number
+  ) => {
+    const { formatEnhancedResults } =
+      await vi.importActual<typeof import("../rag-pipeline")>("../rag-pipeline")
+    const pipeline = await import("../rag-pipeline")
+    vi.mocked(pipeline.formatEnhancedResults).mockImplementationOnce(
+      formatEnhancedResults
+    )
+    vi.mocked(vectorStore.getAllDocuments).mockImplementation(
+      async ({ fileId = "", maxTokens: limit = Infinity }) => {
+        const documents: vectorStore.VectorDocument[] = []
+        let tokenCount = 0
+        for (const tokens of files[fileId]) {
+          if (tokenCount >= limit) break
+          documents.push({
+            content: "a".repeat(tokens * 4),
+            embedding: [],
+            metadata: { ...mockDocuments[0].metadata, fileId }
+          })
+          tokenCount += tokens
+        }
+        return { documents, tokenCount }
+      }
+    )
+    const { documents } = await retrieveContext("query", Object.keys(files), {
+      mode: "full",
+      maxTokens
+    })
+    return documents.map(({ metadata }) => metadata.fileId)
+  }
+
+  it("gives every file a share when the first alone would fill the prompt", async () => {
+    /** What the short file leaves over goes to the long ones. */
+    expect(
+      await readWithin(
+        { long: Array(50).fill(100), short: [100], other: Array(50).fill(100) },
+        1000
+      )
+    ).toEqual(["long", "long", "long", "short", "other", "other", "other"])
+  })
+
+  it("cuts an opening passage that is longer than its file's share", async () => {
+    expect(
+      await readWithin({ a: [500, 500], b: [500], c: [500, 500] }, 1000)
+    ).toEqual(["a", "b", "c"])
+  })
+
   it("falls back to full context when enhanced retrieval returns no results", async () => {
     const { retrieveContextEnhanced } = await import("../rag-pipeline")
 
@@ -274,7 +324,7 @@ describe("retrieveContext", () => {
     expect(result.documents).toEqual([])
   })
 
-  it("stops reading files once the budget is spent", async () => {
+  it("reads no more of each file than its share", async () => {
     vi.mocked(vectorStore.getAllDocuments).mockClear()
     vi.mocked(vectorStore.getAllDocuments).mockResolvedValue({
       documents: [mockDocuments[0]],
@@ -286,7 +336,14 @@ describe("retrieveContext", () => {
       maxTokens: 100
     })
 
-    expect(vectorStore.getAllDocuments).toHaveBeenCalledTimes(1)
+    expect(
+      vi
+        .mocked(vectorStore.getAllDocuments)
+        .mock.calls.map(([{ fileId, maxTokens }]) => [fileId, maxTokens])
+    ).toEqual([
+      ["file1", 50],
+      ["file2", 50]
+    ])
   })
 })
 

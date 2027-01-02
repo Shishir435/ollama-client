@@ -225,6 +225,10 @@ const handlers = {
     const { deleteSessionData } = await import("@/background/session-delete")
     return deleteSessionData(request)
   },
+  [RpcMethod.SessionsDeleteMessage]: async (request) => {
+    const { deleteMessageData } = await import("@/background/session-delete")
+    return deleteMessageData(request)
+  },
   [RpcMethod.ConnectorsList]: async () => (await connectorService()).list(),
   [RpcMethod.ConnectorsSave]: async (request) =>
     (await connectorService()).save(request.connector),

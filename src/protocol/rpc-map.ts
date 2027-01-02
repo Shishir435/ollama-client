@@ -101,6 +101,8 @@ import type {
 } from "@ollama-client/contracts/provider-rpc"
 import { type RpcDefinition, RpcMethod } from "@ollama-client/contracts/rpc"
 import type {
+  SessionsDeleteMessageRequest,
+  SessionsDeleteMessageResult,
   SessionsDeleteRequest,
   SessionsDeleteResult
 } from "@ollama-client/contracts/session-rpc"
@@ -268,6 +270,10 @@ export interface RpcMap {
   [RpcMethod.SessionsDelete]: RpcDefinition<
     SessionsDeleteRequest,
     SessionsDeleteResult
+  >
+  [RpcMethod.SessionsDeleteMessage]: RpcDefinition<
+    SessionsDeleteMessageRequest,
+    SessionsDeleteMessageResult
   >
   [RpcMethod.ConnectorsList]: RpcDefinition<
     ConnectorsListRequest,

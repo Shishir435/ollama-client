@@ -156,7 +156,7 @@ export const PromptTemplateManager = () => {
                 />
                 {t("settings.prompts.new_template")}
               </CollapsibleTrigger>
-              <PromptTemplateForm onSubmit={handleAddTemplate} />
+              <PromptTemplateForm onCreate={handleAddTemplate} />
             </div>
           </CollapsibleContent>
         </Collapsible>

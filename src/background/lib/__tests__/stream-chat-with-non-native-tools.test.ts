@@ -234,6 +234,24 @@ describe("streamChatWithNonNativeTools", () => {
     expect(deltasOf(chunks)).not.toContain("tool-call limit")
   })
 
+  it("says the limit was reached when the last reply is one more call", async () => {
+    const toolTurn: ChatStreamMessage[] = [
+      { delta: '<tool_call>{"name":"echo","arguments":{}}</tool_call>' },
+      { done: true }
+    ]
+    const chunks: ChatStreamMessage[] = []
+    await streamChatWithNonNativeTools({
+      provider: scriptedProvider([toolTurn, toolTurn]),
+      request: { model: "m", messages: [{ role: "user", content: "hi" }] },
+      tools: [echoDef],
+      registry: registryWith(async () => ({ content: "r" })),
+      onChunk: (c) => chunks.push(c),
+      ctx: {},
+      maxIterations: 1
+    })
+    expect(deltasOf(chunks)).toContain("tool-call limit")
+  })
+
   it("hits the iteration cap and still produces a final answer", async () => {
     // Every turn emits a tool call → loop never converges → cap → synthesis.
     const toolTurn: ChatStreamMessage[] = [

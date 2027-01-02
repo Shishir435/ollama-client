@@ -21,7 +21,9 @@ import {
   isAuthorizationIndependentParallelCall,
   type PreparedToolCall,
   prepareToolCall,
-  runPreparedToolCall
+  runIdOf,
+  runPreparedToolCall,
+  withRunIds
 } from "./tool-execution"
 
 interface StreamChatWithToolsOptions {
@@ -286,11 +288,11 @@ export const streamChatWithTools = async ({
         toolCalls: phase.pendingToolCalls,
         replayArtifact: phase.replayArtifact
       })
-      await coordinator.enterTools(phase.pendingToolCalls, "native")
+      await coordinator.enterTools(withRunIds(phase.pendingToolCalls), "native")
     }
 
     const startToolRun = (prepared: PreparedToolCall) => {
-      prepared.interrupted = coordinator.wasInterrupted(prepared.call.id)
+      prepared.interrupted = coordinator.wasInterrupted(runIdOf(prepared.call))
       prepared.run = coordinator.reuseOrAddToolRun(prepared.run)
       onChunk({ toolRuns: [...toolRuns] })
     }

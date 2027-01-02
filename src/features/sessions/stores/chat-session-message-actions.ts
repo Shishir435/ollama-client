@@ -9,10 +9,11 @@ import {
   traversePathFromLeaf
 } from "@/features/sessions/lib/message-tree"
 import { CHAT_PAGINATION_LIMIT } from "@/lib/constants"
-import { sweepVectorCleanupReceipts } from "@/lib/embeddings/vector-cleanup-receipts"
 import { imageToStoredFile } from "@/lib/image-utils"
 import { logger } from "@/lib/logger"
 import * as repo from "@/lib/repositories/chat-history"
+import { isTemporaryRowId } from "@/lib/temporary-chat"
+import { requestMessageDelete } from "@/protocol/session-client"
 import type { ChatMessage, ChatSessionState } from "@/types"
 import type { ChatSessionGet, ChatSessionSet } from "./chat-session-store-types"
 
@@ -507,7 +508,14 @@ export const createChatSessionMessageActions = (
   },
 
   deleteMessage: async (messageId: number) => {
-    const deleted = await repo.deleteMessageSubtree(messageId)
+    /**
+     * The background owns the delete, and the request is posted before this
+     * first yields, so the Undo window can commit from `pagehide`. Run here, it
+     * died with the closing panel and the message came back.
+     */
+    const deleted = await (isTemporaryRowId(messageId)
+      ? repo.deleteMessageSubtree(messageId)
+      : requestMessageDelete(messageId))
     if (!deleted) return
 
     const {
@@ -517,17 +525,6 @@ export const createChatSessionMessageActions = (
       replacementLeafId
     } = deleted
     const toDeleteIds = new Set(idsToDelete)
-
-    try {
-      await sweepVectorCleanupReceipts()
-    } catch (error) {
-      // SQLite deletion and its cleanup receipt are already committed. Keep
-      // the UI consistent with that durable result; startup will retry the
-      // idempotent vector cleanup from the retained receipt.
-      logger.error("Failed to sweep message embeddings", "chatSessionStore", {
-        error
-      })
-    }
 
     set((state) => ({
       sessions: state.sessions.map((s) =>

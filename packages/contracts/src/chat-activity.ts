@@ -167,7 +167,9 @@ export const SummaryProgressSchema = z.object({
 export const ToolCallSchema = z.object({
   id: z.string(),
   name: z.string(),
-  arguments: z.record(z.string(), z.unknown())
+  arguments: z.record(z.string(), z.unknown()),
+  argumentsUnreadable: z.boolean().optional(),
+  runId: z.string().optional()
 })
 
 /**

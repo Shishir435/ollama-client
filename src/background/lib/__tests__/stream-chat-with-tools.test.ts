@@ -54,6 +54,19 @@ const registryWithTools = (
   return reg
 }
 
+/** The app's own id of the run waiting for an answer, as the UI gets it. */
+const waitingRun = (chunks: ChatStreamMessage[], toolId: string) =>
+  vi.waitFor(() => {
+    const run = chunks
+      .at(-1)
+      ?.toolRuns?.find(
+        (item) =>
+          item.toolId === toolId && item.status === "awaiting-confirmation"
+      )
+    expect(run?.callId).toBeDefined()
+    return run?.callId as string
+  })
+
 const generatedImage = {
   imageId: "img-1",
   fileName: "image.png",
@@ -467,7 +480,7 @@ describe("streamChatWithTools", () => {
     })
   })
 
-  it("prefixes source ids with the originating tool call id", async () => {
+  it("prefixes source ids with the run they came from", async () => {
     const provider = scriptedProvider([
       [
         { toolCalls: [{ id: "c1", name: "echo", arguments: {} }] },
@@ -488,7 +501,7 @@ describe("streamChatWithTools", () => {
     })
 
     const trace = [...chunks].reverse().find((c) => c.toolRuns)?.toolRuns
-    expect(trace?.[0]?.sources?.[0]?.id).toBe("c1:web-0")
+    expect(trace?.[0]?.sources?.[0]?.id).toBe(`${trace?.[0]?.callId}:web-0`)
   })
 
   it("lets the caller result cap override a per-tool cap", async () => {
@@ -921,23 +934,102 @@ describe("streamChatWithTools", () => {
       ctx: {}
     })
 
-    await vi.waitFor(() =>
-      expect(
-        chunks.some((c) =>
-          c.toolRuns?.some((r) => r.status === "awaiting-confirmation")
-        )
-      ).toBe(true)
-    )
+    const callId = await waitingRun(chunks, "danger")
     // Tool must not have run while awaiting approval.
     expect(run).not.toHaveBeenCalled()
 
-    resolveToolConfirmation("c1", true)
+    resolveToolConfirmation(callId, true)
     await promise
 
     expect(run).toHaveBeenCalledTimes(1)
     expect(chunks.find((c) => c.delta)?.delta).toBe("done")
     const trace = [...chunks].reverse().find((c) => c.toolRuns)?.toolRuns
     expect(trace?.[0]).toMatchObject({ toolId: "danger", status: "done" })
+  })
+
+  it("asks about each call when the server repeats an id every round", async () => {
+    const call = (name: string): ChatStreamMessage[] => [
+      { toolCalls: [{ id: "call_0", name, arguments: {} }] },
+      { done: true }
+    ]
+    const provider = scriptedProvider([
+      call("list"),
+      call("cancel"),
+      call("cancel"),
+      [{ delta: "done" }, { done: true }]
+    ])
+    const run = vi.fn(async () => ({ content: "ran" }))
+    const registry = registryWithTools(
+      ["list", "cancel"].map((name) => ({ ...gatedDef, name })),
+      run
+    )
+    const chunks: ChatStreamMessage[] = []
+    const promise = streamChatWithTools({
+      provider,
+      request: { model: "m", messages: [{ role: "user", content: "hi" }] },
+      registry,
+      onChunk: (chunk) => chunks.push(structuredClone(chunk)),
+      ctx: {}
+    })
+
+    const ids: string[] = []
+    for (const [index, name] of ["list", "cancel", "cancel"].entries()) {
+      ids.push(await waitingRun(chunks, name))
+      expect(run).toHaveBeenCalledTimes(index)
+      resolveToolConfirmation(ids[index], true)
+      await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(index + 1))
+    }
+    await promise
+
+    expect(new Set(ids).size).toBe(3)
+    const trace = chunks.at(-1)?.toolRuns
+    expect(trace?.map((item) => item.toolId)).toEqual([
+      "list",
+      "cancel",
+      "cancel"
+    ])
+    /** The server still gets its own ids back. */
+    const sent = vi.mocked(provider.streamChat).mock.calls.at(-1)?.[0].messages
+    expect(sent?.flatMap((message) => message.toolCallId ?? [])).toEqual([
+      "call_0",
+      "call_0",
+      "call_0"
+    ])
+  })
+
+  it("answers a call it can't read with an error, without asking or running", async () => {
+    const provider = scriptedProvider([
+      [
+        {
+          toolCalls: [
+            {
+              id: "c1",
+              name: "danger",
+              arguments: {},
+              argumentsUnreadable: true
+            }
+          ]
+        },
+        { done: true }
+      ],
+      [{ delta: "sorry" }, { done: true }]
+    ])
+    const run = vi.fn(async () => ({ content: "ran" }))
+    await streamChatWithTools({
+      provider,
+      request: { model: "m", messages: [{ role: "user", content: "hi" }] },
+      registry: registryWith(run, gatedDef),
+      onChunk: () => {},
+      ctx: {}
+    })
+
+    expect(run).not.toHaveBeenCalled()
+    const result = vi
+      .mocked(provider.streamChat)
+      .mock.calls.at(-1)?.[0]
+      .messages.at(-1)
+    expect(result).toMatchObject({ role: "tool", toolIsError: true })
+    expect(result?.content).toContain("valid arguments")
   })
 
   it("re-prompts a batched gated call after preceding untrusted output", async () => {
@@ -988,21 +1080,11 @@ describe("streamChatWithTools", () => {
       }
     })
 
-    await vi.waitFor(() =>
-      expect(
-        chunks.some((chunk) =>
-          chunk.toolRuns?.some(
-            (toolRun) =>
-              toolRun.callId === "egress-1" &&
-              toolRun.status === "awaiting-confirmation"
-          )
-        )
-      ).toBe(true)
-    )
+    const callId = await waitingRun(chunks, "egress")
     expect(run.mock.calls.map(([name]) => name)).toEqual(["read"])
     expect(checkpoints.some((state) => state.taintGeneration === 1)).toBe(true)
 
-    resolveToolConfirmation("egress-1", true, "session")
+    resolveToolConfirmation(callId, true, "session")
     await promise
 
     expect(run.mock.calls.map(([name]) => name)).toEqual(["read", "egress"])
@@ -1010,7 +1092,7 @@ describe("streamChatWithTools", () => {
       checkpoints.some((state) =>
         state.toolRuns.some(
           (toolRun) =>
-            toolRun.callId === "egress-1" && toolRun.taintGeneration === 1
+            toolRun.callId === callId && toolRun.taintGeneration === 1
         )
       )
     ).toBe(true)
@@ -1037,14 +1119,7 @@ describe("streamChatWithTools", () => {
       ctx: {}
     })
 
-    await vi.waitFor(() =>
-      expect(
-        chunks.some((c) =>
-          c.toolRuns?.some((r) => r.status === "awaiting-confirmation")
-        )
-      ).toBe(true)
-    )
-    resolveToolConfirmation("c2", false)
+    resolveToolConfirmation(await waitingRun(chunks, "danger"), false)
     await promise
 
     // Denied: the tool never ran, and the run is finalized as an error.

@@ -6,9 +6,11 @@
  * returns the user-visible text with those blocks removed.
  *
  * It is deliberately forgiving of the mistakes local models make: an optional
- * markdown fence inside the block, and non-object / malformed arguments (dropped
- * to `{}` rather than throwing). Malformed blocks are skipped, not fatal.
+ * markdown fence inside the block, and arguments sent as JSON text. Arguments
+ * that can't be read are flagged on the call. Malformed blocks are skipped, not
+ * fatal.
  */
+import { readToolArguments } from "../tool-arguments"
 import type { ToolCall } from "../types"
 
 /**
@@ -43,11 +45,6 @@ const parseBlockBody = (
     return null
   }
 }
-
-const toArguments = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {}
 
 /**
  * Returns true if the text contains at least one complete `<tool_call>` block —
@@ -100,7 +97,7 @@ export const parseNonNativeToolCalls = (text: string): NonNativeParseResult => {
     toolCalls.push({
       id: `${parsed.name}_${index}`,
       name: parsed.name,
-      arguments: toArguments(parsed.arguments)
+      ...readToolArguments(parsed.arguments)
     })
     index++
   }

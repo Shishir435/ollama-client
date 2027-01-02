@@ -48,6 +48,7 @@ export enum RpcMethod {
   DiagnosticsGetBundle = "diagnostics.getBundle",
   DiagnosticsClear = "diagnostics.clear",
   SessionsDelete = "sessions.delete",
+  SessionsDeleteMessage = "sessions.deleteMessage",
   ConnectorsList = "connectors.list",
   ConnectorsSave = "connectors.save",
   ConnectorsRemove = "connectors.remove",

@@ -18,6 +18,7 @@ import {
   readProviderStreamChunk,
   throwProviderConnectionError
 } from "@/lib/providers/provider-errors"
+import { readToolArguments } from "@/lib/tools/tool-arguments"
 import type { ToolCall, ToolDefinition } from "@/lib/tools/types"
 import type {
   ChatStreamMessage,
@@ -252,15 +253,12 @@ interface OllamaToolCall {
   function?: { name?: string; arguments?: unknown }
 }
 
-/** Ollama tool call → normalized {@link ToolCall}. Arguments arrive as an object. */
+/** Ollama tool call → normalized {@link ToolCall}. Arguments arrive as an object, or as text from servers that copy the API. */
 const normalizeOllamaToolCall = (raw: OllamaToolCall): ToolCall => {
-  const name = raw.function?.name ?? ""
-  const args = raw.function?.arguments
   return {
     id: raw.id || createToolCallId(),
-    name,
-    arguments:
-      args && typeof args === "object" ? (args as Record<string, unknown>) : {}
+    name: raw.function?.name ?? "",
+    ...readToolArguments(raw.function?.arguments)
   }
 }
 

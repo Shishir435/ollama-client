@@ -30,7 +30,9 @@ import {
   isAuthorizationIndependentParallelCall,
   type PreparedToolCall,
   prepareToolCall,
-  runPreparedToolCall
+  runIdOf,
+  runPreparedToolCall,
+  withRunIds
 } from "./tool-execution"
 
 interface StreamChatWithNonNativeToolsOptions {
@@ -248,13 +250,13 @@ export const streamChatWithNonNativeTools = async ({
         content: gate.text,
         replayArtifact: streamState.replayArtifact
       })
-      await coordinator.enterTools(toolCalls, "non-native")
+      await coordinator.enterTools(withRunIds(toolCalls), "non-native")
     }
 
     const responseParts = state.nonNativeResponseParts ?? []
 
     const startToolRun = (item: PreparedToolCall) => {
-      item.interrupted = coordinator.wasInterrupted(item.call.id)
+      item.interrupted = coordinator.wasInterrupted(runIdOf(item.call))
       item.run = coordinator.reuseOrAddToolRun(item.run)
       onChunk({ toolRuns: [...toolRuns] })
     }
@@ -337,7 +339,11 @@ export const streamChatWithNonNativeTools = async ({
     return
   }
 
-  const finalGate = new ToolCallStreamGate((text) => onChunk({ delta: text }))
+  let answered = false
+  const finalGate = new ToolCallStreamGate((text) => {
+    if (text.trim()) answered = true
+    onChunk({ delta: text })
+  })
   const synthesisState: StreamCollectionState = {
     metrics: state.lastMetrics,
     stopped: false
@@ -356,7 +362,8 @@ export const streamChatWithNonNativeTools = async ({
 
   if (synthesisState.stopped) return
   finalGate.flushTail()
-  if (finalGate.text.trim().length === 0 && !synthesisState.sawImages) {
+  /** A reply that was only one more call shows nothing, so it is no answer. */
+  if (!answered && !synthesisState.sawImages) {
     onChunk({ delta: toolLimitReachedMessage() })
   }
   onChunk({
