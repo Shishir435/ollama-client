@@ -13,6 +13,11 @@ import {
   toSelectionPayload
 } from "../dom"
 
+/** Tests run in random order, so none may leave a selected field behind. */
+afterEach(() => {
+  document.body.replaceChildren()
+})
+
 describe("selection action DOM helpers", () => {
   it("replaces textarea selection and dispatches edit events", () => {
     const textarea = document.createElement("textarea")
