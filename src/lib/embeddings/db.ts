@@ -81,3 +81,23 @@ class VectorDatabase extends Dexie {
 }
 
 export const vectorDb = new VectorDatabase()
+
+/**
+ * Brings restored rows of an earlier version up to this one. An import writes
+ * rows as they were saved and runs none of the upgrades above.
+ */
+export const upgradeRestoredVectors = async (): Promise<void> =>
+  vectorDb.transaction(
+    "rw",
+    [vectorDb.vectors, vectorDb.vectorStats, vectorDb.embeddingRebuild],
+    async () => {
+      const stats = emptyVectorStorageStats()
+      await vectorDb.vectors.each((document) => {
+        addDocumentToVectorStorageStats(stats, document)
+      })
+      await vectorDb.vectorStats.put(stats)
+      await vectorDb.embeddingRebuild.toCollection().modify((row) => {
+        row.pending = row.embedding ? 0 : 1
+      })
+    }
+  )

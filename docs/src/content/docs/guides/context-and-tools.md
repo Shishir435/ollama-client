@@ -82,7 +82,7 @@ When configured and active, tool-capable models see one tool: `web_search({ quer
 
 New installs have web search off and [Tavily](https://app.tavily.com) selected, which needs a free key. Open **More** in the chat box, select **Set up web search**, paste the key and choose **Check and turn on**: the key is saved once a test search with it works. If a provider later refuses a search or returns something else, the chat offers to change it.
 
-Every provider is in **Settings → Knowledge & web → Web search**, where **Test search** turns search on once the results match. The picker groups providers by what you need.
+Every provider is in **Settings → Web search**, where **Test search** turns search on once the results match. The picker groups providers by what you need.
 
 - **No account needed** — Bing and Sogou. These read the public results page, which often returns results about something else to automated requests. The answer then says that nothing useful was found.
 - **Your own server** — SearXNG. Configure your endpoint and choose how many result pages to fetch.
@@ -103,13 +103,13 @@ search:
 
 After a search, the extension opens the top results and gives the model the passages that answer the question, instead of only the two-line summaries. Each page is requested from your device, without cookies and without telling the site where the request came from, so those sites see your IP address as they would if you clicked the link. Only public addresses are opened, and sites on your excluded list are not. Sites that refuse automated requests, or redirect to another address, are cited from their search summary; the source list says which pages were read.
 
-Turn off **Read the pages it finds** under **Settings → Knowledge & web → Web search** to use the summaries only.
+Turn off **Read the pages it finds** under **Settings → Web search** to use the summaries only.
 
 The system guidance tells models to use web search for current/time-sensitive facts and cite returned URLs. Result titles and snippets are treated as untrusted text, capped, and shown in the reasoning trace.
 
 ## Connectors (MCP)
 
-Connectors let a tool-capable model use tools from [Model Context Protocol](https://modelcontextprotocol.io) servers you run: files, notes, Git, GitHub, a browser and more. Nothing is integrated per server. MCP servers describe their own tools, so any server works. Add them in **Settings → Knowledge & web → Connectors**:
+Connectors let a tool-capable model use tools from [Model Context Protocol](https://modelcontextprotocol.io) servers you run: files, notes, Git, GitHub, a browser and more. Nothing is integrated per server. MCP servers describe their own tools, so any server works. Add them in **Settings → Tools & MCP**:
 
 | Add from | What happens |
 |---|---|

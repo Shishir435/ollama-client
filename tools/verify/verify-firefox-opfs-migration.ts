@@ -5,15 +5,9 @@
  * verification of the PRODUCTION OPFS persistence backend in real, packaged
  * Firefox.
  *
- * Why this exists separately from spike-firefox-owner-gates.ts: that spike
- * drives spike-owner.html, a purpose-built page that talks to the owner
- * directly. It proves the MV2 owner topology works. It does not prove the
- * production path works, because it never goes through the repository facade
- * or the backend dispatcher. Chromium has had that stronger claim since
- * verify-opfs-migration.ts; Firefox has not, and section 17 makes this mirror
- * a prerequisite for removing the legacy blob fallback — the reader must not
- * be deleted while one of two shipped browsers has no production-path
- * lifecycle evidence.
+ * It goes through the repository facade and the backend dispatcher, as the
+ * app does. The legacy blob reader must not be deleted while one of the two
+ * shipped browsers has no such evidence.
  *
  * Scenarios are deliberately the same four as the Chromium runner, with the
  * same check names, so the two reports diff directly:
@@ -46,9 +40,7 @@
  *     ("Navigation ... is not allowed in this context"), and a content page
  *     cannot reach one either without web_accessible_resources. The page is
  *     therefore opened from Firefox's own chrome context with a system
- *     principal, which requires geckodriver's `--allow-system-access`. This is
- *     also why tools/experiments/spike-firefox-owner-gates.ts no longer runs as written;
- *     see the note at the bottom of this file.
+ *     principal, which requires geckodriver's `--allow-system-access`.
  *
  * Usage: pnpm verify:firefox-opfs-migration [--headful]
  * Requires: pnpm benchmark:build:firefox (the verify page is dev-gated) and a

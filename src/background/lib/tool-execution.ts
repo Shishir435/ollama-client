@@ -12,6 +12,7 @@
 
 import { logger } from "@/lib/logger"
 import { pageSummaryStyle } from "@/lib/page-summary/summary-request"
+import { clipToTokens, IMAGE_TOKENS, textTokens } from "@/lib/prompt-budget"
 import type {
   ToolCall,
   ToolContext,
@@ -134,14 +135,66 @@ const callWithTimeout = (
   })
 }
 
-/** Trim a tool result to the char cap, appending a model-visible note. */
+/** Under this a result says too little to be worth its place. */
+const MIN_RESULT_TOKENS = 100
+/** Kept back for the note that says a result was cut. */
+const NOTE_TOKENS = 60
+const NO_ROOM_NOTE =
+  "[The conversation has filled the model's context window, so this result was left out. Answer from what is already here and tell the user that a new chat or a larger context size would make room.]"
+
+/** Trim a tool result to its caps, appending a model-visible note. */
 const trimToolResult = (
   content: string,
-  maxChars: number
-): { content: string; truncated: boolean } => {
-  if (content.length <= maxChars) return { content, truncated: false }
-  const note = `\n\n[Tool result trimmed to ${maxChars} characters to keep responses fast. The user can change this limit in Settings → Context.]`
-  return { content: content.slice(0, maxChars) + note, truncated: true }
+  maxChars: number,
+  maxTokens: number
+): string => {
+  const capped = content.slice(0, maxChars)
+  const kept =
+    maxTokens === Infinity
+      ? capped
+      : clipToTokens(capped, maxTokens - NOTE_TOKENS)
+  const reason =
+    kept.length < capped.length
+      ? "which is what the model's context window has room for."
+      : "to keep responses fast. The user can change this limit in Settings → Context."
+  return `${kept}\n\n[Tool result trimmed to ${kept.length} characters${kept.length < capped.length ? "," : ""} ${reason}]`
+}
+
+/** Fit a result into the characters the user allows and the tokens left. */
+const fitToolResult = async (
+  toolName: string,
+  result: ToolResult,
+  { maxChars, maxTokens }: { maxChars: number; maxTokens: number },
+  ctx: ToolContext
+): Promise<{ content: string; truncated: boolean }> => {
+  const { content } = result
+  const tokens = maxTokens === Infinity ? 0 : textTokens(content)
+  if (content.length <= maxChars && tokens <= maxTokens)
+    return { content, truncated: false }
+  if (maxTokens < MIN_RESULT_TOKENS)
+    return { content: NO_ROOM_NOTE, truncated: true }
+  /**
+   * Characters say little about tokens outside English, so how many passages
+   * fit is worked out from this very page. A passage can still be denser.
+   */
+  const passages = await matchingPassages(
+    toolName,
+    result,
+    tokens > maxTokens
+      ? Math.min(maxChars, Math.floor((content.length * maxTokens) / tokens))
+      : maxChars,
+    ctx
+  )
+  if (passages === undefined)
+    return {
+      content: trimToolResult(content, maxChars, maxTokens),
+      truncated: true
+    }
+  return {
+    content:
+      maxTokens === Infinity ? passages : clipToTokens(passages, maxTokens),
+    truncated: true
+  }
 }
 
 /** A passage of the page search is up to about this long. */
@@ -352,7 +405,9 @@ export const runPreparedToolCall = async (
    */
   persistAwaitingConfirmation?: () => Promise<void>,
   /** Force-persist that the call has begun, before it can have any effect. */
-  persistStarted?: () => Promise<void>
+  persistStarted?: () => Promise<void>,
+  /** Tokens the window has left for this result, asked once it is known. */
+  tokenLimit: () => number = () => Infinity
 ): Promise<{ result: ToolResult; content: string }> => {
   const { call, policy, run } = prepared
   if (prepared.interrupted && !prepared.repeatable) {
@@ -442,14 +497,18 @@ export const runPreparedToolCall = async (
     provenance: rawResult.provenance ?? prepared.resultProvenance
   }
 
-  const passages =
-    result.content.length > policy.maxResultChars
-      ? await matchingPassages(call.name, result, policy.maxResultChars, runCtx)
-      : undefined
-  const { content, truncated } =
-    passages === undefined
-      ? trimToolResult(result.content, policy.maxResultChars)
-      : { content: passages, truncated: true }
+  let maxTokens = tokenLimit()
+  const imageTokens = (result.images?.length ?? 0) * IMAGE_TOKENS
+  if (imageTokens && maxTokens < imageTokens + MIN_RESULT_TOKENS) {
+    delete result.images
+    result.content = NO_ROOM_NOTE
+  } else maxTokens -= imageTokens
+  const { content, truncated } = await fitToolResult(
+    call.name,
+    result,
+    { maxChars: policy.maxResultChars, maxTokens },
+    runCtx
+  )
 
   run.status = result.isError ? "error" : "done"
   run.completedAt = Date.now()

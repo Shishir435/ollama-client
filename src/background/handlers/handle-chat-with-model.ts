@@ -95,6 +95,27 @@ const placeSentContext = async (
   return placed
 }
 
+/**
+ * Whether the model is about to read words the user did not type: page, file
+ * or memory text joined to this question or left at an earlier one. A standing
+ * "always allow" was given for the user's own requests, not for those.
+ */
+const carriesOutsideText = (
+  sent: ChatMessage[],
+  typed: ChatMessage[],
+  question: string | undefined
+): boolean => {
+  const last = lastQuestion(sent)
+  return sent.some(
+    ({ role, content }, index) =>
+      role === "user" &&
+      content !==
+        (index === last && question !== undefined
+          ? question
+          : typed[index]?.content)
+  )
+}
+
 const capContext = (formattedContext: string, maxChars: number): string => {
   if (maxChars <= 0 || formattedContext.length <= maxChars) {
     return formattedContext
@@ -387,6 +408,13 @@ const answerChat = withErrorContext(
       msg.payload.userText,
       reader
     )
+    const outsideText =
+      contextHeader !== "" ||
+      carriesOutsideText(
+        preparedMessages,
+        promptHistory(conversationMessages),
+        msg.payload.userText
+      )
     const tabNoteReader = tabNoteReaderFor(resolvedTools, reader)
     if (tabNoteReader) await replayTabNotes(preparedMessages, tabNoteReader)
     const withoutTools = [...preparedMessages]
@@ -482,7 +510,10 @@ const answerChat = withErrorContext(
       const toolResultMaxChars = await readSetting(
         SETTINGS.MAX_TOOL_RESULT_CHARS
       )
-      const ctx = buildToolContext(msg, ac.signal, disabledConnectorIds)
+      const ctx = {
+        ...buildToolContext(msg, ac.signal, disabledConnectorIds),
+        taintGeneration: outsideText ? 1 : 0
+      }
       const mode: ToolLoopMode = resolvedTools.mode
       const durableRun = msg.payload.requestId
         ? await getToolLoopRun(msg.payload.requestId)

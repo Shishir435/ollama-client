@@ -239,10 +239,26 @@ const migrateLegacyBlobOnce = async (): Promise<{
   // reader could disagree with the importer about what the file contains, and
   // then verification would be comparing two engines rather than checking a
   // migration. It also means the blob is read by one SQLite, not two.
-  const source = (await callWorker({
-    op: "surveyDb",
-    bytes: buffer
-  })) as SurveyResult
+  let source: SurveyResult
+  try {
+    source = (await callWorker({
+      op: "surveyDb",
+      bytes: buffer
+    })) as SurveyResult
+  } catch (error) {
+    /**
+     * A blob that cannot even be measured is a failed migration like any
+     * other: the legacy backend may still open it, and rejecting here would
+     * close every chat instead.
+     */
+    await writeMigrationReceipt({
+      outcome: "failed",
+      sourceBytes: bytes.byteLength,
+      failure: error instanceof Error ? error.message : String(error)
+    })
+    logger.error("Legacy-blob survey failed", "Persistence", { error })
+    return { backend: "legacy" }
+  }
   if (!isSoundDatabase(source.integrity)) {
     logger.warn(
       "Legacy blob failed integrity_check before import",

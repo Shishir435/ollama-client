@@ -46,6 +46,14 @@ describe("extension_pages CSP", () => {
     }
   })
 
+  /** A preview of a model's HTML must not be able to open a web page. */
+  it("lets no frame load anything from the web", () => {
+    for (const browser of ["chrome", "firefox"])
+      expect(directive(cspFor("build", browser), "frame-src")).toBe(
+        "frame-src 'self'"
+      )
+  })
+
   it("names no dev origin anywhere in a packaged build", () => {
     const csp = cspFor("build")
     expect(csp).not.toContain("localhost")

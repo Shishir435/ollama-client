@@ -385,6 +385,70 @@ describe("retrieveContextFromSources", () => {
     expect(generateEmbeddingsBatch).not.toHaveBeenCalled()
   })
 
+  describe("a page of more passages than are read by meaning at once", () => {
+    const embeddedFor = async (
+      question: string,
+      { matchesOnly = false, aboutShips = 50 } = {}
+    ) => {
+      const { chunkDocuments } = await import("@/lib/embeddings/chunker")
+      vi.mocked(chunkDocuments).mockResolvedValueOnce(
+        Array.from({ length: 60 }, (_, index) => ({
+          pageContent:
+            index === 57
+              ? "The ferry leaves at noon."
+              : index < aboutShips
+                ? `The ferry, part ${index}.`
+                : `Passage ${index}.`,
+          metadata: { fileId: "1" }
+        }))
+      )
+      vi.mocked(generateEmbeddingsBatch).mockClear()
+      vi.mocked(generateEmbeddingsBatch).mockImplementationOnce(
+        async (texts) =>
+          texts.map(() => ({
+            embedding: [0.1, 0.2],
+            model: "m",
+            providerId: "p"
+          })) as never
+      )
+      const result = await retrieveContextFromSources(
+        question,
+        [{ id: "1", title: "A", content: "a long page" }],
+        { topK: 4, matchesOnly }
+      )
+      const [texts] = vi.mocked(generateEmbeddingsBatch).mock.calls[0]
+      return { texts, result }
+    }
+
+    it("reads the best worded ones", async () => {
+      const { texts, result } = await embeddedFor("When does the ferry leave?")
+      expect(texts).toHaveLength(40)
+      expect(texts).toContain("The ferry leaves at noon.")
+      expect(result.documents.map(({ content }) => content)).toContain(
+        "The ferry leaves at noon."
+      )
+    })
+
+    it("reads all of them when the wording points at only a few", async () => {
+      const { texts } = await embeddedFor("When does the ferry leave?", {
+        aboutShips: 5
+      })
+      expect(texts).toHaveLength(60)
+    })
+
+    it("reads all of them when no wording matches", async () => {
+      const { texts } = await embeddedFor("Wann fährt das Schiff ab?")
+      expect(texts).toHaveLength(60)
+    })
+
+    it("reads all of them for Find on this page", async () => {
+      const { texts } = await embeddedFor("When does the ferry leave?", {
+        matchesOnly: true
+      })
+      expect(texts).toHaveLength(60)
+    })
+  })
+
   it("ranks a short page when the prompt would cut its end off", async () => {
     const { generateEmbeddingsBatch } =
       await import("@/application/embeddings/embedding-service")

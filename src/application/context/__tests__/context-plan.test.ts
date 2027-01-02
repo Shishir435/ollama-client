@@ -14,6 +14,7 @@ describe("context plan", () => {
       userContent: "",
       initialRetrievalQuery: "summary",
       ragBudget: 500,
+      tokenBudget: Number.POSITIVE_INFINITY,
       injectStoredContext: true
     })
     expect(remainingRagBudget(plan, 125)).toBe(375)

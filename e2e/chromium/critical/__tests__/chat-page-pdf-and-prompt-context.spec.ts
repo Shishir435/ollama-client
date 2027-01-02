@@ -179,8 +179,7 @@ test("@critical uploaded PDF citations resolve after a Chromium restart", async 
         "file-upload-config": JSON.stringify({
           maxFileSize: 20 * 1024 * 1024,
           autoEmbedFiles: false,
-          showEmbeddingProgress: true,
-          embeddingBatchSize: 3
+          showEmbeddingProgress: true
         })
       })
     })

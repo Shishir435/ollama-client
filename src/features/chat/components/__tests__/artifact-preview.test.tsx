@@ -19,7 +19,7 @@ describe("ArtifactPreview", () => {
     )
 
     const iframe = screen.getByTitle("HTML artifact 1")
-    expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+    expect(iframe).toHaveAttribute("sandbox", "")
     expect(iframe).toHaveAttribute(
       "srcDoc",
       expect.stringContaining("Hello artifact")
@@ -80,22 +80,31 @@ describe("previewSrcDoc", () => {
     expect(previewSrcDoc(artifact)).toContain("Content-Security-Policy")
   })
 
-  it("blocks link and form navigation inside HTML previews", () => {
-    const artifact: ChatArtifact = {
+  it.each([
+    [
+      "a picture before </head>",
+      '<html><head><img src="https://example.test/a"></head></html>'
+    ],
+    [
+      "</head> inside a comment",
+      '<!doctype html><html><!-- </head> --><body><img src="https://example.test/a"></body></html>'
+    ],
+    ["a head of its own", "<head><title>x</title></head><p>x</p>"]
+  ])("puts its policy ahead of the model's text: %s", (_name, content) => {
+    const doc = previewSrcDoc({
       id: "html-1",
       kind: "html",
       language: "html",
       title: "HTML artifact 1",
-      content: '<a href="/next">Next</a><form></form>',
+      content,
       renderable: true
-    }
+    })
 
-    expect(previewSrcDoc(artifact)).toContain(
-      'document.addEventListener("click"'
-    )
-    expect(previewSrcDoc(artifact)).toContain(
-      'document.addEventListener("submit"'
-    )
+    expect(doc.endsWith(content)).toBe(true)
+    const added = doc.slice(0, -content.length)
+    expect(added).toContain("default-src 'none'")
+    expect(added).toContain('<base href="about:srcdoc">')
+    expect(added).not.toContain("script")
   })
 
   it("wraps SVG with a restrictive CSP document", () => {

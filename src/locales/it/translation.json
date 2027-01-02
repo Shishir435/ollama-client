@@ -435,7 +435,7 @@
       "failed": "Ricerca non riuscita"
     },
     "backfill": {
-      "title": "Riempi Cronologia Chat",
+      "title": "Aggiungi le vecchie chat alla memoria",
       "description": "Prepara tutti i messaggi esistenti per cercarli in base al significato",
       "error_label": "Errore",
       "completed_label": "Completato!",
@@ -447,13 +447,13 @@
       "info_min_chars": "• Saranno inclusi solo i messaggi con almeno 10 caratteri",
       "info_time_warning": "• Questa operazione potrebbe richiedere del tempo a seconda del numero di messaggi",
       "button_processing": "Elaborazione in corso...",
-      "button_start": "Avvia Riempimento",
-      "button_completed": "Riempimento Completato",
+      "button_start": "Aggiungi le vecchie chat",
+      "button_completed": "Vecchie chat aggiunte",
       "queued_label": "Riparazione in coda",
       "queued_message": "La memoria dei messaggi verrà ricostruita in background. Puoi chiudere questa pagina; il lavoro interrotto riprende al riavvio dell’estensione.",
-      "failed": "Indicizzazione dello storico non riuscita",
+      "failed": "Impossibile aggiungere le vecchie chat",
       "memory_disabled_title": "La memoria è disattivata",
-      "memory_disabled_description": "Attiva la memoria per indicizzare la cronologia delle chat."
+      "memory_disabled_description": "Attiva la memoria per aggiungere le vecchie chat."
     },
     "send": {
       "send_message": "Invia messaggio",
@@ -577,7 +577,8 @@
       "device": "Inviato a questo computer",
       "device_hint": "I tuoi messaggi vanno a un server in esecuzione su questo computer. L’estensione non può vedere se quel server li inoltra altrove.",
       "remote": "Inviato a {{host}}",
-      "remote_hint": "I tuoi messaggi vengono inviati in rete a {{host}} per ottenere una risposta."
+      "remote_hint": "I tuoi messaggi vengono inviati in rete a {{host}} per ottenere una risposta.",
+      "device_short": "Questo computer"
     },
     "context": {
       "none": "Nessun allegato",
@@ -650,6 +651,7 @@
       "exported_json": "Chat esportata come JSON",
       "exported_pdf": "Chat esportata come PDF"
     },
+    "cut_off": "La risposta ha raggiunto il limite di lunghezza del modello e potrebbe essere incompleta.",
     "empty_reply": {
       "no_text": "Il modello non ha restituito testo. Riprova o prova un altro modello.",
       "thinking_only": "Il modello ha prodotto solo ragionamento, senza risposta. Riprova o prova un altro modello."
@@ -868,7 +870,7 @@
         "remove_duplicates_confirm": "Viene mantenuta solo la prima copia di ogni messaggio salvato; le altre vengono rimosse.",
         "remove_duplicates_success": "Rimossi {{deleted}} duplicati. Mantenuti {{kept}} embedding univoci.",
         "remove_duplicates_error": "I duplicati non sono stati rimossi. Ricarica l'estensione e riprova.",
-        "clear_chat_confirm": "Elimina i dati di ricerca di tutte le tue chat. Le chat restano e potrai rigenerare i dati in seguito con il backfill.",
+        "clear_chat_confirm": "Elimina i dati di ricerca di tutte le tue chat. Le chat restano e «Aggiungi le vecchie chat alla memoria» ricrea i dati.",
         "clear_chat_success": "Cancellati {{count}} embedding della chat.",
         "clear_chat_error": "I dati di ricerca delle chat non sono stati cancellati. Ricarica l'estensione e riprova.",
         "clear_all_confirm": "Elimina i dati di ricerca di chat, file caricati e pagine web salvate. Dovrai aggiungere di nuovo i file per cercarvi. Non si può annullare.",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "Mostra utilizzo token, durata e velocità nell'intestazione della chat"
     },
     "prompt_context_limits": {
-      "title": "Limiti di contesto del prompt",
+      "title": "Quanto testo accompagna una domanda",
       "description": "Controlla quanto testo di pagine, file e strumenti viene inviato al modello con ogni messaggio. Meno è più veloce; più conserva più dettagli. Il riassunto di una pagina intera la legge sempre tutta.",
       "max_tab_context_chars": "Quanto di ogni pagina legge il modello (caratteri)",
       "max_rag_context_chars": "Quanto testo dai tuoi file legge il modello (caratteri)",
@@ -1443,7 +1445,7 @@
         "description": "Controlla il riscaldamento del modello e le opzioni di runtime.",
         "keep_alive_label": "Mantieni attivo",
         "keep_alive_description": "Quanto tempo mantenere il modello caricato dopo una richiesta. Usa secondi o una durata come 5m.",
-        "keep_alive_placeholder": "es. 300, 5m, 0 per scaricare",
+        "keep_alive_placeholder": "es. 300, 5m, 0 per scaricare, -1 per mantenere",
         "warm_on_select_label": "Riscalda modello alla selezione",
         "warm_on_select_description": "Precarica il modello al cambio per avere la prima risposta più veloce.",
         "unload_on_switch_label": "Scarica il modello precedente al cambio",
@@ -1489,7 +1491,7 @@
           "validation_max": "Deve essere al massimo {{max}}."
         },
         "seed": {
-          "label": "Seed",
+          "label": "Seed (-1 = casuale)",
           "validation_min": "Deve essere almeno {{min}}"
         },
         "num_ctx": {
@@ -1970,11 +1972,11 @@
       "other_ways": "Altri modi per aggiungere"
     },
     "memory": {
-      "title": "Memoria contestuale",
-      "description": "Consenti all'IA di ricordare i dettagli delle conversazioni passate per fornire risposte personalizzate.",
+      "title": "Memoria delle chat passate",
+      "description": "Le risposte possono usare dettagli delle tue chat precedenti.",
       "enable": {
         "label": "Abilita memoria",
-        "description": "Quando abilitato, la cronologia della chat viene archiviata localmente e utilizzata per fornire contesto."
+        "description": "Le tue chat precedenti vengono cercate e le parti pertinenti a una domanda vengono inviate insieme a essa."
       },
       "clear": {
         "label": "Cancella memoria",
@@ -2132,7 +2134,8 @@
       "sort": {
         "recent": "Recenti",
         "popular": "Popolari",
-        "alphabetical": "Alfabetico"
+        "alphabetical": "Alfabetico",
+        "label": "Ordina per"
       },
       "new_template": "Nuovo modello",
       "form": {
@@ -2398,7 +2401,7 @@
       "description": "Esporta o importa impostazioni portabili, cronologia chat e database di incorporamenti senza includere chiavi API o stato specifico del dispositivo.",
       "export": {
         "label": "Esporta backup rispettoso della privacy",
-        "description": "Scarica impostazioni portabili e dati utente come ZIP. Chiavi API, autorizzazioni, passaggi temporanei e dati di recupero sono esclusi. Le assegnazioni degli spazi di lavoro e le pagine salvate non sono incluse.",
+        "description": "Scarica impostazioni portabili e dati utente come ZIP. Chiavi API, autorizzazioni, passaggi temporanei e dati di recupero sono esclusi. Gli spazi di lavoro, le loro istruzioni e le pagine salvate non sono inclusi.",
         "button": "Esporta backup",
         "error_title": "Esportazione non riuscita",
         "incomplete": "Backup incompleto. Riprova prima di sostituire o eliminare i dati.",

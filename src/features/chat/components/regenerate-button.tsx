@@ -7,7 +7,7 @@ import { ModelMenu } from "@/features/model/components/model-menu"
 import type { SelectedModelRef } from "@/types"
 
 const TRIGGER_CLASS =
-  "group relative flex h-6 w-4 items-center justify-center rounded-control bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
+  "group relative flex size-6 items-center justify-center rounded-control bg-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground"
 
 export interface RegenerateButtonProps {
   model: string

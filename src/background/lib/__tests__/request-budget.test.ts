@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 import type { ChatMessage } from "@/types"
-import { packChatRequest, packProviderRequest } from "../request-budget"
+import {
+  packChatRequest,
+  packProviderRequest,
+  toolResultTokenLimit
+} from "../request-budget"
 
 describe("complete provider request budget", () => {
   it("keeps system policy and a tool-call/result pair intact", () => {
@@ -146,5 +150,59 @@ describe("complete provider request budget", () => {
         2048
       )
     ).toThrow()
+  })
+})
+
+describe("room for tool results", () => {
+  const provider = { id: "ollama" }
+  const request = {
+    model: "test",
+    messages: [{ role: "user" as const, content: "What is the refund window?" }]
+  }
+  const limit = (
+    contextWindow: number,
+    outstanding = 1,
+    collected: { content: string }[] = []
+  ) =>
+    toolResultTokenLimit({
+      provider,
+      request,
+      contextWindow,
+      collected,
+      outstanding
+    })
+
+  it.each([4096, 8192, 16_384])(
+    "leaves a %i-token window able to send what it allowed",
+    (contextWindow) => {
+      const content = "退".repeat(Math.floor(limit(contextWindow) / 1.5))
+      expect(() =>
+        packProviderRequest(
+          provider,
+          {
+            ...request,
+            messages: [
+              ...request.messages,
+              { role: "tool", content, toolCallId: "a" }
+            ]
+          },
+          contextWindow
+        )
+      ).not.toThrow()
+    }
+  )
+
+  it("shares the room between calls that run together", () => {
+    expect(limit(8192, 3)).toBeLessThan(limit(8192) / 2)
+  })
+
+  it("counts results that are waiting to join the request", () => {
+    expect(limit(8192, 1, [{ content: "word ".repeat(1500) }])).toBeLessThan(
+      limit(8192) - 2000
+    )
+  })
+
+  it("sets no limit when the window is unknown", () => {
+    expect(limit(Infinity)).toBe(Infinity)
   })
 })

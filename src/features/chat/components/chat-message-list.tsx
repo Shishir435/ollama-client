@@ -184,7 +184,7 @@ export const ChatMessageList = ({
   const phaseLabel = phaseEvent ? getActivityEventLabel(phaseEvent, t) : ""
   const outcomeKey = lastAssistant?.error
     ? "chat.live.failed"
-    : lastAssistant?.metrics?.interrupted
+    : lastAssistant?.metrics?.interrupted || lastAssistant?.metrics?.truncated
       ? "chat.live.stopped"
       : "chat.live.finished"
   const [announcement, setAnnouncement] = useState("")
@@ -288,6 +288,7 @@ export const ChatMessageList = ({
                   msg={msg}
                   sessionId={sessionId}
                   announceError={isLastAssistantMessage}
+                  hasEarlierTurns={relativeIndex > 1 || Boolean(hasMore)}
                   isBusy={isBusy}
                   isLoading={isLoading && isLastAssistantMessage}
                   isStreaming={isStreaming && isLastAssistantMessage}

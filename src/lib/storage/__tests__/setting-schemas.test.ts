@@ -91,9 +91,9 @@ describe("structured setting schemas", () => {
   })
 
   it("normalizes and validates file upload config", () => {
-    expect(FileUploadConfigSchema.parse({ embeddingBatchSize: 7 })).toEqual({
+    expect(FileUploadConfigSchema.parse({ autoEmbedFiles: false })).toEqual({
       ...DEFAULT_FILE_UPLOAD_CONFIG,
-      embeddingBatchSize: 7
+      autoEmbedFiles: false
     })
     expect(FileUploadConfigSchema.safeParse({ maxFileSize: 0 }).success).toBe(
       false

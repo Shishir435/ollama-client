@@ -102,12 +102,6 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
     allowedSources: extensionPage
   },
   {
-    type: MESSAGE_KEYS.OLLAMA.STREAM_RESPONSE,
-    transport: "port",
-    operation: "stream",
-    allowedSources: extensionPage
-  },
-  {
     type: MESSAGE_KEYS.BROWSER.OPEN_TAB,
     transport: "message",
     operation: "query",
@@ -181,6 +175,12 @@ export const RUNTIME_TRANSPORT_DEFINITIONS = [
   },
   {
     type: MESSAGE_KEYS.APP.RELOAD,
+    transport: "message",
+    operation: "command",
+    allowedSources: extensionPage
+  },
+  {
+    type: MESSAGE_KEYS.APP.PAUSE_TURNS,
     transport: "message",
     operation: "command",
     allowedSources: extensionPage

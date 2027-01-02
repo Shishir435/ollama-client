@@ -129,8 +129,7 @@ export const DEFAULT_CONTENT_EXTRACTION_CONFIG: ContentExtractionConfig = {
 export const DEFAULT_FILE_UPLOAD_CONFIG: FileUploadConfig = {
   maxFileSize: FILE_UPLOAD.MAX_SIZE,
   autoEmbedFiles: true, // Enable automatic embedding by default
-  showEmbeddingProgress: true, // Show progress to users
-  embeddingBatchSize: 3 // Process 3 chunks at a time (balanced performance)
+  showEmbeddingProgress: true // Show progress to users
 }
 
 export const CHAT_PAGINATION_LIMIT = 50

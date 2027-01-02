@@ -512,6 +512,28 @@ describe("ChatMessageBubble recovery", () => {
     expect(onContinue).toHaveBeenCalledOnce()
   })
 
+  it("offers Compact only while the chat holds an earlier turn", () => {
+    const msg = failed({
+      content: "too long",
+      error: {
+        kind: "validation",
+        code: "OLC-CONTEXT-TOO-LARGE",
+        messageKey: "chat.errors.request_context_limit"
+      }
+    })
+    const compact = () =>
+      screen.queryByRole("button", { name: "smart.compact" })
+    const { rerender } = render(
+      <ChatMessageBubble msg={msg} announceError hasEarlierTurns />
+    )
+    expect(compact()).toBeInTheDocument()
+
+    rerender(
+      <ChatMessageBubble msg={msg} announceError hasEarlierTurns={false} />
+    )
+    expect(compact()).toBeNull()
+  })
+
   it("offers Continue, keeping the partial text, when the stream broke part-way", () => {
     const onContinue = vi.fn()
     render(
@@ -623,5 +645,34 @@ describe("ChatMessageBubble context trimming", () => {
     )
 
     expect(screen.queryByText("chat.context.trimmed")).toBeNull()
+  })
+
+  it("says when an answer ran into the length limit, and offers to go on", () => {
+    const onContinue = vi.fn()
+    const msg: ChatMessage = {
+      role: "assistant",
+      content: "The first half",
+      done: true,
+      timestamp: 1,
+      metrics: { truncated: true, eval_count: 4 }
+    }
+    const { rerender } = render(
+      <ChatMessageBubble msg={msg} onContinue={onContinue} />
+    )
+    expect(screen.getByText("chat.cut_off")).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "chat.errors.continue" })
+    )
+    expect(onContinue).toHaveBeenCalledOnce()
+
+    /** An older answer keeps the notice; there is nothing left to go on from. */
+    rerender(<ChatMessageBubble msg={msg} />)
+    expect(screen.getByText("chat.cut_off")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "chat.errors.continue" })
+    ).toBeNull()
+
+    rerender(<ChatMessageBubble msg={msg} isStreaming />)
+    expect(screen.queryByText("chat.cut_off")).toBeNull()
   })
 })

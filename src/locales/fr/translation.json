@@ -435,7 +435,7 @@
       "failed": "La recherche a échoué"
     },
     "backfill": {
-      "title": "Remplir l'Historique de Chat",
+      "title": "Ajouter les anciennes discussions à la mémoire",
       "description": "Préparer tous les messages existants pour les rechercher par le sens",
       "error_label": "Erreur",
       "completed_label": "Terminé !",
@@ -447,13 +447,13 @@
       "info_min_chars": "• Seuls les messages d'au moins 10 caractères seront intégrés",
       "info_time_warning": "• Cela peut prendre un certain temps en fonction du nombre de messages",
       "button_processing": "Traitement...",
-      "button_start": "Démarrer le Remplissage",
-      "button_completed": "Remplissage Terminé",
+      "button_start": "Ajouter les anciennes discussions",
+      "button_completed": "Anciennes discussions ajoutées",
       "queued_label": "Réparation en attente",
       "queued_message": "La mémoire des messages sera reconstruite en arrière-plan. Vous pouvez fermer cette page ; le travail interrompu reprend au redémarrage de l’extension.",
-      "failed": "Échec de l'indexation de l'historique",
+      "failed": "Impossible d'ajouter les anciennes discussions",
       "memory_disabled_title": "La mémoire est désactivée",
-      "memory_disabled_description": "Activez la mémoire pour indexer l'historique des conversations."
+      "memory_disabled_description": "Activez la mémoire pour ajouter les anciennes discussions."
     },
     "send": {
       "send_message": "Envoyer le message",
@@ -577,7 +577,8 @@
       "device": "Envoyé à cet ordinateur",
       "device_hint": "Vos messages vont à un serveur qui tourne sur cet ordinateur. L’extension ne peut pas voir si ce serveur les transmet ailleurs.",
       "remote": "Envoyé à {{host}}",
-      "remote_hint": "Vos messages sont envoyés par le réseau à {{host}} pour obtenir une réponse."
+      "remote_hint": "Vos messages sont envoyés par le réseau à {{host}} pour obtenir une réponse.",
+      "device_short": "Cet ordinateur"
     },
     "context": {
       "none": "Rien de joint",
@@ -650,6 +651,7 @@
       "exported_json": "Chat exporté en JSON",
       "exported_pdf": "Chat exporté en PDF"
     },
+    "cut_off": "La réponse a atteint la limite de longueur du modèle et peut être incomplète.",
     "empty_reply": {
       "no_text": "Le modèle n’a renvoyé aucun texte. Réessayez ou essayez un autre modèle.",
       "thinking_only": "Le modèle n’a produit que du raisonnement, sans réponse. Réessayez ou essayez un autre modèle."
@@ -868,7 +870,7 @@
         "remove_duplicates_confirm": "Seule la première copie de chaque message enregistré est conservée ; les autres copies sont supprimées.",
         "remove_duplicates_success": "{{deleted}} doublon(s) supprimé(s). {{kept}} embedding(s) unique(s) conservé(s).",
         "remove_duplicates_error": "Les doublons n’ont pas été supprimés. Rechargez l’extension et réessayez.",
-        "clear_chat_confirm": "Cela supprime les données de recherche de tous vos chats. Les chats eux-mêmes sont conservés et vous pourrez régénérer ces données plus tard avec le remplissage.",
+        "clear_chat_confirm": "Cela supprime les données de recherche de toutes vos discussions. Les discussions sont conservées et « Ajouter les anciennes discussions à la mémoire » recrée ces données.",
         "clear_chat_success": "{{count}} embedding(s) de chat effacé(s).",
         "clear_chat_error": "Les données de recherche des chats n’ont pas été effacées. Rechargez l’extension et réessayez.",
         "clear_all_confirm": "Cela supprime les données de recherche de vos chats, fichiers importés et pages web enregistrées. Vous devrez rajouter les fichiers pour y chercher à nouveau. Cette action est irréversible.",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "Afficher l'utilisation des tokens, la durée et la vitesse dans l'en-tête du chat"
     },
     "prompt_context_limits": {
-      "title": "Limites de contexte du prompt",
+      "title": "Quantité de texte envoyée avec une question",
       "description": "Contrôlez la quantité de texte de pages, de fichiers et d'outils envoyée au modèle avec chaque message. Moins, c'est plus rapide ; plus, c'est plus détaillé. Le résumé d’une page entière la lit toujours en totalité.",
       "max_tab_context_chars": "Quantité de chaque page lue par le modèle (caractères)",
       "max_rag_context_chars": "Quantité de texte de vos fichiers lue par le modèle (caractères)",
@@ -1443,7 +1445,7 @@
         "description": "Contrôler le préchauffage du modèle et les options d'exécution.",
         "keep_alive_label": "Maintien en mémoire",
         "keep_alive_description": "Combien de temps garder le modèle chargé après une requête. Utilisez des secondes ou une durée comme 5m.",
-        "keep_alive_placeholder": "ex. 300, 5m, 0 pour décharger",
+        "keep_alive_placeholder": "ex. 300, 5m, 0 pour décharger, -1 pour garder",
         "warm_on_select_label": "Préchauffer le modèle à la sélection",
         "warm_on_select_description": "Précharger le modèle lors du changement pour une première réponse plus rapide.",
         "unload_on_switch_label": "Décharger le précédent modèle lors du changement",
@@ -1489,7 +1491,7 @@
           "validation_max": "Doit être au plus {{max}}."
         },
         "seed": {
-          "label": "Graine",
+          "label": "Graine (-1 = aléatoire)",
           "validation_min": "Doit être au moins {{min}}"
         },
         "num_ctx": {
@@ -1970,11 +1972,11 @@
       "other_ways": "Autres façons d'ajouter"
     },
     "memory": {
-      "title": "Mémoire contextuelle",
-      "description": "Permettre à l'IA de se souvenir des détails des conversations passées pour fournir des réponses personnalisées.",
+      "title": "Mémoire des discussions passées",
+      "description": "Les réponses peuvent utiliser des détails de vos discussions passées.",
       "enable": {
         "label": "Activer la mémoire",
-        "description": "Lorsqu'elle est activée, l'historique des discussions est stocké localement et utilisé pour fournir du contexte."
+        "description": "Vos discussions passées sont consultées et les passages qui correspondent à une question sont envoyés avec elle."
       },
       "clear": {
         "label": "Effacer la mémoire",
@@ -2132,7 +2134,8 @@
       "sort": {
         "recent": "Récents",
         "popular": "Populaires",
-        "alphabetical": "Alphabétique"
+        "alphabetical": "Alphabétique",
+        "label": "Trier par"
       },
       "new_template": "Nouveau modèle",
       "form": {
@@ -2398,7 +2401,7 @@
       "description": "Exportez ou importez les réglages portables, l’historique des discussions et les bases de données d’intégration sans inclure les clés API ni l’état propre à l’appareil.",
       "export": {
         "label": "Exporter une sauvegarde respectueuse de la vie privée",
-        "description": "Téléchargez les réglages portables et les données utilisateur au format ZIP. Les clés API, autorisations, transferts temporaires et données de récupération sont exclus. Les affectations d’espaces de travail et les pages enregistrées ne sont pas incluses.",
+        "description": "Téléchargez les réglages portables et les données utilisateur au format ZIP. Les clés API, autorisations, transferts temporaires et données de récupération sont exclus. Les espaces de travail, leurs instructions et les pages enregistrées ne sont pas inclus.",
         "button": "Exporter la sauvegarde",
         "error_title": "Échec de l’exportation",
         "incomplete": "Sauvegarde incomplète. Réessayez avant de remplacer ou de supprimer des données.",

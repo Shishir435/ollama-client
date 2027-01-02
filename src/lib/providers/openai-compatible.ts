@@ -1223,6 +1223,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       onChunk({ done: false, metrics: latestMetrics })
     }
 
+    let truncated = false
     const processLine = (line: string): TerminalMarker => {
       const parsed = parseSseData(line)
       if (parsed === "done") return "done"
@@ -1247,6 +1248,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       emitOutput(delta)
       collectCitations(choice)
       accumulateToolCalls(delta)
+      if (choice?.finish_reason === "length") truncated = true
       if (choice?.finish_reason === "tool_calls") emitToolCalls()
       updateUsage(data.usage)
       return typeof choice?.finish_reason === "string" &&
@@ -1263,7 +1265,8 @@ export class OpenAICompatibleProvider implements LLMProvider {
         replayArtifact: replayArtifact(),
         metrics: {
           ...latestMetrics,
-          total_duration: totalDurationNs
+          total_duration: totalDurationNs,
+          ...(truncated ? { truncated } : {})
         }
       })
     }

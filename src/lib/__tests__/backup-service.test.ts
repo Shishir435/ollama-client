@@ -412,7 +412,7 @@ describe("backupService", () => {
       zipWith({
         "manifest.json": JSON.stringify({ ...mockManifest, version: 2 }),
         "sync-storage.json": JSON.stringify({
-          [STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE]: JSON.stringify(-1)
+          [STORAGE_KEYS.KNOWLEDGE.RETRIEVAL_TOP_K]: JSON.stringify(-1)
         }),
         "local-storage.json": "{}",
         "database.sqlite": "bytes",
@@ -869,7 +869,7 @@ describe("backupService", () => {
           if (name === "sync-storage.json")
             return mockFile(
               JSON.stringify({
-                [STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE]: JSON.stringify(-1)
+                [STORAGE_KEYS.KNOWLEDGE.RETRIEVAL_TOP_K]: JSON.stringify(-1)
               })
             )
           if (name === "local-storage.json") return mockFile("{}")
@@ -883,7 +883,7 @@ describe("backupService", () => {
 
       expect(result.syncStorage.ok).toBe(false)
       expect(result.syncStorage.error).toContain(
-        STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE
+        STORAGE_KEYS.KNOWLEDGE.RETRIEVAL_TOP_K
       )
       expect(chrome.storage.sync.set).not.toHaveBeenCalled()
     })

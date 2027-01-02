@@ -435,7 +435,7 @@
       "failed": "搜索失败"
     },
     "backfill": {
-      "title": "回填聊天记录",
+      "title": "将较早的聊天加入记忆",
       "description": "准备所有现有聊天消息，以便按含义搜索",
       "error_label": "错误",
       "completed_label": "完成！",
@@ -447,13 +447,13 @@
       "info_min_chars": "• 只有至少 10 个字符的消息才会被嵌入",
       "info_time_warning": "• 这可能需要一些时间，具体取决于消息数量",
       "button_processing": "正在处理...",
-      "button_start": "开始回填",
-      "button_completed": "回填完成",
+      "button_start": "加入较早的聊天",
+      "button_completed": "已加入较早的聊天",
       "queued_label": "已加入修复队列",
       "queued_message": "消息记忆将在后台重建。您可以关闭此页面；中断的工作会在扩展重启时继续。",
-      "failed": "回填失败",
+      "failed": "无法加入较早的聊天",
       "memory_disabled_title": "记忆已禁用",
-      "memory_disabled_description": "启用记忆以回填聊天历史。"
+      "memory_disabled_description": "启用记忆后才能加入较早的聊天。"
     },
     "send": {
       "send_message": "发送消息",
@@ -577,7 +577,8 @@
       "device": "发送到这台电脑",
       "device_hint": "你的消息会发送到这台电脑上运行的服务器。扩展无法看到该服务器是否会把消息转发出去。",
       "remote": "发送到 {{host}}",
-      "remote_hint": "你的消息会通过网络发送到 {{host}} 来获取回答。"
+      "remote_hint": "你的消息会通过网络发送到 {{host}} 来获取回答。",
+      "device_short": "这台电脑"
     },
     "context": {
       "none": "未附加任何内容",
@@ -650,6 +651,7 @@
       "exported_json": "聊天已导出为 JSON",
       "exported_pdf": "聊天已导出为 PDF"
     },
+    "cut_off": "回答已达到模型的长度上限，可能不完整。",
     "empty_reply": {
       "no_text": "模型没有返回任何文本。请重试，或换一个模型。",
       "thinking_only": "模型只输出了推理过程，没有给出答案。请重试，或换一个模型。"
@@ -868,7 +870,7 @@
         "remove_duplicates_confirm": "每条已保存消息只保留第一份，其余副本将被删除。",
         "remove_duplicates_success": "已删除 {{deleted}} 个重复项。保留了 {{kept}} 个唯一的嵌入。",
         "remove_duplicates_error": "未能移除重复项。请重新加载扩展后重试。",
-        "clear_chat_confirm": "这会删除所有聊天的搜索数据。聊天本身会保留，之后可通过回填重新生成这些数据。",
+        "clear_chat_confirm": "这会删除所有聊天的搜索数据。聊天本身会保留，使用“将较早的聊天加入记忆”可重新生成这些数据。",
         "clear_chat_success": "已清除 {{count}} 个聊天嵌入。",
         "clear_chat_error": "未能清除聊天搜索数据。请重新加载扩展后重试。",
         "clear_all_confirm": "这会删除聊天、已上传文件和已保存网页的搜索数据。要再次搜索文件，需要重新添加。此操作无法撤销。",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "在聊天标题栏显示令牌使用量、时长和速度"
     },
     "prompt_context_limits": {
-      "title": "提示词上下文限制",
+      "title": "随问题发送多少文本",
       "description": "设置每条消息发送给模型的页面、文件和工具文本量。越少越快，越多保留的细节越多。总结整个页面时始终会读取全部内容。",
       "max_tab_context_chars": "模型读取每个页面的字数（字符）",
       "max_rag_context_chars": "模型读取您文件文本的字数（字符）",
@@ -1443,7 +1445,7 @@
         "description": "控制模型预热和运行时选项。",
         "keep_alive_label": "保持连接畅通",
         "keep_alive_description": "请求后将模型保持在内存中的时间长度。使用秒或类似 5m 的持续时间。",
-        "keep_alive_placeholder": "例如 300、5m、0 卸载",
+        "keep_alive_placeholder": "例如 300、5m、0 卸载、-1 一直保留",
         "warm_on_select_label": "选择时预热模型",
         "warm_on_select_description": "切换时预加载模型，以获得更快的初次响应速度。",
         "unload_on_switch_label": "切换时卸载先前的模型",
@@ -1489,7 +1491,7 @@
           "validation_max": "必须至多为 {{max}}。"
         },
         "seed": {
-          "label": "种子",
+          "label": "种子（-1 = 随机）",
           "validation_min": "必须至少为 {{min}}"
         },
         "num_ctx": {
@@ -1970,11 +1972,11 @@
       "other_ways": "其他添加方式"
     },
     "memory": {
-      "title": "上下文记忆",
-      "description": "允许 AI 记住过去对话的细节，以提供个性化的回复。",
+      "title": "过往聊天的记忆",
+      "description": "回答可以使用你以往聊天中的细节。",
       "enable": {
         "label": "启用记忆",
-        "description": "启用后，聊天记录将存储在本地并用于提供上下文。"
+        "description": "会搜索你以往的聊天，并把与问题相符的部分随问题一起发送。"
       },
       "clear": {
         "label": "清除记忆",
@@ -2132,7 +2134,8 @@
       "sort": {
         "recent": "最新",
         "popular": "热门",
-        "alphabetical": "按字母排序"
+        "alphabetical": "按字母排序",
+        "label": "排序方式"
       },
       "new_template": "新建模板",
       "form": {
@@ -2398,7 +2401,7 @@
       "description": "导出或导入可迁移设置、聊天记录和嵌入数据库，不包含 API 密钥或仅限设备的状态。",
       "export": {
         "label": "导出隐私安全备份",
-        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权、临时交接和恢复数据不会包含在内。工作区分配和已保存的页面也不包含在内。",
+        "description": "以 ZIP 格式下载可迁移设置和用户数据。API 密钥、授权、临时交接和恢复数据不会包含在内。工作区、工作区指令和已保存的页面也不包含在内。",
         "button": "导出备份",
         "error_title": "导出失败",
         "incomplete": "备份不完整。请先重试，再替换或删除数据。",

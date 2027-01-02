@@ -7,14 +7,14 @@ For your first chat, follow the [Quick Start](/guides/quick-start/). This page
 covers provider setup and cases where you need more control.
 
 Ollama Client has built-in setup for Ollama, LM Studio, and llama.cpp. Add vLLM,
-LocalAI, KoboldCPP, or another compatible endpoint from **Settings → Providers
-& models**. OpenRouter uses the OpenAI-compatible Chat Completions API.
+LocalAI, KoboldCPP, or another compatible endpoint from **Settings →
+Models**. OpenRouter uses the OpenAI-compatible Chat Completions API.
 Anthropic uses its native Messages API. The Anthropic-compatible option also
 supports local or LAN endpoints without an API key.
 
-Configure web search separately under **Settings → Knowledge & web**. Use
-SearXNG for local or self-hosted search, or Brave Search or Tavily for an
-API-backed provider.
+Configure web search separately under **Settings → Web search**. Use SearXNG for
+local or self-hosted search, or a provider with an API key, such as Tavily or
+Brave Search.
 
 ## 1. Install the extension
 
@@ -196,7 +196,7 @@ olc. The olc path adds stricter process ownership checks and readiness reporting
 
 ## 4. Configure the extension
 
-1. Open **Settings → Providers & models**.
+1. Open **Settings → Models**.
 2. Select a built-in provider or add a custom provider.
 3. Set its base URL and, if the provider requires one, enter its API key.
 4. Choose **Test connection**.
@@ -252,7 +252,7 @@ cd searxng
 docker compose up -d
 ```
 
-Then open **Settings → Knowledge & web → Web search** (if you do not see it, set the configuration level to **More options** or **Everything**):
+Then open **Settings → Web search**:
 
 1. Enable web search.
 2. Pick `SearXNG`.
@@ -280,7 +280,7 @@ On Firefox or strict environments, you may need to set `OLLAMA_ORIGINS` to allow
 - Confirm the provider process is actually running.
 - Confirm the endpoint URL matches the runtime URL exactly (port, scheme, `/v1` suffix).
 - Use the **Test connection** button in Providers settings before debugging model behavior.
-- For web search, use **Test search** in Context settings and verify your SearXNG endpoint or API key.
+- For web search, use **Test search** under **Settings → Web search** and verify your SearXNG endpoint or API key.
 - Check the background console (`chrome://extensions` → service worker) for streaming or provider errors.
 
 ## Related

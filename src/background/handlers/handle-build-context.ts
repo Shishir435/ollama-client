@@ -4,6 +4,7 @@ import {
   clearAbortController,
   setAbortController
 } from "@/background/lib/abort-controller-registry"
+import { resolveContextTokenLimit } from "@/background/lib/context-token-limit"
 import {
   resolveContextLengthHint,
   resolveModelTools
@@ -113,6 +114,14 @@ export const handleBuildContext = async (
       )
     ])
 
+    const maxContextTokens = await resolveContextTokenLimit({
+      model: modelId,
+      providerId: p.selectedModelRef?.providerId,
+      messages: p.messages,
+      hint: contextLengthHint,
+      signal: controller.signal
+    })
+
     const output = await new ContextService().build({
       turnId: p.turnId ?? p.requestId,
       mode: p.mode ?? "new",
@@ -135,6 +144,7 @@ export const handleBuildContext = async (
         selectedModelRef: p.selectedModelRef,
         customModel: p.customModel,
         ...(contextLengthHint ? { contextLengthHint } : {}),
+        ...(maxContextTokens === undefined ? {} : { maxContextTokens }),
         onActivityEvent: (events: ActivityEvent[]) =>
           post({
             version: 1,

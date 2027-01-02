@@ -105,6 +105,14 @@ export function messageTokens(
   )
 }
 
+const requestTokens = (request: ChatRequest, providerId?: string): number => {
+  const target = { providerId, model: request.model }
+  return request.messages.reduce(
+    (total, message) => total + messageTokens(message, target),
+    128 + textTokens(JSON.stringify(request.tools ?? []))
+  )
+}
+
 /** Refuse an oversized pack intact: never silently lose policy, evidence or tool pairs. */
 export const packChatRequest = (
   request: ChatRequest,
@@ -116,12 +124,8 @@ export const packChatRequest = (
   const window = Math.max(1, Math.floor(contextWindow))
   const outputLimit = request.max_tokens ?? request.num_predict
   const reserve = resolvedOutputTokens ?? outputReserve(window, outputLimit)
-  let inputTokens = 128 + textTokens(JSON.stringify(request.tools ?? []))
-  const target = { providerId, model: request.model }
-  for (const message of request.messages)
-    inputTokens += messageTokens(message, target)
   // Leave room for provider role markers and tokenizer differences.
-  if (paddedInput(inputTokens) + reserve > window)
+  if (paddedInput(requestTokens(request, providerId)) + reserve > window)
     throw createAppError(
       "This request exceeds the model context window. This request was not sent. Shorten the conversation or attachments, reduce the output limit, or choose a larger context window.",
       {
@@ -148,3 +152,38 @@ export const packProviderRequest = (
     provider.getOutputTokenLimit?.(request),
     provider.id
   )
+
+/**
+ * Tokens, as `textTokens` counts them, that can still join this request before
+ * `packProviderRequest` refuses it.
+ */
+export const remainingInputTokens = (
+  provider: Pick<LLMProvider, "id" | "getOutputTokenLimit">,
+  request: ChatRequest,
+  contextWindow: number
+): number => {
+  if (!Number.isFinite(contextWindow)) return Infinity
+  const window = Math.max(1, Math.floor(contextWindow))
+  const reserve =
+    provider.getOutputTokenLimit?.(request) ??
+    outputReserve(window, request.max_tokens ?? request.num_predict)
+  return Math.max(
+    0,
+    Math.floor((window - reserve) / 1.15) - requestTokens(request, provider.id)
+  )
+}
+
+/** The longest start of a text that counts as at most this many tokens. */
+export const clipToTokens = (text: string, maxTokens: number): string => {
+  let ascii = 0
+  let other = 0
+  let end = 0
+  for (const character of text) {
+    const codePoint = character.codePointAt(0) ?? 0
+    if (codePoint <= 127) ascii++
+    else other += characterTokens(codePoint)
+    if (Math.ceil(ascii / 3 + other) > maxTokens) return text.slice(0, end)
+    end += character.length
+  }
+  return text
+}

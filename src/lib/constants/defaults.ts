@@ -85,7 +85,8 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
 - Format responses with markdown for readability when appropriate.`,
   num_ctx: DEFAULT_MODEL_CONTEXT_SIZE,
   repeat_last_n: 64,
-  seed: 0,
+  /** Below 0 is random. A fixed seed made "Regenerate" repeat the answer. */
+  seed: -1,
   num_predict: -1,
   min_p: 0.0,
   num_thread: undefined,

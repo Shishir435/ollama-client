@@ -48,10 +48,12 @@ type Metrics = Record<string, unknown>
 
 const addMetrics = (total: Metrics, next: Metrics | undefined): void => {
   for (const [key, value] of Object.entries(next ?? {}))
-    total[key] =
-      typeof value === "number" && typeof total[key] === "number"
-        ? total[key] + value
-        : value
+    /** A part is meant to be short; only the text itself can be cut off. */
+    if (key !== "truncated")
+      total[key] =
+        typeof value === "number" && typeof total[key] === "number"
+          ? total[key] + value
+          : value
 }
 
 const TIME = String.raw`\d{1,3}:\d{2}(?::\d{2})?`
@@ -202,10 +204,11 @@ export const streamPageSummary = async ({
     prompts: string[],
     settings: Partial<ChatRequest>,
     onText: (text: string) => void
-  ): Promise<void> => {
+  ): Promise<{ truncated: boolean }> => {
     signal.throwIfAborted()
     const thinking = makeThinkingParserState()
     let stopped = false
+    let truncated = false
     const receive = (chunk: ChatStreamMessage) => {
       if (chunk.error || chunk.aborted) {
         stopped = true
@@ -214,6 +217,7 @@ export const streamPageSummary = async ({
       }
       if (chunk.done) {
         addMetrics(metrics, chunk.metrics as Metrics | undefined)
+        truncated = chunk.metrics?.truncated === true
         const payload = terminalChunkPayload(chunk)
         if (payload) receive(payload)
         return
@@ -226,6 +230,7 @@ export const streamPageSummary = async ({
     signal.throwIfAborted()
     const { visible } = flushThinkingDelta(thinking)
     if (visible) onText(visible)
+    return { truncated }
   }
 
   const short = (num_predict: number): Partial<ChatRequest> => ({
@@ -348,14 +353,16 @@ export const streamPageSummary = async ({
     if (missed.length < parts) {
       const written = notesToFit(notes)
       if (style === "outline") await writeOverview(written, !missed.length)
-      else
-        await ask(
+      else {
+        const { truncated } = await ask(
           written.map((text) =>
             directedPrompt(text, timed, asked, !missed.length)
           ),
           { think: request.think, reasoningEffort: request.reasoningEffort },
           (delta) => onChunk({ delta })
         )
+        if (truncated) metrics.truncated = true
+      }
     }
     onChunk({ done: true, metrics })
   } catch (error) {

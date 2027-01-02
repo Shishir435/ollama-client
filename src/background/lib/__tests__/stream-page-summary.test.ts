@@ -137,6 +137,30 @@ describe("a page summed up part by part", () => {
     ])
   })
 
+  const cutOff = (delta: string): ChatStreamMessage => ({
+    delta,
+    done: true,
+    metrics: { truncated: true }
+  })
+
+  it("does not call the answer cut off when only a part's notes were", async () => {
+    const { chunks } = await run(
+      [video(0), video(2)],
+      ["- one [0:00]", cutOff("- two [2:00]"), "Overview."]
+    )
+    expect(chunks.at(-1)?.done).toBe(true)
+    expect(chunks.some((chunk) => chunk.metrics?.truncated)).toBe(false)
+  })
+
+  it("says so when the text the user asked for was cut off", async () => {
+    const { chunks } = await run(
+      [video(0), video(2)],
+      ["- one [0:00]", "- two [2:00]", cutOff("A table that")],
+      { style: "directed", request: "Summarize as a table" }
+    )
+    expect(chunks.at(-1)?.metrics?.truncated).toBe(true)
+  })
+
   it("answers in the form that was asked for, from notes of every part", async () => {
     const { text, requests } = await run(
       [video(0), video(10)],

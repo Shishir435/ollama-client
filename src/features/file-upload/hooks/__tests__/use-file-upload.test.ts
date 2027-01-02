@@ -39,8 +39,7 @@ import { isFileTypeSupported } from "@/lib/file-processors"
 const fileUploadConfig = {
   maxFileSize: 10 * 1024 * 1024,
   autoEmbedFiles: false,
-  showEmbeddingProgress: true,
-  embeddingBatchSize: 2
+  showEmbeddingProgress: true
 }
 
 const processedFile: ProcessedFile = {
@@ -61,7 +60,6 @@ describe("useFileUpload", () => {
     vi.clearAllMocks()
     fileUploadConfig.autoEmbedFiles = false
     fileUploadConfig.showEmbeddingProgress = true
-    fileUploadConfig.embeddingBatchSize = 2
     vi.mocked(useStorage).mockImplementation(((
       options: any,
       defaultValue: any

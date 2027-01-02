@@ -15,6 +15,22 @@ import type { ChatMessage, ToolRun } from "@/types"
 const runLabel = (run: ToolRun, t: (key: string) => string): string =>
   run.displayNameKey ? t(run.displayNameKey) : run.label
 
+/**
+ * What the call will send, for a tool that writes no summary of its own.
+ * Approving "a connector tool" without it means approving anything.
+ */
+const callDetails = (run: ToolRun): string | undefined => {
+  if (run.confirmationSummary) return run.confirmationSummary
+  const lines = Object.entries(run.args ?? {})
+    .map(([name, value]) => {
+      const text =
+        typeof value === "string" ? value : JSON.stringify(value, null, 2)
+      return `${name}: ${text}`
+    })
+    .join("\n")
+  return lines || undefined
+}
+
 /** Host shown in the prompt for an origin-bound call ("github.com"). */
 const originHost = (origin?: string): string | undefined => {
   if (!origin) return undefined
@@ -124,6 +140,7 @@ export const PendingToolConfirmation = ({
           (scope) => scope !== "always" || (run.taintGeneration ?? 0) === 0
         )
         const primaryScope = defaultScopeForRisk(risk)
+        const details = callDetails(run)
 
         return (
           <div
@@ -150,13 +167,13 @@ export const PendingToolConfirmation = ({
                       })}
                 </div>
                 {/*
-                  What the call will do, in the model's words, and whatever
-                  the tool says must be read before it is allowed. Plain text:
-                  the summary is model output.
+                  What the call will do, in the model's words or as its
+                  arguments, and whatever the tool says must be read before it
+                  is allowed. Plain text: it is model output.
                 */}
-                {run.confirmationSummary && (
+                {details && (
                   <p className="mt-1.5 max-h-24 overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-control bg-surface-sunken px-2 py-1 text-foreground">
-                    {run.confirmationSummary}
+                    {details}
                   </p>
                 )}
                 {run.confirmationNotes?.map((note) => (

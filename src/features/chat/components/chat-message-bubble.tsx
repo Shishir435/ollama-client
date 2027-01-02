@@ -1,4 +1,4 @@
-import { RefreshCcw, TriangleAlert } from "lucide-react"
+import { Play, RefreshCcw, TriangleAlert } from "lucide-react"
 import { lazy, memo, Suspense, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -87,6 +87,27 @@ const EmptyReplyNotice = ({
   )
 }
 
+/** The model ran into a length limit: the text stops, and nothing failed. */
+const wasCutOff = (message: ChatMessage): boolean =>
+  message.role === "assistant" &&
+  message.metrics?.truncated === true &&
+  message.content.trim() !== ""
+
+const CutOffNotice = ({ onContinue }: { onContinue?: () => void }) => {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-2 pt-0.5 pb-1 text-xs text-muted-foreground">
+      <span>{t("chat.cut_off")}</span>
+      {onContinue && (
+        <Button variant="outline" size="sm" onClick={onContinue}>
+          <Play className="icon-xs" />
+          {t("chat.errors.continue")}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export const ChatMessageBubble = memo(
   ({
     msg,
@@ -103,6 +124,7 @@ export const ChatMessageBubble = memo(
     onNavigate,
     onResolvePermission,
     onContinue,
+    hasEarlierTurns = true,
     announceError = false
   }: {
     msg: ChatMessage
@@ -119,10 +141,12 @@ export const ChatMessageBubble = memo(
     onNavigate?: (nodeId: number | string) => void
     onResolvePermission?: () => Promise<PermissionResumeResult>
     /**
-     * Ask the model to carry on after a failed answer. Only the latest turn is
-     * given one, and only a failure that kept partial text offers it.
+     * Ask the model to carry on with an answer that failed part-way or ran
+     * into a length limit. Only the latest turn is given one.
      */
     onContinue?: () => void
+    /** Whether the chat holds an earlier turn that compacting could shorten. */
+    hasEarlierTurns?: boolean
     /**
      * Whether a failure here is announced as an alert. Only the latest message
      * should be: every historical failure carrying `role="alert"` makes a
@@ -283,6 +307,7 @@ export const ChatMessageBubble = memo(
                 <ChatErrorReportAction
                   msg={msg}
                   showSupportTools={announceError}
+                  canCompact={hasEarlierTurns}
                   sessionId={sessionId}
                   onRetry={
                     onRegenerateTurn ? () => onRegenerateTurn() : undefined
@@ -311,6 +336,9 @@ export const ChatMessageBubble = memo(
                 />
                 {wasPageContextTrimmed(msg) && !isLoading && !isStreaming && (
                   <ContextTrimmedNotice />
+                )}
+                {wasCutOff(msg) && !isLoading && !isStreaming && (
+                  <CutOffNotice onContinue={onContinue} />
                 )}
                 {emptyReply && (
                   <EmptyReplyNotice
@@ -378,6 +406,8 @@ export const ChatMessageBubble = memo(
       prev.isStreaming === next.isStreaming &&
       prev.showRetrievedChunks === next.showRetrievedChunks &&
       prev.feedbackEnabled === next.feedbackEnabled &&
+      prev.hasEarlierTurns === next.hasEarlierTurns &&
+      prev.announceError === next.announceError &&
       prev.onResolvePermission === next.onResolvePermission &&
       prev.onContinue === next.onContinue
     )

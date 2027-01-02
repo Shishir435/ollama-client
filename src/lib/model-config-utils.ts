@@ -113,6 +113,17 @@ export const normalizeStoredModelConfig = (
   return stored
 }
 
+/** Seconds typed as text. Ollama reads text as a duration and refuses "-1". */
+export const parseKeepAlive = (value: string): string | number | undefined => {
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  return /^-?\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : trimmed
+}
+
+/** The seed to send: none when the runner is to pick its own. */
+export const requestSeed = (seed: number | undefined): number | undefined =>
+  seed !== undefined && seed >= 0 ? seed : undefined
+
 const sameValue = (a: unknown, b: unknown): boolean =>
   a === b ||
   (Array.isArray(a) &&
@@ -144,7 +155,12 @@ export const compactModelConfig = (
 
 export const resolveModelConfig = (
   stored?: Partial<ModelConfig>
-): ModelConfig => ({
-  ...DEFAULT_MODEL_CONFIG,
-  ...normalizeStoredModelConfig(stored)
-})
+): ModelConfig => {
+  const config = {
+    ...DEFAULT_MODEL_CONFIG,
+    ...normalizeStoredModelConfig(stored)
+  }
+  return typeof config.keep_alive === "string"
+    ? { ...config, keep_alive: parseKeepAlive(config.keep_alive) }
+    : config
+}

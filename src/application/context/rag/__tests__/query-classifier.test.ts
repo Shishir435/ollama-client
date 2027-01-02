@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  classifyQueriesBatch,
-  classifyQuery,
-  getIntentDescription
-} from "../query-classifier"
+import { classifyQuery } from "../query-classifier"
 
 describe("classifyQuery — factual intent", () => {
   it("classifies 'What is X' as factual", () => {
@@ -153,53 +149,39 @@ describe("classifyQuery — entity extraction", () => {
   })
 })
 
-describe("classifyQueriesBatch", () => {
-  it("classifies multiple queries", () => {
-    const results = classifyQueriesBatch([
-      "What is TypeScript?",
-      "How do I install npm?",
-      "React vs Angular"
-    ])
-    expect(results).toHaveLength(3)
-    expect(results[0].intent).toBe("factual")
-    expect(results[1].intent).toBe("procedural")
-    expect(results[2].intent).toBe("comparison")
+describe("classifyQuery — small talk", () => {
+  it.each([
+    "hi",
+    "hey there!",
+    "ok",
+    "Ok, thanks",
+    "thank you so much",
+    "great, thanks for the help",
+    "good morning",
+    "lol 😂",
+    "I'm bored",
+    "nothing much, just chilling",
+    "what's up"
+  ])("searches nothing for %j", (message) => {
+    expect(classifyQuery(message)).toMatchObject({
+      shouldUseRAG: false,
+      suggestedTopK: 0
+    })
   })
 
-  it("returns empty array for empty input", () => {
-    expect(classifyQueriesBatch([])).toEqual([])
-  })
-
-  it("passes chat history to each query", () => {
-    const history = [{ role: "user", content: "context" }]
-    const results = classifyQueriesBatch(["What about it?"], history)
-    expect(results[0].shouldUseRAG).toBe(true)
-  })
-})
-
-describe("getIntentDescription", () => {
-  it("returns description for each intent", () => {
-    const intents = [
-      "factual",
-      "exploratory",
-      "procedural",
-      "comparison",
-      "summarization",
-      "conversational"
-    ] as const
-
-    for (const intent of intents) {
-      const desc = getIntentDescription(intent)
-      expect(typeof desc).toBe("string")
-      expect(desc.length).toBeGreaterThan(0)
-    }
-  })
-
-  it("returns factual description", () => {
-    expect(getIntentDescription("factual")).toContain("facts")
-  })
-
-  it("returns procedural description", () => {
-    expect(getIntentDescription("procedural")).toContain("step")
+  it.each([
+    "ok what is the refund window",
+    "great, now list the prices",
+    "hi, summarize this page",
+    "thanks. and who wrote it",
+    "cool, compare the two plans",
+    "hey find the contact email",
+    "nice. how do I cancel",
+    "not much detail in section 2, expand it",
+    "okay translate the first paragraph",
+    "no refunds after 30 days",
+    "good reviews only"
+  ])("still answers %j from the page and files", (message) => {
+    expect(classifyQuery(message).suggestedTopK).toBeGreaterThan(0)
   })
 })

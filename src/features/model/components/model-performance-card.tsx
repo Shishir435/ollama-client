@@ -10,19 +10,13 @@ import {
 import { Input } from "@/components/ui/input"
 import type { ProviderModelConfig } from "@/features/model/hooks/use-model-config"
 import { useSynchronizedDraft } from "@/hooks/use-synchronized-draft"
+import { parseKeepAlive } from "@/lib/model-config-utils"
 
 const SAVE_DELAY_MS = 500
 
 export interface ModelPerformanceCardProps {
   config: ProviderModelConfig
   updateConfig: (updates: Partial<ProviderModelConfig>) => void
-}
-
-const parseKeepAlive = (value: string): string | number | undefined => {
-  const trimmed = value.trim()
-  if (!trimmed) return undefined
-  if (/^\d+$/.test(trimmed)) return Number.parseInt(trimmed, 10)
-  return trimmed
 }
 
 const stringifyKeepAlive = (value?: string | number) =>

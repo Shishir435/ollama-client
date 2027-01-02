@@ -4,6 +4,7 @@ export interface ContextPlanInput {
   maxRagContextChars: number
   groundedOnlyMode: boolean
   retrievalToolsActive?: boolean
+  maxContextTokens?: number
 }
 
 /**
@@ -17,6 +18,8 @@ export interface ContextPlan {
   userContent: string
   initialRetrievalQuery: string
   ragBudget: number
+  /** What the model's window has room for, as `textTokens` counts it. */
+  tokenBudget: number
   injectStoredContext: boolean
 }
 
@@ -28,6 +31,7 @@ export const createContextPlan = (input: ContextPlanInput): ContextPlan => ({
     input.maxRagContextChars > 0
       ? input.maxRagContextChars
       : Number.POSITIVE_INFINITY,
+  tokenBudget: input.maxContextTokens ?? Number.POSITIVE_INFINITY,
   injectStoredContext: !input.groundedOnlyMode && !input.retrievalToolsActive
 })
 

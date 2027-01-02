@@ -1,7 +1,11 @@
 import type { TurnToast } from "@ollama-client/contracts/turns"
 import type { TurnSubmission } from "@/application/turns/turn-contract"
 import { clearAbortController } from "@/background/lib/abort-controller-registry"
-import { claimTurnExecution } from "@/background/turns/turn-execution"
+import {
+  claimTurnExecution,
+  rowGeneration,
+  turnsAllowed
+} from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import {
   attachDurableTurnObserver,
@@ -62,6 +66,14 @@ export const startDurableTurn = async (
   output: TurnOutput
 ): Promise<void> => {
   const observer = attachDurableTurnObserver(submission.id, output)
+  const rows = rowGeneration()
+  const held = turnsAllowed()
+  if (held) await held
+  if (rows !== rowGeneration()) {
+    /** Its question went with the replaced chats, so it ends as stopped. */
+    if (observer) removeObserver(submission.id, observer)
+    throw new DOMException("The chats were replaced", "AbortError")
+  }
   const release = claimTurnExecution(submission.id)
   if (!release) return
   const contextOptions = withLiveCallbacks(submission)

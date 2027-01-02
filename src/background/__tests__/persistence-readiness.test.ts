@@ -19,17 +19,13 @@ vi.mock("@/lib/persistence/owner-host", () => ({
 
 const loadTopology = async ({
   firefox = false,
-  ownerAvailable = true,
-  spike = false
+  ownerAvailable = true
 }: {
   firefox?: boolean
   ownerAvailable?: boolean
-  spike?: boolean
 } = {}) => {
   vi.resetModules()
   vi.stubGlobal("__FIREFOX_BG_OWNER__", firefox)
-  vi.stubGlobal("__SPIKE_OPFS_OWNER__", spike)
-  vi.stubGlobal("__SPIKE_OPFS_OWNER_MV2__", false)
   chrome.runtime.onMessage = (ownerAvailable
     ? { addListener: vi.fn() }
     : undefined) as unknown as typeof chrome.runtime.onMessage
@@ -56,13 +52,6 @@ describe("startPersistenceTopology", () => {
     await expect(startPersistenceTopology()).resolves.toBeUndefined()
     expect(mocks.registerChromiumPersistenceControl).not.toHaveBeenCalled()
     expect(mocks.registerPersistenceHost).not.toHaveBeenCalled()
-  })
-
-  it("is a no-op in the benchmark build that owns the offscreen slot", async () => {
-    const { startPersistenceTopology } = await loadTopology({ spike: true })
-
-    await expect(startPersistenceTopology()).resolves.toBeUndefined()
-    expect(mocks.registerChromiumPersistenceControl).not.toHaveBeenCalled()
   })
 
   it("shares one Chromium startup across concurrent callers", async () => {

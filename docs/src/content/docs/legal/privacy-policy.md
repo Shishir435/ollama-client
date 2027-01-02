@@ -28,7 +28,8 @@ The extension does **not** run first-party analytics, ad trackers, or telemetry 
 - Local browser storage backed by official sqlite-wasm. Migrated chat history
   uses OPFS; retained legacy profiles use a compatibility blob in IndexedDB.
 - Optional ZIP backups stored locally when you export.
-- No default cloud sync from the extension itself.
+- Display and behavior preferences are kept in your browser's sync storage. If browser sync is on, your browser vendor copies them to your other devices. They include the theme, language, keyboard shortcuts, the selected model and its settings with its system prompt, tool switches, sites you excluded or gave their own reading settings, and the custom Ollama address.
+- Chats, files, saved prompts, search indexes, API keys, other provider addresses and connectors are never put in sync storage. The extension runs no cloud service of its own.
 
 ## Network communication
 
@@ -44,7 +45,9 @@ The OpenRouter preset sends two static application-attribution headers: the Olla
 
 When browser-context tools or image input are used, the extracted context or image data becomes part of the provider request for that chat turn. Local providers receive it locally; remote providers receive it over the configured remote endpoint.
 
-Web search is off until you turn it on. When a model searches, the query goes to the search provider you selected. Unless you turn off **Read the pages it finds**, the extension then requests the top result pages from your device to read their text. Those sites see your IP address. The requests carry no cookies, sign-in or referrer, and never go to addresses on your own network.
+Web search is off until you turn it on. When a model searches, the query goes to the search provider you selected. Unless you turn off **Read the pages it finds**, the extension then requests the top result pages from your device to read their text. Those sites see your IP address. The requests carry no cookies, sign-in or referrer, and never go to local names, such as `localhost` or `printer.local`, or to bare IP addresses.
+
+MCP connectors are optional and none is set up by default. When a model calls a connector's tool, the arguments it writes go to the server you added, and they can contain text from your chat, an attached page or a file. The server's answer is added to the chat and sent to your model provider. Connector credentials stay on this device.
 
 :::caution
 Your privacy outcome depends on the provider endpoint you configure, not just the extension code. Review the privacy posture of any non-local endpoint before using it for sensitive prompts.

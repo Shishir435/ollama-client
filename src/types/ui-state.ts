@@ -59,5 +59,4 @@ export interface FileUploadConfig {
   maxFileSize: number // Maximum file size in bytes
   autoEmbedFiles: boolean // Auto-generate embeddings for uploaded files
   showEmbeddingProgress: boolean // Show progress during embedding generation
-  embeddingBatchSize: number // Number of chunks to embed in parallel
 }

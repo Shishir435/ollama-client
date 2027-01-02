@@ -58,6 +58,37 @@ function extractEntities(query: string): string[] {
 }
 
 /**
+ * Phrases that carry no question. "Yes" and "no" are left out: they answer
+ * something the assistant asked, often about the page.
+ */
+const CASUAL_PHRASES = [
+  "good (?:morning|night|evening|afternoon)",
+  "thank you",
+  "thanks?",
+  "hi+|hey+|yo+|hello|hiya|sup|bye",
+  "ok(?:ay)?",
+  "cool|nice|great|awesome|perfect|good|wow",
+  "lol|haha+|um+|hm+|huh",
+  "nothing much|not much|just (?:chatting|chat)|let['’]?s (?:just )?chat|chat with me|chilling|(?:i['’]?m (?:so )?)?bored",
+  "how are you|what['’]?s up",
+  "got it|sounds good|no problem|never ?mind"
+]
+/** Words that only pad a greeting. */
+const CASUAL_FILLER =
+  "there|again|everyone|all|buddy|friend|man|bro|so|very|much|really|a lot|i|i['’]?m|am|just|and|then|now|well|today|right|for (?:that|this|the help|your help)|you|too"
+const CASUAL_MESSAGE = new RegExp(
+  `^(?:(?:${CASUAL_PHRASES.join("|")})(?:[\\s\\p{P}\\p{S}]+(?:(?:${CASUAL_FILLER})(?:[\\s\\p{P}\\p{S}]+|$))*|$))+$`,
+  "u"
+)
+
+/**
+ * Whether a message is small talk from its first word to its last. A greeting
+ * or an "ok" in front of a question once made the whole message small talk,
+ * and it was answered without the page and files it asked about.
+ */
+const isCasual = (lower: string): boolean => CASUAL_MESSAGE.test(lower)
+
+/**
  * Classify query intent based on heuristic patterns
  *
  * @param query - User query text
@@ -71,13 +102,7 @@ export function classifyQuery(
   const lower = query.toLowerCase().trim()
   const entities = extractEntities(query)
 
-  const casualPatterns =
-    /^(hi|hey|yo|hello|hiya|sup|thanks|thank you|ok|okay|cool|nice|great|awesome|lol|haha|good morning|good night|nothing much|not much|just chat|let'?s chat|chat with me|umm|um|hmm|huh)\b/i
-  const isShortCasual =
-    query.length < 80 &&
-    !query.includes("?") &&
-    (casualPatterns.test(lower) ||
-      /\b(nothing much|not much|just chat|chilling|bored)\b/i.test(lower))
+  const isShortCasual = query.length < 80 && isCasual(lower)
 
   if (isShortCasual) {
     return {
@@ -147,29 +172,4 @@ export function classifyQuery(
     ...NORMAL,
     suggestedMode: "similarity"
   }
-}
-
-/**
- * Batch classify multiple queries
- */
-export function classifyQueriesBatch(
-  queries: string[],
-  chatHistory?: Array<{ role: string; content: string }>
-): ClassifiedQuery[] {
-  return queries.map((q) => classifyQuery(q, chatHistory))
-}
-
-/**
- * Get human-readable description of query intent
- */
-export function getIntentDescription(intent: QueryIntent): string {
-  const descriptions: Record<QueryIntent, string> = {
-    factual: "Looking for specific facts or definitions",
-    exploratory: "Exploring a topic broadly",
-    procedural: "Seeking step-by-step instructions",
-    comparison: "Comparing multiple options",
-    summarization: "Requesting a summary",
-    conversational: "Casual follow-up question"
-  }
-  return descriptions[intent]
 }

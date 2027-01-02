@@ -295,7 +295,6 @@ describe("architecture import boundaries", () => {
   it("keeps the sql.js runtime out of everything that ships", () => {
     const allowed = new Set([
       "entrypoints/benchmark/main.ts",
-      "entrypoints/spike-opfs/main.ts",
       "entrypoints/persistence-verify/main.ts"
     ])
     const offenders = productionSources.filter((file) => {

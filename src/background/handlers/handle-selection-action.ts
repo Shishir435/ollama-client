@@ -16,7 +16,7 @@ import { safePostChatStreamEvent } from "@/background/lib/runtime-delivery"
 import { browser } from "@/lib/browser-api"
 import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
-import { resolveModelConfig } from "@/lib/model-config-utils"
+import { requestSeed, resolveModelConfig } from "@/lib/model-config-utils"
 import { isNeverReadUrl } from "@/lib/per-site-profiles"
 import { resolveProviderNumCtx } from "@/lib/providers/effective-context"
 import { ProviderFactory } from "@/lib/providers/factory"
@@ -152,7 +152,7 @@ export const handleSelectionAction = async (
         top_k: modelParams.top_k,
         repeat_penalty: modelParams.repeat_penalty,
         repeat_last_n: modelParams.repeat_last_n,
-        seed: modelParams.seed,
+        seed: requestSeed(modelParams.seed),
         num_ctx: await resolveProviderNumCtx(
           provider,
           model,

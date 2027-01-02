@@ -232,8 +232,7 @@ test("@critical hide metadata-only chat attachments until a document has saved t
         "file-upload-config": JSON.stringify({
           maxFileSize: 20971520,
           autoEmbedFiles: false,
-          showEmbeddingProgress: true,
-          embeddingBatchSize: 3
+          showEmbeddingProgress: true
         })
       })
     )

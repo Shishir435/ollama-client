@@ -286,5 +286,6 @@ export const ChatMessageMetricsSchema = z.object({
   thinkingOnlyResponse: z.boolean().optional(),
   emptyResponse: z.boolean().optional(),
   interrupted: z.boolean().optional(),
+  truncated: z.boolean().optional(),
   permissionNotice: PermissionNoticeSchema.optional()
 })

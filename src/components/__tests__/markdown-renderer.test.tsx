@@ -280,7 +280,7 @@ describe("MarkdownRenderer", () => {
     fireEvent.click(preview)
 
     const iframe = await screen.findByTitle("HTML artifact 1")
-    expect(iframe).toHaveAttribute("sandbox", "allow-scripts")
+    expect(iframe).toHaveAttribute("sandbox", "")
     expect(iframe).toHaveAttribute(
       "srcDoc",
       expect.stringContaining("Hello preview")

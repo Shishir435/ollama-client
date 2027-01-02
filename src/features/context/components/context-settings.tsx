@@ -27,12 +27,10 @@ export const ContextSettings = () => {
 
   return (
     <SectionStack>
-      <TwoColumnGrid>
-        <MemorySettings />
-        <SettingsLevelGate settingId="backfill-embeddings">
-          <ChatBackfillCard />
-        </SettingsLevelGate>
-      </TwoColumnGrid>
+      <MemorySettings />
+      <SettingsLevelGate settingId="backfill-embeddings">
+        <ChatBackfillCard />
+      </SettingsLevelGate>
 
       <SettingsLevelGate settingId="max-tab-context-chars">
         <PromptContextLimitsSettings />

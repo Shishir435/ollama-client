@@ -5,7 +5,9 @@ import {
 } from "@/background/lib/abort-controller-registry"
 import {
   claimTurnExecution,
-  isTurnExecuting
+  isTurnExecuting,
+  rowGeneration,
+  turnsAllowed
 } from "@/background/turns/turn-execution"
 import { persistTurnFailure } from "@/background/turns/turn-generation"
 import { cleanupTurnRuntimeState } from "@/background/turns/turn-observers"
@@ -26,10 +28,15 @@ import { keepWorkerAwake } from "@/lib/worker-heartbeat"
 
 const resumeTurn = async (
   turn: DurableTurnRun,
+  /** The `rowGeneration` the turn was read under. */
+  rows: number,
   signal?: AbortSignal
 ): Promise<void> => {
   const abort = () => abortAndClearController(turn.id)
   if (signal?.aborted) signal.throwIfAborted()
+  const held = turnsAllowed()
+  if (held) await held
+  if (rows !== rowGeneration()) return
   const release = claimTurnExecution(turn.id)
   if (!release) return
   signal?.addEventListener("abort", abort, { once: true })
@@ -173,11 +180,12 @@ export const resumeIncompleteTurnRuns = async (
   signal?.throwIfAborted()
   await finishInterruptedCancellations(signal)
   signal?.throwIfAborted()
+  const rows = rowGeneration()
   const turns = await getIncompleteTurnRuns()
   for (const turn of turns) {
     signal?.throwIfAborted()
     try {
-      await resumeTurn(turn, signal)
+      await resumeTurn(turn, rows, signal)
     } catch (error) {
       if (signal?.aborted) throw error
       logger.error("Failed to resume durable turn", "BackgroundSW", {

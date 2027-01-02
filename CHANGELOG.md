@@ -31,8 +31,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   search model, such as EmbeddingGemma, runs on your computer.
 - Saved prompts that contain `{{selection}}` appear in the toolbar for selected
   text.
+- An answer that stopped at the model's length limit says so and offers Continue.
+  Before, it looked finished.
 
 ### Changed
+
+- The first answer about a long page starts sooner: on a page of 96,000
+  characters the search before the answer took 3.6 seconds, where it was 7.9.
+  Questions that share few words with the page take as long as before.
+- The preview of HTML and pictures an answer contains no longer runs scripts, and
+  cannot load anything from the web.
+- A seed of -1 means a random one, and "Keep the model loaded" accepts the times
+  Ollama does.
+- Settings, Files & memory uses plainer names, and the chat box says where a
+  message goes and how full the model's window is when there is room.
 
 - Ollama cloud models that need no subscription say "Uses credits" instead of
   "Free", as Ollama charges for each request.
@@ -70,6 +82,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Questions about a page no longer end with "exceeds the model context window" in
+  small windows. Pages, files, memory and tool results take the room the model
+  has left, counted in tokens, so pages in Chinese or Hindi fit as well.
+- A question that starts with "ok" or "great", such as "ok, what is the refund
+  window", keeps the open page.
+- Restoring a backup restores your knowledge sets, and an answer that is still
+  being written can no longer overwrite a restored message.
+- "Always allow" is not offered for a tool when the question brings text from a
+  page, a file or a search.
+- The approval for a tool shows everything the call will send.
+- Models that use tools through the fallback no longer lose text that only
+  mentions a tool call, and a call they only considered while thinking is not run.
+- Chats stay available when the old database cannot be checked before it is moved.
+- Claude models that refuse a temperature or a thinking budget are no longer sent
+  one by default.
+- "Compact" is offered only when there is an earlier message to shorten.
+- A green box no longer appears on YouTube while a video is read.
 - The first start saves the chosen model once. Before, each part of the side
   panel saved it again, which could reach Chrome's limit on synced writes and
   make the next settings change fail.

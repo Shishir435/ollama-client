@@ -3,10 +3,6 @@ import { STORAGE_KEYS } from "@/lib/constants"
 import { defineSetting } from "./setting-descriptor"
 
 export const KNOWLEDGE_DEFAULTS = {
-  chunkSize: 1000,
-  chunkOverlap: 200,
-  splittingStrategy: "recursive" as "recursive" | "character",
-  characterSeparator: "\\n\\n",
   retrievalTopK: 4,
   maxContextSize: 20000,
   systemPrompt: `You are a helpful AI assistant. Answer the question using ONLY the context in <doc> and <memory> blocks. If the answer is not in the context, say you don't know. Do not make up an answer.
@@ -39,40 +35,16 @@ Follow Up Input: {question}
 Standalone question:`
 
 const positiveInteger = z.number().int().positive().finite()
-const nonNegativeInteger = z.number().int().nonnegative().finite()
 
 export const KNOWLEDGE_SETTINGS = {
   ACTIVE_SET: defineSetting(STORAGE_KEYS.KNOWLEDGE.ACTIVE_SET, {
     defaultValue: "default",
     parser: z.string().min(1)
   }),
-  CHUNK_SIZE: defineSetting(STORAGE_KEYS.KNOWLEDGE.CHUNK_SIZE, {
-    defaultValue: KNOWLEDGE_DEFAULTS.chunkSize,
-    parser: positiveInteger
-  }),
-  CHUNK_OVERLAP: defineSetting(STORAGE_KEYS.KNOWLEDGE.CHUNK_OVERLAP, {
-    defaultValue: KNOWLEDGE_DEFAULTS.chunkOverlap,
-    parser: nonNegativeInteger
-  }),
-  SPLITTING_STRATEGY: defineSetting(STORAGE_KEYS.KNOWLEDGE.SPLITTING_STRATEGY, {
-    defaultValue: KNOWLEDGE_DEFAULTS.splittingStrategy,
-    parser: z.enum(["recursive", "character"])
-  }),
-  CHARACTER_SEPARATOR: defineSetting(
-    STORAGE_KEYS.KNOWLEDGE.CHARACTER_SEPARATOR,
-    {
-      defaultValue: KNOWLEDGE_DEFAULTS.characterSeparator,
-      parser: z.string()
-    }
-  ),
   RETRIEVAL_TOP_K: defineSetting(STORAGE_KEYS.KNOWLEDGE.RETRIEVAL_TOP_K, {
     defaultValue: KNOWLEDGE_DEFAULTS.retrievalTopK,
     parser: positiveInteger
   }),
-  EMBEDDING_MODEL: defineSetting<string | null>(
-    STORAGE_KEYS.KNOWLEDGE.EMBEDDING_MODEL,
-    { defaultValue: null, parser: z.string().min(1).nullable() }
-  ),
   SYSTEM_PROMPT: defineSetting(STORAGE_KEYS.KNOWLEDGE.SYSTEM_PROMPT, {
     defaultValue: KNOWLEDGE_DEFAULTS.systemPrompt,
     parser: z.string()

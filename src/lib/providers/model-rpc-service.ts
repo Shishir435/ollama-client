@@ -77,7 +77,8 @@ export const parseKeepAliveMs = (
   value?: string | number
 ): number | undefined => {
   if (value === undefined || value === null) return undefined
-  if (typeof value === "number") return Math.max(0, value) * 1000
+  /** Ollama never unloads a model kept for a negative time: no expiry to plan by. */
+  if (typeof value === "number") return value < 0 ? undefined : value * 1000
 
   const trimmed = value.trim()
   if (!trimmed) return undefined

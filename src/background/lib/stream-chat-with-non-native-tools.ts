@@ -13,14 +13,18 @@ import type {
   ToolRegistry,
   ToolResultProvenance
 } from "@/lib/tools"
-import { parseNonNativeToolCalls } from "@/lib/tools/non-native/non-native-tool-parser"
+import {
+  parseNonNativeToolCalls,
+  withoutCallMarkup,
+  withoutReasoning
+} from "@/lib/tools/non-native/non-native-tool-parser"
 import {
   buildNonNativeToolPrompt,
   formatNonNativeToolResult,
   NON_NATIVE_TOOL_CALL_OPEN
 } from "@/lib/tools/non-native/non-native-tool-protocol"
 import type { ChatMessage, ChatStreamMessage } from "@/types"
-import { packProviderRequest } from "./request-budget"
+import { packProviderRequest, toolResultTokenLimit } from "./request-budget"
 import { terminalChunkPayload } from "./terminal-chunk-payload"
 import {
   isAuthorizationIndependentParallelCall,
@@ -82,7 +86,9 @@ class ToolCallStreamGate {
     this.full += delta
     if (this.capturing) return
 
-    const openIndex = this.full.indexOf(NON_NATIVE_TOOL_CALL_OPEN)
+    const openIndex = withoutReasoning(this.full, {
+      unfinished: true
+    }).indexOf(NON_NATIVE_TOOL_CALL_OPEN)
     if (openIndex !== -1) {
       if (openIndex > this.emitted) {
         this.emit(this.full.slice(this.emitted, openIndex))
@@ -102,11 +108,16 @@ class ToolCallStreamGate {
     }
   }
 
+  /**
+   * Shows what was held back, once it is known that no call came of it: a
+   * model that only wrote about the tag, or got the call wrong, still wrote
+   * the rest of its answer.
+   */
   flushTail(): void {
-    if (!this.capturing && this.full.length > this.emitted) {
-      this.emit(this.full.slice(this.emitted))
-      this.emitted = this.full.length
-    }
+    const held = this.full.slice(this.emitted)
+    const text = this.capturing ? withoutCallMarkup(held) : held
+    if (text) this.emit(text)
+    this.emitted = this.full.length
   }
 
   get text(): string {
@@ -178,7 +189,7 @@ export const streamChatWithNonNativeTools = async ({
     () => ({
       iteration: 0,
       phase: "model",
-      taintGeneration: 0,
+      taintGeneration: ctx.taintGeneration ?? 0,
       workingMessages: withNonNativeToolPrompt(request.messages, tools),
       toolRuns: []
     })
@@ -262,7 +273,15 @@ export const streamChatWithNonNativeTools = async ({
           : undefined,
         coordinator.hasCheckpointWriter
           ? () => coordinator.checkpoint()
-          : undefined
+          : undefined,
+        () =>
+          toolResultTokenLimit({
+            provider,
+            request: { ...baseRequest, messages: workingMessages },
+            contextWindow: contextWindowTokens ?? Infinity,
+            collected: responseParts.map((content) => ({ content })),
+            outstanding: coordinator.outstandingCalls
+          })
       )
       onChunk({ toolRuns: [...toolRuns] })
       return {

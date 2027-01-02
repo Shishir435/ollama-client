@@ -148,6 +148,12 @@ export default defineConfig({
         command === "serve"
           ? "worker-src 'self' http://localhost:* http://127.0.0.1:*"
           : "worker-src 'self'",
+        /**
+         * An HTML preview shows a model's markup in a frame of this page. The
+         * frame's own policy cannot stop a refresh or a link from loading a
+         * site into it, and with that telling the site something; this can.
+         */
+        "frame-src 'self'",
         "connect-src 'self' http://*:* https://*:* ws://*:* wss://*:*",
         "object-src 'self'"
       ].join("; ")

@@ -70,6 +70,13 @@ export interface RuntimeMessageMap {
     request: { type: typeof MESSAGE_KEYS.APP.RELOAD }
     response: RuntimeResponse
   }
+  [MESSAGE_KEYS.APP.PAUSE_TURNS]: {
+    request: {
+      type: typeof MESSAGE_KEYS.APP.PAUSE_TURNS
+      payload: { paused: boolean; rowsReplaced?: boolean }
+    }
+    response: RuntimeResponse
+  }
   [MESSAGE_KEYS.APP.FLUSH_SQLITE]: {
     request: { type: typeof MESSAGE_KEYS.APP.FLUSH_SQLITE }
     response: RuntimeResponse

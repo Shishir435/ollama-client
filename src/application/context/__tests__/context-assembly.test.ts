@@ -1,6 +1,7 @@
 import { ChatMessageMetricsSchema } from "@ollama-client/contracts/chat"
 import { describe, expect, it, vi } from "vitest"
 import { ACTIVITY_LABELS } from "@/application/context/activity-labels"
+import { textTokens } from "@/lib/prompt-budget"
 import { ContextAssembly } from "../context-assembly"
 import { createContextPlan } from "../context-plan"
 
@@ -255,5 +256,72 @@ describe("ContextAssembly", () => {
     const [chunk] = assembly.finish().promptContextStats.usedContextChunks
     expect(chunk).toMatchObject({ fileId: "7", title: "Talk", source: "tab" })
     expect(chunk.titleKey).toBeUndefined()
+  })
+
+  describe("with a model window", () => {
+    const windowed = (maxContextTokens: number) =>
+      new ContextAssembly(
+        createContextPlan({
+          rawInput: "Question",
+          maxRagContextChars: 16_000,
+          maxContextTokens,
+          groundedOnlyMode: false
+        }),
+        false
+      )
+    const chinese = "这是一个关于退款政策的句子。".repeat(800)
+
+    it.each([
+      [
+        "a page",
+        (assembly: ContextAssembly) =>
+          assembly.appendTabFallback(chinese, 12_000)
+      ],
+      [
+        "a file",
+        (assembly: ContextAssembly) =>
+          assembly.appendFileContext([
+            { text: chinese, metadata: { fileId: "f", fileName: "a.txt" } }
+          ] as Parameters<ContextAssembly["appendFileContext"]>[0])
+      ]
+    ])("cuts %s inside the character limit to its tokens", (_name, append) => {
+      const assembly = windowed(5000)
+      append(assembly)
+      const { contentWithRAG } = assembly.finish()
+      expect(textTokens(contentWithRAG)).toBeLessThanOrEqual(5100)
+      expect(textTokens(contentWithRAG)).toBeGreaterThan(3000)
+    })
+
+    /** The start of a text says nothing about what its later characters cost. */
+    const mixed = "A sentence about refunds. ".repeat(320) + chinese
+    it.each([
+      [
+        "a page",
+        (assembly: ContextAssembly) => assembly.appendTabFallback(mixed, 16_000)
+      ],
+      [
+        "a file",
+        (assembly: ContextAssembly) =>
+          assembly.appendFileContext([
+            { text: mixed, metadata: { fileId: "f", fileName: "退款.txt" } }
+          ] as Parameters<ContextAssembly["appendFileContext"]>[0])
+      ]
+    ])("cuts %s that changes language part-way", (_name, append) => {
+      const assembly = windowed(5000)
+      append(assembly)
+      const { contentWithRAG } = assembly.finish()
+      expect(textTokens(contentWithRAG)).toBeLessThanOrEqual(
+        5000 + textTokens("Question")
+      )
+      expect(textTokens(contentWithRAG)).toBeGreaterThan(4900)
+      expect(contentWithRAG).toContain("退款政策")
+    })
+
+    it("leaves English inside the character limit alone", () => {
+      const page = "A sentence about refunds. ".repeat(400)
+      const assembly = windowed(5000)
+      assembly.appendTabFallback(page, 12_000)
+      expect(assembly.finish().contentWithRAG).toContain(page.trimEnd())
+    })
   })
 })

@@ -468,7 +468,7 @@
       "failed": "Search failed"
     },
     "backfill": {
-      "title": "Backfill Chat History",
+      "title": "Add older chats to memory",
       "description": "Prepare all existing chat messages so they can be searched by meaning",
       "error_label": "Error",
       "completed_label": "Completed!",
@@ -480,13 +480,13 @@
       "info_min_chars": "• Only messages with at least 10 characters will be embedded",
       "info_time_warning": "• This may take a while depending on the number of messages",
       "button_processing": "Processing...",
-      "button_start": "Start Backfill",
-      "button_completed": "Backfill Completed",
+      "button_start": "Add older chats",
+      "button_completed": "Older chats added",
       "queued_label": "Queued for repair",
       "queued_message": "Message memory will be rebuilt in the background. You can close this page; interrupted work resumes when the extension restarts.",
-      "failed": "Backfill failed",
+      "failed": "Couldn't add older chats",
       "memory_disabled_title": "Memory is disabled",
-      "memory_disabled_description": "Enable memory to backfill chat history."
+      "memory_disabled_description": "Turn on memory to add older chats."
     },
     "send": {
       "send_message": "Send message",
@@ -610,7 +610,8 @@
       "device": "Sent to this computer",
       "device_hint": "Your messages go to a server running on this computer. The extension can't see whether that server passes them on.",
       "remote": "Sent to {{host}}",
-      "remote_hint": "Your messages are sent over the network to {{host}} to be answered."
+      "remote_hint": "Your messages are sent over the network to {{host}} to be answered.",
+      "device_short": "This computer"
     },
     "context": {
       "none": "Nothing attached",
@@ -650,6 +651,7 @@
       "exported_json": "Chat exported as JSON",
       "exported_pdf": "Chat exported as PDF"
     },
+    "cut_off": "The answer hit the model's length limit and may be incomplete.",
     "empty_reply": {
       "no_text": "The model returned no text. Retry, or try another model.",
       "thinking_only": "The model only produced reasoning, no answer. Retry, or try another model."
@@ -915,7 +917,7 @@
         "remove_duplicates_confirm": "Only the first copy of each saved message is kept; the other copies are removed.",
         "remove_duplicates_success": "Removed {{deleted}} duplicate(s). Kept {{kept}} unique embedding(s).",
         "remove_duplicates_error": "Duplicates weren't removed. Reload the extension and try again.",
-        "clear_chat_confirm": "This deletes the search data for all your chats. The chats themselves are kept, and you can regenerate the data later with Backfill.",
+        "clear_chat_confirm": "This deletes the search data for all your chats. The chats themselves are kept, and “Add older chats to memory” creates the data again.",
         "clear_chat_success": "Cleared {{count}} chat embedding(s).",
         "clear_chat_error": "Chat search data wasn't cleared. Reload the extension and try again.",
         "clear_all_confirm": "This deletes the search data for your chats, uploaded files and saved web pages. You will need to add files again to search them. This can't be undone.",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "Display token usage, duration, and speed in the chat header"
     },
     "prompt_context_limits": {
-      "title": "Prompt context limits",
+      "title": "How much text goes with a question",
       "description": "Control how much page, file and tool text is sent to the model with each message. Smaller is faster; larger keeps more detail. A summary of a whole page always reads all of it.",
       "max_tab_context_chars": "How much of each page the model reads (characters)",
       "max_rag_context_chars": "How much text from your files the model reads (characters)",
@@ -1449,7 +1451,7 @@
         "description": "Control model warmup and runtime options.",
         "keep_alive_label": "Keep alive",
         "keep_alive_description": "How long to keep the model loaded after a request. Use seconds or a duration like 5m.",
-        "keep_alive_placeholder": "e.g. 300, 5m, 0 to unload",
+        "keep_alive_placeholder": "e.g. 300, 5m, 0 to unload, -1 to keep",
         "warm_on_select_label": "Warm model on select",
         "warm_on_select_description": "Preload the model when you switch to it for faster first response.",
         "unload_on_switch_label": "Unload previous model on switch",
@@ -1495,7 +1497,7 @@
           "validation_max": "Must be at most {{max}}."
         },
         "seed": {
-          "label": "Seed",
+          "label": "Seed (-1 = random)",
           "validation_min": "Must be at least {{min}}"
         },
         "num_ctx": {
@@ -2120,11 +2122,11 @@
       "other_ways": "Other ways to add"
     },
     "memory": {
-      "title": "Contextual memory",
-      "description": "Allow the AI to remember details from past conversations to provide personalized responses.",
+      "title": "Memory from past chats",
+      "description": "Answers can use details from your earlier chats.",
       "enable": {
         "label": "Enable memory",
-        "description": "When enabled, chat history is stored locally and used to provide context."
+        "description": "Your earlier chats are searched, and the parts that match a question are sent with it."
       },
       "clear": {
         "label": "Clear memory",
@@ -2340,7 +2342,8 @@
       "sort": {
         "recent": "Recent",
         "popular": "Popular",
-        "alphabetical": "A-Z"
+        "alphabetical": "A-Z",
+        "label": "Sort by"
       },
       "new_template": "New template",
       "form": {
@@ -2606,7 +2609,7 @@
       "description": "Export or import portable settings, chat history, and embedding databases without including API keys or device-only state.",
       "export": {
         "label": "Export privacy-safe backup",
-        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded. Workspace assignments and saved pages are not included.",
+        "description": "Download portable settings and user data as a ZIP file. API keys, approval grants, temporary handoffs, and recovery state are excluded. Workspaces, their instructions and saved pages are not included.",
         "button": "Export backup",
         "error_title": "Export failed",
         "incomplete": "Incomplete backup. Retry before replacing or deleting data.",

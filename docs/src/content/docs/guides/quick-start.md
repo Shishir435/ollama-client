@@ -53,7 +53,7 @@ reply. Otherwise setup asks where your AI should run:
 - **With an API key**: choose OpenAI, Anthropic or OpenRouter and paste your key.
   The key is tested before it is saved.
 
-You can change this later under **Settings → Providers & models**.
+You can change this later under **Settings → Models**.
 
 If the connection fails, follow [Ollama CORS troubleshooting](/guides/troubleshooting/ollama-cors-error/)
 or the relevant section in [Provider Setup](/guides/provider-setup/).
@@ -101,7 +101,7 @@ installed. Some compatible servers do not publish a model list; see
 
 Tool calling depends on the selected model. Check the model's capabilities and
 the enabled tools under **Privacy & permissions**. Web search also needs to be
-enabled under **Settings → Web** with a backend
-configured, and switched on for the chat with the **More** button in the composer.
+enabled under **Settings → Web search** with a
+provider configured, and switched on for the chat with the **More** button in the composer.
 
 For more answers, see the [FAQ](/about/faq/).

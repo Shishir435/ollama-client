@@ -4,7 +4,7 @@ import { MESSAGE_KEYS } from "@/lib/constants"
 import { logger } from "@/lib/logger"
 import type { ChromeMessage } from "@/types"
 import { contentDebugLog } from "./content-debug"
-import { installContentScriptMarkers, registerYouTubeInit } from "./debug-init"
+import { installContentScriptMarkers } from "./debug-init"
 import { safeSendResponse } from "./message-response"
 import {
   EmptyPageContentError,
@@ -23,7 +23,6 @@ const alreadyLoaded = Boolean(
 )
 
 installContentScriptMarkers()
-registerYouTubeInit()
 
 contentDebugLog("[Content Script] Content script loaded")
 contentDebugLog(`[Content Script] URL: ${window.location.href}`)

@@ -20,8 +20,13 @@ These data types are stored locally by the extension:
 - Browser permission state and feature settings
 - A bounded, seven-day local diagnostic event buffer containing technical codes and timing only
 
-Chat history uses SQLite-in-WASM persisted to IndexedDB. Vector storage and
-knowledge sets use local IndexedDB storage.
+Chat history is a SQLite database in the browser's private file system (OPFS).
+Profiles from old versions that could not be moved keep it in IndexedDB. The
+search index and knowledge sets use IndexedDB.
+
+Display and behavior preferences go through your browser's own sync if it is on.
+See the [privacy policy](/legal/privacy-policy/#where-data-is-stored) for the
+list.
 
 Some reasoning-capable remote providers return signed or encrypted continuation
 blocks that must be echoed back unchanged during tool use. This is part of the
@@ -47,8 +52,13 @@ Ollama Client application-attribution headers. It does not send the URL of the
 page you are viewing as attribution. OpenRouter can route requests to other
 model providers, so their retention and processing policies also apply.
 
-Optional web search can contact the backend you configure, such as SearXNG,
-Brave Search, Tavily, or Keenable.
+Optional web search contacts the provider you choose: your own SearXNG server,
+Tavily, Brave Search, Ollama, Keenable, Exa, Kagi, Perplexity, Firecrawl,
+Serper, Jina AI, Bing or Sogou. It then reads the top results from your device,
+unless you turn that off.
+
+An MCP connector you add receives what the model passes to its tools, which can
+include text from your chat or an attached page.
 
 ## Browser permissions are explicit
 

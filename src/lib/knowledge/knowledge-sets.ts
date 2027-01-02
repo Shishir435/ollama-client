@@ -116,7 +116,9 @@ export const createKnowledgeSet = async (data: {
   const record: KnowledgeSetRecord = {
     id: createId(),
     name: data.name,
-    description: data.description,
+    ...(data.description === undefined
+      ? {}
+      : { description: data.description }),
     createdAt: now,
     updatedAt: now,
     ragPrompt: DEFAULT_RAG_PROMPT,

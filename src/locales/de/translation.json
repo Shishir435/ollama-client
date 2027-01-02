@@ -435,7 +435,7 @@
       "failed": "Suche fehlgeschlagen"
     },
     "backfill": {
-      "title": "Chat-Verlauf nachfüllen",
+      "title": "Ältere Chats zur Erinnerung hinzufügen",
       "description": "Alle vorhandenen Chat-Nachrichten für die Suche nach Bedeutung vorbereiten",
       "error_label": "Fehler",
       "completed_label": "Abgeschlossen!",
@@ -447,13 +447,13 @@
       "info_min_chars": "• Nur Nachrichten mit mindestens 10 Zeichen werden eingebettet",
       "info_time_warning": "• Dies kann je nach Anzahl der Nachrichten eine Weile dauern",
       "button_processing": "Verarbeite...",
-      "button_start": "Nachfüllen starten",
-      "button_completed": "Nachfüllen abgeschlossen",
+      "button_start": "Ältere Chats hinzufügen",
+      "button_completed": "Ältere Chats hinzugefügt",
       "queued_label": "Reparatur vorgemerkt",
       "queued_message": "Der Nachrichtenspeicher wird im Hintergrund neu aufgebaut. Sie können diese Seite schließen; unterbrochene Arbeit wird beim Neustart der Erweiterung fortgesetzt.",
-      "failed": "Nachindizierung fehlgeschlagen",
+      "failed": "Ältere Chats konnten nicht hinzugefügt werden",
       "memory_disabled_title": "Gedächtnis ist deaktiviert",
-      "memory_disabled_description": "Aktiviere das Gedächtnis, um den Chatverlauf nachzuindizieren."
+      "memory_disabled_description": "Schalten Sie die Erinnerung ein, um ältere Chats hinzuzufügen."
     },
     "send": {
       "send_message": "Nachricht senden",
@@ -577,7 +577,8 @@
       "device": "An diesen Computer gesendet",
       "device_hint": "Deine Nachrichten gehen an einen Server auf diesem Computer. Die Erweiterung kann nicht sehen, ob dieser Server sie weitergibt.",
       "remote": "An {{host}} gesendet",
-      "remote_hint": "Deine Nachrichten werden über das Netzwerk an {{host}} gesendet und dort beantwortet."
+      "remote_hint": "Deine Nachrichten werden über das Netzwerk an {{host}} gesendet und dort beantwortet.",
+      "device_short": "Dieser Computer"
     },
     "context": {
       "none": "Nichts angehängt",
@@ -650,6 +651,7 @@
       "exported_json": "Chat als JSON exportiert",
       "exported_pdf": "Chat als PDF exportiert"
     },
+    "cut_off": "Die Antwort hat das Längenlimit des Modells erreicht und ist möglicherweise unvollständig.",
     "empty_reply": {
       "no_text": "Das Modell hat keinen Text geliefert. Versuchen Sie es erneut oder nehmen Sie ein anderes Modell.",
       "thinking_only": "Das Modell hat nur Überlegungen geliefert, keine Antwort. Versuchen Sie es erneut oder nehmen Sie ein anderes Modell."
@@ -868,7 +870,7 @@
         "remove_duplicates_confirm": "Es bleibt nur das erste Vorkommen jeder eindeutigen Nachricht erhalten; die übrigen Kopien werden entfernt.",
         "remove_duplicates_success": "{{deleted}} Duplikat(e) entfernt. {{kept}} eindeutige Einbettung(en) behalten.",
         "remove_duplicates_error": "Duplikate wurden nicht entfernt. Laden Sie die Erweiterung neu und versuchen Sie es erneut.",
-        "clear_chat_confirm": "Alle Suchdaten Ihrer Chats werden gelöscht. Die Chats selbst bleiben erhalten, und Sie können die Daten später per Nachfüllen neu erzeugen.",
+        "clear_chat_confirm": "Alle Suchdaten Ihrer Chats werden gelöscht. Die Chats selbst bleiben erhalten, und „Ältere Chats zur Erinnerung hinzufügen“ erzeugt die Daten neu.",
         "clear_chat_success": "{{count}} Chat-Einbettung(en) gelöscht.",
         "clear_chat_error": "Chat-Suchdaten wurden nicht gelöscht. Laden Sie die Erweiterung neu und versuchen Sie es erneut.",
         "clear_all_confirm": "Alle Suchdaten Ihrer Chats, hochgeladenen Dateien und gespeicherten Webseiten werden gelöscht. Um Dateien wieder durchsuchen zu können, müssen Sie sie neu hinzufügen. Das lässt sich nicht rückgängig machen.",
@@ -1285,7 +1287,7 @@
       "session_metrics_description": "Token-Nutzung, Dauer und Geschwindigkeit in der Chat-Kopfzeile anzeigen"
     },
     "prompt_context_limits": {
-      "title": "Kontextlimits für Prompts",
+      "title": "Wie viel Text mit einer Frage gesendet wird",
       "description": "Legen Sie fest, wie viel Seiten-, Datei- und Werkzeugtext mit jeder Nachricht an das Modell geht. Weniger ist schneller, mehr behält mehr Details. Eine Zusammenfassung der ganzen Seite liest immer alles.",
       "max_tab_context_chars": "Wie viel jeder Seite das Modell liest (Zeichen)",
       "max_rag_context_chars": "Wie viel Text aus Ihren Dateien das Modell liest (Zeichen)",
@@ -1443,7 +1445,7 @@
         "description": "Steuern Sie das Aufwärmen und die Laufzeitoptionen für das Modell.",
         "keep_alive_label": "Geladen halten",
         "keep_alive_description": "Wie lange das Modell nach einer Anfrage im Speicher bleiben soll. Verwenden Sie Sekunden oder Dauer wie 5m.",
-        "keep_alive_placeholder": "z.B. 300, 5m, 0 zum Entladen",
+        "keep_alive_placeholder": "z.B. 300, 5m, 0 zum Entladen, -1 für immer",
         "warm_on_select_label": "Modell beim Auswählen aufwärmen",
         "warm_on_select_description": "Das Modell beim Wechseln vorladen, um die erste Antwort zu beschleunigen.",
         "unload_on_switch_label": "Vorheriges Modell beim Wechsel entladen",
@@ -1489,7 +1491,7 @@
           "validation_max": "Muss höchstens {{max}} sein."
         },
         "seed": {
-          "label": "Seed",
+          "label": "Seed (-1 = zufällig)",
           "validation_min": "Muss mindestens {{min}} sein"
         },
         "num_ctx": {
@@ -1970,11 +1972,11 @@
       "other_ways": "Weitere Möglichkeiten zum Hinzufügen"
     },
     "memory": {
-      "title": "Kontextgedächtnis",
-      "description": "Erlauben Sie der KI, sich an Details aus früheren Gesprächen zu erinnern, um personalisierte Antworten zu geben.",
+      "title": "Erinnerung an frühere Chats",
+      "description": "Antworten können Details aus Ihren früheren Chats verwenden.",
       "enable": {
         "label": "Gedächtnis aktivieren",
-        "description": "Wenn aktiviert, wird der Chatverlauf lokal gespeichert und verwendet, um Kontext bereitzustellen."
+        "description": "Ihre früheren Chats werden durchsucht, und passende Stellen werden mit der Frage gesendet."
       },
       "clear": {
         "label": "Gedächtnis löschen",
@@ -2132,7 +2134,8 @@
       "sort": {
         "recent": "Neueste",
         "popular": "Beliebte",
-        "alphabetical": "Alphabetisch"
+        "alphabetical": "Alphabetisch",
+        "label": "Sortieren nach"
       },
       "new_template": "Neue Vorlage",
       "form": {
@@ -2398,7 +2401,7 @@
       "description": "Exportieren oder importieren Sie portable Einstellungen, Chat-Verlauf und Einbettungsdatenbanken, ohne API-Schlüssel oder gerätespezifische Daten einzuschließen.",
       "export": {
         "label": "Datenschutzfreundliches Backup exportieren",
-        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen, vorübergehende Übergaben und Wiederherstellungsdaten werden ausgeschlossen. Workspace-Zuordnungen und gespeicherte Seiten sind nicht enthalten.",
+        "description": "Laden Sie portable Einstellungen und Benutzerdaten als ZIP-Datei herunter. API-Schlüssel, Genehmigungen, vorübergehende Übergaben und Wiederherstellungsdaten werden ausgeschlossen. Workspaces, ihre Anweisungen und gespeicherte Seiten sind nicht enthalten.",
         "button": "Backup exportieren",
         "error_title": "Export fehlgeschlagen",
         "incomplete": "Unvollständige Sicherung. Vor dem Ersetzen oder Löschen von Daten erneut versuchen.",
