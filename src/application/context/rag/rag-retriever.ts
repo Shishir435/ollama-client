@@ -27,8 +27,10 @@ import {
   type VectorDocument
 } from "@/lib/embeddings/vector-store"
 import { logger } from "@/lib/logger"
+import { clipToTokens } from "@/lib/prompt-budget"
 import { PageSearchNeededError } from "../context-contract"
 import { noteLanguageApart } from "./language-hint"
+import { PASSAGE_LABEL_TOKENS } from "./passage-cost"
 import {
   type EnhancedSearchResult,
   formatEnhancedResults,
@@ -165,6 +167,26 @@ const readInTurn = async (
   return results
 }
 
+const costOf = ({ content }: VectorDocument): number =>
+  estimateTokens(content) + PASSAGE_LABEL_TOKENS
+
+/** The passages that fit, or the start of the first when not even it does. */
+const fitToShare = (
+  documents: VectorDocument[],
+  share: number
+): VectorDocument[] => {
+  let used = 0
+  const over = documents.findIndex((document) => {
+    used += costOf(document)
+    return used > share
+  })
+  if (over < 0) return documents
+  if (over > 0) return documents.slice(0, over)
+  const room = Math.max(1, share - PASSAGE_LABEL_TOKENS)
+  const [first] = documents
+  return [{ ...first, content: clipToTokens(first.content, room) }]
+}
+
 /**
  * Read files from the start, each up to an equal share of the budget. Read in
  * turn, one long file took all of it and the others were left out without a
@@ -181,16 +203,15 @@ const readShared = async (
     const share = Math.max(1, Math.floor(remaining / open.length))
     const cut: number[] = []
     for (const index of open) {
-      const { documents, tokenCount } = await getAllDocuments({
+      const { documents } = await getAllDocuments({
         fileId: fileIds[index],
         type: "file",
         maxTokens: share
       })
-      /** The passage that crossed the line would take another file's place. */
-      if (tokenCount > share && documents.length > 1) documents.pop()
-      read[index] = documents
-      if (tokenCount < share) remaining -= tokenCount
-      else cut.push(index)
+      read[index] = fitToShare(documents, share)
+      const cost = documents.reduce((sum, item) => sum + costOf(item), 0)
+      if (cost > share) cut.push(index)
+      else remaining -= cost
     }
     if (cut.length === open.length) break
     open = cut

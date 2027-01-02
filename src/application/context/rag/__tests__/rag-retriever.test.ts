@@ -172,36 +172,54 @@ describe("retrieveContext", () => {
     expect(result.documents).toHaveLength(2) // 1 from each call
   })
 
-  it("gives every file a share when the first alone would fill the prompt", async () => {
+  /** Whole passages come back, as from storage, and the real budget applies. */
+  const readWithin = async (
+    files: Record<string, number[]>,
+    maxTokens: number
+  ) => {
+    const { formatEnhancedResults } =
+      await vi.importActual<typeof import("../rag-pipeline")>("../rag-pipeline")
+    const pipeline = await import("../rag-pipeline")
+    vi.mocked(pipeline.formatEnhancedResults).mockImplementationOnce(
+      formatEnhancedResults
+    )
     vi.mocked(vectorStore.getAllDocuments).mockImplementation(
-      async ({ fileId, maxTokens = Infinity }) => {
-        const size = fileId === "short" ? 100 : 5000
-        const tokenCount = Math.min(size, maxTokens)
-        return {
-          documents: [
-            {
-              content: `${fileId}:${tokenCount}`,
-              embedding: [],
-              metadata: { ...mockDocuments[0].metadata, fileId }
-            }
-          ],
-          tokenCount
+      async ({ fileId = "", maxTokens: limit = Infinity }) => {
+        const documents: vectorStore.VectorDocument[] = []
+        let tokenCount = 0
+        for (const tokens of files[fileId]) {
+          if (tokenCount >= limit) break
+          documents.push({
+            content: "a".repeat(tokens * 4),
+            embedding: [],
+            metadata: { ...mockDocuments[0].metadata, fileId }
+          })
+          tokenCount += tokens
         }
+        return { documents, tokenCount }
       }
     )
+    const { documents } = await retrieveContext("query", Object.keys(files), {
+      mode: "full",
+      maxTokens
+    })
+    return documents.map(({ metadata }) => metadata.fileId)
+  }
 
-    const { documents } = await retrieveContext(
-      "query",
-      ["long-1", "short", "long-2"],
-      { mode: "full", maxTokens: 1000 }
-    )
-
+  it("gives every file a share when the first alone would fill the prompt", async () => {
     /** What the short file leaves over goes to the long ones. */
-    expect(documents.map((document) => document.content)).toEqual([
-      "long-1:450",
-      "short:100",
-      "long-2:450"
-    ])
+    expect(
+      await readWithin(
+        { long: Array(50).fill(100), short: [100], other: Array(50).fill(100) },
+        1000
+      )
+    ).toEqual(["long", "long", "long", "short", "other", "other", "other"])
+  })
+
+  it("cuts an opening passage that is longer than its file's share", async () => {
+    expect(
+      await readWithin({ a: [500, 500], b: [500], c: [500, 500] }, 1000)
+    ).toEqual(["a", "b", "c"])
   })
 
   it("falls back to full context when enhanced retrieval returns no results", async () => {

@@ -47,6 +47,8 @@ import { PersistenceOpSchema } from "./protocol"
 import { settleRestoredWork } from "./restored-work"
 import { createTemporaryDb, namesTemporaryChat } from "./temporary-db"
 
+type ImportRequest = Extract<PersistenceOp, { op: "importDb" }>
+
 /**
  * The chat-history database engine. One instance exists per browser session,
  * inside the worker the persistence host owns
@@ -638,7 +640,7 @@ export const createChatDbEngine = (
 
   const importLegacyDatabase = async (
     _context: Extract<Context, { backend: "legacy" }>,
-    bytes: ArrayBuffer
+    { bytes, restored }: ImportRequest
   ): Promise<ImportResult> => {
     const report = await verifyLegacyCandidate(bytes)
     if (!isSoundDatabase(report)) {
@@ -650,8 +652,8 @@ export const createChatDbEngine = (
     await closeContext()
     legacyIntegrityHint = report
     const fresh = await openContext()
-    settleRestoredWork(fresh.db)
-    if (fresh.backend === "legacy") {
+    if (restored) settleRestoredWork(fresh.db)
+    if (restored && fresh.backend === "legacy") {
       fresh.legacy.markDirty()
       await fresh.legacy.flush()
     }
@@ -660,7 +662,7 @@ export const createChatDbEngine = (
 
   const importOpfsDatabase = async (
     context: Extract<Context, { backend: "opfs" }>,
-    bytes: ArrayBuffer
+    { bytes, restored }: ImportRequest
   ): Promise<ImportResult> => {
     const { db, pool } = context
     const report = await verifyImportCandidate(pool, bytes)
@@ -676,7 +678,7 @@ export const createChatDbEngine = (
     try {
       await pool.importDb(DB_PATH, new Uint8Array(bytes))
       const fresh = await reopenOpfsContext(pool)
-      settleRestoredWork(fresh.db)
+      if (restored) settleRestoredWork(fresh.db)
       const result: ImportResult = { ...counts(fresh.db), integrity: report }
       clearRollbackCopy(pool)
       return result
@@ -692,11 +694,11 @@ export const createChatDbEngine = (
 
   const importDatabase = async (
     context: Context,
-    request: Extract<PersistenceOp, { op: "importDb" }>
+    request: ImportRequest
   ): Promise<ImportResult> =>
     context.backend === "legacy"
-      ? importLegacyDatabase(context, request.bytes)
-      : importOpfsDatabase(context, request.bytes)
+      ? importLegacyDatabase(context, request)
+      : importOpfsDatabase(context, request)
 
   /** Rebuild a damaged legacy image without mutating or deleting its only copy first. */
   const recoverLegacySettings = async (

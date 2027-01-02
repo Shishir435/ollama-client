@@ -10,6 +10,7 @@ import { searchHybrid } from "@/lib/embeddings/search"
 import type { VectorDocument } from "@/lib/embeddings/types"
 import { logger } from "@/lib/logger"
 import { noteLanguageApart } from "./language-hint"
+import { PASSAGE_LABEL_TOKENS } from "./passage-cost"
 import { rerank } from "./rerank"
 
 /**
@@ -518,9 +519,8 @@ export function formatEnhancedResults(
 
   // Filter results by token limit
   for (const result of results) {
-    // metadata overhead estimate (approx 20 tokens)
     const content = result.document.content
-    const tokens = estimateTokens(content) + 20
+    const tokens = estimateTokens(content) + PASSAGE_LABEL_TOKENS
 
     if (maxTokens && currentTokens + tokens > maxTokens) {
       if (includedResults.length === 0) {

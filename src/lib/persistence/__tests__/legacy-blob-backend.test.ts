@@ -500,6 +500,32 @@ describe("legacy blob backend", () => {
     ])
   })
 
+  it.each([
+    { restored: true, left: 0 },
+    { restored: undefined, left: 1 }
+  ])(
+    "drops unfinished work only from a backup (restored: $restored)",
+    async ({ restored, left }) => {
+      const engine = await bootEngine()
+      await engine.submit({
+        op: "run",
+        sql: "INSERT INTO tool_loop_runs (requestId, model, mode, status, state, updatedAt) VALUES ('live', 'm', 'native', 'running', '{}', 1)"
+      })
+      const bytes = (await engine.submit({ op: "exportDb" })) as ArrayBuffer
+
+      const result = (await engine.submit({
+        op: "importDb",
+        bytes,
+        restored
+      })) as ImportResult
+
+      expect(result.tables.tool_loop_runs).toBe(left)
+      await expect(
+        engine.submit({ op: "query", sql: "SELECT * FROM tool_loop_runs" })
+      ).resolves.toHaveLength(left)
+    }
+  )
+
   /**
    * A restored chat that lost its runs, or kept them unlinked, would draw
    * every card as "record no longer available" — the backup would have
